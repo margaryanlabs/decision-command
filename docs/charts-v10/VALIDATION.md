@@ -1,0 +1,46 @@
+# Validation — VETO Charts V10
+
+Validation date: 2026-11-03, Asia/Tbilisi. Branch base: `234c6db9`.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Existing + new pure/integration algorithm tests | **67/67 passed** | [Complete output](unit-tests.txt) |
+| Charts TypeScript | **Passed** | [Output](charts-typecheck.txt) |
+| ESLint on changed TS/TSX modules | **Passed** | [Output](charts-lint.txt) |
+| Production Vite client + SSR/Nitro build | **Passed** | `npx vite build`; both client/server bundles generated |
+| Browser flows against built `/veto-charts` | **18/18 passed** | [Machine-readable results](browser-results.json) |
+| Browser runtime errors | **0** | Recorded in browser results |
+| Responsive widths | **360, 390, 768, 1440, 1920 px passed** | Screenshots below |
+| Android | **Chromium touch/Android emulation passed** | Pinch, pan, overlay-origin gestures, dock, input focus/return; not physical hardware |
+| Live source in separate React review browser | **READY observed** | Real Hyperliquid response, trendline selected with exact A/B and confirmation dates; no fixture in product |
+| Repository-wide typecheck / `npm run build` prebuild gate | **Blocked by 23 existing auth search-param errors** | [Output](full-typecheck-existing-errors.txt); fresh V9.1 generated tree has 25 errors; zero new errors in V10 |
+| Physical phone, authenticated shell, real LLM/server ledger | **Not verified / not connected** | Explicit P2 in [implementation report](IMPLEMENTATION.md) |
+
+Browser fixtures are an actual recorded Hyperliquid BTC/4h response, attributed by the stored request. The test clock is pinned to its capture time. They are imported only by tests, never by application code. The production build is tested, not a parallel static HTML chart. The review build is the same React component without the rest of the authenticated SSR product.
+
+## Visual comparison
+
+| View | Before | V10 |
+| --- | --- | --- |
+| Desktop | [V9.1](before-desktop.png) | [1440 px](desktop-1440.png) / [1920 px](desktop-1920.png) |
+| Phone | [V9.1](before-mobile.png) | [360 px](desktop-360.png) / [390 px](desktop-390.png) |
+| Tablet | — | [768 px](desktop-768.png) |
+| Mobile context | — | [Analysis sheet](mobile-analysis.png) / [after gestures and return](mobile-390.png) |
+| Data failure | — | [STALE](mobile-stale.png) / [INSUFFICIENT](mobile-insufficient.png) / [source error](mobile-error.png) |
+| Three layout alternatives | — | [Rail — selected](variant-rail.png) / [Dock](variant-dock.png) / [Minimal](variant-minimal.png) |
+
+## Observed defects corrected
+
+- Mobile 1440-unit chart/minimum width compressed candles, generated horizontal overflow and placed large summary blocks above the chart. Native measured SVG geometry and a context sheet remove that wall.
+- Old `/charts` and accumulated `/veto-charts` rendered different products. They now share one implementation.
+- Automatic object metadata/selection was fragmented. Stable canonical IDs now link chart, evidence, scenarios and assistant actions.
+- Final-window ATR could alter historical BOS thresholds/swing labels; new event/confirmation prefix thresholds prevent it.
+- Fibonacci used unconfirmed rolling extrema; now requires confirmed swing endpoints.
+- Russian resistance matched the risk parser; Radar could retain READY with too few bars. Both are covered by existing tests.
+- Latest BOS text clipped at the right edge; labels now align inward.
+- Global appearance switch covered command-bar controls; it is hidden only while Charts is mounted.
+- Overlay hit targets swallowed one finger of pinch. Gesture capture now includes touches starting on objects; normal click selection is retained and drag clicks suppressed.
+- Native compatibility click could be suppressed after pinch/pan. The mobile dock accepts a stationary touch pointer-up and deduplicates the subsequent click, retaining keyboard clicks.
+- An assistant action could remain active after a source correction at the same timestamp. A client revision guard now expires it; this is not a signature.
+
+The baseline malformed-cursor test expected future candles despite its cutoff occurring before all bars. Its expectations were corrected, and separate valid-cutoff clamp assertions were added. No future-candle guard was weakened.

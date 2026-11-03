@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const out=path.join(root,'docs/charts-v10');fs.mkdirSync(out,{recursive:true});
+const fixture=path.join(root,'tests/fixtures/charts-hyperliquid-btc-4h.json');
+const raw=JSON.parse(fs.readFileSync(fixture));
+const capturedAt=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/charts-hyperliquid-request.json'))).req.endTime;
+const results=[];const errors=[];
+const server=spawn(process.execPath,[path.join(root,'.output/server/index.mjs')],{cwd:root,env:{...process.env,PORT:'4315',HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
+const serverLogs=[];server.stderr.on('data',d=>serverLogs.push(String(d)));
+const pause=ms=>new Promise(r=>setTimeout(r,ms));await pause(900);
+const browser=await chromium.launch({...(process.env.VETO_CHROMIUM_EXECUTABLE?{executablePath:process.env.VETO_CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--disable-software-rasterizer','--no-zygote','--use-gl=disabled']});
+async function pageFor(width=1440,height=1000,mode='ready',mobile=false){
+ const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,...(mobile?{userAgent:'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36'}:{})});
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(({now})=>{Date.now=()=>now;localStorage.setItem('veto-locale','ru');},{now:mode==='stale'?capturedAt+14400000*10:capturedAt});
+ await page.route('https://api.hyperliquid.xyz/info',async r=>{
+  const body=r.request().postDataJSON();
+  if(mode==='error')return r.abort();
+  if(body.type!=='candleSnapshot'||body.req.coin!=='BTC'||body.req.interval!=='4h')return r.fulfill({status:503,body:'QA has only a verified BTC/4h capture'});
+  return mode==='insufficient'?r.fulfill({contentType:'application/json',body:JSON.stringify(raw.slice(-12))}):r.fulfill({contentType:'application/json',path:fixture});
+ });
+ await page.goto('http://127.0.0.1:4315/veto-charts',{waitUntil:'domcontentloaded',timeout:30000});
+ if(mode==='ready'||mode==='stale')await page.locator('.v10-chart').waitFor();
+ else await page.locator('.v10-integrity-banner').waitFor();
+ return {page,context};
+}
+async function check(name,fn){try{await fn();results.push({name,status:'PASS'});console.log('PASS',name);}catch(e){results.push({name,status:'FAIL',error:e.message});console.log('FAIL',name,e.message);throw e;}}
+let holder;
+try{
+ holder=await pageFor();const p=holder.page;
+ await check('BTC 4H closed source and bounded intelligence',async()=>{assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);assert.equal(await p.locator('.v10-auto-object').count(),4);assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);});
+ await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));await canvas.hover({position:{x:200,y:200}});assert.match(await p.locator('.v10-ohlcv').innerText(),/RVOL20/);});
+ await check('manual drawing create/edit/delete/undo/redo is separate',async()=>{
+  await p.getByRole('button',{name:'Clean',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
+  await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
+  await p.getByRole('textbox',{name:'Цена опоры 1',exact:true}).count().then(async n=>{if(!n)await p.getByRole('spinbutton',{name:'Цена опоры 1',exact:true}).fill('79200');});
+  await p.locator('.v10-drawing-editor button[type=submit]').click();await p.getByRole('button',{name:'Удалить рисунок',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
+  await p.locator('[data-drawing-id]').first().press('Enter');await p.getByRole('button',{name:'Закрыть редактор',exact:true}).click();await p.getByRole('button',{name:'Ручная трендовая',exact:true}).click();await p.locator('.v10-chart').click({position:{x:350,y:190}});await p.locator('.v10-chart').click({position:{x:550,y:220}});assert.equal(await p.locator('[data-drawing-id]').count(),2);
+  await p.getByRole('button',{name:'Закрыть редактор',exact:true}).click();await p.getByRole('button',{name:'Intelligence',exact:true}).click();await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+ });
+ await check('Fibonacci toggles without clearing other layers',async()=>{await p.locator('.v10-layer-menu summary').click();await p.getByLabel('Fibonacci',{exact:true}).check();assert.equal(await p.locator('[data-kind=fibonacci]').count(),1);assert.equal(await p.getByLabel('Зоны S/R',{exact:true}).isChecked(),true);assert.equal(await p.getByLabel('Трендовые',{exact:true}).isChecked(),true);await p.getByLabel('Fibonacci',{exact:true}).uncheck();assert.equal(await p.locator('[data-kind=fibonacci]').count(),0);await p.locator('.v10-layer-menu summary').click();});
+ await check('trendline selection exposes exact anchors and contextual answer citations',async()=>{
+  await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=trendline]').first().click();assert.equal(await p.getByRole('tab',{name:'Доказательства',exact:true}).getAttribute('aria-selected'),'true');assert.equal(await p.locator('.v10-anchor-row').count(),2);assert.equal(await p.locator('[data-kind=trendline][aria-pressed=true]').count(),1);
+  await p.getByRole('button',{name:'Спросить об объекте',exact:true}).click();await p.getByRole('button',{name:'Почему это построение?',exact:true}).click();assert.match(await p.locator('.v10-transcript').innerText(),/Доказательства/i);assert.match(await p.locator('.v10-transcript').innerText(),/LLM не подключена/);assert.ok(await p.locator('.v10-citation').count()>0);await p.getByRole('button',{name:'Выполнить действие на графике',exact:true}).click();
+ });
+ await check('conditional chart overlay and local watch remain separate from observed data',async()=>{
+  await p.getByRole('tab',{name:'Сценарии',exact:true}).click();await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();assert.equal(await p.locator('[data-conditional-scenario]').count(),1);assert.match(await p.locator('[data-conditional-scenario]').textContent(),/IF/);
+  await p.getByRole('button',{name:'Начать наблюдение',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);assert.match(await p.locator('.v6-watch-item').innerText(),/НАБЛЮДЕНИЕ/);
+ });
+ await check('BOS inspector opens confirmation candle and excludes future event one bar before',async()=>{
+  await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=structure_event]').first().click();const eventId=await p.locator('[data-kind=structure_event][aria-pressed=true]').getAttribute('data-object-id');
+  const download= p.waitForEvent('download');await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();const d=await download;const file=await d.path();const payload=JSON.parse(fs.readFileSync(file));const event=payload.objects.find(o=>o.id===eventId);assert.ok(event);
+  await p.getByRole('button',{name:'К моменту формирования',exact:true}).click();assert.match(await p.locator('.v10-integrity-banner').innerText(),/Историческая реконструкция/);assert.equal(+(await p.locator('.v10-chart').getAttribute('data-end')),event.confirmedAt);
+  const range=p.getByRole('slider',{name:'Исторический курсор'});await range.focus();await range.press('ArrowLeft');assert.ok(+(await p.locator('.v10-chart').getAttribute('data-end'))<event.confirmedAt);assert.ok(!(await p.locator('[data-object-id]').evaluateAll(es=>es.map(e=>e.getAttribute('data-object-id')))).includes(eventId));
+ });
+ await check('tab changes preserve point-in-time context and stale AI actions remain disabled',async()=>{const end=await p.locator('.v10-chart').getAttribute('data-end');for(const name of ['Обзор','Структура','Сценарии','Ask VETO']){await p.getByRole('tab',{name,exact:true}).click();if(name==='Сценарии')assert.equal(await p.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);assert.equal(await p.locator('.v10-chart').getAttribute('data-end'),end);}assert.ok(await p.locator('.v10-stale-answer').count()>0);});
+ await holder.context.close();holder=null;
+ for(const width of [360,390,768,1440,1920]){
+  const h=await pageFor(width,width<900?844:1080,'ready',width<900);holder=h;
+  await check(`responsive ${width}px no horizontal overflow`,async()=>{const dimensions=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(dimensions.scroll<=dimensions.width+1,JSON.stringify(dimensions));const box=await h.page.locator('.v10-chart').boundingBox();assert.ok(box.width<=width);await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
+  if(width===390){
+   await check('Android emulation pinch/pan and context sheet keyboard return',async()=>{
+    const page=h.page,canvas=page.locator('.v10-chart'),box=await canvas.boundingBox(),cdp=await h.context.newCDPSession(page);const y=box.y+150,x=box.x+box.width*.45;const before=+(await canvas.getAttribute('data-bars'));
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-40,y,id:1},{x:x+40,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-70,y,id:1},{x:x+70,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-bars'))<before,'pinch did not zoom');
+    const end=+(await canvas.getAttribute('data-end'));await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-30,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+65,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-end'))<end,'touch pan did not shift');
+    const preserved=await canvas.getAttribute('data-end');await page.locator('.v10-mobile-dock').getByRole('button',{name:'Анализ',exact:true}).tap();await page.locator('.v10-panel.is-open').waitFor();assert.equal(await page.locator('.v10-panel.is-open').count(),1);await page.screenshot({path:path.join(out,'mobile-analysis.png'),fullPage:true});
+    await page.locator('.v10-mobile-dock').getByRole('button',{name:'VETO AI',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
+    await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
+   });
+  }
+  await h.context.close();holder=null;
+ }
+ for(const mode of ['stale','insufficient','error']){const h=await pageFor(390,844,mode,true);holder=h;await check(`${mode} source abstains without synthetic objects`,async()=>{await h.page.locator('.v10-integrity-banner').waitFor();await pause(200);assert.equal(await h.page.locator('[data-object-id]').count(),0);assert.equal(await h.page.getByRole('button',{name:'Экспорт доказательств',exact:true}).isEnabled(),false);await h.page.screenshot({path:path.join(out,`mobile-${mode}.png`),fullPage:true});});await h.context.close();holder=null;}
+ for(const layout of ['rail','dock','minimal']){const h=await pageFor();holder=h;await h.page.goto('http://127.0.0.1:4315/veto-charts?layout='+layout,{waitUntil:'domcontentloaded'});await h.page.locator('.v10-chart').waitFor();await h.page.screenshot({path:path.join(out,`variant-${layout}.png`),fullPage:true});await h.context.close();holder=null;}
+ assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
+} catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
+finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}

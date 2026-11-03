@@ -1,0 +1,282 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
+import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
+import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
+import {
+  buildChartIntelligence,
+  visibleChartObjects,
+  chartContextKey,
+  isCurrentChartAction,
+} from "../src/domain/chart-intelligence.ts";
+import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
+import { runChartTool, askChartEvidence } from "../src/domain/chart-analyst-tools.ts";
+import {
+  emptyDrawingHistory,
+  commitDrawingHistory,
+  undoDrawingHistory,
+  redoDrawingHistory,
+  isManualChartDrawing,
+} from "../src/domain/chart-drawings.ts";
+import { chartWindow, panChartViewport, zoomChartViewport } from "../src/domain/chart-viewport.ts";
+const raw = JSON.parse(
+  fs.readFileSync(new URL("./fixtures/charts-hyperliquid-btc-4h.json", import.meta.url)),
+);
+const capture = JSON.parse(
+  fs.readFileSync(new URL("./fixtures/charts-hyperliquid-request.json", import.meta.url)),
+).req.endTime;
+const bars = raw.map((c) => ({
+  openTime: c.t,
+  closeTime: c.T,
+  open: +c.o,
+  high: +c.h,
+  low: +c.l,
+  close: +c.c,
+  volume: +c.v,
+  trades: c.n,
+}));
+function context(rows = bars, position = null) {
+  const replay = buildChartReplayWindow(rows, position, capture);
+  const result = analyzeAutoChart(replay.candles, "4h", replay.asOf);
+  const structure = analyzeChartStructure(result),
+    asOf = result.lastCloseTime + 1;
+  return {
+    symbol: "BTC",
+    interval: "4h",
+    asOf,
+    result,
+    structure,
+    objects: buildChartIntelligence(result, structure, "BTC", "4h", asOf),
+    replaying: position != null,
+    selectedObjectId: null,
+  };
+}
+
+test("captured exchange fixture has a source request, distinct unfinished bar and no invented price", () => {
+  const c = context();
+  assert.equal(raw[0].s, "BTC");
+  assert.equal(raw[0].i, "4h");
+  assert.equal(c.result.status, "READY");
+  assert.equal(c.result.rows.at(-1).closeTime, raw.at(-2).T);
+  assert.equal(c.result.latestPrice, +raw.at(-2).c);
+});
+test("canonical objects carry exact candle references, confirmation times and unique scoped IDs", () => {
+  const c = context();
+  assert.ok(c.objects.length > 8);
+  assert.equal(new Set(c.objects.map((o) => o.id)).size, c.objects.length);
+  for (const o of c.objects) {
+    assert.ok(o.id.startsWith("BTC:4h:"));
+    assert.ok(o.confirmedAt <= c.asOf);
+    assert.ok(o.candleRefs.every((t) => t <= c.asOf));
+    assert.ok(o.anchors.every((a) => a.confirmedAt <= c.asOf));
+    assert.equal(o.algorithmVersion, "veto-chart-objects/10.1");
+    assert.equal(o.source, "Hyperliquid/candleSnapshot");
+  }
+  const zone = c.objects.find((o) => o.kind.endsWith("zone"));
+  const cluster = [...c.result.supports, ...c.result.resistances].find(
+    (l) => l.kind + ":" + l.price === zone.legacyRef,
+  );
+  assert.deepEqual(
+    zone.anchors.map((a) => a.time),
+    cluster.anchors.map((a) => a.time),
+  );
+});
+test("every historical object, scenario and assistant answer is invariant to future mutation", () => {
+  const cut = 150,
+    original = context(bars, cut);
+  const altered = bars.map((b, i) =>
+    i > cut ? { ...b, high: b.high * 20, low: b.low * 0.01, close: b.close * 2, volume: 1e12 } : b,
+  );
+  const next = context(altered, cut);
+  assert.deepEqual(next.result, original.result);
+  assert.deepEqual(next.objects, original.objects);
+  assert.deepEqual(buildChartScenarios(next), buildChartScenarios(original));
+  assert.deepEqual(
+    askChartEvidence("Где BOS?", next, true),
+    askChartEvidence("Где BOS?", original, true),
+  );
+});
+test("BOS tolerance and prior swing labels cannot be rewritten by later high volatility", () => {
+  const before = context(bars.slice(0, 200), 199);
+  const altered = bars.map((b, i) =>
+    i >= 200 ? { ...b, high: b.high * 20, low: b.low * 0.01 } : b,
+  );
+  const after = context(altered);
+  for (const e of before.structure.events) {
+    const same = after.structure.events.find((n) => n.time === e.time && n.kind === e.kind);
+    if (same) assert.deepEqual(same, e);
+  }
+  for (const s of before.structure.swings) {
+    const same = after.structure.swings.find((n) => n.time === s.time && n.kind === s.kind);
+    if (same) assert.equal(same.label, s.label);
+  }
+  assert.ok(before.structure.events.length > 0);
+});
+test("replay before an event excludes it; confirmation bar includes it", () => {
+  const live = context();
+  const event = live.objects
+    .filter((o) => o.kind === "structure_event")
+    .sort((a, b) => b.confirmedAt - a.confirmedAt)[0];
+  assert.ok(event);
+  const index = bars.findIndex((b) => b.closeTime === event.confirmedAt);
+  assert.ok(!context(bars, index - 1).objects.some((o) => o.id === event.id));
+  assert.ok(context(bars, index).objects.some((o) => o.id === event.id));
+});
+test("Fibonacci uses two confirmed swings with three closed right-hand bars", () => {
+  const c = context();
+  assert.ok(c.result.swing);
+  const o = c.objects.find((o) => o.kind === "fibonacci");
+  assert.equal(o.anchors.length, 2);
+  for (const a of o.anchors) assert.equal(a.confirmedAt, c.result.rows[a.index + 3].closeTime);
+  const linear = bars
+    .slice(0, 90)
+    .map((b, i) => ({ ...b, open: 100 + i, close: 101 + i, high: 102 + i, low: 99 + i }));
+  assert.equal(context(linear, 89).result.swing, null);
+  assert.deepEqual(context(linear, 89).result.fibonacci, []);
+});
+test("Clean has no auto objects, Intelligence has at most four and Forensic keeps enabled evidence", () => {
+  const c = context(),
+    layers = ["levels", "trendlines", "structure", "fibonacci", "pivots"];
+  assert.deepEqual(visibleChartObjects(c.objects, "clean", layers, null), []);
+  assert.equal(visibleChartObjects(c.objects, "intelligence", layers, null).length, 4);
+  assert.ok(visibleChartObjects(c.objects, "forensic", layers, null).length > 4);
+  const fib = c.objects.find((o) => o.kind === "fibonacci");
+  assert.ok(
+    visibleChartObjects(c.objects, "intelligence", layers, fib.id).some((o) => o.id === fib.id),
+  );
+  assert.ok(
+    !visibleChartObjects(
+      c.objects,
+      "intelligence",
+      layers.filter((l) => l !== "fibonacci"),
+      fib.id,
+    ).some((o) => o.id === fib.id),
+  );
+  assert.ok(c.objects.every((o) => !("probability" in o) && !("confidence" in o)));
+});
+test("display ranking is deterministic and does not change when objects are merely selected", () => {
+  const c = context();
+  assert.deepEqual(c.objects, context().objects);
+  const prior = c.objects.map((o) => o.priority);
+  visibleChartObjects(c.objects, "intelligence", ["levels"], c.objects[0].id);
+  assert.deepEqual(
+    c.objects.map((o) => o.priority),
+    prior,
+  );
+});
+test("typed actions reject stale context, absent objects and arbitrary trading commands", () => {
+  const c = context(),
+    id = c.objects[0].id,
+    key = chartContextKey(c);
+  assert.equal(isCurrentChartAction({ type: "highlight", objectId: id, contextKey: key }, c), true);
+  assert.equal(
+    isCurrentChartAction({ type: "highlight", objectId: id, contextKey: "old" }, c),
+    false,
+  );
+  assert.equal(
+    isCurrentChartAction({ type: "highlight", objectId: "missing", contextKey: key }, c),
+    false,
+  );
+  assert.equal(isCurrentChartAction({ type: "execute_trade", contextKey: key }, c), false);
+  assert.equal(
+    isCurrentChartAction({ type: "layers", layer: "eval", enabled: true, contextKey: key }, c),
+    false,
+  );
+});
+test("Ask VETO uses selected object, exact evidence IDs and immutable snapshot metadata", () => {
+  const c = context();
+  c.selectedObjectId = c.objects.find((o) => o.kind === "trendline").id;
+  const answer = askChartEvidence("Почему это построение?", c, true);
+  assert.deepEqual(answer.evidenceIds, [c.selectedObjectId]);
+  assert.equal(answer.action.objectId, c.selectedObjectId);
+  for (const a of c.objects.find((o) => o.id === c.selectedObjectId).anchors)
+    assert.ok(answer.evidence.some((line) => line.includes(new Date(a.time).toISOString())));
+  assert.equal(answer.snapshot.symbol, "BTC");
+  assert.match(answer.limitations, /LLM не подключена/);
+});
+test("unavailable timeframe comparison abstains instead of manufacturing a second market slice", () => {
+  const c = context();
+  assert.equal(runChartTool({ name: "compare_timeframes" }, c).status, "UNAVAILABLE");
+  assert.match(askChartEvidence("Сравни таймфреймы", c, true).conclusion, /не загружен/);
+});
+test("stale/insufficient slices have no objects or actionable AI response", () => {
+  for (const status of ["STALE", "INSUFFICIENT"]) {
+    const c = context();
+    c.result = { ...c.result, status };
+    c.objects = buildChartIntelligence(c.result, c.structure, "BTC", "4h", c.asOf);
+    assert.deepEqual(c.objects, []);
+    assert.equal(askChartEvidence("Где BOS?", c, true).action, null);
+    assert.deepEqual(
+      buildChartScenarios(c).map((s) => s.state),
+      ["ABSTAIN"],
+    );
+  }
+});
+test("scenario records distinguish conditional hypotheses, abstention and unverified outcomes", () => {
+  const c = context(),
+    scenarios = buildChartScenarios(c);
+  assert.ok(scenarios.some((s) => s.category === "PRIMARY"));
+  assert.ok(scenarios.some((s) => s.category === "UNCERTAIN"));
+  for (const s of scenarios) {
+    assert.equal(s.horizonBars, 12);
+    assert.equal(s.historicalOutcome, null);
+    assert.equal(s.source, "RECONSTRUCTED_CANDLE_SLICE");
+    assert.ok(!("probability" in s));
+    if (s.evidenceObjectId) assert.ok(c.objects.some((o) => o.id === s.evidenceObjectId));
+  }
+});
+test("replay sorts and deduplicates observed bars before applying the cursor", () => {
+  const ordered = buildChartReplayWindow(bars, 99, capture);
+  const mixed = buildChartReplayWindow([...bars.toReversed(), bars[0]], 99, capture);
+  assert.deepEqual(mixed, ordered);
+});
+test("malformed candle duration cannot pass closed-candle validation", () => {
+  const altered = bars.slice(0, 80).map((b) => ({ ...b, closeTime: b.openTime + 1 }));
+  assert.equal(analyzeAutoChart(altered, "4h", capture).status, "INSUFFICIENT");
+});
+test("viewport zoom/pan preserves candle timestamps and clamps bounds without changing analysis", () => {
+  const c = context(),
+    before = structuredClone(c.objects);
+  const view = { count: 60, endTime: null };
+  const panned = panChartViewport(c.result.rows, view, -20);
+  assert.equal(chartWindow(c.result.rows, panned).end, c.result.rows.length - 21);
+  const zoomed = zoomChartViewport(c.result.rows, panned, 0.5);
+  assert.equal(zoomed.count, 30);
+  assert.equal(zoomed.endTime, panned.endTime);
+  assert.equal(zoomChartViewport(c.result.rows, view, 0.00001).count, 20);
+  assert.deepEqual(c.objects, before);
+});
+test("manual history is separated, undoable, editable, deletable and resets redo after a new edit", () => {
+  const d = {
+    id: "user-1",
+    origin: "USER",
+    symbol: "BTC",
+    interval: "4h",
+    kind: "horizontal",
+    points: [{ time: bars[30].closeTime, price: 100 }],
+  };
+  let h = commitDrawingHistory(emptyDrawingHistory(), [d]);
+  assert.equal(isManualChartDrawing(d), true);
+  h = commitDrawingHistory(h, [{ ...d, points: [{ ...d.points[0], price: 102 }] }]);
+  assert.equal(undoDrawingHistory(h).present[0].points[0].price, 100);
+  assert.deepEqual(redoDrawingHistory(undoDrawingHistory(h)), h);
+  h = commitDrawingHistory(undoDrawingHistory(h), []);
+  assert.equal(h.future.length, 0);
+  assert.deepEqual(h.present, []);
+  assert.equal(isManualChartDrawing({ ...d, origin: "ALGORITHM" }), false);
+  assert.equal(isManualChartDrawing({ ...d, points: [{ time: 1, price: NaN }] }), false);
+});
+test("a source correction at the same timestamp disables prior answer actions", () => {
+  const c = context();
+  const action = { type: "highlight", objectId: c.objects[0].id, contextKey: chartContextKey(c) };
+  const changed = {
+    ...c,
+    result: {
+      ...c.result,
+      rows: c.result.rows.map((b, i) => (i === 100 ? { ...b, volume: b.volume + 1 } : b)),
+    },
+  };
+  assert.notEqual(chartContextKey(changed), chartContextKey(c));
+  assert.equal(isCurrentChartAction(action, changed), false);
+});

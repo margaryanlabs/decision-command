@@ -1,0 +1,123 @@
+# VETO Charts V10 — Hybrid Intelligence Workspace
+
+V10 extends Decision Command's accumulated Charts code. Both `/charts` (inside the existing authenticated shell) and `/veto-charts` (public workspace) mount `VetoChartsExperience`. No production deploy or main update is part of this change.
+
+## Base and dependency audit
+
+Base: `feat/veto-charts-v9-1-mobile-workspace-20261102`, commit `234c6db916033670c05445cb9da1f7ce5ee6b96a`.
+
+GitHub's commit comparison from foundation `f8250f50` to V9.1 reported **88 commits ahead, zero behind**. It contains each head below in order. No branch merging or cherry-picking was necessary. PRs were all open drafts when audited on 2026-11-03.
+
+| PR | Scope | Accumulated head |
+| --- | --- | --- |
+| #690 | AutoCharts foundation | `f8250f50` |
+| #694 | Monolith/chart experience | `fe577726` |
+| #695 | Intelligence | `0edb888b` |
+| #696 | Radar | `50c94d28` |
+| #697 | Decision Delta | `62d05365` |
+| #698 | Scenario Watch | `89d05167` |
+| #699 | Structure/evidence | `086fa407` |
+| #700 | Evidence chat | `1eed7fe6` |
+| #701 | V9 architecture | `437642e1` |
+| #702 | V9.1 mobile dock | `234c6db9` |
+
+The independent Render `/v9-1/` URL returned HTTP 200. Its static implementation remains unchanged. History also contains mobile SVG changes followed by explicit reverts; V9.1 actually retained a desktop 1440-unit SVG and mobile minimum width. The before screenshots show this, irrespective of earlier PR descriptions.
+
+### Starting matrix
+
+| Capability | Starting state | V10 treatment |
+| --- | --- | --- |
+| Hyperliquid BTC/ETH/SOL OHLCV | Working, closed bars; stale clock frozen at fetch | Preserved; periodic readiness clock and cancellable 15s requests |
+| Two Charts routes | Partial: different implementations | One shared workspace |
+| Desktop chart | Working | Same SVG approach, shared coordinate transform |
+| Phone chart | Partial: desktop width/horizontal overflow | Measured native SVG geometry, contextual sheet and five-way dock |
+| Zoom/pan/pinch | Count presets only; pan/pinch absent | Buttons, keyboard, Ctrl/Alt-wheel, horizontal pointer pan, two-pointer pinch |
+| Levels/trendlines/BOS | Working calculations, fragmented selection | Canonical evidence objects and selected anchors |
+| Fibonacci | Partial: raw 90-bar extrema could be unconfirmed | Two confirmed alternating swings only |
+| Point-in-time Replay | Partial: prefix guard existed; ordering/freshness/context gaps | Sorted closed-bar window, frozen replay dataset, shared recomputation |
+| Manual drawings | Absent | Separate user level/trendline store, edit, delete, Undo/Redo |
+| Ask VETO | Limited rule parser, one RU parsing defect | Tool registry, canonical citations, typed guarded actions, honest fallback |
+| Real LLM | Blocked: no connected provider | Server-only integration seam; no simulated LLM |
+| Scenario Watch | Working locally | Preserved with live-only creation/evaluation guards |
+| Scenario outcomes | Absent | No outcome/accuracy claims; conditional schema and explicit abstention |
+| Market Memory | Browser-local | Same storage key preserved and validated |
+| Server hypothesis ledger/push | Absent | Explicit P2; no mock server state |
+| Channels/FVG/order-book liquidity | No verified algorithm/source | P2; not drawn |
+| Existing Charts tests | 46/49 passed | Three original defects corrected; expanded suite |
+
+## Architecture
+
+`analyzeAutoChart` → `analyzeChartStructure` → `buildChartIntelligence` is the calculation pipeline. Every calculation is fed only the closed candles in the current point-in-time slice. The canonical object adapter supplies stable asset/timeframe/time-based IDs, exact cluster members, confirmation times, source, algorithm version/parameters, candle references, states, invalidation rules and deterministic display salience.
+
+Canvas, Structure, Inspector, scenario evidence and assistant citations resolve the same IDs. User drawings are stored separately with `origin: USER`; nothing promotes them into algorithmic evidence. A single chart transform handles candles and all overlays when the viewport changes.
+
+Clean hides automatic entities. Intelligence shows at most four enabled entities, with an explicitly selected entity taking precedence. Forensic exposes all enabled entities. Selecting a hidden object enables its layer. An explicitly enabled Fibonacci group is made visible without clearing other layer settings. Display salience combines recency, anchor count, structural importance, price distance and data quality; it is never a financial probability.
+
+The top price is **the latest closed candle**, not a streaming quote. The actual feed is a **Hyperliquid perpetual priced in USD**, not a BTC/USDT spot instrument. No relabelling to USDT was introduced to satisfy an inaccurate acceptance label.
+
+Replay freezes the observed dataset on entry so refreshes cannot shift its cursor. Every step reconstructs analysis, objects, scenarios and assistant context from its prefix. The earliest portion of the captured window may be INSUFFICIENT until 60 bars exist (Structure requires 65); it is never backfilled with future structure. Historical event labels are reconstructions, not earlier issued forecasts.
+
+BOS now uses ATR/tolerance available at each event, rather than final-window ATR. Trendline breach ATR is frozen when the second anchor confirms. Swing equality uses the confirmation prefix. Fibonacci anchors require three right-hand closed bars. Exact cluster membership replaces approximate Inspector touch inference.
+
+Conditional chart annotations are violet dashed IF boundaries with a two-close criterion and 12-bar review horizon; they never draw future prices or outcome probabilities.
+
+Local watch evaluation is unchanged: only the selected live asset/timeframe, while the page is open; no evaluation in Replay and no background push claim. New scenario records are conditional reconstructions with horizon, boundary evidence, invalidation, calculation version and `historicalOutcome: null`. Their future lifecycle is not represented as an observed result.
+
+### Assistant boundary
+
+`chart-analyst-tools.ts` defines market slice, structure, evidence, state comparison, BOS, scenarios, Replay, highlighting, layers and timeframe-comparison tools. The latter explicitly abstains without a second verified timeframe. Replies use Conclusion → Evidence → Limitations → available typed action. Old actions are disabled after context changes, while reply metadata retains its original slice.
+
+`chart-ai.server.ts` is a server-only, authenticated-context integration seam. It resolves context on the server, caps tool calls, allowlists tool names and reports `PROVIDER_NOT_CONNECTED`. It does not expose an endpoint or API key and does not imply that an LLM provider is live. There is no eval, arbitrary code, arbitrary URL tool or trading action.
+
+## Visual decision and chart engine
+
+Three actual React layouts are retained for comparison through `?layout=rail`, `?layout=dock`, and `?layout=minimal`. Screenshots use the same captured source and component.
+
+| Variant | Observation | Decision |
+| --- | --- | --- |
+| Rail | Evidence stays beside the selected construction; canvas retains stable desktop geometry | **Selected default** |
+| Dock | Wide chart, but analysis requires more vertical travel and recreates the former panel-wall problem | Review comparison only |
+| Minimal | Maximum canvas width; evidence discovery requires an extra opening action | Focus option, not the default |
+
+Phone layout uses a measured canvas and an overlay analysis sheet. It retains the chart viewport, layers and selected object. Safe-area dock, keyboard focus return, keyboard-hidden dock, reduced motion and tab arrow-key navigation are included.
+
+| Criterion | Existing SVG, retained for V10 | Lightweight Charts alternative |
+| --- | --- | --- |
+| Workload | Bounded to 240 bars; no replacement needed to finish V10 | Canvas is a credible candidate for larger histories; no comparative benchmark claimed |
+| Gestures | Implemented and browser tested in this PR | Built-in scroll/scale options, including pinch |
+| Complex overlays | Semantic SVG groups reuse one coordinate transform | Series primitives support scale-bound overlays; integration would need adapter/hit-test work |
+| Accessibility | Interactive groups, labels, visible focus and keyboard controls | Canvas needs an additional semantic/keyboard layer; official accessibility plugin exists |
+| Replay | Same pure prefix calculations, no dependency on rendering library | Would retain the same pure engine, adapt series updates and object coordinates |
+| Testability | Pure viewport helpers plus actual SVG/DOM browser checks | Pure engine would remain; Canvas screenshot/hit-test coverage would be needed |
+
+Official references inspected: [series primitives](https://tradingview.github.io/lightweight-charts/docs/plugins/series-primitives), [scale options](https://tradingview.github.io/lightweight-charts/docs/next/api/interfaces/HandleScaleOptions), [plugin catalog](https://tradingview.github.io/lightweight-charts/plugins). No dependency or library migration was added.
+
+## Reproduce
+
+```sh
+npm ci
+npm run test:auto-charts
+npm run typecheck:charts
+npx vite build
+npx playwright install chromium
+npm run test:charts-browser
+npm run build:charts-review
+```
+
+The review build mounts the **same React component**, imports the real feed adapter and contains no fallback fixture. It is distinct from the full SSR application and its authentication/server routes. The browser test targets the actual built Nitro application at `/veto-charts`, using a recorded, source-attributed BTC/4h capture with a pinned clock. Fixtures are test-only and are not imported into product code.
+
+The full `npm run build` lifecycle runs the repository-wide typecheck first, so it is still blocked by pre-existing `/auth` search-param type errors. A fresh generated route tree exposes 25 errors on unmodified V9.1 versus 23 on V10, with **zero new errors**; Charts itself typechecks cleanly. The production Vite/Nitro bundler was run directly and succeeded. The unrelated auth files, generated route tree and Research route are not included in this PR. Build-time route generation must still be run normally.
+
+## Preserved functions
+
+Existing source adapter and BTC/ETH/SOL/timeframes, EMA20/50, Wilder RSI14, ATR14, confirmed pivot clustering, bounded trendline algorithm, HH/HL/LH/LL and candidate shifts, strict closed-bar Replay, Radar, Decision Delta, local Scenario Watch, original VETO mark, existing RU/EN provider, old local-observation storage key, clipboard copy and evidence JSON export, and other VETO workspaces remain available. No research/calibration/database logic or production configuration is changed.
+
+## P2 — explicit follow-up
+
+1. Resolve the existing shared `/auth` search-param type contract in its own reviewed change, then rerun the complete prebuild suite and CI.
+2. Physical Android/Telegram WebView testing: keyboard/IME, touch latency, pinch/pan/scroll, safe areas and orientation. Browser emulation is not physical-device certification.
+3. Authorized LLM provider, authenticated market-context resolver and server tool loop, with schema-validated evidence references and proposed UI actions. Never accept client market values as trusted server context.
+4. Versioned server hypothesis journal; append-only creation, invalidation/expiry, independently checked outcomes, and server watchers/push only after real infrastructure verification.
+5. Separately validated channel/FVG algorithms, genuine order-book sources if liquidity is claimed, additional manual tools and drag handles, verified multi-timeframe context.
+6. More retained historical candles/continuation fetches and a measured SVG-vs-Canvas benchmark before any engine migration. Preserve confirmation times across rolling-window boundaries.
+7. Account-backed workspace/drawing synchronization and authenticated preview of `/charts` inside the full product shell.

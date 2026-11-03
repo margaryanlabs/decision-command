@@ -1,0 +1,283 @@
+import { answerChartQuestion, classifyChartQuestion } from "./veto-charts-assistant.ts";
+import { computeDecisionDelta } from "./veto-charts-decision-delta.ts";
+import { buildChartScenarios } from "./chart-scenarios.ts";
+import {
+  chartContextKey,
+  type ChartContext,
+  type ChartIntelligenceObject,
+  type ChartUIAction,
+} from "./chart-intelligence.ts";
+
+export const CHART_TOOL_NAMES = [
+  "get_market_slice",
+  "get_structure",
+  "get_object_evidence",
+  "compare_states",
+  "find_bos",
+  "get_scenarios",
+  "open_replay",
+  "highlight_object",
+  "set_layer",
+  "compare_timeframes",
+] as const;
+export type ChartToolName = (typeof CHART_TOOL_NAMES)[number];
+export type ChartToolRequest = {
+  name: ChartToolName;
+  objectId?: string;
+  barsBack?: number;
+  time?: number;
+};
+export type ChartToolResult = {
+  status: "OK" | "UNAVAILABLE";
+  data: unknown;
+  evidenceIds: string[];
+};
+export function runChartTool(request: ChartToolRequest, context: ChartContext): ChartToolResult {
+  if (context.result.status !== "READY")
+    return { status: "UNAVAILABLE", data: context.result.status, evidenceIds: [] };
+  const selected = context.objects.find(
+    (o) => o.id === (request.objectId ?? context.selectedObjectId),
+  );
+  switch (request.name) {
+    case "get_market_slice":
+      return {
+        status: "OK",
+        data: {
+          symbol: context.symbol,
+          interval: context.interval,
+          asOf: context.asOf,
+          priceType: "LAST_CLOSED_CANDLE",
+          price: context.result.latestPrice,
+          bars: context.result.rows.length,
+          source: "Hyperliquid/candleSnapshot",
+          reconstructed: context.replaying,
+        },
+        evidenceIds: [],
+      };
+    case "get_structure":
+      return {
+        status: "OK",
+        data: context.structure,
+        evidenceIds: context.objects.map((o) => o.id),
+      };
+    case "get_object_evidence":
+      return selected
+        ? { status: "OK", data: selected, evidenceIds: [selected.id] }
+        : { status: "UNAVAILABLE", data: "OBJECT_NOT_AVAILABLE_IN_SLICE", evidenceIds: [] };
+    case "compare_states": {
+      const delta = computeDecisionDelta(
+        context.result.rows,
+        context.interval,
+        context.asOf,
+        request.barsBack ?? 24,
+      );
+      return {
+        status: delta.status === "READY" ? "OK" : "UNAVAILABLE",
+        data: delta,
+        evidenceIds: [],
+      };
+    }
+    case "find_bos":
+      return {
+        status: "OK",
+        data: context.objects.filter((o) => o.kind === "structure_event"),
+        evidenceIds: context.objects.filter((o) => o.kind === "structure_event").map((o) => o.id),
+      };
+    case "get_scenarios":
+      return {
+        status: "OK",
+        data: buildChartScenarios(context),
+        evidenceIds: context.objects.filter((o) => o.kind.endsWith("zone")).map((o) => o.id),
+      };
+    case "open_replay":
+      return { status: "OK", data: context.result.rows.map((c) => c.closeTime), evidenceIds: [] };
+    case "highlight_object":
+      return selected
+        ? { status: "OK", data: selected.id, evidenceIds: [selected.id] }
+        : { status: "UNAVAILABLE", data: "OBJECT_UNAVAILABLE", evidenceIds: [] };
+    case "set_layer":
+      return {
+        status: "OK",
+        data: ["levels", "ema", "fibonacci", "pivots", "trendlines", "structure"],
+        evidenceIds: [],
+      };
+    case "compare_timeframes":
+      return { status: "UNAVAILABLE", data: "SECOND_VERIFIED_TIMEFRAME_REQUIRED", evidenceIds: [] };
+  }
+}
+
+export function describeChartObject(object: ChartIntelligenceObject, ru: boolean) {
+  const f = (n: number) =>
+    new Intl.NumberFormat(ru ? "ru-RU" : "en-US", { maximumFractionDigits: 4 }).format(n);
+  const anchors = object.anchors.map(
+    (a, i) =>
+      `${String.fromCharCode(65 + i)}: ${f(a.price)} · ${new Date(a.time).toISOString()} · #${a.index}`,
+  );
+  const conclusion =
+    object.kind === "trendline"
+      ? ru
+        ? "Линия через два подтверждённых swing. Продолжение геометрическое."
+        : "Line through two confirmed swings. Its extension is geometric."
+      : object.kind.endsWith("zone")
+        ? ru
+          ? "Техническая зона из точных участников кластера подтверждённых экстремумов."
+          : "Technical zone from the exact members of a confirmed pivot cluster."
+        : object.kind === "fibonacci"
+          ? ru
+            ? "Коррекция измерена между двумя подтверждёнными разнонаправленными swing."
+            : "Retracement measured between two confirmed alternating swings."
+          : object.kind === "structure_event"
+            ? ru
+              ? "Закрытие за ранее подтверждённым swing; SHIFT? остаётся кандидатом."
+              : "A close beyond a previously confirmed swing; SHIFT? remains a candidate."
+            : ru
+              ? "Локальный экстремум подтверждён тремя закрытыми свечами справа."
+              : "A local pivot confirmed by three closed right-hand bars.";
+  const invalidation =
+    object.kind === "trendline"
+      ? ru
+        ? "Два последовательных закрытия за линией с допуском 0,12 ATR. ATR фиксируется при подтверждении второй опоры."
+        : "Two consecutive closes beyond the line plus 0.12 ATR, frozen at confirmation of the second anchor."
+      : object.kind.endsWith("zone")
+        ? ru
+          ? "Кластер пересчитывается на новом срезе. Исчезновение не доказывает пробой; для фиксированной границы используйте Scenario Watch."
+          : "Cluster is recomputed at each slice. Disappearance does not prove a breach; Scenario Watch freezes a boundary."
+        : object.kind === "fibonacci"
+          ? ru
+            ? "Новая пара опор применяется только после подтверждения. Линии Fibonacci не являются ценовыми целями."
+            : "Reanchored only after confirmation. Fibonacci lines are not price targets."
+          : ru
+            ? "Наблюдаемое событие сохраняет исторический смысл; оно не подтверждает будущий разворот или прибыль."
+            : "An observed event is historical evidence, not proof of a future reversal or profit.";
+  return {
+    conclusion,
+    anchors,
+    invalidation,
+    limitation: ru
+      ? "OHLCV описывает сделки в свече. Это не биржевой стакан, ликвидность или вероятность успеха."
+      : "OHLCV describes candle trades, not order-book liquidity or outcome probability.",
+  };
+}
+export type EvidenceReply = {
+  conclusion: string;
+  evidence: string[];
+  limitations: string;
+  evidenceIds: string[];
+  action: ChartUIAction | null;
+  contextKey: string;
+  tool: ChartToolName;
+  snapshot: { symbol: string; interval: string; asOf: number; status: string };
+};
+
+/** Honest deterministic fallback. No provider calls and no LLM impersonation. */
+export function askChartEvidence(
+  question: string,
+  context: ChartContext,
+  ru: boolean,
+): EvidenceReply {
+  const intent = classifyChartQuestion(question);
+  const contextKey = chartContextKey(context);
+  const base = {
+    contextKey,
+    snapshot: {
+      symbol: context.symbol,
+      interval: context.interval,
+      asOf: context.asOf,
+      status: context.result.status,
+    },
+    action: null,
+    evidenceIds: [] as string[],
+    tool: "get_market_slice" as ChartToolName,
+    limitations: ru
+      ? "Evidence Assistant: ограниченный режим правил, LLM не подключена."
+      : "Evidence Assistant: limited rule-based mode; no LLM connected.",
+  };
+  if (context.result.status !== "READY")
+    return {
+      ...base,
+      conclusion: ru ? "Анализ нельзя подтвердить." : "Analysis cannot be verified.",
+      evidence: [context.result.status],
+    };
+  const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  const candidate =
+    intent === "trendline"
+      ? selected?.kind === "trendline"
+        ? selected
+        : context.objects.find((o) => o.kind === "trendline")
+      : intent === "break"
+        ? context.objects
+            .filter((o) => o.kind === "structure_event")
+            .sort((a, b) => b.confirmedAt - a.confirmedAt)[0]
+        : intent === "support" || intent === "resistance"
+          ? context.objects
+              .filter((o) => o.kind === intent + "_zone")
+              .sort(
+                (a, b) =>
+                  Math.abs(a.price - context.result.latestPrice!) -
+                  Math.abs(b.price - context.result.latestPrice!),
+              )[0]
+          : /почему|why|опор|evidence|объясн/iu.test(question)
+            ? selected
+            : undefined;
+  if (candidate) {
+    runChartTool({ name: "get_object_evidence", objectId: candidate.id }, context);
+    const description = describeChartObject(candidate, ru);
+    return {
+      ...base,
+      tool: "get_object_evidence",
+      conclusion: description.conclusion,
+      evidence: [...description.anchors, description.invalidation],
+      limitations: base.limitations + " " + description.limitation,
+      evidenceIds: [candidate.id],
+      action: { type: "highlight", objectId: candidate.id, contextKey },
+    };
+  }
+  if (/таймфрейм|timeframe|multi.?time/iu.test(question))
+    return {
+      ...base,
+      tool: "compare_timeframes",
+      conclusion: ru
+        ? "Второй проверенный таймфрейм не загружен."
+        : "A second verified timeframe is not loaded.",
+      evidence: ["SECOND_VERIFIED_TIMEFRAME_REQUIRED"],
+    };
+  const old = answerChartQuestion(
+    question,
+    context.result,
+    context.symbol,
+    context.interval,
+    ru,
+    context.structure,
+  );
+  const action: ChartUIAction | null =
+    intent === "fibonacci"
+      ? { type: "layers", layer: "fibonacci", enabled: true, contextKey }
+      : intent === "history"
+        ? {
+            type: "replay",
+            time: context.result.rows[Math.max(59, context.result.rows.length - 25)]!.closeTime,
+            contextKey,
+          }
+        : null;
+  const tool: ChartToolName =
+    intent === "scenario" || intent === "watch"
+      ? "get_scenarios"
+      : intent === "delta"
+        ? "compare_states"
+        : intent === "break"
+          ? "find_bos"
+          : intent === "history"
+            ? "open_replay"
+            : intent === "fibonacci"
+              ? "set_layer"
+              : "get_structure";
+  const output = runChartTool({ name: tool }, context);
+  return {
+    ...base,
+    tool,
+    conclusion: old.title,
+    evidence: old.lines,
+    evidenceIds: output.evidenceIds.slice(0, 4),
+    action,
+  };
+}

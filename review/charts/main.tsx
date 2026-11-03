@@ -1,0 +1,15 @@
+import { createRoot } from "react-dom/client";
+import { createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { I18nProvider } from "@/lib/i18n";
+import { VetoChartsExperience } from "@/components/charts/veto-charts-experience";
+// This entry mounts the EXACT product component. No parallel chart implementation or fake feed.
+const root = createRootRoute({
+  component: () => (
+    <I18nProvider>
+      <VetoChartsExperience />
+    </I18nProvider>
+  ),
+});
+const index = createRoute({ getParentRoute: () => root, path: "/" });
+const router = createRouter({ routeTree: root.addChildren([index]) });
+createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

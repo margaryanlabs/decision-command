@@ -1,0 +1,793 @@
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
+import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { DrawingPoint, ManualChartDrawing } from "@/domain/chart-drawings";
+import {
+  chartWindow,
+  panChartViewport,
+  zoomChartViewport,
+  type ChartViewport,
+} from "@/domain/chart-viewport";
+
+const f = (n: number | null | undefined) =>
+  n == null || !Number.isFinite(n)
+    ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : 2 }).format(n);
+const time = (n: number, ru: boolean) =>
+  new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+export function VetoChartsCanvas({
+  result,
+  objects,
+  selectedId,
+  onSelect,
+  viewport,
+  onViewport,
+  ema,
+  drawings,
+  drawingTool,
+  onCreateDrawing,
+  selectedDrawingId,
+  onSelectDrawing,
+  ru,
+  waiting,
+  sourceFailed,
+  replaying,
+  scenario,
+}: {
+  result: AutoChartResult;
+  objects: ChartIntelligenceObject[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  viewport: ChartViewport;
+  onViewport: (next: ChartViewport) => void;
+  ema: boolean;
+  drawings: ManualChartDrawing[];
+  drawingTool: "cursor" | "horizontal" | "trendline";
+  onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
+  selectedDrawingId: string | null;
+  onSelectDrawing: (id: string) => void;
+  ru: boolean;
+  waiting: boolean;
+  sourceFailed: boolean;
+  replaying: boolean;
+  scenario: ChartScenario | null;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(1000);
+  const [hover, setHover] = useState<{ index: number; price: number } | null>(null);
+  const [draft, setDraft] = useState<DrawingPoint | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const suppressClick = useRef(false);
+  const gesture = useRef<{
+    x: number;
+    y: number;
+    view: ChartViewport;
+    distance: number;
+    moved: boolean;
+  } | null>(null);
+  const clip = useId().replace(/:/g, "");
+  const mobile = width < 700;
+  const height = mobile ? 440 : Math.min(650, Math.max(480, width * 0.52));
+  useEffect(() => {
+    if (!host.current) return;
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setWidth(w);
+    });
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    setDraft(null);
+    setHover(null);
+  }, [drawingTool, result.lastCloseTime]);
+  const g = useMemo(() => {
+    const window = chartWindow(result.rows, viewport);
+    if (window.rows.length < 2) return null;
+    const left = mobile ? 10 : 24,
+      right = width - (mobile ? 76 : 92),
+      top = 30,
+      bottom = height - 112;
+    const lo = Math.min(...window.rows.map((c) => c.low)),
+      hi = Math.max(...window.rows.map((c) => c.high));
+    const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
+    const low = (lo + hi - spread) / 2,
+      high = low + spread;
+    const x = (index: number) =>
+      left + ((index - window.start + 0.5) * (right - left)) / window.rows.length;
+    const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
+    const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
+    const index = (pixel: number) =>
+      Math.min(
+        window.end,
+        Math.max(
+          window.start,
+          window.start + Math.floor(((pixel - left) / (right - left)) * window.rows.length),
+        ),
+      );
+    const atTime = (stamp: number) => result.rows.findIndex((c) => c.closeTime === stamp);
+    return {
+      ...window,
+      left,
+      right,
+      top,
+      bottom,
+      low,
+      high,
+      x,
+      y,
+      price,
+      index,
+      atTime,
+      bar: Math.max(1.2, Math.min(12, ((right - left) / window.rows.length) * 0.62)),
+      maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
+    };
+  }, [result.rows, viewport, width, height, mobile]);
+  const hovered = hover ? result.rows[hover.index] : result.rows.at(-1);
+  const hoveredIndex = hover?.index ?? result.rows.length - 1;
+  const previousVolume = result.rows.slice(Math.max(0, hoveredIndex - 20), hoveredIndex);
+  const meanVolume =
+    previousVolume.length === 20 ? previousVolume.reduce((s, c) => s + c.volume, 0) / 20 : null;
+  function position(event: { clientX: number; clientY: number }) {
+    const rect = svg.current?.getBoundingClientRect();
+    return rect
+      ? {
+          x: ((event.clientX - rect.left) * width) / rect.width,
+          y: ((event.clientY - rect.top) * height) / rect.height,
+        }
+      : null;
+  }
+  function down(event: PointerEvent<SVGSVGElement>) {
+    if (!g || event.button > 0) return;
+    if (!touches.current.size) suppressClick.current = false;
+    // Track gestures in capture phase, including touches starting on an overlay.
+    // Preserve the overlay's ordinary click target until a drag is detected.
+    if (!(event.target as Element).closest("[data-object-id],[data-drawing-id]"))
+      event.currentTarget.setPointerCapture(event.pointerId);
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...touches.current.values()];
+    gesture.current = {
+      x: event.clientX,
+      y: event.clientY,
+      view: viewport,
+      moved: false,
+      distance:
+        points.length === 2
+          ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
+          : 0,
+    };
+  }
+  function move(event: PointerEvent<SVGSVGElement>) {
+    if (!g) return;
+    const p = position(event);
+    if (p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
+      setHover({ index: g.index(p.x), price: g.price(p.y) });
+    const drag = gesture.current;
+    if (!drag || !touches.current.has(event.pointerId)) return;
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...touches.current.values()];
+    const dx = event.clientX - drag.x,
+      dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) {
+      drag.moved = true;
+      suppressClick.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    if (points.length === 2 && drag.distance > 0) {
+      drag.moved = true;
+      suppressClick.current = true;
+      const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
+      if (distance > 0)
+        onViewport(zoomChartViewport(result.rows, drag.view, drag.distance / distance));
+    } else if (drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
+      onViewport(
+        panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
+      );
+    }
+  }
+  function up(event: PointerEvent<SVGSVGElement>) {
+    const drag = gesture.current;
+    touches.current.delete(event.pointerId);
+    if (!touches.current.size) gesture.current = null;
+    else if (drag) drag.moved = true;
+    if (!g || !drag || drag.moved || drawingTool === "cursor") return;
+    const p = position(event);
+    if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
+    const point = { time: result.rows[g.index(p.x)]!.closeTime, price: g.price(p.y) };
+    if (point.price <= 0) return;
+    if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
+    else if (!draft) setDraft(point);
+    else if (draft.time !== point.time) {
+      onCreateDrawing("trendline", [draft, point]);
+      setDraft(null);
+    }
+  }
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.altKey) return;
+      event.preventDefault();
+      onViewport(zoomChartViewport(result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88));
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [result.rows, viewport, onViewport]);
+  const choose = (object: ChartIntelligenceObject) =>
+    onSelect(selectedId === object.id ? null : object.id);
+  return (
+    <div className="v10-canvas" ref={host}>
+      <div className="v10-ohlcv" aria-live="off">
+        <span>{hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+        {hovered && (
+          <>
+            <span>
+              O <b>{f(hovered.open)}</b>
+            </span>
+            <span>
+              H <b>{f(hovered.high)}</b>
+            </span>
+            <span>
+              L <b>{f(hovered.low)}</b>
+            </span>
+            <span>
+              C <b>{f(hovered.close)}</b>
+            </span>
+            <span>
+              V <b>{f(hovered.volume)}</b>
+            </span>
+            <span>
+              RVOL20{" "}
+              <b>{meanVolume && hovered ? (hovered.volume / meanVolume).toFixed(2) + "×" : "—"}</b>
+            </span>
+          </>
+        )}
+      </div>
+      {!g ? (
+        <div className="v10-feed-empty" role="status">
+          <Crosshair size={28} />
+          <strong>
+            {waiting
+              ? ru
+                ? "Загружаем закрытые свечи"
+                : "Loading closed candles"
+              : sourceFailed
+                ? ru
+                  ? "Источник недоступен"
+                  : "Source unavailable"
+                : ru
+                  ? "Недостаточно истории"
+                  : "Insufficient history"}
+          </strong>
+          <p>
+            {ru
+              ? "Проверьте подключение или обновите источник. Котировки не подставляются."
+              : "Check the connection or refresh the source. Prices are never substituted."}
+          </p>
+        </div>
+      ) : (
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${width} ${height}`}
+          className="v10-chart"
+          role="group"
+          tabIndex={0}
+          aria-label={
+            ru
+              ? "Свечной график. Стрелки — сдвиг; плюс и минус — масштаб."
+              : "Candlestick chart. Arrow keys pan; plus and minus zoom."
+          }
+          data-bars={g.rows.length}
+          data-end={g.rows.at(-1)?.closeTime}
+          data-object-count={objects.length}
+          onPointerDownCapture={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            touches.current.clear();
+            gesture.current = null;
+          }}
+          onPointerLeave={() => {
+            if (!gesture.current) setHover(null);
+          }}
+          onKeyDown={(event) => {
+            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
+              event.preventDefault();
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight")
+              onViewport(
+                panChartViewport(result.rows, viewport, event.key === "ArrowLeft" ? -10 : 10),
+              );
+            if (event.key === "+" || event.key === "=")
+              onViewport(zoomChartViewport(result.rows, viewport, 0.8));
+            if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
+            if (event.key === "Escape") {
+              onSelect(null);
+              setDraft(null);
+            }
+          }}
+        >
+          <defs>
+            <clipPath id={clip}>
+              <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
+            </clipPath>
+          </defs>
+          {Array.from({ length: 6 }, (_, i) => g.high - ((g.high - g.low) * i) / 5).map((p) => (
+            <g key={p}>
+              <line
+                x1={g.left}
+                x2={g.right}
+                y1={g.y(p)}
+                y2={g.y(p)}
+                stroke="#FFFFFF"
+                opacity=".055"
+              />
+              <text x={g.right + 9} y={g.y(p) + 4} className="v10-axis">
+                {f(p)}
+              </text>
+            </g>
+          ))}
+          {Array.from(
+            { length: mobile ? 3 : 6 },
+            (_, i) => g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5)),
+          ).map((index) => (
+            <g key={index}>
+              <line
+                x1={g.x(index)}
+                x2={g.x(index)}
+                y1={g.top}
+                y2={height - 30}
+                stroke="#FFFFFF"
+                opacity=".035"
+              />
+              <text x={g.x(index)} y={height - 10} textAnchor="middle" className="v10-axis">
+                {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+                  month: "short",
+                  day: "numeric",
+                  timeZone: "UTC",
+                })}
+              </text>
+            </g>
+          ))}
+          <g clipPath={`url(#${clip})`}>
+            {g.rows.map((c, i) => {
+              const x = g.x(g.start + i),
+                color = c.close >= c.open ? "#33B89D" : "#DB7684";
+              return (
+                <g key={c.openTime}>
+                  <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
+                  <rect
+                    x={x - g.bar / 2}
+                    y={g.y(Math.max(c.open, c.close))}
+                    width={g.bar}
+                    height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+                    fill={color}
+                  />
+                </g>
+              );
+            })}
+            {ema &&
+              [result.ema20, result.ema50].map((values, index) => (
+                <path
+                  key={index}
+                  fill="none"
+                  stroke={index ? "#AB9CDC" : "#D8C696"}
+                  strokeWidth="1.25"
+                  opacity=".7"
+                  d={values
+                    .slice(g.start, g.end + 1)
+                    .map((p, i) =>
+                      p == null
+                        ? ""
+                        : `${i === 0 || values[g.start + i - 1] == null ? "M" : "L"}${g.x(g.start + i)},${g.y(p)}`,
+                    )
+                    .join(" ")}
+                />
+              ))}
+            {objects.map((object) => {
+              const active = selectedId === object.id,
+                dim = selectedId != null && !active;
+              const color =
+                object.side === "support"
+                  ? "#33B89D"
+                  : object.side === "resistance"
+                    ? "#E1AA59"
+                    : "#B5ADC9";
+              const a = object.anchors[0]!,
+                b = object.anchors.at(-1)!;
+              const x1 = g.x(g.atTime(a.time)),
+                x2 = g.x(g.atTime(object.endTime));
+              const props = {
+                pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
+                role: "button",
+                tabIndex: 0,
+                "aria-label": object.label,
+                "aria-pressed": active,
+                "data-object-id": object.id,
+                "data-kind": object.kind,
+                onPointerDown: (e: PointerEvent<SVGGElement>) => e.stopPropagation(),
+                onClick: () => {
+                  if (!suppressClick.current) choose(object);
+                },
+                onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    choose(object);
+                  }
+                },
+              };
+              return (
+                <g key={object.id} {...props} opacity={dim ? 0.22 : 1} className="v10-auto-object">
+                  {object.kind.endsWith("zone") ? (
+                    <>
+                      {object.band && (
+                        <rect
+                          x={g.left}
+                          width={g.right - g.left}
+                          y={g.y(object.band[1])}
+                          height={Math.max(2, g.y(object.band[0]) - g.y(object.band[1]))}
+                          fill={color}
+                          opacity=".08"
+                        />
+                      )}
+                      <line
+                        x1={g.left}
+                        x2={g.right}
+                        y1={g.y(object.price)}
+                        y2={g.y(object.price)}
+                        stroke="transparent"
+                        strokeWidth="18"
+                      />
+                      <line
+                        x1={g.left}
+                        x2={g.right}
+                        y1={g.y(object.price)}
+                        y2={g.y(object.price)}
+                        stroke={color}
+                        opacity={active ? 1 : 0.65}
+                        strokeWidth={active ? 2 : 1}
+                        strokeDasharray="5 4"
+                      />
+                      <text
+                        x={g.right - 5}
+                        y={g.y(object.price) - 6}
+                        textAnchor="end"
+                        fill={color}
+                        fontSize="10"
+                      >
+                        {object.side === "support" ? "S" : "R"} · {f(object.price)}
+                      </text>
+                    </>
+                  ) : object.kind === "trendline" ? (
+                    <>
+                      <line
+                        x1={x1}
+                        y1={g.y(a.price)}
+                        x2={x2}
+                        y2={g.y(object.endPrice)}
+                        stroke="transparent"
+                        strokeWidth="20"
+                      />
+                      <line
+                        x1={x1}
+                        y1={g.y(a.price)}
+                        x2={x2}
+                        y2={g.y(object.endPrice)}
+                        stroke={color}
+                        strokeWidth={active ? 2.2 : 1.5}
+                        strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
+                      />
+                      <text
+                        x={g.x(g.atTime(b.time)) + 5}
+                        y={g.y(b.price) - 9}
+                        fill={color}
+                        fontSize="10"
+                      >
+                        TL
+                      </text>
+                    </>
+                  ) : object.kind === "fibonacci" ? (
+                    result.fibonacci.map((fib) => (
+                      <g key={fib.ratio}>
+                        <line
+                          x1={x1}
+                          x2={g.right}
+                          y1={g.y(fib.price)}
+                          y2={g.y(fib.price)}
+                          stroke="transparent"
+                          strokeWidth="12"
+                        />
+                        <line
+                          x1={x1}
+                          x2={g.right}
+                          y1={g.y(fib.price)}
+                          y2={g.y(fib.price)}
+                          stroke={color}
+                          strokeDasharray="2 6"
+                          opacity=".6"
+                        />
+                        <text
+                          x={g.right - 4}
+                          y={g.y(fib.price) - 3}
+                          fill={color}
+                          textAnchor="end"
+                          fontSize="9"
+                        >
+                          {fib.ratio}
+                        </text>
+                      </g>
+                    ))
+                  ) : (
+                    <>
+                      <circle
+                        cx={g.x(g.atTime(b.time))}
+                        cy={g.y(b.price)}
+                        r={active ? 7 : 5}
+                        fill="#080A0D"
+                        stroke={color}
+                      />
+                      <text
+                        x={
+                          g.x(g.atTime(b.time)) > g.right - 85
+                            ? g.x(g.atTime(b.time)) - 7
+                            : g.x(g.atTime(b.time)) + 7
+                        }
+                        textAnchor={g.x(g.atTime(b.time)) > g.right - 85 ? "end" : "start"}
+                        y={g.y(b.price) - 10}
+                        fill={color}
+                        fontSize="10"
+                      >
+                        {object.label}
+                      </text>
+                    </>
+                  )}
+                  {active &&
+                    object.anchors.map((p, index) => (
+                      <g key={p.time + ":" + index} pointerEvents="none">
+                        <circle
+                          cx={g.x(g.atTime(p.time))}
+                          cy={g.y(p.price)}
+                          r="6"
+                          fill="#080A0D"
+                          stroke="#FF6048"
+                          strokeWidth="2"
+                        />
+                        <text
+                          x={g.x(g.atTime(p.time)) + 8}
+                          y={g.y(p.price) + 15}
+                          fill="#FFAB9D"
+                          fontSize="11"
+                        >
+                          {String.fromCharCode(65 + index)}
+                        </text>
+                      </g>
+                    ))}
+                </g>
+              );
+            })}
+            {drawings
+              .filter(
+                (d) => !replaying || d.points.every((p) => p.time <= (result.lastCloseTime ?? 0)),
+              )
+              .map((d) => {
+                const a = d.points[0]!,
+                  b = d.points[1];
+                const visible = d.points.every((p) => g.atTime(p.time) >= 0);
+                if (!visible) return null;
+                const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
+                const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
+                return (
+                  <g
+                    key={d.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
+                    data-drawing-id={d.id}
+                    pointerEvents={drawingTool === "cursor" ? undefined : "none"}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() => {
+                      if (!suppressClick.current) onSelectDrawing(d.id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.stopPropagation();
+                        onSelectDrawing(d.id);
+                      }
+                    }}
+                  >
+                    <line
+                      x1={x1}
+                      x2={x2}
+                      y1={g.y(a.price)}
+                      y2={g.y(b?.price ?? a.price)}
+                      stroke="transparent"
+                      strokeWidth="18"
+                    />
+                    <line
+                      x1={x1}
+                      x2={x2}
+                      y1={g.y(a.price)}
+                      y2={g.y(b?.price ?? a.price)}
+                      stroke="#A8BAF6"
+                      strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
+                    />
+                    <text
+                      x={Math.max(g.left, x1) + 5}
+                      y={g.y(a.price) - 5}
+                      fill="#A8BAF6"
+                      fontSize="9"
+                    >
+                      {ru ? "РУЧНОЙ" : "USER"}
+                    </text>
+                  </g>
+                );
+              })}
+            {draft && (
+              <circle cx={g.x(g.atTime(draft.time))} cy={g.y(draft.price)} r="5" fill="#A8BAF6" />
+            )}
+            {scenario?.trigger != null && (
+              <g pointerEvents="none" data-conditional-scenario={scenario.id}>
+                <line
+                  x1={g.left}
+                  x2={g.right}
+                  y1={g.y(scenario.trigger)}
+                  y2={g.y(scenario.trigger)}
+                  stroke="#B5A0EC"
+                  strokeDasharray="8 5"
+                  strokeWidth="1.6"
+                />
+                <rect
+                  x={g.left + 6}
+                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(scenario.trigger) - 25))}
+                  width={Math.min(320, g.right - g.left - 12)}
+                  height="22"
+                  rx="3"
+                  fill="#221E33"
+                  stroke="#73608F"
+                />
+                <text
+                  x={g.left + 12}
+                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(scenario.trigger) - 25)) + 14}
+                  fill="#D1BFF4"
+                  fontSize="9"
+                >
+                  IF · 2 {ru ? "закрытия" : "closes"} {scenario.direction === "ABOVE" ? ">" : "<"}{" "}
+                  {f(scenario.trigger)} · {scenario.horizonBars} {ru ? "свечей" : "bars"}
+                </text>
+              </g>
+            )}
+            {hover && (
+              <g pointerEvents="none" opacity=".6">
+                <line
+                  x1={g.x(hover.index)}
+                  x2={g.x(hover.index)}
+                  y1={g.top}
+                  y2={g.bottom}
+                  stroke="#CCD5E1"
+                  strokeDasharray="3 4"
+                />
+                <line
+                  x1={g.left}
+                  x2={g.right}
+                  y1={g.y(hover.price)}
+                  y2={g.y(hover.price)}
+                  stroke="#CCD5E1"
+                  strokeDasharray="3 4"
+                />
+              </g>
+            )}
+          </g>
+          {!hover && g.rows.at(-1) && (
+            <g
+              pointerEvents="none"
+              aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
+            >
+              <line
+                x1={g.left}
+                x2={g.right}
+                y1={g.y(g.rows.at(-1)!.close)}
+                y2={g.y(g.rows.at(-1)!.close)}
+                stroke="#AAB7C8"
+                strokeDasharray="2 5"
+                opacity=".45"
+              />
+              <rect
+                x={g.right + 1}
+                width={width - g.right - 2}
+                y={g.y(g.rows.at(-1)!.close) - 10}
+                height="20"
+                fill="#C0CAD7"
+              />
+              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill="#111821" fontSize="10">
+                {f(g.rows.at(-1)!.close)}
+              </text>
+            </g>
+          )}
+          {hover && (
+            <g pointerEvents="none">
+              <rect
+                x={g.right + 1}
+                width={width - g.right - 2}
+                y={g.y(hover.price) - 10}
+                height="20"
+                fill="#26313D"
+              />
+              <text x={g.right + 6} y={g.y(hover.price) + 4} fill="#E9EEF4" fontSize="10">
+                {f(hover.price)}
+              </text>
+            </g>
+          )}
+          <line x1={g.left} x2={g.right} y1={height - 91} y2={height - 91} stroke="#28303B" />
+          <text x={g.left} y={height - 77} className="v10-axis">
+            {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
+          </text>
+          {g.rows.map((c, i) => (
+            <rect
+              key={c.openTime}
+              x={g.x(g.start + i) - g.bar / 2}
+              width={g.bar}
+              y={height - 30 - (c.volume / g.maxVolume) * 40}
+              height={(c.volume / g.maxVolume) * 40}
+              fill={c.close >= c.open ? "#33B89D" : "#DB7684"}
+              opacity=".35"
+            />
+          ))}
+        </svg>
+      )}
+      <div className="v10-canvas-foot">
+        <span>
+          {drawingTool === "trendline"
+            ? draft
+              ? ru
+                ? "Выберите вторую опору"
+                : "Choose second anchor"
+              : ru
+                ? "Выберите первую опору"
+                : "Choose first anchor"
+            : drawingTool === "horizontal"
+              ? ru
+                ? "Коснитесь цены для ручного уровня"
+                : "Tap a price for a manual level"
+              : ru
+                ? "Сдвиг · Pinch / Ctrl + колесо · UTC"
+                : "Pan · Pinch / Ctrl + wheel · UTC"}
+        </span>
+        <div>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Увеличить масштаб" : "Zoom in"}
+            onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 0.8))}
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Уменьшить масштаб" : "Zoom out"}
+            onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 1.25))}
+          >
+            <Minus size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Сбросить положение" : "Reset viewport"}
+            onClick={() => onViewport({ count: mobile ? 40 : 120, endTime: null })}
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

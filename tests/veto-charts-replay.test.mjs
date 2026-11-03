@@ -45,8 +45,10 @@ test("future mutation cannot change a historical replay", () => {
 });
 
 test("replay handles missing or malformed cursor without inventing candles", () => {
-  assert.equal(buildChartReplayWindow(bars(), -10, BASE).candles.length, 1);
-  assert.equal(buildChartReplayWindow(bars(), 5000, BASE).candles.length, 160);
+  assert.equal(buildChartReplayWindow(bars(), -10, BASE).candles.length, 0);
+  assert.equal(buildChartReplayWindow(bars(), 5000, BASE).candles.length, 0);
+  assert.equal(buildChartReplayWindow(bars(), -10, BASE + 160 * SPAN).candles.length, 1);
+  assert.equal(buildChartReplayWindow(bars(), 5000, BASE + 160 * SPAN).candles.length, 160);
   assert.equal(buildChartReplayWindow(bars(), Number.NaN, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow([], 30, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow(bars(), null, BASE).asOf, BASE);
@@ -61,3 +63,4 @@ test("unfinished newest exchange candle is excluded from historical replay", () 
   assert.equal(result.candles.at(-1).closeTime, sample[158].closeTime);
   assert.equal(result.asOf, sample[158].closeTime + 1);
 });
+

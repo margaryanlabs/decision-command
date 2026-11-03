@@ -20,12 +20,22 @@ export function buildChartReplayWindow(
 ): ChartReplayWindow {
   // Some providers include the still-forming bar. A replay cursor is never
   // allowed to turn that unclosed bar into a historical fact.
-  const closed = observed.filter((bar) =>
-    Number.isFinite(bar.openTime) && Number.isFinite(bar.closeTime) &&
-    bar.openTime < bar.closeTime && bar.closeTime <= fetchedAt
-  );
+  const closed = [
+    ...new Map(
+      observed
+        .filter(
+          (bar) =>
+            Number.isFinite(fetchedAt) &&
+            Number.isFinite(bar.openTime) &&
+            Number.isFinite(bar.closeTime) &&
+            bar.openTime < bar.closeTime &&
+            bar.closeTime <= fetchedAt,
+        )
+        .map((bar) => [bar.openTime, bar]),
+    ).values(),
+  ].sort((a, b) => a.openTime - b.openTime);
   if (position == null) {
-    return { candles: [...observed], asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
+    return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
   if (!Number.isFinite(position) || !Number.isInteger(position) || closed.length === 0) {
     return { candles: [], asOf: fetchedAt, cursor: -1, total: closed.length };
