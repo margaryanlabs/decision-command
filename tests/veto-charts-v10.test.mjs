@@ -467,3 +467,35 @@ test("scenario IDs and hypotheses remain unchanged when only chart selection cha
   assert.notEqual(chartContextKey(c), snapshotKey);
   assert.deepEqual(buildChartScenarios(c), scenarios);
 });
+
+test("BOS tool and Ask VETO distinguish confirmed breaks from SHIFT? candidates", () => {
+  const c = context();
+  const candidates = c.objects.filter((o) => o.kind === "structure_event");
+  const shift = candidates.find((o) => o.label.startsWith("SHIFT?"));
+  const actual = candidates.filter((o) => o.label.startsWith("BOS_"));
+  // Use a controlled same-slice registry to verify that a candidate cannot
+  // be mislabelled as a confirmed structural break by the tool or assistant.
+  assert.ok(shift || actual.length);
+  const onlyShift = {
+    ...c,
+    objects: [shift ?? { ...actual[0], id: "shift-only", label: "SHIFT? UP" }],
+    selectedObjectId: null,
+  };
+  const checked = runChartTool({ name: "find_bos" }, onlyShift);
+  assert.equal(checked.status, "UNAVAILABLE");
+  assert.deepEqual(checked.evidenceIds, []);
+  const response = askChartEvidence("Где BOS?", onlyShift, true);
+  assert.equal(response.tool, "find_bos");
+  assert.equal(response.action, null);
+  assert.match(response.conclusion, /нет подтверждённого BOS/i);
+  const all = runChartTool({ name: "find_bos" }, c);
+  assert.deepEqual(all.evidenceIds, actual.map((o) => o.id));
+});
+
+test("scenario evidence IDs include only zones actually used by conditions", () => {
+  const c = context();
+  const result = runChartTool({ name: "get_scenarios" }, c);
+  assert.equal(result.status, "OK");
+  const supported = result.data.map((s) => s.evidenceObjectId).filter(Boolean);
+  assert.deepEqual(result.evidenceIds, [...new Set(supported)]);
+});
