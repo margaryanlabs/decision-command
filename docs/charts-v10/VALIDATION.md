@@ -142,3 +142,19 @@ These are local/browser integrity checks, not cryptographic proof, signed server
 ### Release gate
 
 Before an isolated V10 React preview or PR merge: restore GitHub Actions execution or provide a separately verified local build runner, then rerun `npm run test:auto-charts`, `npm run typecheck:charts`, scoped ESLint, Vite/Nitro bundle and `npm run test:charts-browser`. Preserve the unrelated auth route typecheck blocker as a separate clearly tracked item. Physical Android/Telegram WebView QA remains outstanding.
+
+
+## Historical viewport regressions — 2026-11-03
+
+Two further deterministic unit cases were committed after the previous post-review tally:
+
+1. Early requested viewport end does not reveal later candles, pans back to the first available record and abstains before the first closed bar.
+2. OHLCV inspection abstains on an empty view, clamps hovered values to the visible start/end, and normalizes a NaN persisted end timestamp.
+
+Browser assertions were added to verify:
+- A panned chart explicitly distinguishes present-snapshot evidence from historical Replay, and Reset removes the caution.
+- An out-of-range persisted viewport displays a truthful empty state with no fabricated OHLCV, preserves an enabled Reset, and recovers real closed candles after Reset.
+- Panned evidence JSON carries `PANNED_CURRENT_ANALYSIS` with an older visible end than `analysisAsOf`.
+- Replay evidence JSON carries `POINT_IN_TIME_REPLAY` and a bounded historical end.
+
+**Status:** All are committed; no current-head unit, TypeScript, Vite/Nitro or Playwright rerun. GitHub Actions has yielded `startup_failure` with zero test jobs on both V10 and the original main workflow. Do not promote or merge on this basis.
