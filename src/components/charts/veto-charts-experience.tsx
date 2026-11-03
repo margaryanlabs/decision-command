@@ -1158,14 +1158,22 @@ export function VetoChartsExperience() {
                     </div>
                   </div>
                   {comparison ? (
-                    <section className="v10-event-comparison" data-comparison="READY"
+                    <details className="v10-event-comparison" data-comparison="READY"
                       aria-label={ru ? "Сравнение двух исторических срезов" : "Two historical snapshots comparison"}>
-                      <div className="v10-event-comparison-heading">
-                        <strong>{ru ? "До / на подтверждении" : "Before / at confirmation"}</strong>
+                      <summary className="v10-event-comparison-heading">
+                        <strong>{ru ? "Сравнить до / после" : "Compare before / after"}
+                          <span className="v10-event-comparison-status">
+                            {comparison.closeChangePct >= 0 ? "+" : ""}
+                            {comparison.closeChangePct.toFixed(2)}%
+                          </span>
+                        </strong>
                         <span>{ru
-                          ? "Два независимых расчёта. Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
-                          : "Two independent calculations. Right column became known later. Hypothesis triggers are recreated retrospectively, not archived forecasts."}</span>
-                      </div>
+                          ? "9 показателей · два независимых исторических расчёта · открыть"
+                          : "9 measures · two independent historical calculations · expand"}</span>
+                      </summary>
+                      <p className="v10-event-comparison-provenance">{ru
+                        ? "Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
+                        : "The right column became known later. Hypotheses are reconstructed in hindsight, not archived forecasts."}</p>
                       <table>
                         <thead>
                           <tr>
@@ -1215,7 +1223,7 @@ export function VetoChartsExperience() {
                         {ru ? "Экспорт ретроспективного сравнения · JSON"
                             : "Export retrospective comparison · JSON"}
                       </button>
-                    </section>
+                    </details>
                   ) : (
                     <p className="v10-event-comparison-unavailable" data-comparison="UNAVAILABLE">
                       {ru
