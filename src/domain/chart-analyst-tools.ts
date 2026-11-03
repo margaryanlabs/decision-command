@@ -38,6 +38,8 @@ export function parseChartToolRequest(value: unknown): ChartToolRequest | null {
   const name = input.name;
   if (typeof name !== "string" ||
       !CHART_TOOL_NAMES.some((supported) => supported === name)) return null;
+  // Explicitly narrow after the runtime allowlist; .some() is not a TS type guard.
+  const toolName = name as ChartToolName;
   const keys = Object.keys(input);
   const exact = (...extra: string[]) => keys.every((key) => key === "name" || extra.includes(key));
   if (name === "get_object_evidence" || name === "highlight_object") {
@@ -45,7 +47,8 @@ export function parseChartToolRequest(value: unknown): ChartToolRequest | null {
         (input.objectId !== undefined &&
           (typeof input.objectId !== "string" ||
             !input.objectId || input.objectId.length > 200))) return null;
-    return input.objectId === undefined ? { name } : { name, objectId: input.objectId as string };
+    return input.objectId === undefined
+      ? { name: toolName } : { name: toolName, objectId: input.objectId as string };
   }
   if (name === "compare_states") {
     if (!exact("barsBack") ||
@@ -53,14 +56,16 @@ export function parseChartToolRequest(value: unknown): ChartToolRequest | null {
           (typeof input.barsBack !== "number" ||
             !Number.isInteger(input.barsBack) ||
             input.barsBack < 1 || input.barsBack > 60))) return null;
-    return input.barsBack === undefined ? { name } : { name, barsBack: input.barsBack as number };
+    return input.barsBack === undefined
+      ? { name: toolName } : { name: toolName, barsBack: input.barsBack as number };
   }
   if (name === "open_replay") {
     if (!exact("time") ||
         (input.time !== undefined &&
           (typeof input.time !== "number" ||
             !Number.isSafeInteger(input.time) || input.time <= 0))) return null;
-    return input.time === undefined ? { name } : { name, time: input.time as number };
+    return input.time === undefined
+      ? { name: toolName } : { name: toolName, time: input.time as number };
   }
   return exact() ? { name: name as ChartToolName } : null;
 }
