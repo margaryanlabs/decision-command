@@ -639,17 +639,25 @@ export function VetoChartsContextPanel({
                 )}
               </article>
             ))}
-            <VetoChartsScenarioWatch
-              ru={ru}
-              result={context.result}
-              symbol={context.symbol}
-              interval={context.interval}
-              ready={ready}
-              replaying={context.replaying}
-              onSelectLevel={onSelectLevel}
-            />
           </>
         )}
+        {/* Watches stay mounted while the workspace is open so new verified
+            closed bars can be evaluated even when the user reads Evidence,
+            Overview or Ask VETO. Do not claim background/server monitoring. */}
+        <div
+          hidden={space !== "charts" || tab !== "scenarios"}
+          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
+        >
+          <VetoChartsScenarioWatch
+            ru={ru}
+            result={context.result}
+            symbol={context.symbol}
+            interval={context.interval}
+            ready={ready}
+            replaying={context.replaying}
+            onSelectLevel={onSelectLevel}
+          />
+        </div>
         {space === "charts" && tab === "ask" && (
           <>
             <div className="v10-assistant-mode">
