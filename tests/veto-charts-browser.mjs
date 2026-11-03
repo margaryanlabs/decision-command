@@ -205,6 +205,40 @@ try{
   });
   await h.context.close();holder=null;
  }
+ // Browser-local drawings must remain operable when older anchor candles
+ // fall out of the bounded provider response. Try the actual 390px UI.
+ {
+  const h=await pageFor(390,844,'ready',true);holder=h;
+  const older=raw[0].T-14_400_000*2;
+  const recent=raw[120].T;
+  const drawings=[
+   {id:'old-level',origin:'USER',symbol:'BTC',interval:'4h',kind:'horizontal',points:[{time:older,price:+raw[120].c}]},
+   {id:'old-trend',origin:'USER',symbol:'BTC',interval:'4h',kind:'trendline',points:[{time:older,price:+raw[119].c},{time:recent,price:+raw[120].c}]},
+  ];
+  await h.page.evaluate(items=>localStorage.setItem('veto-charts-user-drawings-v10',JSON.stringify(items)),drawings);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await check('mobile user drawing recovery preserves old horizontal level and manages hidden trendline',async()=>{
+   await h.page.locator('.v10-chart').waitFor();
+   assert.equal(await h.page.locator('[data-drawing-id="old-level"]').count(),1,
+    'price level must survive after its source candle expires');
+   assert.equal(await h.page.locator('[data-drawing-id="old-trend"]').count(),0,
+    'trendline must not invent coordinates for missing anchor');
+   assert.match(await h.page.locator('.v10-hidden-drawings-note').innerText(),/1 трендовых вне истории/);
+   await h.page.locator('.v10-user-drawings-menu summary').click();
+   assert.equal(await h.page.locator('[data-drawing-row]').count(),2);
+   assert.equal(await h.page.locator('[data-drawing-row="old-trend"]').getAttribute('data-missing-anchor'),'true');
+   const bounds=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
+   assert.ok(bounds.scroll<=bounds.width+1,'drawings dropdown must stay inside phone screen: '+JSON.stringify(bounds));
+   await h.page.getByRole('button',{name:'Редактировать old-trend'}).click();
+   assert.ok(await h.page.locator('.v10-drawing-editor').isVisible());
+   await h.page.getByRole('button',{name:'Удалить old-trend'}).click();
+   assert.equal(await h.page.locator('[data-drawing-row="old-trend"]').count(),0);
+   assert.equal(await h.page.locator('[data-drawing-id="old-level"]').count(),1);
+   const stored=JSON.parse(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')));
+   assert.deepEqual(stored.map(d=>d.id),['old-level']);
+  });
+  await h.context.close();holder=null;
+ }
  assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
 } catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
 finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}
