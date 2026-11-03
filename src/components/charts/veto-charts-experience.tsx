@@ -51,6 +51,8 @@ import {
   commitDrawingHistory,
   emptyDrawingHistory,
   flattenDrawingHistories,
+  isManualChartDrawing,
+  MAX_DRAWINGS_TOTAL,
   restoreDrawingHistories,
   updateMarketDrawingHistory,
   drawingsForChartSlice,
@@ -171,6 +173,11 @@ export function VetoChartsExperience() {
     try {
       if (!localStorage.getItem("veto-locale")) setLocale("ru");
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
+      // Unknown/legacy entries must remain recoverable in localStorage. An
+      // automatic filter + write would silently delete them on first mount.
+      if (!Array.isArray(stored) || stored.length > MAX_DRAWINGS_TOTAL ||
+          stored.some((drawing: unknown) => !isManualChartDrawing(drawing)))
+        throw new Error("UNSUPPORTED_DRAWING_STORE");
       setHistories(restoreDrawingHistories(stored));
       const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
