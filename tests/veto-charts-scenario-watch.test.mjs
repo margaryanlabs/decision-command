@@ -153,3 +153,39 @@ test("watch creation requires a latest-close anchor that predates no already-due
   assert.equal(isFreshScenarioWatchAnchor("1h", NaN, START), false);
   assert.equal(isFreshScenarioWatchAnchor("1h", START, Infinity), false);
 });
+
+test("local watch archive rejects foreign fields, unsafe clocks and off-grid evidence", () => {
+  const base = make("resistance", 2);
+  const pending = advanceScenarioWatch(base, [bar(1, 102)]);
+  assert.equal(isScenarioWatch(base), true);
+  assert.equal(isScenarioWatch(pending), true);
+  for (const corrupt of [
+    { ...base, id: "x".repeat(251) },
+    { ...base, createdAt: START + 0.25 },
+    { ...base, createdAt: START + SPAN },
+    { ...base, lastEvaluatedAt: START + 1000 },
+    { ...base, metadata: { source: "SERVER" } },
+    { ...pending, confirmingBars: [START + SPAN - 1] },
+    { ...pending, lastEvaluatedAt: START + 2 * SPAN },
+  ]) assert.equal(isScenarioWatch(corrupt), false);
+  assert.equal(createScenarioWatch({
+    id: "x".repeat(251), symbol: "BTC", interval: "1h",
+    level: level(), confirmationBars: 2,
+    createdAt: START + 100, anchorCloseTime: START,
+  }), null);
+});
+
+test("future confirming candles must have a full provider bar duration", () => {
+  const watch = make("resistance", 1);
+  const original = bar(1, 102);
+  const shortened = { ...original, openTime: original.closeTime - 60_000 };
+  const fractional = { ...original, trades: 1.5 };
+  assert.equal(advanceScenarioWatch(watch, [original]).status, "CONFIRMED");
+  for (const invalid of [shortened, fractional]) {
+    const result = advanceScenarioWatch(watch, [invalid]);
+    assert.equal(result.status, "DATA_GAP");
+    assert.equal(result.confirmedAt, null);
+  }
+  const confirmed = advanceScenarioWatch(watch, [original]);
+  assert.equal(auditConfirmedScenarioWatch(confirmed, [shortened]), "UNAVAILABLE");
+});
