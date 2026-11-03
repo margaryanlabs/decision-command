@@ -248,3 +248,14 @@ The existing V10 React canvas (not a static screenshot) has three incremental UX
 - A navigation check preserves chart candle count on return to the last closed candle and removes the historical-pan warning.
 
 These are source changes and test assertions, **not a newly verified passing test suite**. Latest PR GitHub Actions jobs continue to report pre-job `startup_failure`; an independent current-head typecheck/Playwright execution and physical phone test are still required. Keep the PR draft and production unchanged. The separate Render visual-gallery URL is not this interactive React build.
+
+## 2026-11-03 — BOS/SHIFT evidence visualization and Inspector causal trail
+
+**Code in draft PR #704:**
+- `src/domain/chart-structure-visual.ts` maps a canonical `structure_event` to an observable broken-pivot boundary and the *exact closing candle* that passed it, using candle timestamps rather than stale anchor indices. The visualization abstains if a necessary pivot/closing candle is unavailable or its event timestamp falls outside the displayed viewport. Never synthesizes price points.
+- `src/components/charts/veto-charts-canvas.tsx` draws a short causal rail: previously confirmed pivot level (dashed horizontal segment), actual closing candle (vertical bridge) and a dated BOS ↑/↓ or SHIFT? ↑/↓ marker. The two states use distinct navy vs lilac presentation, not BUY/SELL coloring. The most recent event label and any explicitly selected event are shown; older events keep their marks without repeating a wall of text.
+- `chartObjectLabel` gives localised RU/EN explanatory labels while retaining canonical `BOS_*` and `SHIFT? *` machine strings for tools, provenance and export. **SHIFT? remains CANDIDATE**, not CONFIRMED.
+- The Evidence Inspector now shows two observed data points in order: pre-confirmed swing level and actual event close, together with explicit limitations. It reuses canonical anchors and does not create a second model.
+- Offscreen structure events are omitted from chart drawing (but remain in the Inspector and export), so a historic BOS cannot appear at the right-hand edge of an unrelated visible date.
+
+**New regression assertions (not yet executed on the latest head):** exact pivot/close timestamps and prices, non-mutating projection, no pre-confirmation or offscreen event, invalid/missing anchors fail closed, candidate cannot be upgraded to confirmed by visual rendering, Inspector two-step proof, and interactive chart geometry matching JSON evidence export. Existing current-head typecheck, Playwright and Android tests remain required. GitHub Actions pre-job startup failures are a build execution blocker, not evidence of test success. Keep this PR draft and production unchanged.
