@@ -545,6 +545,7 @@ export function VetoChartsExperience() {
       serverSigned: false,
       observedCloseChange: comparison.closeChange,
       observedCloseChangePct: comparison.closeChangePct,
+      eventImpulsePreAtr: comparison.eventImpulsePreAtr,
       before: comparison.before,
       atConfirmation: comparison.at,
       explanation: "Independent reconstructed closed-candle prefixes, not prospective signals or realized trading performance.",
@@ -1177,8 +1178,8 @@ export function VetoChartsExperience() {
                           </span>
                         </strong>
                         <span>{ru
-                          ? "9 показателей · два независимых исторических расчёта · открыть"
-                          : "9 measures · two independent historical calculations · expand"}</span>
+                          ? "11 показателей · включая объём и RVOL20 · открыть"
+                          : "11 measures · including volume and RVOL20 · expand"}</span>
                       </summary>
                       <p className="v10-event-comparison-provenance">{ru
                         ? "Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
@@ -1204,6 +1205,14 @@ export function VetoChartsExperience() {
                           <tr><th scope="row">ATR 14</th>
                             <td>{fmt(comparison.before.atr14)}</td>
                             <td>{fmt(comparison.at.atr14)}</td></tr>
+                          <tr><th scope="row">{ru ? "Объём (базовый актив)" : "Volume (base asset)"}</th>
+                            <td>{fmt(comparison.before.volume)}</td>
+                            <td>{fmt(comparison.at.volume)}</td></tr>
+                          <tr><th scope="row">RVOL 20</th>
+                            <td>{comparison.before.relativeVolume20 == null
+                              ? "—" : comparison.before.relativeVolume20.toFixed(2) + "×"}</td>
+                            <td>{comparison.at.relativeVolume20 == null
+                              ? "—" : comparison.at.relativeVolume20.toFixed(2) + "×"}</td></tr>
                           <tr><th scope="row">{ru ? "Уклон" : "Bias"}</th>
                             <td>{comparison.before.direction ?? "—"}</td>
                             <td>{comparison.at.direction ?? "—"}</td></tr>
@@ -1225,7 +1234,14 @@ export function VetoChartsExperience() {
                         <strong>{comparison.closeChange >= 0 ? "+" : ""}{fmt(comparison.closeChange)}
                           {" · "}{comparison.closeChangePct >= 0 ? "+" : ""}
                           {comparison.closeChangePct.toFixed(2)}%</strong>
-                        {" · "}{ru ? "не прогноз доходности" : "not a performance forecast"}</p>
+                        {" · "}{ru ? "не прогноз доходности" : "not a performance forecast"}
+                        {comparison.eventImpulsePreAtr != null && (
+                          <span>
+                            {" · "}{ru ? "Импульс / ATR до события: " : "Impulse / pre-event ATR: "}
+                            <strong>{comparison.eventImpulsePreAtr.toFixed(2)}×</strong>
+                          </span>
+                        )}
+                      </p>
                       <button type="button" className="v10-event-comparison-export"
                         onClick={exportEventComparison}>
                         <Download size={13} />
