@@ -37,7 +37,9 @@ export function layoutChartPriceLabels(
     .filter((item) =>
       typeof item.id === "string" && item.id.length > 0 &&
       Number.isFinite(item.idealY) &&
-      item.idealY >= plotTop && item.idealY <= plotBottom)
+      // Text baseline sits slightly above its real price line. Preserve
+      // labels for levels exactly on the top/bottom plot boundary.
+      item.idealY >= plotTop - 10 && item.idealY <= plotBottom + 10)
     .sort((a, b) =>
       Number(b.selected) - Number(a.selected) ||
       (Number.isFinite(b.priority) ? b.priority : 0) -
