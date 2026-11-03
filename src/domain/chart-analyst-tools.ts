@@ -27,6 +27,44 @@ export type ChartToolRequest = {
   barsBack?: number;
   time?: number;
 };
+/**
+ * Runtime boundary for untrusted future LLM tool calls.
+ * TypeScript types are erased: the server must validate the exact JSON shape
+ * before anything reaches our market analysis functions.
+ */
+export function parseChartToolRequest(value: unknown): ChartToolRequest | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  const name = input.name;
+  if (typeof name !== "string" ||
+      !CHART_TOOL_NAMES.some((supported) => supported === name)) return null;
+  const keys = Object.keys(input);
+  const exact = (...extra: string[]) => keys.every((key) => key === "name" || extra.includes(key));
+  if (name === "get_object_evidence" || name === "highlight_object") {
+    if (!exact("objectId") ||
+        (input.objectId !== undefined &&
+          (typeof input.objectId !== "string" ||
+            !input.objectId || input.objectId.length > 200))) return null;
+    return input.objectId === undefined ? { name } : { name, objectId: input.objectId as string };
+  }
+  if (name === "compare_states") {
+    if (!exact("barsBack") ||
+        (input.barsBack !== undefined &&
+          (typeof input.barsBack !== "number" ||
+            !Number.isInteger(input.barsBack) ||
+            input.barsBack < 1 || input.barsBack > 60))) return null;
+    return input.barsBack === undefined ? { name } : { name, barsBack: input.barsBack as number };
+  }
+  if (name === "open_replay") {
+    if (!exact("time") ||
+        (input.time !== undefined &&
+          (typeof input.time !== "number" ||
+            !Number.isSafeInteger(input.time) || input.time <= 0))) return null;
+    return input.time === undefined ? { name } : { name, time: input.time as number };
+  }
+  return exact() ? { name: name as ChartToolName } : null;
+}
+
 export type ChartToolResult = {
   status: "OK" | "UNAVAILABLE";
   data: unknown;
