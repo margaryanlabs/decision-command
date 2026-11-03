@@ -21,6 +21,11 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import { buildChartScenarios, type ChartScenario } from "@/domain/chart-scenarios";
+import {
+  isChartMemoryArchive,
+  MAX_CHART_MEMORY_OBSERVATIONS,
+  type ChartMemoryObservation,
+} from "@/domain/chart-memory";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
@@ -42,31 +47,6 @@ const date = (n: number, ru: boolean) =>
     minute: "2-digit",
   }) + " UTC";
 const MEMORY_KEY = "veto-charts-local-observations-v1";
-type Saved = {
-  id: string;
-  symbol: string;
-  interval: string;
-  lastClosedAt: number;
-  lastPrice: number | null;
-  capturedAt: number;
-  note: "LOCAL_ONLY";
-  direction: string | null;
-  supports: number[];
-  resistances: number[];
-};
-const isSaved = (item: unknown): item is Saved => {
-  if (!item || typeof item !== "object") return false;
-  const value = item as Partial<Saved>;
-  return (
-    typeof value.id === "string" &&
-    ["BTC", "ETH", "SOL"].includes(value.symbol ?? "") &&
-    ["5m", "15m", "1h", "4h", "1d"].includes(value.interval ?? "") &&
-    value.note === "LOCAL_ONLY" &&
-    Number.isFinite(value.lastClosedAt) && value.lastClosedAt! > 0 &&
-    Number.isFinite(value.capturedAt) && value.capturedAt! >= value.lastClosedAt! &&
-    (value.lastPrice == null || (Number.isFinite(value.lastPrice) && value.lastPrice > 0))
-  );
-};
 export function VetoChartsContextPanel({
   context,
   tab,
@@ -101,7 +81,7 @@ export function VetoChartsContextPanel({
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
-  const [saved, setSaved] = useState<Saved[]>([]);
+  const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
   const panelRef = useRef<HTMLElement>(null);
   const key = chartContextKey(context);
@@ -125,13 +105,18 @@ export function VetoChartsContextPanel({
   useEffect(() => {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
-      setSaved(Array.isArray(data) ? data.filter(isSaved).slice(0, 12) : []);
+      if (!isChartMemoryArchive(data)) throw new Error("INCOMPATIBLE_CHART_MEMORY");
+      setSaved(data);
       setStorage("ready");
     } catch {
       setStorage("failed");
     }
   }, []);
-  function save(next: Saved[]) {
+  function save(next: ChartMemoryObservation[]) {
+    if (storage !== "ready" || !isChartMemoryArchive(next)) {
+      setStorage("failed");
+      return;
+    }
     try {
       localStorage.setItem(MEMORY_KEY, JSON.stringify(next));
       setSaved(next);
@@ -305,22 +290,23 @@ export function VetoChartsContextPanel({
               disabled={!ready || storage !== "ready" || context.replaying}
               onClick={() => {
                 if (context.replaying || !ready || storage !== "ready") return;
+                const capturedAt = Date.now();
                 save(
                   [
                     {
-                      id: key + ":" + Date.now(),
+                      id: key + ":" + capturedAt + ":" + crypto.randomUUID(),
                       symbol: context.symbol,
                       interval: context.interval,
                       lastClosedAt: context.result.lastCloseTime!,
                       lastPrice: context.result.latestPrice,
-                      capturedAt: Date.now(),
+                      capturedAt,
                       note: "LOCAL_ONLY" as const,
                       direction: context.result.direction,
                       supports: context.result.supports.map((l) => l.price),
                       resistances: context.result.resistances.map((l) => l.price),
                     },
                     ...saved,
-                  ].slice(0, 12),
+                  ].slice(0, MAX_CHART_MEMORY_OBSERVATIONS),
                 );
               }}
             >
@@ -336,7 +322,9 @@ export function VetoChartsContextPanel({
             )}
             {storage === "failed" && (
               <p role="alert">
-                {ru ? "Хранилище браузера недоступно." : "Browser storage unavailable."}
+                {ru
+                  ? "Локальный архив недоступен или содержит несовместимые записи. Исходные данные сохранены; автоматическое изменение отключено."
+                  : "Browser archive unavailable or has incompatible records. Original data is preserved; automatic changes are disabled."}
               </p>
             )}
             {saved.length === 0 && (
@@ -353,6 +341,7 @@ export function VetoChartsContextPanel({
                   <button
                     type="button"
                     aria-label={ru ? "Удалить наблюдение" : "Remove observation"}
+                    disabled={storage !== "ready"}
                     onClick={() => save(saved.filter((x) => x.id !== s.id))}
                   >
                     <X size={14} />
