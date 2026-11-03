@@ -1,5 +1,5 @@
 import type { ChartIntelligenceObject } from "./chart-intelligence.ts";
-import { AUTO_CHART_INTERVALS } from "./auto-chart-analysis";
+import { AUTO_CHART_INTERVALS } from "./auto-chart-analysis.ts";
 import { chartStructureBreakVisual } from "./chart-structure-visual.ts";
 
 /**
