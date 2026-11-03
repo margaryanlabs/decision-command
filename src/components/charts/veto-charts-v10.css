@@ -2114,3 +2114,21 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   .v10-event-comparison th, .v10-event-comparison td { padding: 7px 6px; font-size: 9px; }
   .v10-event-comparison-heading { padding: 10px; }
 }
+
+.v10-event-comparison-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 12px 12px;
+  min-height: 33px;
+  padding: 6px 10px;
+  color: #d6e1ed;
+  background: #253247;
+  border: 1px solid #50617a;
+  border-radius: 4px;
+  font-size: 10px;
+}
+.v10-event-comparison-export:hover {
+  background: #30445d;
+}
