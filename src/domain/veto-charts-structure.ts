@@ -20,7 +20,8 @@ export type EvidenceTrendline = {
   endIndex: number;
   endPrice: number;
 };
-export type StructureEventKind = "BOS_UP" | "BOS_DOWN" | "SHIFT_CANDIDATE_UP" | "SHIFT_CANDIDATE_DOWN";
+export type StructureEventKind =
+  "BOS_UP" | "BOS_DOWN" | "SHIFT_CANDIDATE_UP" | "SHIFT_CANDIDATE_DOWN";
 export type StructureEvent = {
   kind: StructureEventKind;
   index: number;
@@ -44,35 +45,80 @@ const equivalent = (a: number, b: number, tolerance: number) => Math.abs(a - b) 
 
 /** All observations must come from the closed-candle, as-of-truncated AutoCharts result. */
 export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
-  const empty: ChartStructure = { status: result.status, swings: [], trendlines: [], events: [], latestSwingState: "UNAVAILABLE" };
-  if (result.status !== "READY" || result.rows.length < 65 || result.latestPrice == null) return empty;
+  const empty: ChartStructure = {
+    status: result.status,
+    swings: [],
+    trendlines: [],
+    events: [],
+    latestSwingState: "UNAVAILABLE",
+  };
+  if (result.status !== "READY" || result.rows.length < 65 || result.latestPrice == null)
+    return empty;
   const rows = result.rows;
-  const atr = result.atr14 && result.atr14 > 0 ? result.atr14 : result.latestPrice * .003;
-  const tolerance = Math.max(atr * .12, result.latestPrice * .00005);
-  const highs = result.confirmedHighs.filter(p => p.index >= WING &&
-    p.index + WING < rows.length && finite(p.price));
-  const lows = result.confirmedLows.filter(p => p.index >= WING &&
-    p.index + WING < rows.length && finite(p.price));
+  const atr = result.atr14 && result.atr14 > 0 ? result.atr14 : result.latestPrice * 0.003;
+  // Every historical rule uses only its own closed-bar prefix. A later
+  // volatility shock must not rewrite an earlier BOS or line invalidation.
+  const atrAt = (index: number) => {
+    let total = 0,
+      count = 0;
+    for (let j = Math.max(1, index - 13); j <= index; j++) {
+      const bar = rows[j]!,
+        previous = rows[j - 1]!;
+      total += Math.max(
+        bar.high - bar.low,
+        Math.abs(bar.high - previous.close),
+        Math.abs(bar.low - previous.close),
+      );
+      count++;
+    }
+    return count ? total / count : rows[index]!.close * 0.003;
+  };
+  const toleranceAt = (index: number) =>
+    Math.max(atrAt(index) * 0.12, rows[index]!.close * 0.00005);
+  const highs = result.confirmedHighs.filter(
+    (p) => p.index >= WING && p.index + WING < rows.length && finite(p.price),
+  );
+  const lows = result.confirmedLows.filter(
+    (p) => p.index >= WING && p.index + WING < rows.length && finite(p.price),
+  );
   const swings: StructureSwing[] = [];
-  for (const [kind, points] of [["high", highs], ["low", lows]] as const) {
+  for (const [kind, points] of [
+    ["high", highs],
+    ["low", lows],
+  ] as const) {
     let previous: AutoChartPivot | null = null;
     for (const p of points) {
-      const label: SwingLabel = previous == null ? (kind === "high" ? "EH" : "EL") :
-        equivalent(p.price, previous.price, tolerance) ? (kind === "high" ? "EH" : "EL") :
-        kind === "high" ? (p.price > previous.price ? "HH" : "LH") :
-          (p.price > previous.price ? "HL" : "LL");
+      const label: SwingLabel =
+        previous == null
+          ? kind === "high"
+            ? "EH"
+            : "EL"
+          : equivalent(p.price, previous.price, toleranceAt(p.index + WING))
+            ? kind === "high"
+              ? "EH"
+              : "EL"
+            : kind === "high"
+              ? p.price > previous.price
+                ? "HH"
+                : "LH"
+              : p.price > previous.price
+                ? "HL"
+                : "LL";
       swings.push({ ...p, kind, label, confirmedAtIndex: p.index + WING });
       previous = p;
     }
   }
-  swings.sort((a,b) => a.index - b.index || (a.kind === "high" ? -1 : 1));
-  const recentHigh = [...swings].reverse().find(p => p.kind === "high");
-  const recentLow = [...swings].reverse().find(p => p.kind === "low");
+  swings.sort((a, b) => a.index - b.index || (a.kind === "high" ? -1 : 1));
+  const recentHigh = [...swings].reverse().find((p) => p.kind === "high");
+  const recentLow = [...swings].reverse().find((p) => p.kind === "low");
   const latestSwingState =
     [recentHigh?.label, recentLow?.label].filter(Boolean).join(" / ") || "UNAVAILABLE";
 
   const lines: EvidenceTrendline[] = [];
-  for (const [side, points] of [["support", lows], ["resistance", highs]] as const) {
+  for (const [side, points] of [
+    ["support", lows],
+    ["resistance", highs],
+  ] as const) {
     // A trendline requires at least two *confirmed* separated anchor pivots.
     if (points.length < 2) continue;
     const first = points[points.length - 2]!;
@@ -81,26 +127,38 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
     if (separation < 5) continue;
     const slope = (second.price - first.price) / separation;
     // Excessive extrapolation is filtered, never drawn as an authoritative line.
-    if (!finite(slope) || Math.abs(slope) > atr * .7) continue;
+    const formationAtr = atrAt(second.index + WING);
+    if (!finite(slope) || Math.abs(slope) > formationAtr * 0.7) continue;
     const projection = (index: number) => first.price + slope * (index - first.index);
-    const matching = points.filter(p => p.index >= first.index &&
-      Math.abs(p.price - projection(p.index)) <= atr * .35);
+    const matching = points.filter(
+      (p) =>
+        p.index >= first.index && Math.abs(p.price - projection(p.index)) <= formationAtr * 0.35,
+    );
     let consecutive = 0;
     let brokenAt: number | null = null;
     for (let i = second.index + WING + 1; i < rows.length; i++) {
       const close = rows[i]!.close;
       const lineValue = projection(i);
-      const invalid = side === "support" ?
-        close < lineValue - atr * .12 : close > lineValue + atr * .12;
+      const invalid =
+        side === "support"
+          ? close < lineValue - toleranceAt(i)
+          : close > lineValue + toleranceAt(i);
       consecutive = invalid ? consecutive + 1 : 0;
-      if (consecutive >= 2) { brokenAt = i; break; }
+      if (consecutive >= 2) {
+        brokenAt = i;
+        break;
+      }
     }
     const endIndex = brokenAt ?? rows.length - 1;
     lines.push({
-      id: side + ":" + first.index + ":" + second.index,
-      side, anchors: [first, second], slopePerBar: slope,
-      touches: matching.length, status: brokenAt == null ? "ACTIVE" : "BROKEN",
-      brokenAtIndex: brokenAt, endIndex,
+      id: side + ":" + first.time + ":" + second.time,
+      side,
+      anchors: [first, second],
+      slopePerBar: slope,
+      touches: matching.length,
+      status: brokenAt == null ? "ACTIVE" : "BROKEN",
+      brokenAtIndex: brokenAt,
+      endIndex,
       endPrice: projection(endIndex),
     });
   }
@@ -111,22 +169,31 @@ export function analyzeChartStructure(result: AutoChartResult): ChartStructure {
   // At bar i the latest available pivot must have >=3 closed bars on its right.
   // This makes historical replay invariant to *all* candles after i.
   for (let i = 2 * WING + 1; i < rows.length; i++) {
-    const candidateHigh = [...highs].reverse().find(p => p.index + WING < i);
-    const candidateLow = [...lows].reverse().find(p => p.index + WING < i);
-    for (const [direction, pivot] of [["UP", candidateHigh], ["DOWN", candidateLow]] as const) {
+    const candidateHigh = [...highs].reverse().find((p) => p.index + WING < i);
+    const candidateLow = [...lows].reverse().find((p) => p.index + WING < i);
+    for (const [direction, pivot] of [
+      ["UP", candidateHigh],
+      ["DOWN", candidateLow],
+    ] as const) {
       if (!pivot) continue;
       const key = direction + ":" + pivot.index;
       if (lastBroken.has(key)) continue;
-      const prev = rows[i - 1]!.close, close = rows[i]!.close;
-      const crossed = direction === "UP" ?
-        prev <= pivot.price + tolerance && close > pivot.price + tolerance :
-        prev >= pivot.price - tolerance && close < pivot.price - tolerance;
+      const prev = rows[i - 1]!.close,
+        close = rows[i]!.close;
+      const tolerance = toleranceAt(i);
+      const crossed =
+        direction === "UP"
+          ? prev <= pivot.price + tolerance && close > pivot.price + tolerance
+          : prev >= pivot.price - tolerance && close < pivot.price - tolerance;
       if (!crossed) continue;
       lastBroken.add(key);
       const shift = lastBreak != null && lastBreak !== direction;
       events.push({
-        kind: (shift ? "SHIFT_CANDIDATE_" : "BOS_") + direction as StructureEventKind,
-        index: i, time: rows[i]!.closeTime, close, brokenPivot: pivot,
+        kind: ((shift ? "SHIFT_CANDIDATE_" : "BOS_") + direction) as StructureEventKind,
+        index: i,
+        time: rows[i]!.closeTime,
+        close,
+        brokenPivot: pivot,
         availableBars: i + 1,
       });
       lastBreak = direction;

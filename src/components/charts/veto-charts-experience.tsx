@@ -1,592 +1,1077 @@
-import { useEffect, useMemo, useState, type PointerEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Check,
-  ChevronRight, Clock3, Copy, Crosshair, Download, Eye,
-  Layers3, LockKeyhole, Maximize2, Pause, Play, RefreshCw,
-  ShieldCheck, SkipBack, SkipForward, X,
+  Copy,
+  BarChart3,
+  GitBranch,
+  ListFilter,
+  Sparkles,
+  MoreHorizontal,
+  Crosshair,
+  Download,
+  Expand,
+  Layers3,
+  Minus,
+  MousePointer2,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+  TrendingUp,
+  X,
+  Clock3,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import {
   analyzeAutoChart,
-  type AutoChartInterval, type AutoChartLevel, type AutoChartResult,
+  closedAutoChartCandles,
+  type AutoChartInterval,
+  type AutoChartLevel,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
-import { analyzeChartStructure, type ChartStructure, type EvidenceTrendline } from "@/domain/veto-charts-structure";
-import { VetoChartsIntelligencePanel } from "@/components/charts/veto-charts-intelligence-panel";
-import { VetoChartsVerdictStrip } from "@/components/charts/veto-charts-verdict-strip";
-import { VetoChartsMobileDock, type VetoDockTarget } from "@/components/charts/veto-charts-mobile-dock";
+import { analyzeChartStructure, type EvidenceTrendline } from "@/domain/veto-charts-structure";
+import {
+  buildChartObjects,
+  buildChartScenarios,
+  drawingHistory,
+  parseManualObjects,
+  visibleChartObjects,
+  type ChartAsset,
+  type ChartContext,
+  type ChartIntelligenceObject,
+  type ChartLayer,
+  type ChartMode,
+  type ChartScenario,
+  type DrawingHistory,
+} from "@/domain/veto-charts-workspace";
+import { validChartAction, type ChartUIAction } from "@/domain/veto-charts-tools";
+import { VetoChartsCanvas, type ChartDrawingTool, type ChartViewport } from "./veto-charts-canvas";
+import { VetoChartsIntelligencePanel, type ChartPanelTab } from "./veto-charts-intelligence-panel";
 import { useI18n } from "@/lib/i18n";
-import "./veto-charts-experience.css";
+import "./veto-charts-v10.css";
 
-const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
-type SymbolName = (typeof SYMBOLS)[number];
+const SYMBOLS: ChartAsset[] = ["BTC", "ETH", "SOL"];
 const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
-type Layer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines" | "structure";
-type MarketSnapshot = {
-  key: string; pending: boolean; failed: boolean; rows: Candle[]; fetchedAt: number;
-};
-const EMPTY: MarketSnapshot = { key: "", pending: true, failed: false, rows: [], fetchedAt: 0 };
-const STAGE = { left: 45, right: 1300, top: 38, bottom: 564, volumeTop: 614, volumeBottom: 670 };
-const HIGHLIGHT = { support: "#a2b7b1", resistance: "#ff846b" };
+const DEFAULT_LAYERS: ChartLayer[] = ["levels", "trendlines", "structure"];
+const EMPTY_HISTORY: DrawingHistory = { past: [], present: [], future: [] };
+type Space = "charts" | "radar" | "memory" | "research";
+type Source = { key: string; rows: Candle[]; pending: boolean; failed: boolean; fetchedAt: number };
+const EMPTY: Source = { key: "", rows: [], pending: true, failed: false, fetchedAt: 0 };
+const fmt = (v: number | null | undefined) =>
+  v == null || !Number.isFinite(v)
+    ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: v < 10 ? 4 : 2 }).format(v);
+const date = (v: number | null, ru: boolean) =>
+  v == null
+    ? "—"
+    : new Date(v).toLocaleString(ru ? "ru-RU" : "en-US", {
+        timeZone: "UTC",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }) + " UTC";
 
-const fmt = (number: number | null | undefined) => {
-  if (number == null || !Number.isFinite(number)) return "—";
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: number < 10 ? 4 : number < 100 ? 3 : 2 }).format(number);
-};
-const when = (time: number | null | undefined, ru: boolean) =>
-  time == null || !Number.isFinite(time) ? "—" :
-    new Date(time).toLocaleString(ru ? "ru-RU" : "en-US", {
-      timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-    }) + " UTC";
-const levelId = (level: AutoChartLevel) => level.kind + ":" + level.price;
-
-type Geometry = {
-  rows: Candle[];
-  start: number;
-  x: (index: number) => number;
-  y: (price: number) => number;
-  volume: (value: number) => number;
-  barWidth: number;
-  axes: number[];
-  path: (values: Array<number | null>) => string;
-};
-function chartGeometry(result: AutoChartResult, count: number): Geometry | null {
-  const rows = result.rows.slice(-count);
-  if (rows.length < 2) return null;
-  const start = result.rows.length - rows.length;
-  const prices = rows.flatMap((c) => [c.low, c.high]);
-  const rangeMin = Math.min(...prices);
-  const rangeMax = Math.max(...prices);
-  if (!Number.isFinite(rangeMin) || !Number.isFinite(rangeMax)) return null;
-  const span = Math.max((rangeMax - rangeMin) * 1.2, rangeMax * .004);
-  const middle = (rangeMax + rangeMin) / 2;
-  const low = middle - span / 2;
-  const high = middle + span / 2;
-  const dx = STAGE.right - STAGE.left;
-  const x = (index: number) => STAGE.left + (index - start + .5) * dx / rows.length;
-  const y = (price: number) => STAGE.top + (high - price) * (STAGE.bottom - STAGE.top) / (high - low);
-  const maxVol = Math.max(...rows.map((c) => c.volume), 1);
-  const volume = (value: number) => STAGE.volumeBottom - value / maxVol * (STAGE.volumeBottom - STAGE.volumeTop);
-  const path = (values: Array<number | null>) => values.slice(start).map((p, i) =>
-    p == null ? "" : ((i === 0 || values[start + i - 1] == null) ? "M" : "L") +
-      x(start + i).toFixed(2) + " " + y(p).toFixed(2)).join(" ");
-  return {
-    rows, start, x, y, volume, path,
-    barWidth: Math.max(2.8, Math.min(12, dx / rows.length * .59)),
-    axes: Array.from({ length: 6 }, (_, i) => high - (high - low) * i / 5),
-  };
-}
-type Story = {
-  id: string;
-  label: string;
-  title: string;
-  explanation: string;
-  side: "neutral" | "support" | "resistance";
-  level: AutoChartLevel | null;
-};
-
-function ChartStage({
-  result, selected, select, overlays, count, ru, waiting, focus, hide, structure, selectedLine, onSelectLine,
+/** Both application routes use this workspace and the original deterministic engines. */
+export function VetoChartsExperience({
+  embedded = false,
+  initialSymbol = "BTC",
+  onSymbolChange,
 }: {
-  result: AutoChartResult;
-  selected: AutoChartLevel | null;
-  select: (level: AutoChartLevel | null) => void;
-  structure: ChartStructure;
-  selectedLine: EvidenceTrendline | null;
-  onSelectLine: (line: EvidenceTrendline | null) => void;
-  overlays: Layer[];
-  count: number;
-  ru: boolean;
-  waiting: boolean;
-  focus: boolean;
-  hide: () => void;
+  embedded?: boolean;
+  initialSymbol?: ChartAsset;
+  onSymbolChange?: (asset: ChartAsset) => void;
 }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const g = useMemo(() => chartGeometry(result, count), [result, count]);
-  const allLevels = [...result.supports, ...result.resistances];
-  const hovered = hover == null ? null : result.rows[hover];
-  const latest = result.rows.at(-1);
-  const localPoints = useMemo(() => {
-    if (!selected) return [];
-    const pivots = selected.kind === "support" ? result.confirmedLows : result.confirmedHighs;
-    const tolerance = Math.max((result.latestPrice ?? 0) * .003, (result.atr14 ?? 0) * .6);
-    return pivots.filter((p) => p.time >= selected.firstTime && p.time <= selected.lastTime &&
-      Math.abs(p.price - selected.price) <= tolerance);
-  }, [selected, result]);
-
-  function move(event: PointerEvent<SVGSVGElement>) {
-    if (!g) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const at = (event.clientX - rect.left) / rect.width * 1440;
-    if (at < STAGE.left || at > STAGE.right) { setHover(null); return; }
-    const index = g.start + Math.floor((at - STAGE.left) / (STAGE.right - STAGE.left) * g.rows.length);
-    setHover(Math.max(g.start, Math.min(result.rows.length - 1, index)));
-  }
-
-  return <div className={"v2-stage"+(focus?" v2-stage-focus":"")}>
-    {!g && <div className="v2-empty" role="status"><Activity size={24}/>
-      <strong>{waiting ? (ru?"Подключаем биржу":"Connecting market feed") :
-        (ru?"Нет полной проверенной истории":"Verified history unavailable")}</strong>
-      <span>{ru?"При недоступности данных VETO не показывает вымышленные котировки.":
-        "No invented prices will be substituted for unavailable exchange data."}</span></div>}
-    {g && <div className="v2-chart-scroll"><svg viewBox="0 0 1440 710" className="v2-chart-svg"
-      onPointerMove={move} onPointerLeave={() => setHover(null)}
-      aria-label={ru?"Свечной график и объяснимые уровни":"Candlestick chart and explainable price levels"}>
-      <defs>
-        <clipPath id="v2Clip"><rect x={STAGE.left} y={STAGE.top} width={STAGE.right - STAGE.left} height={STAGE.bottom - STAGE.top}/></clipPath>
-      </defs>
-      {g.axes.map((price, i) => <g key={i}>
-        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(price)} y2={g.y(price)} stroke="#f4f4f4" opacity=".065" strokeDasharray="3 9"/>
-        <text x="1314" y={g.y(price)+4} fill="#737a82" fontSize="13" fontFamily="monospace">{fmt(price)}</text>
-      </g>)}
-      {Array.from({ length: 9 }, (_, i) => {
-        const idx = g.start + Math.floor(i * (g.rows.length - 1) / 8);
-        const candle = result.rows[idx];
-        if (!candle) return null;
-        return <g key={idx}>
-          <line x1={g.x(idx)} x2={g.x(idx)} y1={STAGE.top} y2={STAGE.volumeBottom}
-            stroke="#f4f4f4" opacity=".045"/>
-          <text x={g.x(idx)} y="698" fontSize="11" textAnchor="middle" fill="#6d737a">
-            {new Date(candle.openTime).toLocaleDateString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",timeZone:"UTC"})}
-          </text>
-        </g>;
-      })}
-      <g clipPath="url(#v2Clip)">
-        {overlays.includes("fibonacci") && result.fibonacci.filter((f)=>g.y(f.price)>=STAGE.top&&g.y(f.price)<=STAGE.bottom).map((f)=><g key={f.ratio}>
-          <line x1={STAGE.left} x2={STAGE.right} y1={g.y(f.price)} y2={g.y(f.price)} stroke="#b1a6a1" strokeOpacity=".35" strokeDasharray="3 10"/>
-          <text x="55" y={g.y(f.price)-5} fill="#8d8683" fontSize="11">FIB {(f.ratio*100).toFixed(1)}</text>
-        </g>)}
-        {overlays.includes("ema") && <g fill="none">
-          <path d={g.path(result.ema20)} stroke="#c9c7c2" opacity=".75" strokeWidth="1.4"/>
-          <path d={g.path(result.ema50)} stroke="#9f7e75" opacity=".75" strokeWidth="1.4"/>
-        </g>}
-        {g.rows.map((c, j) => {
-          const i = g.start + j;
-          const bodyTop = g.y(Math.max(c.open, c.close));
-          const bodyBottom = g.y(Math.min(c.open, c.close));
-          const up = c.close >= c.open;
-          const color = up ? "#d6d7d8" : "#e36d5d";
-          return <g key={c.openTime}>
-            <line x1={g.x(i)} x2={g.x(i)} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} opacity=".82" strokeWidth="1.1"/>
-            <rect x={g.x(i)-g.barWidth/2} y={bodyTop} width={g.barWidth}
-              height={Math.max(2,bodyBottom-bodyTop)} fill={color} rx=".65"/>
-          </g>;
-        })}
-        {overlays.includes("pivots") && [...result.confirmedHighs.slice(-25),...result.confirmedLows.slice(-25)]
-          .filter((p)=>p.index>=g.start).map((p)=><circle key={p.time+":"+p.price}
-            cx={g.x(p.index)} cy={g.y(p.price)} r="3" stroke="#d7a49b" fill="#101115" strokeWidth="1.3"/>)}
-        {localPoints.filter((p)=>p.index>=g.start).map((p)=><g key={p.time+":"+p.price}>
-          <circle cx={g.x(p.index)} cy={g.y(p.price)} r="12" stroke="#ff8a73" strokeOpacity=".75" fill="none" strokeWidth="1.4"/>
-          <circle cx={g.x(p.index)} cy={g.y(p.price)} r="4" fill="#ffe1da"/>
-        </g>)}
-        {hover != null && hovered && <g pointerEvents="none">
-          <line x1={g.x(hover)} x2={g.x(hover)} y1={STAGE.top} y2={STAGE.bottom} stroke="#ededee" opacity=".3" strokeDasharray="4 5"/>
-          <circle cx={g.x(hover)} cy={g.y(hovered.close)} r="3" fill="#fff"/>
-        </g>}
-      </g>
-      <g clipPath="url(#v2Clip)">
-      {overlays.includes("trendlines") && structure.trendlines.map(line=>{
-        const active=selectedLine?.id===line.id;
-        const color=line.side==="support"?"#a5c9b7":"#fa8d79";
-        const [a,b]=line.anchors;
-        return <g key={line.id} className={"v7-trendline"+(active?" active":"")} role="button" tabIndex={0}
-          aria-label={(ru?"Объяснить трендовую линию ":"Explain trendline ")+line.side}
-          onClick={()=>onSelectLine(active?null:line)}
-          onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelectLine(active?null:line);}}}>
-          <line x1={g.x(a.index)} y1={g.y(a.price)} x2={g.x(line.endIndex)} y2={g.y(line.endPrice)}
-            stroke="transparent" strokeWidth="23"/>
-          <line x1={g.x(a.index)} y1={g.y(a.price)} x2={g.x(line.endIndex)} y2={g.y(line.endPrice)}
-            stroke={color} strokeWidth={active?2.3:1.45} strokeOpacity={active?1:.8}
-            strokeDasharray={line.status==="BROKEN"?"5 5":undefined}/>
-          {[a,b].map(p=><circle key={p.index} cx={g.x(p.index)} cy={g.y(p.price)}
-            r={active?5:3} fill="#111317" stroke={color} strokeWidth="1.7"/>)}
-        </g>;
-      })}
-      {overlays.includes("structure") && structure.events.slice(-5)
-        .filter(event=>event.index>=g.start && event.index<result.rows.length)
-        .map(event=>{
-          const color=event.kind.endsWith("UP")?"#a5c9b7":"#f39b8d";
-          const yy=g.y(event.close);
-          return <g key={event.time+":"+event.kind} className="v7-structure-marker" pointerEvents="none">
-            <circle cx={g.x(event.index)} cy={yy} r="5" fill="#0d0e12" stroke={color} strokeWidth="1.8"/>
-            <text x={g.x(event.index)+7} y={yy-12} fontSize="11" fontWeight="700"
-              fill={color}>{event.kind.startsWith("BOS")?"BOS":"SHIFT?"}</text>
-          </g>;
-        })}
-      </g>
-      {overlays.includes("levels") && allLevels.filter((level)=>g.y(level.price)>STAGE.top+13&&g.y(level.price)<STAGE.bottom-13).map((level)=>{
-        const active=selected!=null&&levelId(selected)===levelId(level);
-        const labelY=g.y(level.price), resistance=level.kind==="resistance";
-        const color=HIGHLIGHT[level.kind];
-        const label = resistance ? (ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE"):(ru?"ПОДДЕРЖКА":"SUPPORT");
-        return <g key={levelId(level)} role="button" tabIndex={0}
-          aria-label={label+" "+fmt(level.price)} aria-pressed={active}
-          className={"v2-level"+(active?" v2-active":"")}
-          onClick={()=>select(active?null:level)}
-          onKeyDown={(event)=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();select(active?null:level);}}}>
-          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY} stroke="transparent" strokeWidth="24"/>
-          <line x1={STAGE.left} x2={STAGE.right} y1={labelY} y2={labelY}
-            stroke={color} strokeWidth={active?2.1:1} strokeOpacity={active?1:.57}
-            strokeDasharray={level.touches<2?"5 8":undefined}/>
-          <rect x={resistance?1014:940} y={labelY-21} rx="7" width={resistance?263:228} height="42"
-            fill={active?"#32211e":"#16191d"} stroke={color} strokeOpacity={active?".95":".5"}/>
-          <circle cx={resistance?1032:958} cy={labelY} r="4" fill={color}/>
-          <text x={resistance?1044:972} y={labelY+4} fontSize="11" fill={color} fontFamily="monospace">
-            {label} · {fmt(level.price)}
-          </text>
-          <text x={resistance?1258:1150} y={labelY+4} fontSize="10" textAnchor="end" fill="#a9a9a9">↗</text>
-        </g>;
-      })}
-      {latest && <g>
-        <line x1={STAGE.left} x2={STAGE.right} y1={g.y(latest.close)} y2={g.y(latest.close)}
-          stroke="#f2f2f2" strokeOpacity=".32" strokeDasharray="3 7"/>
-        <rect x="1303" y={g.y(latest.close)-16} width="128" height="32" rx="5" fill="#f5f1ed"/>
-        <text x="1367" y={g.y(latest.close)+5} textAnchor="middle" fontFamily="monospace" fontWeight="bold"
-          fontSize="14" fill="#151313">{fmt(latest.close)}</text>
-      </g>}
-      <line x1={STAGE.left} x2={STAGE.right} y1="595" y2="595" stroke="#f7f7f7" strokeOpacity=".09"/>
-      <text x={STAGE.left} y="607" fill="#7b7777" fontSize="10" letterSpacing="2.6">VOLUME / OBSERVED</text>
-      {g.rows.map((c,j)=>{
-        const up=c.close>=c.open;const index=g.start+j;
-        return <rect key={c.openTime} x={g.x(index)-g.barWidth/2} y={g.volume(c.volume)}
-          width={g.barWidth} height={STAGE.volumeBottom-g.volume(c.volume)}
-          fill={up?"#797d80":"#bf6155"} opacity=".5"/>;
-      })}
-    </svg></div>}
-    {hovered && g && <div className="v2-crosshair" role="status">
-      <span>{when(hovered.closeTime,ru)}</span>
-      <span>O {fmt(hovered.open)}</span><span>H {fmt(hovered.high)}</span>
-      <span>L {fmt(hovered.low)}</span><span>C {fmt(hovered.close)}</span>
-    </div>}
-    {selectedLine && g && <section className="v2-inspector v7-line-inspector" aria-label={ru?"Причина трендовой линии":"Trendline evidence"}>
-      <div className="v2-inspector-title">
-        <span>{ru?"ПОЧЕМУ ЭТА ТРЕНДОВАЯ?":"WHY THIS TRENDLINE?"}</span>
-        <button type="button" aria-label={ru?"Закрыть":"Close"} onClick={()=>onSelectLine(null)}><X size={16}/></button>
-      </div>
-      <strong>{selectedLine.side==="support"?(ru?"Линия опоры":"Pivot support"):(ru?"Линия сопротивления":"Pivot resistance")}</strong>
-      <p>{ru?"Построена ровно через два подтверждённых swing-экстремума, а не произвольно. Продолжение линии — геометрическая проекция, не прогноз цены.":
-        "Drawn through two confirmed swing pivots. Its extension is geometric, not a price forecast."}</p>
-      <div className="v2-inspector-facts">
-        <span>{ru?"Точка A":"Anchor A"}<b>{fmt(selectedLine.anchors[0].price)} · #{selectedLine.anchors[0].index}</b></span>
-        <span>{ru?"Точка B":"Anchor B"}<b>{fmt(selectedLine.anchors[1].price)} · #{selectedLine.anchors[1].index}</b></span>
-        <span>{ru?"Касаний":"Pivot touches"}<b>{selectedLine.touches}</b></span>
-        <span>{ru?"Наклон за свечу":"Slope / bar"}<b>{fmt(selectedLine.slopePerBar)}</b></span>
-        <span>{ru?"Состояние":"Status"}<b>{selectedLine.status==="ACTIVE"?(ru?"Действует":"Active"):(ru?"Нарушена":"Broken")}</b></span>
-      </div>
-      {selectedLine.status==="BROKEN"&&<small>{ru?"Нарушение подтверждено двумя закрытиями за линией с допуском ATR.":"Broken only after two closes beyond the ATR-adjusted line."}</small>}
-    </section>}
-    {selected && g && <section className="v2-inspector" aria-label={ru?"Причина уровня":"Level evidence"}>
-      <div className="v2-inspector-title">
-        <span>{selected.kind==="support"?(ru?"ПОЧЕМУ ЗДЕСЬ ПОДДЕРЖКА":"WHY THIS SUPPORT"):(ru?"ПОЧЕМУ ЗДЕСЬ СОПРОТИВЛЕНИЕ":"WHY THIS RESISTANCE")}</span>
-        <button type="button" aria-label={ru?"Закрыть":"Close"} onClick={hide}><X size={16}/></button>
-      </div>
-      <strong>{fmt(selected.price)}</strong>
-      <p>{ru?"Уровень вычислен из подтверждённых локальных экстремумов закрытых биржевых свечей.":
-        "The level is computed from confirmed pivots on closed exchange candles."}</p>
-      <div className="v2-inspector-facts">
-        <span>{ru?"Точек: ":"Confirmed: "}<b>{selected.touches}</b></span>
-        <span>{ru?"Первая: ":"First: "}<b>{when(selected.firstTime,ru)}</b></span>
-        <span>{ru?"Последняя: ":"Last: "}<b>{when(selected.lastTime,ru)}</b></span>
-      </div>
-      {selected.touches<2&&<small>{ru?"Единственный экстремум: низкая доказательная сила.":
-        "Single confirmed pivot: limited evidence."}</small>}
-    </section>}
-  </div>;
-}
-
-export function VetoChartsExperience() {
-  const { locale }=useI18n();
-  const ru=locale==="ru";
-  const [symbol,setSymbol]=useState<SymbolName>("BTC");
-  const [interval,setIntervalValue]=useState<AutoChartInterval>("4h");
-  const [source,setSource]=useState<MarketSnapshot>(EMPTY);
-  const [reload,setReload]=useState(0);
-  const [replay,setReplay]=useState<number|null>(null);
-  const [selectedId,setSelectedId]=useState<string|null>(null);
-  const [selectedLineId,setSelectedLineId]=useState<string|null>(null);
-  const [layers,setLayers]=useState<Layer[]>(["levels"]);
-  const [visibleBars,setVisibleBars]=useState(140);
-  const [focus,setFocus]=useState(false);
-  const [chatDrawerOpen,setChatDrawerOpen]=useState(false);
-  const [panelNavigation,setPanelNavigation]=useState<{
-    tab:"observations"|"structure"|"scenarios"|"ask"; nonce:number;
-  }>({tab:"observations",nonce:0});
-  const [dockTarget,setDockTarget]=useState<VetoDockTarget|null>("chart");
-  const [copyStatus,setCopyStatus]=useState<"ready"|"copied"|"error">("ready");
-  const requestKey=symbol+":"+interval;
-
-  useEffect(()=>{
-    let cancelled=false;
-    const run=async()=>{
-      try{
-        const rows=await fetchCandles(symbol,interval,240);
-        if(!cancelled)setSource({key:requestKey,pending:false,failed:false,rows,fetchedAt:Date.now()});
-      }catch{
-        if(!cancelled)setSource({key:requestKey,pending:false,failed:true,rows:[],fetchedAt:Date.now()});
+  const { locale, setLocale } = useI18n(),
+    ru = locale === "ru";
+  const [symbol, setSymbol] = useState<ChartAsset>(initialSymbol);
+  const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
+  const [source, setSource] = useState<Source>(EMPTY);
+  const [reload, setReload] = useState(0),
+    [clock, setClock] = useState(0);
+  const [replay, setReplayPosition] = useState<number | null>(null);
+  const [replaySnapshot, setReplaySnapshot] = useState<Source | null>(null);
+  const [selection, setSelection] = useState<string | null>(null);
+  const [layers, setLayers] = useState<ChartLayer[]>(DEFAULT_LAYERS);
+  const [scenarioId, setScenarioId] = useState<string | null>(null);
+  const [mode, setMode] = useState<ChartMode>("intelligence");
+  const [viewport, setViewport] = useState<ChartViewport>({ bars: 90, endTime: null });
+  const [space, setSpace] = useState<Space>("charts");
+  const [panel, setPanel] = useState<{ tab: ChartPanelTab; nonce: number }>({
+    tab: "observations",
+    nonce: 0,
+  });
+  const [mobilePanel, setMobilePanel] = useState(false),
+    [more, setMore] = useState(false);
+  const [timeline, setTimeline] = useState(false),
+    [focus, setFocus] = useState(false);
+  const [tool, setTool] = useState<ChartDrawingTool>("cursor");
+  const [history, setHistory] = useState<DrawingHistory>(EMPTY_HISTORY);
+  const [manualId, setManualId] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState(false),
+    [hydratedKey, setHydratedKey] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [exportError, setExportError] = useState(false);
+  useEffect(() => {
+    if (!mobilePanel || !window.matchMedia("(max-width:820px)").matches) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobilePanel]);
+  const panelRef = useRef<HTMLElement>(null);
+  const requestKey = `${symbol}:${interval}`;
+  const storedViewport = useRef(new Map<string, ChartViewport>());
+  const drawingKey = `veto-charts-drawings-v1:${requestKey}`;
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("veto-locale")) setLocale("ru");
+    } catch {
+      /* Session locale remains available. */
+    }
+  }, [setLocale]);
+  useEffect(() => {
+    setClock(Date.now());
+    const timer = window.setInterval(() => setClock(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const controller = new AbortController();
+    const run = async () => {
+      try {
+        const rows = await fetchCandles(symbol, interval, 240, controller.signal);
+        if (!cancelled) {
+          const now = Date.now();
+          setSource({ key: requestKey, rows, pending: false, failed: false, fetchedAt: now });
+          setClock(now);
+        }
+      } catch {
+        if (!cancelled)
+          setSource((previous) => ({
+            key: requestKey,
+            rows: previous.key === requestKey ? previous.rows : [],
+            pending: false,
+            failed: true,
+            fetchedAt: previous.key === requestKey ? previous.fetchedAt : 0,
+          }));
       }
     };
-    setSource({key:requestKey,pending:true,failed:false,rows:[],fetchedAt:0});
+    setSource({ ...EMPTY, key: requestKey });
     void run();
-    const timer=window.setInterval(()=>void run(),60_000);
-    return ()=>{cancelled=true;window.clearInterval(timer);};
-  },[requestKey,symbol,interval,reload]);
-
-  const current=source.key===requestKey?source:EMPTY;
-  const historical=useMemo(()=>buildChartReplayWindow(current.rows,replay,current.fetchedAt||Date.now()),
-    [current.rows,current.fetchedAt,replay]);
-  const result=useMemo(()=>analyzeAutoChart(historical.candles,interval,historical.asOf),
-    [historical.candles,historical.asOf,interval]);
-  const ready=!current.pending&&!current.failed&&result.status==="READY";
-  const structure=useMemo(()=>analyzeChartStructure(result),[result]);
-  const selectedLine=structure.trendlines.find(l=>l.id===selectedLineId)??null;
-  const replaying=replay!=null;
-  const levels=useMemo(()=>[...result.supports,...result.resistances].sort((a,b)=>
-    Math.abs(a.price-(result.latestPrice??0))-Math.abs(b.price-(result.latestPrice??0))),[result]);
-  const selected=levels.find((v)=>levelId(v)===selectedId)??null;
-  const support=result.supports[0]??null;
-  const resistance=result.resistances[0]??null;
-  const direction=result.direction==="UP"?(ru?"Восходящий уклон":"Upward bias"):
-    result.direction==="DOWN"?(ru?"Нисходящий уклон":"Downward bias"):
-    (ru?"Нейтральный / диапазон":"Neutral / range");
-  const freshness=current.pending?(ru?"Загрузка":"Loading"):
-    current.failed?(ru?"Источник недоступен":"Source unavailable"):
-    result.status==="INSUFFICIENT"?(ru?"Мало истории":"Insufficient history"):
-    result.status==="STALE"?(ru?"Устаревшие свечи":"Stale candles"):
-    replaying?(ru?"Исторический просмотр":"Point-in-time replay"):
-    (ru?"Источник проверен":"Source verified");
-  const change=result.lastChangePct;
-
-  const stories:Story[]=ready?[
-    {id:"regime",label:"01 / STRUCTURE",title:direction,
-      explanation:result.direction==="UP"?(ru?"EMA 20 выше EMA 50; движение за 20 свечей положительное. Это описание наблюдаемой структуры, не прогноз.":
-        "EMA 20 above EMA 50 with a positive 20-bar move. Observed structure, not a prediction."):
-        result.direction==="DOWN"?(ru?"EMA 20 ниже EMA 50; движение за 20 свечей отрицательное. Это не торговый приказ.":
-          "EMA 20 below EMA 50 with a negative 20-bar move. Not a trading instruction."):
-          (ru?"Средние и движение цены не дают согласованного направленного подтверждения.":
-            "Moving averages and recent price change do not establish directional agreement."),
-      side:"neutral",level:null},
-    ...(resistance?[{id:"resistance",label:"02 / PRICE STRUCTURE",
-      title:(ru?"Сопротивление ":"Resistance ")+fmt(resistance.price),
-      explanation:(ru?"Найдены локальные максимумы, подтверждённые последующими закрытыми свечами. Точек: ":
-        "Confirmed local highs from observed closed bars. Pivot count: ")+resistance.touches+".",
-      side:"resistance" as const,level:resistance}]:[]),
-    ...(support?[{id:"support",label:"03 / PRICE STRUCTURE",
-      title:(ru?"Поддержка ":"Support ")+fmt(support.price),
-      explanation:(ru?"Найдены подтверждённые локальные минимумы. Точек: ":"Confirmed local lows. Pivot count: ")+support.touches+".",
-      side:"support" as const,level:support}]:[]),
-    {id:"context",label:"04 / MARKET CONTEXT",title:ru?"Волатильность и импульс":"Volatility & momentum",
-      explanation:"ATR 14: "+fmt(result.atr14)+" · RSI 14: "+fmt(result.rsi14)+
-        (ru?". Индикаторы не дают объективной вероятности прибыльной сделки.":". No calibrated probability of profit is implied."),
-      side:"neutral",level:null},
-  ]:[];
-  const chooseSymbol=(newSymbol:SymbolName)=>{setSymbol(newSymbol);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
-  const chooseInterval=(newInterval:AutoChartInterval)=>{setIntervalValue(newInterval);setReplay(null);setSelectedId(null);setSelectedLineId(null);};
-  const scrollChart=()=>{
-    if(typeof window!=="undefined")window.requestAnimationFrame(()=>
-      document.querySelector(".v2-plot-column")?.scrollIntoView({block:"start",behavior:"smooth"})
-    );
-    setDockTarget("chart");
+    const timer = window.setInterval(() => void run(), 60_000);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [requestKey, symbol, interval, reload]);
+  useEffect(() => {
+    setStorageError(false);
+    setManualId(null);
+    try {
+      setHistory({
+        ...EMPTY_HISTORY,
+        present: parseManualObjects(
+          JSON.parse(localStorage.getItem(drawingKey) || "[]"),
+          symbol,
+          interval,
+        ),
+      });
+    } catch {
+      setHistory(EMPTY_HISTORY);
+      setStorageError(true);
+    }
+    setHydratedKey(drawingKey);
+  }, [drawingKey, symbol, interval]);
+  useEffect(() => {
+    if (hydratedKey !== drawingKey) return;
+    try {
+      localStorage.setItem(drawingKey, JSON.stringify(history.present));
+    } catch {
+      setStorageError(true);
+    }
+  }, [history.present, hydratedKey, drawingKey]);
+  const current =
+    replay != null && replaySnapshot?.key === requestKey
+      ? replaySnapshot
+      : source.key === requestKey
+        ? source
+        : EMPTY;
+  const setReplay = (value: number | null | ((previous: number | null) => number | null)) => {
+    const next = typeof value === "function" ? value(replay) : value;
+    if (replay == null && next != null) setReplaySnapshot(current);
+    if (next == null) setReplaySnapshot(null);
+    setReplayPosition(next);
+    setTool("cursor");
   };
-  const navigateMobile=(destination:VetoDockTarget)=>{
-    setDockTarget(destination);
-    if(destination==="chart"){setChatDrawerOpen(false);scrollChart();return;}
-    if(destination==="ask"){setChatDrawerOpen(true);return;}
-    setChatDrawerOpen(false);
-    setPanelNavigation(current=>({tab:destination,nonce:current.nonce+1}));
-    if(typeof window!=="undefined")window.requestAnimationFrame(()=>
-      document.querySelector("#veto-charts-intelligence-panel")?.scrollIntoView({block:"start",behavior:"smooth"})
-    );
-  };
-  const chooseStory=(story:Story)=>setSelectedId(story.level?levelId(story.level):null);
-  const exportPayload=()=>({
-    schema:"veto-charts-observed-research-v2",venue:"Hyperliquid",symbol,interval,
-    analysis_mode:replaying?"POINT_IN_TIME_REPLAY":"RECENT_OBSERVATION",
-    observed_at:new Date(historical.asOf).toISOString(),
-    last_closed_bar:result.lastCloseTime?new Date(result.lastCloseTime).toISOString():null,
-    captured_at:new Date().toISOString(),status:result.status,not_trading_advice:true,
-    ema_direction:result.direction,rsi14:result.rsi14,atr14:result.atr14,
-    supports:result.supports,resistances:result.resistances,fibonacci:result.fibonacci,
+  // Freeze the fetched, validated sequence during replay; clock freshness only affects live observations.
+  const closed = useMemo(
+    () => closedAutoChartCandles(current.rows, interval, current.fetchedAt || clock),
+    [current.rows, current.fetchedAt, interval, clock],
+  );
+  const historical = useMemo(
+    () => buildChartReplayWindow(closed, replay, replay == null ? clock : current.fetchedAt),
+    [closed, replay, clock, current.fetchedAt],
+  );
+  const result = useMemo(
+    () => analyzeAutoChart(historical.candles, interval, historical.asOf),
+    [historical.candles, historical.asOf, interval],
+  );
+  const status = current.pending ? "LOADING" : current.failed ? "SOURCE_ERROR" : result.status;
+  const ready = status === "READY";
+  const structure = useMemo(() => analyzeChartStructure(result), [result]);
+  const objects = useMemo(
+    () => (ready ? buildChartObjects(symbol, interval, result, structure) : []),
+    [ready, symbol, interval, result, structure],
+  );
+  const selected = objects.find((o) => o.id === selection) ?? null;
+  const selectedManual = history.present.find((d) => d.id === manualId) ?? null;
+  const context: ChartContext = {
+    key: `${requestKey}:${result.lastCloseTime}:${status}:${replay == null ? "recent" : "replay"}`,
+    asset: symbol,
+    interval,
+    asOf: result.lastCloseTime ?? historical.asOf,
+    status,
+    replaying: replay != null,
+    result,
     structure,
-    candles:result.rows,disclaimer:"Exported from client. Not an immutable server-signed prediction ledger.",
-  });
-  function download(){
-    if(!ready)return;
-    const blob=new Blob([JSON.stringify(exportPayload(),null,2)],{type:"application/json"});
-    const url=URL.createObjectURL(blob);const link=document.createElement("a");
-    link.href=url;link.download="veto-"+symbol.toLowerCase()+"-"+interval+"-evidence.json";
-    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),200);
-  }
-  async function copy(){
-    if(!ready)return;
-    try{await navigator.clipboard.writeText(JSON.stringify(exportPayload(),null,2));setCopyStatus("copied");}
-    catch{setCopyStatus("error");}
-  }
-  const replayMax=Math.max(0,current.rows.filter((bar)=>bar.closeTime<=current.fetchedAt).length-1);
-  const canReplay=replayMax>=64&&!current.failed&&!current.pending;
-  const toggleReplay=()=>{
-    setSelectedId(null);
-    setSelectedLineId(null);
-    setReplay(replay===null?Math.max(60,Math.floor(replayMax*.75)):null);
+    objects,
+    selectedId: selected?.id ?? null,
   };
-  const stepReplay=(delta:number)=>{setSelectedId(null);setSelectedLineId(null);setReplay(p=>Math.max(59,Math.min(replayMax,(p??replayMax)+delta)));};
-
-  return <div className={"v2-app"+(focus?" v2-focus":"")}>
-    <header className="v2-header">
-      <Link to="/veto-charts" className="v2-logo">
-        <img src="/veto-mark.svg" width="36" height="36" alt="" />
-        <span>VETO<em>CHARTS</em></span>
-      </Link>
-      <div className="v2-header-center"><span className="v2-header-index">01 / MARKET INTELLIGENCE</span>
-        <span className="v2-header-separator"/><span className="v2-header-edition">EVIDENCE WORKSPACE</span></div>
-      <nav className="v2-header-actions">
-        <Link to="/pricing" className="v2-text-link">{ru?"Планы VETO":"VETO plans"}</Link>
-        <Link to="/auth" search={{next:"/veto-charts"}} className="v2-signin">{ru?"Войти / Регистрация":"Sign in / Register"} <ArrowUpRight size={15}/></Link>
-      </nav>
-    </header>
-    <main className="v2-main">
-      <section className="v2-toolbar">
-        <div className="v2-market-identity">
-          <div className="v2-kicker">{ru?"ИНСТРУМЕНТ / РЫНОК":"ASSET / MARKET"}<span className="v2-kicker-dash">—</span>HYPERLIQUID</div>
-          <div className="v2-market-controls">
-            <div className="v2-tickers" role="group" aria-label={ru?"Актив":"Asset"}>
-              {SYMBOLS.map(s=><button key={s} type="button" aria-pressed={symbol===s} className={symbol===s?"active":""}
-                onClick={()=>chooseSymbol(s)}>{s}</button>)}
-            </div>
-            <div className="v2-price">{fmt(result.latestPrice)}
-              {ready&&change!=null&&<span className={change>=0?"up":"down"}>
-                {change>=0?<ArrowUpRight size={15}/>:<ArrowDownRight size={15}/>}
-                {Math.abs(change).toFixed(2)}%
-              </span>}</div>
-          </div>
+  const activeScenario =
+    buildChartScenarios(context).find((s) => s.id === scenarioId && s.threshold != null) ?? null;
+  const showScenario = (scenario: ChartScenario) => {
+    if (!ready || !buildChartScenarios(context).some((s) => s.id === scenario.id)) return;
+    setScenarioId(scenario.id);
+    setMobilePanel(false);
+    setSelection(scenario.objectId);
+    if (mode === "clean") setMode("intelligence");
+  };
+  const visible = useMemo(
+    () => visibleChartObjects(objects, mode, layers, selected?.id ?? null),
+    [objects, mode, layers, selected],
+  );
+  const requestPanel = (tab: ChartPanelTab, open = true) => {
+    setPanel((p) => ({ tab, nonce: p.nonce + 1 }));
+    setMobilePanel(open);
+    setMore(false);
+  };
+  const inspect = (object: ChartIntelligenceObject) => {
+    setSelection(object.id);
+    setManualId(null);
+    setFocus(false);
+    setLayers((currentLayers) =>
+      currentLayers.includes(object.layer) ? currentLayers : [...currentLayers, object.layer],
+    );
+    if (mode === "clean") setMode("intelligence");
+    // Keep canvas visible on a phone; opening Evidence is an explicit dock action.
+    requestPanel("evidence", true);
+  };
+  const chooseMarket = (asset: ChartAsset, tf: AutoChartInterval) => {
+    storedViewport.current.set(requestKey, viewport);
+    setTool("cursor");
+    setSymbol(asset);
+    setIntervalValue(tf);
+    onSymbolChange?.(asset);
+    setViewport(
+      storedViewport.current.get(`${asset}:${tf}`) ?? {
+        bars: window.matchMedia("(max-width:600px)").matches ? 42 : 90,
+        endTime: null,
+      },
+    );
+    setReplay(null);
+    setSelection(null);
+    setManualId(null);
+  };
+  useEffect(() => {
+    if (window.matchMedia("(max-width:600px)").matches) setViewport((v) => ({ ...v, bars: 42 }));
+  }, []);
+  const selectLevel = (level: AutoChartLevel | null) => {
+    if (!level) {
+      setSelection(null);
+      return;
+    }
+    const object = objects.find(
+      (o) =>
+        o.geometry.kind === "zone" &&
+        o.geometry.side === level.kind &&
+        o.geometry.price === level.price,
+    );
+    if (object) inspect(object);
+  };
+  const selectLine = (line: EvidenceTrendline) => {
+    const object = objects.find((o) => o.id.endsWith(`trend:${line.id}`));
+    if (object) inspect(object);
+  };
+  const replayAt = (time: number) => {
+    const index = closed.findIndex((c) => c.closeTime === time);
+    if (index < 0) return;
+    setReplay(index);
+    setTimeline(true);
+    setViewport((v) => ({ ...v, endTime: null }));
+    setMobilePanel(false);
+  };
+  const applyAction = (action: ChartUIAction) => {
+    if (!validChartAction(action, context)) return;
+    if (action.type === "HIGHLIGHT_OBJECT") {
+      const object = objects.find((o) => o.id === action.objectId);
+      if (object) inspect(object);
+    } else if (action.type === "OPEN_REPLAY") replayAt(action.closeTime);
+    else setLayers(action.layers);
+  };
+  const navigate = (next: Space) => {
+    setSpace(next);
+    setMore(false);
+    if (next !== "charts")
+      requestPanel(next === "radar" ? "radar" : next === "memory" ? "memory" : "delta");
+    else setMobilePanel(false);
+  };
+  const changeHistory = (action: Parameters<typeof drawingHistory>[1]) =>
+    setHistory((h) => drawingHistory(h, action));
+  const exportPayload = () => ({
+    schema: "veto-charts-workspace/10.1",
+    priceType: "LAST_CLOSED_CANDLE",
+    source: "Hyperliquid",
+    capturedAt: new Date().toISOString(),
+    origin: replay == null ? "RECENT_RECONSTRUCTION" : "HISTORICAL_RECONSTRUCTION",
+    context,
+    scenarios: "See deterministic scenario model; no saved forecast or verified outcome",
+    manualObjects: history.present,
+    serverSigned: false,
+  });
+  const copyEvidence = async () => {
+    if (!ready) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(exportPayload(), null, 2));
+      setCopied(true);
+    } catch {
+      setExportError(true);
+    }
+  };
+  const download = () => {
+    if (!ready) return;
+    try {
+      const payload = exportPayload();
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `veto-${symbol}-${interval}-evidence.json`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setExportError(false);
+    } catch {
+      setExportError(true);
+    }
+  };
+  const relativeVolume =
+    result.rows.length >= 21
+      ? result.rows.at(-1)!.volume /
+        Math.max(0.00001, result.rows.slice(-21, -1).reduce((sum, c) => sum + c.volume, 0) / 20)
+      : null;
+  const sourceText =
+    status === "LOADING"
+      ? ru
+        ? "Загрузка источника"
+        : "Loading source"
+      : status === "SOURCE_ERROR"
+        ? ru
+          ? "Источник недоступен"
+          : "Source unavailable"
+        : status === "STALE"
+          ? ru
+            ? "Устаревшие свечи"
+            : "Stale candles"
+          : status === "INSUFFICIENT"
+            ? ru
+              ? "Недостаточно истории"
+              : "Insufficient history"
+            : ru
+              ? "Закрытые свечи проверены"
+              : "Closed candles verified";
+  const label = (layer: ChartLayer) =>
+    ({
+      levels: ru ? "Зоны S/R" : "S/R zones",
+      trendlines: ru ? "Трендовые" : "Trendlines",
+      structure: "BOS / Shift",
+      pivots: "HH / HL / LH / LL",
+      fibonacci: "Fibonacci",
+      ema: "EMA 20/50",
+    })[layer];
+  return (
+    <div
+      className={`v10-app${embedded ? " v10-embedded" : ""}${focus ? " v10-focus" : ""}`}
+      data-mobile-panel={mobilePanel}
+      data-space={space}
+      onKeyDown={(event) => {
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === "z" &&
+          !(event.target instanceof HTMLInputElement)
+        ) {
+          event.preventDefault();
+          changeHistory({ type: event.shiftKey ? "REDO" : "UNDO" });
+        }
+      }}
+    >
+      <header className="v10-command">
+        <a
+          href={embedded ? "/charts" : "/veto-charts"}
+          className="v10-brand"
+          aria-label="VETO Charts"
+        >
+          <img src="/veto-mark.svg" width="28" height="28" alt="" />
+          <strong>VETO</strong>
+          <span>
+            CHARTS<span className="v10-edition"> / 10</span>
+          </span>
+        </a>
+        <nav className="v10-spaces" aria-label={ru ? "Рабочие пространства" : "Workspaces"}>
+          {(["charts", "radar", "memory", "research"] as Space[]).map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-current={space === s ? "page" : undefined}
+              onClick={() => navigate(s)}
+            >
+              {s === "charts"
+                ? "Charts"
+                : s === "radar"
+                  ? "Market Radar"
+                  : s === "memory"
+                    ? "Market Memory"
+                    : "Research Lab"}
+            </button>
+          ))}
+        </nav>
+        <div className="v10-command-actions">
+          <span className="v10-source-dot" data-ready={ready} />
+          <span className="v10-source-name">HYPERLIQUID</span>
+          <button
+            type="button"
+            onClick={() => setLocale(ru ? "en" : "ru")}
+            aria-label={ru ? "Сменить язык" : "Change language"}
+          >
+            {ru ? "RU" : "EN"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFocus((v) => !v)}
+            aria-label={ru ? "Режим фокуса" : "Focus mode"}
+          >
+            {focus ? <X size={16} /> : <Expand size={16} />}
+          </button>
         </div>
-        <div className="v2-toolbar-right">
-          <div className="v2-timeframes" role="group" aria-label={ru?"Интервал":"Interval"}>
-            {INTERVALS.map(tf=><button type="button" key={tf} aria-pressed={interval===tf}
-              onClick={()=>chooseInterval(tf)}>{tf.toUpperCase()}</button>)}
+      </header>
+      <section className="v10-market-bar" aria-label={ru ? "Управление рынком" : "Market controls"}>
+        <div className="v10-market-select">
+          <div className="v10-assets" role="group" aria-label={ru ? "Актив" : "Asset"}>
+            {SYMBOLS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={s === symbol}
+                onClick={() => chooseMarket(s, interval)}
+              >
+                {s}
+              </button>
+            ))}
           </div>
-          <button className="v2-tool" type="button" onClick={()=>setReload(n=>n+1)}
-            title={ru?"Обновить":"Refresh"} aria-label={ru?"Обновить":"Refresh"}><RefreshCw size={17}/></button>
-          <button className="v2-tool" type="button" onClick={()=>setFocus(v=>!v)}
-            title={ru?"Развернуть":"Focus"} aria-label={ru?"Развернуть":"Focus"}>{focus?<X size={17}/>:<Maximize2 size={17}/>}</button>
+          <span className="v10-market-venue">{symbol}/USD · PERP</span>
+        </div>
+        <div className="v10-last-price">
+          <strong>{fmt(result.latestPrice)}</strong>
+          <span>{ru ? "Цена закрытия" : "Last closed price"}</span>
+          {ready && result.lastChangePct != null && (
+            <b className={result.lastChangePct >= 0 ? "v10-positive" : "v10-negative"}>
+              {result.lastChangePct >= 0 ? "+" : ""}
+              {result.lastChangePct.toFixed(2)}%<small>20 {ru ? "свечей" : "bars"}</small>
+            </b>
+          )}
+        </div>
+        <div className="v10-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+          {INTERVALS.map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              aria-pressed={tf === interval}
+              onClick={() => chooseMarket(symbol, tf)}
+            >
+              {tf.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <div className="v10-market-actions">
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => void copyEvidence()}
+            aria-label={ru ? "Копировать доказательства" : "Copy evidence"}
+            title={copied ? (ru ? "Скопировано" : "Copied") : "JSON"}
+          >
+            <Copy size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setReload((r) => r + 1)}
+            aria-label={ru ? "Обновить данные" : "Refresh data"}
+          >
+            <RefreshCw size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={download}
+            disabled={!ready}
+            aria-label={ru ? "Экспорт доказательств" : "Export evidence"}
+          >
+            <Download size={16} />
+          </button>
         </div>
       </section>
-      <div className="v2-statebar">
-        <div className="v2-state-primary"><span className={"v2-indicator"+(ready?" verified":"")}/>
-          <b>{freshness}</b><span className="v2-state-divider">/</span>
-          {replaying?<span>{ru?"Срез на ":"As of "}{when(result.lastCloseTime,ru)}</span>:
-            <span>{ru?"Последняя закрытая свеча: ":"Last closed bar: "}{when(result.lastCloseTime,ru)}</span>}</div>
-        {ready&&<div className="v2-state-market">{direction} <span>/</span> RSI {fmt(result.rsi14)} <span>/</span> ATR {fmt(result.atr14)}</div>}
+      <div className="v10-statusbar" role="status">
+        <span className={`v10-status v10-status-${status.toLowerCase()}`}>{status}</span>
+        <span>{sourceText}</span>
+        <span className="v10-status-time">{date(result.lastCloseTime, ru)}</span>
+        {replay != null && (
+          <strong className="v10-reconstruction">
+            {ru ? "ИСТОРИЧЕСКАЯ РЕКОНСТРУКЦИЯ" : "HISTORICAL RECONSTRUCTION"}
+          </strong>
+        )}
       </div>
-
-      {!focus&&<VetoChartsVerdictStrip ru={ru} result={result} structure={structure}
-        ready={ready} replaying={replaying} symbol={symbol} interval={interval}
-        onInspect={()=>{
-          navigateMobile("observations");
-        }}/>}
-      <section className="v2-product" aria-label="VETO market analysis">
-        <div className="v2-plot-column">
-          <div className="v2-plot-head">
-            <div><span>VETO / STRUCTURE ANALYSIS</span>
-              <h1>{ru?"Структура рынка":"Market structure"}</h1></div>
-            <div className="v2-plot-head-right">
-              <span className="v2-source-kind">CLOSED OHLCV · READ ONLY</span>
-              <button type="button" className="v3-ask-chart" onClick={()=>{setFocus(false);navigateMobile("ask");}}>
-                ✦ {ru?"Спросить VETO":"Ask VETO"}
+      {exportError && (
+        <p role="alert" className="v10-notice">
+          {ru ? "Не удалось создать экспорт." : "Export failed."}
+        </p>
+      )}
+      <div className="v10-workspace">
+        <section className="v10-market-canvas" aria-label="Market Canvas">
+          <div className="v10-chart-heading">
+            <div>
+              <span className="v10-kicker">
+                {symbol} · {interval.toUpperCase()} / {ru ? "СТРУКТУРА РЫНКА" : "MARKET STRUCTURE"}
+              </span>
+              <h1>
+                {ready
+                  ? structure.latestSwingState === "UNAVAILABLE"
+                    ? ru
+                      ? "Наблюдаемая структура"
+                      : "Observed structure"
+                    : structure.latestSwingState
+                  : ru
+                    ? "Ожидаем подтверждения"
+                    : "Awaiting verified history"}
+              </h1>
+            </div>
+            <button
+              type="button"
+              className="v10-ask"
+              onClick={() => {
+                setFocus(false);
+                setSpace("charts");
+                requestPanel("ask");
+              }}
+            >
+              ✦ Ask VETO
+            </button>
+          </div>
+          <div className="v10-chart-controls">
+            <div
+              className="v10-modes"
+              role="group"
+              aria-label={ru ? "Режим отображения" : "Display mode"}
+            >
+              {(["clean", "intelligence", "forensic"] as ChartMode[]).map((m) => (
+                <button key={m} type="button" aria-pressed={m === mode} onClick={() => setMode(m)}>
+                  {m === "clean" ? "Clean" : m === "intelligence" ? "Intelligence" : "Forensic"}
+                </button>
+              ))}
+            </div>
+            <div className="v10-zoom">
+              <button
+                type="button"
+                aria-label={ru ? "Уменьшить масштаб" : "Zoom out"}
+                onClick={() =>
+                  setViewport((v) => ({ ...v, bars: Math.min(240, Math.round(v.bars * 1.3)) }))
+                }
+              >
+                <Minus size={14} />
               </button>
-              <div className="v2-zoom" role="group" aria-label={ru?"Масштаб":"Chart zoom"}>
-                {[90,140,240].map(count=><button type="button" key={count} aria-pressed={visibleBars===count}
-                  onClick={()=>setVisibleBars(count)}>{count}</button>)}
+              <span>{viewport.bars}</span>
+              <button
+                type="button"
+                aria-label={ru ? "Увеличить масштаб" : "Zoom in"}
+                onClick={() =>
+                  setViewport((v) => ({ ...v, bars: Math.max(12, Math.round(v.bars / 1.3)) }))
+                }
+              >
+                <Plus size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label={ru ? "К последней свече" : "Latest candle"}
+                onClick={() => setViewport((v) => ({ ...v, endTime: null }))}
+              >
+                <Crosshair size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="v10-canvas-row">
+            <div
+              className="v10-drawing-tools"
+              role="toolbar"
+              aria-label={ru ? "Мои инструменты" : "Drawing tools"}
+            >
+              {(["cursor", "horizontal", "line"] as ChartDrawingTool[]).map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  aria-pressed={tool === t}
+                  aria-label={
+                    t === "cursor"
+                      ? ru
+                        ? "Курсор"
+                        : "Cursor"
+                      : t === "horizontal"
+                        ? ru
+                          ? "Мой горизонтальный уровень"
+                          : "My horizontal line"
+                        : ru
+                          ? "Моя трендовая линия"
+                          : "My trendline"
+                  }
+                  onClick={() => setTool(t)}
+                >
+                  {t === "cursor" ? (
+                    <MousePointer2 size={17} />
+                  ) : t === "horizontal" ? (
+                    <Minus size={18} />
+                  ) : (
+                    <TrendingUp size={18} />
+                  )}
+                </button>
+              ))}
+              <span />
+              <button
+                type="button"
+                disabled={!history.past.length}
+                onClick={() => changeHistory({ type: "UNDO" })}
+                aria-label="Undo"
+              >
+                <RotateCcw size={16} />
+              </button>
+              <button
+                type="button"
+                disabled={!history.future.length}
+                onClick={() => changeHistory({ type: "REDO" })}
+                aria-label="Redo"
+              >
+                <RotateCw size={16} />
+              </button>
+              <details className="v10-layer-menu">
+                <summary aria-label={ru ? "Слои графика" : "Chart layers"}>
+                  <Layers3 size={16} />
+                </summary>
+                <div>
+                  {(
+                    [
+                      "levels",
+                      "trendlines",
+                      "structure",
+                      "pivots",
+                      "fibonacci",
+                      "ema",
+                    ] as ChartLayer[]
+                  ).map((l) => (
+                    <label key={l}>
+                      <input
+                        type="checkbox"
+                        checked={layers.includes(l)}
+                        onChange={() => {
+                          const enabled = !layers.includes(l);
+                          setLayers((currentLayers) =>
+                            currentLayers.includes(l)
+                              ? currentLayers.filter((i) => i !== l)
+                              : [...currentLayers, l],
+                          );
+                          if (!enabled && selected?.layer === l) setSelection(null);
+                          if (enabled && l === "fibonacci") {
+                            const fib = objects.find((o) => o.type === "FIBONACCI");
+                            if (fib) setSelection(fib.id);
+                          }
+                        }}
+                      />
+                      {label(l)}
+                    </label>
+                  ))}
+                </div>
+              </details>
+            </div>
+            <VetoChartsCanvas
+              scenario={mode === "clean" ? null : activeScenario}
+              result={result}
+              objects={visible}
+              selectedId={selected?.id ?? null}
+              onSelect={inspect}
+              viewport={viewport}
+              onViewport={setViewport}
+              ema={mode !== "clean" && layers.includes("ema")}
+              drawings={hydratedKey === drawingKey ? history.present : []}
+              tool={tool}
+              selectedDrawingId={manualId}
+              onSelectDrawing={(id) => {
+                setManualId(id);
+                setSelection(null);
+              }}
+              ru={ru}
+              status={sourceText}
+              onDraw={(anchors) => {
+                if (history.present.length >= 100) return;
+                changeHistory({
+                  type: "SET",
+                  objects: [
+                    ...history.present,
+                    {
+                      id: crypto.randomUUID(),
+                      asset: symbol,
+                      interval,
+                      type: tool === "horizontal" ? "horizontal" : "line",
+                      anchors,
+                      origin: "USER",
+                    },
+                  ],
+                });
+                setTool("cursor");
+              }}
+            />
+          </div>
+          {storageError && (
+            <p className="v10-notice" role="status">
+              {ru
+                ? "Хранилище недоступно: рисунки сохраняются только до закрытия страницы."
+                : "Storage unavailable: drawings last for this session only."}
+            </p>
+          )}
+          {selectedManual && (
+            <div className="v10-manual-editor">
+              <strong>{ru ? "Мой рисунок" : "My drawing"}</strong>
+              {selectedManual.anchors.map((a, i) => (
+                <label key={i}>
+                  {ru ? "Цена" : "Price"} {i + 1}
+                  <input
+                    type="number"
+                    step="any"
+                    min="0.000001"
+                    value={a.price}
+                    onChange={(e) => {
+                      const price = Number(e.target.value);
+                      if (price <= 0 || !Number.isFinite(price)) return;
+                      changeHistory({
+                        type: "SET",
+                        objects: history.present.map((d) =>
+                          d.id === selectedManual.id
+                            ? {
+                                ...d,
+                                anchors: d.anchors.map((p, j) => (j === i ? { ...p, price } : p)),
+                              }
+                            : d,
+                        ),
+                      });
+                    }}
+                  />
+                </label>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  changeHistory({
+                    type: "SET",
+                    objects: history.present.filter((d) => d.id !== manualId),
+                  });
+                  setManualId(null);
+                }}
+              >
+                {ru ? "Удалить" : "Delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setManualId(null)}
+                aria-label={ru ? "Закрыть редактор" : "Close editor"}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+          {activeScenario && mode !== "clean" && (
+            <div className="v10-conditional-strip">
+              <span>
+                {ru ? "УСЛОВНАЯ ГИПОТЕЗА" : "CONDITIONAL HYPOTHESIS"} ·{" "}
+                {activeScenario.direction === "UP" ? ">" : "<"} {fmt(activeScenario.threshold)} · 2{" "}
+                {ru ? "закрытия" : "closes"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setScenarioId(null)}
+                aria-label={ru ? "Скрыть сценарий" : "Hide scenario"}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+          {selected && (
+            <div className="v10-selected-strip">
+              <span>
+                {selected.type} · {selected.state}
+              </span>
+              <button type="button" onClick={() => requestPanel("evidence")}>
+                {ru ? "Опоры и доказательства" : "Anchors & evidence"} ↗
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelection(null)}
+                aria-label={ru ? "Снять выделение" : "Clear selection"}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+          <div className="v10-chart-metrics">
+            <span>
+              RSI 14 <b>{ready ? fmt(result.rsi14) : "—"}</b>
+            </span>
+            <span>
+              ATR 14 <b>{ready ? fmt(result.atr14) : "—"}</b>
+            </span>
+            <span>
+              RVOL 20 <b>{ready ? fmt(relativeVolume) + "×" : "—"}</b>
+            </span>
+            <button type="button" onClick={() => setTimeline((v) => !v)} aria-expanded={timeline}>
+              <Clock3 size={14} />
+              {ru ? "Время и события" : "Timeline & events"}
+            </button>
+          </div>
+          {timeline && (
+            <div className="v10-timeline">
+              <div>
+                <span>
+                  {replay == null
+                    ? ru
+                      ? "Последний срез"
+                      : "Recent snapshot"
+                    : ru
+                      ? "Историческая реконструкция"
+                      : "Historical reconstruction"}
+                </span>
+                <button
+                  type="button"
+                  disabled={closed.length < 2}
+                  onClick={() => {
+                    setReplay(replay == null ? Math.max(0, closed.length - 30) : null);
+                    setViewport((v) => ({ ...v, endTime: null }));
+                  }}
+                >
+                  {replay == null
+                    ? ru
+                      ? "Открыть Replay"
+                      : "Open Replay"
+                    : ru
+                      ? "К последним данным"
+                      : "Return to recent"}
+                </button>
+              </div>
+              {replay != null && (
+                <div className="v10-replay-controls">
+                  <button
+                    type="button"
+                    aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
+                    disabled={replay <= 0}
+                    onClick={() => setReplay((i) => Math.max(0, (i ?? 0) - 1))}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <input
+                    aria-label="Replay"
+                    type="range"
+                    min="0"
+                    max={Math.max(0, closed.length - 1)}
+                    value={Math.min(replay, Math.max(0, closed.length - 1))}
+                    onChange={(e) => {
+                      setReplay(Number(e.target.value));
+                      setViewport((v) => ({ ...v, endTime: null }));
+                    }}
+                  />
+                  <button
+                    type="button"
+                    aria-label={ru ? "Следующая свеча" : "Next candle"}
+                    disabled={replay >= closed.length - 1}
+                    onClick={() => setReplay((i) => Math.min(closed.length - 1, (i ?? 59) + 1))}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+              <small>
+                {ru
+                  ? "Анализ пересчитан только по доступным на выбранный момент свечам. Это не сохранённый ранее прогноз."
+                  : "Analysis recalculated from the selected historical prefix. Not a previously saved forecast."}
+              </small>
+              <div className="v10-event-timeline">
+                {objects
+                  .filter((o) => o.type === "BOS" || o.type === "SHIFT_CANDIDATE")
+                  .slice(0, 5)
+                  .map((o) => (
+                    <button key={o.id} type="button" onClick={() => inspect(o)}>
+                      {o.type} · {date(o.confirmedAt, ru)}
+                    </button>
+                  ))}
               </div>
             </div>
+          )}
+        </section>
+        <section
+          className="v10-panel-host"
+          hidden={focus}
+          ref={panelRef}
+          aria-label="Contextual Intelligence"
+        >
+          <div className="v10-panel-top">
+            <span>CONTEXTUAL INTELLIGENCE</span>
+            <button
+              type="button"
+              onClick={() => {
+                setMobilePanel(false);
+                if (space !== "charts") setSpace("charts");
+              }}
+              aria-label={ru ? "Вернуться к графику" : "Return to chart"}
+            >
+              <X size={18} />
+            </button>
           </div>
-          <div className="v2-layerbar">
-            <span>{ru?"НА СЛОЯХ":"OVERLAYS"}</span>
-            {(["levels","ema","fibonacci","pivots","trendlines","structure"] as Layer[]).map(layer=><button type="button" key={layer}
-              aria-pressed={layers.includes(layer)} onClick={()=>setLayers(cur=>
-                cur.includes(layer)?cur.filter(v=>v!==layer):[...cur,layer])}>
-              {layers.includes(layer)&&<Check size={11}/>}
-              {layer==="levels"?(ru?"Уровни":"Levels"):layer==="pivots"?(ru?"Экстремумы":"Pivots"):layer==="fibonacci"?"Fibonacci":layer==="trendlines"?(ru?"Трендовые":"Trendlines"):layer==="structure"?"BOS / Shift":"EMA 20/50"}
-            </button>)}
-          </div>
-          <ChartStage result={result} selected={selected} structure={structure} selectedLine={selectedLine}
-            onSelectLine={(line)=>{setSelectedLineId(line?.id??null);if(line)setSelectedId(null);}}
-            select={(level)=>{setSelectedId(level?levelId(level):null);if(level)setSelectedLineId(null);}}
-            hide={()=>setSelectedId(null)} overlays={layers} count={visibleBars} ru={ru}
-            waiting={current.pending} focus={focus}/>
-          <div className="v2-travel">
-            <div className="v2-travel-description"><Clock3 size={15}/>
-              <div><strong>TIME MACHINE</strong><span>{ru?"Просматривай рынок только с доступными на тот момент свечами.":
-                "Inspect only candles available at the chosen historical moment."}</span></div></div>
-            <div className="v2-travel-controls">
-              <button type="button" className={"v2-replay-button"+(replaying?" active":"")}
-                onClick={toggleReplay} disabled={!canReplay}>{replaying?<><Play size={14}/>{ru?"К текущим":"Return to present"}</>:
-                  <><SkipBack size={14}/>{ru?"В прошлое":"Replay past"}</>}</button>
-              {replaying&&<div className="v2-replay-range">
-                <button type="button" onClick={()=>stepReplay(-1)} aria-label={ru?"Шаг назад":"Step back"}><SkipBack size={13}/></button>
-                <input type="range" aria-label={ru?"Исторический курсор":"Historical cursor"}
-                  min="59" max={replayMax} value={Math.min(replay??replayMax,replayMax)}
-                  onChange={e=>{setReplay(Number(e.target.value));setSelectedId(null);}}/>
-                <button type="button" onClick={()=>stepReplay(1)} aria-label={ru?"Шаг вперёд":"Step forward"}><SkipForward size={13}/></button>
-              </div>}
-            </div>
-          </div>
-        </div>
-        {chatDrawerOpen&&<button className="v3-mobile-mask" type="button" aria-label={ru?"Закрыть чат":"Close assistant"}
-          onClick={()=>{setChatDrawerOpen(false);setDockTarget(null);}}/>}
-        {!focus&&<VetoChartsIntelligencePanel
-          ru={ru} result={result} symbol={symbol} interval={interval} ready={ready}
-          selectedId={selectedId} stories={stories} structure={structure} selectedLineId={selectedLineId} navigationRequest={panelNavigation}
-          onSelectTrendline={(line)=>{setLayers(cur=>cur.includes("trendlines")?cur:[...cur,"trendlines"]);setSelectedLineId(line.id);setSelectedId(null);if(typeof window!=="undefined" && window.matchMedia("(max-width:820px)").matches)scrollChart();}}
-          onShowStructure={()=>{setLayers(cur=>cur.includes("structure")?cur:[...cur,"structure"]);if(typeof window!=="undefined"&&window.matchMedia("(max-width:820px)").matches)scrollChart();}}
-          replaying={replaying} drawerOpen={chatDrawerOpen}
-          onClose={()=>{setChatDrawerOpen(false);setDockTarget(null);}}
-          onTabChange={(next)=>{
-            if(next==="observations"||next==="structure"||next==="scenarios"||next==="ask")setDockTarget(next);
-            else setDockTarget(null);
-          }}
-          onNavigateSymbol={(next)=>{
-            chooseSymbol(next);
-            scrollChart();
-          }}
-          onSelectLevel={(level)=>{setSelectedId(level?levelId(level):null);if(level){setSelectedLineId(null);if(typeof window!=="undefined"&&window.matchMedia("(max-width:820px)").matches)scrollChart();}}}
-          onAction={(action)=>{
-            if(action==="highlight_support") {
-              setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
-              setSelectedId(support?levelId(support):null);
-            } else if(action==="highlight_resistance") {
-              setLayers(current=>current.includes("levels")?current:[...current,"levels"]);
-              setSelectedId(resistance?levelId(resistance):null);
-            } else if(action==="show_fibonacci") {
-              setLayers(current=>current.includes("fibonacci")?current:[...current,"fibonacci"]);
-            } else if(action==="start_replay" && canReplay) {
-              setSelectedId(null);
-              setReplay(current=>current===null?Math.max(60,Math.floor(replayMax*.75)):current);
+          <VetoChartsIntelligencePanel
+            ru={ru}
+            result={result}
+            symbol={symbol}
+            interval={interval}
+            ready={ready}
+            selectedId={null}
+            stories={[]}
+            structure={structure}
+            selectedLineId={
+              selected?.type === "TRENDLINE" ? (selected.id.split(":trend:")[1] ?? null) : null
             }
-          }}
-        />}
-      </section>
-      <details className="v9-audit">
-        <summary><span>DATA INTEGRITY</span><strong>{ru?"Источник, методология и экспорт":"Data quality, methodology & export"}</strong><em>{ru?"РАСКРЫТЬ ＋":"EXPAND +"}</em></summary>
-      <section className="v2-foot-panels">
-        <div className="v2-foot-stat"><span>01 / EVIDENCE</span><strong>{ready?result.rows.length:"—"}</strong>
-          <small>{ru?"Проверенных закрытых свечей":"Closed, validated candles"}</small></div>
-        <div className="v2-foot-stat"><span>02 / PIVOT LEVELS</span><strong>{ready?result.supports.length+result.resistances.length:"—"}</strong>
-          <small>{ru?"Алгоритмических уровней":"Computed price levels"}</small></div>
-        <div className="v2-foot-stat"><span>03 / DATA AGE</span><strong>{ready&&result.lastCloseTime?interval.toUpperCase():"—"}</strong>
-          <small>{replaying?(ru?"Исторический режим":"Historical mode"):
-            (ru?"Последний выбранный период":"Selected candle interval")}</small></div>
-        <div className="v2-foot-export"><span>04 / AUDIT TRACE</span>
-          <div><button type="button" disabled={!ready} onClick={copy}><Copy size={15}/>{copyStatus==="copied"?(ru?"Скопировано":"Copied"):copyStatus==="error"?(ru?"Ошибка":"Failed"):(ru?"Копировать":"Copy")}</button>
-            <button type="button" disabled={!ready} onClick={download}><Download size={15}/> JSON</button></div>
-          <small>{ru?"Экспорт исходных данных и расчётов. Пока без серверной подписи.":"Raw data + derived analysis; not a server-signed receipt."}</small>
+            onSelectTrendline={selectLine}
+            onShowStructure={() => {
+              setMode("forensic");
+              setLayers((ls) => (ls.includes("structure") ? ls : [...ls, "structure"]));
+              setMobilePanel(false);
+            }}
+            navigationRequest={panel}
+            onTabChange={(tab) => setPanel((p) => ({ ...p, tab }))}
+            replaying={replay != null}
+            drawerOpen={false}
+            onClose={() => setMobilePanel(false)}
+            onNavigateSymbol={(s) => {
+              chooseMarket(s, interval);
+              navigate("charts");
+            }}
+            onSelectLevel={selectLevel}
+            onAction={(action) => {
+              if (!ready) return;
+              if (action === "highlight_support") selectLevel(result.supports[0] ?? null);
+              else if (action === "highlight_resistance")
+                selectLevel(result.resistances[0] ?? null);
+              else if (action === "show_fibonacci") {
+                const object = objects.find((o) => o.type === "FIBONACCI");
+                if (object) inspect(object);
+              } else if (action === "start_replay") {
+                setTimeline(true);
+                setReplay(Math.max(0, closed.length - 30));
+              }
+            }}
+            context={context}
+            selectedObject={selected}
+            onSelectObject={inspect}
+            onReplayAt={replayAt}
+            onUIAction={applyAction}
+            onShowScenario={showScenario}
+          />
+        </section>
+      </div>
+      <footer className="v10-footer">
+        <span>VETO CHARTS / HYBRID INTELLIGENCE</span>
+        <span>
+          {ru
+            ? "Закрытые свечи · объяснимые расчёты · условные гипотезы"
+            : "Closed candles · explainable computations · conditional hypotheses"}
+        </span>
+      </footer>
+      {more && (
+        <div className="v10-more-menu">
+          {(["radar", "memory", "research"] as Space[]).map((s) => (
+            <button type="button" key={s} onClick={() => navigate(s)}>
+              {s === "radar"
+                ? "Market Radar"
+                : s === "memory"
+                  ? "Market Memory"
+                  : "Research Lab / Decision Delta"}{" "}
+              ↗
+            </button>
+          ))}
         </div>
-      </section>
-      </details>
-      <footer className="v2-footer"><span><LockKeyhole size={13}/> VETO CHARTS · RESEARCH PREVIEW</span>
-        <span>{ru?"Работа с реальными данными при доступном источнике. Подписка Charts не запущена. Результаты не гарантируют доход.":
-          "Real source data when available. Charts subscription not launched. No performance claims."}</span></footer>
-    </main>
-    {!focus&&<VetoChartsMobileDock ru={ru} active={dockTarget} onNavigate={navigateMobile}/>}
-  </div>;
+      )}
+      <nav
+        className="v10-mobile-dock"
+        aria-label={ru ? "Мобильная навигация" : "Mobile navigation"}
+      >
+        {[
+          { id: "chart", text: ru ? "График" : "Chart", icon: "⌗" },
+          { id: "observations", text: ru ? "Анализ" : "Analysis", icon: "≋" },
+          { id: "scenarios", text: ru ? "Сценарии" : "Scenarios", icon: "◇" },
+          { id: "ask", text: "VETO AI", icon: "✦" },
+          { id: "more", text: ru ? "Ещё" : "More", icon: "···" },
+        ].map((d) => (
+          <button
+            key={d.id}
+            type="button"
+            aria-pressed={
+              d.id === "chart"
+                ? !mobilePanel && !more
+                : d.id === "more"
+                  ? more
+                  : mobilePanel && panel.tab === d.id
+            }
+            onClick={() => {
+              if (d.id === "chart") {
+                setMobilePanel(false);
+                setSpace("charts");
+                setMore(false);
+              } else if (d.id === "more") setMore((v) => !v);
+              else {
+                setSpace("charts");
+                requestPanel(d.id as ChartPanelTab);
+              }
+            }}
+          >
+            <span>
+              {d.id === "chart" ? (
+                <BarChart3 size={20} />
+              ) : d.id === "observations" ? (
+                <ListFilter size={20} />
+              ) : d.id === "scenarios" ? (
+                <GitBranch size={20} />
+              ) : d.id === "ask" ? (
+                <Sparkles size={20} />
+              ) : (
+                <MoreHorizontal size={20} />
+              )}
+            </span>
+            {d.text}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
 }
