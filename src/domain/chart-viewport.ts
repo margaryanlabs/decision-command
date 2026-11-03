@@ -19,12 +19,12 @@ export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
       }
     }
   }
-  const end = Math.max(
-    0,
-    Math.min(rows.length - 1, Math.max(Math.min(count - 1, rows.length - 1), requested)),
-  );
+  // When selecting an early candle, do NOT move the end into the future just
+  // to fill the requested minimum window size. Fewer visible bars are safer
+  // than falsely implying that later bars belong to the selected time.
+  const end = requested < 0 ? -1 : Math.min(rows.length - 1, requested);
   const start = Math.max(0, end - count + 1);
-  return { start, end, rows: rows.slice(start, end + 1) };
+  return { start, end, rows: end < 0 ? [] : rows.slice(start, end + 1) };
 }
 export function panChartViewport(
   rows: readonly Candle[],
@@ -33,8 +33,11 @@ export function panChartViewport(
 ): ChartViewport {
   if (!rows.length) return view;
   const window = chartWindow(rows, view);
+  if (!Number.isFinite(bars)) return view;
+  // Empty windows can occur when a restored end timestamp precedes the
+  // provider's oldest available candle. Allow navigation back into range.
   const end = Math.max(
-    Math.min(view.count - 1, rows.length - 1),
+    0,
     Math.min(rows.length - 1, window.end + Math.round(bars)),
   );
   return { count: view.count, endTime: end === rows.length - 1 ? null : rows[end]!.closeTime };
