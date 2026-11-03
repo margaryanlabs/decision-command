@@ -411,6 +411,9 @@ export function VetoChartsExperience() {
       time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
     if (index < 0) return;
     setReplay({ rows: [...rows], fetchedAt: replay?.fetchedAt ?? current.fetchedAt, index });
+    // A conditional hypothesis belongs to its precise analysis snapshot.
+    // Replay has a different causal cursor, so an old scenario must retire.
+    setScenarioId(null);
     setPlaying(false);
     setTimelineOpen(true);
     setView({ viewport: { ...view.viewport, endTime: null } });
@@ -997,6 +1000,7 @@ export function VetoChartsExperience() {
                   onClick={() =>
                     replay
                       ? (setReplay(null),
+                        setScenarioId(null),
                         setPlaying(false),
                         setView({
                           selectedId: null,
