@@ -64,3 +64,38 @@ test("unfinished newest exchange candle is excluded from historical replay", () 
   assert.equal(result.asOf, sample[158].closeTime + 1);
 });
 
+
+test("conflicting duplicates cannot be hidden by replay normalization", () => {
+  const sample = bars(90);
+  const fetchedAt = BASE + 90 * SPAN;
+  const index = 71;
+  const disputed = { ...sample[index], close: sample[index].close + 10 };
+  const identical = { ...sample[index] };
+  const original = buildChartReplayWindow(sample, 70, fetchedAt);
+  assert.equal(original.candles.length, 71);
+  for (const source of [
+    [...sample, disputed],
+    [disputed, ...sample],
+    [...sample.slice(0, 72), disputed, ...sample.slice(72)],
+  ]) {
+    const result = buildChartReplayWindow(source, null, fetchedAt);
+    assert.deepEqual(result.candles, [],
+      "one conflicting duplicate must invalidate the entire replay history");
+    assert.equal(result.total, 0);
+    assert.equal(result.cursor, -1);
+    assert.equal(buildChartReplayWindow(source, 70, fetchedAt).candles.length, 0,
+      "replay must not hide a later contested candle via cursor slicing");
+  }
+  const deduped = buildChartReplayWindow([...sample, identical], 70, fetchedAt);
+  assert.deepEqual(deduped, original,
+    "a genuinely identical duplicate is only one observed bar");
+  const futureDispute = {
+    ...disputed,
+    openTime: fetchedAt + SPAN,
+    closeTime: fetchedAt + 2 * SPAN - 1,
+  };
+  assert.deepEqual(buildChartReplayWindow([...sample, futureDispute], 70, fetchedAt),
+    original, "unclosed future bar cannot rewrite the historical prefix");
+  assert.equal(buildChartReplayWindow(sample, 70, Number.NaN).candles.length, 0,
+    "invalid fetch timestamp must not produce retrospective evidence");
+});
