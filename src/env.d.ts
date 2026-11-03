@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_GIT_SHA?: string;
   readonly VITE_DEPLOY_ENV?: string;
   readonly VITE_BUILD_AT?: string;
+  readonly VITE_CHARTS_REVIEW?: string;
   readonly VITE_PRODUCT_ANALYTICS_ENDPOINT?: string;
 }
 
