@@ -54,6 +54,7 @@ import {
   isManualChartDrawing,
   MAX_DRAWINGS_TOTAL,
   restoreDrawingHistories,
+  renderableManualDrawings,
   updateMarketDrawingHistory,
   drawingsForChartSlice,
   redoDrawingHistory,
@@ -322,6 +323,10 @@ export function VetoChartsExperience() {
   const scenario = buildChartScenarios(context).find((s) => s.id === scenarioId) ?? null;
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
+  const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));
+  const displayableDrawingIds = new Set(
+    renderableManualDrawings(drawings, false, loadedDrawingCloseTimes).map((drawing) => drawing.id),
+  );
   const ready = result.status === "READY",
     replayMax = (replay?.rows ?? closed).length - 1,
     canReplay = replayMax >= 64;
@@ -484,7 +489,7 @@ export function VetoChartsExperience() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function createDrawing(kind: "horizontal" | "trendline", points: DrawingPoint[]) {
-    if (replay) return; // A drawing created now must never be attributed to a historical slice.
+    if (replay || storageError || !storageReady) return; // A drawing created now must never be attributed to a historical slice.
     const drawing = {
       id: crypto.randomUUID(),
       origin: "USER" as const,
@@ -706,7 +711,7 @@ export function VetoChartsExperience() {
                     aria-label={label}
                     title={label}
                     aria-pressed={drawingTool === tool && !replay}
-                    disabled={!!replay && tool !== "cursor"}
+                    disabled={(!!replay || storageError || !storageReady) && tool !== "cursor"}
                     onClick={() => setDrawingTool(tool)}
                   >
                     <Icon size={16} />
@@ -716,7 +721,7 @@ export function VetoChartsExperience() {
                 <button
                   type="button"
                   aria-label="Undo"
-                  disabled={!!replay || !history.past.length}
+                  disabled={!!replay || storageError || !storageReady || !history.past.length}
                   onClick={() => changeDrawingHistory(undoDrawingHistory)}
                 >
                   <Undo2 size={15} />
@@ -724,12 +729,57 @@ export function VetoChartsExperience() {
                 <button
                   type="button"
                   aria-label="Redo"
-                  disabled={!!replay || !history.future.length}
+                  disabled={!!replay || storageError || !storageReady || !history.future.length}
                   onClick={() => changeDrawingHistory(redoDrawingHistory)}
                 >
                   <Redo2 size={15} />
                 </button>
               </div>
+              <details className="v10-user-drawings-menu">
+                <summary>
+                  <TrendingUp size={13} />
+                  <span>{ru ? "Мои линии" : "My drawings"}</span>
+                  <strong>{drawings.length}</strong>
+                  <ChevronDown size={12} />
+                </summary>
+                <div className="v10-user-drawings-list">
+                  {drawings.length === 0 ? (
+                    <p>{ru ? "Для этого рынка рисунков нет" : "No drawings for this market"}</p>
+                  ) : drawings.map((drawing) => {
+                    const available = displayableDrawingIds.has(drawing.id);
+                    return (
+                      <div key={drawing.id} data-drawing-row={drawing.id}
+                        data-missing-anchor={!available ? "true" : "false"}>
+                        <button type="button"
+                          aria-label={(ru ? "Редактировать " : "Edit ") + drawing.id}
+                          disabled={!!replay || storageError || !storageReady}
+                          onClick={() => {
+                            setSelectedDrawingId(drawing.id);
+                            setEditPrices(drawing.points.map((point) => String(point.price)));
+                            setDrawingTool("cursor");
+                          }}>
+                          <span>{drawing.kind === "horizontal"
+                            ? (ru ? "Уровень" : "Level")
+                            : (ru ? "Трендовая" : "Trendline")}</span>
+                          <strong>{fmt(drawing.points[0]?.price)}</strong>
+                          {!available && <small>{ru ? "Опоры вне истории" : "Anchors unavailable"}</small>}
+                        </button>
+                        <button type="button" className="v10-user-drawings-delete"
+                          aria-label={(ru ? "Удалить " : "Delete ") + drawing.id}
+                          disabled={!!replay || storageError || !storageReady}
+                          onClick={() => {
+                            changeDrawingHistory((old) =>
+                              commitDrawingHistory(old, old.present.filter((d) => d.id !== drawing.id)),
+                            );
+                            if (selectedDrawingId === drawing.id) setSelectedDrawingId(null);
+                          }}>
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
               <details className="v10-layer-menu">
                 <summary>
                   <Layers3 size={14} />
@@ -797,6 +847,7 @@ export function VetoChartsExperience() {
                 className="v10-drawing-editor"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (storageError || !storageReady) return;
                   const prices = editPrices.map(Number);
                   if (
                     prices.length !== selectedDrawing.points.length ||
@@ -833,10 +884,11 @@ export function VetoChartsExperience() {
                     }
                   />
                 ))}
-                <button type="submit">{ru ? "Сохранить" : "Save"}</button>
+                <button type="submit" disabled={storageError || !storageReady}>{ru ? "Сохранить" : "Save"}</button>
                 <button
                   type="button"
                   aria-label={ru ? "Удалить рисунок" : "Delete drawing"}
+                  disabled={storageError || !storageReady}
                   onClick={() => {
                     changeDrawingHistory((old) =>
                       commitDrawingHistory(
@@ -900,7 +952,7 @@ export function VetoChartsExperience() {
               onViewport={onViewport}
               ema={view.mode !== "clean" && view.layers.includes("ema")}
               drawings={drawings}
-              drawingTool={replay ? "cursor" : drawingTool}
+              drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
               onCreateDrawing={createDrawing}
               selectedDrawingId={selectedDrawingId}
               onSelectDrawing={(id) => {
