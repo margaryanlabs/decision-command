@@ -190,3 +190,14 @@ A verified design flaw existed in the V10 manual canvas: horizontal levels were 
 - The strict storage boundary rejects unsupported records, duplicate IDs for a market/timeframe, more than 100 drawings for one market, and more than 1,500 total. The raw archive is not overwritten on invalid schema. This is deliberately not an automatic destructive migration.
 
 The existing split histories (separate BTC/ETH/SOL by 5m/15m/1h/4h/1d), replay rules, origin USER labels and exported local evidence provenance remain unchanged.
+
+
+## Market-switch isolation and scenario snapshot revision — 2026-11-03
+
+- The single `VetoChartsCanvas` React implementation is now keyed by `symbol:interval`. When the active instrument or timeframe changes, its transient gesture map, pointer capture, pending two-point manual drawing and hover state are reset by remounting. Persisted drawings remain scoped to their own market/timeframe and are not cleared.
+- The market switch also clears selected chart scenario, selected manual drawing, price editor fields, Replay playback and the open manual drawing picker. Clicking the already active symbol/timeframe does nothing.
+- Entering or exiting point-in-time Replay retires the prior conditional scenario; it cannot silently revive after returning to live.
+- A conditional selected scenario now stores both **ID and `chartSliceKey`**, a client-side hash of all closed OHLCV rows, market identity and causal mode. `resolveChartScenarioSelection` rejects selections after an in-place source revision, a market change or Replay, even when the last-close timestamp stays identical. Changing the currently inspected evidence object does not invalidate an otherwise unchanged market hypothesis.
+- The key is a local revision/consistency guard, not a cryptographic signature or observed forecast ledger.
+
+This protects the chart from accidentally combining evidence or manual annotations between BTC, ETH, SOL and distinct timeframes. PR #703, main, the earlier V9.1 deployment and production are unchanged.
