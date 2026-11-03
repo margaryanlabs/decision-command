@@ -5,6 +5,7 @@ import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-cha
 import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
+import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -1084,4 +1085,71 @@ test("future candles cannot rewrite an event-study checkpoint or its historical 
   assert.deepEqual(first.structure, second.structure);
   assert.deepEqual(first.objects, second.objects);
   assert.deepEqual(buildChartScenarios(first), buildChartScenarios(second));
+});
+
+test("event-study side-by-side comparison uses two independent closed prefixes", () => {
+  const live = context();
+  const selected = live.objects.find((object) =>
+    object.kind === "structure_event" &&
+    buildChartEventStudy(object, live.result.rows) !== null);
+  assert.ok(selected);
+  const study = buildChartEventStudy(selected, live.result.rows);
+  assert.ok(study);
+  const comparison = compareChartEventStudy(study, bars, capture, "BTC", "4h");
+  assert.ok(comparison, "both checkpoints must validate against their own observed candles");
+  assert.equal(comparison.retrospective, true);
+  assert.equal(comparison.before.closeTime, study.beforeCloseTime);
+  assert.equal(comparison.at.closeTime, study.eventCloseTime);
+  assert.equal(comparison.at.barCount, comparison.before.barCount + 1);
+  assert.equal(comparison.before.selectedEventObserved, false);
+  assert.equal(comparison.at.selectedEventObserved, true);
+  assert.equal(comparison.before.status, "READY");
+  assert.equal(comparison.at.status, "READY");
+  assert.ok(Number.isFinite(comparison.before.rsi14));
+  assert.ok(Number.isFinite(comparison.at.rsi14));
+  assert.ok(Number.isFinite(comparison.closeChange));
+  assert.ok(Number.isFinite(comparison.closeChangePct));
+  assert.ok(Math.abs(comparison.closeChange -
+    (comparison.at.lastClose - comparison.before.lastClose)) < 1e-8);
+});
+
+test("retrospective comparison does not change when only future candles change", () => {
+  const live = context();
+  const selected = live.objects.find((object) =>
+    object.kind === "structure_event" &&
+    buildChartEventStudy(object, live.result.rows) !== null);
+  assert.ok(selected);
+  const study = buildChartEventStudy(selected, live.result.rows);
+  const original = compareChartEventStudy(study, bars, capture, "BTC", "4h");
+  assert.ok(original);
+  const cutoff = bars.findIndex((bar) => bar.closeTime === study.eventCloseTime);
+  const changed = bars.map((bar, i) => i > cutoff
+    ? { ...bar, high: bar.high * 25, low: bar.low * 0.01,
+      close: bar.close * 3, volume: bar.volume + 300_000 }
+    : bar);
+  assert.deepEqual(compareChartEventStudy(study, changed, capture, "BTC", "4h"),
+    original, "future candles cannot rewrite either historical comparison column");
+});
+
+test("event comparison fails closed if the selected event evidence is revised", () => {
+  const live = context();
+  const selected = live.objects.find((object) =>
+    object.kind === "structure_event" &&
+    buildChartEventStudy(object, live.result.rows) !== null);
+  assert.ok(selected);
+  const study = buildChartEventStudy(selected, live.result.rows);
+  assert.ok(compareChartEventStudy(study, bars, capture, "BTC", "4h"));
+  assert.equal(compareChartEventStudy(
+    { ...study, eventPrice: study.eventPrice + 50_000 },
+    bars, capture, "BTC", "4h",
+  ), null, "mismatched selected event close cannot be presented as same evidence");
+  assert.equal(compareChartEventStudy(
+    { ...study, boundaryPrice: study.boundaryPrice + 50_000 },
+    bars, capture, "BTC", "4h",
+  ), null, "revised swing cannot be silently reused");
+  assert.equal(compareChartEventStudy(study, bars, capture, "ETH", "4h"), null,
+    "a BTC event identifier cannot be reused under another market");
+  assert.equal(compareChartEventStudy(study, bars.filter((bar) =>
+    bar.closeTime !== study.beforeCloseTime), capture, "BTC", "4h"), null);
+  assert.equal(compareChartEventStudy(study, bars, Number.NaN, "BTC", "4h"), null);
 });
