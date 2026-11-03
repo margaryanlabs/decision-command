@@ -162,6 +162,31 @@ try{
   });
   await h.context.close();holder=null;
  }
+ // An old persisted viewport can refer to bars no longer available from the
+ // bounded exchange snapshot. Do not show future OHLCV or trap the user there.
+ {
+  const h=await pageFor();holder=h;
+  const historicalBeforeData=raw[0].T-1;
+  await h.page.evaluate(time=>localStorage.setItem('veto-charts-workspace-v10',JSON.stringify({
+   symbol:'BTC',interval:'4h',views:{'BTC:4h':{
+    mode:'intelligence',layers:['levels','trendlines','structure'],selectedId:null,
+    viewport:{count:40,endTime:time}
+   }}
+  })),historicalBeforeData);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await check('out-of-range historical viewport abstains and Reset recovers chart',async()=>{
+   await h.page.locator('.v10-feed-empty').waitFor();
+   assert.match(await h.page.locator('.v10-feed-empty').innerText(),/Дата раньше доступных свечей/);
+   assert.equal(await h.page.locator('.v10-chart').count(),0);
+   assert.equal(await h.page.locator('.v10-ohlcv').innerText(),'OHLCV');
+   const reset=h.page.getByRole('button',{name:'Сбросить положение',exact:true});
+   assert.equal(await reset.isEnabled(),true);
+   await reset.click();
+   await h.page.locator('.v10-chart').waitFor();
+   assert.equal(+(await h.page.locator('.v10-chart').getAttribute('data-end')),raw.at(-2).T);
+  });
+  await h.context.close();holder=null;
+ }
  assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
 } catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
 finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}
