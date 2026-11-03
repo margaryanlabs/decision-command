@@ -308,6 +308,33 @@ try{
     await page.locator('.v10-mobile-dock').getByRole('button',{name:'VETO AI',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
     await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
    });
+   await check('Android pinch preserves candle beneath moving midpoint',async()=>{
+     const page=h.page,canvas=page.locator('.v10-chart');
+     await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+     const beforeCount=Number(await canvas.getAttribute('data-bars'));
+     const beforeClose=Number(await canvas.getAttribute('data-end'));
+     const index=raw.findIndex(bar=>bar.T===beforeClose);
+     assert.ok(index>=beforeCount-1,'original viewport must be anchored in captured exchange rows');
+     const rect=await canvas.boundingBox(),vb=await canvas.evaluate(svg=>svg.viewBox.baseVal.width);
+     const center=rect.x+rect.width*.45,y=rect.y+150;
+     const coordinate=x=>(x-rect.x)*vb/rect.width;
+     const origin=Math.max(0,Math.min(1,(coordinate(center)-10)/(vb-86)));
+     const target=Math.max(0,Math.min(1,(coordinate(center+25)-10)/(vb-86)));
+     const focus=index-beforeCount+1+Math.floor(origin*beforeCount);
+     const cdp=await h.context.newCDPSession(page);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+       {x:center-34,y,id:1},{x:center+34,y,id:2}]});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[
+       {x:center-35,y,id:1},{x:center+85,y,id:2}]});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     const afterCount=Number(await canvas.getAttribute('data-bars'));
+     const afterEnd=raw.findIndex(bar=>bar.T===Number(await canvas.getAttribute('data-end')));
+     assert.ok(afterCount<beforeCount,'the pinch should zoom in');
+     assert.ok(afterEnd>=0,'the pinch must stay on captured closed candles');
+     const afterFocus=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
+     assert.ok(Math.abs(afterFocus-target)<=2/afterCount,
+       'the original candle should stay near the moving two-finger midpoint');
+   });
    await check('Android pinch cannot turn remaining finger into an unintended pan',async()=>{
     const page=h.page,canvas=page.locator('.v10-chart');
     await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
