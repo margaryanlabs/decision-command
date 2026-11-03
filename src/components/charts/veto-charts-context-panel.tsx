@@ -302,8 +302,9 @@ export function VetoChartsContextPanel({
             <button
               type="button"
               className="v10-action"
-              disabled={!ready || storage !== "ready"}
-              onClick={() =>
+              disabled={!ready || storage !== "ready" || context.replaying}
+              onClick={() => {
+                if (context.replaying || !ready || storage !== "ready") return;
                 save(
                   [
                     {
@@ -320,12 +321,19 @@ export function VetoChartsContextPanel({
                     },
                     ...saved,
                   ].slice(0, 12),
-                )
-              }
+                );
+              }}
             >
               <BookmarkPlus size={15} />
               {ru ? "Сохранить наблюдение" : "Save observation"}
             </button>
+            {context.replaying && (
+              <p className="v10-note" role="status">
+                {ru
+                  ? "Replay — реконструкция прошлого, а не наблюдение, записанное тогда. Вернитесь к текущему срезу, чтобы сохранить новое наблюдение."
+                  : "Replay reconstructs the past; it was not recorded then. Return to the current slice to save a new observation."}
+              </p>
+            )}
             {storage === "failed" && (
               <p role="alert">
                 {ru ? "Хранилище браузера недоступно." : "Browser storage unavailable."}
@@ -351,7 +359,12 @@ export function VetoChartsContextPanel({
                   </button>
                 </header>
                 <strong>{fmt(s.lastPrice)}</strong>
-                <small>{date(s.lastClosedAt, ru)}</small>
+                <small>
+                  {ru ? "Свеча: " : "Market candle: "}{date(s.lastClosedAt, ru)}
+                </small>
+                <small>
+                  {ru ? "Сохранено: " : "Saved: "}{date(s.capturedAt, ru)}
+                </small>
               </article>
             ))}
           </div>
