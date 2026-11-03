@@ -51,6 +51,7 @@ try{
  await check('conditional chart overlay and local watch remain separate from observed data',async()=>{
   await p.getByRole('tab',{name:'Сценарии',exact:true}).click();await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();assert.equal(await p.locator('[data-conditional-scenario]').count(),1);assert.match(await p.locator('[data-conditional-scenario]').textContent(),/IF/);
   await p.getByRole('button',{name:'Начать наблюдение',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);assert.match(await p.locator('.v6-watch-item').innerText(),/НАБЛЮДЕНИЕ/);
+  await p.getByRole('tab',{name:'Обзор',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1,'watch must stay mounted off-tab');assert.equal(await p.locator('.v6-watch-item').isVisible(),false,'off-tab watch UI must be hidden');await p.getByRole('tab',{name:'Сценарии',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);
  });
  await check('BOS inspector opens confirmation candle and excludes future event one bar before',async()=>{
   await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=structure_event]').first().click();const eventId=await p.locator('[data-kind=structure_event][aria-pressed=true]').getAttribute('data-object-id');
