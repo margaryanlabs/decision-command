@@ -45,6 +45,39 @@ export function redoDrawingHistory(history: DrawingHistory): DrawingHistory {
     ? { past: [...history.past, history.present], present: next, future: history.future.slice(1) }
     : history;
 }
+
+/** Separate undo/redo timelines for each symbol + timeframe, with one legacy
+ * browser-storage format containing all saved drawing objects. */
+export type DrawingHistories = Record<string, DrawingHistory>;
+export const drawingHistoryKey = (symbol: string, interval: string) => symbol + ":" + interval;
+
+export function restoreDrawingHistories(input: unknown): DrawingHistories {
+  const histories: DrawingHistories = {};
+  if (!Array.isArray(input)) return histories;
+  // Only validated shapes from the existing local-storage format are accepted.
+  for (const drawing of input.filter(isManualChartDrawing).slice(-100)) {
+    const key = drawingHistoryKey(drawing.symbol, drawing.interval);
+    if (!histories[key]) histories[key] = emptyDrawingHistory();
+    histories[key]!.present.push(drawing);
+  }
+  return histories;
+}
+
+export function flattenDrawingHistories(histories: DrawingHistories): ManualChartDrawing[] {
+  // Persist the previous array format for existing installations and rollbacks.
+  return Object.values(histories).flatMap((history) => history.present).slice(-100);
+}
+
+export function updateMarketDrawingHistory(
+  histories: DrawingHistories,
+  key: string,
+  update: (current: DrawingHistory) => DrawingHistory,
+): DrawingHistories {
+  const current = histories[key] ?? emptyDrawingHistory();
+  const next = update(current);
+  return next === current ? histories : { ...histories, [key]: next };
+}
+
 export function isManualChartDrawing(value: unknown): value is ManualChartDrawing {
   if (!value || typeof value !== "object") return false;
   const d = value as Partial<ManualChartDrawing>;
