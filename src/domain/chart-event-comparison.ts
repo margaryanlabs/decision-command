@@ -4,12 +4,12 @@ import {
   AUTO_CHART_INTERVALS,
   type AutoChartInterval,
   type AutoChartResult,
-} from "./auto-chart-analysis";
-import { buildChartReplayWindow } from "./auto-chart-replay";
-import { analyzeChartStructure } from "./veto-charts-structure";
-import { buildChartIntelligence, type ChartContext } from "./chart-intelligence";
-import { buildChartScenarios } from "./chart-scenarios";
-import type { ChartEventStudy } from "./chart-event-study";
+} from "./auto-chart-analysis.ts";
+import { buildChartReplayWindow } from "./auto-chart-replay.ts";
+import { analyzeChartStructure } from "./veto-charts-structure.ts";
+import { buildChartIntelligence, type ChartContext } from "./chart-intelligence.ts";
+import { buildChartScenarios } from "./chart-scenarios.ts";
+import type { ChartEventStudy } from "./chart-event-study.ts";
 
 export type ChartEventComparisonSnapshot = {
   closeTime: number;
