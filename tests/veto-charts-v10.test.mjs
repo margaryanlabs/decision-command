@@ -607,3 +607,30 @@ test("drawing persistence does not silently discard other markets after 100 tota
   assert.equal(afterReload["BTC:4h"].present.length, 60);
   assert.equal(afterReload["ETH:4h"].present.length, 60);
 });
+
+test("an early historical viewport never reveals candles later than its endTime", () => {
+  const c = context();
+  const rows = c.result.rows;
+  const endTime = rows[4].closeTime;
+  const view = { count: 40, endTime };
+  const window = chartWindow(rows, view);
+  assert.equal(window.end, 4);
+  assert.equal(window.start, 0);
+  assert.equal(window.rows.length, 5);
+  assert.equal(window.rows.at(-1).closeTime, endTime);
+  assert.ok(window.rows.every(row => row.closeTime <= endTime));
+
+  const moved = panChartViewport(rows, view, 2);
+  assert.equal(chartWindow(rows, moved).end, 6);
+  const left = panChartViewport(rows, view, -999);
+  assert.equal(chartWindow(rows, left).end, 0);
+  const beforeAll = chartWindow(rows, { count: 40, endTime: rows[0].closeTime - 1 });
+  assert.equal(beforeAll.end, -1);
+  assert.deepEqual(beforeAll.rows, []);
+  const recovered = panChartViewport(rows,
+    { count: 40, endTime: rows[0].closeTime - 1 }, 2);
+  assert.equal(chartWindow(rows, recovered).end, 1);
+  const full = chartWindow(rows, { count: 40, endTime: null });
+  assert.equal(full.rows.length, 40);
+  assert.equal(full.end, rows.length - 1);
+});
