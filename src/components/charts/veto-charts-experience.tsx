@@ -1052,7 +1052,12 @@ export function VetoChartsExperience() {
             onAskObject={() => openTab("ask")}
             onScenario={(s) => {
               setScenarioId(s.id);
-              setView({ mode: "intelligence" });
+              setView({
+                mode: "intelligence",
+                // Conditional hypotheses describe the analysis cursor, not an
+                // unrelated old viewport left behind by Evidence inspection.
+                viewport: { ...view.viewport, endTime: null },
+              });
               setPanelOpen(false);
             }}
           />
