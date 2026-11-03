@@ -11,6 +11,7 @@ import {
   chartWindow,
   panChartViewport,
   zoomChartViewport,
+  zoomChartViewportAt,
   chartEvidenceVisibleAt,
   type ChartViewport,
 } from "@/domain/chart-viewport";
@@ -76,6 +77,7 @@ export function VetoChartsCanvas({
     y: number;
     view: ChartViewport;
     distance: number;
+    pinchStartFraction: number;
     moved: boolean;
     multiTouch: boolean;
     pointerId: number;
@@ -237,6 +239,12 @@ export function VetoChartsCanvas({
         }
       }
     }
+    const midpoint = points.length === 2
+      ? position({
+          clientX: (points[0]!.x + points[1]!.x) / 2,
+          clientY: (points[0]!.y + points[1]!.y) / 2,
+        })
+      : null;
     gesture.current = {
       x: event.clientX,
       y: event.clientY,
@@ -244,6 +252,9 @@ export function VetoChartsCanvas({
       moved: multiTouch,
       multiTouch,
       pointerId: event.pointerId,
+      pinchStartFraction: midpoint && g.right > g.left
+        ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
+        : 0.5,
       distance:
         points.length === 2
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
@@ -273,8 +284,26 @@ export function VetoChartsCanvas({
       drag.moved = true;
       suppressClick.current = true;
       const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
-      if (distance > 0)
-        onViewport(zoomChartViewport(result.rows, drag.view, drag.distance / distance));
+      if (distance > 0) {
+        const midpoint = position({
+          clientX: (points[0]!.x + points[1]!.x) / 2,
+          clientY: (points[0]!.y + points[1]!.y) / 2,
+        });
+        if (midpoint && g.right > g.left) {
+          const targetFraction = Math.max(
+            0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
+          );
+          const factor = drag.distance / distance;
+          // Ignore pointer sensor jitter; otherwise Android can trigger React
+          // work with no actual visible change while both fingers are resting.
+          if (Math.abs(factor - 1) > 0.01 ||
+              Math.abs(targetFraction - drag.pinchStartFraction) > 0.01)
+            onViewport(zoomChartViewportAt(
+              result.rows, drag.view, factor,
+              drag.pinchStartFraction, targetFraction,
+            ));
+        }
+      }
     } else if (!drag.multiTouch && points.length === 1 &&
         event.pointerId === drag.pointerId &&
         drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
