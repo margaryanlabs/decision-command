@@ -34,7 +34,7 @@ let holder;
 try{
  holder=await pageFor();const p=holder.page;
  await check('BTC 4H closed source and bounded intelligence',async()=>{assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);assert.equal(await p.locator('.v10-auto-object').count(),4);assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);});
- await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));await canvas.hover({position:{x:200,y:200}});assert.match(await p.locator('.v10-ohlcv').innerText(),/RVOL20/);});
+ await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));assert.match(await p.locator('[data-viewport-provenance="current-snapshot"]').innerText(),/автоматические объекты рассчитаны по текущему полному срезу/);await canvas.hover({position:{x:200,y:200}});assert.match(await p.locator('.v10-ohlcv').innerText(),/RVOL20/);await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();assert.equal(await p.locator('[data-viewport-provenance="current-snapshot"]').count(),0);});
  await check('manual drawing create/edit/delete/undo/redo is separate',async()=>{
   await p.getByRole('button',{name:'Clean',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
   await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
@@ -175,7 +175,9 @@ try{
   })),historicalBeforeData);
   await h.page.reload({waitUntil:'domcontentloaded'});
   await check('out-of-range historical viewport abstains and Reset recovers chart',async()=>{
-   await h.page.locator('.v10-feed-empty').waitFor();
+   // Wait for the exchange fixture to load; the initial "loading" placeholder
+   // shares the same container but must not be mistaken for the final state.
+   await h.page.getByText('Дата раньше доступных свечей',{exact:true}).waitFor();
    assert.match(await h.page.locator('.v10-feed-empty').innerText(),/Дата раньше доступных свечей/);
    assert.equal(await h.page.locator('.v10-chart').count(),0);
    assert.equal(await h.page.locator('.v10-ohlcv').innerText(),'OHLCV');
