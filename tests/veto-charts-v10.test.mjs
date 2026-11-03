@@ -1233,3 +1233,31 @@ test("event-study rejects nonadjacent candles and absent pivot confirmation", ()
   assert.equal(compareChartEventStudy(forgedPrevious, bars, capture, "BTC", "4h"), null,
     "a forged previous checkpoint cannot be used as a single-event move");
 });
+
+test("retrospective comparisons abstain when raw source contains conflicting duplicates", () => {
+  const live = context();
+  const event = live.objects.find((item) =>
+    item.kind === "structure_event" &&
+    buildChartEventStudy(item, live.result.rows) !== null);
+  assert.ok(event);
+  const study = buildChartEventStudy(event, live.result.rows);
+  assert.ok(study);
+  const clean = compareChartEventStudy(study, bars, capture, "BTC", "4h");
+  assert.ok(clean, "the verified exchange fixture must remain comparable");
+  const i = bars.findIndex((bar) => bar.closeTime === study.eventCloseTime);
+  assert.ok(i >= 65);
+  const revision = { ...bars[i], close: bars[i].close * 1.02 };
+  for (const input of [
+    [...bars, revision],
+    [revision, ...bars],
+    [...bars.slice(0, i), revision, ...bars.slice(i)],
+  ]) {
+    assert.equal(compareChartEventStudy(study, input, capture, "BTC", "4h"), null,
+      "two competing event prices cannot yield an apparently credible receipt");
+  }
+  assert.deepEqual(
+    compareChartEventStudy(study, [...bars, { ...bars[i] }], capture, "BTC", "4h"),
+    clean,
+    "a byte-identical duplicated event candle is not a second source observation",
+  );
+});
