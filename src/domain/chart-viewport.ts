@@ -56,6 +56,50 @@ export function zoomChartViewport(
 }
 
 /**
+ * Zoom a candle chart around a time anchor, not the right edge.
+ *
+ * Two-finger gestures have both a starting focus (the candle initially under
+ * the fingers) and a moving target position (where those fingers are now).
+ * Recalculate from the gesture's ORIGINAL viewport on every move, so changing
+ * the pinch distance never accumulates rounding errors or pulls in future bars.
+ * The chart may clamp at the beginning/end of its available observed history.
+ */
+export function zoomChartViewportAt(
+  rows: readonly Candle[],
+  view: ChartViewport,
+  factor: number,
+  sourceFraction: number,
+  targetFraction = sourceFraction,
+): ChartViewport {
+  if (
+    !rows.length || !Number.isFinite(factor) || factor <= 0 ||
+    !Number.isFinite(sourceFraction) || !Number.isFinite(targetFraction)
+  ) return view;
+  const before = chartWindow(rows, view);
+  if (!before.rows.length) return view;
+  const normalizedSource = Math.max(0, Math.min(1, sourceFraction));
+  const normalizedTarget = Math.max(0, Math.min(1, targetFraction));
+  const focus = Math.min(
+    before.end,
+    before.start + Math.floor(normalizedSource * before.rows.length),
+  );
+  const next = zoomChartViewport(rows, view, factor);
+  // In the new viewport the anchor should occupy the same horizontal fraction
+  // as the moving pinch midpoint. This also makes two-finger translation pan.
+  const end = Math.max(
+    0,
+    Math.min(
+      rows.length - 1,
+      Math.round(focus + (1 - normalizedTarget) * (next.count - 1)),
+    ),
+  );
+  return {
+    count: next.count,
+    endTime: end === rows.length - 1 ? null : rows[end]!.closeTime,
+  };
+}
+
+/**
  * Inspect the selected (or last *visible*) closed candle. Relative volume is
  * measured only against the preceding 20 candles, never future candles.
  * A zero/invalid baseline is unavailable rather than an Infinity multiplier.
