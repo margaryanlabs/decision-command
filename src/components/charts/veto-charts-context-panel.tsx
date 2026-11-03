@@ -543,6 +543,13 @@ export function VetoChartsContextPanel({
                       </button>
                     </div>
                   )}
+                  {!eventStudy && (
+                    <small className="v10-structure-study-unavailable" data-event-study-status="UNAVAILABLE">
+                      {ru
+                        ? "Историческое сравнение недоступно: подтверждение опоры, непрерывность свечей или достаточная история не проверены. VETO не подставляет отсутствующие данные."
+                        : "Historical comparison unavailable: pivot confirmation, adjacent bars or sufficient history are unverified. VETO does not fill missing evidence."}
+                    </small>
+                  )}
                 </section>
               )}
               <div className="v10-section-label">{ru ? "РЕАЛЬНЫЕ ОПОРЫ" : "OBSERVED ANCHORS"}</div>
