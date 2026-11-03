@@ -331,13 +331,19 @@ export function visibleChartObjects(
   const selected = candidates.find((o) => o.id === selectedId);
   if (selected) append(selected);
 
-  const represented = new Set(chosen.map(chartObjectLayer));
+  // A support zone and a resistance zone explain opposite market boundaries:
+  // both deserve separate visibility slots even though they share the S/R layer.
+  const evidenceFamily = (o: ChartIntelligenceObject) =>
+    o.kind === "support_zone" || o.kind === "resistance_zone"
+      ? o.kind
+      : chartObjectLayer(o);
+  const represented = new Set(chosen.map(evidenceFamily));
   for (const candidate of candidates) {
     if (chosen.length >= 4) break;
-    const layer = chartObjectLayer(candidate);
-    if (represented.has(layer)) continue;
+    const family = evidenceFamily(candidate);
+    if (represented.has(family)) continue;
     append(candidate);
-    represented.add(layer);
+    represented.add(family);
   }
   for (const candidate of candidates) {
     if (chosen.length >= 4) break;
