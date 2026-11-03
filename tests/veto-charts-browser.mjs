@@ -222,7 +222,7 @@ try{
     const compare=banner.locator('[data-comparison=READY]');
     await compare.waitFor();
     assert.equal(await compare.locator('thead th').count(),3);
-    assert.equal(await compare.locator('tbody tr').count(),7);
+    assert.equal(await compare.locator('tbody tr').count(),9);
     assert.match(await compare.innerText(),/Два независимых расчёта/);
     const fixedHistoricalComparison=await compare.innerText();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'BEFORE');
