@@ -130,6 +130,41 @@ try {
     assert.deepEqual(pageErrors, []);
   });
 
+  await test("frozen Replay evidence survives a source correction and live refresh", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    await page.getByRole("button", { name: "Replay", exact: true }).click();
+    const chart = page.locator(".v10-chart");
+    const frozenClose = await chart.getAttribute("data-end");
+    const firstExport = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
+    const before = JSON.parse(readFileSync(await (await firstExport).path(), "utf8"));
+    assert.equal(before.reconstruction, true);
+    const corrected = raw.map((bar, index) =>
+      index === 150 ? { ...bar, v: String(Number(bar.v) * 1.5) } : bar);
+    await page.route("https://api.hyperliquid.xyz/info", (request) =>
+      request.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(corrected),
+      }),
+    );
+    const reloaded = page.waitForResponse((response) =>
+      response.url() === "https://api.hyperliquid.xyz/info" &&
+      response.request().method() === "POST");
+    await page.getByRole("button", { name: "Обновить источник", exact: true }).click();
+    await reloaded;
+    // The new provider revision is live state. Replay must continue reading
+    // its own immutable frozen OHLCV series and fixed capturedAt timestamp.
+    const secondExport = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
+    const after = JSON.parse(readFileSync(await (await secondExport).path(), "utf8"));
+    assert.equal(await chart.getAttribute("data-end"), frozenClose);
+    assert.equal(after.asOf, before.asOf);
+    assert.deepEqual(after.candles, before.candles);
+    assert.deepEqual(after.objects, before.objects);
+    assert.equal(after.reconstruction, true);
+    assert.deepEqual(pageErrors, []);
+  });
+
   await test("retrospective BOS study keeps previous export prefix clean of future event", async () => {
     const { page, pageErrors } = await openReview(1440);
     await page.getByRole("tab", { name: "Структура", exact: true }).click();
