@@ -1109,6 +1109,18 @@ test("event-study side-by-side comparison uses two independent closed prefixes",
   assert.ok(Number.isFinite(comparison.at.rsi14));
   assert.ok(Number.isFinite(comparison.closeChange));
   assert.ok(Number.isFinite(comparison.closeChangePct));
+  assert.ok(Number.isFinite(comparison.before.volume));
+  assert.ok(Number.isFinite(comparison.at.volume));
+  assert.ok(comparison.before.relativeVolume20 != null &&
+    comparison.before.relativeVolume20 >= 0);
+  assert.ok(comparison.at.relativeVolume20 != null &&
+    comparison.at.relativeVolume20 >= 0);
+  assert.ok(comparison.eventImpulsePreAtr != null &&
+    Number.isFinite(comparison.eventImpulsePreAtr) &&
+    comparison.eventImpulsePreAtr >= 0);
+  assert.ok(Math.abs(comparison.eventImpulsePreAtr -
+    Math.abs(comparison.closeChange) / comparison.before.atr14) < 1e-10,
+    "event impulse is normalized ONLY by the ATR known before the event");
   assert.ok(Math.abs(comparison.closeChange -
     (comparison.at.lastClose - comparison.before.lastClose)) < 1e-8);
 });
@@ -1177,6 +1189,14 @@ test("recreated conditional triggers in comparison match exactly each historical
     assert.equal(snapshot.direction, reconstructed.result.direction);
     assert.equal(snapshot.rsi14, reconstructed.result.rsi14);
     assert.equal(snapshot.atr14, reconstructed.result.atr14);
+    assert.equal(snapshot.volume, reconstructed.result.rows.at(-1).volume);
+    const recent = reconstructed.result.rows;
+    const prior20 = recent.slice(-21, -1);
+    assert.equal(prior20.length, 20);
+    const baseline = prior20.reduce((sum, row) => sum + row.volume, 0) / 20;
+    assert.ok(Math.abs(snapshot.relativeVolume20 -
+      recent.at(-1).volume / baseline) < 1e-10,
+      "participation must use only the preceding 20 candles, not future bars");
     assert.equal(snapshot.lastClose, reconstructed.result.latestPrice);
     assert.equal(snapshot.structureEventCount, reconstructed.structure.events.length);
   }
