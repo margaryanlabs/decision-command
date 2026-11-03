@@ -1799,3 +1799,120 @@ body:has(.v10-workspace) .veto-appearance-toggle {
     max-width: none;
   }
 }
+
+/* V10 evidence lens: one precise explanation, not a floating opaque signal card.
+ * It appears only after explicit user selection and never occupies chart pixels. */
+.v10-selection-brief {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 12px 17px;
+  border-top: 1px solid #314052;
+  border-bottom: 1px solid #293542;
+  background: linear-gradient(110deg, #18212b, #111820 65%, #10151b);
+}
+.v10-selection-brief-content {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.v10-selection-brief-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.v10-selection-brief-heading strong {
+  color: #e4eaf1;
+  font-size: 12px;
+  font-weight: 650;
+}
+.v10-selection-brief-side {
+  flex: none;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: #9babc4;
+}
+.v10-selection-brief-side.support { background: #33b89d; }
+.v10-selection-brief-side.resistance { background: #e1aa59; }
+.v10-selection-brief-state {
+  font: 9px ui-monospace, monospace;
+  color: #91a5ba;
+  border: 1px solid #3a4858;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.v10-selection-brief-price {
+  font: 11px ui-monospace, monospace;
+  color: #d4dee9;
+}
+.v10-selection-brief p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #bcc8d7;
+}
+.v10-selection-brief small {
+  font: 9px/1.5 ui-monospace, monospace;
+  color: #8397ad;
+}
+.v10-selection-brief-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.v10-selection-brief-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid #455466;
+  border-radius: 4px;
+  color: #d1dce9;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.v10-selection-brief-actions button:first-child {
+  color: #ffe3d9;
+  border-color: #744437;
+  background: #44251b66;
+}
+.v10-selection-brief-actions .v10-selection-brief-clear {
+  width: 31px;
+  padding: 0;
+  color: #95a8bb;
+}
+@media (max-width: 900px) {
+  .v10-selection-brief {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 11px;
+    gap: 10px;
+  }
+  .v10-selection-brief-content { gap: 5px; }
+  .v10-selection-brief-heading {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .v10-selection-brief p {
+    font-size: 11px;
+    max-width: 65ch;
+  }
+  .v10-selection-brief-actions {
+    width: 100%;
+  }
+  .v10-selection-brief-actions button { min-height: 38px; }
+  .v10-selection-brief-actions button:first-child { flex: 1; }
+  .v10-selection-brief-actions .v10-selection-brief-clear { margin-left: auto; width: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v10-selection-brief *, .v10-selection-brief *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
