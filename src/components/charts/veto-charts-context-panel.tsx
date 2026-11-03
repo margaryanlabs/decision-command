@@ -124,6 +124,24 @@ export function VetoChartsContextPanel({
       setStorage("failed");
     }
   }
+  function exportRawMemoryBackup() {
+    try {
+      // A backup must use the unchanged raw string, NOT the filtered in-memory
+      // model, so even unsupported future schemas can be recovered by the user.
+      const raw = localStorage.getItem(MEMORY_KEY);
+      if (raw === null) return;
+      const url = URL.createObjectURL(
+        new Blob([raw], { type: "text/plain;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "veto-market-memory-original-" + Date.now() + ".txt";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setStorage("failed");
+    }
+  }
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
@@ -321,11 +339,16 @@ export function VetoChartsContextPanel({
               </p>
             )}
             {storage === "failed" && (
-              <p role="alert">
-                {ru
-                  ? "Локальный архив недоступен или содержит несовместимые записи. Исходные данные сохранены; автоматическое изменение отключено."
-                  : "Browser archive unavailable or has incompatible records. Original data is preserved; automatic changes are disabled."}
-              </p>
+              <div className="v10-memory-recovery">
+                <p role="alert">
+                  {ru
+                    ? "Локальный архив недоступен или содержит несовместимые записи. Автоматическое изменение отключено; имеющиеся записи не перезаписываются."
+                    : "Browser archive is unavailable or contains incompatible records. Automatic changes are disabled; existing records will not be overwritten."}
+                </p>
+                <button type="button" className="v10-action" onClick={exportRawMemoryBackup}>
+                  {ru ? "Скачать исходный архив" : "Download original archive"}
+                </button>
+              </div>
             )}
             {saved.length === 0 && (
               <p className="v10-note">
