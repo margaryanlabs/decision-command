@@ -402,3 +402,15 @@
 @media (max-width: 420px) {
   .v10-structure-study-actions button { font-size: 9px; }
 }
+
+.v10-structure-study-unavailable {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 9px 11px;
+  border-top: 1px solid #5b4337;
+  background: #282018;
+  color: #d9b79a;
+  font-size: 10px;
+  line-height: 1.55;
+}
