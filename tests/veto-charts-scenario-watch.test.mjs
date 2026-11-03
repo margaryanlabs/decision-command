@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceScenarioWatch, createScenarioWatch, isScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
+import {
+  advanceScenarioWatch, createScenarioWatch, isScenarioWatch, isFreshScenarioWatchAnchor,
+} from "../src/domain/veto-charts-scenario-watch.ts";
 const SPAN = 3_600_000, START = 1_780_000_000_000;
 const level = (kind = "resistance") => ({
   kind, price: 100, touches: 3, firstTime: START - 10 * SPAN,
@@ -94,18 +96,21 @@ test("creation and storage validation reject invalid thresholds and forged recor
 });
 
 test("a watch never counts a candle already closed before the user's creation time", () => {
-  const delayedWatch = createScenarioWatch({
-    id: "stale-source-watch",
+  // An older saved watch may predate the new creation guard.
+  // Advance must still refuse to reinterpret a pre-creation bar as evidence.
+  const delayedWatch = {
+    ...make("resistance", 1),
+    createdAt: START + SPAN + 100,
+  };
+  assert.equal(createScenarioWatch({
+    id: "freshness-rejected",
     symbol: "BTC",
     interval: "1h",
     level: level("resistance"),
     confirmationBars: 1,
-    // The source shows START as last close, but another bar has closed
-    // between that stale source and the user's actual click.
-    createdAt: START + SPAN + 100,
+    createdAt: delayedWatch.createdAt,
     anchorCloseTime: START,
-  });
-  assert.ok(delayedWatch);
+  }), null);
   const old = advanceScenarioWatch(delayedWatch, [bar(1, 120)]);
   assert.equal(old.status, "WATCHING");
   assert.equal(old.confirmedAt, null);
@@ -137,4 +142,14 @@ test("stored watch validation rejects forged confirmations and inconsistent chro
     ...confirmed,
     confirmingBars: [confirmed.confirmingBars[1], confirmed.confirmingBars[0]],
   }), false);
+});
+
+test("watch creation requires a latest-close anchor that predates no already-due candle", () => {
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + 100), true);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN - 1), true);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN + 1), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START - 1), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", NaN, START), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, Infinity), false);
 });
