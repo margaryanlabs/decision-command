@@ -5,6 +5,7 @@ import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { drawingsForChartSlice, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
 import {
+  chartCandleInspection,
   chartWindow,
   panChartViewport,
   zoomChartViewport,
@@ -132,11 +133,14 @@ export function VetoChartsCanvas({
       maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
     };
   }, [result.rows, viewport, width, height, mobile]);
-  const hovered = hover ? result.rows[hover.index] : result.rows.at(-1);
-  const hoveredIndex = hover?.index ?? result.rows.length - 1;
-  const previousVolume = result.rows.slice(Math.max(0, hoveredIndex - 20), hoveredIndex);
-  const meanVolume =
-    previousVolume.length === 20 ? previousVolume.reduce((s, c) => s + c.volume, 0) / 20 : null;
+  // Without a crosshair, inspection follows the last VISIBLE candle during pan.
+  // RVOL must use candles available before the inspected candle, not future volume.
+  const inspection = chartCandleInspection(
+    result.rows,
+    g?.end ?? result.rows.length - 1,
+    hover?.index ?? null,
+  );
+  const hovered = inspection.candle;
   function position(event: { clientX: number; clientY: number }) {
     const rect = svg.current?.getBoundingClientRect();
     return rect
@@ -247,7 +251,7 @@ export function VetoChartsCanvas({
             </span>
             <span>
               RVOL20{" "}
-              <b>{meanVolume && hovered ? (hovered.volume / meanVolume).toFixed(2) + "×" : "—"}</b>
+              <b>{inspection.relativeVolume20 == null ? "—" : inspection.relativeVolume20.toFixed(2) + "×"}</b>
             </span>
           </>
         )}
