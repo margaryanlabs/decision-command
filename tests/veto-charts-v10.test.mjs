@@ -817,3 +817,30 @@ test("Scenario Watch fails closed on contradictory/invalid future candles, not f
   assert.equal(isScenarioWatchArchive([sequential, { ...sequential }]), false);
   assert.equal(isScenarioWatchArchive([sequential, { ...sequential, id: "other" }], 1), false);
 });
+
+test("corrupt saved viewport counts and bounds cannot fabricate OHLCV", () => {
+  const rows = context().result.rows;
+  for (const invalid of [Number.NaN, Infinity, -Infinity]) {
+    const window = chartWindow(rows, { count: invalid, endTime: null });
+    assert.equal(window.rows.length, 120);
+    assert.equal(window.end, rows.length - 1);
+  }
+  const rendered = chartWindow(rows, { count: 30, endTime: rows[80].closeTime });
+  const inspected = chartCandleInspection(rows, rendered.end, null, Number.NaN);
+  assert.equal(inspected.index, rendered.end);
+  assert.equal(inspected.candle.closeTime, rows[rendered.end].closeTime);
+});
+
+test("RVOL20 abstains on invalid predecessor or current volume instead of inventing a ratio", () => {
+  const rows = context().result.rows;
+  const idx = 35;
+  assert.ok(chartCandleInspection(rows, idx, idx).relativeVolume20 !== null);
+  for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const history = rows.map((row, index) => index === idx - 10
+      ? { ...row, volume: bad } : row);
+    assert.equal(chartCandleInspection(history, idx, idx).relativeVolume20, null);
+    const current = rows.map((row, index) => index === idx
+      ? { ...row, volume: bad } : row);
+    assert.equal(chartCandleInspection(current, idx, idx).relativeVolume20, null);
+  }
+});
