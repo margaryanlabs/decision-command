@@ -39,6 +39,7 @@ import {
 import {
   chartCandleInspection,
   chartEvidenceVisibleAt,
+  chartObjectFocusViewport,
   chartWindow,
   panChartViewport,
   zoomChartViewport,
@@ -858,4 +859,41 @@ test("contradictory same-time provider candles cannot become market evidence", (
   assert.deepEqual(closedAutoChartCandles([...input, altered], "4h", now), [],
     "two valid but incompatible OHLCV versions in one response must abstain");
   assert.equal(analyzeAutoChart([...input, altered], "4h", now).status, "INSUFFICIENT");
+});
+
+test("on-canvas evidence selection never jumps the viewport; explicit inspector focus finds anchors", () => {
+  const rows = context().result.rows;
+  const current = { count: 40, endTime: rows[130].closeTime };
+  const anchors = [rows[20].closeTime, rows[24].closeTime];
+  assert.deepEqual(chartObjectFocusViewport(rows, current, anchors, false), current,
+    "selecting a line in-place must preserve the visible chart");
+  const focused = chartObjectFocusViewport(rows, current, anchors, true);
+  const visible = chartWindow(rows, focused);
+  assert.equal(visible.end, 29, "explicit focus adds context after the most recent anchor");
+  assert.ok(visible.rows.some(row => row.closeTime === anchors[0]));
+  assert.ok(visible.rows.some(row => row.closeTime === anchors[1]));
+  assert.equal(chartObjectFocusViewport(rows, current, [123], true), current,
+    "unavailable anchor time cannot teleport to an unrelated candle");
+  assert.equal(chartObjectFocusViewport(rows, current, [], true), current);
+  assert.equal(chartObjectFocusViewport([], current, anchors, true), current);
+  const recent = chartObjectFocusViewport(rows, current,
+    [rows.at(-2).closeTime, rows.at(-1).closeTime], true);
+  assert.equal(recent.endTime, null, "latest explicit focus uses the normal live viewport");
+});
+
+test("explicit focus ignores stale analysis indices and reads close timestamps", () => {
+  const rows = context().result.rows;
+  const current = { count: 30, endTime: null };
+  // Candles older than the provider's bounded history are not magically
+  // reconstructed into the live chart, even when a stale object retains IDs.
+  const trimmed = rows.slice(100);
+  const missing = rows[20].closeTime;
+  assert.deepEqual(chartObjectFocusViewport(trimmed, current,
+    [missing, rows[125].closeTime], true), current);
+  const focused = chartObjectFocusViewport(trimmed, current,
+    [rows[115].closeTime, rows[140].closeTime], true);
+  const visible = chartWindow(trimmed, focused);
+  assert.ok(visible.rows.some(row => row.closeTime === rows[115].closeTime));
+  assert.ok(visible.rows.some(row => row.closeTime === rows[140].closeTime));
+  assert.ok(visible.rows.every(row => row.closeTime <= trimmed[visible.end].closeTime));
 });
