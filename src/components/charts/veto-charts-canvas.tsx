@@ -446,6 +446,7 @@ export function VetoChartsCanvas({
                 "aria-pressed": active,
                 "data-object-id": object.id,
                 "data-kind": object.kind,
+                "data-confirmed-at": object.confirmedAt,
                 onPointerDown: (e: PointerEvent<SVGGElement>) => e.stopPropagation(),
                 onClick: () => {
                   if (!suppressClick.current) choose(object);
