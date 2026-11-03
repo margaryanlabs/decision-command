@@ -857,6 +857,16 @@ export function VetoChartsExperience() {
                           : "INSUFFICIENT · 60 contiguous closed candles required."}
               </div>
             )}
+            {!replay && result.status === "READY" &&
+              view.viewport.endTime != null &&
+              result.lastCloseTime != null &&
+              view.viewport.endTime < result.lastCloseTime && (
+                <div className="v10-integrity-banner" role="status" data-viewport-provenance="current-snapshot">
+                  {ru
+                    ? "Прокрутка истории · автоматические объекты рассчитаны по текущему полному срезу. Для анализа без будущих данных включите Time Machine."
+                    : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}
+                </div>
+              )}
             <VetoChartsCanvas
               result={result}
               objects={visible}
