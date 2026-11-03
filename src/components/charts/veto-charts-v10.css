@@ -2055,15 +2055,47 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   gap: 5px;
   padding: 12px 13px;
   border-bottom: 1px solid #344155;
+  cursor: pointer;
+  list-style: none;
+}
+.v10-event-comparison-heading::-webkit-details-marker { display: none; }
+.v10-event-comparison-heading:focus-visible {
+  outline: 2px solid #acb9d3;
+  outline-offset: -2px;
 }
 .v10-event-comparison-heading strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   color: #d8e4f1;
   font-size: 11px;
 }
-.v10-event-comparison-heading span {
+.v10-event-comparison-heading strong::after {
+  content: "⌄";
+  color: #b2bfd3;
+  font-size: 18px;
+  margin-left: auto;
+  transition: transform .15s ease;
+}
+.v10-event-comparison[open] .v10-event-comparison-heading strong::after {
+  transform: rotate(180deg);
+}
+.v10-event-comparison-heading > span {
   color: #97a8bf;
   font-size: 10px;
   line-height: 1.55;
+}
+.v10-event-comparison-status {
+  margin-left: auto;
+  color: #d6e2ef;
+  font: 600 11px/1.5 ui-monospace, monospace;
+}
+.v10-event-comparison .v10-event-comparison-provenance {
+  font: 10px/1.6 system-ui, sans-serif;
+  color: #aab9ce;
+  border-bottom: 1px solid #2b394c;
+  padding: 10px 13px;
 }
 .v10-event-comparison table {
   border-collapse: collapse;
