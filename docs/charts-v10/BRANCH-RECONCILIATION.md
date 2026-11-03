@@ -77,3 +77,12 @@ The Work #703 sibling was reviewed at the level of actual React components, test
 The original #703 recorded **63 unit / 24 browser** checks; the original #704 recorded **67 unit / 18 browser** checks. These are not comparable test suites and neither historical report verifies the latest amended #704 head. Along with the seven prior follow-up regression tests, eight more V10 unit tests were added in this parity pass (fifteen post-review unit tests in total), plus two additions to existing browser scenarios. **All new-head tests remain pending execution.**
 
 Do not claim #704 is objectively visually superior: inspect same-data 360/390/1440 screenshots or render both React versions in the same verified test environment before selecting final styling. The decision to develop #704 is an architecture/continuity choice.
+
+
+## Replay export vs saved Memory — additional integrity boundary
+
+PR #704 now applies the same historical-provenance rule to **JSON/clipboard export** that it already applied to chart rendering: user-created drawings cannot be presented as if they existed at the historical cursor. Export metadata makes the exclusion explicit.
+
+Local Market Memory is not a time-machine ledger. Saving a standard browser observation while replaying a past market slice is blocked; existing records separately display the source candle's close time and when the browser actually saved the record. These guards avoid misleading historical claims and do not constitute a server-signed source of truth.
+
+The sibling PR #703 and older V9.1 remain unchanged. `main`, deployed products, model research and databases remain untouched. Current #704 head still needs tests, responsive browser QA and full application build after CI startup failures are resolved.
