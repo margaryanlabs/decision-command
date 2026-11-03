@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
+import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -896,4 +897,42 @@ test("explicit focus ignores stale analysis indices and reads close timestamps",
   assert.ok(visible.rows.some(row => row.closeTime === rows[115].closeTime));
   assert.ok(visible.rows.some(row => row.closeTime === rows[140].closeTime));
   assert.ok(visible.rows.every(row => row.closeTime <= trimmed[visible.end].closeTime));
+});
+
+test("dense S/R chart labels are spaced without changing price evidence", () => {
+  const candidates = [
+    { id: "a", idealY: 104, selected: false, priority: 40 },
+    { id: "selected", idealY: 102, selected: true, priority: 1 },
+    { id: "b", idealY: 103, selected: false, priority: 30 },
+    { id: "c", idealY: 107, selected: false, priority: 20 },
+    { id: "bad", idealY: Number.NaN, selected: false, priority: 999 },
+  ];
+  const positioned = layoutChartPriceLabels(candidates, 30, 180, 20);
+  assert.equal(positioned.length, 4);
+  assert.equal(positioned[0].id, "selected");
+  assert.equal(positioned[0].y, 102,
+    "selected evidence gets its exact available ideal position before others");
+  assert.equal(positioned[0].idealY, 102,
+    "market value coordinates are never rewritten by label presentation");
+  for (const label of positioned) {
+    assert.ok(label.y >= 42 && label.y <= 170);
+    for (const other of positioned.filter(o => o.id !== label.id))
+      assert.ok(Math.abs(label.y - other.y) >= 20);
+  }
+  assert.deepEqual(layoutChartPriceLabels([...candidates].reverse(), 30, 180, 20),
+    positioned, "display order is deterministic across rerenders");
+  assert.deepEqual(layoutChartPriceLabels(candidates, Number.NaN, 180), []);
+});
+
+test("narrow charts keep the selected label, dropping lower-priority collisions", () => {
+  const crowded = Array.from({ length: 30 }, (_, i) => ({
+    id: "zone-" + i, idealY: 45 + i, selected: i === 27, priority: 30 - i,
+  }));
+  const plotted = layoutChartPriceLabels(crowded, 30, 85, 20);
+  assert.equal(plotted[0].id, "zone-27");
+  assert.ok(plotted.length <= 2, "only available vertical slots may be used");
+  assert.ok(plotted.every(item => item.y >= 42 && item.y <= 75));
+  assert.ok(plotted.every((item,i) => plotted.slice(i + 1).every(other =>
+    Math.abs(item.y - other.y) >= 20
+  )));
 });
