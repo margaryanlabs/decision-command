@@ -11,7 +11,10 @@ import {
   chartContextKey,
   isCurrentChartAction,
 } from "../src/domain/chart-intelligence.ts";
-import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
+import {
+  buildChartScenarios,
+  resolveChartScenarioSelection,
+} from "../src/domain/chart-scenarios.ts";
 import { scenarioWatchesForDisplay } from "../src/domain/veto-charts-scenario-watch.ts";
 import {
   runChartTool, askChartEvidence, parseChartToolRequest,
@@ -706,4 +709,25 @@ test("drawing storage rejects duplicate IDs and per-market overflow without sile
   assert.equal(isSupportedManualDrawingStore([make(1), { ...make(2), kind: "bad" }]), false);
   assert.equal(isSupportedManualDrawingStore({ drawings: valid }), false);
   assert.deepEqual(restoreDrawingHistories(valid)["BTC:4h"].present.length, 100);
+});
+
+test("selected scenario is retired on same-timestamp OHLCV revisions but survives focus changes", () => {
+  const c = context();
+  const scenario = buildChartScenarios(c).find((s) => s.state === "CONDITIONAL");
+  assert.ok(scenario);
+  const picked = { id: scenario.id, contextKey: scenario.contextKey };
+  assert.deepEqual(resolveChartScenarioSelection(c, picked), scenario);
+  c.selectedObjectId = c.objects[0]?.id ?? null;
+  assert.deepEqual(resolveChartScenarioSelection(c, picked), scenario,
+    "changing selected evidence does not mutate the market snapshot");
+  const alteredRows = c.result.rows.map((row, i) => i === c.result.rows.length - 1
+    ? { ...row, volume: row.volume + 17 }
+    : row);
+  const revised = { ...c, result: { ...c.result, rows: alteredRows } };
+  assert.equal(revised.result.lastCloseTime, c.result.lastCloseTime);
+  assert.equal(resolveChartScenarioSelection(revised, picked), null,
+    "a corrected candle invalidates selected scenarios at an unchanged closeTime");
+  assert.equal(resolveChartScenarioSelection({ ...c, symbol: "ETH" }, picked), null);
+  assert.equal(resolveChartScenarioSelection({ ...c, replaying: true }, picked), null);
+  assert.equal(resolveChartScenarioSelection(c, null), null);
 });
