@@ -237,6 +237,17 @@ try{
     assert.equal(beforePayload.analysis.lastCloseTime,historicalTime);
     assert.ok(!beforePayload.objects.some(o=>o.id===eventId));
     assert.ok(beforePayload.candles.every(c=>c.closeTime<=historicalTime));
+    const comparisonDownload=studyPage.waitForEvent('download');
+    await compare.getByRole('button',{name:'Экспорт ретроспективного сравнения · JSON'}).click();
+    const comparisonPayload=JSON.parse(fs.readFileSync(await (await comparisonDownload).path()));
+    assert.equal(comparisonPayload.schema,'veto-charts/event-study-comparison/1');
+    assert.equal(comparisonPayload.recordedForecast,false);
+    assert.equal(comparisonPayload.retrospective,true);
+    assert.equal(comparisonPayload.serverSigned,false);
+    assert.equal(comparisonPayload.objectId,eventId);
+    assert.equal(comparisonPayload.before.closeTime,historicalTime);
+    assert.equal(comparisonPayload.before.selectedEventObserved,false);
+    assert.equal(comparisonPayload.atConfirmation.selectedEventObserved,true);
     await banner.getByRole('button',{name:'На подтверждении',exact:true}).click();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'AT');
     assert.equal(await compare.innerText(),fixedHistoricalComparison,
