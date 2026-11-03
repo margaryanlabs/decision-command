@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
-import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
+import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
+import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels } from "@/domain/chart-label-layout";
@@ -157,6 +158,17 @@ export function VetoChartsCanvas({
   const visibleObjects = chartEvidenceVisibleAt(
     objects,
     g?.rows.at(-1)?.closeTime ?? null,
+  );
+  // An observed BOS or SHIFT? belongs at its actual confirmation candle.
+  // Do not show a "floating" marker for an event outside the current window.
+  const structureVisuals = new Map(
+    g ? visibleObjects
+      .filter((o) => o.kind === "structure_event")
+      .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+      .filter((pair) => pair[1] != null) : [],
+  );
+  const plottedObjects = visibleObjects.filter((o) =>
+    o.kind !== "structure_event" || structureVisuals.has(o.id),
   );
   // The real S/R line stays at the observed price. Move only its text badge
   // when nearby prices would cause labels to collide on a narrow phone plot.
@@ -369,7 +381,7 @@ export function VetoChartsCanvas({
           }
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
-          data-object-count={visibleObjects.length}
+          data-object-count={plottedObjects.length}
           onPointerDownCapture={down}
           onPointerMove={move}
           onPointerUp={up}
@@ -473,7 +485,8 @@ export function VetoChartsCanvas({
                     .join(" ")}
                 />
               ))}
-            {visibleObjects.map((object) => {
+            {plottedObjects.map((object) => {
+              const structure = structureVisuals.get(object.id);
               const active = selectedId === object.id,
                 dim = selectedId != null && !active;
               const color =
@@ -491,7 +504,7 @@ export function VetoChartsCanvas({
                 pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
                 role: "button",
                 tabIndex: 0,
-                "aria-label": object.label,
+                "aria-label": chartObjectLabel(object, ru),
                 "aria-pressed": active,
                 "data-object-id": object.id,
                 "data-kind": object.kind,
@@ -607,6 +620,84 @@ export function VetoChartsCanvas({
                         TL
                       </text>
                     </>
+                  ) : object.kind === "structure_event" && structure ? (
+                    <g
+                      className="v10-structure-break"
+                      data-structure-kind={structure.candidate ? "SHIFT_CANDIDATE" : "BOS"}
+                      data-structure-event-time={structure.eventTime}
+                      data-structure-boundary={structure.boundaryPrice}
+                      data-structure-close={structure.closePrice}
+                    >
+                      <line
+                        x1={g.x(structure.pivotIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        x2={g.x(structure.eventIndex)}
+                        y2={g.y(structure.boundaryPrice)}
+                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        strokeWidth={active ? 1.8 : 1.2}
+                        strokeDasharray={structure.candidate ? "3 5" : "6 4"}
+                        opacity={active ? 1 : 0.78}
+                      />
+                      <circle
+                        cx={g.x(structure.pivotIndex)}
+                        cy={g.y(structure.boundaryPrice)}
+                        r={active ? 4 : 2.5}
+                        fill="#111820"
+                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        strokeWidth="1.5"
+                      />
+                      <line
+                        x1={g.x(structure.eventIndex)}
+                        x2={g.x(structure.eventIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        y2={g.y(structure.closePrice)}
+                        stroke="transparent"
+                        strokeWidth="21"
+                      />
+                      <line
+                        x1={g.x(structure.eventIndex)}
+                        x2={g.x(structure.eventIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        y2={g.y(structure.closePrice)}
+                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        strokeWidth={active ? 2.6 : 1.8}
+                        strokeDasharray={structure.candidate ? "3 3" : undefined}
+                      />
+                      <circle
+                        cx={g.x(structure.eventIndex)}
+                        cy={g.y(structure.closePrice)}
+                        r={active ? 6 : 4}
+                        fill="#10151c"
+                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        strokeWidth="2"
+                      />
+                      <rect
+                        x={Math.max(g.left + 2, Math.min(
+                          g.right - (structure.candidate ? 78 : 65) - 2,
+                          g.x(structure.eventIndex) -
+                            (g.x(structure.eventIndex) > g.right - 110 ? 90 : 0),
+                        ))}
+                        y={Math.max(g.top + 2, Math.min(g.bottom - 24, g.y(structure.closePrice) - 32))}
+                        width={structure.candidate ? 78 : 65}
+                        height="22"
+                        rx="4"
+                        fill="#17212D"
+                        stroke={structure.candidate ? "#6E5E93" : "#456A87"}
+                      />
+                      <text
+                        x={Math.max(g.left + 7, Math.min(
+                          g.right - (structure.candidate ? 73 : 60),
+                          g.x(structure.eventIndex) -
+                            (g.x(structure.eventIndex) > g.right - 110 ? 85 : -5),
+                        ))}
+                        y={Math.max(g.top + 17, Math.min(g.bottom - 9, g.y(structure.closePrice) - 17))}
+                        fill={structure.candidate ? "#C7B7E9" : "#C2DBEF"}
+                        fontSize="10"
+                        fontWeight="650"
+                      >
+                        {structure.label}
+                      </text>
+                    </g>
                   ) : object.kind === "fibonacci" ? (
                     result.fibonacci.map((fib) => (
                       <g key={fib.ratio}>
