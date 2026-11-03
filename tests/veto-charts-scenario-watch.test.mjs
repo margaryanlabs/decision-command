@@ -152,6 +152,8 @@ test("watch creation requires a latest-close anchor that predates no already-due
   assert.equal(isFreshScenarioWatchAnchor("1h", START, START - 1), false);
   assert.equal(isFreshScenarioWatchAnchor("1h", NaN, START), false);
   assert.equal(isFreshScenarioWatchAnchor("1h", START, Infinity), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START + 0.5, START + 100), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + 100.5), false);
 });
 
 test("local watch archive rejects foreign fields, unsafe clocks and off-grid evidence", () => {
