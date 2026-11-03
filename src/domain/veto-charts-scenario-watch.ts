@@ -39,7 +39,8 @@ export function createScenarioWatch(args: {
   createdAt: number; anchorCloseTime: number;
 }): ScenarioWatch | null {
   const { id, symbol, interval, level, confirmationBars, createdAt, anchorCloseTime } = args;
-  if (!id || !["BTC", "ETH", "SOL"].includes(symbol) ||
+  if (typeof id !== "string" || !id || id.length > 250 ||
+      !["BTC", "ETH", "SOL"].includes(symbol) ||
       !(interval in AUTO_CHART_INTERVALS) ||
       (level.kind !== "support" && level.kind !== "resistance") ||
       !Number.isFinite(level.price) || level.price <= 0 ||
@@ -63,15 +64,19 @@ export function createScenarioWatch(args: {
  */
 /** Reject inconsistent future OHLCV before evaluating a hypothesis. A
  * contradictory duplicate for a confirmation candle is not a valid signal. */
-const validWatchCandle = (b: Candle): boolean =>
+const validWatchCandle = (b: Candle, span: number): boolean =>
   Number.isSafeInteger(b.openTime) && Number.isSafeInteger(b.closeTime) &&
-  b.openTime > 0 && b.closeTime >= b.openTime &&
+  b.openTime > 0 &&
+  // Hyperliquid uses an inclusive closeTime (span - 1 ms); tolerate
+  // exclusive-end providers but never accept a one-minute bar as 1h proof.
+  (b.closeTime - b.openTime === span - 1 ||
+    b.closeTime - b.openTime === span) &&
   Number.isFinite(b.open) && b.open > 0 &&
   Number.isFinite(b.close) && b.close > 0 &&
   Number.isFinite(b.high) && b.high >= Math.max(b.open, b.close) &&
   Number.isFinite(b.low) && b.low > 0 && b.low <= Math.min(b.open, b.close) &&
   Number.isFinite(b.volume) && b.volume >= 0 &&
-  Number.isFinite(b.trades) && b.trades >= 0;
+  Number.isSafeInteger(b.trades) && b.trades >= 0;
 
 const sameWatchCandle = (a: Candle, b: Candle): boolean =>
   a.openTime === b.openTime && a.closeTime === b.closeTime &&
@@ -100,7 +105,7 @@ export function advanceScenarioWatch(
     .sort((a, b) => a.closeTime - b.closeTime);
   const unique: Candle[] = [];
   for (const bar of newer) {
-    if (!validWatchCandle(bar)) return watchDataGap(watch);
+    if (!validWatchCandle(bar, span)) return watchDataGap(watch);
     const previous = unique.at(-1);
     if (previous?.closeTime === bar.closeTime) {
       if (!sameWatchCandle(previous, bar)) return watchDataGap(watch);
@@ -130,27 +135,39 @@ export function advanceScenarioWatch(
 }
 
 /** Stored records are untrusted browser data. Reject malformed or forged shapes. */
+const watchFields = new Set([
+  "id", "symbol", "interval", "levelKind", "threshold", "confirmationBars",
+  "createdAt", "anchorCloseTime", "lastEvaluatedAt", "consecutiveCloses",
+  "confirmingBars", "status", "confirmedAt", "source",
+]);
+
 export function isScenarioWatch(value: unknown): value is ScenarioWatch {
-  if (value == null || typeof value !== "object") return false;
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
   const v = value as Partial<ScenarioWatch>;
-  return v.source === "LOCAL_ONLY" && typeof v.id === "string" && !!v.id &&
+  if (!Object.keys(value).every(key => watchFields.has(key))) return false;
+  return v.source === "LOCAL_ONLY" &&
+    typeof v.id === "string" && v.id.length > 0 && v.id.length <= 250 &&
     (v.symbol === "BTC" || v.symbol === "ETH" || v.symbol === "SOL") &&
     !!v.interval && v.interval in AUTO_CHART_INTERVALS &&
     (v.levelKind === "support" || v.levelKind === "resistance") &&
     Number.isFinite(v.threshold) && (v.threshold ?? 0) > 0 &&
     (v.confirmationBars === 1 || v.confirmationBars === 2) &&
     (v.status === "WATCHING" || v.status === "CONFIRMED" || v.status === "DATA_GAP") &&
-    Number.isFinite(v.createdAt) && Number.isFinite(v.anchorCloseTime) &&
-    Number.isFinite(v.lastEvaluatedAt) &&
-    (v.anchorCloseTime ?? 0) > 0 && (v.anchorCloseTime ?? 0) <= (v.createdAt ?? 0) &&
-    (v.anchorCloseTime ?? 0) <= (v.lastEvaluatedAt ?? 0) &&
+    Number.isSafeInteger(v.createdAt) && Number.isSafeInteger(v.anchorCloseTime) &&
+    Number.isSafeInteger(v.lastEvaluatedAt) &&
+    isFreshScenarioWatchAnchor(v.interval!, v.anchorCloseTime!, v.createdAt!) &&
+    (v.lastEvaluatedAt ?? 0) >= (v.anchorCloseTime ?? 0) &&
+    ((v.lastEvaluatedAt ?? 0) - (v.anchorCloseTime ?? 0)) %
+      AUTO_CHART_INTERVALS[v.interval!] === 0 &&
     Number.isInteger(v.consecutiveCloses) &&
     (v.consecutiveCloses ?? -1) >= 0 &&
     (v.consecutiveCloses ?? 3) <= (v.confirmationBars ?? 0) &&
     Array.isArray(v.confirmingBars) &&
     v.confirmingBars.length === v.consecutiveCloses &&
+    (v.consecutiveCloses === 0 ||
+      v.confirmingBars.at(-1) === v.lastEvaluatedAt) &&
     v.confirmingBars.every((t, i, series) =>
-      Number.isFinite(t) && t > (v.createdAt ?? 0) &&
+      Number.isSafeInteger(t) && t > (v.createdAt ?? 0) &&
       t <= (v.lastEvaluatedAt ?? 0) &&
       (i === 0 || t - series[i - 1]! === AUTO_CHART_INTERVALS[v.interval!])
     ) &&
@@ -203,7 +220,8 @@ export function auditConfirmedScenarioWatch(
       watch.confirmingBars.length !== watch.confirmationBars) return "UNAVAILABLE";
   for (const closeTime of watch.confirmingBars) {
     const matches = closedBars.filter(b => b.closeTime === closeTime);
-    if (matches.length !== 1 || !validWatchCandle(matches[0]!))
+    if (matches.length !== 1 ||
+        !validWatchCandle(matches[0]!, AUTO_CHART_INTERVALS[watch.interval]))
       return "UNAVAILABLE";
     const observed = matches[0]!;
     const holds = watch.levelKind === "resistance"
