@@ -6,6 +6,8 @@ const source = fileURLToPath(new URL("../../src", import.meta.url));
 export default defineConfig({
   root,
   plugins: [react()],
+  // Do not expose production auth navigation in the standalone public review.
+  define: { "import.meta.env.VITE_CHARTS_REVIEW": JSON.stringify("true") },
   publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
   resolve: { alias: { "@": source } },
   server: {
