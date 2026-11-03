@@ -44,7 +44,13 @@ try{
  assert.equal(pannedEvidence.viewport.mode,'PANNED_CURRENT_ANALYSIS');
  assert.ok(pannedEvidence.viewport.lastVisibleCloseTime<pannedEvidence.asOf);
  assert.equal(pannedEvidence.viewport.analysisAsOf,pannedEvidence.asOf);
- await canvas.hover({position:{x:200,y:200}});assert.match(await p.locator('.v10-ohlcv').innerText(),/RVOL20/);await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();assert.equal(await p.locator('[data-viewport-provenance="current-snapshot"]').count(),0);});
+ await canvas.hover({position:{x:200,y:200}});assert.match(await p.locator('.v10-ohlcv').innerText(),/RVOL20/);
+ const zoomedBars=await canvas.getAttribute('data-bars');
+ await p.getByRole('button',{name:'К последней закрытой свече, сохранив масштаб',exact:true}).click();
+ assert.equal(await canvas.getAttribute('data-bars'),zoomedBars,
+   'last closed candle navigation preserves the user zoom');
+ assert.equal(await p.locator('[data-viewport-provenance="current-snapshot"]').count(),0);
+ await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();});
  await check('manual drawing create/edit/delete/undo/redo is separate',async()=>{
   await p.getByRole('button',{name:'Clean',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
   await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
