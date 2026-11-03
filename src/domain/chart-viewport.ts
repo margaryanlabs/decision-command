@@ -1,7 +1,10 @@
 import type { Candle } from "../data/market/market-intelligence";
 export type ChartViewport = { count: number; endTime: number | null };
 export function clampChartViewport(view: ChartViewport, rows: readonly Candle[]): ChartViewport {
-  const count = Math.min(Math.max(20, Math.round(view.count)), Math.max(20, rows.length));
+  // Saved or scripted viewports are untrusted; NaN must not produce an
+  // empty/fabricated chart slice through Array.slice coercion.
+  const requestedCount = Number.isFinite(view.count) ? Math.round(view.count) : 120;
+  const count = Math.min(Math.max(20, requestedCount), Math.max(20, rows.length));
   return {
     count,
     endTime: view.endTime != null && Number.isFinite(view.endTime) ? view.endTime : null,
@@ -66,15 +69,22 @@ export function chartCandleInspection(
   if (!rows.length || !Number.isInteger(visibleEnd) || visibleEnd < 0)
     return { candle: null, index: -1, relativeVolume20: null };
   const last = Math.min(rows.length - 1, visibleEnd);
-  const first = Math.max(0, Math.min(last, visibleStart));
+  const first = Number.isInteger(visibleStart)
+    ? Math.max(0, Math.min(last, visibleStart)) : 0;
   const selected = hoveredIndex ?? last;
   const index = Math.max(first, Math.min(last, Number.isInteger(selected) ? selected : last));
   const candle = rows[index]!;
   const previous = rows.slice(Math.max(0, index - 20), index);
-  const baseline =
-    previous.length === 20 ? previous.reduce((sum, row) => sum + row.volume, 0) / 20 : null;
+  // Invalid or negative historical volumes must never average into a
+  // plausible RVOL number, even if their combined mean is positive.
+  const validBaseline = previous.length === 20 && previous.every((row) =>
+    Number.isFinite(row.volume) && row.volume >= 0
+  );
+  const baseline = validBaseline
+    ? previous.reduce((sum, row) => sum + row.volume, 0) / 20 : null;
   const relativeVolume20 =
-    baseline != null && Number.isFinite(baseline) && baseline > 0 && Number.isFinite(candle.volume)
+    baseline != null && Number.isFinite(baseline) && baseline > 0 &&
+      Number.isFinite(candle.volume) && candle.volume >= 0
       ? candle.volume / baseline
       : null;
   return { candle, index, relativeVolume20 };
