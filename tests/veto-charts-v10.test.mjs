@@ -360,3 +360,49 @@ test("local present-day watches are not presented as historical Replay observati
   assert.deepEqual(scenarioWatchesForDisplay([watch], "ETH", "4h", false), []);
   assert.deepEqual(scenarioWatchesForDisplay([watch], "BTC", "4h", true), []);
 });
+
+test("contextual Intelligence shows distinct available evidence layers before duplicates", () => {
+  const c = context();
+  const level = c.objects.find((o) => o.kind === "support_zone" || o.kind === "resistance_zone");
+  const trend = c.objects.find((o) => o.kind === "trendline");
+  const event = c.objects.find((o) => o.kind === "structure_event");
+  assert.ok(level && trend && event);
+  const score = (object, id, value) => ({
+    ...object, id, priority: { ...object.priority, score: value },
+  });
+  const pool = [
+    score(level, "zone-a", 100),
+    score(level, "zone-b", 99),
+    score(level, "zone-c", 98),
+    score(level, "zone-d", 97),
+    score(trend, "trend", 40),
+    score(event, "event", 30),
+  ];
+  const visible = visibleChartObjects(
+    pool, "intelligence", ["levels", "trendlines", "structure"], null,
+  );
+  assert.equal(visible.length, 4);
+  assert.ok(visible.some((o) => o.id === "trend"));
+  assert.ok(visible.some((o) => o.id === "event"));
+  assert.equal(visible[0].id, "zone-a");
+  assert.deepEqual(
+    visibleChartObjects(pool, "intelligence", ["levels"], "zone-d")
+      .map((o) => o.id),
+    ["zone-d", "zone-a", "zone-b", "zone-c"],
+  );
+  assert.deepEqual(visibleChartObjects(pool, "clean", ["levels"], null), []);
+  assert.equal(visibleChartObjects(pool, "forensic", ["levels"], null).length, 4);
+});
+
+test("changing the selected evidence object retires prior Ask VETO actions", () => {
+  const c = context();
+  const [first, second] = c.objects.slice(0, 2);
+  assert.ok(first && second && first.id !== second.id);
+  c.selectedObjectId = first.id;
+  const oldKey = chartContextKey(c);
+  const action = { type: "highlight", objectId: first.id, contextKey: oldKey };
+  assert.equal(isCurrentChartAction(action, c), true);
+  c.selectedObjectId = second.id;
+  assert.notEqual(chartContextKey(c), oldKey);
+  assert.equal(isCurrentChartAction(action, c), false);
+});
