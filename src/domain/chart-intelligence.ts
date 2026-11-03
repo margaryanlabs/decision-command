@@ -97,6 +97,16 @@ export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
           ? "pivots"
           : "fibonacci";
 export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): string {
+  if (o.kind === "structure_event") {
+    const direction = o.label.endsWith("UP") ? "↑" : "↓";
+    // Display names are explanatory only: keep immutable BOS_*/SHIFT? raw
+    // evidence labels for provenance, tools and historical replay.
+    return o.state === "CANDIDATE"
+      ? ru ? `SHIFT? ${direction} · кандидат смены структуры`
+           : `SHIFT? ${direction} · structure-shift candidate`
+      : ru ? `BOS ${direction} · закрытие за swing`
+           : `BOS ${direction} · close beyond swing`;
+  }
   if (!ru) return o.label;
   if (o.kind === "support_zone") return "Зона поддержки";
   if (o.kind === "resistance_zone") return "Зона сопротивления";
