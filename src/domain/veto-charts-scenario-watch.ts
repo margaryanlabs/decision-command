@@ -61,6 +61,28 @@ export function createScenarioWatch(args: {
  * Any missing closed-bar interval marks a data gap; the watch must be replaced,
  * rather than "proving" a sequence with unverifiable missing observations.
  */
+/** Reject inconsistent future OHLCV before evaluating a hypothesis. A
+ * contradictory duplicate for a confirmation candle is not a valid signal. */
+const validWatchCandle = (b: Candle): boolean =>
+  Number.isSafeInteger(b.openTime) && Number.isSafeInteger(b.closeTime) &&
+  b.openTime > 0 && b.closeTime >= b.openTime &&
+  Number.isFinite(b.open) && b.open > 0 &&
+  Number.isFinite(b.close) && b.close > 0 &&
+  Number.isFinite(b.high) && b.high >= Math.max(b.open, b.close) &&
+  Number.isFinite(b.low) && b.low > 0 && b.low <= Math.min(b.open, b.close) &&
+  Number.isFinite(b.volume) && b.volume >= 0 &&
+  Number.isFinite(b.trades) && b.trades >= 0;
+
+const sameWatchCandle = (a: Candle, b: Candle): boolean =>
+  a.openTime === b.openTime && a.closeTime === b.closeTime &&
+  a.open === b.open && a.high === b.high && a.low === b.low &&
+  a.close === b.close && a.volume === b.volume && a.trades === b.trades;
+
+const watchDataGap = (watch: ScenarioWatch): ScenarioWatch => ({
+  ...watch, status: "DATA_GAP", consecutiveCloses: 0, confirmingBars: [],
+  confirmedAt: null,
+});
+
 export function advanceScenarioWatch(
   watch: ScenarioWatch,
   closedBars: readonly Candle[],
@@ -68,22 +90,29 @@ export function advanceScenarioWatch(
   if (watch.status !== "WATCHING") return watch;
   const span = AUTO_CHART_INTERVALS[watch.interval];
   if (!span) return watch;
-  const newer = [...closedBars]
-    .filter(b =>
-      Number.isFinite(b.openTime) && Number.isFinite(b.closeTime) &&
-      b.closeTime > watch.lastEvaluatedAt && b.closeTime > watch.anchorCloseTime &&
-      // A watch created against an older cached candle cannot treat a bar
-      // closed before the user's actual creation click as future evidence.
-      b.closeTime > watch.createdAt &&
-      Number.isFinite(b.close) && b.close > 0 &&
-      b.high >= Math.max(b.open, b.close) && b.low <= Math.min(b.open, b.close)
-    )
+  // Keep malformed *new* bars in this audit: filtering them out could
+  // turn a contradictory or incomplete exchange response into confirmation.
+  const newer = closedBars
+    .filter(b => Number.isFinite(b.closeTime) &&
+      b.closeTime > watch.lastEvaluatedAt &&
+      b.closeTime > watch.anchorCloseTime &&
+      b.closeTime > watch.createdAt)
     .sort((a, b) => a.closeTime - b.closeTime);
-  let result = watch;
+  const unique: Candle[] = [];
   for (const bar of newer) {
+    if (!validWatchCandle(bar)) return watchDataGap(watch);
+    const previous = unique.at(-1);
+    if (previous?.closeTime === bar.closeTime) {
+      if (!sameWatchCandle(previous, bar)) return watchDataGap(watch);
+      continue; // Identical duplicate is harmless; conflicting data is not.
+    }
+    unique.push(bar);
+  }
+  let result = watch;
+  for (const bar of unique) {
     if (bar.closeTime <= result.lastEvaluatedAt) continue;
     if (bar.closeTime - result.lastEvaluatedAt !== span) {
-      return { ...result, status: "DATA_GAP", consecutiveCloses: 0, confirmingBars: [] };
+      return watchDataGap(result);
     }
     const pass = watch.levelKind === "resistance"
       ? bar.close > watch.threshold : bar.close < watch.threshold;
@@ -144,4 +173,16 @@ export function scenarioWatchesForDisplay(
   replaying: boolean,
 ): ScenarioWatch[] {
   return replaying ? [] : watches.filter(w => w.symbol === symbol && w.interval === interval);
+}
+
+/** Validate the whole browser archive before hydration. Filtering individual
+ * rows can silently overwrite unknown data or duplicate IDs on the next save. */
+export function isScenarioWatchArchive(value: unknown, maxCount = 10): value is ScenarioWatch[] {
+  if (!Array.isArray(value) || value.length > maxCount) return false;
+  const ids = new Set<string>();
+  for (const watch of value) {
+    if (!isScenarioWatch(watch) || ids.has(watch.id)) return false;
+    ids.add(watch.id);
+  }
+  return true;
 }
