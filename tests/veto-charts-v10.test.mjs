@@ -533,3 +533,25 @@ test("manual drawing Undo/Redo is isolated by market and timeframe without losin
   assert.equal(updateMarketDrawingHistory(restored, keyBTC, undoDrawingHistory), restored);
   assert.deepEqual(restoreDrawingHistories("not an array"), {});
 });
+
+test("contextual overlays treat support and resistance as different evidence families", () => {
+  const c = context();
+  const support = c.objects.find(o => o.kind === "support_zone");
+  const resistance = c.objects.find(o => o.kind === "resistance_zone");
+  const trend = c.objects.find(o => o.kind === "trendline");
+  const structure = c.objects.find(o => o.kind === "structure_event");
+  assert.ok(support && resistance && trend && structure);
+  const pool = [
+    { ...support, id: "support-1", priority: { ...support.priority, score: 100 } },
+    { ...support, id: "support-2", priority: { ...support.priority, score: 99 } },
+    { ...support, id: "support-3", priority: { ...support.priority, score: 98 } },
+    { ...resistance, id: "resistance-1", priority: { ...resistance.priority, score: 20 } },
+    { ...trend, id: "trend-1", priority: { ...trend.priority, score: 10 } },
+    { ...structure, id: "bos-1", priority: { ...structure.priority, score: 9 } },
+  ];
+  assert.deepEqual(
+    visibleChartObjects(pool, "intelligence",
+      ["levels", "structure", "trendlines"], null).map(o => o.id),
+    ["support-1", "resistance-1", "trend-1", "bos-1"],
+  );
+});
