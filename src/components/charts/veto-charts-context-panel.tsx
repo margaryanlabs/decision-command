@@ -62,8 +62,8 @@ const isSaved = (item: unknown): item is Saved => {
     ["BTC", "ETH", "SOL"].includes(value.symbol ?? "") &&
     ["5m", "15m", "1h", "4h", "1d"].includes(value.interval ?? "") &&
     value.note === "LOCAL_ONLY" &&
-    Number.isFinite(value.lastClosedAt) &&
-    Number.isFinite(value.capturedAt) &&
+    Number.isFinite(value.lastClosedAt) && value.lastClosedAt! > 0 &&
+    Number.isFinite(value.capturedAt) && value.capturedAt! >= value.lastClosedAt! &&
     (value.lastPrice == null || (Number.isFinite(value.lastPrice) && value.lastPrice > 0))
   );
 };
