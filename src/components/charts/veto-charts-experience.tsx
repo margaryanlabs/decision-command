@@ -945,9 +945,18 @@ export function VetoChartsExperience() {
               result.lastCloseTime != null &&
               view.viewport.endTime < result.lastCloseTime && (
                 <div className="v10-integrity-banner" role="status" data-viewport-provenance="current-snapshot">
-                  {ru
+                  <span>{ru
                     ? "Прокрутка истории · автоматические объекты рассчитаны по текущему полному срезу. Для анализа без будущих данных включите Time Machine."
-                    : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}
+                    : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}</span>
+                  <button type="button" className="v10-integrity-return"
+                    onClick={() => setView({
+                      viewport: { ...view.viewport, endTime: null },
+                    })}
+                    aria-label={ru ? "К последней закрытой свече, сохранив масштаб" :
+                      "Go to last closed candle without changing zoom"}>
+                    <SkipForward size={13} />
+                    {ru ? "К последней свече" : "Latest closed"}
+                  </button>
                 </div>
               )}
             <VetoChartsCanvas
