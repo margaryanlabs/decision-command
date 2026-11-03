@@ -555,3 +555,32 @@ test("contextual overlays treat support and resistance as different evidence fam
     ["support-1", "resistance-1", "trend-1", "bos-1"],
   );
 });
+
+test("SHIFT? structure changes remain CANDIDATE rather than a confirmed trend reversal", () => {
+  const c = context();
+  const original = c.structure.events.at(-1);
+  assert.ok(original);
+  const candidateEvent = {
+    ...original,
+    kind: original.kind.endsWith("UP") ? "SHIFT_CANDIDATE_UP" : "SHIFT_CANDIDATE_DOWN",
+  };
+  const candidateObjects = buildChartIntelligence(
+    c.result,
+    { ...c.structure, events: [candidateEvent] },
+    c.symbol, c.interval, c.asOf,
+  );
+  const event = candidateObjects.find(o => o.kind === "structure_event");
+  assert.ok(event);
+  assert.equal(event.state, "CANDIDATE");
+  assert.match(event.label, /^SHIFT\?/);
+  const answer = askChartEvidence("Что означает SHIFT?", {
+    ...c, objects: [event], selectedObjectId: event.id,
+  }, true);
+  // Selected-object explanation, not an imaginary confirmed reversal.
+  assert.equal(answer.action, null);
+  const withConfirmed = buildChartIntelligence(c.result, {
+    ...c.structure,
+    events: [{ ...original, kind: original.kind.endsWith("UP") ? "BOS_UP" : "BOS_DOWN" }],
+  }, c.symbol, c.interval, c.asOf);
+  assert.equal(withConfirmed.find(o => o.kind === "structure_event").state, "CONFIRMED");
+});
