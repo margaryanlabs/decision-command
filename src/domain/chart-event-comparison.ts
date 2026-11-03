@@ -6,7 +6,8 @@ import {
 } from "./auto-chart-analysis";
 import { buildChartReplayWindow } from "./auto-chart-replay";
 import { analyzeChartStructure } from "./veto-charts-structure";
-import { buildChartIntelligence } from "./chart-intelligence";
+import { buildChartIntelligence, type ChartContext } from "./chart-intelligence";
+import { buildChartScenarios } from "./chart-scenarios";
 import type { ChartEventStudy } from "./chart-event-study";
 
 export type ChartEventComparisonSnapshot = {
@@ -22,6 +23,9 @@ export type ChartEventComparisonSnapshot = {
   resistanceCount: number;
   structureEventCount: number;
   selectedEventObserved: boolean;
+  /** Hypotheses recomputed from this historical prefix; never issued then. */
+  conditionalUpTrigger: number | null;
+  conditionalDownTrigger: number | null;
 };
 
 export type ChartEventComparison = {
@@ -45,10 +49,11 @@ export function compareChartEventStudy(
   study: ChartEventStudy,
   observed: readonly Candle[],
   fetchedAt: number,
-  symbol: string,
+  symbol: ChartContext["symbol"],
   interval: AutoChartInterval,
 ): ChartEventComparison | null {
-  if (!Number.isFinite(fetchedAt) || !symbol || !observed.length) return null;
+  if (!Number.isFinite(fetchedAt) ||
+      !["BTC", "ETH", "SOL"].includes(symbol) || !observed.length) return null;
   const full = buildChartReplayWindow(observed, null, fetchedAt).candles;
   const beforeIndex = full.findIndex((bar) => bar.closeTime === study.beforeCloseTime);
   const eventIndex = full.findIndex((bar) => bar.closeTime === study.eventCloseTime);
@@ -63,6 +68,12 @@ export function compareChartEventStudy(
     const structure = analyzeChartStructure(result);
     const asOf = result.lastCloseTime + 1;
     const objects = buildChartIntelligence(result, structure, symbol, interval, asOf);
+    // Recreated conditional levels in EACH slice are explanatory hypotheses.
+    // They are not predictions actually recorded before this event happened.
+    const scenarios = buildChartScenarios({
+      symbol, interval, asOf, result, structure, objects,
+      replaying: true, selectedObjectId: null,
+    }).filter((scenario) => scenario.state === "CONDITIONAL");
     const snapshot: ChartEventComparisonSnapshot = {
       closeTime: result.lastCloseTime,
       asOf,
@@ -76,6 +87,8 @@ export function compareChartEventStudy(
       resistanceCount: result.resistances.length,
       structureEventCount: structure.events.length,
       selectedEventObserved: objects.some((o) => o.id === study.objectId),
+      conditionalUpTrigger: scenarios.find((s) => s.direction === "ABOVE")?.trigger ?? null,
+      conditionalDownTrigger: scenarios.find((s) => s.direction === "BELOW")?.trigger ?? null,
     };
     return { snapshot, objects };
   };
