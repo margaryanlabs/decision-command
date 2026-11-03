@@ -358,6 +358,9 @@ export function isCurrentChartAction(action: ChartUIAction, context: ChartContex
     return (
       Number.isFinite(action.time) && context.result.rows.some((c) => c.closeTime === action.time)
     );
+  // Strict runtime discriminant guard: a foreign action that happens to carry
+  // valid layer fields is still not a permitted chart command.
+  if (action.type !== "layers") return false;
   return (
     ["levels", "ema", "fibonacci", "pivots", "trendlines", "structure"].includes(action.layer) &&
     typeof action.enabled === "boolean"
