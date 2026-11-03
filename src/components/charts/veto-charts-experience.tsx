@@ -574,9 +574,9 @@ export function VetoChartsExperience() {
           </button>
           {standaloneReview ? (
             <span className="v10-review-status" title={ru
-              ? "Изолированное публичное превью: без авторизации и серверной истории"
-              : "Isolated public review: no authentication or server ledger"}>
-              {ru ? "ПРЕВЬЮ · ТОЛЬКО ЧТЕНИЕ" : "REVIEW · READ-ONLY"}
+              ? "Публичное превью без авторизации и торговых операций. Рисунки и наблюдения локальны для браузера."
+              : "Public review without authentication or order execution. Drawings and watches remain browser-local."}>
+              {ru ? "ПРЕВЬЮ · БЕЗ ТОРГОВЛИ" : "REVIEW · NO TRADING"}
             </span>
           ) : (
             <a href="/auth?next=%2Fveto-charts">
