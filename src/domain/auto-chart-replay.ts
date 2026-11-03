@@ -20,20 +20,30 @@ export function buildChartReplayWindow(
 ): ChartReplayWindow {
   // Some providers include the still-forming bar. A replay cursor is never
   // allowed to turn that unclosed bar into a historical fact.
-  const closed = [
-    ...new Map(
-      observed
-        .filter(
-          (bar) =>
-            Number.isFinite(fetchedAt) &&
-            Number.isFinite(bar.openTime) &&
-            Number.isFinite(bar.closeTime) &&
-            bar.openTime < bar.closeTime &&
-            bar.closeTime <= fetchedAt,
-        )
-        .map((bar) => [bar.openTime, bar]),
-    ).values(),
-  ].sort((a, b) => a.openTime - b.openTime);
+  if (!Number.isFinite(fetchedAt)) {
+    return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+  }
+  const byOpenTime = new Map<number, Candle>();
+  for (const bar of observed) {
+    if (!bar || !Number.isFinite(bar.openTime) ||
+        !Number.isFinite(bar.closeTime) ||
+        bar.openTime >= bar.closeTime || bar.closeTime > fetchedAt) continue;
+    const original = byOpenTime.get(bar.openTime);
+    if (original) {
+      // The automatic analyzer rejects conflicting provider duplicates. Replay
+      // must not erase that conflict first with a Map "last value wins": doing
+      // so would make a contested price look like one trustworthy observation.
+      if (original.closeTime !== bar.closeTime ||
+          original.open !== bar.open || original.high !== bar.high ||
+          original.low !== bar.low || original.close !== bar.close ||
+          original.volume !== bar.volume || original.trades !== bar.trades) {
+        return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+      }
+      continue;
+    }
+    byOpenTime.set(bar.openTime, bar);
+  }
+  const closed = [...byOpenTime.values()].sort((a, b) => a.openTime - b.openTime);
   if (position == null) {
     return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
