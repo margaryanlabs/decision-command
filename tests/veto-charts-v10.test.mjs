@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
+import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -1016,4 +1017,51 @@ test("SHIFT candidate stays distinct from confirmed BOS without changing engine 
     "candidate event cannot be upgraded to confirmed by visualization");
   assert.ok(confirmed.label.startsWith("BOS_"),
     "machine event label is unchanged for provenance and tool routing");
+});
+
+test("event-study checkpoints replay before and at a BOS/SHIFT without future evidence", () => {
+  const live = context();
+  const object = live.objects.find(o => o.kind === "structure_event" &&
+    buildChartEventStudy(o, live.result.rows) !== null);
+  assert.ok(object);
+  const study = buildChartEventStudy(object, live.result.rows);
+  assert.ok(study);
+  const prev = bars.findIndex(c => c.closeTime === study.beforeCloseTime);
+  const at = bars.findIndex(c => c.closeTime === study.eventCloseTime);
+  assert.equal(at, prev + 1);
+  assert.equal(eventStudyPhase(study, study.beforeCloseTime), "BEFORE");
+  assert.equal(eventStudyPhase(study, study.eventCloseTime), "AT");
+  assert.equal(eventStudyPhase(study, null), "OTHER");
+  const before = context(bars, prev);
+  const after = context(bars, at);
+  assert.equal(before.result.lastCloseTime, study.beforeCloseTime);
+  assert.equal(after.result.lastCloseTime, study.eventCloseTime);
+  assert.equal(before.objects.some(o => o.id === object.id), false);
+  assert.equal(after.objects.some(o => o.id === object.id), true);
+  assert.ok(before.result.rows.every(c => c.closeTime <= study.beforeCloseTime));
+  assert.ok(after.result.rows.every(c => c.closeTime <= study.eventCloseTime));
+});
+
+test("event-study action rejects future phases, stale context, and unverified events", () => {
+  const live = context();
+  const o = live.objects.find(x => x.kind === "structure_event" &&
+    buildChartEventStudy(x, live.result.rows));
+  assert.ok(o);
+  const key = chartContextKey(live);
+  assert.equal(isCurrentChartAction({
+    type: "event_study", objectId: o.id, phase: "before", contextKey: key,
+  }, live), true);
+  assert.equal(isCurrentChartAction({
+    type: "event_study", objectId: o.id, phase: "at", contextKey: key,
+  }, live), true);
+  for (const action of [
+    { type: "event_study", objectId: o.id, phase: "future", contextKey: key },
+    { type: "event_study", objectId: o.id, phase: "before", contextKey: "stale" },
+    { type: "event_study", objectId: "forged", phase: "at", contextKey: key },
+  ]) assert.equal(isCurrentChartAction(action, live), false);
+  assert.equal(buildChartEventStudy({ ...o, confirmedAt: o.confirmedAt + 1 },
+    live.result.rows), null);
+  assert.equal(buildChartEventStudy(o, live.result.rows.slice(0, 50)), null);
+  assert.equal(buildChartEventStudy(o, live.result.rows.filter(
+    c => c.closeTime !== o.anchors[0].time)), null);
 });
