@@ -8,7 +8,9 @@ export default defineConfig({
   plugins: [react()],
   // Do not expose production auth navigation in the standalone public review.
   define: { "import.meta.env.VITE_CHARTS_REVIEW": JSON.stringify("true") },
-  publicDir: fileURLToPath(new URL("../../public", import.meta.url)),
+  // Publish only review/charts/public/veto-mark.svg, never the production
+  // app's entire public/ tree (bundles, metadata or unrelated media).
+  publicDir: fileURLToPath(new URL("./public", import.meta.url)),
   resolve: { alias: { "@": source } },
   server: {
     host: "127.0.0.1",
