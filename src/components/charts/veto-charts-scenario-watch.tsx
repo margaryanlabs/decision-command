@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import {
-  advanceScenarioWatch, createScenarioWatch, isScenarioWatch, type ScenarioWatch,
+  advanceScenarioWatch, createScenarioWatch, isScenarioWatch,
+  scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
 const STORAGE_KEY = "veto-charts-scenario-watches-v1";
@@ -70,8 +71,8 @@ export function VetoChartsScenarioWatch({
   );
   const key = (level: AutoChartLevel) => level.kind + ":" + level.price;
   const currentLevel = options.find(l => key(l) === levelKey) ?? options[0] ?? null;
-  const active = watches.filter(w => w.symbol === symbol && w.interval === interval);
-  const otherCount = watches.length - active.length;
+  const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
+  const otherCount = replaying ? 0 : watches.length - active.length;
 
   function create() {
     if (!loaded || storageFailed || !ready || replaying ||
@@ -119,8 +120,9 @@ export function VetoChartsScenarioWatch({
         <BellRing size={15}/>{ru?"Начать наблюдение":"Start watch"}
       </button>
       {replaying && <small className="v6-watch-caution"><ShieldAlert size={13}/>
-        {ru ? "В режиме Time Machine создавать сценарии нельзя." :
-          "Creation is disabled during historical replay."}</small>}
+        {ru
+          ? "Историческая реконструкция: текущие локальные наблюдения скрыты, создание и проверка отключены."
+          : "Historical reconstruction: present-day local watches are hidden; creation and evaluation are disabled."}</small>}
       {storageFailed && <small className="v6-watch-caution"><ShieldAlert size={13}/>
         {ru ? "Локальное хранилище недоступно." : "Local storage unavailable."}</small>}
     </div>
@@ -128,7 +130,7 @@ export function VetoChartsScenarioWatch({
       <strong>{ru ? "Наблюдения для " : "Watches for "}{symbol} · {interval.toUpperCase()}</strong>
       <span>{active.length}</span>
     </div>
-    {active.length === 0 && <div className="v6-watch-empty">
+    {!replaying && active.length === 0 && <div className="v6-watch-empty">
       {ru ? "Наблюдений пока нет. Выбери уровень и количество закрытий." :
         "No watches yet. Choose a level and a close-confirmation condition."}</div>}
     {active.map(w => {
