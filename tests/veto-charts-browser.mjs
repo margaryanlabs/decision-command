@@ -204,6 +204,26 @@ try{
     await page.locator('.v10-mobile-dock').getByRole('button',{name:'VETO AI',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
     await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
    });
+   await check('mobile tap selects evidence inline without covering the chart',async()=>{
+    const page=h.page,canvas=page.locator('.v10-chart');
+    await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+    const previousEnd=await canvas.getAttribute('data-end');
+    const previousBars=await canvas.getAttribute('data-bars');
+    const line=canvas.locator('[data-kind=trendline]').first();
+    assert.equal(await line.count(),1);
+    await line.press('Enter');
+    assert.equal(await canvas.getAttribute('data-end'),previousEnd);
+    assert.equal(await canvas.getAttribute('data-bars'),previousBars);
+    assert.equal(await page.locator('.v10-panel.is-open').count(),0,
+      'selection must not obscure the mobile chart');
+    const explanation=page.locator('[data-selected-evidence=trendline]');
+    await explanation.waitFor();
+    await explanation.getByRole('button',{name:'Почему?',exact:true}).click();
+    await page.locator('.v10-panel.is-open').waitFor();
+    assert.equal(await page.getByRole('tab',{name:'Доказательства',exact:true}).getAttribute('aria-selected'),'true');
+    await page.locator('.v10-panel-close').click();
+    await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});
+   });
   }
   await h.context.close();holder=null;
  }
