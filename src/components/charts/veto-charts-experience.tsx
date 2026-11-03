@@ -1129,8 +1129,8 @@ export function VetoChartsExperience() {
                       <div className="v10-event-comparison-heading">
                         <strong>{ru ? "До / на подтверждении" : "Before / at confirmation"}</strong>
                         <span>{ru
-                          ? "Два независимых расчёта по закрытым свечам. Правая колонка — данные, ставшие известными позже."
-                          : "Two independent closed-candle calculations. Right column became known later."}</span>
+                          ? "Два независимых расчёта. Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
+                          : "Two independent calculations. Right column became known later. Hypothesis triggers are recreated retrospectively, not archived forecasts."}</span>
                       </div>
                       <table>
                         <thead>
@@ -1159,6 +1159,12 @@ export function VetoChartsExperience() {
                           <tr><th scope="row">{ru ? "Объектов BOS/SHIFT" : "BOS/SHIFT objects"}</th>
                             <td>{comparison.before.structureEventCount}</td>
                             <td>{comparison.at.structureEventCount}</td></tr>
+                          <tr><th scope="row">{ru ? "Гипотеза ↑ (условие)" : "Hypothesis ↑ (trigger)"}</th>
+                            <td>{fmt(comparison.before.conditionalUpTrigger)}</td>
+                            <td>{fmt(comparison.at.conditionalUpTrigger)}</td></tr>
+                          <tr><th scope="row">{ru ? "Гипотеза ↓ (условие)" : "Hypothesis ↓ (trigger)"}</th>
+                            <td>{fmt(comparison.before.conditionalDownTrigger)}</td>
+                            <td>{fmt(comparison.at.conditionalDownTrigger)}</td></tr>
                           <tr><th scope="row">{ru ? "Выбранное событие" : "Selected event"}</th>
                             <td>{ru ? "Не наблюдалось" : "Not observed"}</td>
                             <td>{ru ? "Наблюдалось" : "Observed"}</td></tr>
