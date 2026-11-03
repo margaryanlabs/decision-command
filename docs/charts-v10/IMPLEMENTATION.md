@@ -176,3 +176,17 @@ Tests added for per-market history isolation and restore, cross-market storage p
 - Evidence JSON and clipboard now contain `viewport.mode`: `CURRENT_SNAPSHOT`, `PANNED_CURRENT_ANALYSIS`, or `POINT_IN_TIME_REPLAY`; plus requested end, first/last visible close, count of visible bars, and actual analysis as-of. This is client metadata, **not a server-signed trading prediction**.
 
 No sibling PR merge, main deployment, server changes, LLM provider connection or trading automation was performed in this pass.
+
+
+## Market drawing recovery and safe storage edits — 2026-11-03
+
+A verified design flaw existed in the V10 manual canvas: horizontal levels were hidden as soon as the original anchor candle left the bounded exchange feed, despite their price remaining meaningful. The same generic time check incorrectly applied to trendlines.
+
+- The manual display layer now retains horizontal price levels even if their original anchor candle is no longer returned in the provider's rolling 240-bar history. Horizontal lines use price-axis coordinates; the old timestamp is retained only as editable provenance.
+- Trendlines still require both actual anchor close timestamps to be present; VETO never fabricates time-axis coordinates for missing candles. Such lines remain persisted but are labelled as hidden because the anchor candles are no longer loaded.
+- New **My drawings** menu is market/timeframe-scoped and lists all persisted user annotations, including missing-anchor trendlines. It supports selecting a drawing's editable price values and deleting it without requiring the original candle to be rendered.
+- The mobile picker uses a toolbar-relative bounded overlay, with accessible compact summary label and auto-close on edit.
+- Editor actions, toolbar drawing creation and keyboard Undo/Redo all now fail closed if local storage failed or hydration has not completed. They cannot pretend to save edits into a broken store.
+- The strict storage boundary rejects unsupported records, duplicate IDs for a market/timeframe, more than 100 drawings for one market, and more than 1,500 total. The raw archive is not overwritten on invalid schema. This is deliberately not an automatic destructive migration.
+
+The existing split histories (separate BTC/ETH/SOL by 5m/15m/1h/4h/1d), replay rules, origin USER labels and exported local evidence provenance remain unchanged.
