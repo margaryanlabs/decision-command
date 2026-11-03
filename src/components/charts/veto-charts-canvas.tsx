@@ -3,7 +3,7 @@ import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import { drawingsForChartSlice, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
+import { renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
 import {
   chartCandleInspection,
   chartWindow,
@@ -158,6 +158,15 @@ export function VetoChartsCanvas({
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  const loadedCloseTimes = useMemo(
+    () => new Set(result.rows.map((bar) => bar.closeTime)),
+    [result.rows],
+  );
+  const renderableDrawings = useMemo(
+    () => renderableManualDrawings(drawings, replaying, loadedCloseTimes),
+    [drawings, replaying, loadedCloseTimes],
+  );
+  const hiddenTrendlines = replaying ? 0 : drawings.length - renderableDrawings.length;
   const outsideAvailableRange =
     !waiting && !sourceFailed && result.rows.length > 0 &&
     viewport.endTime != null &&
@@ -608,11 +617,9 @@ export function VetoChartsCanvas({
                 </g>
               );
             })}
-            {drawingsForChartSlice(drawings, replaying).map((d) => {
+            {renderableDrawings.map((d) => {
                 const a = d.points[0]!,
                   b = d.points[1];
-                const visible = d.points.every((p) => g.atTime(p.time) >= 0);
-                if (!visible) return null;
                 const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
                 const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
                 return (
@@ -791,6 +798,15 @@ export function VetoChartsCanvas({
                 ? "Сдвиг · Pinch / Ctrl + колесо · UTC"
                 : "Pan · Pinch / Ctrl + wheel · UTC"}
         </span>
+        {hiddenTrendlines > 0 && (
+          <span className="v10-hidden-drawings-note" role="status" title={ru
+            ? "Сохранённые трендовые линии не удалены. Их исходные свечи вышли за пределы доступной истории."
+            : "Saved trendlines are not deleted. Their anchor candles are outside the available history."}>
+            {ru
+              ? `${hiddenTrendlines} трендовых вне истории`
+              : `${hiddenTrendlines} trendlines outside history`}
+          </span>
+        )}
         <div>
           <button
             type="button"
