@@ -232,3 +232,19 @@ Two assertions were also added to the existing watch-anchor test for fractional 
 - Added two focused unit test cases for unchanged on-canvas view, explicit anchor navigation, unavailable/rolled-off anchors and current-end behavior. Added built-app browser assertions for selection without chart-jump, grounded explanation, explicit Why? action, clear-selection interaction, plus an Android-emulation case verifying no automatic full-screen overlay on selection.
 
 **Current verification:** code and assertions are committed; the new head has not passed a fresh unit/typecheck/Playwright run. GitHub Actions currently yields a pre-job startup_failure. Retain Draft and keep main/production untouched until the build and browser checks are possible. The old Render Monolith/V9.1 URL is not evidence of a deployed V10 React interface.
+
+## 2026-11-03 — chart label declutter, touch gesture isolation and last-close navigation
+
+The existing V10 React canvas (not a static screenshot) has three incremental UX improvements in PR #704:
+
+1. **Collision-aware S/R labels:** The new pure `src/domain/chart-label-layout.ts` packs visible support/resistance label badges vertically, reserves the nearest position for user-selected evidence, and omits lower-priority labels if the available plot height is exhausted. The observed S/R price, horizontal line and underlying object are never moved or deleted. Displaced badges draw a thin connector to their original price line. Rendered labels expose diagnostic attributes for browser QA. Actual levels outside the price viewport remain in the Inspector.
+2. **Android touch gestures:** Once a multi-pointer pinch starts, the remaining pointer cannot silently turn into a horizontal pan or manual drawing until *all* fingers have lifted. Multi-pointer capture is requested defensively. Touch movement does not leave a phantom mouse crosshair; pen/mouse candle inspection is unchanged.
+3. **Return to last closed bar:** A historical-pan provenance banner now includes a one-tap latest-closed action that clears the panned end timestamp while preserving the selected zoom. This is not a live tick quote and is distinct from Reset viewport, which restores the default bar count.
+
+**Regression additions awaiting execution:**
+- Pure unit cases check label density, selected priority, deterministic ordering, exhaustion behavior, valid edge-of-plot badges and hidden off-plot labels.
+- Browser checks inspect price-label separation at 360, 390, 768, 1440 and 1920 px.
+- Android-emulated pointer checks exercise partial finger release after a pinch, ensure no phantom pan, and verify that a *new* one-finger pan still works.
+- A navigation check preserves chart candle count on return to the last closed candle and removes the historical-pan warning.
+
+These are source changes and test assertions, **not a newly verified passing test suite**. Latest PR GitHub Actions jobs continue to report pre-job `startup_failure`; an independent current-head typecheck/Playwright execution and physical phone test are still required. Keep the PR draft and production unchanged. The separate Render visual-gallery URL is not this interactive React build.
