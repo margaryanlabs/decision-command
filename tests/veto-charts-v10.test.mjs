@@ -18,7 +18,7 @@ import {
 } from "../src/domain/chart-scenarios.ts";
 import {
   scenarioWatchesForDisplay, createScenarioWatch, advanceScenarioWatch,
-  isScenarioWatchArchive,
+  auditConfirmedScenarioWatch, isScenarioWatchArchive,
 } from "../src/domain/veto-charts-scenario-watch.ts";
 import {
   runChartTool, askChartEvidence, parseChartToolRequest,
@@ -808,6 +808,12 @@ test("Scenario Watch fails closed on contradictory/invalid future candles, not f
   assert.equal(sequential.status, "CONFIRMED");
   assert.deepEqual(sequential.confirmingBars, [first.closeTime, second.closeTime]);
   assert.equal(isScenarioWatchArchive([sequential]), true);
+  assert.equal(auditConfirmedScenarioWatch(sequential, [first, second]), "STILL_MEETS_THRESHOLD");
+  assert.equal(auditConfirmedScenarioWatch(sequential, [first]), "UNAVAILABLE");
+  assert.equal(auditConfirmedScenarioWatch(sequential, [first, { ...second, close: threshold * 0.98 }]),
+    "NO_LONGER_MEETS_THRESHOLD");
+  assert.equal(auditConfirmedScenarioWatch(sequential, [first, second, { ...second }]), "UNAVAILABLE",
+    "duplicate confirming close times cannot establish a unique evidence row");
   assert.equal(isScenarioWatchArchive([sequential, { ...sequential }]), false);
   assert.equal(isScenarioWatchArchive([sequential, { ...sequential, id: "other" }], 1), false);
 });
