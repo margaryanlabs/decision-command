@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
+import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -843,4 +843,19 @@ test("RVOL20 abstains on invalid predecessor or current volume instead of invent
       ? { ...row, volume: bad } : row);
     assert.equal(chartCandleInspection(current, idx, idx).relativeVolume20, null);
   }
+});
+
+test("contradictory same-time provider candles cannot become market evidence", () => {
+  const input = bars.slice(30, 110);
+  const now = input.at(-1).closeTime + 1;
+  const baseline = closedAutoChartCandles(input, "4h", now);
+  assert.ok(baseline.length >= 60);
+  const bar = input[20];
+  assert.deepEqual(closedAutoChartCandles([...input, { ...bar }], "4h", now), baseline,
+    "identical exchange duplicates never count twice");
+  const altered = { ...bar, close: bar.close + 1,
+    high: Math.max(bar.high, bar.close + 1) };
+  assert.deepEqual(closedAutoChartCandles([...input, altered], "4h", now), [],
+    "two valid but incompatible OHLCV versions in one response must abstain");
+  assert.equal(analyzeAutoChart([...input, altered], "4h", now).status, "INSUFFICIENT");
 });
