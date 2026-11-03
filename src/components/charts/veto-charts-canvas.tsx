@@ -143,10 +143,15 @@ export function VetoChartsCanvas({
   // RVOL must use candles available before the inspected candle, not future volume.
   const inspection = chartCandleInspection(
     result.rows,
-    g?.end ?? result.rows.length - 1,
+    g?.end ?? -1,
     hover?.index ?? null,
+    g?.start ?? 0,
   );
   const hovered = inspection.candle;
+  const outsideAvailableRange =
+    !waiting && !sourceFailed && result.rows.length > 0 &&
+    viewport.endTime != null &&
+    viewport.endTime < result.rows[0]!.closeTime;
   function position(event: { clientX: number; clientY: number }) {
     const rect = svg.current?.getBoundingClientRect();
     return rect
@@ -274,14 +279,22 @@ export function VetoChartsCanvas({
                 ? ru
                   ? "Источник недоступен"
                   : "Source unavailable"
-                : ru
-                  ? "Недостаточно истории"
-                  : "Insufficient history"}
+                : outsideAvailableRange
+                  ? ru
+                    ? "Дата раньше доступных свечей"
+                    : "Selected date precedes available candles"
+                  : ru
+                    ? "Недостаточно истории"
+                    : "Insufficient history"}
           </strong>
           <p>
-            {ru
-              ? "Проверьте подключение или обновите источник. Котировки не подставляются."
-              : "Check the connection or refresh the source. Prices are never substituted."}
+            {outsideAvailableRange
+              ? ru
+                ? "Выбранная дата вне загруженной истории. Используйте «Сбросить положение»."
+                : "The selected date is outside the loaded history. Use Reset viewport."
+              : ru
+                ? "Проверьте подключение или обновите источник. Котировки не подставляются."
+                : "Check the connection or refresh the source. Prices are never substituted."}
           </p>
         </div>
       ) : (
@@ -786,7 +799,7 @@ export function VetoChartsCanvas({
           </button>
           <button
             type="button"
-            disabled={!g}
+            disabled={!result.rows.length}
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
             onClick={() => onViewport({ count: mobile ? 40 : 120, endTime: null })}
           >
