@@ -617,6 +617,22 @@
     monospace;
   color: #7488a2;
 }
+.v10-replay-controls .v10-replay-speed {
+  min-width: 34px;
+  padding: 0 5px;
+  font: 700 10px ui-monospace, monospace;
+  color: #e6ab99;
+  border-color: #63473f;
+  background: rgba(224, 112, 82, 0.08);
+  touch-action: manipulation;
+}
+.v10-replay-controls .v10-replay-speed:focus-visible {
+  outline: 2px solid #f09c83;
+  outline-offset: 2px;
+}
+.v10-replay-controls .v10-replay-speed:disabled {
+  opacity: 0.4;
+}
 .v10-event-strip {
   display: flex;
   gap: 7px;
