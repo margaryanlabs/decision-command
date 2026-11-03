@@ -122,6 +122,17 @@ try{
   const range=p.getByRole('slider',{name:'Исторический курсор'});await range.focus();await range.press('ArrowLeft');assert.ok(+(await p.locator('.v10-chart').getAttribute('data-end'))<event.confirmedAt);assert.ok(!(await p.locator('[data-object-id]').evaluateAll(es=>es.map(e=>e.getAttribute('data-object-id')))).includes(eventId));
  });
  await check('tab changes preserve point-in-time context and stale AI actions remain disabled',async()=>{const end=await p.locator('.v10-chart').getAttribute('data-end');for(const name of ['Обзор','Структура','Сценарии','Ask VETO']){await p.getByRole('tab',{name,exact:true}).click();if(name==='Сценарии')assert.equal(await p.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);assert.equal(await p.locator('.v10-chart').getAttribute('data-end'),end);}assert.ok(await p.locator('.v10-stale-answer').count()>0);});
+ await check('Replay changes invalidate previously selected current-slice scenario',async()=>{
+  await p.getByRole('button',{name:'К текущему срезу',exact:true}).click();
+  await p.getByRole('tab',{name:'Сценарии',exact:true}).click();
+  await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),1);
+  await p.getByRole('button',{name:'Replay',exact:true}).click();
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),0);
+  await p.getByRole('button',{name:'К текущему срезу',exact:true}).click();
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),0,
+    'a current-slice scenario must not silently reactivate after Replay');
+ });
  await holder.context.close();holder=null;
  for(const width of [360,390,768,1440,1920]){
   const h=await pageFor(width,width<900?844:1080,'ready',width<900);holder=h;
