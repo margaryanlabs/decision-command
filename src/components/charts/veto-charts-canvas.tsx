@@ -4,6 +4,7 @@ import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
+import { layoutChartPriceLabels } from "@/domain/chart-label-layout";
 import {
   chartCandleInspection,
   chartWindow,
@@ -154,6 +155,20 @@ export function VetoChartsCanvas({
   const visibleObjects = chartEvidenceVisibleAt(
     objects,
     g?.rows.at(-1)?.closeTime ?? null,
+  );
+  // The real S/R line stays at the observed price. Move only its text badge
+  // when nearby prices would cause labels to collide on a narrow phone plot.
+  const priceLabelPositions = new Map(
+    g ? layoutChartPriceLabels(
+      visibleObjects.filter((item) => item.kind.endsWith("zone")).map((item) => ({
+        id: item.id,
+        idealY: g.y(item.price) - 6,
+        selected: selectedId === item.id,
+        priority: item.priority.score,
+      })),
+      g.top, g.bottom,
+      mobile ? 20 : 19,
+    ).map((item) => [item.id, item] as const) : [],
   );
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
@@ -443,6 +458,7 @@ export function VetoChartsCanvas({
                   : object.side === "resistance"
                     ? "#E1AA59"
                     : "#B5ADC9";
+              const labelPosition = priceLabelPositions.get(object.id);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
               const x1 = g.x(g.atTime(a.time)),
@@ -500,15 +516,44 @@ export function VetoChartsCanvas({
                         strokeWidth={active ? 2 : 1}
                         strokeDasharray="5 4"
                       />
-                      <text
-                        x={g.right - 5}
-                        y={g.y(object.price) - 6}
-                        textAnchor="end"
-                        fill={color}
-                        fontSize="10"
-                      >
-                        {object.side === "support" ? "S" : "R"} · {f(object.price)}
-                      </text>
+                      {labelPosition && (
+                        <g
+                          aria-hidden="true"
+                          data-price-label-id={object.id}
+                          data-price-label-y={labelPosition.y}
+                          data-real-price-y={g.y(object.price)}
+                        >
+                          {labelPosition.shifted && (
+                            <path
+                              d={`M ${g.right - 2} ${g.y(object.price)} L ${g.right - 9} ${labelPosition.y - 4}`}
+                              stroke={color}
+                              strokeWidth="1"
+                              opacity=".75"
+                              fill="none"
+                            />
+                          )}
+                          <rect
+                            x={g.right - (mobile ? 104 : 116)}
+                            y={labelPosition.y - 13}
+                            width={mobile ? 104 : 116}
+                            height="18"
+                            rx="3"
+                            fill="#141E29"
+                            stroke={color}
+                            strokeOpacity={active ? ".75" : ".4"}
+                            strokeWidth=".75"
+                          />
+                          <text
+                            x={g.right - 5}
+                            y={labelPosition.y}
+                            textAnchor="end"
+                            fill={color}
+                            fontSize="10"
+                          >
+                            {object.side === "support" ? "S" : "R"} · {f(object.price)}
+                          </text>
+                        </g>
+                      )}
                     </>
                   ) : object.kind === "trendline" ? (
                     <>
