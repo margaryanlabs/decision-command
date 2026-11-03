@@ -290,21 +290,31 @@ export function VetoChartsExperience() {
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
     [current.rows, current.fetchedAt, interval],
   );
+  // A historical session must remain physically frozen across the 15-second
+  // wall clock tick and 60-second live source refresh. Only a replay cursor
+  // change, its frozen source or a market/timeframe switch can recompute it.
+  // The live workspace still expires stale candles against the actual clock.
+  const frozenRows = replay?.rows ?? null;
+  const frozenIndex = replay?.index ?? null;
+  const frozenFetchedAt = replay?.fetchedAt ?? null;
+  const liveRows = replay ? null : closed;
+  const liveClock = replay ? null : clock;
+  const liveFetchedAt = replay ? null : current.fetchedAt;
   const historical = useMemo(
-    () =>
-      buildChartReplayWindow(
-        replay?.rows ?? closed,
-        replay?.index ?? null,
-        replay?.fetchedAt ?? (clock || current.fetchedAt),
-      ),
-    [replay, closed, clock, current.fetchedAt],
+    () => buildChartReplayWindow(
+      frozenRows ?? liveRows ?? [],
+      frozenIndex,
+      frozenFetchedAt ?? (liveClock || liveFetchedAt || 0),
+    ),
+    [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
   );
+  const liveSourceFailed = replay ? false : current.failed;
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
-    return !replay && current.failed
+    return liveSourceFailed
       ? { ...analysis, status: analysis.rows.length ? "STALE" : "INSUFFICIENT" }
       : analysis;
-  }, [historical, interval, current.failed, replay]);
+  }, [historical, interval, liveSourceFailed]);
   const structure = useMemo(() => analyzeChartStructure(result), [result]);
   const asOf = result.lastCloseTime == null ? historical.asOf : result.lastCloseTime + 1;
   const objects = useMemo(
