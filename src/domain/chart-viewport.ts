@@ -79,3 +79,16 @@ export function chartCandleInspection(
       : null;
   return { candle, index, relativeVolume20 };
 }
+
+/** Automatic constructions are observations of their own confirmation time,
+ * never eligible to be painted into an earlier visible candle window. This
+ * does not turn an ordinary pan into a reconstructed point-in-time analysis. */
+export function chartEvidenceVisibleAt<T extends { confirmedAt: number }>(
+  objects: readonly T[],
+  visibleLastCloseTime: number | null,
+): T[] {
+  if (visibleLastCloseTime == null || !Number.isFinite(visibleLastCloseTime)) return [];
+  return objects.filter((object) =>
+    Number.isFinite(object.confirmedAt) && object.confirmedAt <= visibleLastCloseTime
+  );
+}
