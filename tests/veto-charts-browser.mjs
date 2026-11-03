@@ -221,9 +221,14 @@ try{
     await banner.waitFor();
     const compare=banner.locator('[data-comparison=READY]');
     await compare.waitFor();
+    assert.equal(await compare.evaluate(node=>node.open),false,
+      'comparison defaults collapsed to keep the chart visually dominant');
+    assert.match(await compare.locator('summary').innerText(),/9 показателей/);
+    await compare.locator('summary').click();
+    assert.equal(await compare.evaluate(node=>node.open),true);
     assert.equal(await compare.locator('thead th').count(),3);
     assert.equal(await compare.locator('tbody tr').count(),9);
-    assert.match(await compare.innerText(),/Два независимых расчёта/);
+    assert.match(await compare.innerText(),/записанные тогда прогнозы/);
     const fixedHistoricalComparison=await compare.innerText();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'BEFORE');
     assert.match(await banner.innerText(),/задним числом/);
