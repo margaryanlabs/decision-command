@@ -1,6 +1,7 @@
 import type { Candle } from "../data/market/market-intelligence";
 import {
   analyzeAutoChart,
+  AUTO_CHART_INTERVALS,
   type AutoChartInterval,
   type AutoChartResult,
 } from "./auto-chart-analysis";
@@ -57,7 +58,10 @@ export function compareChartEventStudy(
   const full = buildChartReplayWindow(observed, null, fetchedAt).candles;
   const beforeIndex = full.findIndex((bar) => bar.closeTime === study.beforeCloseTime);
   const eventIndex = full.findIndex((bar) => bar.closeTime === study.eventCloseTime);
-  if (beforeIndex < 64 || eventIndex !== beforeIndex + 1) return null;
+  if (beforeIndex < 64 || eventIndex !== beforeIndex + 1 ||
+      full[eventIndex]!.closeTime - full[beforeIndex]!.closeTime !==
+        AUTO_CHART_INTERVALS[interval])
+    return null;
 
   const analyze = (index: number) => {
     const slice = buildChartReplayWindow(full, index, fetchedAt);
