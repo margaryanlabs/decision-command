@@ -67,6 +67,10 @@ try{
   assert.equal(historicalEvidence.reconstruction,true);
   assert.deepEqual(historicalEvidence.manualObjects,[]);
   assert.equal(historicalEvidence.manualObjectsVisibility,'EXCLUDED_FROM_REPLAY');
+  await p.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  assert.equal(await p.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
+  assert.match(await p.locator('.v10-memory').innerText(),/реконструкция прошлого/i);
+  await p.getByRole('button',{name:'Графики',exact:true}).first().click();
   const range=p.getByRole('slider',{name:'Исторический курсор'});await range.focus();await range.press('ArrowLeft');assert.ok(+(await p.locator('.v10-chart').getAttribute('data-end'))<event.confirmedAt);assert.ok(!(await p.locator('[data-object-id]').evaluateAll(es=>es.map(e=>e.getAttribute('data-object-id')))).includes(eventId));
  });
  await check('tab changes preserve point-in-time context and stale AI actions remain disabled',async()=>{const end=await p.locator('.v10-chart').getAttribute('data-end');for(const name of ['Обзор','Структура','Сценарии','Ask VETO']){await p.getByRole('tab',{name,exact:true}).click();if(name==='Сценарии')assert.equal(await p.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);assert.equal(await p.locator('.v10-chart').getAttribute('data-end'),end);}assert.ok(await p.locator('.v10-stale-answer').count()>0);});
