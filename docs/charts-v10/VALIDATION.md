@@ -196,3 +196,14 @@ Additional regression coverage now committed to draft PR #704:
 - The rendered pending manual anchor includes `data-draft-anchor` solely to make cross-market assertions observable.
 
 **Current-head verification is still pending**: these checks have been written to the repository, not executed by this assistant. GitHub Actions reports `startup_failure` before jobs; prior green 67/67 unit and 18/18 browser reports belong to an older V10 head. No new Render V10 deployment was created because the Render GitHub app could not access the private `decision-command` repository.
+
+
+## Standalone Memory module verification without GitHub Actions
+
+New current-head work adds `chart-memory.ts`, strict local observation archive validation, non-destructive storage failure behaviour and export of the *raw* incompatible archive. A new pure unit test case in `tests/veto-charts-v10.test.mjs` covers duplicate IDs, invalid times, bad prices, forged provenance, unknown fields, excessive boundaries and overlength arrays. The V10 browser script includes regression cases for a valid saved observation surviving reload and an incompatible archived JSON value surviving reload, with its exported original text matching byte-for-byte.
+
+**Actually executed in an isolated local runner (not GitHub Actions):**
+- Strict TypeScript typecheck for a locally copied `chart-memory.ts`: passed.
+- Six representative standalone Node tests of that copied module: passed, 6/6.
+
+**Not executed:** the repository-wide V10 unit suite, Playwright browser suite, React/Nitro bundle or physical Android tests. The local verification applies only to the isolated pure module. Latest observed Actions workflows still failed before jobs due to `startup_failure`; that may be account billing/limits but the repo API result alone does not diagnose it. A bank card is **not required to continue writing and committing code**.
