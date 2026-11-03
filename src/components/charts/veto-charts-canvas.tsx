@@ -170,6 +170,12 @@ export function VetoChartsCanvas({
   const plottedObjects = visibleObjects.filter((o) =>
     o.kind !== "structure_event" || structureVisuals.has(o.id),
   );
+  // In Forensic a dense cluster of historical events is possible. Show the
+  // latest observed event badge (plus any explicitly selected older one);
+  // the remaining dated event marks stay accessible without text collisions.
+  const latestStructureId = plottedObjects
+    .filter((o) => o.kind === "structure_event")
+    .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id;
   // The real S/R line stays at the observed price. Move only its text badge
   // when nearby prices would cause labels to collide on a narrow phone plot.
   const priceLabelPositions = new Map(
@@ -671,7 +677,10 @@ export function VetoChartsCanvas({
                         stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
                         strokeWidth="2"
                       />
+                      {(active || object.id === latestStructureId) && (
+                        <>
                       <rect
+                        data-structure-label={structure.label}
                         x={Math.max(g.left + 2, Math.min(
                           g.right - (structure.candidate ? 78 : 65) - 2,
                           g.x(structure.eventIndex) -
@@ -697,6 +706,8 @@ export function VetoChartsCanvas({
                       >
                         {structure.label}
                       </text>
+                        </>
+                      )}
                     </g>
                   ) : object.kind === "fibonacci" ? (
                     result.fibonacci.map((fib) => (
