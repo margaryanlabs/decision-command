@@ -135,6 +135,33 @@ try{
   });
   await h.context.close();holder=null;
  }
+ // Valid JSON with invalid entries must also be preserved (schema migrations
+ // cannot silently discard browser-local research or drawings).
+ {
+  const h=await pageFor();holder=h;
+  const malformed='[{"origin":"USER","id":"legacy-drawing","symbol":"BTC","interval":"4h","points":[]}]';
+  await h.page.evaluate(v=>localStorage.setItem('veto-charts-user-drawings-v10',v),malformed);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await check('schema-invalid drawing array is preserved for explicit recovery',async()=>{
+   await h.page.locator('.v10-chart').waitFor();await pause(150);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),malformed);
+  });
+  await h.context.close();holder=null;
+ }
+ {
+  const h=await pageFor();holder=h;
+  const malformed='[{"id":"old-watch","symbol":"BTC","interval":"4h","status":"CONFIRMED"}]';
+  await h.page.evaluate(v=>localStorage.setItem('veto-charts-scenario-watches-v1',v),malformed);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await h.page.locator('.v10-chart').waitFor();
+  await h.page.getByRole('tab',{name:'Сценарии',exact:true}).click();
+  await check('schema-invalid watch array is preserved instead of silently filtered',async()=>{
+   await pause(150);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-scenario-watches-v1')),malformed);
+   assert.equal(await h.page.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);
+  });
+  await h.context.close();holder=null;
+ }
  assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
 } catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
 finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}
