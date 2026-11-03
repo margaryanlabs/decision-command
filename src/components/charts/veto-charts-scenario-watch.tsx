@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import {
-  advanceScenarioWatch, createScenarioWatch, isScenarioWatch, isFreshScenarioWatchAnchor,
+  advanceScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
@@ -39,8 +39,7 @@ export function VetoChartsScenarioWatch({
       const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       // A non-array or unreadable store is a recovery case, never an empty
       // watch list that may silently overwrite the previous user's data.
-      if (!Array.isArray(parsed) || parsed.length > LIMIT ||
-          parsed.some((watch: unknown) => !isScenarioWatch(watch)))
+      if (!isScenarioWatchArchive(parsed, LIMIT))
         throw new Error("INVALID_SCENARIO_WATCH_STORE");
       setWatches(parsed);
     } catch { setStorageFailed(true); }
@@ -57,7 +56,7 @@ export function VetoChartsScenarioWatch({
   // Only check watches for the currently observed live instrument. This
   // component deliberately never watches in the background or during replay.
   useEffect(() => {
-    if (!loaded || !ready || replaying || result.status !== "READY") return;
+    if (!loaded || storageFailed || !ready || replaying || result.status !== "READY") return;
     setWatches(prev => {
       let changed = false;
       const next = prev.map(watch => {
@@ -69,7 +68,7 @@ export function VetoChartsScenarioWatch({
       });
       return changed ? next : prev;
     });
-  }, [loaded, ready, replaying, result, symbol, interval]);
+  }, [loaded, storageFailed, ready, replaying, result, symbol, interval]);
 
   const options = useMemo(() =>
     [...result.supports.slice(0, 3), ...result.resistances.slice(0, 3)],
@@ -105,7 +104,27 @@ export function VetoChartsScenarioWatch({
     }
   }
   function remove(id: string) {
+    if (storageFailed || !loaded) return;
     setWatches(previous => previous.filter(w => w.id !== id));
+  }
+
+  function backupOriginalWatches() {
+    try {
+      // Always export original raw bytes, even when a future schema cannot be
+      // parsed. Never overwrite or migrate records implicitly.
+      const original = localStorage.getItem(STORAGE_KEY);
+      if (original === null) return;
+      const url = URL.createObjectURL(
+        new Blob([original], { type: "text/plain;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "veto-scenario-watches-original-" + Date.now() + ".txt";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setStorageFailed(true);
+    }
   }
 
   return <section className="v6-watch" aria-label={ru ? "Наблюдение за сценарием" : "Scenario Watch"}>
@@ -149,8 +168,16 @@ export function VetoChartsScenarioWatch({
           ? "Последняя свеча слишком старая для начала наблюдения. Обновите рыночные данные."
           : "The last closed candle is too old to start a watch. Refresh market data."}
       </small>}
-      {storageFailed && <small className="v6-watch-caution"><ShieldAlert size={13}/>
-        {ru ? "Локальное хранилище недоступно." : "Local storage unavailable."}</small>}
+      {storageFailed && <div className="v6-watch-recovery">
+        <small className="v6-watch-caution" role="alert"><ShieldAlert size={13}/>
+          {ru
+            ? "Архив наблюдений повреждён или несовместим. Автоматические изменения отключены."
+            : "Watch archive corrupted or incompatible. Automatic changes are disabled."}
+        </small>
+        <button type="button" onClick={backupOriginalWatches}>
+          {ru ? "Скачать исходные наблюдения" : "Download original watches"}
+        </button>
+      </div>}
     </div>
     <div className="v6-watch-count">
       <strong>{ru ? "Наблюдения для " : "Watches for "}{symbol} · {interval.toUpperCase()}</strong>
@@ -169,7 +196,7 @@ export function VetoChartsScenarioWatch({
               w.status==="DATA_GAP" ? (ru?"РАЗРЫВ ИСТОРИИ":"DATA GAP") :
               (ru?"НАБЛЮДЕНИЕ":"WATCHING")}
           </span>
-          <button type="button" onClick={() => remove(w.id)}
+          <button type="button" onClick={() => remove(w.id)} disabled={storageFailed}
             aria-label={ru ? "Удалить наблюдение" : "Delete watch"}><Trash2 size={15}/></button>
         </div>
         <strong>{w.levelKind==="resistance" ? (ru?"Выше ":"Above ") : (ru?"Ниже ":"Below ")}
