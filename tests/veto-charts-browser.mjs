@@ -221,6 +221,8 @@ try{
     await banner.waitFor();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'BEFORE');
     assert.match(await banner.innerText(),/задним числом/);
+    assert.match(await banner.locator('.v10-event-study-metrics').innerText(),
+      /Ещё не наблюдалось/);
     const historicalTime=+(await studyPage.locator('.v10-chart').getAttribute('data-end'));
     const beforeDownload=studyPage.waitForEvent('download');
     await studyPage.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();
@@ -231,6 +233,8 @@ try{
     assert.ok(beforePayload.candles.every(c=>c.closeTime<=historicalTime));
     await banner.getByRole('button',{name:'На подтверждении',exact:true}).click();
     assert.equal(await banner.getAttribute('data-event-study-phase'),'AT');
+    assert.match(await banner.locator('.v10-event-study-metrics').innerText(),
+      /Наблюдалось/);
     const eventTime=+(await studyPage.locator('.v10-chart').getAttribute('data-end'));
     assert.ok(eventTime>historicalTime,'confirmation follows the prior closed candle');
     const afterDownload=studyPage.waitForEvent('download');
