@@ -34,6 +34,7 @@ import {
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { buildChartEventStudy, eventStudyPhase, type ChartEventStudy } from "@/domain/chart-event-study";
 import { analyzeChartStructure } from "@/domain/veto-charts-structure";
 import {
   buildChartIntelligence,
@@ -128,6 +129,7 @@ export function VetoChartsExperience() {
   const [replay, setReplay] = useState<{ rows: Candle[]; fetchedAt: number; index: number } | null>(
     null,
   );
+  const [eventStudy, setEventStudy] = useState<ChartEventStudy | null>(null);
   const [playing, setPlaying] = useState(false),
     [timelineOpen, setTimelineOpen] = useState(false);
   const [tab, setTab] = useState<ContextTab>("overview"),
@@ -379,6 +381,7 @@ export function VetoChartsExperience() {
     setSymbol(s);
     setIntervalValue(tf);
     setReplay(null);
+    setEventStudy(null);
     setPlaying(false);
     setSelectedScenario(null);
     setSelectedDrawingId(null);
@@ -402,26 +405,37 @@ export function VetoChartsExperience() {
     // immediately covering the entire mobile chart with the Inspector sheet.
     if (openEvidence) openTab("evidence");
   }
-  function startReplay(time?: number) {
+  function startReplay(time?: number, keepStudy = false) {
     if (!canReplay) return;
     const rows = replay?.rows ?? closed;
     const index =
       time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
     if (index < 0) return;
+    if (!keepStudy) setEventStudy(null);
     setReplay({ rows: [...rows], fetchedAt: replay?.fetchedAt ?? current.fetchedAt, index });
     // A conditional hypothesis belongs to its precise analysis snapshot.
     // Replay has a different causal cursor, so an old scenario must retire.
     setSelectedScenario(null);
     setPlaying(false);
     setTimelineOpen(true);
-    setView({ viewport: { ...view.viewport, endTime: null } });
+    setView({ selectedId: null, viewport: { ...view.viewport, endTime: null } });
     setPanelOpen(false);
   }
   function runAction(action: ChartUIAction) {
     if (!isCurrentChartAction(action, context)) return;
     if (action.type === "highlight") inspect(action.objectId);
     else if (action.type === "replay") startReplay(action.time);
-    else
+    else if (action.type === "event_study") {
+      const selectedEvent = objects.find((o) => o.id === action.objectId);
+      const study = selectedEvent
+        ? buildChartEventStudy(selectedEvent, result.rows) : null;
+      if (!study) return;
+      const checkpoint = action.phase === "before"
+        ? study.beforeCloseTime : study.eventCloseTime;
+      if (!(replay?.rows ?? closed).some((bar) => bar.closeTime === checkpoint)) return;
+      setEventStudy(study);
+      startReplay(checkpoint, true);
+    } else
       setView({
         selectedId:
           action.enabled && action.layer === "fibonacci"
@@ -1038,6 +1052,7 @@ export function VetoChartsExperience() {
                   onClick={() =>
                     replay
                       ? (setReplay(null),
+                        setEventStudy(null),
                         setSelectedScenario(null),
                         setPlaying(false),
                         setView({
@@ -1050,6 +1065,38 @@ export function VetoChartsExperience() {
                   {replay ? (ru ? "К текущему срезу" : "Return to current") : "Replay"}
                 </button>
               </header>
+              {eventStudy && replay && (
+                <div className="v10-event-study" data-event-study={eventStudy.kind}
+                  data-event-study-phase={eventStudyPhase(eventStudy, result.lastCloseTime)}>
+                  <div className="v10-event-study-heading">
+                    <strong>{eventStudy.kind === "BOS" ? "BOS" : "SHIFT?"}
+                      {" · "}{eventStudy.direction === "UP" ? "↑" : "↓"}
+                      {" · "}{ru ? "Историческое исследование" : "Historical event study"}</strong>
+                    <span>{ru
+                      ? "Событие выбрано задним числом. Это реконструкция, не сохранённый прогноз."
+                      : "Event selected after the fact. Reconstruction, not a stored forecast."}</span>
+                  </div>
+                  <div className="v10-event-study-steps" role="group"
+                    aria-label={ru ? "Исторические контрольные точки" : "Historical checkpoints"}>
+                    <button type="button"
+                      aria-pressed={eventStudyPhase(eventStudy, result.lastCloseTime) === "BEFORE"}
+                      onClick={() => startReplay(eventStudy.beforeCloseTime, true)}>
+                      <SkipBack size={14} />
+                      {ru ? "До события" : "Before event"}
+                    </button>
+                    <button type="button"
+                      aria-pressed={eventStudyPhase(eventStudy, result.lastCloseTime) === "AT"}
+                      onClick={() => startReplay(eventStudy.eventCloseTime, true)}>
+                      <SkipForward size={14} />
+                      {ru ? "На подтверждении" : "At confirmation"}
+                    </button>
+                  </div>
+                  <small>{ru ? "Курсор: " : "Cursor: "}
+                    {date(result.lastCloseTime, ru)}
+                    {" · "}{ready ? result.direction : result.status}
+                    {" · "}{ru ? "Данные только до курсора" : "Only data through cursor"}</small>
+                </div>
+              )}
               {timelineOpen && (
                 <div className="v10-replay-controls">
                   <button
