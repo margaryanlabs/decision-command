@@ -19,6 +19,19 @@ export type ScenarioWatch = {
   source: "LOCAL_ONLY";
 };
 
+/** A missing post-anchor candle must never be relabelled as a future watch event.
+ * If a newer bar could already have closed, refresh the source before starting. */
+export function isFreshScenarioWatchAnchor(
+  interval: AutoChartInterval,
+  anchorCloseTime: number,
+  createdAt: number,
+): boolean {
+  const span = AUTO_CHART_INTERVALS[interval];
+  return Number.isFinite(span) && Number.isFinite(anchorCloseTime) &&
+    Number.isFinite(createdAt) && anchorCloseTime > 0 &&
+    anchorCloseTime <= createdAt && createdAt < anchorCloseTime + span;
+}
+
 /** Creation is only allowed on a valid *observed closed* chart bar. */
 export function createScenarioWatch(args: {
   id: string; symbol: ScenarioWatch["symbol"]; interval: AutoChartInterval;
@@ -31,8 +44,7 @@ export function createScenarioWatch(args: {
       (level.kind !== "support" && level.kind !== "resistance") ||
       !Number.isFinite(level.price) || level.price <= 0 ||
       ![1, 2].includes(confirmationBars) ||
-      !Number.isFinite(createdAt) || !Number.isFinite(anchorCloseTime) ||
-      anchorCloseTime > createdAt || anchorCloseTime <= 0) return null;
+      !isFreshScenarioWatchAnchor(interval, anchorCloseTime, createdAt)) return null;
   return {
     id, symbol, interval, levelKind: level.kind, threshold: level.price,
     confirmationBars, createdAt, anchorCloseTime, lastEvaluatedAt: anchorCloseTime,
