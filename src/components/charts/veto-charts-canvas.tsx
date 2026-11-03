@@ -76,6 +76,8 @@ export function VetoChartsCanvas({
     view: ChartViewport;
     distance: number;
     moved: boolean;
+    multiTouch: boolean;
+    pointerId: number;
   } | null>(null);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
@@ -204,11 +206,26 @@ export function VetoChartsCanvas({
       event.currentTarget.setPointerCapture(event.pointerId);
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const points = [...touches.current.values()];
+    const multiTouch = points.length > 1;
+    // Once a pinch has started, the remaining finger must never become a
+    // single-finger pan or a drawing tap until ALL pointers are released.
+    if (multiTouch) {
+      suppressClick.current = true;
+      for (const pointerId of touches.current.keys()) {
+        try {
+          event.currentTarget.setPointerCapture(pointerId);
+        } catch {
+          // Some Android WebViews may have already cancelled the pointer.
+        }
+      }
+    }
     gesture.current = {
       x: event.clientX,
       y: event.clientY,
       view: viewport,
-      moved: false,
+      moved: multiTouch,
+      multiTouch,
+      pointerId: event.pointerId,
       distance:
         points.length === 2
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
@@ -218,7 +235,10 @@ export function VetoChartsCanvas({
   function move(event: PointerEvent<SVGSVGElement>) {
     if (!g) return;
     const p = position(event);
-    if (p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
+    // Touch gestures should not leave a ghost mouse crosshair on the chart.
+    // Pen and mouse hover retain precise candle inspection.
+    if (event.pointerType !== "touch" &&
+        p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
       setHover({ index: g.index(p.x), price: g.price(p.y) });
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
@@ -231,13 +251,15 @@ export function VetoChartsCanvas({
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    if (points.length === 2 && drag.distance > 0) {
+    if (drag.multiTouch && points.length === 2 && drag.distance > 0) {
       drag.moved = true;
       suppressClick.current = true;
       const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
       if (distance > 0)
         onViewport(zoomChartViewport(result.rows, drag.view, drag.distance / distance));
-    } else if (drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
+    } else if (!drag.multiTouch && points.length === 1 &&
+        event.pointerId === drag.pointerId &&
+        drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
       onViewport(
         panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
       );
@@ -246,8 +268,10 @@ export function VetoChartsCanvas({
   function up(event: PointerEvent<SVGSVGElement>) {
     const drag = gesture.current;
     touches.current.delete(event.pointerId);
-    if (!touches.current.size) gesture.current = null;
-    else if (drag) drag.moved = true;
+    if (!touches.current.size) {
+      gesture.current = null;
+      if (event.pointerType === "touch") setHover(null);
+    } else if (drag) drag.moved = true;
     if (!g || !drag || drag.moved || drawingTool === "cursor") return;
     const p = position(event);
     if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
