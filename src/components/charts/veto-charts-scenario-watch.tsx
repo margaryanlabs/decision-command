@@ -94,7 +94,10 @@ export function VetoChartsScenarioWatch({
       return;
     }
     const watch = createScenarioWatch({
-      id: symbol + "-" + interval + "-" + result.lastCloseTime + "-" + createdAt,
+      // A double-tap can occur inside one millisecond. Unique IDs avoid
+      // poisoning the archive with indistinguishable local observations.
+      id: symbol + "-" + interval + "-" + result.lastCloseTime +
+        "-" + createdAt + "-" + crypto.randomUUID(),
       symbol, interval, level: currentLevel, confirmationBars: confirmations,
       createdAt, anchorCloseTime: result.lastCloseTime,
     });
