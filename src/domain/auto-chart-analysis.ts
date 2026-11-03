@@ -83,6 +83,19 @@ export function closedAutoChartCandles(
       c.volume < 0
     )
       continue;
+    const existing = byTime.get(c.openTime);
+    if (existing) {
+      // A single provider response containing two different valid OHLCV
+      // versions for the same interval cannot establish one observed price.
+      // Reject the slice rather than silently making "last write wins" proof.
+      if (
+        existing.closeTime !== c.closeTime ||
+        existing.open !== c.open || existing.high !== c.high ||
+        existing.low !== c.low || existing.close !== c.close ||
+        existing.volume !== c.volume || existing.trades !== c.trades
+      ) return [];
+      continue; // Identical duplicate: no second vote or extra bar.
+    }
     byTime.set(c.openTime, c);
   }
   const sorted = [...byTime.values()].sort((a, b) => a.openTime - b.openTime);
