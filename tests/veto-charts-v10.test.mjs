@@ -1065,3 +1065,23 @@ test("event-study action rejects future phases, stale context, and unverified ev
   assert.equal(buildChartEventStudy(o, live.result.rows.filter(
     c => c.closeTime !== o.anchors[0].time)), null);
 });
+
+test("future candles cannot rewrite an event-study checkpoint or its historical analysis", () => {
+  const live = context();
+  const event = live.objects.find(o => o.kind === "structure_event" &&
+    buildChartEventStudy(o, live.result.rows));
+  assert.ok(event);
+  const study = buildChartEventStudy(event, live.result.rows);
+  const cutoff = bars.findIndex(c => c.closeTime === study.eventCloseTime);
+  assert.ok(cutoff >= 65);
+  const tainted = bars.map((bar, index) => index > cutoff
+    ? { ...bar, open: bar.open * 10, high: bar.high * 20,
+      low: bar.low * 0.1, close: bar.close * 12, volume: bar.volume * 100 }
+    : bar);
+  const first = context(bars, cutoff);
+  const second = context(tainted, cutoff);
+  assert.deepEqual(first.result, second.result);
+  assert.deepEqual(first.structure, second.structure);
+  assert.deepEqual(first.objects, second.objects);
+  assert.deepEqual(buildChartScenarios(first), buildChartScenarios(second));
+});
