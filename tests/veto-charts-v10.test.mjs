@@ -189,6 +189,9 @@ test("typed actions reject stale context, absent objects and arbitrary trading c
     false,
   );
   assert.equal(isCurrentChartAction({ type: "execute_trade", contextKey: key }, c), false);
+  assert.equal(isCurrentChartAction({
+    type: "execute_trade", layer: "levels", enabled: true, contextKey: key,
+  }, c), false);
   assert.equal(
     isCurrentChartAction({ type: "layers", layer: "eval", enabled: true, contextKey: key }, c),
     false,
