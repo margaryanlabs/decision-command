@@ -18,6 +18,7 @@ import {
   undoDrawingHistory,
   redoDrawingHistory,
   isManualChartDrawing,
+  drawingsForChartSlice,
 } from "../src/domain/chart-drawings.ts";
 import { chartWindow, panChartViewport, zoomChartViewport } from "../src/domain/chart-viewport.ts";
 const raw = JSON.parse(
@@ -279,4 +280,19 @@ test("a source correction at the same timestamp disables prior answer actions", 
   };
   assert.notEqual(chartContextKey(changed), chartContextKey(c));
   assert.equal(isCurrentChartAction(action, changed), false);
+});
+
+test("manual drawings never appear as historical evidence merely because their anchors predate Replay", () => {
+  const d = {
+    id: "drawn-today-on-old-price",
+    origin: "USER",
+    symbol: "BTC",
+    interval: "4h",
+    kind: "horizontal",
+    points: [{ time: bars[30].closeTime, price: 100 }],
+  };
+  // The drawing was created today; its anchor can be years in the past.
+  assert.deepEqual(drawingsForChartSlice([d], true), []);
+  assert.deepEqual(drawingsForChartSlice([d], false), [d]);
+  assert.equal(isManualChartDrawing(d), true);
 });
