@@ -342,6 +342,11 @@ try{
   await check('incompatible Market Memory archive is preserved and editing fails closed',async()=>{
    assert.equal(await h.page.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
    assert.match(await h.page.getByRole('alert').innerText(),/несовместимые записи/);
+   const backupDownload=h.page.waitForEvent('download');
+   await h.page.getByRole('button',{name:'Скачать исходный архив',exact:true}).click();
+   const backup=await backupDownload;
+   assert.equal(fs.readFileSync(await backup.path(),'utf8'),original,
+     'browser recovery must export the original unfiltered source bytes');
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
   });
   await h.context.close();holder=null;
