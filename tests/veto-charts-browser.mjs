@@ -330,6 +330,40 @@ try{
   });
   await h.context.close();holder=null;
  }
+ // A future schema or corrupt observation must never be filtered away and
+ // overwritten when Market Memory creates its next local snapshot.
+ {
+  const h=await pageFor();holder=h;
+  const original='[{"id":"future-format","note":"LOCAL_ONLY","symbol":"BTC","interval":"4h","capturedAt":1,"lastClosedAt":2}]';
+  await h.page.evaluate(v=>localStorage.setItem('veto-charts-local-observations-v1',v),original);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await h.page.locator('.v10-chart').waitFor();
+  await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  await check('incompatible Market Memory archive is preserved and editing fails closed',async()=>{
+   assert.equal(await h.page.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
+   assert.match(await h.page.getByRole('alert').innerText(),/несовместимые записи/);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
+  });
+  await h.context.close();holder=null;
+ }
+ {
+  const h=await pageFor();holder=h;
+  await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  await check('valid local observation records real save time and survives reload',async()=>{
+   await h.page.getByRole('button',{name:'Сохранить наблюдение',exact:true}).click();
+   const original=await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1'));
+   const data=JSON.parse(original);
+   assert.equal(data.length,1);
+   assert.equal(data[0].symbol,'BTC');
+   assert.ok(data[0].capturedAt>=data[0].lastClosedAt);
+   assert.equal(data[0].note,'LOCAL_ONLY');
+   await h.page.reload({waitUntil:'domcontentloaded'});
+   await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
+   assert.match(await h.page.locator('.v10-memory').innerText(),/Сохранено:/);
+  });
+  await h.context.close();holder=null;
+ }
  assert.deepEqual(errors,[]);results.push({name:'no browser runtime errors',status:'PASS'});
 } catch(e){if(holder)await holder.page.screenshot({path:path.join(out,'qa-failure.png'),fullPage:true});process.exitCode=1;console.error(e.stack);}
 finally{fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({target:'built React/Nitro /veto-charts',source:'recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback',capturedAt,android:'Chromium Android emulation, not physical hardware',results,errors},null,2));await browser.close();server.kill();}
