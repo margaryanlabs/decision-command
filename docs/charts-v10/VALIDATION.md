@@ -44,3 +44,16 @@ Browser fixtures are an actual recorded Hyperliquid BTC/4h response, attributed 
 - An assistant action could remain active after a source correction at the same timestamp. A client revision guard now expires it; this is not a signature.
 
 The baseline malformed-cursor test expected future candles despite its cutoff occurring before all bars. Its expectations were corrected, and separate valid-cutoff clamp assertions were added. No future-candle guard was weakened.
+
+
+## Validation status after later commits
+
+The results above are **the original V10 review baseline** (67 algorithm tests and 18 browser scenarios). They were recorded **before** the subsequent historical-drawing, visible-OHLCV/RVOL and Scenario Watch Replay fixes in this PR.
+
+Four additional regression tests were committed:
+1. Manual drawings remain absent from historical reconstruction despite old anchor timestamps.
+2. OHLCV inspection follows the final **visible** bar when the chart is panned.
+3. RVOL20 uses only preceding candles and returns unavailable for a zero/insufficient baseline.
+4. Present-day locally stored Scenario Watches remain hidden during Replay.
+
+**New-head verification:** Not yet executed. GitHub Actions reports `startup_failure` before starting jobs; the separate authenticated local test/build environment is unavailable in this chat. Re-run `npm run test:auto-charts`, `npm run typecheck:charts`, scoped ESLint, `npm run test:charts-browser`, and the Vite/Nitro build before merge or release. No claim of passing the new-head regression suite is made.
