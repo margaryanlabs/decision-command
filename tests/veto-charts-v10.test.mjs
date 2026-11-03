@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
+import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import {
   buildChartIntelligence,
   visibleChartObjects,
+  chartObjectLabel,
   chartSliceKey,
   chartContextKey,
   isCurrentChartAction,
@@ -948,4 +950,70 @@ test("narrow charts keep the selected label, dropping lower-priority collisions"
   assert.ok(plotted.every((item,i) => plotted.slice(i + 1).every(other =>
     Math.abs(item.y - other.y) >= 20
   )));
+});
+
+test("BOS chart geometry ties a real confirmed pivot to its observed event close", () => {
+  const c = context();
+  const o = c.objects.find((item) => item.kind === "structure_event" &&
+    item.state === "CONFIRMED");
+  assert.ok(o, "fixture should have an observed BOS event");
+  const event = chartStructureBreakVisual(o, c.result.rows, 0, c.result.rows.length - 1);
+  assert.ok(event, "observed event has two available exact candle timestamps");
+  assert.equal(event.label.startsWith("BOS "), true);
+  assert.equal(event.candidate, false);
+  assert.equal(event.boundaryPrice, o.anchors[0].price);
+  assert.equal(event.closePrice, o.anchors[1].price);
+  assert.equal(c.result.rows[event.pivotIndex].closeTime, event.pivotTime);
+  assert.equal(c.result.rows[event.eventIndex].closeTime, event.eventTime);
+  assert.ok(event.pivotIndex < event.eventIndex);
+  assert.equal(event.direction, o.label.endsWith("UP") ? "UP" : "DOWN");
+  assert.match(chartObjectLabel(o, true), /BOS [↑↓] · закрытие за swing/);
+  assert.match(chartObjectLabel(o, false), /BOS [↑↓] · close beyond swing/);
+});
+
+test("BOS/SHIFT chart depiction abstains before event or when anchors are missing", () => {
+  const c = context();
+  const o = c.objects.find((item) => item.kind === "structure_event");
+  assert.ok(o);
+  const original = structuredClone(o);
+  const rows = c.result.rows;
+  const when = rows.findIndex((row) => row.closeTime === o.confirmedAt);
+  assert.ok(when > 1);
+  assert.equal(chartStructureBreakVisual(o, rows, 0, when - 1), null,
+    "no future event can appear in an earlier chart window");
+  assert.equal(chartStructureBreakVisual(o, rows, when + 1, rows.length - 1), null,
+    "offscreen historical event cannot become a floating right-edge marker");
+  assert.equal(chartStructureBreakVisual(o, rows.slice(1 + o.anchors[0].index),
+    0, rows.length - o.anchors[0].index - 2), null,
+    "missing old pivot cannot create a fake bridge");
+  assert.equal(chartStructureBreakVisual({ ...o, endTime: o.endTime + 1 },
+    rows, 0, rows.length - 1), null);
+  assert.equal(chartStructureBreakVisual({ ...o, anchors: [
+    { ...o.anchors[0], price: Number.NaN }, o.anchors[1],
+  ] }, rows, 0, rows.length - 1), null);
+  assert.deepEqual(o, original, "visualization must not mutate analytical evidence");
+});
+
+test("SHIFT candidate stays distinct from confirmed BOS without changing engine labels", () => {
+  const c = context();
+  const confirmed = c.objects.find((o) => o.kind === "structure_event" &&
+    o.state === "CONFIRMED");
+  assert.ok(confirmed);
+  const candidate = {
+    ...confirmed,
+    state: "CANDIDATE",
+    label: confirmed.label.replace("BOS_", "SHIFT? "),
+  };
+  const visual = chartStructureBreakVisual(candidate, c.result.rows,
+    0, c.result.rows.length - 1);
+  assert.ok(visual);
+  assert.equal(visual.candidate, true);
+  assert.match(visual.label, /^SHIFT\? [↑↓]$/);
+  assert.match(chartObjectLabel(candidate, true), /кандидат смены структуры/);
+  assert.match(chartObjectLabel(candidate, false), /structure-shift candidate/);
+  assert.equal(chartStructureBreakVisual({ ...candidate, state: "CONFIRMED" },
+    c.result.rows, 0, c.result.rows.length - 1), null,
+    "candidate event cannot be upgraded to confirmed by visualization");
+  assert.ok(confirmed.label.startsWith("BOS_"),
+    "machine event label is unchanged for provenance and tool routing");
 });
