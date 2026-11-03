@@ -669,7 +669,7 @@ export function VetoChartsCanvas({
                 );
               })}
             {draft && (
-              <circle cx={g.x(g.atTime(draft.time))} cy={g.y(draft.price)} r="5" fill="#A8BAF6" />
+              <circle data-draft-anchor="true" cx={g.x(g.atTime(draft.time))} cy={g.y(draft.price)} r="5" fill="#A8BAF6" />
             )}
             {visibleScenario?.trigger != null && (
               <g pointerEvents="none" data-conditional-scenario={visibleScenario.id}>
