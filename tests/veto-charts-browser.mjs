@@ -57,6 +57,16 @@ try{
   await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=structure_event]').first().click();const eventId=await p.locator('[data-kind=structure_event][aria-pressed=true]').getAttribute('data-object-id');
   const download= p.waitForEvent('download');await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();const d=await download;const file=await d.path();const payload=JSON.parse(fs.readFileSync(file));const event=payload.objects.find(o=>o.id===eventId);assert.ok(event);
   await p.getByRole('button',{name:'К моменту формирования',exact:true}).click();assert.match(await p.locator('.v10-integrity-banner').innerText(),/Историческая реконструкция/);assert.equal(+(await p.locator('.v10-chart').getAttribute('data-end')),event.confirmedAt);
+  // Manual lines created in the current session must neither be shown on the
+  // reconstructed chart nor exported as if they existed at that old instant.
+  assert.equal(await p.locator('[data-drawing-id]').count(),0);
+  const historicalDownload=p.waitForEvent('download');
+  await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();
+  const historicalFile=await (await historicalDownload).path();
+  const historicalEvidence=JSON.parse(fs.readFileSync(historicalFile));
+  assert.equal(historicalEvidence.reconstruction,true);
+  assert.deepEqual(historicalEvidence.manualObjects,[]);
+  assert.equal(historicalEvidence.manualObjectsVisibility,'EXCLUDED_FROM_REPLAY');
   const range=p.getByRole('slider',{name:'Исторический курсор'});await range.focus();await range.press('ArrowLeft');assert.ok(+(await p.locator('.v10-chart').getAttribute('data-end'))<event.confirmedAt);assert.ok(!(await p.locator('[data-object-id]').evaluateAll(es=>es.map(e=>e.getAttribute('data-object-id')))).includes(eventId));
  });
  await check('tab changes preserve point-in-time context and stale AI actions remain disabled',async()=>{const end=await p.locator('.v10-chart').getAttribute('data-end');for(const name of ['Обзор','Структура','Сценарии','Ask VETO']){await p.getByRole('tab',{name,exact:true}).click();if(name==='Сценарии')assert.equal(await p.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);assert.equal(await p.locator('.v10-chart').getAttribute('data-end'),end);}assert.ok(await p.locator('.v10-stale-answer').count()>0);});
