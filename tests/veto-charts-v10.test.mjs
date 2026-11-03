@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
+import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import {
   buildChartIntelligence,
@@ -730,4 +731,39 @@ test("selected scenario is retired on same-timestamp OHLCV revisions but survive
   assert.equal(resolveChartScenarioSelection({ ...c, symbol: "ETH" }, picked), null);
   assert.equal(resolveChartScenarioSelection({ ...c, replaying: true }, picked), null);
   assert.equal(resolveChartScenarioSelection(c, null), null);
+});
+
+test("Market Memory rejects partial or forged local records without silent loss", () => {
+  const capture = bars[170].closeTime + 30_000;
+  const sample = {
+    id: "BTC:4h:stored:1", symbol: "BTC", interval: "4h",
+    lastClosedAt: bars[170].closeTime, capturedAt: capture,
+    lastPrice: bars[170].close, note: "LOCAL_ONLY", direction: "UP",
+    supports: [bars[168].low], resistances: [bars[170].high],
+  };
+  assert.equal(isChartMemoryObservation(sample), true);
+  assert.equal(isChartMemoryArchive([sample]), true);
+  assert.equal(isChartMemoryArchive([]), true);
+  assert.equal(isChartMemoryArchive([sample, { ...sample }]), false,
+    "duplicate IDs must not get silently collapsed");
+  assert.equal(isChartMemoryArchive(Array.from(
+    { length: MAX_CHART_MEMORY_OBSERVATIONS + 1 },
+    (_, i) => ({ ...sample, id: "snapshot-" + i }),
+  )), false, "an overlength archive must not be silently truncated");
+  assert.equal(isChartMemoryArchive({ saved: [sample] }), false);
+  for (const invalid of [
+    { ...sample, capturedAt: sample.lastClosedAt - 1 },
+    { ...sample, lastPrice: Number.POSITIVE_INFINITY },
+    { ...sample, lastPrice: -10 },
+    { ...sample, direction: "BUY" },
+    { ...sample, supports: [0] },
+    { ...sample, resistances: ["fake"] },
+    { ...sample, note: "SERVER_SIGNED" },
+    { ...sample, id: "" },
+    { ...sample, id: "x".repeat(251) },
+    { ...sample, injected: "trade" },
+    { ...sample, supports: Array(100).fill(1) },
+  ]) {
+    assert.equal(isChartMemoryArchive([invalid]), false);
+  }
 });
