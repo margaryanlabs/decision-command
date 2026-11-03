@@ -116,6 +116,7 @@ const DRAWING_KEY = "veto-charts-user-drawings-v10",
 export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
+  const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
   const [views, setViews] = useState<Record<string, View>>({});
@@ -571,10 +572,18 @@ export function VetoChartsExperience() {
           >
             <Download size={16} />
           </button>
-          <a href="/auth?next=%2Fveto-charts">
-            {ru ? "Войти" : "Sign in"}
-            <ArrowUpRight size={12} />
-          </a>
+          {standaloneReview ? (
+            <span className="v10-review-status" title={ru
+              ? "Изолированное публичное превью: без авторизации и серверной истории"
+              : "Isolated public review: no authentication or server ledger"}>
+              {ru ? "ПРЕВЬЮ · ТОЛЬКО ЧТЕНИЕ" : "REVIEW · READ-ONLY"}
+            </span>
+          ) : (
+            <a href="/auth?next=%2Fveto-charts">
+              {ru ? "Войти" : "Sign in"}
+              <ArrowUpRight size={12} />
+            </a>
+          )}
         </div>
       </header>
       <main className="v10-main">
