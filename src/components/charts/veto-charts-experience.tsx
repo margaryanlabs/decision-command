@@ -53,7 +53,6 @@ import {
   flattenDrawingHistories,
   restoreDrawingHistories,
   updateMarketDrawingHistory,
-  isManualChartDrawing,
   drawingsForChartSlice,
   redoDrawingHistory,
   undoDrawingHistory,
@@ -225,14 +224,16 @@ export function VetoChartsExperience() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!storageReady) return;
+    // A failed hydration is NOT permission to overwrite the user's saved data
+    // with the empty React default. Preserve the raw bytes for recovery.
+    if (!storageReady || storageError) return;
     try {
       localStorage.setItem(DRAWING_KEY, JSON.stringify(flattenDrawingHistories(histories)));
       localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ symbol, interval, views }));
     } catch {
       setStorageError(true);
     }
-  }, [storageReady, histories, symbol, interval, views]);
+  }, [storageReady, storageError, histories, symbol, interval, views]);
   useEffect(() => {
     let cancelled = false,
       busy = false;
