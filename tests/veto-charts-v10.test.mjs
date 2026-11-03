@@ -20,7 +20,12 @@ import {
   isManualChartDrawing,
   drawingsForChartSlice,
 } from "../src/domain/chart-drawings.ts";
-import { chartWindow, panChartViewport, zoomChartViewport } from "../src/domain/chart-viewport.ts";
+import {
+  chartCandleInspection,
+  chartWindow,
+  panChartViewport,
+  zoomChartViewport,
+} from "../src/domain/chart-viewport.ts";
 const raw = JSON.parse(
   fs.readFileSync(new URL("./fixtures/charts-hyperliquid-btc-4h.json", import.meta.url)),
 );
@@ -295,4 +300,40 @@ test("manual drawings never appear as historical evidence merely because their a
   assert.deepEqual(drawingsForChartSlice([d], true), []);
   assert.deepEqual(drawingsForChartSlice([d], false), [d]);
   assert.equal(isManualChartDrawing(d), true);
+});
+
+test("crosshair defaults to the last visible candle when panning into history", () => {
+  const c = context();
+  const window = chartWindow(c.result.rows, {
+    count: 40,
+    endTime: c.result.rows[100].closeTime,
+  });
+  const inspection = chartCandleInspection(c.result.rows, window.end, null);
+  assert.equal(inspection.index, window.end);
+  assert.equal(inspection.candle.closeTime, window.rows.at(-1).closeTime);
+  assert.notEqual(inspection.candle.closeTime, c.result.rows.at(-1).closeTime);
+  const hovered = chartCandleInspection(c.result.rows, window.end, window.start + 5);
+  assert.equal(hovered.candle.closeTime, window.rows[5].closeTime);
+});
+
+test("RVOL20 uses only preceding bars and handles no baseline without Infinity", () => {
+  const c = context();
+  const inspected = 100;
+  const baseline = c.result.rows.slice(inspected - 20, inspected)
+    .reduce((sum, row) => sum + row.volume, 0) / 20;
+  const value = chartCandleInspection(c.result.rows, 140, inspected);
+  assert.ok(Math.abs(value.relativeVolume20 - c.result.rows[inspected].volume / baseline) < 1e-10);
+  const changedFuture = c.result.rows.map((row, i) => i > inspected
+    ? { ...row, volume: row.volume + 1e10 } : row);
+  assert.deepEqual(chartCandleInspection(changedFuture, 140, inspected), value);
+
+  const noVolume = Array.from({ length: 25 }, (_, i) => ({
+    ...c.result.rows[0],
+    closeTime: i + 1,
+    volume: i === 20 ? 7 : 0,
+  }));
+  assert.equal(chartCandleInspection(noVolume, 24, 20).relativeVolume20, null);
+  assert.equal(chartCandleInspection(noVolume, 24, 3).relativeVolume20, null);
+  assert.deepEqual(chartCandleInspection([], 0, null),
+    { candle: null, index: -1, relativeVolume20: null });
 });
