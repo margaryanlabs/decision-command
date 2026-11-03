@@ -30,7 +30,9 @@
     "build:charts-review": "vite build --config review/charts/vite.config.ts",
     "build:charts-render": "npm run build:charts-review && node scripts/prepare-charts-render-preview.mjs",
     "test:charts-browser": "node tests/veto-charts-browser.mjs",
-    "qa:charts-v10": "npm run typecheck:charts && npm run test:auto-charts && npm run build:charts-render"
+    "qa:charts-v10": "npm run typecheck:charts && npm run test:auto-charts && npm run build:charts-render",
+    "test:charts-review-browser": "node tests/veto-charts-review-browser.mjs",
+    "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
