@@ -71,12 +71,15 @@ export type ChartToolResult = {
   evidenceIds: string[];
 };
 export function runChartTool(request: ChartToolRequest, context: ChartContext): ChartToolResult {
+  // Do not rely exclusively on callers to apply the runtime JSON guard.
+  const safe = parseChartToolRequest(request);
+  if (!safe) return { status: "UNAVAILABLE", data: "INVALID_TOOL_REQUEST", evidenceIds: [] };
   if (context.result.status !== "READY")
     return { status: "UNAVAILABLE", data: context.result.status, evidenceIds: [] };
   const selected = context.objects.find(
-    (o) => o.id === (request.objectId ?? context.selectedObjectId),
+    (o) => o.id === (safe.objectId ?? context.selectedObjectId),
   );
-  switch (request.name) {
+  switch (safe.name) {
     case "get_market_slice":
       return {
         status: "OK",
@@ -107,7 +110,7 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
         context.result.rows,
         context.interval,
         context.asOf,
-        request.barsBack ?? 24,
+        safe.barsBack ?? 24,
       );
       return {
         status: delta.status === "READY" ? "OK" : "UNAVAILABLE",
@@ -128,7 +131,13 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
         evidenceIds: context.objects.filter((o) => o.kind.endsWith("zone")).map((o) => o.id),
       };
     case "open_replay":
-      return { status: "OK", data: context.result.rows.map((c) => c.closeTime), evidenceIds: [] };
+      if (safe.time != null && !context.result.rows.some((c) => c.closeTime === safe.time))
+        return { status: "UNAVAILABLE", data: "REPLAY_TIME_NOT_IN_SLICE", evidenceIds: [] };
+      return {
+        status: "OK",
+        data: safe.time ?? context.result.rows.map((c) => c.closeTime),
+        evidenceIds: [],
+      };
     case "highlight_object":
       return selected
         ? { status: "OK", data: selected.id, evidenceIds: [selected.id] }
@@ -254,7 +263,7 @@ export function askChartEvidence(
                   Math.abs(a.price - context.result.latestPrice!) -
                   Math.abs(b.price - context.result.latestPrice!),
               )[0]
-          : /почему|why|опор|evidence|объясн/iu.test(question)
+          : /почему|why|опор|evidence|объясн|опроверг|инвалид|отмен|наруш|invalidate|invalidation/iu.test(question)
             ? selected
             : undefined;
   if (candidate) {
