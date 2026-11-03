@@ -386,7 +386,7 @@ export function VetoChartsExperience() {
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
-  function inspect(id: string, recenter = true) {
+  function inspect(id: string, recenter = true, openEvidence = true) {
     const object = objects.find((o) => o.id === id);
     if (!object) return;
     setView({
@@ -398,7 +398,9 @@ export function VetoChartsExperience() {
       ),
     });
     setSelectedDrawingId(null);
-    openTab("evidence");
+    // A tap on a chart object should reveal the inline explanation without
+    // immediately covering the entire mobile chart with the Inspector sheet.
+    if (openEvidence) openTab("evidence");
   }
   function startReplay(time?: number) {
     if (!canReplay) return;
@@ -953,7 +955,7 @@ export function VetoChartsExperience() {
               result={result}
               objects={visible}
               selectedId={selected?.id ?? null}
-              onSelect={(id) => (id ? inspect(id, false) : setView({ selectedId: null }))}
+              onSelect={(id) => (id ? inspect(id, false, false) : setView({ selectedId: null }))}
               viewport={view.viewport}
               onViewport={onViewport}
               ema={view.mode !== "clean" && view.layers.includes("ema")}
