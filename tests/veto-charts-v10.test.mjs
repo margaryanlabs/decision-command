@@ -16,7 +16,10 @@ import {
   buildChartScenarios,
   resolveChartScenarioSelection,
 } from "../src/domain/chart-scenarios.ts";
-import { scenarioWatchesForDisplay } from "../src/domain/veto-charts-scenario-watch.ts";
+import {
+  scenarioWatchesForDisplay, createScenarioWatch, advanceScenarioWatch,
+  isScenarioWatchArchive,
+} from "../src/domain/veto-charts-scenario-watch.ts";
 import {
   runChartTool, askChartEvidence, parseChartToolRequest,
 } from "../src/domain/chart-analyst-tools.ts";
@@ -766,4 +769,45 @@ test("Market Memory rejects partial or forged local records without silent loss"
   ]) {
     assert.equal(isChartMemoryArchive([invalid]), false);
   }
+});
+
+test("Scenario Watch fails closed on contradictory/invalid future candles, not false confirmations", () => {
+  const anchor = bars[140];
+  const threshold = anchor.close;
+  const createdAt = anchor.closeTime + 1200;
+  const makeWatch = (confirmationBars = 1) => createScenarioWatch({
+    id: "watch-" + confirmationBars, symbol: "BTC", interval: "4h",
+    level: { kind: "resistance", price: threshold },
+    confirmationBars, createdAt, anchorCloseTime: anchor.closeTime,
+  });
+  const confirmedClose = threshold * 1.02;
+  const makeBar = (template, close = confirmedClose) => ({
+    ...template, open: close, close, high: close * 1.001,
+    low: close * 0.999, volume: 25, trades: 5,
+  });
+  const first = makeBar(bars[141]);
+  const second = makeBar(bars[142]);
+  const conflicting = { ...first, close: first.close - 0.01 };
+  const watch = makeWatch();
+  assert.ok(watch);
+  assert.equal(advanceScenarioWatch(watch, [first]).status, "CONFIRMED");
+  assert.equal(advanceScenarioWatch(watch, [first, { ...first }]).status, "CONFIRMED",
+    "exact duplicate should not count twice");
+  const contradicted = advanceScenarioWatch(watch, [first, conflicting]);
+  assert.equal(contradicted.status, "DATA_GAP");
+  assert.deepEqual(contradicted.confirmingBars, []);
+  assert.equal(contradicted.confirmedAt, null);
+  assert.equal(advanceScenarioWatch(watch, [{ ...first, high: Number.NaN }]).status, "DATA_GAP");
+  assert.equal(advanceScenarioWatch(watch, [{ ...first, volume: -1 }]).status, "DATA_GAP");
+  assert.equal(advanceScenarioWatch(watch, [second]).status, "DATA_GAP",
+    "missing immediate next candle must not be treated as future confirmation");
+  const two = makeWatch(2);
+  assert.ok(two);
+  assert.equal(advanceScenarioWatch(two, [first]).status, "WATCHING");
+  const sequential = advanceScenarioWatch(two, [first, second]);
+  assert.equal(sequential.status, "CONFIRMED");
+  assert.deepEqual(sequential.confirmingBars, [first.closeTime, second.closeTime]);
+  assert.equal(isScenarioWatchArchive([sequential]), true);
+  assert.equal(isScenarioWatchArchive([sequential, { ...sequential }]), false);
+  assert.equal(isScenarioWatchArchive([sequential, { ...sequential, id: "other" }], 1), false);
 });
