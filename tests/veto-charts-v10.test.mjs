@@ -23,6 +23,7 @@ import {
   redoDrawingHistory,
   isManualChartDrawing,
   drawingsForChartSlice,
+  renderableManualDrawings,
   restoreDrawingHistories,
   flattenDrawingHistories,
   updateMarketDrawingHistory,
@@ -665,4 +666,27 @@ test("automatic constructions confirmed later cannot leak onto a panned earlier 
   assert.deepEqual(chartEvidenceVisibleAt(confirmed, Number.NaN), []);
   assert.deepEqual(chartEvidenceVisibleAt(confirmed, rows.at(-1).closeTime).map(o => o.id),
     ["prior", "exact", "later"]);
+});
+
+test("horizontal user levels survive rolling out of their anchor candle without falsifying trendlines", () => {
+  const older = bars[12].closeTime;
+  const recent = bars[198].closeTime;
+  const levels = [
+    { id: "old-level", origin: "USER", symbol: "BTC", interval: "4h",
+      kind: "horizontal", points: [{ time: older, price: 81250 }] },
+    { id: "old-trend", origin: "USER", symbol: "BTC", interval: "4h",
+      kind: "trendline", points: [{ time: older, price: 80600 },
+        { time: recent, price: 81400 }] },
+    { id: "recent-trend", origin: "USER", symbol: "BTC", interval: "4h",
+      kind: "trendline", points: [{ time: bars[180].closeTime, price: 81100 },
+        { time: recent, price: 81400 }] },
+  ];
+  const loaded = new Set(bars.slice(100).map(bar => bar.closeTime));
+  assert.deepEqual(renderableManualDrawings(levels, false, loaded).map(d => d.id),
+    ["old-level", "recent-trend"]);
+  assert.deepEqual(renderableManualDrawings(levels, true, loaded), []);
+  assert.deepEqual(drawingsForChartSlice(levels, false), levels,
+    "unavailable trendlines remain stored and exportable as user annotations");
+  assert.deepEqual(renderableManualDrawings(levels, false, new Set()).map(d => d.id),
+    ["old-level"]);
 });
