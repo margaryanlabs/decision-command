@@ -51,8 +51,7 @@ import {
   commitDrawingHistory,
   emptyDrawingHistory,
   flattenDrawingHistories,
-  isManualChartDrawing,
-  MAX_DRAWINGS_TOTAL,
+  isSupportedManualDrawingStore,
   restoreDrawingHistories,
   renderableManualDrawings,
   updateMarketDrawingHistory,
@@ -177,8 +176,7 @@ export function VetoChartsExperience() {
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
       // Unknown/legacy entries must remain recoverable in localStorage. An
       // automatic filter + write would silently delete them on first mount.
-      if (!Array.isArray(stored) || stored.length > MAX_DRAWINGS_TOTAL ||
-          stored.some((drawing: unknown) => !isManualChartDrawing(drawing)))
+      if (!isSupportedManualDrawingStore(stored))
         throw new Error("UNSUPPORTED_DRAWING_STORE");
       setHistories(restoreDrawingHistories(stored));
       const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
@@ -348,7 +346,7 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (
-        replaying ||
+        replaying || storageError || !storageReady ||
         !(event.ctrlKey || event.metaKey) ||
         /INPUT|TEXTAREA|SELECT/.test((event.target as HTMLElement)?.tagName) ||
         (event.target as HTMLElement)?.isContentEditable
@@ -365,7 +363,7 @@ export function VetoChartsExperience() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [changeDrawingHistory, replaying]);
+  }, [changeDrawingHistory, replaying, storageError, storageReady]);
   const openTab = (next: ContextTab) => {
     setSpace("charts");
     setTab(next);
