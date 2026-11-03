@@ -68,6 +68,7 @@ try{
   assert.match(await lens.innerText(),/Линия через два подтверждённых swing/);
   assert.match(await lens.innerText(),/не вероятность сделки/);
   assert.equal(await lens.getByRole('button',{name:'Почему?',exact:true}).count(),1);
+  await lens.getByRole('button',{name:'Почему?',exact:true}).click();
   assert.equal(await p.getByRole('tab',{name:'Доказательства',exact:true}).getAttribute('aria-selected'),'true');
   await lens.getByRole('button',{name:'Снять выбор объекта',exact:true}).click();
   assert.equal(await p.locator('[data-selected-evidence]').count(),0);
