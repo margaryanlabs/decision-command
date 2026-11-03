@@ -85,3 +85,14 @@ After the seven earlier follow-up unit tests, the following **eight** unit tests
 The existing runtime-action test was also strengthened to reject unknown command types even with otherwise valid layer payloads. Existing browser checks now assert local Watch preservation across tab changes and mobile price/metadata bounds beyond page-scroll checks.
 
 **Current total added since original V10 review: fifteen unit test cases**, with additions to browser cases; **no rerun has been completed**. Prior 67/67 unit and 18/18 browser reports belong to the original review commit only. GitHub Actions PR jobs are failing at startup before test execution. Before any preview/release: run tests, Charts typecheck, lint, Nitro/browser QA and resolve the separate repository auth type gate.
+
+
+## 2026-11-03 — replay evidence and Memory provenance follow-up
+
+Additional audit after the V10 parity pass found two historical-provenance discrepancies:
+- Manual user drawings were hidden from the Replay canvas but remained in `evidencePayload().manualObjects` when exported/copied. Both paths now use `drawingsForChartSlice(drawings, replaying)`. Historical exports carry `manualObjectsVisibility: "EXCLUDED_FROM_REPLAY"`; live exports explicitly mark local annotations.
+- Market Memory allowed an ordinary `LOCAL_ONLY` observation to be saved while inspecting historical Replay. Replay cannot establish that a real hypothesis/observation was recorded at that earlier point. Saves are disabled and guarded in Replay; the UI explains why. Live saved records show **market candle UTC time** and **actual save UTC time** separately. Corrupt records with saved time before their observed candle are rejected.
+- Browsers now assert the historical exported JSON has no user drawings, the Replay flag/provenance are correct, and Market Memory Save is disabled during Replay.
+- A runtime-validated tool name was explicitly narrowed to the `ChartToolName` TypeScript union after allowlist checking, avoiding a possible strict TS error in the server seam.
+
+**Execution status:** Code and browser assertions are committed but not retested on the current branch head. GitHub Actions runs for this PR report `startup_failure` with **zero job records** (no test command was reached). This is not evidence that the new code either passes or fails. No live V10 URL has been published by this pass. Local git clone from this assistant runtime cannot resolve GitHub's host, so a whole-repository local build was unavailable here.
