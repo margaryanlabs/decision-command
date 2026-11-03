@@ -634,3 +634,16 @@ test("an early historical viewport never reveals candles later than its endTime"
   assert.equal(full.rows.length, 40);
   assert.equal(full.end, rows.length - 1);
 });
+
+test("OHLCV inspection never leaks a candle outside the visible viewport", () => {
+  const c = context();
+  const rows = c.result.rows;
+  const v = chartWindow(rows, { count: 30, endTime: rows[40].closeTime });
+  assert.equal(chartCandleInspection(rows, -1, null).candle, null);
+  assert.equal(chartCandleInspection(rows, v.end, rows.length - 1, v.start).index, v.end);
+  assert.equal(chartCandleInspection(rows, v.end, 1, v.start).index, v.start);
+  assert.equal(chartCandleInspection(rows, v.end, null, v.start).index, v.end);
+  const normalized = chartWindow(rows, { count: 40, endTime: Number.NaN });
+  assert.equal(normalized.end, rows.length - 1);
+  assert.equal(normalized.rows.length, 40);
+});
