@@ -92,7 +92,8 @@ try{
    await p.mouse.wheel(0,-400);
   }finally{await p.keyboard.up('Control');}
   const afterCount=Number(await canvas.getAttribute('data-bars'));
-  const afterEnd=raw.findIndex(bar=>bar.T===Number(await canvas.getAttribute('data-end')));
+  const afterClose=Number(await canvas.getAttribute('data-end'));
+  const afterEnd=raw.findIndex(bar=>bar.T===afterClose);
   assert.ok(afterCount<beforeCount,'Ctrl-wheel should zoom the chart');
   assert.ok(afterEnd>=0,'wheel must never render beyond observed history');
   const mapped=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
@@ -371,7 +372,8 @@ try{
        {x:center-35,y,id:1},{x:center+85,y,id:2}]});
      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
      const afterCount=Number(await canvas.getAttribute('data-bars'));
-     const afterEnd=raw.findIndex(bar=>bar.T===Number(await canvas.getAttribute('data-end')));
+     const afterClose=Number(await canvas.getAttribute('data-end'));
+     const afterEnd=raw.findIndex(bar=>bar.T===afterClose);
      assert.ok(afterCount<beforeCount,'the pinch should zoom in');
      assert.ok(afterEnd>=0,'the pinch must stay on captured closed candles');
      const afterFocus=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
