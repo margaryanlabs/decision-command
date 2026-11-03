@@ -373,3 +373,32 @@
     font-size: 8px;
   }
 }
+
+.v10-structure-study-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 1px;
+  background: #354353;
+}
+.v10-structure-study-actions button {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  color: #dbe6f3;
+  background: #1b2938;
+  font-size: 10px;
+}
+.v10-structure-study-actions button:hover {
+  background: #283e52;
+}
+.v10-structure-proof[data-structure-proof="CANDIDATE"] .v10-structure-study-actions button {
+  background: #29233b;
+  color: #d8c9f0;
+}
+@media (max-width: 420px) {
+  .v10-structure-study-actions button { font-size: 9px; }
+}
