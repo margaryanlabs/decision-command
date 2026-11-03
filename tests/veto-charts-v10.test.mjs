@@ -810,7 +810,7 @@ test("Scenario Watch fails closed on contradictory/invalid future candles, not f
   assert.equal(isScenarioWatchArchive([sequential]), true);
   assert.equal(auditConfirmedScenarioWatch(sequential, [first, second]), "STILL_MEETS_THRESHOLD");
   assert.equal(auditConfirmedScenarioWatch(sequential, [first]), "UNAVAILABLE");
-  assert.equal(auditConfirmedScenarioWatch(sequential, [first, { ...second, close: threshold * 0.98 }]),
+  assert.equal(auditConfirmedScenarioWatch(sequential, [first, makeBar(bars[142], threshold * 0.98)]),
     "NO_LONGER_MEETS_THRESHOLD");
   assert.equal(auditConfirmedScenarioWatch(sequential, [first, second, { ...second }]), "UNAVAILABLE",
     "duplicate confirming close times cannot establish a unique evidence row");
