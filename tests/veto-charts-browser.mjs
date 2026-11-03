@@ -217,6 +217,10 @@ try{
    await pause(150);
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-scenario-watches-v1')),'{"not":"a list"}');
    assert.equal(await h.page.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);
+   const event=h.page.waitForEvent('download');
+   await h.page.getByRole('button',{name:'Скачать исходные наблюдения',exact:true}).click();
+   const downloaded=await event;
+   assert.equal(fs.readFileSync(await downloaded.path(),'utf8'),'{"not":"a list"}');
   });
   await h.context.close();holder=null;
  }
@@ -366,6 +370,32 @@ try{
    await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
    assert.match(await h.page.locator('.v10-memory').innerText(),/Сохранено:/);
+  });
+  await h.context.close();holder=null;
+ }
+ // Duplicate IDs are not a valid Watch archive; never double-count events.
+ {
+  const h=await pageFor();holder=h;
+  const now=capturedAt;
+  const anchor=raw.at(-2).T;
+  const valid={
+    id:'duplicate-watch',symbol:'BTC',interval:'4h',levelKind:'resistance',
+    threshold:Number(raw.at(-2).c),confirmationBars:2,
+    createdAt:now,anchorCloseTime:anchor,lastEvaluatedAt:anchor,
+    consecutiveCloses:0,confirmingBars:[],status:'WATCHING',
+    confirmedAt:null,source:'LOCAL_ONLY',
+  };
+  const original=JSON.stringify([valid,{...valid}]);
+  await h.page.evaluate(v=>localStorage.setItem('veto-charts-scenario-watches-v1',v),original);
+  await h.page.reload({waitUntil:'domcontentloaded'});
+  await h.page.locator('.v10-chart').waitFor();
+  await h.page.getByRole('tab',{name:'Сценарии',exact:true}).click();
+  await check('duplicate Scenario Watch IDs fail closed without destroying original archive',async()=>{
+   assert.equal(await h.page.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);
+   assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-scenario-watches-v1')),original);
+   const download=h.page.waitForEvent('download');
+   await h.page.getByRole('button',{name:'Скачать исходные наблюдения',exact:true}).click();
+   assert.equal(fs.readFileSync(await (await download).path(),'utf8'),original);
   });
   await h.context.close();holder=null;
  }
