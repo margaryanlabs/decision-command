@@ -138,3 +138,16 @@ A local watch is created only when its latest-known closed candle is fresh enoug
 The local-storage validator now checks status/evidence chronology, confirmation count, contiguous close-time evidence and the timestamp of the last confirmation, rejecting records that claim CONFIRMED without confirming bars. These are **integrity checks of local data**, not a signature or authoritative server ledger.
 
 These changes added three watch regression tests. Across all post-review changes, seven tests were added in total; execution at the current GitHub head is still unverified.
+
+
+## Selection-safe intelligence and tool parsing (follow-up)
+
+A review of PR #703's alternative implementation informed targeted improvements to this branch without a merge. `visibleChartObjects` now uses a deterministic four-object selection with a priority place for the user's focus, then the best available object of each unrepresented layer, followed by remaining high-ranked objects. This prevents homogeneous drawings from suppressing all other evidence types; Forensic and Clean retain their semantics.
+
+`chartSliceKey` identifies the market data/replay snapshot independently of transient UI focus. `chartContextKey` adds selected-object focus for actionable assistant responses, so previously offered actions expire on selection changes while conditional scenario IDs remain stable.
+
+`parseChartToolRequest` validates raw future provider tool calls using a closed tool allowlist, per-tool fields and bounded history/time arguments. The server seam and the executor both apply the validation. Unsupported UI action discriminants are rejected. This is a safety foundation for future LLM integration, **not a connected LLM**.
+
+The assistant grounds a selected construction's invalidation question in its actual evidence, distinguishes confirmed BOS from provisional SHIFT? events, and cites only levels actually referenced by conditional scenarios. Crosshair hover is cleared on viewport movements to avoid stale visible-candle metadata.
+
+A targeted mobile test now checks child bounding boxes of latest-price metadata independently from document-level overflow. Browser evaluation remains pending on this head.
