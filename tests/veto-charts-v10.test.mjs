@@ -1153,3 +1153,31 @@ test("event comparison fails closed if the selected event evidence is revised", 
     bar.closeTime !== study.beforeCloseTime), capture, "BTC", "4h"), null);
   assert.equal(compareChartEventStudy(study, bars, Number.NaN, "BTC", "4h"), null);
 });
+
+test("recreated conditional triggers in comparison match exactly each historical prefix", () => {
+  const live = context();
+  const event = live.objects.find((o) =>
+    o.kind === "structure_event" && buildChartEventStudy(o, live.result.rows));
+  assert.ok(event);
+  const study = buildChartEventStudy(event, live.result.rows);
+  const comparison = compareChartEventStudy(study, bars, capture, "BTC", "4h");
+  assert.ok(comparison);
+  for (const [date, snapshot] of [
+    [study.beforeCloseTime, comparison.before],
+    [study.eventCloseTime, comparison.at],
+  ]) {
+    const pos = bars.findIndex((bar) => bar.closeTime === date);
+    const reconstructed = context(bars, pos);
+    const scenarios = buildChartScenarios(reconstructed)
+      .filter((scenario) => scenario.state === "CONDITIONAL");
+    const above = scenarios.find((scenario) => scenario.direction === "ABOVE")?.trigger ?? null;
+    const below = scenarios.find((scenario) => scenario.direction === "BELOW")?.trigger ?? null;
+    assert.equal(snapshot.conditionalUpTrigger, above);
+    assert.equal(snapshot.conditionalDownTrigger, below);
+    assert.equal(snapshot.direction, reconstructed.result.direction);
+    assert.equal(snapshot.rsi14, reconstructed.result.rsi14);
+    assert.equal(snapshot.atr14, reconstructed.result.atr14);
+    assert.equal(snapshot.lastClose, reconstructed.result.latestPrice);
+    assert.equal(snapshot.structureEventCount, reconstructed.structure.events.length);
+  }
+});
