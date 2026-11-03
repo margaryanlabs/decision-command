@@ -10,6 +10,10 @@ const root = createRootRoute({
     </I18nProvider>
   ),
 });
+// In Render's isolated static preview the same exact product component must
+// resolve both at / (entry page) and /veto-charts (the VETO brand link).
+// This is route plumbing only: NO second chart implementation or fake data.
 const index = createRoute({ getParentRoute: () => root, path: "/" });
-const router = createRouter({ routeTree: root.addChildren([index]) });
+const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts" });
+const router = createRouter({ routeTree: root.addChildren([index, charts]) });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
