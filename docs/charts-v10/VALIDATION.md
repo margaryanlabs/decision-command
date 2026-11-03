@@ -67,3 +67,21 @@ Three further tests were committed in `tests/veto-charts-scenario-watch.test.mjs
 - Watch creation must reject a source anchor once the next candle could already have closed.
 
 Total **seven new regression tests after the original V10 review**; the historical 67/67 result does not cover them. They remain unexecuted at the current branch head because repository CI jobs are failing to start. Full build and browser tests have not been rerun at this head.
+
+
+## Additional parity regression tests awaiting execution
+
+After the seven earlier follow-up unit tests, the following **eight** unit tests were added or extended in the parity/safety pass:
+
+1. Diverse automatic evidence layers in contextual Intelligence (max 4; selected evidence retained).
+2. Ask VETO action expiration on selected-object changes.
+3. Strict runtime tool parsing and rejection of hostile/oversized requests.
+4. Selected-object invalidation answers with exact object evidence.
+5. Direct tool-executor validation and unavailable Replay times.
+6. Stable scenarios and market-slice ID across selection changes.
+7. Confirmed BOS versus provisional SHIFT? separation.
+8. Scenario evidence references limited to actual contributing boundaries.
+
+The existing runtime-action test was also strengthened to reject unknown command types even with otherwise valid layer payloads. Existing browser checks now assert local Watch preservation across tab changes and mobile price/metadata bounds beyond page-scroll checks.
+
+**Current total added since original V10 review: fifteen unit test cases**, with additions to browser cases; **no rerun has been completed**. Prior 67/67 unit and 18/18 browser reports belong to the original review commit only. GitHub Actions PR jobs are failing at startup before test execution. Before any preview/release: run tests, Charts typecheck, lint, Nitro/browser QA and resolve the separate repository auth type gate.
