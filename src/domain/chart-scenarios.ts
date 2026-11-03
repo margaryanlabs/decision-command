@@ -77,3 +77,20 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
   });
   return [...scenarios, uncertain];
 }
+
+/** The selected scenario belongs to the exact closed-candle revision.
+ * A corrected OHLCV snapshot can retain its ID/closeTime but change evidence. */
+export type SelectedChartScenario = { id: string; contextKey: string };
+
+export function resolveChartScenarioSelection(
+  context: ChartContext,
+  selected: SelectedChartScenario | null,
+): ChartScenario | null {
+  if (!selected || selected.contextKey !== chartSliceKey(context)) return null;
+  return buildChartScenarios(context).find(
+    (scenario) =>
+      scenario.id === selected.id &&
+      scenario.contextKey === selected.contextKey &&
+      scenario.state === "CONDITIONAL",
+  ) ?? null;
+}
