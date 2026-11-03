@@ -5,6 +5,7 @@ import type {
   AutoChartResult,
 } from "./auto-chart-analysis.ts";
 import type { ChartStructure } from "./veto-charts-structure.ts";
+import { buildChartEventStudy } from "./chart-event-study.ts";
 
 export type ChartMode = "clean" | "intelligence" | "forensic";
 export type ChartLayer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines" | "structure";
@@ -367,6 +368,7 @@ export function visibleChartObjects(
 export type ChartUIAction =
   | { type: "highlight"; objectId: string; contextKey: string }
   | { type: "replay"; time: number; contextKey: string }
+  | { type: "event_study"; objectId: string; phase: "before" | "at"; contextKey: string }
   | { type: "layers"; layer: ChartLayer; enabled: boolean; contextKey: string };
 export function isCurrentChartAction(action: ChartUIAction, context: ChartContext): boolean {
   if (action.contextKey !== chartContextKey(context) || context.result.status !== "READY")
@@ -376,6 +378,11 @@ export function isCurrentChartAction(action: ChartUIAction, context: ChartContex
     return (
       Number.isFinite(action.time) && context.result.rows.some((c) => c.closeTime === action.time)
     );
+  if (action.type === "event_study") {
+    if (action.phase !== "before" && action.phase !== "at") return false;
+    const object = context.objects.find((o) => o.id === action.objectId);
+    return object != null && buildChartEventStudy(object, context.result.rows) !== null;
+  }
   // Strict runtime discriminant guard: a foreign action that happens to carry
   // valid layer fields is still not a permitted chart command.
   if (action.type !== "layers") return false;
