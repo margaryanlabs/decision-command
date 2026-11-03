@@ -162,6 +162,19 @@ try {
     assert.deepEqual(after.candles, before.candles);
     assert.deepEqual(after.objects, before.objects);
     assert.equal(after.reconstruction, true);
+    // Proof that the mocked exchange revision WAS accepted by the live feed;
+    // otherwise a broken/no-op refresh could give a false-positive frozen test.
+    await page.getByRole("button", { name: "К текущему срезу", exact: true }).click();
+    await page.locator(".v10-chart").waitFor();
+    const liveExport = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
+    const live = JSON.parse(readFileSync(await (await liveExport).path(), "utf8"));
+    assert.equal(live.reconstruction, false);
+    assert.equal(
+      live.candles.find((bar) => bar.openTime === raw[150].t)?.volume,
+      Number(corrected[150].v),
+      "the refreshed exchange candle must be visible only after leaving Replay",
+    );
     assert.deepEqual(pageErrors, []);
   });
 
