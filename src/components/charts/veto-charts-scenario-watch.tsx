@@ -32,7 +32,7 @@ export function VetoChartsScenarioWatch({
   const [storageFailed, setStorageFailed] = useState(false);
   const [levelKey, setLevelKey] = useState("");
   const [confirmations, setConfirmations] = useState<1 | 2>(2);
-  const [anchorWarning, setAnchorWarning] = useState(false);
+  const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -73,8 +73,10 @@ export function VetoChartsScenarioWatch({
   const key = (level: AutoChartLevel) => level.kind + ":" + level.price;
   const currentLevel = options.find(l => key(l) === levelKey) ?? options[0] ?? null;
   const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
-  // A refreshed candle or changed market clears a prior stale-anchor warning.
-  const warningApplies = anchorWarning &&
+  // A warning belongs to the exact observed market/close; a market switch or
+  // a new source candle cannot inherit an unrelated stale-anchor warning.
+  const watchContextKey = symbol + ":" + interval + ":" + result.lastCloseTime;
+  const warningApplies = anchorWarning === watchContextKey &&
     result.lastCloseTime != null &&
     !isFreshScenarioWatchAnchor(interval, result.lastCloseTime, Date.now());
   const otherCount = replaying ? 0 : watches.length - active.length;
@@ -84,7 +86,7 @@ export function VetoChartsScenarioWatch({
         !currentLevel || result.lastCloseTime == null || watches.length >= LIMIT) return;
     const createdAt = Date.now();
     if (!isFreshScenarioWatchAnchor(interval, result.lastCloseTime, createdAt)) {
-      setAnchorWarning(true);
+      setAnchorWarning(watchContextKey);
       return;
     }
     const watch = createScenarioWatch({
@@ -93,7 +95,7 @@ export function VetoChartsScenarioWatch({
       createdAt, anchorCloseTime: result.lastCloseTime,
     });
     if (watch) {
-      setAnchorWarning(false);
+      setAnchorWarning(null);
       setWatches(previous => [watch, ...previous].slice(0, LIMIT));
     }
   }
