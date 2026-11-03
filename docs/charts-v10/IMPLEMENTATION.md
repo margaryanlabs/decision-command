@@ -130,3 +130,11 @@ Existing source adapter and BTC/ETH/SOL/timeframes, EMA20/50, Wilder RSI14, ATR1
 - **Scenario Watch historical isolation:** present-day local watches are not shown as historical observations while Replay is active. The local watch store remains unchanged; watches return to view afterward. Existing live-only confirmation checks remain unchanged.
 - **Mode discipline:** Clean already prevents conditional scenario overlays; this behavior was reviewed, and no redundant change was made.
 - Four regression tests have been added across these follow-up changes. Their execution is pending; the earlier 67-test and 18-browser-check record predates these commits. Do not interpret that baseline as a test result for the new head.
+
+## Scenario Watch freshness and restored-record integrity (follow-up)
+
+A local watch is created only when its latest-known closed candle is fresh enough that the **next candle cannot already have closed** at the actual click timestamp. Stale-source attempts are refused, with a scoped user-visible warning to refresh. The evaluation path also excludes candles closed on or before creation time, including older persisted records made before this guard. If an interval is missing, it fails closed as DATA_GAP rather than constructing an undocumented post-creation sequence.
+
+The local-storage validator now checks status/evidence chronology, confirmation count, contiguous close-time evidence and the timestamp of the last confirmation, rejecting records that claim CONFIRMED without confirming bars. These are **integrity checks of local data**, not a signature or authoritative server ledger.
+
+These changes added three watch regression tests. Across all post-review changes, seven tests were added in total; execution at the current GitHub head is still unverified.
