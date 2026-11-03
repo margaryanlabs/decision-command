@@ -121,3 +121,12 @@ Existing source adapter and BTC/ETH/SOL/timeframes, EMA20/50, Wilder RSI14, ATR1
 5. Separately validated channel/FVG algorithms, genuine order-book sources if liquidity is claimed, additional manual tools and drag handles, verified multi-timeframe context.
 6. More retained historical candles/continuation fetches and a measured SVG-vs-Canvas benchmark before any engine migration. Preserve confirmation times across rolling-window boundaries.
 7. Account-backed workspace/drawing synchronization and authenticated preview of `/charts` inside the full product shell.
+
+
+## Follow-up hardening after V10 initial review (2026-11-03)
+
+- **Historical drawing boundary:** user-created manual drawings are hidden during Replay, even when their anchors refer to old candle timestamps. Creation/editing is disabled in Replay; the original local drawing store is preserved and restored on return to live view.
+- **Visible-candle inspection:** when panning back, the OHLCV inspection defaults to the last visible closed candle instead of the newest candle in the full source. RVOL20 uses only the inspected candle's 20 predecessors, abstaining on a zero or invalid baseline.
+- **Scenario Watch historical isolation:** present-day local watches are not shown as historical observations while Replay is active. The local watch store remains unchanged; watches return to view afterward. Existing live-only confirmation checks remain unchanged.
+- **Mode discipline:** Clean already prevents conditional scenario overlays; this behavior was reviewed, and no redundant change was made.
+- Four regression tests have been added across these follow-up changes. Their execution is pending; the earlier 67-test and 18-browser-check record predates these commits. Do not interpret that baseline as a test result for the new head.
