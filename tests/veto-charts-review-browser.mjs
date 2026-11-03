@@ -110,7 +110,7 @@ try {
     assert.equal(await compare.evaluate((el) => el.open), false,
       "historical comparison must not cover the chart by default");
     await compare.locator("summary").click();
-    assert.equal(await compare.locator("tbody tr").count(), 9);
+    assert.equal(await compare.locator("tbody tr").count(), 11);
     const first = page.waitForEvent("download");
     await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
     const before = JSON.parse(readFileSync(await (await first).path(), "utf8"));
@@ -126,6 +126,11 @@ try {
     assert.equal(comparison.retrospective, true);
     assert.equal(comparison.recordedForecast, false);
     assert.equal(comparison.serverSigned, false);
+    assert.ok(Number.isFinite(comparison.before.volume));
+    assert.ok(Number.isFinite(comparison.atConfirmation.volume));
+    assert.ok(Number.isFinite(comparison.atConfirmation.relativeVolume20));
+    assert.ok(comparison.eventImpulsePreAtr != null &&
+      comparison.eventImpulsePreAtr >= 0);
     assert.equal(comparison.before.selectedEventObserved, false);
     assert.equal(comparison.atConfirmation.selectedEventObserved, true);
     assert.equal(comparison.before.closeTime, before.analysis.lastCloseTime);
