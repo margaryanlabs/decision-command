@@ -54,6 +54,24 @@ try{
   await p.getByRole('button',{name:'Закрыть редактор',exact:true}).click();await p.getByRole('button',{name:'Intelligence',exact:true}).click();await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
  });
  await check('Fibonacci toggles without clearing other layers',async()=>{await p.locator('.v10-layer-menu summary').click();await p.getByLabel('Fibonacci',{exact:true}).check();assert.equal(await p.locator('[data-kind=fibonacci]').count(),1);assert.equal(await p.getByLabel('Зоны S/R',{exact:true}).isChecked(),true);assert.equal(await p.getByLabel('Трендовые',{exact:true}).isChecked(),true);await p.getByLabel('Fibonacci',{exact:true}).uncheck();assert.equal(await p.locator('[data-kind=fibonacci]').count(),0);await p.locator('.v10-layer-menu summary').click();});
+ await check('on-chart object selection retains view and shows a grounded why-this-line lens',async()=>{
+  const canvas=p.locator('.v10-chart');
+  const end=await canvas.getAttribute('data-end');
+  const bars=await canvas.getAttribute('data-bars');
+  const line=canvas.locator('[data-kind=trendline]').first();
+  assert.equal(await line.count(),1,'trendline evidence is present on the chart');
+  await line.press('Enter');
+  assert.equal(await canvas.getAttribute('data-end'),end,'choosing the visible line must not jump to history');
+  assert.equal(await canvas.getAttribute('data-bars'),bars,'choosing evidence must not zoom automatically');
+  const lens=p.locator('[data-selected-evidence=trendline]');
+  await lens.waitFor();
+  assert.match(await lens.innerText(),/Линия через два подтверждённых swing/);
+  assert.match(await lens.innerText(),/не вероятность сделки/);
+  assert.equal(await lens.getByRole('button',{name:'Почему?',exact:true}).count(),1);
+  assert.equal(await p.getByRole('tab',{name:'Доказательства',exact:true}).getAttribute('aria-selected'),'true');
+  await lens.getByRole('button',{name:'Снять выбор объекта',exact:true}).click();
+  assert.equal(await p.locator('[data-selected-evidence]').count(),0);
+ });
  await check('trendline selection exposes exact anchors and contextual answer citations',async()=>{
   await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=trendline]').first().click();assert.equal(await p.getByRole('tab',{name:'Доказательства',exact:true}).getAttribute('aria-selected'),'true');assert.equal(await p.locator('.v10-anchor-row').count(),2);assert.equal(await p.locator('[data-kind=trendline][aria-pressed=true]').count(),1);
   await p.getByRole('button',{name:'Спросить об объекте',exact:true}).click();await p.getByRole('button',{name:'Почему это построение?',exact:true}).click();assert.match(await p.locator('.v10-transcript').innerText(),/Доказательства/i);assert.match(await p.locator('.v10-transcript').innerText(),/LLM не подключена/);assert.ok(await p.locator('.v10-citation').count()>0);await p.getByRole('button',{name:'Выполнить действие на графике',exact:true}).click();
