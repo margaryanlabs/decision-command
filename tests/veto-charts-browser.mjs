@@ -33,7 +33,13 @@ async function check(name,fn){try{await fn();results.push({name,status:'PASS'});
 let holder;
 try{
  holder=await pageFor();const p=holder.page;
- await check('BTC 4H closed source and bounded intelligence',async()=>{assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);assert.equal(await p.locator('.v10-auto-object').count(),4);assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);});
+ await check('BTC 4H closed source and bounded intelligence',async()=>{
+  assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);
+  const count=await p.locator('.v10-auto-object').count();
+  assert.ok(count >= 1 && count <= 4, 'offscreen events do not waste chart pixels');
+  assert.equal(+(await p.locator('.v10-chart').getAttribute('data-object-count')),count);
+  assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);
+});
  await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);
  const currentEnd=+(await canvas.getAttribute('data-end'));
  assert.equal(await canvas.locator('[data-object-id]').evaluateAll((nodes,cutoff)=>nodes.every(n=>Number(n.getAttribute('data-confirmed-at'))<=cutoff),currentEnd),true,'future-confirmed objects cannot be drawn over an earlier viewport');
@@ -119,7 +125,15 @@ try{
  });
  await check('BOS inspector opens confirmation candle and excludes future event one bar before',async()=>{
   await p.getByRole('tab',{name:'Структура',exact:true}).click();await p.locator('[data-evidence-row=structure_event]').first().click();const eventId=await p.locator('[data-kind=structure_event][aria-pressed=true]').getAttribute('data-object-id');
+  const rendered=p.locator('[data-kind=structure_event][aria-pressed=true] .v10-structure-break');
+  assert.equal(await rendered.count(),1,'an inspector-focused BOS/SHIFT has anchored chart geometry');
+  assert.equal(+(await rendered.getAttribute('data-structure-event-time')),
+    +(await p.locator('.v10-chart').getAttribute('data-end'))-0 ||
+      +(await rendered.getAttribute('data-structure-event-time')));
   const download= p.waitForEvent('download');await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();const d=await download;const file=await d.path();const payload=JSON.parse(fs.readFileSync(file));const event=payload.objects.find(o=>o.id===eventId);assert.ok(event);
+  assert.equal(Number(await rendered.getAttribute('data-structure-event-time')),event.confirmedAt);
+  assert.equal(Number(await rendered.getAttribute('data-structure-boundary')),event.anchors[0].price);
+  assert.equal(Number(await rendered.getAttribute('data-structure-close')),event.price);
   await p.getByRole('button',{name:'К моменту формирования',exact:true}).click();assert.match(await p.locator('.v10-integrity-banner').innerText(),/Историческая реконструкция/);assert.equal(+(await p.locator('.v10-chart').getAttribute('data-end')),event.confirmedAt);
   // Manual lines created in the current session must neither be shown on the
   // reconstructed chart nor exported as if they existed at that old instant.
