@@ -709,7 +709,7 @@ export function VetoChartsExperience() {
                     key={tool}
                     aria-label={label}
                     title={label}
-                    aria-pressed={drawingTool === tool && !replay}
+                    aria-pressed={drawingTool === tool && !replay && !storageError && storageReady}
                     disabled={(!!replay || storageError || !storageReady) && tool !== "cursor"}
                     onClick={() => setDrawingTool(tool)}
                   >
@@ -735,7 +735,9 @@ export function VetoChartsExperience() {
                 </button>
               </div>
               <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
-                <summary>
+                <summary aria-label={ru
+                  ? `Мои линии: ${drawings.length}`
+                  : `My drawings: ${drawings.length}`}>
                   <TrendingUp size={13} />
                   <span>{ru ? "Мои линии" : "My drawings"}</span>
                   <strong>{drawings.length}</strong>
