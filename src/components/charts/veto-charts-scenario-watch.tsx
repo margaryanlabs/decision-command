@@ -37,7 +37,10 @@ export function VetoChartsScenarioWatch({
   useEffect(() => {
     try {
       const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (Array.isArray(parsed)) setWatches(parsed.filter(isScenarioWatch).slice(0, LIMIT));
+      // A non-array or unreadable store is a recovery case, never an empty
+      // watch list that may silently overwrite the previous user's data.
+      if (!Array.isArray(parsed)) throw new Error("INVALID_SCENARIO_WATCH_STORE");
+      setWatches(parsed.filter(isScenarioWatch).slice(0, LIMIT));
     } catch { setStorageFailed(true); }
     setLoaded(true);
   }, []);
