@@ -305,7 +305,7 @@ export function VetoChartsCanvas({
         }
       }
     } else if (!drag.multiTouch && points.length === 1 &&
-        event.pointerId === drag.pointerId &&
+        drag.moved && event.pointerId === drag.pointerId &&
         drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
       onViewport(
         panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
@@ -337,11 +337,18 @@ export function VetoChartsCanvas({
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.altKey) return;
       event.preventDefault();
-      onViewport(zoomChartViewport(result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88));
+      if (!g || g.right <= g.left) return;
+      const mouse = position(event);
+      const fraction = mouse
+        ? Math.max(0, Math.min(1, (mouse.x - g.left) / (g.right - g.left)))
+        : 0.5;
+      onViewport(zoomChartViewportAt(
+        result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88, fraction,
+      ));
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [result.rows, viewport, onViewport]);
+  }, [result.rows, viewport, onViewport, g, width, height]);
   const choose = (object: ChartIntelligenceObject) =>
     onSelect(selectedId === object.id ? null : object.id);
   return (
