@@ -924,6 +924,19 @@ test("dense S/R chart labels are spaced without changing price evidence", () => 
   assert.deepEqual(layoutChartPriceLabels(candidates, Number.NaN, 180), []);
 });
 
+test("S/R label on the exact plot boundary stays visible and within screen bounds", () => {
+  const rows = [
+    { id: "top", idealY: 24, selected: true, priority: 1 },
+    { id: "bottom", idealY: 181, selected: false, priority: 10 },
+    { id: "outside", idealY: -1000, selected: false, priority: 500 },
+  ];
+  const placed = layoutChartPriceLabels(rows, 30, 180, 19);
+  assert.deepEqual(placed.map(p => p.id), ["top", "bottom"]);
+  assert.ok(placed[0].y >= 42 && placed[0].y <= 170);
+  assert.ok(placed[1].y >= 42 && placed[1].y <= 170);
+  assert.ok(Math.abs(placed[0].y - placed[1].y) >= 19);
+});
+
 test("narrow charts keep the selected label, dropping lower-priority collisions", () => {
   const crowded = Array.from({ length: 30 }, (_, i) => ({
     id: "zone-" + i, idealY: 45 + i, selected: i === 27, priority: 30 - i,
