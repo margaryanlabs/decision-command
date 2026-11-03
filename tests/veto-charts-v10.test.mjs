@@ -48,6 +48,7 @@ import {
   chartWindow,
   panChartViewport,
   zoomChartViewport,
+  zoomChartViewportAt,
 } from "../src/domain/chart-viewport.ts";
 const raw = JSON.parse(
   fs.readFileSync(new URL("./fixtures/charts-hyperliquid-btc-4h.json", import.meta.url)),
@@ -279,6 +280,40 @@ test("viewport zoom/pan preserves candle timestamps and clamps bounds without ch
   assert.equal(zoomChartViewport(c.result.rows, view, 0.00001).count, 20);
   assert.deepEqual(c.objects, before);
 });
+test("pinch zoom preserves the time anchor under moving fingers without future bars", () => {
+  const rows = context().result.rows;
+  const view = { count: 60, endTime: rows[175].closeTime };
+  const original = chartWindow(rows, view);
+  assert.equal(original.rows.length, 60);
+  for (const origin of [0.2, 0.5, 0.8]) {
+    const selected = Math.min(original.end,
+      original.start + Math.floor(origin * original.rows.length));
+    for (const factor of [0.5, 1, 1.4]) {
+      const targetFraction = 0.65;
+      const next = zoomChartViewportAt(rows, view, factor, origin, targetFraction);
+      const scene = chartWindow(rows, next);
+      const focusPosition = (selected - scene.start + 0.5) / scene.rows.length;
+      assert.ok(Math.abs(focusPosition - targetFraction) <= 1.6 / scene.rows.length,
+        "zoomed candle must stay near the pinch center, not jump to the right axis");
+      assert.ok(scene.end <= rows.length - 1, "pinch cannot reveal unobserved candles");
+      assert.ok(scene.rows.every((bar) => bar.closeTime <= rows[scene.end].closeTime));
+    }
+  }
+  const moved = zoomChartViewportAt(rows, view, 1, 0.5, 0.75);
+  assert.equal(moved.count, view.count, "two-finger translation must not zoom");
+  assert.ok(chartWindow(rows, moved).end < original.end,
+    "moving fingers right pans toward earlier observed candles");
+  const nearLatest = zoomChartViewportAt(rows, { count: 40, endTime: null }, 0.5, 0.9);
+  assert.ok(chartWindow(rows, nearLatest).end <= rows.length - 1);
+  const bad = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (const invalid of bad) {
+    assert.deepEqual(zoomChartViewportAt(rows, view, invalid, 0.5), view);
+    assert.deepEqual(zoomChartViewportAt(rows, view, 0.7, invalid), view);
+    assert.deepEqual(zoomChartViewportAt(rows, view, 0.7, 0.5, invalid), view);
+  }
+  assert.deepEqual(zoomChartViewportAt([], view, 0.5, 0.5), view);
+});
+
 test("manual history is separated, undoable, editable, deletable and resets redo after a new edit", () => {
   const d = {
     id: "user-1",
