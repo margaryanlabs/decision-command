@@ -110,3 +110,35 @@ Four further unit test cases have been added since the prior post-review total o
 An existing browser scenario was strengthened to verify Replay disables Undo/Redo controls and the Ctrl+Z shortcut does not mutate hidden drawings.
 
 **Result:** Nineteen post-review unit test cases are now committed, alongside expanded browser assertions. They have **not** been run on this latest head; historic 67/67 unit + 18/18 browser records predate all these commits. The most recently observed PR GitHub Actions runs are `startup_failure` with no executed jobs. Full-repository auth typecheck errors and physical Android QA remain release blockers.
+
+
+## 2026-11-03 — local evidence preservation and repository-wide CI startup investigation
+
+### Verified repository state
+
+- Current PR #704 remains draft, forked from the existing V9.1 stacked branch. PR #703 is a separate, unchanged draft; neither was merged.
+- GitHub Actions records on **both** PR #704 and `main` end in `startup_failure` with an empty workflow-job list. For example, scheduled `main` runs on 2026-11-01 and 2026-11-02 have the same failure; this is **not scoped to Charts**, and it occurred before any test process could run.
+- The workflow run resource displays `path: "BuildFailed"`, an empty name and `startup_failure`. The REST status does **not** establish a root cause (billing, permissions, quota, policy, configuration, or otherwise). GitHub repository Action execution and owner-account settings must be checked separately. Do not edit product code to "fix" a job that never started.
+- A real client/SSR build, the focused Charts TypeScript check and Playwright suite **have not been rerun on this head**.
+
+### New defensive changes
+
+- On failure to parse drawings or workspace localStorage, `storageError` prevents the hydration persistence effect from overwriting the original raw data with React's empty defaults.
+- A drawing store with the wrong JSON type, more than the supported bounded inventory or any invalid/unknown drawing record now fails closed instead of filtering and automatically persisting a reduced array. Future recovery/migration can inspect the original bytes.
+- Scenario Watch likewise retains malformed JSON, an incompatible record-array shape, oversize storage or untrusted entries rather than silently rewriting them as an empty list.
+- Removed a stale unused import introduced by the per-market drawing-history refactor.
+
+### Browser checks added (unexecuted)
+
+Four new browser assertions use a fresh isolated page context, corrupt the local store, reload and verify the raw bytes are **unchanged** and creation/persistence is safely disabled:
+
+1. Malformed JSON in manual drawings.
+2. Non-array JSON in Scenario Watches.
+3. Array with a schema-incompatible drawing.
+4. Array with a schema-incompatible historical Watch.
+
+These are local/browser integrity checks, not cryptographic proof, signed server snapshots or successful CI results.
+
+### Release gate
+
+Before an isolated V10 React preview or PR merge: restore GitHub Actions execution or provide a separately verified local build runner, then rerun `npm run test:auto-charts`, `npm run typecheck:charts`, scoped ESLint, Vite/Nitro bundle and `npm run test:charts-browser`. Preserve the unrelated auth route typecheck blocker as a separate clearly tracked item. Physical Android/Telegram WebView QA remains outstanding.
