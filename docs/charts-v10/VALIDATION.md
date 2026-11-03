@@ -96,3 +96,17 @@ Additional audit after the V10 parity pass found two historical-provenance discr
 - A runtime-validated tool name was explicitly narrowed to the `ChartToolName` TypeScript union after allowlist checking, avoiding a possible strict TS error in the server seam.
 
 **Execution status:** Code and browser assertions are committed but not retested on the current branch head. GitHub Actions runs for this PR report `startup_failure` with **zero job records** (no test command was reached). This is not evidence that the new code either passes or fails. No live V10 URL has been published by this pass. Local git clone from this assistant runtime cannot resolve GitHub's host, so a whole-repository local build was unavailable here.
+
+
+## 2026-11-03 — market-isolated drawings and SHIFT semantics regression coverage
+
+Four further unit test cases have been added since the prior post-review total of fifteen:
+
+1. Per-market drawing Undo/Redo independence and migration from the legacy flat storage array.
+2. Independent visibility of support and resistance, not conflated merely because both belong to the S/R layer.
+3. SHIFT candidate status and grounded Ask VETO explanation versus confirmed BOS.
+4. Cross-market drawing retention through a browser-storage round trip with 120 drawings.
+
+An existing browser scenario was strengthened to verify Replay disables Undo/Redo controls and the Ctrl+Z shortcut does not mutate hidden drawings.
+
+**Result:** Nineteen post-review unit test cases are now committed, alongside expanded browser assertions. They have **not** been run on this latest head; historic 67/67 unit + 18/18 browser records predate all these commits. The most recently observed PR GitHub Actions runs are `startup_failure` with no executed jobs. Full-repository auth typecheck errors and physical Android QA remain release blockers.
