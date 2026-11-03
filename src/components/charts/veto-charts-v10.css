@@ -1707,3 +1707,13 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+
+.v10-canvas-foot > .v10-hidden-drawings-note {
+  color: #d1a66c;
+  font-size: 9px;
+  padding-inline: 6px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
