@@ -34,7 +34,10 @@ let holder;
 try{
  holder=await pageFor();const p=holder.page;
  await check('BTC 4H closed source and bounded intelligence',async()=>{assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);assert.equal(await p.locator('.v10-auto-object').count(),4);assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);});
- await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));assert.match(await p.locator('[data-viewport-provenance="current-snapshot"]').innerText(),/автоматические объекты рассчитаны по текущему полному срезу/);
+ await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);
+ const currentEnd=+(await canvas.getAttribute('data-end'));
+ assert.equal(await canvas.locator('[data-object-id]').evaluateAll((nodes,cutoff)=>nodes.every(n=>Number(n.getAttribute('data-confirmed-at'))<=cutoff),currentEnd),true,'future-confirmed objects cannot be drawn over an earlier viewport');
+ assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));assert.match(await p.locator('[data-viewport-provenance="current-snapshot"]').innerText(),/автоматические объекты рассчитаны по текущему полному срезу/);
  const pannedDownload=p.waitForEvent('download');
  await p.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();
  const pannedEvidence=JSON.parse(fs.readFileSync(await (await pannedDownload).path()));
@@ -57,6 +60,10 @@ try{
  });
  await check('conditional chart overlay and local watch remain separate from observed data',async()=>{
   await p.getByRole('tab',{name:'Сценарии',exact:true}).click();await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();assert.equal(await p.locator('[data-conditional-scenario]').count(),1);assert.match(await p.locator('[data-conditional-scenario]').textContent(),/IF/);
+  const scenarioCanvas=p.locator('.v10-chart');await scenarioCanvas.focus();await scenarioCanvas.press('ArrowLeft');
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),0,'present-day scenario must not be drawn onto earlier panned candles');
+  await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+  assert.equal(await p.locator('[data-conditional-scenario]').count(),1);
   await p.getByRole('button',{name:'Начать наблюдение',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);assert.match(await p.locator('.v6-watch-item').innerText(),/НАБЛЮДЕНИЕ/);
   await p.getByRole('tab',{name:'Обзор',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1,'watch must stay mounted off-tab');assert.equal(await p.locator('.v6-watch-item').isVisible(),false,'off-tab watch UI must be hidden');await p.getByRole('tab',{name:'Сценарии',exact:true}).click();assert.equal(await p.locator('.v6-watch-item').count(),1);
  });
