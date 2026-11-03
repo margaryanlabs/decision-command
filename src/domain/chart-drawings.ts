@@ -68,6 +68,25 @@ export const MAX_DRAWINGS_PER_MARKET = 100;
 export const MAX_DRAWINGS_TOTAL = 15 * MAX_DRAWINGS_PER_MARKET;
 export const drawingHistoryKey = (symbol: string, interval: string) => symbol + ":" + interval;
 
+/** Fail closed on invalid schema, duplicate IDs or per-market overflows.
+ * A failed hydration must not auto-save a truncated replacement store. */
+export function isSupportedManualDrawingStore(input: unknown): input is ManualChartDrawing[] {
+  if (!Array.isArray(input) || input.length > MAX_DRAWINGS_TOTAL) return false;
+  const ids = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const candidate of input) {
+    if (!isManualChartDrawing(candidate)) return false;
+    const key = drawingHistoryKey(candidate.symbol, candidate.interval);
+    const recordId = key + ":" + candidate.id;
+    if (ids.has(recordId)) return false;
+    ids.add(recordId);
+    const count = (counts.get(key) ?? 0) + 1;
+    if (count > MAX_DRAWINGS_PER_MARKET) return false;
+    counts.set(key, count);
+  }
+  return true;
+}
+
 export function restoreDrawingHistories(input: unknown): DrawingHistories {
   const histories: DrawingHistories = {};
   if (!Array.isArray(input)) return histories;
