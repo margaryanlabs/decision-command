@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/components/charts/**/*.tsx",
+    "src/domain/auto-chart*.ts",
+    "src/domain/veto-charts*.ts",
+    "src/data/market/market-intelligence.ts",
+    "src/lib/i18n.tsx",
+    "src/env.d.ts",
+    "src/lib/veto-charts-ai.server.ts",
+    "charts-preview/main.tsx"
+  ]
+}

@@ -37,29 +37,59 @@ export type MarketMicrostructure = {
   opportunityScore: number;
 };
 
-type RawCandle = { t: number; T: number; o: string; h: string; l: string; c: string; v: string; n: number };
-type RawBook = { coin: string; time: number; levels: Array<Array<{ px: string; sz: string; n: number }>> };
+type RawCandle = {
+  t: number;
+  T: number;
+  o: string;
+  h: string;
+  l: string;
+  c: string;
+  v: string;
+  n: number;
+};
+type RawBook = {
+  coin: string;
+  time: number;
+  levels: Array<Array<{ px: string; sz: string; n: number }>>;
+};
 
-async function postInfo<T>(body: unknown): Promise<T> {
+async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(INFO_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: signal ?? AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
   return response.json() as Promise<T>;
 }
 
-export async function fetchCandles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
-  const intervals: Record<string, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+export async function fetchCandles(
+  symbol: string,
+  interval = "15m",
+  limit = 96,
+  signal?: AbortSignal,
+): Promise<Candle[]> {
+  const intervals: Record<string, number> = {
+    "1m": 60_000,
+    "5m": 300_000,
+    "15m": 900_000,
+    "1h": 3_600_000,
+    "4h": 14_400_000,
+    "1d": 86_400_000,
+  };
   const intervalMs = intervals[interval];
-  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500) throw new Error("UNSUPPORTED_CANDLE_REQUEST");
+  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500)
+    throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;
-  const rows = await postInfo<RawCandle[]>({
-    type: "candleSnapshot",
-    req: { coin: symbol, interval, startTime, endTime },
-  });
+  const rows = await postInfo<RawCandle[]>(
+    {
+      type: "candleSnapshot",
+      req: { coin: symbol, interval, startTime, endTime },
+    },
+    signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : undefined,
+  );
   return rows.map((row) => ({
     openTime: row.t,
     closeTime: row.T,
@@ -74,11 +104,12 @@ export async function fetchCandles(symbol: string, interval = "15m", limit = 96)
 
 export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
   const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
-  const parse = (levels: RawBook["levels"][number]) => levels.map((level) => ({
-    price: Number(level.px),
-    size: Number(level.sz),
-    orders: level.n,
-  }));
+  const parse = (levels: RawBook["levels"][number]) =>
+    levels.map((level) => ({
+      price: Number(level.px),
+      size: Number(level.sz),
+      orders: level.n,
+    }));
   return {
     symbol: book.coin,
     time: book.time,
@@ -95,7 +126,12 @@ function pctChange(from: number, to: number) {
   return from > 0 ? ((to - from) / from) * 100 : 0;
 }
 
-export function computeMicrostructure(symbol: string, candles: Candle[], book: OrderBookSnapshot, fundingRate: number): MarketMicrostructure {
+export function computeMicrostructure(
+  symbol: string,
+  candles: Candle[],
+  book: OrderBookSnapshot,
+  fundingRate: number,
+): MarketMicrostructure {
   const closes = candles.map((c) => c.close).filter(Number.isFinite);
   const last = closes.at(-1) ?? 0;
   const anchor = closes[Math.max(0, closes.length - 16)] ?? last;
@@ -103,7 +139,9 @@ export function computeMicrostructure(symbol: string, candles: Candle[], book: O
 
   const returns = closes.slice(1).map((close, index) => pctChange(closes[index] ?? close, close));
   const mean = returns.length ? returns.reduce((sum, r) => sum + r, 0) / returns.length : 0;
-  const variance = returns.length ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / returns.length : 0;
+  const variance = returns.length
+    ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / returns.length
+    : 0;
   const realizedVolPct = Math.sqrt(variance) * Math.sqrt(Math.max(1, returns.length));
 
   const bestBid = book.bids[0]?.price ?? last;
@@ -118,15 +156,21 @@ export function computeMicrostructure(symbol: string, candles: Candle[], book: O
 
   const momentumScore = Math.round(clamp(50 + trendPct * 7 + orderBookImbalance * 18));
   const volatilityScore = Math.round(clamp(realizedVolPct * 14));
-  const liquidityScore = Math.round(clamp(100 - spreadBps * 6 + Math.log10(Math.max(1, totalDepth)) * 5));
-  const crowdingScore = Math.round(clamp(Math.abs(fundingRate) * 100_000 + Math.max(0, Math.abs(trendPct) - 2) * 4));
-  const opportunityScore = Math.round(clamp(
-    momentumScore * 0.33 +
-      liquidityScore * 0.25 +
-      (100 - volatilityScore) * 0.17 +
-      (100 - crowdingScore) * 0.15 +
-      (50 + orderBookImbalance * 50) * 0.1,
-  ));
+  const liquidityScore = Math.round(
+    clamp(100 - spreadBps * 6 + Math.log10(Math.max(1, totalDepth)) * 5),
+  );
+  const crowdingScore = Math.round(
+    clamp(Math.abs(fundingRate) * 100_000 + Math.max(0, Math.abs(trendPct) - 2) * 4),
+  );
+  const opportunityScore = Math.round(
+    clamp(
+      momentumScore * 0.33 +
+        liquidityScore * 0.25 +
+        (100 - volatilityScore) * 0.17 +
+        (100 - crowdingScore) * 0.15 +
+        (50 + orderBookImbalance * 50) * 0.1,
+    ),
+  );
 
   return {
     symbol,
@@ -147,5 +191,9 @@ export async function loadMarketIntelligence(symbol: string, fundingRate: number
     fetchCandles(symbol, "15m", 96),
     fetchOrderBook(symbol),
   ]);
-  return { candles, orderBook, metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate) };
+  return {
+    candles,
+    orderBook,
+    metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate),
+  };
 }

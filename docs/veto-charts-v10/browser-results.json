@@ -1,0 +1,31 @@
+{
+  "checks": [
+    "BTC 4H ready, four prioritized objects",
+    "conditional scenario visibly separate from observed prices",
+    "three VETO Hybrid layouts compared on the same React data",
+    "Clean and Forensic visibility modes",
+    "trendline selects exact registry evidence and real anchors",
+    "zoom reprojects overlays",
+    "Fibonacci independent layer toggle",
+    "Replay before BOS formation hides future event",
+    "live refresh cannot advance frozen Replay cutoff",
+    "tabs preserve market and viewport",
+    "Ask VETO cites selected-object evidence, explicit limited mode",
+    "manual draw, undo/redo, edit and delete",
+    "two-anchor user drawing persists across reload",
+    "JSON export carries the exact observed context",
+    "responsive 360px, no overflow, navigation and keyboard focus",
+    "responsive 390px, no overflow, navigation and keyboard focus",
+    "responsive 768px, no overflow, navigation and keyboard focus",
+    "responsive 1920px, no overflow",
+    "two-finger pinch changes scale through native touch events",
+    "one-finger touch pan moves the historical viewport",
+    "stale: no invented objects or enabled evidence export",
+    "insufficient: no invented objects or enabled evidence export",
+    "error: no invented objects or enabled evidence export",
+    "no uncaught browser errors"
+  ],
+  "uncaughtErrors": [],
+  "actualSourceStatus": "SOURCE_ERROR",
+  "device": "Chromium, Android-style touch emulation; not a physical Android device"
+}
