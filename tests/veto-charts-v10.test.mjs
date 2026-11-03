@@ -577,7 +577,10 @@ test("SHIFT? structure changes remain CANDIDATE rather than a confirmed trend re
     ...c, objects: [event], selectedObjectId: event.id,
   }, true);
   // Selected-object explanation, not an imaginary confirmed reversal.
-  assert.equal(answer.action, null);
+  assert.equal(answer.tool, "get_object_evidence");
+  assert.deepEqual(answer.evidenceIds, [event.id]);
+  assert.match(answer.conclusion, /кандидат/i);
+  assert.equal(answer.action.objectId, event.id);
   const withConfirmed = buildChartIntelligence(c.result, {
     ...c.structure,
     events: [{ ...original, kind: original.kind.endsWith("UP") ? "BOS_UP" : "BOS_DOWN" }],
