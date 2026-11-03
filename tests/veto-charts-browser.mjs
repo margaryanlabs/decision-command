@@ -205,6 +205,46 @@ try{
   }
  });
  await holder.context.close();holder=null;
+ {
+  const studyHolder=await pageFor();holder=studyHolder;
+  try {
+   await check('BOS event study compares only its before/confirmation reconstructed prefixes',async()=>{
+    const studyPage=studyHolder.page;
+    await studyPage.getByRole('tab',{name:'Структура',exact:true}).click();
+    await studyPage.locator('[data-evidence-row=structure_event]').first().click();
+    const eventId=await studyPage.locator('[data-kind=structure_event][aria-pressed=true]')
+      .getAttribute('data-object-id');
+    assert.ok(eventId);
+    await studyPage.locator('.v10-structure-study-actions')
+      .getByRole('button',{name:'До события',exact:true}).click();
+    const banner=studyPage.locator('[data-event-study]');
+    await banner.waitFor();
+    assert.equal(await banner.getAttribute('data-event-study-phase'),'BEFORE');
+    assert.match(await banner.innerText(),/задним числом/);
+    const historicalTime=+(await studyPage.locator('.v10-chart').getAttribute('data-end'));
+    const beforeDownload=studyPage.waitForEvent('download');
+    await studyPage.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();
+    const beforePayload=JSON.parse(fs.readFileSync(await (await beforeDownload).path()));
+    assert.equal(beforePayload.reconstruction,true);
+    assert.equal(beforePayload.analysis.lastCloseTime,historicalTime);
+    assert.ok(!beforePayload.objects.some(o=>o.id===eventId));
+    assert.ok(beforePayload.candles.every(c=>c.closeTime<=historicalTime));
+    await banner.getByRole('button',{name:'На подтверждении',exact:true}).click();
+    assert.equal(await banner.getAttribute('data-event-study-phase'),'AT');
+    const eventTime=+(await studyPage.locator('.v10-chart').getAttribute('data-end'));
+    assert.ok(eventTime>historicalTime,'confirmation follows the prior closed candle');
+    const afterDownload=studyPage.waitForEvent('download');
+    await studyPage.getByRole('button',{name:'Экспорт доказательств',exact:true}).click();
+    const afterPayload=JSON.parse(fs.readFileSync(await (await afterDownload).path()));
+    assert.ok(afterPayload.objects.some(o=>o.id===eventId));
+    assert.equal(afterPayload.analysis.lastCloseTime,eventTime);
+    assert.ok(afterPayload.candles.every(c=>c.closeTime<=eventTime));
+    assert.ok(afterPayload.candles.length===beforePayload.candles.length+1);
+    await studyPage.getByRole('button',{name:'К текущему срезу',exact:true}).click();
+    assert.equal(await studyPage.locator('[data-event-study]').count(),0);
+   });
+  } finally { await studyHolder.context.close();holder=null; }
+ }
  for(const width of [360,390,768,1440,1920]){
   const h=await pageFor(width,width<900?844:1080,'ready',width<900);holder=h;
   await check(`responsive ${width}px no horizontal overflow`,async()=>{const dimensions=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(dimensions.scroll<=dimensions.width+1,JSON.stringify(dimensions));const box=await h.page.locator('.v10-chart').boundingBox();assert.ok(box.width<=width);
