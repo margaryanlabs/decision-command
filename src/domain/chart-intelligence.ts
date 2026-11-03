@@ -24,7 +24,7 @@ export type ChartIntelligenceObject = {
   parameters: Record<string, number | string>;
   anchors: ChartAnchor[];
   candleRefs: number[];
-  state: "ACTIVE" | "BROKEN" | "CONFIRMED";
+  state: "ACTIVE" | "BROKEN" | "CONFIRMED" | "CANDIDATE";
   validity: string;
   invalidation: string;
   evidenceRefs: string[];
@@ -229,7 +229,9 @@ export function buildChartIntelligence(
         id: id("structure_event", points, event.kind),
         label: event.kind.replace("SHIFT_CANDIDATE_", "SHIFT? "),
         side: event.kind.endsWith("UP") ? "support" : "resistance",
-        state: "CONFIRMED",
+        // The close beyond a pivot is observed; a change of market trend is
+        // not confirmed. Do not mark a SHIFT? candidate as CONFIRMED reversal.
+        state: event.kind.startsWith("SHIFT_CANDIDATE_") ? "CANDIDATE" : "CONFIRMED",
         confirmedAt: event.time,
         price: event.close,
         endTime: event.time,
@@ -278,7 +280,7 @@ export function buildChartIntelligence(
               : 0.2;
       const proximity =
         1 / (1 + Math.abs(o.price - result.latestPrice!) / Math.max(result.atr14 ?? 1, 0.000001));
-      const quality = o.state === "BROKEN" ? 0.3 : 1;
+      const quality = o.state === "BROKEN" ? 0.3 : o.state === "CANDIDATE" ? 0.65 : 1;
       return {
         ...o,
         priority: {
