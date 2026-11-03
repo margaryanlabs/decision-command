@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import {
-  advanceScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
+  advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
@@ -190,6 +190,8 @@ export function VetoChartsScenarioWatch({
       {ru ? "Наблюдений пока нет. Выбери уровень и количество закрытий." :
         "No watches yet. Choose a level and a close-confirmation condition."}</div>}
     {active.map(w => {
+      const audit = w.status === "CONFIRMED" && ready
+        ? auditConfirmedScenarioWatch(w, result.rows) : null;
       const matched = options.find(level =>
         level.kind === w.levelKind && Math.abs(level.price - w.threshold) <= .000001);
       return <div className="v6-watch-item" key={w.id}>
@@ -217,6 +219,20 @@ export function VetoChartsScenarioWatch({
           <ShieldCheck size={12}/>{ru?"Последняя подтверждающая свеча: ":"Last confirming candle: "}
           {stamp(w.confirmedAt,ru)}
         </small>}
+        {audit === "NO_LONGER_MEETS_THRESHOLD" && (
+          <p className="v6-watch-caution" role="alert">
+            {ru
+              ? "Внимание: в текущем источнике одна из подтверждающих свечей больше не удовлетворяет условию. Исторический локальный результат требует повторной проверки."
+              : "A previously confirming close no longer meets the condition in the current feed. The local historical result needs review."}
+          </p>
+        )}
+        {audit === "UNAVAILABLE" && (
+          <p className="v6-watch-caution">
+            {ru
+              ? "Исходные подтверждающие свечи отсутствуют или неоднозначны в загруженной истории; результат сейчас нельзя перепроверить."
+              : "Original confirming candles are missing or ambiguous in the loaded history; the result cannot currently be rechecked."}
+          </p>
+        )}
         {w.status==="DATA_GAP" && <p className="v6-watch-caution">
           {ru ? "Между проверенными свечами обнаружен пропуск. Для нового подтверждения создай наблюдение заново." :
             "A missing closed candle was detected. Create a new watch to start a verified sequence."}
