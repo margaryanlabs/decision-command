@@ -7,6 +7,15 @@ export type ManualChartDrawing = {
   kind: "horizontal" | "trendline";
   points: DrawingPoint[];
 };
+/** A manual anchor's timestamp is NOT evidence that the drawing existed then. 
+ * Until creation time is captured and verifiable, do not project user sketches into Replay. */
+export function drawingsForChartSlice(
+  drawings: readonly ManualChartDrawing[],
+  replaying: boolean,
+): ManualChartDrawing[] {
+  return replaying ? [] : [...drawings];
+}
+
 export type DrawingHistory = {
   past: ManualChartDrawing[][];
   present: ManualChartDrawing[];
