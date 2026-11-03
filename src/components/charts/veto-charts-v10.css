@@ -2039,3 +2039,78 @@ body:has(.v10-workspace) .veto-appearance-toggle {
     border-bottom: 1px solid #303a4c;
   }
 }
+
+/* Dual historical snapshots: the chart's active cursor remains causally
+ * isolated; the confirmation column is explicitly labelled hindsight. */
+.v10-event-comparison {
+  min-width: 0;
+  flex: 1 1 100%;
+  border: 1px solid #394456;
+  border-radius: 5px;
+  overflow-x: auto;
+  background: #121a24;
+}
+.v10-event-comparison-heading {
+  display: grid;
+  gap: 5px;
+  padding: 12px 13px;
+  border-bottom: 1px solid #344155;
+}
+.v10-event-comparison-heading strong {
+  color: #d8e4f1;
+  font-size: 11px;
+}
+.v10-event-comparison-heading span {
+  color: #97a8bf;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.v10-event-comparison table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  min-width: 320px;
+}
+.v10-event-comparison th,
+.v10-event-comparison td {
+  font: 10px/1.6 ui-monospace, monospace;
+  padding: 8px 10px;
+  border-bottom: 1px solid #253140;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.v10-event-comparison thead th {
+  color: #8ca2bc;
+  background: #1c2837;
+  font-size: 9px;
+}
+.v10-event-comparison tbody th {
+  color: #a3b0c1;
+  font-weight: 450;
+}
+.v10-event-comparison tbody td { color: #e2eaf5; }
+.v10-event-comparison tbody td:last-child {
+  background: #20243b;
+}
+.v10-event-comparison p {
+  margin: 0;
+  padding: 10px 13px;
+  color: #a2b5cd;
+  font: 10px/1.7 ui-monospace, monospace;
+}
+.v10-event-comparison p strong { color: #d6e2ef; }
+.v10-event-comparison-unavailable {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #e6b98e;
+  border: 1px solid #6a4a34;
+  background: #292017;
+  padding: 10px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .v10-event-comparison th, .v10-event-comparison td { padding: 7px 6px; font-size: 9px; }
+  .v10-event-comparison-heading { padding: 10px; }
+}
