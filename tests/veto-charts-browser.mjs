@@ -240,6 +240,10 @@ try{
    await h.page.getByRole('button',{name:'Удалить old-trend'}).click();
    assert.equal(await h.page.locator('[data-drawing-row="old-trend"]').count(),0);
    assert.equal(await h.page.locator('[data-drawing-id="old-level"]').count(),1);
+   await h.page.waitForFunction(() => {
+    const value=JSON.parse(localStorage.getItem('veto-charts-user-drawings-v10')||'[]');
+    return value.length===1 && value[0].id==='old-level';
+   });
    const stored=JSON.parse(await h.page.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')));
    assert.deepEqual(stored.map(d=>d.id),['old-level']);
   });
