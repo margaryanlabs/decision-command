@@ -21,6 +21,7 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import { buildChartScenarios, type ChartScenario } from "@/domain/chart-scenarios";
+import { buildChartEventStudy } from "@/domain/chart-event-study";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -79,6 +80,8 @@ export function VetoChartsContextPanel({
   onScenario: (scenario: ChartScenario) => void;
 }) {
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  const eventStudy = selected && context.result.status === "READY"
+    ? buildChartEventStudy(selected, context.result.rows) : null;
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
@@ -523,6 +526,23 @@ export function VetoChartsContextPanel({
                       ? "BOS — наблюдаемое закрытие за ранее подтверждённым swing, а не прогноз продолжения."
                       : "BOS is an observed close beyond a previously confirmed swing, not a continuation forecast."}
                   </p>
+                  {eventStudy && (
+                    <div className="v10-structure-study-actions" role="group"
+                      aria-label={ru ? "Исследовать BOS/SHIFT исторически" : "Examine BOS/SHIFT in replay"}>
+                      <button type="button" onClick={() => onAction({
+                        type: "event_study", objectId: selected.id, phase: "before", contextKey: key,
+                      })}>
+                        <Clock3 size={13} />
+                        {ru ? "До события" : "Before event"}
+                      </button>
+                      <button type="button" onClick={() => onAction({
+                        type: "event_study", objectId: selected.id, phase: "at", contextKey: key,
+                      })}>
+                        <Clock3 size={13} />
+                        {ru ? "На подтверждении" : "At confirmation"}
+                      </button>
+                    </div>
+                  )}
                 </section>
               )}
               <div className="v10-section-label">{ru ? "РЕАЛЬНЫЕ ОПОРЫ" : "OBSERVED ANCHORS"}</div>
