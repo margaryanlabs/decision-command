@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import {
-  CHART_TOOL_NAMES,
+  parseChartToolRequest,
   runChartTool,
   type ChartToolRequest,
 } from "../domain/chart-analyst-tools";
@@ -20,19 +20,19 @@ export async function prepareChartAIRequest(args: {
     !args.question.trim() ||
     args.question.length > 1000 ||
     !Array.isArray(args.requestedTools) ||
-    args.requestedTools.length > 8 ||
-    args.requestedTools.some(
-      (t) => !t || typeof t !== "object" || !CHART_TOOL_NAMES.includes(t.name),
-    )
+    args.requestedTools.length > 8
   )
+    return { status: "INVALID_REQUEST" as const };
+  const verifiedTools = args.requestedTools.map((tool) => parseChartToolRequest(tool));
+  if (verifiedTools.some((tool) => tool === null))
     return { status: "INVALID_REQUEST" as const };
   const context = await args.resolveAuthorizedContext(args.principalId);
   return {
     status: "PROVIDER_NOT_CONNECTED" as const,
     contextKey: chartContextKey(context),
-    tools: args.requestedTools.map((request) => ({
-      name: request.name,
-      result: runChartTool(request, context),
+    tools: verifiedTools.map((request) => ({
+      name: request!.name,
+      result: runChartTool(request!, context),
     })),
     outputContract: ["conclusion", "evidenceIds", "limitations", "proposedTypedAction"] as const,
   };
