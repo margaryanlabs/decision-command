@@ -337,3 +337,18 @@ The existing PR #704 has additional *unmerged* changes:
 - Existing domain tests and both browser acceptance files now assert the participation data, pre-event ATR normalization, 11 metrics, and provenance. Captured BTC/4H RVOL code was *directly executed* in a temporary isolated JS harness constructed from the repo's actual `chartCandleInspection` implementation (with only TypeScript annotations stripped), against the real captured 4H fixture: **7/7 targeted assertions passed** including future-candle invariance, negative-volume rejection, and zero-baseline abstention.
 
 **Remaining release gates:** run `npm run qa:charts-v10:browser` on a clone with dependencies installed, verify the resulting Vite build, and inspect the deployed interactive review at both desktop and 390px Android. No such full run was performed. GitHub Actions previously failed before jobs started; Vercel rejected preview creation with `402 resource_creation_blocked` on team billing, and Render lacks private repository access. No production deployments were changed.
+
+## 2026-11-04 — Replay refuses contradictory OHLCV revisions
+
+**Cause and fix:** `buildChartReplayWindow` formerly used `new Map(observed.map(([openTime, bar])))`. If a provider snapshot contained **two different candles for the same open time**, the last value silently overwrote the first *before* `analyzeAutoChart` could apply its strict duplicate-integrity rule. A purported historical snapshot could therefore become a credible-looking replay assembled from contested prices.
+
+The canonical Replay path now:
+- Excludes still-forming or invalid-time bars using `fetchedAt`, without letting those bars revise an earlier checkpoint.
+- Deduplicates byte-equivalent candle observations for the same open time without adding extra bars or votes.
+- Rejects the **entire Replay window** (empty candles, cursor `-1`, total `0`) if any pair of closed provider candles with the same opening time disagrees on closing time, OHLC, volume or trade count. No "last write wins" or per-cursor laundering.
+- Continues sorting valid out-of-order candles by open time, keeping replay navigation deterministic.
+- The UI historical status banner now explicitly warns that analysis is withheld when an active replay cursor has incomplete/unverified evidence, instead of displaying the normal successful historical-reconstruction notice.
+
+**Regression:** `tests/veto-charts-replay.test.mjs` checks conflicts inserted before, after and within a candle series, including conflicts after a selected replay cursor; `tests/veto-charts-v10.test.mjs` verifies the before/confirmation historical comparison returns `null` rather than exporting a false receipt; `tests/veto-charts-review-browser.mjs` includes a captured BTC/4H duplicate-revision response and asserts the real React UI refuses `READY`. Directly executing a JS-transcribed copy of the actual checked-in Replay function against synthetic candle data passed **10/10 focused checks** for deterministic sorting, cursor timing, duplicate conflicts, identical duplicates, invalid fetch times and unfinished candles. Both added `.mjs` test files were parsed for JavaScript syntax. The full Node test runner, full TypeScript build and Playwright have **not** run successfully.
+
+**Release status:** PR #704 is still draft and not merged. Earlier GitHub Actions jobs failed at runner startup. Vercel preview creation was denied by billing (`402 resource_creation_blocked`); Render cannot clone the private repository. No public functional V10 URL was produced or claimed, and production remains unchanged.
