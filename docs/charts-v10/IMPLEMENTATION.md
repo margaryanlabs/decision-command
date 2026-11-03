@@ -165,3 +165,14 @@ This pass continues **canonical PR #704 only**; sibling #703, V9.1, main and pro
 - The user-facing plotted chart, selected Inspector evidence and deterministic source-backed Replay remain the canonical V10 architecture.
 
 Tests added for per-market history isolation and restore, cross-market storage persistence beyond 100 drawings, differentiated S/R selection, and candidate-vs-confirmed SHIFT interpretation. The current GitHub Actions run has not executed these tests. Do not deploy or merge based on historic test results.
+
+
+## Causal viewport boundaries and export provenance — 2026-11-03
+
+- `chartWindow` no longer extends the requested historical end into future bars merely to fill its requested viewport count. Early selections show fewer bars; an end before the first available bar shows an empty viewport.
+- Pan navigation can move a restored out-of-range historical viewport into the loaded exchange range. The empty state explicitly identifies the earlier-than-data problem; the Reset button stays enabled whenever actual source rows exist, even if no candle can currently be drawn.
+- OHLCV inspection is clamped to **the visible window**, not the full source array. A fully empty viewport abstains instead of showing the latest unrelated candle. Invalid persisted endTime (NaN) is normalized by the viewport boundary.
+- A **historical pan is not a point-in-time Replay**. When panned away from the latest closed candle, the workspace warns that auto analysis still comes from the present full snapshot. Actual Time Machine reanalyzes only candles available at the selected historical cursor.
+- Evidence JSON and clipboard now contain `viewport.mode`: `CURRENT_SNAPSHOT`, `PANNED_CURRENT_ANALYSIS`, or `POINT_IN_TIME_REPLAY`; plus requested end, first/last visible close, count of visible bars, and actual analysis as-of. This is client metadata, **not a server-signed trading prediction**.
+
+No sibling PR merge, main deployment, server changes, LLM provider connection or trading automation was performed in this pass.
