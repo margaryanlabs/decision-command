@@ -1,4 +1,4 @@
-import { chartContextKey, type ChartContext } from "./chart-intelligence.ts";
+import { chartSliceKey, type ChartContext } from "./chart-intelligence.ts";
 
 export type ChartScenario = {
   id: string;
@@ -24,7 +24,7 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
     createdAt: context.asOf,
     source: "RECONSTRUCTED_CANDLE_SLICE" as const,
     algorithmVersion: "veto-conditional-scenarios/10.1" as const,
-    contextKey: chartContextKey(context),
+    contextKey: chartSliceKey(context),
     historicalOutcome: null,
   };
   const uncertain: ChartScenario = {
