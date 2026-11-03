@@ -107,8 +107,9 @@ try {
   await test("Time Machine playback speed cycles 1x/2x/4x without jumping candles", async () => {
     const { page, pageErrors } = await openReview(1440);
     const speed = page.getByRole("button", { name: "Скорость воспроизведения", exact: true });
-    assert.equal(await speed.isEnabled(), false, "speed is unavailable outside Replay");
+    assert.equal(await speed.count(), 0, "Time Machine controls start collapsed");
     await page.getByRole("button", { name: "Replay", exact: true }).click();
+    assert.equal(await speed.isEnabled(), true);
     const chart = page.locator(".v10-chart");
     const before = await chart.getAttribute("data-end");
     const labels = ["1×", "2×", "4×", "1×"];
