@@ -40,3 +40,22 @@ The preview's `index.html` has `robots=noindex,nofollow` but that is **not acces
 - GitHub branch and isolated Render-compatible review build configuration have been prepared.
 - Render workspace selection is awaiting explicit account-owner confirmation; this document does **not** assert creation of a service, a successful remote build or a public URL.
 - GitHub Actions reports `startup_failure` on both PR and `main` workflows before jobs; the cause remains undiagnosed.
+
+
+## Render provisioning attempt — 2026-11-03
+
+The owner explicitly confirmed **My Workspace (margaryanlabs@gmail.com)**; Render workspace ID is `tea-dbjdk5k9v7es739q3scg`.
+
+Read-only Render inventory showed 10 existing services; no service named `veto-charts-v10-review`. The existing `veto-charts-monolith-preview` was sourced from a **different GitHub repository** and was deliberately not changed.
+
+A new Static Site create request was submitted with exactly the feature branch and build/publish settings above and `autoDeploy=no`. Render rejected it before provisioning with:
+
+> passed in repository URL is invalid or unfetchable: https://github.com/margaryanlabs/decision-command
+
+This is a **repository access / Git connection blocker**, *not* a Vite build failure. Its exact origin (private repo app scope versus other credential restrictions) is unverified.
+
+**Owner action required:** Open [Render GitHub App installation](https://github.com/apps/render/installations/new), select the relevant GitHub account or organization, **configure Repository access** to include `margaryanlabs/decision-command` only, and save the change. Official instructions: https://render.com/docs/git-provider#github-details . Do not broaden access to all repositories unnecessarily.
+
+Once the owner grants access, retry creating a **new** Static Site. Then inspect the real Render deploy/build logs, verify `/` and `/veto-charts/`, and return a verified provider URL. Confirmed after the failed call: `veto-charts-v10-review` was **not** created; 10 existing services remain.
+
+Current PR #704 stays draft and production remains unchanged.
