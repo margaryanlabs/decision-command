@@ -587,3 +587,23 @@ test("SHIFT? structure changes remain CANDIDATE rather than a confirmed trend re
   }, c.symbol, c.interval, c.asOf);
   assert.equal(withConfirmed.find(o => o.kind === "structure_event").state, "CONFIRMED");
 });
+
+test("drawing persistence does not silently discard other markets after 100 total lines", () => {
+  const make = (symbol, index) => ({
+    id: symbol + "-" + index,
+    origin: "USER", symbol, interval: "4h", kind: "horizontal",
+    points: [{ time: bars[25 + (index % 30)].closeTime, price: 100 + index }],
+  });
+  const all = [
+    ...Array.from({ length: 60 }, (_, i) => make("BTC", i)),
+    ...Array.from({ length: 60 }, (_, i) => make("ETH", i)),
+  ];
+  const restored = restoreDrawingHistories(all);
+  assert.equal(restored["BTC:4h"].present.length, 60);
+  assert.equal(restored["ETH:4h"].present.length, 60);
+  const saved = flattenDrawingHistories(restored);
+  assert.equal(saved.length, 120);
+  const afterReload = restoreDrawingHistories(saved);
+  assert.equal(afterReload["BTC:4h"].present.length, 60);
+  assert.equal(afterReload["ETH:4h"].present.length, 60);
+});
