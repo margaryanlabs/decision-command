@@ -436,6 +436,31 @@
   border-color: #353956;
   color: #b5bde9;
 }
+.v10-integrity-banner[data-viewport-provenance="current-snapshot"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.v10-integrity-return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  min-height: 31px;
+  padding: 5px 9px;
+  border: 1px solid #7a5938 !important;
+  border-radius: 4px;
+  background: #3b301e !important;
+  color: #f1d9ad !important;
+  font-size: 10px !important;
+  white-space: nowrap;
+}
+.v10-integrity-return:hover {
+  background: #514024 !important;
+}
 .v10-canvas {
   min-width: 0;
   background: #080a0d;
