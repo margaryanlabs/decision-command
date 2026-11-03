@@ -1717,3 +1717,76 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Market-scoped manual drawing recovery: compact on desktop, usable on mobile. */
+.v10-user-drawings-menu {
+  position: relative;
+  z-index: 16;
+  min-width: 0;
+}
+.v10-user-drawings-menu > summary {
+  display: flex;
+  list-style: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: #aebed2;
+  font-size: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.v10-user-drawings-menu > summary::-webkit-details-marker { display: none; }
+.v10-user-drawings-menu > summary strong {
+  font: 600 10px ui-monospace, SFMono-Regular, monospace;
+  color: #d6c28d;
+}
+.v10-user-drawings-list {
+  position: absolute;
+  top: 37px;
+  left: 0;
+  width: min(310px, calc(100vw - 24px));
+  max-height: min(360px, 60vh);
+  overflow: auto;
+  background: #171e28;
+  border: 1px solid #364150;
+  border-radius: 5px;
+  box-shadow: 0 16px 28px #000a;
+  padding: 7px;
+}
+.v10-user-drawings-list > p { color: #8c9aaf; font-size: 11px; padding: 9px; }
+.v10-user-drawings-list > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #273343;
+}
+.v10-user-drawings-list > div:last-child { border-bottom: none; }
+.v10-user-drawings-list > div > button:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  justify-content: flex-start;
+  padding: 8px 5px;
+  text-align: left;
+  font-size: 10px;
+  color: #c3ccda;
+}
+.v10-user-drawings-list > div > button:first-child strong {
+  font: 600 10px ui-monospace, SFMono-Regular, monospace;
+  color: #d2e0f1;
+}
+.v10-user-drawings-list > div small { color: #d5a46c; font-size: 9px; }
+.v10-user-drawings-list .v10-user-drawings-delete {
+  flex: 0 0 28px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: #ca8285;
+}
+.v10-user-drawings-list button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 700px) {
+  .v10-user-drawings-menu > summary > span { display: none; }
+  .v10-user-drawings-list { left: -52px; }
+}
