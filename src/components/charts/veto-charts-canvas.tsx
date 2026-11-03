@@ -3,7 +3,7 @@ import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import type { DrawingPoint, ManualChartDrawing } from "@/domain/chart-drawings";
+import { drawingsForChartSlice, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
 import {
   chartWindow,
   panChartViewport,
@@ -574,11 +574,7 @@ export function VetoChartsCanvas({
                 </g>
               );
             })}
-            {drawings
-              .filter(
-                (d) => !replaying || d.points.every((p) => p.time <= (result.lastCloseTime ?? 0)),
-              )
-              .map((d) => {
+            {drawingsForChartSlice(drawings, replaying).map((d) => {
                 const a = d.points[0]!,
                   b = d.points[1];
                 const visible = d.points.every((p) => g.atTime(p.time) >= 0);
