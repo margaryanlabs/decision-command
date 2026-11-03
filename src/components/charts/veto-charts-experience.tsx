@@ -62,7 +62,8 @@ import {
   type DrawingHistories,
   type DrawingPoint,
 } from "@/domain/chart-drawings";
-import { chartWindow, type ChartViewport } from "@/domain/chart-viewport";
+import { chartObjectFocusViewport, chartWindow, type ChartViewport } from "@/domain/chart-viewport";
+import { describeChartObject } from "@/domain/chart-analyst-tools";
 import { resolveChartScenarioSelection, type SelectedChartScenario } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
@@ -308,6 +309,7 @@ export function VetoChartsExperience() {
     [result, structure, symbol, interval, asOf],
   );
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
+  const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
   const context: ChartContext = {
     symbol,
     interval,
@@ -384,22 +386,16 @@ export function VetoChartsExperience() {
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
-  function inspect(id: string) {
+  function inspect(id: string, recenter = true) {
     const object = objects.find((o) => o.id === id);
     if (!object) return;
-    const indexes = object.anchors.map((a) => a.index);
-    const count = Math.min(
-      result.rows.length,
-      Math.max(view.viewport.count, Math.max(...indexes) - Math.min(...indexes) + 12),
-    );
     setView({
       selectedId: id,
       layers: [...new Set([...view.layers, chartObjectLayer(object)])],
       mode: view.mode === "clean" ? "intelligence" : view.mode,
-      viewport: {
-        count,
-        endTime: result.rows[Math.min(result.rows.length - 1, Math.max(...indexes) + 5)]!.closeTime,
-      },
+      viewport: chartObjectFocusViewport(
+        result.rows, view.viewport, object.anchors.map((anchor) => anchor.time), recenter,
+      ),
     });
     setSelectedDrawingId(null);
     openTab("evidence");
@@ -957,7 +953,7 @@ export function VetoChartsExperience() {
               result={result}
               objects={visible}
               selectedId={selected?.id ?? null}
-              onSelect={(id) => (id ? inspect(id) : setView({ selectedId: null }))}
+              onSelect={(id) => (id ? inspect(id, false) : setView({ selectedId: null }))}
               viewport={view.viewport}
               onViewport={onViewport}
               ema={view.mode !== "clean" && view.layers.includes("ema")}
@@ -977,6 +973,37 @@ export function VetoChartsExperience() {
               replaying={!!replay}
               scenario={view.mode === "clean" ? null : scenario}
             />
+            {selected && selectedExplanation && view.mode !== "clean" && (
+              <section className="v10-selection-brief" aria-label={ru
+                ? "Объяснение выбранного построения"
+                : "Selected construction explanation"} data-selected-evidence={selected.kind}>
+                <div className="v10-selection-brief-content">
+                  <div className="v10-selection-brief-heading">
+                    <span className={"v10-selection-brief-side " + selected.side} />
+                    <strong>{chartObjectLabel(selected, ru)}</strong>
+                    <span className="v10-selection-brief-state">{selected.state}</span>
+                    <span className="v10-selection-brief-price">{fmt(selected.price)}</span>
+                  </div>
+                  <p>{selectedExplanation.conclusion}</p>
+                  <small>{ru ? "Подтверждено: " : "Confirmed: "}{date(selected.confirmedAt, ru)}
+                    {" · "}{selected.anchors.length} {ru ? "опор" : "anchors"}
+                    {" · "}{ru ? "не вероятность сделки" : "not trade probability"}</small>
+                </div>
+                <div className="v10-selection-brief-actions">
+                  <button type="button" onClick={() => openTab("evidence")}>
+                    {ru ? "Почему?" : "Why?"} <ArrowUpRight size={13} />
+                  </button>
+                  <button type="button" onClick={() => inspect(selected.id, true)}>
+                    <Crosshair size={13} /> {ru ? "К опорам" : "Find anchors"}
+                  </button>
+                  <button type="button" className="v10-selection-brief-clear"
+                    onClick={() => setView({ selectedId: null })}
+                    aria-label={ru ? "Снять выбор объекта" : "Clear evidence selection"}>
+                    <X size={14} />
+                  </button>
+                </div>
+              </section>
+            )}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")}>
               <header>
                 <button
