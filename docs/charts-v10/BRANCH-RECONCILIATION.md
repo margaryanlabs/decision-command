@@ -27,9 +27,9 @@ These numbers are **historical reports**, not current green checks.
 - OHLCV defaults to the last *visible* candle after pan.
 - RVOL20 considers only the 20 predecessor candles and abstains on zero/invalid baseline.
 - Current locally stored scenario watches are hidden in replay rather than misrepresented as history.
-- Scenario watches require bars to close strictly **after the actual user creation timestamp**. If the source lags, later bars may cause DATA_GAP rather than fabricated confirmations.
+- Scenario watches require bars to close strictly **after the actual user creation timestamp**. New watches are rejected when the next bar could already have closed since the source anchor; the UI asks for fresh data. Legacy watches with such an anchor remain guarded against earlier bars, with DATA_GAP rather than fabricated confirmations.
 - Restored local-watch records must have coherent confirmation status, evidence times and progression; contradictory records are rejected.
-- Six targeted regression tests were added across the follow-up commits.
+- Seven targeted regression tests were added across the follow-up commits.
 
 ## Required next gates (not yet passed on the new head)
 
