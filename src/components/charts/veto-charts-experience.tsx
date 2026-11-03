@@ -517,6 +517,40 @@ export function VetoChartsExperience() {
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function exportEventComparison() {
+    if (!comparison || !eventStudy || !replay) return;
+    // Separate, explicit retrospective export. The ordinary cursor-evidence
+    // export stays strictly point-in-time and excludes these future columns.
+    const payload = {
+      schema: "veto-charts/event-study-comparison/1",
+      symbol,
+      interval,
+      source: "Hyperliquid/candleSnapshot",
+      objectId: eventStudy.objectId,
+      structureKind: eventStudy.kind,
+      direction: eventStudy.direction,
+      boundaryPrice: eventStudy.boundaryPrice,
+      eventCloseTime: eventStudy.eventCloseTime,
+      beforeCloseTime: eventStudy.beforeCloseTime,
+      retrospective: true,
+      recordedForecast: false,
+      historicalDataWasFetchedLater: true,
+      serverSigned: false,
+      observedCloseChange: comparison.closeChange,
+      observedCloseChangePct: comparison.closeChangePct,
+      before: comparison.before,
+      atConfirmation: comparison.at,
+      explanation: "Independent reconstructed closed-candle prefixes, not prospective signals or realized trading performance.",
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `veto-${symbol}-${interval}-event-comparison.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   function createDrawing(kind: "horizontal" | "trendline", points: DrawingPoint[]) {
     if (replay || storageError || !storageReady) return; // A drawing created now must never be attributed to a historical slice.
     const drawing = {
@@ -1175,6 +1209,12 @@ export function VetoChartsExperience() {
                           {" · "}{comparison.closeChangePct >= 0 ? "+" : ""}
                           {comparison.closeChangePct.toFixed(2)}%</strong>
                         {" · "}{ru ? "не прогноз доходности" : "not a performance forecast"}</p>
+                      <button type="button" className="v10-event-comparison-export"
+                        onClick={exportEventComparison}>
+                        <Download size={13} />
+                        {ru ? "Экспорт ретроспективного сравнения · JSON"
+                            : "Export retrospective comparison · JSON"}
+                      </button>
                     </section>
                   ) : (
                     <p className="v10-event-comparison-unavailable" data-comparison="UNAVAILABLE">
