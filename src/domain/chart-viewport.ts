@@ -47,3 +47,30 @@ export function zoomChartViewport(
   if (!Number.isFinite(factor) || factor <= 0) return view;
   return clampChartViewport({ ...view, count: view.count * factor }, rows);
 }
+
+/**
+ * Inspect the selected (or last *visible*) closed candle. Relative volume is
+ * measured only against the preceding 20 candles, never future candles.
+ * A zero/invalid baseline is unavailable rather than an Infinity multiplier.
+ */
+export function chartCandleInspection(
+  rows: readonly Candle[],
+  visibleEnd: number,
+  hoveredIndex: number | null,
+): { candle: Candle | null; index: number; relativeVolume20: number | null } {
+  if (!rows.length) return { candle: null, index: -1, relativeVolume20: null };
+  const selected = hoveredIndex ?? visibleEnd;
+  const index = Math.max(
+    0,
+    Math.min(rows.length - 1, Number.isInteger(selected) ? selected : rows.length - 1),
+  );
+  const candle = rows[index]!;
+  const previous = rows.slice(Math.max(0, index - 20), index);
+  const baseline =
+    previous.length === 20 ? previous.reduce((sum, row) => sum + row.volume, 0) / 20 : null;
+  const relativeVolume20 =
+    baseline != null && Number.isFinite(baseline) && baseline > 0 && Number.isFinite(candle.volume)
+      ? candle.volume / baseline
+      : null;
+  return { candle, index, relativeVolume20 };
+}
