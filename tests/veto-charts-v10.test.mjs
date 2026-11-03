@@ -11,6 +11,7 @@ import {
   isCurrentChartAction,
 } from "../src/domain/chart-intelligence.ts";
 import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
+import { scenarioWatchesForDisplay } from "../src/domain/veto-charts-scenario-watch.ts";
 import { runChartTool, askChartEvidence } from "../src/domain/chart-analyst-tools.ts";
 import {
   emptyDrawingHistory,
@@ -336,4 +337,26 @@ test("RVOL20 uses only preceding bars and handles no baseline without Infinity",
   assert.equal(chartCandleInspection(noVolume, 24, 3).relativeVolume20, null);
   assert.deepEqual(chartCandleInspection([], 0, null),
     { candle: null, index: -1, relativeVolume20: null });
+});
+
+test("local present-day watches are not presented as historical Replay observations", () => {
+  const watch = {
+    id: "live-watch",
+    symbol: "BTC",
+    interval: "4h",
+    createdAt: capture,
+    anchorCloseTime: bars[50].closeTime,
+    lastEvaluatedAt: bars[50].closeTime,
+    confirmationBars: 2,
+    levelKind: "support",
+    threshold: 100,
+    consecutiveCloses: 0,
+    confirmingBars: [],
+    status: "WATCHING",
+    confirmedAt: null,
+    source: "LOCAL_ONLY",
+  };
+  assert.deepEqual(scenarioWatchesForDisplay([watch], "BTC", "4h", false), [watch]);
+  assert.deepEqual(scenarioWatchesForDisplay([watch], "ETH", "4h", false), []);
+  assert.deepEqual(scenarioWatchesForDisplay([watch], "BTC", "4h", true), []);
 });
