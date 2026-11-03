@@ -63,7 +63,17 @@ try{
  await holder.context.close();holder=null;
  for(const width of [360,390,768,1440,1920]){
   const h=await pageFor(width,width<900?844:1080,'ready',width<900);holder=h;
-  await check(`responsive ${width}px no horizontal overflow`,async()=>{const dimensions=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(dimensions.scroll<=dimensions.width+1,JSON.stringify(dimensions));const box=await h.page.locator('.v10-chart').boundingBox();assert.ok(box.width<=width);await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
+  await check(`responsive ${width}px no horizontal overflow`,async()=>{const dimensions=await h.page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(dimensions.scroll<=dimensions.width+1,JSON.stringify(dimensions));const box=await h.page.locator('.v10-chart').boundingBox();assert.ok(box.width<=width);
+   // Whole-page overflow checks miss child text clipped by an overflow-hidden parent.
+   // Inspect financial price and source metadata bounds independently.
+   const priceBounds=await h.page.locator('.v10-last-price').evaluate(node=>{
+     const parent=node.getBoundingClientRect();
+     return [...node.children].every(child=>{
+       const rect=child.getBoundingClientRect();
+       return rect.left>=Math.max(0,parent.left)-1 && rect.right<=Math.min(innerWidth,parent.right)+1;
+     });
+   });
+   assert.ok(priceBounds,'Last closed candle price or metadata clipped at '+width+'px');await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
   if(width===390){
    await check('Android emulation pinch/pan and context sheet keyboard return',async()=>{
     const page=h.page,canvas=page.locator('.v10-chart'),box=await canvas.boundingBox(),cdp=await h.context.newCDPSession(page);const y=box.y+150,x=box.x+box.width*.45;const before=+(await canvas.getAttribute('data-bars'));
