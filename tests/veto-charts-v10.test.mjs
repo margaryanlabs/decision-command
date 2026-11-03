@@ -29,6 +29,7 @@ import {
 } from "../src/domain/chart-drawings.ts";
 import {
   chartCandleInspection,
+  chartEvidenceVisibleAt,
   chartWindow,
   panChartViewport,
   zoomChartViewport,
@@ -646,4 +647,22 @@ test("OHLCV inspection never leaks a candle outside the visible viewport", () =>
   const normalized = chartWindow(rows, { count: 40, endTime: Number.NaN });
   assert.equal(normalized.end, rows.length - 1);
   assert.equal(normalized.rows.length, 40);
+});
+
+test("automatic constructions confirmed later cannot leak onto a panned earlier chart", () => {
+  const c = context();
+  const rows = c.result.rows;
+  const early = rows[99].closeTime;
+  const confirmed = [
+    { id: "prior", confirmedAt: rows[80].closeTime },
+    { id: "exact", confirmedAt: early },
+    { id: "later", confirmedAt: rows[100].closeTime },
+    { id: "invalid", confirmedAt: Number.POSITIVE_INFINITY },
+  ];
+  assert.deepEqual(chartEvidenceVisibleAt(confirmed, early).map(o => o.id),
+    ["prior", "exact"]);
+  assert.deepEqual(chartEvidenceVisibleAt(confirmed, null), []);
+  assert.deepEqual(chartEvidenceVisibleAt(confirmed, Number.NaN), []);
+  assert.deepEqual(chartEvidenceVisibleAt(confirmed, rows.at(-1).closeTime).map(o => o.id),
+    ["prior", "exact", "later"]);
 });
