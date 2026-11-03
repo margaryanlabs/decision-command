@@ -1181,3 +1181,35 @@ test("recreated conditional triggers in comparison match exactly each historical
     assert.equal(snapshot.structureEventCount, reconstructed.structure.events.length);
   }
 });
+
+test("event-study rejects nonadjacent candles and absent pivot confirmation", () => {
+  const live = context();
+  const event = live.objects.find((item) => item.kind === "structure_event" &&
+    buildChartEventStudy(item, live.result.rows));
+  assert.ok(event);
+  const study = buildChartEventStudy(event, live.result.rows);
+  assert.ok(study);
+  assert.equal(study.eventCloseTime - study.beforeCloseTime, 14_400_000,
+    "4H event-study checkpoints must be one actual market interval apart");
+  const droppedPrevious = live.result.rows.filter(
+    (row) => row.closeTime !== study.beforeCloseTime);
+  assert.equal(buildChartEventStudy(event, droppedPrevious), null,
+    "nearest remaining entry is NOT a legitimate prior candle if a period is missing");
+  const missingConfirmation = live.result.rows.filter(
+    (row) => row.closeTime !== event.anchors[0].confirmedAt);
+  assert.equal(buildChartEventStudy(event, missingConfirmation), null,
+    "broken pivot needs an observed confirmation candle in loaded history");
+  const missingBeforeRaw = bars.filter(
+    (bar) => bar.closeTime !== study.beforeCloseTime);
+  assert.equal(compareChartEventStudy(study, missingBeforeRaw, capture, "BTC", "4h"), null,
+    "no retrospective price delta may span a missing event-adjacent candle");
+  const forgedPrevious = {
+    ...study,
+    beforeCloseTime: live.result.rows[
+      live.result.rows.findIndex((row) =>
+        row.closeTime === study.beforeCloseTime) - 1
+    ].closeTime,
+  };
+  assert.equal(compareChartEventStudy(forgedPrevious, bars, capture, "BTC", "4h"), null,
+    "a forged previous checkpoint cannot be used as a single-event move");
+});
