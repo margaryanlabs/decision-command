@@ -1,4 +1,5 @@
 import type { ChartIntelligenceObject } from "./chart-intelligence.ts";
+import { AUTO_CHART_INTERVALS } from "./auto-chart-analysis";
 import { chartStructureBreakVisual } from "./chart-structure-visual.ts";
 
 /**
@@ -28,8 +29,17 @@ export function buildChartEventStudy(
   );
   if (!observation || observation.eventIndex < 65) return null;
   const before = closedRows[observation.eventIndex - 1];
+  const intervalMs = AUTO_CHART_INTERVALS[object.interval];
+  // Chronologically adjacent *array entries* need not be adjacent market
+  // candles. If Hyperliquid missed bars, the previous available close may be
+  // many periods older. Abstain instead of presenting a false before/after
+  // "single event candle" change or a fake contiguous replay.
   if (!before || !Number.isSafeInteger(before.closeTime) ||
-      before.closeTime >= observation.eventTime) return null;
+      !Number.isSafeInteger(intervalMs) ||
+      observation.eventTime - before.closeTime !== intervalMs)
+    return null;
+  if (!closedRows.some((row) => row.closeTime === object.anchors[0]?.confirmedAt))
+    return null;
   return {
     objectId: object.id,
     boundaryPrice: observation.boundaryPrice,
