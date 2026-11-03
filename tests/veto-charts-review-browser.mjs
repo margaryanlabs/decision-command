@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+// An isolated smoke test for the VITE review artifact itself, NOT the VETO
+// production app or a prebuilt screenshot. No Railway, Supabase or credentials.
+// First run: npm run build:charts-render; npx playwright install chromium
+const root = fileURLToPath(new URL("../", import.meta.url));
+const fixture = fileURLToPath(new URL("./fixtures/charts-hyperliquid-btc-4h.json", import.meta.url));
+const raw = JSON.parse(readFileSync(fixture, "utf8"));
+const capturedAt = JSON.parse(
+  readFileSync(new URL("./fixtures/charts-hyperliquid-request.json", import.meta.url), "utf8"),
+).req.endTime;
+const host = "http://127.0.0.1:4321";
+let server = null;
+let browser = null;
+const serverOutput = [];
+const pages = [];
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function readyServer() {
+  const vite = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
+  server = spawn(process.execPath, [
+    vite, "preview", "--config", "review/charts/vite.config.ts",
+    "--host", "127.0.0.1", "--port", "4321", "--strictPort",
+  ], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+  server.stdout.on("data", (b) => serverOutput.push(String(b)));
+  server.stderr.on("data", (b) => serverOutput.push(String(b)));
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (server.exitCode !== null) break;
+    try {
+      const result = await fetch(host, { signal: AbortSignal.timeout(1000) });
+      if (result.ok) return;
+    } catch { /* Vite not ready yet */ }
+    await pause(200);
+  }
+  throw new Error("V10 review preview did not start: " + serverOutput.join("").slice(-2000));
+}
+
+async function openReview(width, route = "/") {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    isMobile: width < 700,
+    hasTouch: width < 700,
+    acceptDownloads: true,
+  });
+  pages.push(context);
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.addInitScript((now) => {
+    Date.now = () => now;
+    localStorage.setItem("veto-locale", "ru");
+  }, capturedAt);
+  await page.route("https://api.hyperliquid.xyz/info", async (request) => {
+    const data = request.request().postDataJSON();
+    if (data?.type !== "candleSnapshot" ||
+        data?.req?.coin !== "BTC" || data?.req?.interval !== "4h")
+      return request.fulfill({ status: 503, body: "Only a captured BTC/4h source is available in QA" });
+    return request.fulfill({ contentType: "application/json", path: fixture });
+  });
+  await page.goto(host + route, { waitUntil: "domcontentloaded" });
+  await page.locator(".v10-chart").waitFor({ timeout: 20_000 });
+  assert.match(await page.locator(".v10-feed-status").innerText(), /READY/);
+  return { context, page, pageErrors };
+}
+
+try {
+  await readyServer();
+  browser = await chromium.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+
+  await test("live React review mounts a genuine BTC/4H chart and source logo", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    assert.equal(Number(await page.locator(".v10-chart").getAttribute("data-end")), raw.at(-2).T,
+      "the still-forming last bar is excluded");
+    assert.ok(Number(await page.locator(".v10-chart").getAttribute("data-bars")) > 60);
+    const logo = await page.request.get(host + "/veto-mark.svg");
+    assert.equal(logo.status(), 200, "isolated VETO mark must be published");
+    assert.match(await logo.text(), /<svg/);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  await test("isolated alias /veto-charts loads the same interactive V10 workspace", async () => {
+    const { page, pageErrors } = await openReview(1440, "/veto-charts/");
+    assert.ok(await page.locator(".v10-chart").isVisible());
+    assert.equal(await page.locator("canvas.v10-static-screenshot").count(), 0);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  await test("retrospective BOS study keeps previous export prefix clean of future event", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    await page.getByRole("tab", { name: "Структура", exact: true }).click();
+    await page.locator("[data-evidence-row=structure_event]").first().click();
+    const eventId = await page.locator("[data-kind=structure_event][aria-pressed=true]")
+      .getAttribute("data-object-id");
+    assert.ok(eventId);
+    await page.locator(".v10-structure-study-actions")
+      .getByRole("button", { name: "До события", exact: true }).click();
+    const study = page.locator("[data-event-study]");
+    await study.waitFor();
+    assert.equal(await study.getAttribute("data-event-study-phase"), "BEFORE");
+    const compare = study.locator("[data-comparison=READY]");
+    await compare.waitFor();
+    assert.equal(await compare.evaluate((el) => el.open), false,
+      "historical comparison must not cover the chart by default");
+    await compare.locator("summary").click();
+    assert.equal(await compare.locator("tbody tr").count(), 9);
+    const first = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
+    const before = JSON.parse(readFileSync(await (await first).path(), "utf8"));
+    assert.equal(before.reconstruction, true);
+    assert.equal(before.objects.some((item) => item.id === eventId), false,
+      "the selected future event must not be in a previous-candle evidence export");
+
+    const exported = page.waitForEvent("download");
+    await compare.getByRole("button", {
+      name: "Экспорт ретроспективного сравнения · JSON", exact: true,
+    }).click();
+    const comparison = JSON.parse(readFileSync(await (await exported).path(), "utf8"));
+    assert.equal(comparison.retrospective, true);
+    assert.equal(comparison.recordedForecast, false);
+    assert.equal(comparison.serverSigned, false);
+    assert.equal(comparison.before.selectedEventObserved, false);
+    assert.equal(comparison.atConfirmation.selectedEventObserved, true);
+    assert.equal(comparison.before.closeTime, before.analysis.lastCloseTime);
+    assert.equal(comparison.objectId, eventId);
+
+    await study.getByRole("button", { name: "На подтверждении", exact: true }).click();
+    assert.equal(await study.getAttribute("data-event-study-phase"), "AT");
+    const second = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Экспорт доказательств", exact: true }).click();
+    const after = JSON.parse(readFileSync(await (await second).path(), "utf8"));
+    assert.equal(after.objects.some((item) => item.id === eventId), true);
+    assert.equal(after.analysis.lastCloseTime, comparison.atConfirmation.closeTime);
+    assert.equal(after.candles.length, before.candles.length + 1);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  await test("390px Android-style preview avoids document horizontal overflow", async () => {
+    const { page, pageErrors } = await openReview(390);
+    assert.ok(await page.locator(".v10-chart").isVisible());
+    const bounds = await page.evaluate(() => ({
+      viewport: innerWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    assert.ok(bounds.content <= bounds.viewport + 1, JSON.stringify(bounds));
+    assert.deepEqual(pageErrors, []);
+  });
+} finally {
+  for (const context of pages) await context.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  server?.kill("SIGTERM");
+}
