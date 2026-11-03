@@ -265,8 +265,17 @@ export function askChartEvidence(
       evidence: [context.result.status],
     };
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  const asksAboutShift = /(?:shift\??|choch|смен.*структур|сдвиг.*структур)/iu.test(question);
   const candidate =
-    intent === "trendline"
+    asksAboutShift
+      ? selected?.kind === "structure_event"
+        ? selected
+        : context.objects
+            .filter((o) =>
+              o.kind === "structure_event" && o.state === "CANDIDATE",
+            )
+            .sort((a, b) => b.confirmedAt - a.confirmedAt)[0]
+    : intent === "trendline"
       ? selected?.kind === "trendline"
         ? selected
         : context.objects.find((o) => o.kind === "trendline")
