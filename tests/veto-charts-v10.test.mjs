@@ -7,6 +7,7 @@ import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import {
   buildChartIntelligence,
   visibleChartObjects,
+  chartSliceKey,
   chartContextKey,
   isCurrentChartAction,
 } from "../src/domain/chart-intelligence.ts";
@@ -453,4 +454,16 @@ test("direct tool execution validates runtime requests and absent replay timesta
   assert.equal(runChartTool({ name: "compare_states", barsBack: 1e8 }, c).status, "UNAVAILABLE");
   assert.equal(runChartTool({ name: "open_replay", time: 123 }, c).status, "UNAVAILABLE");
   assert.equal(runChartTool({ name: "open_replay", time: c.result.rows[50].closeTime }, c).status, "OK");
+});
+
+test("scenario IDs and hypotheses remain unchanged when only chart selection changes", () => {
+  const c = context();
+  const snapshotKey = chartSliceKey(c);
+  const scenarios = buildChartScenarios(c);
+  const first = c.objects[0];
+  assert.ok(first);
+  c.selectedObjectId = first.id;
+  assert.equal(chartSliceKey(c), snapshotKey);
+  assert.notEqual(chartContextKey(c), snapshotKey);
+  assert.deepEqual(buildChartScenarios(c), scenarios);
 });
