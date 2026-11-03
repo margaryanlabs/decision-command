@@ -171,3 +171,15 @@ The V10 chart now applies a further historical-display guard beyond the existing
 - Browser tests now assert that every rendered auto object has `data-confirmed-at` no later than `data-end` and that conditional annotations disappear on historical pan and reappear after Reset.
 
 **Verification status:** code and tests committed to draft PR #704, but this current head has not passed a unit or browser rerun. GitHub Actions still stops at `startup_failure`, including on main. No new Render V10 service exists; its private GitHub repository was reported as unavailable by Render at provisioning time. Earlier V9.1 public preview is a separate unchanged static service in another repository.
+
+
+## 2026-11-03 — manual drawing longevity and mobile recovery verification pending
+
+The following code and regression test cases were added to canonical PR #704:
+
+1. Deterministic module test: horizontal levels with aged-out time anchors remain displayable; trendline visibility abstains unless both real anchor close times exist; Replay hides all manual annotations.
+2. Deterministic module test: 100-per-market compatible arrays pass validation while duplicate IDs, the 101st drawing in one market and malformed schema fail closed.
+3. Mobile Playwright 390px scenario: preload old horizontal level + missing-anchor trendline, reload, retain the horizontal line, show the archived trendline in **My drawings**, edit/select it, delete it safely, and verify localStorage after the reactive persistence effect.
+4. Storage fail-closed browser cases: manual drawing creation disabled with corrupt JSON; Ctrl+Z does not silently change a broken archive; duplicate-ID archive preserved without overwrite; picker stays in the phone viewport.
+
+**Current-head verification remains blocked**: these test cases are in source but have not been executed; GitHub Actions jobs return `startup_failure` on both PR and main before test commands. No accessible Render V10 deployment exists (repository access denied on creation). Do not cite the initial 67/67 unit and 18/18 browser passes as covering these later commits. Physical Android touch testing and separate authentic production integration remain pending.
