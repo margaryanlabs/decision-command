@@ -40,3 +40,22 @@ test("publishing must fail if dynamic chart, event study or real source code is 
   assert.match(manifest, /assert\.ok\(bundle\.includes\(marker\)/);
   assert.match(manifest, /dist\/charts-review/);
 });
+
+test("V10 event study runtime imports resolve under Node strip-types", () => {
+  // The Vite bundler accepts "./module" but native Node.js ESM with
+  // --experimental-strip-types does not infer a sibling .ts extension.
+  // A broken import prevents EVERY auto-chart test from starting.
+  for (const path of [
+    "src/domain/chart-event-study.ts",
+    "src/domain/chart-event-comparison.ts",
+  ]) {
+    const source = text(path);
+    const runtimeImports = [...source.matchAll(
+      /(?:^|\n)import\s+(?!type\b)[\s\S]*?\s+from\s+["'](\.[^"']+)["']/g,
+    )].map((match) => match[1]);
+    assert.ok(runtimeImports.length > 0, path + " must import the real chart engine");
+    for (const dependency of runtimeImports)
+      assert.match(dependency, /\.(?:ts|tsx|mjs|js)$/,
+        path + " has extensionless ESM runtime dependency: " + dependency);
+  }
+});
