@@ -256,31 +256,43 @@ export function VetoChartsCanvas({
   const hovered = inspection.candle;
   // The current snapshot can contain objects that did not yet exist at the
   // candle visible after pan. Do not draw those objects back in time.
-  const visibleObjects = chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null);
+  const visibleObjects = useMemo(
+    () => chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null),
+    [objects, g],
+  );
   // An observed BOS or SHIFT? belongs at its actual confirmation candle.
   // Do not show a "floating" marker for an event outside the current window.
-  const structureVisuals = new Map(
-    g
-      ? visibleObjects
-          .filter((o) => o.kind === "structure_event")
-          .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
-          .filter((pair) => pair[1] != null)
-      : [],
+  const structureVisuals = useMemo(
+    () => new Map(
+      g
+        ? visibleObjects
+            .filter((o) => o.kind === "structure_event")
+            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+            .filter((pair) => pair[1] != null)
+        : [],
+    ),
+    [g, visibleObjects, result.rows],
   );
-  const plottedObjects = visibleObjects.filter(
-    (o) => o.kind !== "structure_event" || structureVisuals.has(o.id),
+  const plottedObjects = useMemo(
+    () => visibleObjects.filter(
+      (o) => o.kind !== "structure_event" || structureVisuals.has(o.id),
+    ),
+    [visibleObjects, structureVisuals],
   );
   // In Forensic a dense cluster of historical events is possible. Show the
   // latest observed event badge (plus any explicitly selected older one);
   // the remaining dated event marks stay accessible without text collisions.
-  const latestStructureId = plottedObjects
-    .filter((o) => o.kind === "structure_event")
-    .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id;
+  const latestStructureId = useMemo(
+    () => plottedObjects
+      .filter((o) => o.kind === "structure_event")
+      .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id,
+    [plottedObjects],
+  );
   // A single collision domain for right-aligned S/R and Fibonacci badges.
   // Their true observed price lines and the source prices never move.
   // A selected Fibonacci object retains its central ratio label, while ordinary
   // zone tags win over decorative ratio labels if vertical space runs out.
-  const priceLabelPositions = new Map(
+  const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
           visibleObjects.flatMap((item) =>
@@ -306,11 +318,11 @@ export function VetoChartsCanvas({
           mobile ? 20 : 19,
         ).map((item) => [item.id, item] as const)
       : [],
-  );
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile]);
   // Structure event badges share screen space with the already allocated
   // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
   // alter actual prices or hide its selectable marker when labels are crowded.
-  const structureBadgePositions = new Map(
+  const structureBadgePositions = useMemo(() => new Map(
     g
       ? layoutChartStructureBadges(
           plottedObjects
@@ -354,7 +366,8 @@ export function VetoChartsCanvas({
           },
         ).map((item) => [item.id, item] as const)
       : [],
-  );
+  ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
+      priceLabelPositions, mobile]);
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
