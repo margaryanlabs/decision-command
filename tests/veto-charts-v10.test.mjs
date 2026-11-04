@@ -5,6 +5,7 @@ import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-cha
 import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
+import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -162,6 +163,52 @@ test("replay before an event excludes it; confirmation bar includes it", () => {
   const index = bars.findIndex((b) => b.closeTime === event.confirmedAt);
   assert.ok(!context(bars, index - 1).objects.some((o) => o.id === event.id));
   assert.ok(context(bars, index).objects.some((o) => o.id === event.id));
+});
+test("Time Machine confirmation markers use only observed closed candles and correct object IDs", () => {
+  const c = context();
+  const closeTimes = c.result.rows.map((bar) => bar.closeTime);
+  const markers = chartTimelineMarkers(c.objects, closeTimes, c.result.lastCloseTime);
+  assert.ok(markers.length >= 1 && markers.length <= 8);
+  assert.deepEqual(markers.map((marker) => marker.index),
+    [...markers.map((marker) => marker.index)].sort((a, b) => a - b));
+  for (const marker of markers) {
+    const sourceObject = c.objects.find((object) => object.id === marker.id);
+    assert.ok(sourceObject);
+    assert.equal(sourceObject.kind, "structure_event");
+    assert.equal(sourceObject.confirmedAt, marker.closeTime);
+    assert.equal(closeTimes[marker.index], marker.closeTime);
+    assert.ok(marker.index >= 59 && marker.percent >= 0 && marker.percent <= 100);
+    assert.ok(marker.closeTime <= c.result.lastCloseTime);
+    assert.equal(marker.state, sourceObject.state);
+  }
+  const first = markers[0];
+  const earlier = closeTimes[first.index - 1];
+  assert.ok(!chartTimelineMarkers(c.objects, closeTimes, earlier)
+    .some((marker) => marker.id === first.id),
+    "historical cursor cannot reveal later confirmations");
+  assert.deepEqual(chartTimelineMarkers(c.objects, [...closeTimes].reverse(), c.result.lastCloseTime),
+    [], "unsorted source cannot create misleading timeline marks");
+  const future = {
+    ...c.objects.find((object) => object.id === first.id),
+    id: first.id + ":future-forged",
+    confirmedAt: c.result.lastCloseTime + 1,
+  };
+  assert.ok(!chartTimelineMarkers([...c.objects, future], closeTimes, c.result.lastCloseTime)
+    .some((marker) => marker.id === future.id),
+    "future-dated objects must never appear as historical evidence");
+});
+test("Time Machine markers use only the frozen historical prefix", () => {
+  const cut = 175;
+  const original = context(bars, cut);
+  const mutated = bars.map((bar, index) =>
+    index > cut ? { ...bar, high: bar.high * 3, close: bar.close * 2 } : bar);
+  const altered = context(mutated, cut);
+  const current = original.result.rows.map((bar) => bar.closeTime);
+  assert.deepEqual(
+    chartTimelineMarkers(original.objects, current, original.result.lastCloseTime),
+    chartTimelineMarkers(altered.objects, altered.result.rows.map((bar) => bar.closeTime),
+      altered.result.lastCloseTime),
+    "future candles cannot rewrite confirmation markers before the cursor");
 });
 test("Fibonacci uses two confirmed swings with three closed right-hand bars", () => {
   const c = context();
