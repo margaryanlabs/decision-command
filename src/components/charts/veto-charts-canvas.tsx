@@ -1307,7 +1307,7 @@ export function VetoChartsCanvas({
                 const startX = g.x(g.end) + step / 2 + 2;
                 const railWidth = g.right - startX;
                 const lineY = g.y(label.trigger);
-                const color = label.direction === "ABOVE" ? "#45BBA9" : "#DD8899";
+                const color = label.selected ? "#C5B2F5" : "#9C8BDD"; // conditional, not buy/sell
                 const selected = label.selected;
                 const textX = Math.max(startX + 3, g.right - 5);
                 const textLabel = railWidth > 94
