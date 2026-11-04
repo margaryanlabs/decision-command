@@ -2325,3 +2325,98 @@ body:has(.v10-workspace) .veto-appearance-toggle {
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
 }
+
+/* V12 adaptive sheet: controls are scoped to Charts and cannot affect
+   market calculations, Replay, drawings, or other product workspaces. */
+.v12-sheet-handle { display: none !important; }
+.v12-scenario-kicker { font: 10px/1.5 ui-monospace, monospace; letter-spacing: .06em; color: #bcb0d9; }
+.v10-scenario {
+  border: 1px solid #30394a;
+  border-left: 2px solid var(--v10-conditional);
+  border-top: 1px solid #30394a;
+  border-radius: 5px;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+  background: #151923;
+}
+.v10-scenario h3 { font-size: 14px; line-height: 1.35; margin: 7px 0 9px; font-weight: 550; }
+.v12-scenario-essentials {
+  display: flex; gap: 6px 15px; flex-wrap: wrap;
+  color: #a5b3c6; font-size: 11px; line-height: 1.45; margin-bottom: 8px;
+}
+.v12-scenario-essentials span::before {
+  content: ""; display: inline-block; width: 4px; height: 4px;
+  background: var(--v10-conditional); border-radius: 50%; margin: 0 7px 2px 0;
+}
+.v12-scenario-details {
+  border-top: 1px solid #293445; padding-top: 6px; margin-top: 6px;
+  color: #a2afc2;
+}
+.v12-scenario-details summary {
+  cursor: pointer; font-size: 11px; padding: 5px 0 7px;
+  color: #b8b0d6;
+}
+.v12-scenario-details p { font-size: 11px; line-height: 1.55; margin: 4px 0 8px; }
+.v12-scenario-details small { font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.v10-scenario button {
+  display: inline-flex; vertical-align: middle; margin: 7px 9px 0 0;
+  border: 1px solid #3a3e53; border-radius: 4px;
+  min-height: 36px; padding: 7px 10px; font-size: 11px;
+}
+.v10-scenario button:hover { border-color: var(--v10-conditional); background: #9d88f712; }
+@media (max-width: 900px) {
+  .v10-workspace .v10-panel,
+  .v10-workspace.layout-dock .v10-panel {
+    height: min(58dvh, 630px);
+    min-height: 0;
+    max-height: calc(100dvh - 118px - env(safe-area-inset-top));
+    transition: height 230ms cubic-bezier(.2,.75,.25,1);
+  }
+  .v10-workspace .v10-panel[data-sheet-size="peek"] { height: 34dvh; }
+  .v10-workspace .v10-panel[data-sheet-size="full"] {
+    height: calc(100dvh - 118px - env(safe-area-inset-top));
+  }
+  .v10-workspace .v10-panel-scroll { min-height: 0; }
+  .v10-workspace .v10-panel[data-sheet-size="peek"] .v10-panel-title { padding: 8px 14px; }
+  .v10-workspace .v10-panel[data-sheet-size="peek"] .v10-panel-title h2 { font-size: 16px; }
+  .v10-workspace .v10-panel[data-sheet-size="peek"] .v10-panel-footer { display: none; }
+  .v10-workspace .v10-panel-mask {
+    backdrop-filter: none;
+    background: #02050b40 !important;
+  }
+  .v10-workspace:has(.v10-panel[data-sheet-size="peek"].is-open) .v10-panel-mask {
+    background: #02050b20 !important;
+  }
+  .v10-workspace:has(.v10-panel[data-sheet-size="full"].is-open) .v10-panel-mask {
+    background: #02050b78 !important;
+  }
+  .v10-panel-header { touch-action: none; user-select: none; }
+  .v10-panel-header::before { display: none; }
+  .v10-workspace .v12-sheet-handle {
+    display: grid !important; place-items: center;
+    position: absolute; top: 0; left: calc(50% - 27px);
+    width: 54px; height: 30px; min-height: 30px;
+    border: none; background: transparent;
+    touch-action: none;
+  }
+  .v12-sheet-handle span {
+    display: block; width: 34px; height: 4px;
+    background: #657387; border-radius: 4px;
+  }
+  .v12-sheet-handle:focus-visible { outline: 2px solid #ffa28e; outline-offset: -2px; }
+  .v10-workspace .v10-panel-title { padding: 11px 14px 9px; }
+  .v10-workspace .v10-panel-title h2 { font-size: 17px; }
+  .v10-workspace .v10-panel-scroll { padding: 0 14px 10px; }
+  .v10-workspace .v10-note { margin-bottom: 12px; line-height: 1.5; }
+  .v10-workspace .v10-scenario { padding: 11px 12px; }
+  .v10-workspace .v12-scenario-essentials { font-size: 10px; }
+  .v10-workspace.is-focused { padding-bottom: env(safe-area-inset-bottom); }
+  .v10-workspace.is-focused .v10-mobile-dock { display: none; }
+  .v10-workspace.is-focused .v10-chart-toolbar { min-height: 34px; }
+  .v10-workspace.is-focused .v10-drawing-toolbar { height: 37px; }
+  .v10-workspace.is-focused .v10-ohlcv { min-height: 36px; }
+  .v10-workspace.is-focused .v10-statusbar { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v10-workspace .v10-panel { transition: none !important; }
+}
