@@ -97,12 +97,26 @@ try {
     }
     const visibleDirection = await railItems.first().getAttribute("data-v13-scenario-condition");
     const matching = thesis.locator(`[data-v13-scenario="${visibleDirection}"]`).first();
+    const railHit = railItems.first().locator("[data-v13-scenario-hit]");
+    assert.equal(await railHit.getAttribute("role"), "button",
+      "future condition itself must be accessible without finding the ribbon");
+    assert.ok((await railHit.getAttribute("aria-label"))?.includes("two future closes"));
+    const railEnd = await chart.getAttribute("data-end");
+    await railHit.click();
+    assert.equal(await matching.getAttribute("aria-pressed"), "true",
+      "tapping the price inside future time chooses the canonical scenario");
+    assert.equal(await railItems.first().getAttribute("data-condition-selected"), "true");
+    assert.equal(await chart.getAttribute("data-end"), railEnd,
+      "tapping conditional price cannot move market candles or create a drawing");
+    assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1);
+    await railHit.focus();
+    await railHit.press("Enter");
+    assert.equal(await matching.getAttribute("aria-pressed"), "false",
+      "keyboard activation of a future condition also toggles selection");
+    assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0);
     await matching.click();
-    assert.equal(await matching.getAttribute("aria-pressed"), "true");
     assert.equal(await railItems.first().getAttribute("data-condition-selected"), "true",
-      "selected visible conditional boundary is highlighted on the future rail");
-    assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1,
-      "scenario action projects only its conditional observed boundary");
+      "the inline conditions ribbon uses the same canonical scenario selection");
     await matching.click();
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0,
       "selected conditional scenario can be cleared without changing market data");
