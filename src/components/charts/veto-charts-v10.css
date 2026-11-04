@@ -542,7 +542,7 @@
   font:
     10px ui-monospace,
     monospace;
-  fill: #64768d;
+  fill: var(--v10-muted);
 }
 .v10-auto-object {
   cursor: pointer;
@@ -2276,6 +2276,10 @@ body:has(.v10-workspace) .veto-appearance-toggle {
 .v11-passport-summary dd { font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
 .v10-workspace .v10-provenance dd { font-size: 11px; }
 .v10-workspace .v10-canvas-foot > span { font-size: 10px; }
+.v10-workspace :is(.v10-context-metrics dt, .v10-object-row small,
+  .v10-panel-title small, .v10-panel-footer > span, .v10-canvas-foot > span) {
+  color: var(--v10-muted);
+}
 .v11-evidence-anchor { animation: v11-evidence-reveal var(--v11-evidence) ease-out both; }
 .v10-selection-brief { animation: v11-evidence-reveal var(--v11-inspector) ease-out both; }
 @keyframes v11-evidence-reveal { from { opacity: .25; } to { opacity: 1; } }
