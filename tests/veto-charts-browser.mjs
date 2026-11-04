@@ -610,6 +610,7 @@ try{
    assert.ok(data[0].capturedAt>=data[0].lastClosedAt);
    assert.equal(data[0].note,'LOCAL_ONLY');
    await h.page.reload({waitUntil:'domcontentloaded'});
+   await h.page.locator('.v10-chart').waitFor();
    await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
    assert.match(await h.page.locator('.v10-memory').innerText(),/Сохранено:/);
