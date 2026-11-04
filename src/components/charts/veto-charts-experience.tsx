@@ -56,6 +56,7 @@ import {
   isSupportedManualDrawingStore,
   restoreDrawingHistories,
   renderableManualDrawings,
+  moveManualDrawingAnchor,
   updateMarketDrawingHistory,
   drawingsForChartSlice,
   redoDrawingHistory,
@@ -587,6 +588,34 @@ export function VetoChartsExperience() {
     setEditPrices(points.map((p) => String(p.price)));
     setView({ selectedId: null });
   }
+  function updateDrawingAnchor(
+    drawingId: string,
+    anchorIndex: number,
+    point: DrawingPoint,
+  ) {
+    if (replay || storageError || !storageReady) return;
+    // Recheck market membership and the latest closed bars at the commit
+    // boundary; never trust a pointer-held drawing from a previous render.
+    changeDrawingHistory((old) => {
+      const drawing = old.present.find((item) => item.id === drawingId);
+      if (!drawing || drawing.symbol !== symbol || drawing.interval !== interval) return old;
+      const updated = moveManualDrawingAnchor(
+        drawing, anchorIndex, point,
+        new Set(result.rows.map((bar) => bar.closeTime)),
+      );
+      if (!updated) return old;
+      return commitDrawingHistory(old, old.present.map((item) =>
+        item.id === drawingId ? updated : item,
+      ));
+    });
+    // The numeric editor mirrors the saved anchor values; this updates after
+    // the pointer release rather than creating a history entry each frame.
+    setEditPrices((old) => {
+      if (selectedDrawingId !== drawingId) return old;
+      return old.map((value, index) => index === anchorIndex
+        ? String(point.price) : value);
+    });
+  }
   const chooseSpace = (next: ChartSpace) => {
     setSpace(next);
     setPanelOpen(true);
@@ -1055,6 +1084,8 @@ export function VetoChartsExperience() {
               drawings={drawings}
               drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
               onCreateDrawing={createDrawing}
+              onMoveDrawingAnchor={updateDrawingAnchor}
+              canEditDrawings={!replay && !storageError && storageReady}
               selectedDrawingId={selectedDrawingId}
               onSelectDrawing={(id) => {
                 const d = drawings.find((item) => item.id === id);
