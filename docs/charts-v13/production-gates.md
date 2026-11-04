@@ -1,3 +1,5 @@
+> Updated after the Vite 8.3.5 and npm-compatible lockfile remediation. The original audit had 21 advisories (5 HIGH, 1 CRITICAL); the latest audited build has 15 (1 HIGH, 0 CRITICAL).
+
 # VETO Charts V13 — Production release gates
 
 **State: NOT CLEARED FOR PRODUCTION.** This document applies to the
@@ -11,12 +13,15 @@ package-lock) reported:
 
 | Scope | All severities | High | Critical | Verdict |
 |---|---:|---:|---:|---|
-| All installed packages | 21 | 5 | 1 | BLOCK |
-| npm runtime dependency graph (--omit=dev) | 4 | 3 | 0 | BLOCK |
+| All installed packages | 15 | 1 | 0 | BLOCK |
+| npm runtime dependency graph (--omit=dev) | 1 | 1 | 0 | BLOCK |
 
-Concrete flagged packages: `brace-expansion`, `launch-editor`, `shell-quote`,
-`source-map-js`, `vite`, `zod`. The audit CLI reports *package names,
-installed lockfile versions, vulnerable ranges and npm's fix recommendations*.
+Current unresolved HIGH issue: direct `zod@3.25.76` (requires a carefully
+tested major version upgrade to Zod 4). Vite is now pinned to `8.3.5`;
+transitive versions of `brace-expansion`, `launch-editor`, `shell-quote`,
+`source-map-js` and nested Zod 4 have been patched using npm-generated
+package-lock metadata. The audit CLI reports *package names, installed
+lockfile versions, vulnerable ranges and npm's fix recommendations*.
 It is run in preview-report mode during the Render build, but **that mode
 must not be accepted as security clearance**. A Vite development-server
 advisory may not be directly exploitable in the static artifact; that must
@@ -40,17 +45,18 @@ npm run test:charts-v11-browser   # must actually execute before release
 Before modifying dependencies, review exact dependency origins and resolve
 the vulnerability with a reproducible package-lock change. No automated
 `npm audit fix --force`, no empty allowlist and no pretend green status.
-Examples of packages requiring extra care:
-- `source-map-js` before 1.2.2: indexed source-map offset validation; assess
-  patch >=1.2.2 through the exact transitive dependency tree.
-- `vite` pinned to 8.1.5: multiple development-server advisories. Evaluate
-  an updated supported Vite 8.x release and plugin compatibility.
-- `zod` at 3.25.76 in the direct tree: available major 4.x security
-  remediation may require an API compatibility migration.
-- `shell-quote` at 1.10.0: critical command-injection advisory fixed in
-  newer package releases. Investigate its `launch-editor` dependency path.
-- `brace-expansion` and `launch-editor`: inspect audit details, patched
-  versions and transitive import paths before pinning fixes.
+Current dependency remediation status:
+- Resolved: `shell-quote@1.12.0`, `source-map-js@1.2.2`,
+  `launch-editor@2.14.2`, corrected brace-expansion copies,
+  nested `zod@4.6.7`, and Vite `8.3.5`. Changes came from isolated
+  npm registry probes followed by successful checked-in `npm ci`,
+  typecheck, **138** chart tests and Vite preview build on Render.
+- Still blocked: direct `zod@3.25.76`, marked HIGH by npm advisory.
+  This library is shared with the larger VETO application. Do not force
+  a major-version update without full project API and integration checks.
+- 14 moderate dependency advisories remain; assess them independently.
+- The `--omit=dev` graph is a package-tree classification, NOT a proof
+  that the vulnerable code is shipped in the browser.
 
 References (verify again before action):
 - https://docs.npmjs.com/auditing-package-dependencies-for-security-vulnerabilities/
