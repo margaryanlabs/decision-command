@@ -11,6 +11,7 @@
  * not a SAST, penetration test, CSP review or proof of API-source integrity.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
@@ -38,8 +39,13 @@ export function readAuditReport(stdout) {
       package: name,
       severity: report.severity,
       direct: report.isDirect === true,
+      vulnerableRange: typeof report.range === "string" ? report.range : "unreported",
       fix: report.fixAvailable === false ? "unavailable" :
-        report.fixAvailable === true ? "available" : "requires-review",
+        report.fixAvailable === true ? "compatible-update" :
+        report.fixAvailable && typeof report.fixAvailable === "object" &&
+        typeof report.fixAvailable.version === "string"
+          ? `manual-review-to-${report.fixAvailable.version}`
+          : "requires-review",
     });
   }
   findings.sort((a, b) =>
@@ -67,6 +73,7 @@ export function summarizeAuditResults(scopes) {
       blocking: report?.blocking.length ?? null,
       blockers: report?.blocking.map((f) => ({
         package: f.package, severity: f.severity, fix: f.fix,
+        direct: f.direct, vulnerableRange: f.vulnerableRange,
       })) ?? [],
     })),
   };
@@ -90,8 +97,30 @@ function npmAudit(omitDev) {
   };
 }
 
+export function currentLockVersions(lock, packageName) {
+  if (!lock || typeof lock !== "object" ||
+      !lock.packages || typeof lock.packages !== "object") return [];
+  const paths = Object.entries(lock.packages)
+    .filter(([name, value]) =>
+      (name === `node_modules/${packageName}` ||
+       name.endsWith(`/node_modules/${packageName}`)) &&
+      value && typeof value.version === "string")
+    .map(([name, value]) => ({
+      location: name,
+      version: value.version,
+    }));
+  return paths.sort((a, b) => a.location.localeCompare(b.location));
+}
+
 function main() {
   const strict = process.argv.includes("--strict");
+  let lock = null;
+  try {
+    lock = JSON.parse(readFileSync(
+      fileURLToPath(new URL("../package-lock.json", import.meta.url)), "utf8"));
+  } catch {
+    // Report absence separately; never misrepresent advisories as cleared.
+  }
   const report = summarizeAuditResults([npmAudit(false), npmAudit(true)]);
   console.log("VETO Charts dependency security audit (npm registry / installed lockfile):");
   for (const scope of report.scopes) {
@@ -99,17 +128,23 @@ function main() {
       ? `${scope.total} advisories; ${scope.blocking} HIGH/CRITICAL`
       : "UNAVAILABLE — cannot certify"}`);
     for (const finding of scope.blockers) {
-      console.log(`    [${finding.severity.toUpperCase()}] ${finding.package}; fix: ${finding.fix}`);
+      const versions = currentLockVersions(lock, finding.package);
+      const installed = versions.length
+        ? versions.map(({ version }) => version).join(", ") : "unknown";
+      console.log(`    [${finding.severity.toUpperCase()}] ${finding.package}` +
+        `@${installed}; range: ${finding.vulnerableRange}; ` +
+        `${finding.direct ? "direct" : "transitive"}; fix: ${finding.fix}`);
     }
   }
-  const verdict = report.status === "PASS" ? "PASS" :
-    "NOT CLEARED FOR PRODUCTION — " + report.status;
+  const verdict = report.status === "PASS" && lock ? "PASS" :
+    "NOT CLEARED FOR PRODUCTION — " +
+      (!lock ? "LOCKFILE_UNAVAILABLE" : report.status);
   console.log("  verdict:", verdict);
-  if (strict && report.status !== "PASS") {
+  if (strict && (report.status !== "PASS" || !lock)) {
     console.error("VETO Charts production dependency gate blocked. Review advisories before release.");
     process.exitCode = 1;
   }
-  if (!strict && report.status !== "PASS") {
+  if (!strict && (report.status !== "PASS" || !lock)) {
     console.warn("Preview-only build may continue; security blockers are NOT waived.");
   }
 }
