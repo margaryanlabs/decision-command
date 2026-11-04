@@ -120,6 +120,21 @@ try {
     await matching.click();
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0,
       "selected conditional scenario can be cleared without changing market data");
+    if (width < 700) {
+      const baseChartHeight = Number((await chart.getAttribute("viewBox")).split(" ")[3]);
+      const focusControl = page.getByRole("button", { name: "Focus chart" });
+      await focusControl.click();
+      const focusedHeight = Number((await chart.getAttribute("viewBox")).split(" ")[3]);
+      assert.ok(focusedHeight >= baseChartHeight + 100,
+        "V13 mobile Focus mode must actually enlarge the candle plot");
+      assert.equal(await page.locator(".v10-mobile-dock").isVisible(), false,
+        "focused chart temporarily hides the mobile dock");
+      await focusControl.click();
+      const restoredHeight = Number((await chart.getAttribute("viewBox")).split(" ")[3]);
+      assert.equal(restoredHeight, baseChartHeight,
+        "leaving Focus mode restores chart layout without changing evidence");
+      assert.deepEqual(await viewport(), original);
+    }
     await page.locator(".v10-timeline > header button").first().click();
     const eventMarkers = page.locator(".v12-timeline-event-marker");
     assert.ok(await eventMarkers.count() >= 1, "Time Machine shows real structure confirmations");
