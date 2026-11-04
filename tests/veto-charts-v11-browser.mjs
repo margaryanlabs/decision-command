@@ -292,7 +292,12 @@ try {
       await page.locator(".v10-mobile-dock")
         .getByRole("button", { name: "Сценарии", exact: true }).click();
       const scenarioDetails = page.locator(".v10-scenario .v12-scenario-details").first();
-      await scenarioDetails.locator("summary").click();
+      // The inspector preserves disclosure state across language and
+      // close/reopen transitions. Clicking unconditionally may close a
+      // previously opened details element and hide the source links.
+      if ((await scenarioDetails.getAttribute("open")) === null)
+        await scenarioDetails.locator("summary").click();
+      assert.notEqual(await scenarioDetails.getAttribute("open"), null);
       const sourceLink = scenarioDetails.locator(".v12-scenario-evidence-link").first();
       const sourceId = await sourceLink.getAttribute("data-evidence-id");
       await sourceLink.click();
