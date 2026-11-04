@@ -115,10 +115,19 @@ export function VetoChartsCanvas({
     observer.observe(host.current);
     return () => observer.disconnect();
   }, []);
+  // A new closed candle should not destroy an unfinished user trendline.
+  // Changing drawing tool or entering Replay still cancels the draft, and the
+  // parent remounts this chart on market/timeframe changes (key={marketKey}).
   useEffect(() => {
     setDraft(null);
     resetHover();
-  }, [drawingTool, result.lastCloseTime, replaying, resetHover]);
+  }, [drawingTool, replaying, resetHover]);
+  useEffect(() => {
+    setDraft((previous) =>
+      previous && !result.rows.some((row) => row.closeTime === previous.time)
+        ? null : previous);
+    resetHover();
+  }, [result.lastCloseTime, result.rows, resetHover]);
   // After pan/zoom, the previous absolute hover index no longer belongs to
   // the cursor's screen position. Fall back to the last visible candle until
   // a new pointer move supplies a fresh crosshair index.
