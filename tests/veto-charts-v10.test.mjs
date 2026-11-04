@@ -129,6 +129,10 @@ test("mobile gesture cancellation prevents stale viewport resurrection and permi
   assert.equal(committed.length, 0, "cancelled callback has no valid pending target");
   scheduler.reset({ count: 40, endTime: null });
   scheduler.schedule({ count: 40, endTime: 4_000 });
+  interrupted(); // stale callback fires after a new frame is queued
+  assert.equal(committed.length, 0,
+    "a cancelled frame must not prematurely commit a newer gesture");
+  assert.equal(frames.size, 1, "new frame must remain independently scheduled");
   scheduler.flush();
   assert.deepEqual(committed, [{ count: 40, endTime: 4_000 }],
     "a new independent gesture still succeeds");
