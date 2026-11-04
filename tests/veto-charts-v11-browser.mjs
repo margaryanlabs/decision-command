@@ -70,19 +70,49 @@ try {
       // changes futureBars, but not data-end or data-bars. Earlier scheduler
       // accidentally dropped this third viewport field.
       const rect = await chart.boundingBox();
-      const x = rect.x + rect.width * 0.5;
-      const y = rect.y + 195;
+      // Start on the observed candle area, not on the deliberately interactive
+      // right-side future condition badges (which own tap events).
+      const x = rect.x + rect.width * 0.43;
+      const y = rect.y + Math.min(282, rect.height * 0.65);
+      const inputDiagnostics = await page.evaluate(({ x, y }) => {
+        const chart = document.querySelector(".v10-chart");
+        const hit = document.elementFromPoint(x, y);
+        window.__vetoQaPointer = [];
+        const note = (event) => {
+          window.__vetoQaPointer.push({
+            type: event.type, pointerId: event.pointerId, pointerType: event.pointerType,
+            x: Math.round(event.clientX), y: Math.round(event.clientY),
+            target: event.target?.getAttribute?.("data-v13-scenario-hit") ??
+              event.target?.getAttribute?.("data-object-id") ??
+              event.target?.tagName,
+          });
+        };
+        for (const event of ["pointerdown", "pointermove", "pointerup", "pointercancel"])
+          chart.addEventListener(event, note, true);
+        return { hit: hit?.tagName,
+          scenario: hit?.closest?.("[data-v13-scenario-hit]")?.getAttribute("data-v13-scenario-hit"),
+          touchAction: getComputedStyle(chart).touchAction, x, y };
+      }, { x, y });
+      assert.equal(inputDiagnostics.scenario, undefined,
+        "swipe test must not begin on an interactive scenario badge");
       const cdp = await context.newCDPSession(page);
       await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchStart", touchPoints: [{ x: x + 62, y, id: 1 }],
+        type: "touchStart", touchPoints: [{ x, y, id: 1 }],
       });
-      await cdp.send("Input.dispatchTouchEvent", {
-        type: "touchMove", touchPoints: [{ x: x - 88, y, id: 1 }],
-      });
+      for (const dx of [-16, -34, -52, -70, -90, -110])
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x: x + dx, y, id: 1 }],
+        });
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchEnd", touchPoints: [],
       });
+      // Allow React to apply the final pointer-up update before inspecting it.
+      await page.waitForTimeout(80);
       const afterTouch = Number(await futureBand.getAttribute("data-future-bars"));
+      const pointerTrace = await page.evaluate(() => window.__vetoQaPointer);
+      console.log("V13_TOUCH_TRACE", JSON.stringify({
+        inputDiagnostics, pointerTrace, originalFuture, afterTouch,
+      }));
       assert.ok(afterTouch > originalFuture,
         "real Android pan must increase future-only slots while retaining the last candle");
       assert.deepEqual(await viewport(), original,
