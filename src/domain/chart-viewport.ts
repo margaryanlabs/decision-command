@@ -1,14 +1,27 @@
 import type { Candle } from "../data/market/market-intelligence";
-export type ChartViewport = { count: number; endTime: number | null };
+export type ChartViewport = {
+  count: number;
+  endTime: number | null;
+  /** Empty time-axis slots after the latest real candle. Never market data. */
+  futureBars?: number;
+};
+export function chartFutureBars(view: ChartViewport, rows: readonly Candle[]): number {
+  if (!rows.length || view.endTime != null) return 0;
+  const count = Number.isFinite(view.count) ? Math.max(20, Math.round(view.count)) : 40;
+  const requested = Number.isFinite(view.futureBars) ? Math.round(view.futureBars!) : 0;
+  return Math.max(0, Math.min(requested, Math.min(48, Math.round(count * 0.6))));
+}
+function withFuture(count: number, endTime: number | null, futureBars: number): ChartViewport {
+  return futureBars > 0 ? { count, endTime, futureBars } : { count, endTime };
+}
 export function clampChartViewport(view: ChartViewport, rows: readonly Candle[]): ChartViewport {
   // Saved or scripted viewports are untrusted; NaN must not produce an
   // empty/fabricated chart slice through Array.slice coercion.
   const requestedCount = Number.isFinite(view.count) ? Math.round(view.count) : 120;
   const count = Math.min(Math.max(20, requestedCount), Math.max(20, rows.length));
-  return {
-    count,
-    endTime: view.endTime != null && Number.isFinite(view.endTime) ? view.endTime : null,
-  };
+  const endTime = view.endTime != null && Number.isFinite(view.endTime) ? view.endTime : null;
+  const safeFuture = chartFutureBars({ ...view, count, endTime }, rows);
+  return withFuture(count, endTime, safeFuture);
 }
 export function chartWindow(rows: readonly Candle[], view: ChartViewport) {
   const safeView = clampChartViewport(view, rows);
@@ -40,11 +53,15 @@ export function panChartViewport(
   if (!Number.isFinite(bars)) return view;
   // Empty windows can occur when a restored end timestamp precedes the
   // provider's oldest available candle. Allow navigation back into range.
-  const end = Math.max(
-    0,
-    Math.min(rows.length - 1, window.end + Math.round(bars)),
+  const latest = rows.length - 1;
+  const origin = window.end + chartFutureBars(view, rows);
+  const target = Math.max(0, origin + Math.round(bars));
+  const futureBars = Math.min(
+    Math.max(0, target - latest),
+    Math.min(48, Math.round(Math.max(20, view.count) * 0.6)),
   );
-  return { count: view.count, endTime: end === rows.length - 1 ? null : rows[end]!.closeTime };
+  const end = Math.min(latest, target);
+  return withFuture(view.count, end === latest ? null : rows[end]!.closeTime, futureBars);
 }
 export function zoomChartViewport(
   rows: readonly Candle[],
@@ -79,24 +96,23 @@ export function zoomChartViewportAt(
   if (!before.rows.length) return view;
   const normalizedSource = Math.max(0, Math.min(1, sourceFraction));
   const normalizedTarget = Math.max(0, Math.min(1, targetFraction));
+  const sourceFuture = chartFutureBars(view, rows);
   const focus = Math.min(
     before.end,
-    before.start + Math.floor(normalizedSource * before.rows.length),
+    before.start + Math.floor(normalizedSource * (before.rows.length + sourceFuture)),
   );
   const next = zoomChartViewport(rows, view, factor);
-  // In the new viewport the anchor should occupy the same horizontal fraction
-  // as the moving pinch midpoint. This also makes two-finger translation pan.
-  const end = Math.max(
-    0,
-    Math.min(
-      rows.length - 1,
-      Math.round(focus + (1 - normalizedTarget) * (next.count - 1)),
-    ),
+  // With future space, the same real candle must remain under the finger;
+  // virtual slots belong only to geometry and cannot be focused as candles.
+  const future = chartFutureBars(next, rows);
+  const virtualEnd = Math.round(
+    focus + (1 - normalizedTarget) * (next.count - 1) +
+    normalizedTarget * future,
   );
-  return {
-    count: next.count,
-    endTime: end === rows.length - 1 ? null : rows[end]!.closeTime,
-  };
+  const latest = rows.length - 1;
+  const extra = Math.max(0, Math.min(virtualEnd - latest, Math.min(48, Math.round(next.count * 0.6))));
+  const end = Math.max(0, Math.min(latest, virtualEnd - extra));
+  return withFuture(next.count, end === latest ? null : rows[end]!.closeTime, extra);
 }
 
 /**
