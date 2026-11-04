@@ -18,6 +18,7 @@ export type ChartGestureFramePort = {
 
 export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
   let frame: number | null = null;
+  let generation = 0;
   let pending: ChartViewport | null = null;
   let last: ChartViewport | null = null;
 
@@ -34,6 +35,7 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
   };
 
   const cancelPending = () => {
+    generation++; // invalidate even a callback already queued for execution
     if (frame !== null) port.cancel(frame);
     frame = null;
     pending = null;
@@ -50,13 +52,16 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
       if (same(pending ?? last, next)) return;
       pending = { count: next.count, endTime: next.endTime };
       if (frame !== null) return;
+      const token = generation;
       frame = port.request(() => {
+        if (token !== generation) return;
         frame = null;
         commitPending();
       });
     },
     /** Final release must not lose its most recent target between frames. */
     flush: () => {
+      generation++;
       if (frame !== null) port.cancel(frame);
       frame = null;
       commitPending();
