@@ -2663,7 +2663,8 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   margin-inline-start: 12px; padding: 6px 10px; min-height: 34px;
   border: 1px solid #8A718D; border-radius: 5px;
   background: #272337; color: #E2D7F3;
-  font: 600 11px/1.3 inherit; cursor: pointer;
+  font-size: 11px; font-weight: 600; line-height: 1.3;
+  font-family: inherit; cursor: pointer;
 }
 .v10-workspace .v13-source-retry:focus-visible {
   outline: 2px solid #BAA8FA; outline-offset: 2px;
