@@ -90,16 +90,38 @@ export async function fetchCandles(
     },
     signal,
   );
-  return rows.map((row) => ({
-    openTime: row.t,
-    closeTime: row.T,
-    open: Number(row.o),
-    high: Number(row.h),
-    low: Number(row.l),
-    close: Number(row.c),
-    volume: Number(row.v),
-    trades: row.n,
-  }));
+  // HTTP 200 can still carry a malformed or partial exchange response.
+  // Do not silently accept an object, non-finite price or fabricated candle;
+  // the chart must fail closed and recover on the next valid fetch.
+  if (!Array.isArray(rows) || rows.length > limit + 2)
+    throw new Error("INVALID_CANDLE_SOURCE");
+  return rows.map((row) => {
+    if (!row || typeof row !== "object") throw new Error("INVALID_CANDLE_SOURCE");
+    const candle = {
+      openTime: row.t,
+      closeTime: row.T,
+      open: Number(row.o),
+      high: Number(row.h),
+      low: Number(row.l),
+      close: Number(row.c),
+      volume: Number(row.v),
+      trades: row.n,
+    };
+    if (
+      !Number.isFinite(candle.openTime) ||
+      !Number.isFinite(candle.closeTime) ||
+      candle.closeTime <= candle.openTime ||
+      ![candle.open, candle.high, candle.low, candle.close].every(
+        (price) => Number.isFinite(price) && price > 0
+      ) ||
+      candle.high < Math.max(candle.open, candle.close) ||
+      candle.low > Math.min(candle.open, candle.close) ||
+      candle.low > candle.high ||
+      !Number.isFinite(candle.volume) || candle.volume < 0 ||
+      !Number.isInteger(candle.trades) || candle.trades < 0
+    ) throw new Error("INVALID_CANDLE_SOURCE");
+    return candle;
+  });
 }
 
 export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
