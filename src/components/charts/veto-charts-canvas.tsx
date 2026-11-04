@@ -196,7 +196,7 @@ export function VetoChartsCanvas({
   // a new pointer move supplies a fresh crosshair index.
   useEffect(() => {
     resetHover();
-  }, [viewport.count, viewport.endTime, resetHover]);
+  }, [viewport.count, viewport.endTime, viewport.futureBars, resetHover]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
