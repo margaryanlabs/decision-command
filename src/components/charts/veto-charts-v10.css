@@ -2656,3 +2656,15 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   .v13-thesis-conditions > button { flex-wrap: wrap; }
   .v13-thesis-conditions > button strong { font-size: 10px; }
 }
+
+/* Source recovery is an explicit user action, never a fabricated live quote. */
+.v10-workspace .v13-source-retry {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-inline-start: 12px; padding: 6px 10px; min-height: 34px;
+  border: 1px solid #8A718D; border-radius: 5px;
+  background: #272337; color: #E2D7F3;
+  font: 600 11px/1.3 inherit; cursor: pointer;
+}
+.v10-workspace .v13-source-retry:focus-visible {
+  outline: 2px solid #BAA8FA; outline-offset: 2px;
+}
