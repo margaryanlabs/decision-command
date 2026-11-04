@@ -2484,3 +2484,94 @@ body:has(.v10-workspace) .veto-appearance-toggle {
   .v12-scenario-evidence-link strong { font-size: 11px; }
   .v12-scenario-evidence-link small { font-size: 9px; }
 }
+
+/* V12 / Time Machine: causal confirmation markers on the frozen candle axis.
+   These are retrospective observations, never forward-trading signals. */
+.v12-timeline-events {
+  padding: 1px 15px 12px;
+  border-top: 1px solid #212b38;
+}
+.v12-timeline-events-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-bottom: 5px;
+}
+.v12-timeline-events-title strong {
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 550;
+  color: #bbc8d7;
+}
+.v12-timeline-events-title small {
+  font-size: 9px;
+  line-height: 1.45;
+  color: #889cb3;
+}
+.v12-timeline-events-track {
+  position: relative;
+  height: 32px;
+  margin: 0 17px;
+}
+.v12-timeline-events-line {
+  position: absolute;
+  inset: 15px 0 auto;
+  height: 1px;
+  background: #364457;
+  pointer-events: none;
+}
+.v10-workspace .v12-timeline-event-marker {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 1px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  transform: translateX(-50%);
+  background: transparent;
+  touch-action: manipulation;
+  z-index: 1;
+}
+.v12-timeline-event-marker > span {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #e1aa59;
+  border-radius: 50%;
+  background: #141a22;
+  box-shadow: 0 0 0 3px #141a22;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+.v12-timeline-event-marker[data-event-state="CANDIDATE"] > span {
+  border-color: #9d88f7;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.v12-timeline-event-marker:hover > span,
+.v12-timeline-event-marker:focus-visible > span {
+  border-color: #ffb39f;
+  transform: scale(1.35);
+}
+.v12-timeline-event-marker[data-event-state="CANDIDATE"]:hover > span,
+.v12-timeline-event-marker[data-event-state="CANDIDATE"]:focus-visible > span {
+  transform: rotate(45deg) scale(1.35);
+}
+.v12-timeline-event-marker:focus-visible {
+  outline: 2px solid #f4ab9a;
+  outline-offset: -1px;
+}
+@media (max-width: 900px) {
+  .v12-timeline-events { padding: 4px 9px 10px; }
+  .v12-timeline-events-title { align-items: start; }
+  .v12-timeline-events-title small { font-size: 9px; }
+  .v12-timeline-events-track { margin-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v12-timeline-event-marker > span { transition: none; }
+}
