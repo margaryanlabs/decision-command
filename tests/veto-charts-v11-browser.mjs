@@ -102,6 +102,22 @@ try {
       assert.ok(peekBox.height < halfBox.height, "peek must leave the chart visible");
       await sheetHandle.click();
       assert.equal(await panel.getAttribute("data-sheet-size"), "half");
+      if (width === 390) {
+        const swipeGrip = async (delta) => {
+          const grip = await sheetHandle.boundingBox();
+          const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2;
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x, y + delta, { steps: 6 });
+          await page.mouse.up();
+        };
+        await swipeGrip(-80);
+        assert.equal(await panel.getAttribute("data-sheet-size"), "full",
+          "swipe up directly on the grip expands the sheet");
+        await swipeGrip(80);
+        assert.equal(await panel.getAttribute("data-sheet-size"), "half",
+          "swipe down on the grip restores the chart-visible sheet");
+      }
       const box = await panel.boundingBox();
       const dock = await page.locator(".v10-mobile-dock").boundingBox();
       assert.ok(Math.abs(box.y + box.height - dock.y) <= 2, "sheet is anchored to the safe-area dock");
