@@ -28,7 +28,7 @@
     "test:research-forward": "node scripts/test-research-forward.mjs",
     "typecheck:charts": "tsc --noEmit --pretty false -p tsconfig.charts-v10.json",
     "build:charts-review": "vite build --config review/charts/vite.config.ts",
-    "build:charts-render": "npm run build:charts-review && node scripts/prepare-charts-render-preview.mjs",
+    "build:charts-render": "npm run typecheck:charts && npm run test:auto-charts && npm run build:charts-review && node scripts/prepare-charts-render-preview.mjs",
     "test:charts-browser": "node tests/veto-charts-browser.mjs",
     "qa:charts-v10": "npm run typecheck:charts && npm run test:auto-charts && npm run build:charts-render",
     "test:charts-review-browser": "node tests/veto-charts-review-browser.mjs",
