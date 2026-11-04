@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   readAuditReport,
   summarizeAuditResults,
+  currentLockVersions,
 } from "../scripts/charts-security-audit.mjs";
 
 const report = (vulnerabilities) => {
@@ -35,10 +36,10 @@ test("dependency security audit identifies release blockers with actual packages
   assert.equal(result.total, 3);
   assert.deepEqual(result.blocking.map((x) => x.package).sort(),
     ["build-runtime", "optional-bundler"]);
-  assert.equal(result.findings.find((x) => x.package === "ui-kit")?.fix, "available");
+  assert.equal(result.findings.find((x) => x.package === "ui-kit")?.fix, "compatible-update");
   assert.equal(result.findings.find((x) => x.package === "build-runtime")?.fix, "unavailable");
   assert.equal(result.findings.find((x) => x.package === "optional-bundler")?.fix,
-    "requires-review");
+    "manual-review-to-9.0.0");
   const status = summarizeAuditResults([
     { name: "all", report: result },
     { name: "runtime", report: readAuditReport(report({})) },
@@ -71,4 +72,26 @@ test("release security gate fails closed if npm audit is unavailable or malforme
     { name: "all", report: readAuditReport(report({})) },
     { name: "runtime", report: readAuditReport(report({})) },
   ]).status, "PASS");
+});
+
+test("security audit maps advisories to exact lockfile copies without mutating dependency pins", () => {
+  const lock = {
+    packages: {
+      "node_modules/source-map-js": { version: "1.2.1" },
+      "node_modules/a/node_modules/source-map-js": { version: "1.2.0" },
+      "node_modules/vite": { version: "8.1.5" },
+      "node_modules/not-source-map-js": { version: "1.0.0" },
+    },
+  };
+  assert.deepEqual(currentLockVersions(lock, "source-map-js"), [
+    { location: "node_modules/a/node_modules/source-map-js", version: "1.2.0" },
+    { location: "node_modules/source-map-js", version: "1.2.1" },
+  ]);
+  assert.deepEqual(currentLockVersions(lock, "vite"), [
+    { location: "node_modules/vite", version: "8.1.5" },
+  ]);
+  assert.deepEqual(currentLockVersions(lock, "missing"), []);
+  assert.deepEqual(currentLockVersions(null, "vite"), []);
+  assert.equal(lock.packages["node_modules/vite"].version, "8.1.5",
+    "audit must never silently modify package-lock or upgrade packages");
 });
