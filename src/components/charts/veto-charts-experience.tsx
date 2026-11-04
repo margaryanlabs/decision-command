@@ -1200,6 +1200,9 @@ export function VetoChartsExperience() {
                 className={"v10-integrity-banner " + (replay ? "historical" : "")}
                 role="status"
                 data-replay-integrity={replay ? result.status : undefined}
+                data-source-state={!replay
+                  ? current.failed ? "error" : current.pending ? "loading" : result.status.toLowerCase()
+                  : undefined}
               >
                 {replay
                   ? result.status !== "READY"
@@ -1224,6 +1227,16 @@ export function VetoChartsExperience() {
                         : ru
                           ? "INSUFFICIENT · требуется 60 непрерывных закрытых свечей."
                           : "INSUFFICIENT · 60 contiguous closed candles required."}
+                {!replay && current.failed && (
+                  <button
+                    type="button"
+                    className="v13-source-retry"
+                    data-source-retry="true"
+                    onClick={() => setReload((attempt) => attempt + 1)}
+                  >
+                    {ru ? "Повторить загрузку" : "Retry market data"}
+                  </button>
+                )}
               </div>
             )}
             {!replay &&
