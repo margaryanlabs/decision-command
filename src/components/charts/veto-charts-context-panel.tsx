@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
   BookmarkPlus,
@@ -80,31 +80,64 @@ export function VetoChartsContextPanel({
   onScenario: (scenario: ChartScenario) => void;
 }) {
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
-  const eventStudy = selected && context.result.status === "READY"
-    ? buildChartEventStudy(selected, context.result.rows) : null;
+  const eventStudy =
+    selected && context.result.status === "READY"
+      ? buildChartEventStudy(selected, context.result.rows)
+      : null;
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
   const panelRef = useRef<HTMLElement>(null);
+  const [mobile, setMobile] = useState(false);
   const key = chartContextKey(context);
   const ready = context.result.status === "READY";
+  useLayoutEffect(() => {
+    const content = panelRef.current?.querySelector(".v10-panel-scroll");
+    if (content) content.scrollTop = 0;
+  }, [selected?.id, tab, space]);
   useEffect(() => {
-    if (!open || !window.matchMedia("(max-width:900px)").matches) return;
+    const media = window.matchMedia("(max-width:900px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!open || !mobile) return;
     const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     panelRef.current?.querySelector<HTMLButtonElement>(".v10-panel-close")?.focus();
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
       }
+      if (event.key === "Tab") {
+        const controls = Array.from(
+          panelRef.current?.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), summary, a[href], [tabindex="0"]',
+          ) ?? [],
+        ).filter((element) => element.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
     };
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("keydown", escape);
+      document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open, mobile, onClose]);
   useEffect(() => {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
@@ -133,9 +166,7 @@ export function VetoChartsContextPanel({
       // model, so even unsupported future schemas can be recovered by the user.
       const raw = localStorage.getItem(MEMORY_KEY);
       if (raw === null) return;
-      const url = URL.createObjectURL(
-        new Blob([raw], { type: "text/plain;charset=utf-8" }),
-      );
+      const url = URL.createObjectURL(new Blob([raw], { type: "text/plain;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
       link.download = "veto-market-memory-original-" + Date.now() + ".txt";
@@ -199,6 +230,9 @@ export function VetoChartsContextPanel({
   );
   return (
     <aside
+      id="v11-intelligence-inspector"
+      role={mobile && open ? "dialog" : undefined}
+      aria-modal={mobile && open ? true : undefined}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
       aria-label="VETO Intelligence"
@@ -211,6 +245,11 @@ export function VetoChartsContextPanel({
         <button
           type="button"
           onClick={onClose}
+          onPointerDown={(event) => {
+            // Keep the composer focused until click commits the close. A blur
+            // changes the keyboard inset and can move this target mid-press.
+            if (mobile) event.preventDefault();
+          }}
           className="v10-panel-close"
           aria-label={ru ? "Вернуться к графику" : "Return to chart"}
         >
@@ -375,10 +414,12 @@ export function VetoChartsContextPanel({
                 </header>
                 <strong>{fmt(s.lastPrice)}</strong>
                 <small>
-                  {ru ? "Свеча: " : "Market candle: "}{date(s.lastClosedAt, ru)}
+                  {ru ? "Свеча: " : "Market candle: "}
+                  {date(s.lastClosedAt, ru)}
                 </small>
                 <small>
-                  {ru ? "Сохранено: " : "Saved: "}{date(s.capturedAt, ru)}
+                  {ru ? "Сохранено: " : "Saved: "}
+                  {date(s.capturedAt, ru)}
                 </small>
               </article>
             ))}
@@ -497,54 +538,94 @@ export function VetoChartsContextPanel({
           tab === "evidence" &&
           (selected ? (
             <>
-              <div className="v10-evidence-hero">
+              <div className="v10-evidence-hero" data-evidence-passport={selected.id}>
                 <span>{selected.kind.toUpperCase()}</span>
                 <h3>{chartObjectLabel(selected, ru)}</h3>
                 <strong>{fmt(selected.price)}</strong>
                 <small>{selected.state}</small>
               </div>
+              <dl className="v11-passport-summary">
+                <div>
+                  <dt>{ru ? "ПОДТВЕРЖДЕНИЕ" : "CONFIRMATION"}</dt>
+                  <dd>{date(selected.confirmedAt, ru)}</dd>
+                </div>
+                <div>
+                  <dt>{ru ? "ИСТОЧНИК" : "SOURCE"}</dt>
+                  <dd>{selected.source}</dd>
+                </div>
+              </dl>
               <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
               {selected.kind === "structure_event" && selected.anchors.length === 2 && (
-                <section className="v10-structure-proof" data-structure-proof={selected.state}
-                  aria-label={ru ? "Доказательство события структуры" : "Structure-event evidence"}>
+                <section
+                  className="v10-structure-proof"
+                  data-structure-proof={selected.state}
+                  aria-label={ru ? "Доказательство события структуры" : "Structure-event evidence"}
+                >
                   <div className="v10-structure-proof-step">
                     <span>01 · {ru ? "ПОДТВЕРЖДЁННЫЙ SWING" : "CONFIRMED SWING"}</span>
                     <strong>{fmt(selected.anchors[0]!.price)}</strong>
-                    <small>{ru ? "Опора известна с " : "Pivot known since "}
-                      {date(selected.anchors[0]!.confirmedAt, ru)}</small>
+                    <small>
+                      {ru ? "Опора известна с " : "Pivot known since "}
+                      {date(selected.anchors[0]!.confirmedAt, ru)}
+                    </small>
                   </div>
                   <div className="v10-structure-proof-step">
                     <span>02 · {ru ? "ЗАКРЫТИЕ ЗА ГРАНИЦЕЙ" : "CLOSE BEYOND BOUNDARY"}</span>
                     <strong>{fmt(selected.anchors[1]!.price)}</strong>
                     <small>{date(selected.confirmedAt, ru)}</small>
                   </div>
-                  <p>{selected.state === "CANDIDATE"
-                    ? ru
-                      ? "SHIFT? означает кандидата на изменение структуры, а не подтверждённый разворот."
-                      : "SHIFT? is a candidate structure change, not a confirmed reversal."
-                    : ru
-                      ? "BOS — наблюдаемое закрытие за ранее подтверждённым swing, а не прогноз продолжения."
-                      : "BOS is an observed close beyond a previously confirmed swing, not a continuation forecast."}
+                  <p>
+                    {selected.state === "CANDIDATE"
+                      ? ru
+                        ? "SHIFT? означает кандидата на изменение структуры, а не подтверждённый разворот."
+                        : "SHIFT? is a candidate structure change, not a confirmed reversal."
+                      : ru
+                        ? "BOS — наблюдаемое закрытие за ранее подтверждённым swing, а не прогноз продолжения."
+                        : "BOS is an observed close beyond a previously confirmed swing, not a continuation forecast."}
                   </p>
                   {eventStudy && (
-                    <div className="v10-structure-study-actions" role="group"
-                      aria-label={ru ? "Исследовать BOS/SHIFT исторически" : "Examine BOS/SHIFT in replay"}>
-                      <button type="button" onClick={() => onAction({
-                        type: "event_study", objectId: selected.id, phase: "before", contextKey: key,
-                      })}>
+                    <div
+                      className="v10-structure-study-actions"
+                      role="group"
+                      aria-label={
+                        ru ? "Исследовать BOS/SHIFT исторически" : "Examine BOS/SHIFT in replay"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAction({
+                            type: "event_study",
+                            objectId: selected.id,
+                            phase: "before",
+                            contextKey: key,
+                          })
+                        }
+                      >
                         <Clock3 size={13} />
                         {ru ? "До события" : "Before event"}
                       </button>
-                      <button type="button" onClick={() => onAction({
-                        type: "event_study", objectId: selected.id, phase: "at", contextKey: key,
-                      })}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAction({
+                            type: "event_study",
+                            objectId: selected.id,
+                            phase: "at",
+                            contextKey: key,
+                          })
+                        }
+                      >
                         <Clock3 size={13} />
                         {ru ? "На подтверждении" : "At confirmation"}
                       </button>
                     </div>
                   )}
                   {!eventStudy && (
-                    <small className="v10-structure-study-unavailable" data-event-study-status="UNAVAILABLE">
+                    <small
+                      className="v10-structure-study-unavailable"
+                      data-event-study-status="UNAVAILABLE"
+                    >
                       {ru
                         ? "Историческое сравнение недоступно: подтверждение опоры, непрерывность свечей или достаточная история не проверены. VETO не подставляет отсутствующие данные."
                         : "Historical comparison unavailable: pivot confirmation, adjacent bars or sufficient history are unverified. VETO does not fill missing evidence."}

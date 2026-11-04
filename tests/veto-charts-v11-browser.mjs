@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+// Actual product component, built review artifact, explicitly captured exchange
+// data and capture clock. No product fixture fallback or current-price claim.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const out = root + "docs/charts-v11/screenshots";
+mkdirSync(out, { recursive: true });
+const capture = JSON.parse(readFileSync(root + "tests/fixtures/charts-hyperliquid-request.json")).req.endTime;
+const raw = readFileSync(root + "tests/fixtures/charts-hyperliquid-btc-4h.json", "utf8");
+const server = spawn(process.execPath, [root + "node_modules/vite/bin/vite.js", "preview",
+  "--config", "review/charts/vite.config.ts", "--host", "127.0.0.1", "--port", "4323", "--strictPort"],
+{ cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+const logs = [];
+server.stderr.on("data", (data) => logs.push(String(data)));
+let browser;
+const metrics = [];
+const errors = [];
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { ready = (await fetch("http://127.0.0.1:4323")).ok; } catch { /* startup */ }
+    if (ready) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, logs.join(""));
+  browser = await chromium.launch({
+    ...(process.env.VETO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.VETO_CHROMIUM_EXECUTABLE } : {}),
+    headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  for (const width of [360, 390, 768, 1440, 1920]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 1000 }, isMobile: width < 700, hasTouch: width < 700,
+      reducedMotion: "reduce", acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((now) => {
+      Date.now = () => now;
+      localStorage.setItem("veto-locale", "en");
+    }, capture);
+    await page.route("https://api.hyperliquid.xyz/info", (route) => {
+      const body = route.request().postDataJSON();
+      return body?.type === "candleSnapshot" && body.req.coin === "BTC" && body.req.interval === "4h"
+        ? route.fulfill({ contentType: "application/json", body: raw })
+        : route.fulfill({ status: 503, body: "QA capture only supports BTC/4H" });
+    });
+    await page.goto("http://127.0.0.1:4323");
+    const chart = page.locator(".v10-chart");
+    await chart.waitFor();
+    await page.locator(".v11-evidence-entry").waitFor();
+    const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
+    const original = await viewport();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const chartBox = await chart.boundingBox();
+    metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
+    assert.ok(chartBox.y <= (width < 700 ? 313 : 280), "chart remains above baseline fold");
+    await page.screenshot({ path: `${out}/after-${width}.png`, fullPage: true });
+
+    if (width > 900) {
+      const panel = page.locator(".v10-panel");
+      const toggle = page.getByRole("button", { name: "Intelligence Inspector", exact: true });
+      const openWidth = chartBox.width;
+      await toggle.click();
+      assert.equal(await panel.isVisible(), false);
+      assert.ok((await chart.boundingBox()).width > openWidth);
+      assert.deepEqual(await viewport(), original);
+      await toggle.click();
+      assert.equal(await panel.isVisible(), true);
+      assert.deepEqual(await viewport(), original);
+    }
+
+    const entry = page.locator(".v11-evidence-entry");
+    const objectId = await entry.getAttribute("data-discovery-object");
+    await entry.click();
+    assert.deepEqual(await viewport(), original, "Why this line must not recenter the viewport");
+    const selected = chart.locator('[aria-pressed="true"][data-object-id]');
+    assert.equal(await selected.getAttribute("data-object-id"), objectId);
+    assert.ok(await selected.locator(".v11-evidence-anchor").count() > 0);
+    assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) => getComputedStyle(el).animationName), "none");
+    if (width <= 900) {
+      assert.equal(await page.locator(".v10-panel").isVisible(), false,
+        "selection first reveals inline evidence without covering the mobile chart");
+      await page.locator(".v10-selection-brief-actions > button").first().click();
+      const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
+      assert.equal(await panel.isVisible(), true);
+      assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
+      const box = await panel.boundingBox();
+      const dock = await page.locator(".v10-mobile-dock").boundingBox();
+      assert.ok(Math.abs(box.y + box.height - dock.y) <= 2, "sheet is anchored to the safe-area dock");
+      const close = panel.getByRole("button", { name: "Return to chart", exact: true });
+      await close.focus();
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await panel.evaluate((el) => el.contains(document.activeElement)), true,
+        "modal focus must not escape into the obscured chart");
+      await close.focus();
+      await panel.locator(".v10-panel-scroll").evaluate((el) => { el.scrollTop = 0; });
+    }
+    const passport = page.locator("[data-evidence-passport]");
+    assert.equal(await passport.getAttribute("data-evidence-passport"), objectId);
+    assert.match(await page.locator(".v11-passport-summary").innerText(), /CONFIRMATION[\s\S]*UTC[\s\S]*Hyperliquid\/candleSnapshot/);
+    if (width === 390 || width === 1440)
+      await page.screenshot({ path: `${out}/evidence-${width}.png`, fullPage: true });
+    if (width <= 900) {
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator(".v10-panel").isVisible(), false);
+      assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+      assert.deepEqual(await viewport(), original);
+      await page.locator(".v10-mobile-dock").getByRole("button", { name: "Ask VETO", exact: true }).click();
+      await page.getByRole("textbox").focus();
+      await page.locator(".v10-panel-close").click();
+      assert.equal(await page.locator(".v10-panel").isVisible(), false,
+        "keyboard inset changes cannot move the close target before its click");
+    }
+    await page.getByRole("button", { name: "Переключить на русский", exact: true }).click();
+    assert.equal(await page.getByRole("button", { name: "Switch to English", exact: true }).count(), 1);
+    assert.deepEqual(await viewport(), original, "locale changes retain the active viewport");
+    await context.close();
+    console.log(`PASS V11 ${width}px: composition, canonical evidence, viewport, Inspector, reduced motion`);
+  }
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ browser: browser.version(), qaSource: "captured Hyperliquid BTC/4H, pinned capture clock", metrics }, null, 2));
+} finally {
+  await browser?.close();
+  server.kill("SIGTERM");
+}

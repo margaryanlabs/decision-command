@@ -15,6 +15,8 @@ import {
   MoreHorizontal,
   MousePointer2,
   Pause,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Radar,
   Redo2,
@@ -34,7 +36,11 @@ import {
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
-import { buildChartEventStudy, eventStudyPhase, type ChartEventStudy } from "@/domain/chart-event-study";
+import {
+  buildChartEventStudy,
+  eventStudyPhase,
+  type ChartEventStudy,
+} from "@/domain/chart-event-study";
 import { compareChartEventStudy } from "@/domain/chart-event-comparison";
 import { analyzeChartStructure } from "@/domain/veto-charts-structure";
 import {
@@ -67,7 +73,10 @@ import {
 } from "@/domain/chart-drawings";
 import { chartObjectFocusViewport, chartWindow, type ChartViewport } from "@/domain/chart-viewport";
 import { describeChartObject } from "@/domain/chart-analyst-tools";
-import { resolveChartScenarioSelection, type SelectedChartScenario } from "@/domain/chart-scenarios";
+import {
+  resolveChartScenarioSelection,
+  type SelectedChartScenario,
+} from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import {
@@ -140,7 +149,13 @@ export function VetoChartsExperience() {
   const [panelOpen, setPanelOpen] = useState(false),
     [moreOpen, setMoreOpen] = useState(false),
     [focus, setFocus] = useState(false);
-  const closePanel = useCallback(() => setPanelOpen(false), []);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const inspectorToggleRef = useRef<HTMLButtonElement>(null);
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    setInspectorCollapsed(true);
+    if (window.matchMedia("(min-width:901px)").matches) inspectorToggleRef.current?.focus();
+  }, []);
   const [layout, setLayout] = useState("rail");
   const [selectedScenario, setSelectedScenario] = useState<SelectedChartScenario | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
@@ -183,8 +198,7 @@ export function VetoChartsExperience() {
       const stored: unknown = JSON.parse(localStorage.getItem(DRAWING_KEY) ?? "[]");
       // Unknown/legacy entries must remain recoverable in localStorage. An
       // automatic filter + write would silently delete them on first mount.
-      if (!isSupportedManualDrawingStore(stored))
-        throw new Error("UNSUPPORTED_DRAWING_STORE");
+      if (!isSupportedManualDrawingStore(stored)) throw new Error("UNSUPPORTED_DRAWING_STORE");
       setHistories(restoreDrawingHistories(stored));
       const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
@@ -303,11 +317,12 @@ export function VetoChartsExperience() {
   const liveClock = replay ? null : clock;
   const liveFetchedAt = replay ? null : current.fetchedAt;
   const historical = useMemo(
-    () => buildChartReplayWindow(
-      frozenRows ?? liveRows ?? [],
-      frozenIndex,
-      frozenFetchedAt ?? (liveClock || liveFetchedAt || 0),
-    ),
+    () =>
+      buildChartReplayWindow(
+        frozenRows ?? liveRows ?? [],
+        frozenIndex,
+        frozenFetchedAt ?? (liveClock || liveFetchedAt || 0),
+      ),
     [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
   );
   const liveSourceFailed = replay ? false : current.failed;
@@ -326,12 +341,11 @@ export function VetoChartsExperience() {
   // The comparison is explicitly retrospective: each fixed checkpoint is
   // analyzed from its own candle prefix, independent of the active cursor.
   const comparison = useMemo(
-    () => eventStudy && replay
-      ? compareChartEventStudy(
-          eventStudy, replay.rows, replay.fetchedAt, symbol, interval,
-        )
-      : null,
-    [eventStudy, replay?.rows, replay?.fetchedAt, symbol, interval],
+    () =>
+      eventStudy && frozenRows && frozenFetchedAt != null
+        ? compareChartEventStudy(eventStudy, frozenRows, frozenFetchedAt, symbol, interval)
+        : null,
+    [eventStudy, frozenRows, frozenFetchedAt, symbol, interval],
   );
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
@@ -346,6 +360,12 @@ export function VetoChartsExperience() {
     selectedObjectId: selected?.id ?? null,
   };
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  // A discovery shortcut resolves the existing registry ID; it creates neither
+  // an object nor a forecast, and never overrides an explicit user selection.
+  const discoveryObject = visible.find(
+    (object) =>
+      object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
+  );
   const scenario = resolveChartScenarioSelection(context, selectedScenario);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
@@ -380,7 +400,9 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (
-        replaying || storageError || !storageReady ||
+        replaying ||
+        storageError ||
+        !storageReady ||
         !(event.ctrlKey || event.metaKey) ||
         /INPUT|TEXTAREA|SELECT/.test((event.target as HTMLElement)?.tagName) ||
         (event.target as HTMLElement)?.isContentEditable
@@ -388,7 +410,9 @@ export function VetoChartsExperience() {
         return;
       if (event.key.toLowerCase() === "z") {
         event.preventDefault();
-        changeDrawingHistory((old) => (event.shiftKey ? redoDrawingHistory(old) : undoDrawingHistory(old)));
+        changeDrawingHistory((old) =>
+          event.shiftKey ? redoDrawingHistory(old) : undoDrawingHistory(old),
+        );
       }
       if (event.key.toLowerCase() === "y") {
         event.preventDefault();
@@ -402,6 +426,7 @@ export function VetoChartsExperience() {
     setSpace("charts");
     setTab(next);
     setPanelOpen(true);
+    setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
   };
@@ -427,13 +452,16 @@ export function VetoChartsExperience() {
       layers: [...new Set([...view.layers, chartObjectLayer(object)])],
       mode: view.mode === "clean" ? "intelligence" : view.mode,
       viewport: chartObjectFocusViewport(
-        result.rows, view.viewport, object.anchors.map((anchor) => anchor.time), recenter,
+        result.rows,
+        view.viewport,
+        object.anchors.map((anchor) => anchor.time),
+        recenter,
       ),
     });
     setSelectedDrawingId(null);
     // A tap on a chart object should reveal the inline explanation without
     // immediately covering the entire mobile chart with the Inspector sheet.
-    if (openEvidence) openTab("evidence");
+    if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
   function startReplay(time?: number, keepStudy = false) {
     if (!canReplay) return;
@@ -464,11 +492,9 @@ export function VetoChartsExperience() {
     else if (action.type === "replay") startReplay(action.time);
     else if (action.type === "event_study") {
       const selectedEvent = objects.find((o) => o.id === action.objectId);
-      const study = selectedEvent
-        ? buildChartEventStudy(selectedEvent, result.rows) : null;
+      const study = selectedEvent ? buildChartEventStudy(selectedEvent, result.rows) : null;
       if (!study) return;
-      const checkpoint = action.phase === "before"
-        ? study.beforeCloseTime : study.eventCloseTime;
+      const checkpoint = action.phase === "before" ? study.beforeCloseTime : study.eventCloseTime;
       if (!(replay?.rows ?? closed).some((bar) => bar.closeTime === checkpoint)) return;
       setEventStudy(study);
       startReplay(checkpoint, true);
@@ -567,7 +593,8 @@ export function VetoChartsExperience() {
       eventImpulsePreAtr: comparison.eventImpulsePreAtr,
       before: comparison.before,
       atConfirmation: comparison.at,
-      explanation: "Independent reconstructed closed-candle prefixes, not prospective signals or realized trading performance.",
+      explanation:
+        "Independent reconstructed closed-candle prefixes, not prospective signals or realized trading performance.",
     };
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
@@ -594,39 +621,37 @@ export function VetoChartsExperience() {
     setEditPrices(points.map((p) => String(p.price)));
     setView({ selectedId: null });
   }
-  function updateDrawingAnchor(
-    drawingId: string,
-    anchorIndex: number,
-    point: DrawingPoint,
-  ) {
+  function updateDrawingAnchor(drawingId: string, anchorIndex: number, point: DrawingPoint) {
     if (replay || storageError || !storageReady) return;
     // Recheck market membership and the latest closed bars at the commit
     // boundary; never trust a pointer-held drawing from a previous render.
     const known = drawings.find((d) => d.id === drawingId);
-    const proposed = known && moveManualDrawingAnchor(
-      known, anchorIndex, point, loadedDrawingCloseTimes,
-    );
+    const proposed =
+      known && moveManualDrawingAnchor(known, anchorIndex, point, loadedDrawingCloseTimes);
     if (!proposed) return;
     changeDrawingHistory((old) => {
       const drawing = old.present.find((item) => item.id === drawingId);
       if (!drawing || drawing.symbol !== symbol || drawing.interval !== interval) return old;
       const updated = moveManualDrawingAnchor(
-        drawing, anchorIndex, point,
+        drawing,
+        anchorIndex,
+        point,
         new Set(result.rows.map((bar) => bar.closeTime)),
       );
       if (!updated) return old;
-      return commitDrawingHistory(old, old.present.map((item) =>
-        item.id === drawingId ? updated : item,
-      ));
+      return commitDrawingHistory(
+        old,
+        old.present.map((item) => (item.id === drawingId ? updated : item)),
+      );
     });
     // The numeric editor mirrors the saved anchor values; this updates after
     // the pointer release rather than creating a history entry each frame.
-    if (selectedDrawingId === drawingId)
-      setEditPrices(proposed.points.map((p) => String(p.price)));
+    if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => String(p.price)));
   }
   const chooseSpace = (next: ChartSpace) => {
     setSpace(next);
     setPanelOpen(true);
+    setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
   };
@@ -638,14 +663,16 @@ export function VetoChartsExperience() {
     else openTab(name);
   };
   return (
-    <div className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}`}>
+    <div
+      className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}`}
+    >
       <header className="v10-command-bar">
         <a href="/veto-charts" className="v10-brand" aria-label="VETO Charts">
           <img src="/veto-mark.svg" width="29" height="29" alt="" />
           <strong>
             VETO<span>CHARTS</span>
           </strong>
-          <small>V10</small>
+          <small>V11</small>
         </a>
         <nav className="v10-spaces" aria-label={ru ? "Пространства" : "Workspaces"}>
           {(
@@ -675,6 +702,25 @@ export function VetoChartsExperience() {
             </span>
           )}
           <button
+            ref={inspectorToggleRef}
+            type="button"
+            className="v11-inspector-toggle"
+            aria-label={ru ? "Inspector анализа" : "Intelligence Inspector"}
+            aria-expanded={!inspectorCollapsed && !focus}
+            aria-controls="v11-intelligence-inspector"
+            onClick={() => {
+              setInspectorCollapsed(!inspectorCollapsed && !focus);
+              setPanelOpen(inspectorCollapsed || focus);
+              setFocus(false);
+            }}
+          >
+            {inspectorCollapsed || focus ? (
+              <PanelRightOpen size={16} />
+            ) : (
+              <PanelRightClose size={16} />
+            )}
+          </button>
+          <button
             type="button"
             onClick={() => setLocale(ru ? "en" : "ru")}
             aria-label={ru ? "Switch to English" : "Переключить на русский"}
@@ -698,9 +744,14 @@ export function VetoChartsExperience() {
             <Download size={16} />
           </button>
           {standaloneReview ? (
-            <span className="v10-review-status" title={ru
-              ? "Публичное превью без авторизации и торговых операций. Рисунки и наблюдения локальны для браузера."
-              : "Public review without authentication or order execution. Drawings and watches remain browser-local."}>
+            <span
+              className="v10-review-status"
+              title={
+                ru
+                  ? "Публичное превью без авторизации и торговых операций. Рисунки и наблюдения локальны для браузера."
+                  : "Public review without authentication or order execution. Drawings and watches remain browser-local."
+              }
+            >
               {ru ? "ПРЕВЬЮ · БЕЗ ТОРГОВЛИ" : "REVIEW · NO TRADING"}
             </span>
           ) : (
@@ -753,6 +804,31 @@ export function VetoChartsExperience() {
                 {tf.toUpperCase()}
               </button>
             ))}
+          </div>
+          <div
+            className="v11-market-context"
+            aria-label={ru ? "Контекст закрытых свечей" : "Closed-candle context"}
+          >
+            <span>
+              {ready
+                ? result.direction === "UP"
+                  ? ru
+                    ? "Уклон вверх"
+                    : "Upward bias"
+                  : result.direction === "DOWN"
+                    ? ru
+                      ? "Уклон вниз"
+                      : "Downward bias"
+                    : ru
+                      ? "Диапазон"
+                      : "Range"
+                : ru
+                  ? "Контекст недоступен"
+                  : "Context unavailable"}
+            </span>
+            <small>
+              EMA20/50 · {objects.length} {ru ? "объектов" : "objects"}
+            </small>
           </div>
           <div className="v10-feed-status">
             <i className={ready ? "ready" : ""} />
@@ -856,9 +932,11 @@ export function VetoChartsExperience() {
                 </button>
               </div>
               <details className="v10-user-drawings-menu" ref={drawingsMenuRef}>
-                <summary aria-label={ru
-                  ? `Мои линии: ${drawings.length}`
-                  : `My drawings: ${drawings.length}`}>
+                <summary
+                  aria-label={
+                    ru ? `Мои линии: ${drawings.length}` : `My drawings: ${drawings.length}`
+                  }
+                >
                   <TrendingUp size={13} />
                   <span>{ru ? "Мои линии" : "My drawings"}</span>
                   <strong>{drawings.length}</strong>
@@ -867,40 +945,61 @@ export function VetoChartsExperience() {
                 <div className="v10-user-drawings-list">
                   {drawings.length === 0 ? (
                     <p>{ru ? "Для этого рынка рисунков нет" : "No drawings for this market"}</p>
-                  ) : drawings.map((drawing) => {
-                    const available = displayableDrawingIds.has(drawing.id);
-                    return (
-                      <div key={drawing.id} data-drawing-row={drawing.id}
-                        data-missing-anchor={!available ? "true" : "false"}>
-                        <button type="button"
-                          aria-label={(ru ? "Редактировать " : "Edit ") + drawing.id}
-                          disabled={!!replay || storageError || !storageReady}
-                          onClick={() => {
-                            setSelectedDrawingId(drawing.id);
-                            setEditPrices(drawing.points.map((point) => String(point.price)));
-                            setDrawingTool("cursor");
-                            if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
-                          }}>
-                          <span>{drawing.kind === "horizontal"
-                            ? (ru ? "Уровень" : "Level")
-                            : (ru ? "Трендовая" : "Trendline")}</span>
-                          <strong>{fmt(drawing.points[0]?.price)}</strong>
-                          {!available && <small>{ru ? "Опоры вне истории" : "Anchors unavailable"}</small>}
-                        </button>
-                        <button type="button" className="v10-user-drawings-delete"
-                          aria-label={(ru ? "Удалить " : "Delete ") + drawing.id}
-                          disabled={!!replay || storageError || !storageReady}
-                          onClick={() => {
-                            changeDrawingHistory((old) =>
-                              commitDrawingHistory(old, old.present.filter((d) => d.id !== drawing.id)),
-                            );
-                            if (selectedDrawingId === drawing.id) setSelectedDrawingId(null);
-                          }}>
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                  ) : (
+                    drawings.map((drawing) => {
+                      const available = displayableDrawingIds.has(drawing.id);
+                      return (
+                        <div
+                          key={drawing.id}
+                          data-drawing-row={drawing.id}
+                          data-missing-anchor={!available ? "true" : "false"}
+                        >
+                          <button
+                            type="button"
+                            aria-label={(ru ? "Редактировать " : "Edit ") + drawing.id}
+                            disabled={!!replay || storageError || !storageReady}
+                            onClick={() => {
+                              setSelectedDrawingId(drawing.id);
+                              setEditPrices(drawing.points.map((point) => String(point.price)));
+                              setDrawingTool("cursor");
+                              if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
+                            }}
+                          >
+                            <span>
+                              {drawing.kind === "horizontal"
+                                ? ru
+                                  ? "Уровень"
+                                  : "Level"
+                                : ru
+                                  ? "Трендовая"
+                                  : "Trendline"}
+                            </span>
+                            <strong>{fmt(drawing.points[0]?.price)}</strong>
+                            {!available && (
+                              <small>{ru ? "Опоры вне истории" : "Anchors unavailable"}</small>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="v10-user-drawings-delete"
+                            aria-label={(ru ? "Удалить " : "Delete ") + drawing.id}
+                            disabled={!!replay || storageError || !storageReady}
+                            onClick={() => {
+                              changeDrawingHistory((old) =>
+                                commitDrawingHistory(
+                                  old,
+                                  old.present.filter((d) => d.id !== drawing.id),
+                                ),
+                              );
+                              if (selectedDrawingId === drawing.id) setSelectedDrawingId(null);
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </details>
               <details className="v10-layer-menu">
@@ -1001,24 +1100,28 @@ export function VetoChartsExperience() {
                 </small>
                 {selectedDrawing.points.map((p, i) => (
                   <label className="v10-manual-edit-field" key={i}>
-                    <span>{String.fromCharCode(65 + i)} · {date(p.time, ru)}</span>
+                    <span>
+                      {String.fromCharCode(65 + i)} · {date(p.time, ru)}
+                    </span>
                     <input
-                    aria-label={(ru ? "Цена опоры " : "Anchor price ") + (i + 1)}
-                    type="number"
-                    step="any"
-                    min="0.000001"
-                    value={editPrices[i] ?? String(p.price)}
-                    onChange={(e) =>
-                      setEditPrices((old) =>
-                        selectedDrawing.points.map((point, j) =>
-                          j === i ? e.target.value : (old[j] ?? String(point.price)),
-                        ),
-                      )
-                    }
+                      aria-label={(ru ? "Цена опоры " : "Anchor price ") + (i + 1)}
+                      type="number"
+                      step="any"
+                      min="0.000001"
+                      value={editPrices[i] ?? String(p.price)}
+                      onChange={(e) =>
+                        setEditPrices((old) =>
+                          selectedDrawing.points.map((point, j) =>
+                            j === i ? e.target.value : (old[j] ?? String(point.price)),
+                          ),
+                        )
+                      }
                     />
                   </label>
                 ))}
-                <button type="submit" disabled={storageError || !storageReady}>{ru ? "Сохранить" : "Save"}</button>
+                <button type="submit" disabled={storageError || !storageReady}>
+                  {ru ? "Сохранить" : "Save"}
+                </button>
                 <button
                   type="button"
                   aria-label={ru ? "Удалить рисунок" : "Delete drawing"}
@@ -1045,8 +1148,11 @@ export function VetoChartsExperience() {
               </form>
             )}
             {(result.status !== "READY" || replay) && (
-              <div className={"v10-integrity-banner " + (replay ? "historical" : "")}
-                role="status" data-replay-integrity={replay ? result.status : undefined}>
+              <div
+                className={"v10-integrity-banner " + (replay ? "historical" : "")}
+                role="status"
+                data-replay-integrity={replay ? result.status : undefined}
+              >
                 {replay
                   ? result.status !== "READY"
                     ? ru
@@ -1072,20 +1178,35 @@ export function VetoChartsExperience() {
                           : "INSUFFICIENT · 60 contiguous closed candles required."}
               </div>
             )}
-            {!replay && result.status === "READY" &&
+            {!replay &&
+              result.status === "READY" &&
               view.viewport.endTime != null &&
               result.lastCloseTime != null &&
               view.viewport.endTime < result.lastCloseTime && (
-                <div className="v10-integrity-banner" role="status" data-viewport-provenance="current-snapshot">
-                  <span>{ru
-                    ? "Прокрутка истории · автоматические объекты рассчитаны по текущему полному срезу. Для анализа без будущих данных включите Time Machine."
-                    : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}</span>
-                  <button type="button" className="v10-integrity-return"
-                    onClick={() => setView({
-                      viewport: { ...view.viewport, endTime: null },
-                    })}
-                    aria-label={ru ? "К последней закрытой свече, сохранив масштаб" :
-                      "Go to last closed candle without changing zoom"}>
+                <div
+                  className="v10-integrity-banner"
+                  role="status"
+                  data-viewport-provenance="current-snapshot"
+                >
+                  <span>
+                    {ru
+                      ? "Прокрутка истории · автоматические объекты рассчитаны по текущему полному срезу. Для анализа без будущих данных включите Time Machine."
+                      : "Historical pan · automatic objects use the current full snapshot. Use Time Machine for point-in-time analysis."}
+                  </span>
+                  <button
+                    type="button"
+                    className="v10-integrity-return"
+                    onClick={() =>
+                      setView({
+                        viewport: { ...view.viewport, endTime: null },
+                      })
+                    }
+                    aria-label={
+                      ru
+                        ? "К последней закрытой свече, сохранив масштаб"
+                        : "Go to last closed candle without changing zoom"
+                    }
+                  >
                     <SkipForward size={13} />
                     {ru ? "К последней свече" : "Latest closed"}
                   </button>
@@ -1118,10 +1239,33 @@ export function VetoChartsExperience() {
               replaying={!!replay}
               scenario={view.mode === "clean" ? null : scenario}
             />
+            {!selected &&
+              !selectedDrawing &&
+              ready &&
+              discoveryObject &&
+              view.viewport.endTime == null && (
+                <button
+                  type="button"
+                  className="v11-evidence-entry"
+                  data-discovery-object={discoveryObject.id}
+                  onClick={() => inspect(discoveryObject.id, false, false)}
+                >
+                  <Crosshair size={15} />
+                  <strong>{ru ? "Почему эта линия?" : "Why this line?"}</strong>
+                  <span>
+                    {chartObjectLabel(discoveryObject, ru)} · {fmt(discoveryObject.price)}
+                  </span>
+                  <ArrowUpRight size={14} />
+                </button>
+              )}
             {selected && selectedExplanation && view.mode !== "clean" && (
-              <section className="v10-selection-brief" aria-label={ru
-                ? "Объяснение выбранного построения"
-                : "Selected construction explanation"} data-selected-evidence={selected.kind}>
+              <section
+                className="v10-selection-brief"
+                aria-label={
+                  ru ? "Объяснение выбранного построения" : "Selected construction explanation"
+                }
+                data-selected-evidence={selected.kind}
+              >
                 <div className="v10-selection-brief-content">
                   <div className="v10-selection-brief-heading">
                     <span className={"v10-selection-brief-side " + selected.side} />
@@ -1130,9 +1274,14 @@ export function VetoChartsExperience() {
                     <span className="v10-selection-brief-price">{fmt(selected.price)}</span>
                   </div>
                   <p>{selectedExplanation.conclusion}</p>
-                  <small>{ru ? "Подтверждено: " : "Confirmed: "}{date(selected.confirmedAt, ru)}
-                    {" · "}{selected.anchors.length} {ru ? "опор" : "anchors"}
-                    {" · "}{ru ? "не вероятность сделки" : "not trade probability"}</small>
+                  <small>
+                    {ru ? "Подтверждено: " : "Confirmed: "}
+                    {date(selected.confirmedAt, ru)}
+                    {" · "}
+                    {selected.anchors.length} {ru ? "опор" : "anchors"}
+                    {" · "}
+                    {ru ? "не вероятность сделки" : "not trade probability"}
+                  </small>
                 </div>
                 <div className="v10-selection-brief-actions">
                   <button type="button" onClick={() => openTab("evidence")}>
@@ -1141,9 +1290,12 @@ export function VetoChartsExperience() {
                   <button type="button" onClick={() => inspect(selected.id, true)}>
                     <Crosshair size={13} /> {ru ? "К опорам" : "Find anchors"}
                   </button>
-                  <button type="button" className="v10-selection-brief-clear"
+                  <button
+                    type="button"
+                    className="v10-selection-brief-clear"
                     onClick={() => setView({ selectedId: null })}
-                    aria-label={ru ? "Снять выбор объекта" : "Clear evidence selection"}>
+                    aria-label={ru ? "Снять выбор объекта" : "Clear evidence selection"}
+                  >
                     <X size={14} />
                   </button>
                 </div>
@@ -1186,33 +1338,51 @@ export function VetoChartsExperience() {
                 </button>
               </header>
               {eventStudy && replay && (
-                <div className="v10-event-study" data-event-study={eventStudy.kind}
-                  data-event-study-phase={eventStudyPhase(eventStudy, result.lastCloseTime)}>
+                <div
+                  className="v10-event-study"
+                  data-event-study={eventStudy.kind}
+                  data-event-study-phase={eventStudyPhase(eventStudy, result.lastCloseTime)}
+                >
                   <div className="v10-event-study-heading">
-                    <strong>{eventStudy.kind === "BOS" ? "BOS" : "SHIFT?"}
-                      {" · "}{eventStudy.direction === "UP" ? "↑" : "↓"}
-                      {" · "}{ru ? "Историческое исследование" : "Historical event study"}</strong>
-                    <span>{ru
-                      ? "Событие выбрано задним числом. Это реконструкция, не сохранённый прогноз."
-                      : "Event selected after the fact. Reconstruction, not a stored forecast."}</span>
+                    <strong>
+                      {eventStudy.kind === "BOS" ? "BOS" : "SHIFT?"}
+                      {" · "}
+                      {eventStudy.direction === "UP" ? "↑" : "↓"}
+                      {" · "}
+                      {ru ? "Историческое исследование" : "Historical event study"}
+                    </strong>
+                    <span>
+                      {ru
+                        ? "Событие выбрано задним числом. Это реконструкция, не сохранённый прогноз."
+                        : "Event selected after the fact. Reconstruction, not a stored forecast."}
+                    </span>
                   </div>
-                  <div className="v10-event-study-steps" role="group"
-                    aria-label={ru ? "Исторические контрольные точки" : "Historical checkpoints"}>
-                    <button type="button"
+                  <div
+                    className="v10-event-study-steps"
+                    role="group"
+                    aria-label={ru ? "Исторические контрольные точки" : "Historical checkpoints"}
+                  >
+                    <button
+                      type="button"
                       aria-pressed={eventStudyPhase(eventStudy, result.lastCloseTime) === "BEFORE"}
-                      onClick={() => startReplay(eventStudy.beforeCloseTime, true)}>
+                      onClick={() => startReplay(eventStudy.beforeCloseTime, true)}
+                    >
                       <SkipBack size={14} />
                       {ru ? "До события" : "Before event"}
                     </button>
-                    <button type="button"
+                    <button
+                      type="button"
                       aria-pressed={eventStudyPhase(eventStudy, result.lastCloseTime) === "AT"}
-                      onClick={() => startReplay(eventStudy.eventCloseTime, true)}>
+                      onClick={() => startReplay(eventStudy.eventCloseTime, true)}
+                    >
                       <SkipForward size={14} />
                       {ru ? "На подтверждении" : "At confirmation"}
                     </button>
                   </div>
-                  <div className="v10-event-study-metrics" aria-label={ru
-                    ? "Метрики исторического среза" : "Historical-slice metrics"}>
+                  <div
+                    className="v10-event-study-metrics"
+                    aria-label={ru ? "Метрики исторического среза" : "Historical-slice metrics"}
+                  >
                     <div>
                       <span>{ru ? "Закрытие" : "Last close"}</span>
                       <strong>{ready ? fmt(result.latestPrice) : "—"}</strong>
@@ -1227,30 +1397,51 @@ export function VetoChartsExperience() {
                     </div>
                     <div>
                       <span>{ru ? "Выбранное событие" : "Selected event"}</span>
-                      <strong>{objects.some((o) => o.id === eventStudy.objectId)
-                        ? ru ? "Наблюдалось" : "Observed"
-                        : ru ? "Ещё не наблюдалось" : "Not yet observed"}</strong>
+                      <strong>
+                        {objects.some((o) => o.id === eventStudy.objectId)
+                          ? ru
+                            ? "Наблюдалось"
+                            : "Observed"
+                          : ru
+                            ? "Ещё не наблюдалось"
+                            : "Not yet observed"}
+                      </strong>
                     </div>
                   </div>
                   {comparison ? (
-                    <details className="v10-event-comparison" data-comparison="READY"
-                      aria-label={ru ? "Сравнение двух исторических срезов" : "Two historical snapshots comparison"}>
+                    <details
+                      className="v10-event-comparison"
+                      data-comparison="READY"
+                      aria-label={
+                        ru
+                          ? "Сравнение двух исторических срезов"
+                          : "Two historical snapshots comparison"
+                      }
+                    >
                       <summary className="v10-event-comparison-heading">
-                        <strong>{ru ? "Сравнить до / после" : "Compare before / after"}
-                          <span className="v10-event-comparison-status"
-                            aria-label={ru ? "Изменение цены закрытия" : "Observed closing price change"}>
-                            Δ close {" "}
-                            {comparison.closeChangePct >= 0 ? "+" : ""}
+                        <strong>
+                          {ru ? "Сравнить до / после" : "Compare before / after"}
+                          <span
+                            className="v10-event-comparison-status"
+                            aria-label={
+                              ru ? "Изменение цены закрытия" : "Observed closing price change"
+                            }
+                          >
+                            Δ close {comparison.closeChangePct >= 0 ? "+" : ""}
                             {comparison.closeChangePct.toFixed(2)}%
                           </span>
                         </strong>
-                        <span>{ru
-                          ? "11 показателей · включая объём и RVOL20 · открыть"
-                          : "11 measures · including volume and RVOL20 · expand"}</span>
+                        <span>
+                          {ru
+                            ? "11 показателей · включая объём и RVOL20 · открыть"
+                            : "11 measures · including volume and RVOL20 · expand"}
+                        </span>
                       </summary>
-                      <p className="v10-event-comparison-provenance">{ru
-                        ? "Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
-                        : "The right column became known later. Hypotheses are reconstructed in hindsight, not archived forecasts."}</p>
+                      <p className="v10-event-comparison-provenance">
+                        {ru
+                          ? "Правая колонка стала известна позже. Условия гипотез пересозданы задним числом — не записанные тогда прогнозы."
+                          : "The right column became known later. Hypotheses are reconstructed in hindsight, not archived forecasts."}
+                      </p>
                       <table>
                         <thead>
                           <tr>
@@ -1260,60 +1451,107 @@ export function VetoChartsExperience() {
                           </tr>
                         </thead>
                         <tbody>
-                          <tr><th scope="row">{ru ? "Свеча UTC" : "Candle UTC"}</th>
+                          <tr>
+                            <th scope="row">{ru ? "Свеча UTC" : "Candle UTC"}</th>
                             <td>{date(comparison.before.closeTime, ru)}</td>
-                            <td>{date(comparison.at.closeTime, ru)}</td></tr>
-                          <tr><th scope="row">{ru ? "Закрытие" : "Close"}</th>
+                            <td>{date(comparison.at.closeTime, ru)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">{ru ? "Закрытие" : "Close"}</th>
                             <td>{fmt(comparison.before.lastClose)}</td>
-                            <td>{fmt(comparison.at.lastClose)}</td></tr>
-                          <tr><th scope="row">RSI 14</th>
+                            <td>{fmt(comparison.at.lastClose)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">RSI 14</th>
                             <td>{fmt(comparison.before.rsi14)}</td>
-                            <td>{fmt(comparison.at.rsi14)}</td></tr>
-                          <tr><th scope="row">ATR 14</th>
+                            <td>{fmt(comparison.at.rsi14)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">ATR 14</th>
                             <td>{fmt(comparison.before.atr14)}</td>
-                            <td>{fmt(comparison.at.atr14)}</td></tr>
-                          <tr><th scope="row">{ru ? "Объём (базовый актив)" : "Volume (base asset)"}</th>
+                            <td>{fmt(comparison.at.atr14)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">
+                              {ru ? "Объём (базовый актив)" : "Volume (base asset)"}
+                            </th>
                             <td>{fmt(comparison.before.volume)}</td>
-                            <td>{fmt(comparison.at.volume)}</td></tr>
-                          <tr><th scope="row">RVOL 20</th>
-                            <td>{comparison.before.relativeVolume20 == null
-                              ? "—" : comparison.before.relativeVolume20.toFixed(2) + "×"}</td>
-                            <td>{comparison.at.relativeVolume20 == null
-                              ? "—" : comparison.at.relativeVolume20.toFixed(2) + "×"}</td></tr>
-                          <tr><th scope="row">{ru ? "Уклон" : "Bias"}</th>
+                            <td>{fmt(comparison.at.volume)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">RVOL 20</th>
+                            <td>
+                              {comparison.before.relativeVolume20 == null
+                                ? "—"
+                                : comparison.before.relativeVolume20.toFixed(2) + "×"}
+                            </td>
+                            <td>
+                              {comparison.at.relativeVolume20 == null
+                                ? "—"
+                                : comparison.at.relativeVolume20.toFixed(2) + "×"}
+                            </td>
+                          </tr>
+                          <tr>
+                            <th scope="row">{ru ? "Уклон" : "Bias"}</th>
                             <td>{comparison.before.direction ?? "—"}</td>
-                            <td>{comparison.at.direction ?? "—"}</td></tr>
-                          <tr><th scope="row">{ru ? "Объектов BOS/SHIFT" : "BOS/SHIFT objects"}</th>
+                            <td>{comparison.at.direction ?? "—"}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">{ru ? "Объектов BOS/SHIFT" : "BOS/SHIFT objects"}</th>
                             <td>{comparison.before.structureEventCount}</td>
-                            <td>{comparison.at.structureEventCount}</td></tr>
-                          <tr><th scope="row">{ru ? "Гипотеза ↑ (условие)" : "Hypothesis ↑ (trigger)"}</th>
+                            <td>{comparison.at.structureEventCount}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">
+                              {ru ? "Гипотеза ↑ (условие)" : "Hypothesis ↑ (trigger)"}
+                            </th>
                             <td>{fmt(comparison.before.conditionalUpTrigger)}</td>
-                            <td>{fmt(comparison.at.conditionalUpTrigger)}</td></tr>
-                          <tr><th scope="row">{ru ? "Гипотеза ↓ (условие)" : "Hypothesis ↓ (trigger)"}</th>
+                            <td>{fmt(comparison.at.conditionalUpTrigger)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">
+                              {ru ? "Гипотеза ↓ (условие)" : "Hypothesis ↓ (trigger)"}
+                            </th>
                             <td>{fmt(comparison.before.conditionalDownTrigger)}</td>
-                            <td>{fmt(comparison.at.conditionalDownTrigger)}</td></tr>
-                          <tr><th scope="row">{ru ? "Выбранное событие" : "Selected event"}</th>
+                            <td>{fmt(comparison.at.conditionalDownTrigger)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">{ru ? "Выбранное событие" : "Selected event"}</th>
                             <td>{ru ? "Не наблюдалось" : "Not observed"}</td>
-                            <td>{ru ? "Наблюдалось" : "Observed"}</td></tr>
+                            <td>{ru ? "Наблюдалось" : "Observed"}</td>
+                          </tr>
                         </tbody>
                       </table>
-                      <p>{ru ? "Изменение закрытия в свече события: " : "Observed event-candle close change: "}
-                        <strong>{comparison.closeChange >= 0 ? "+" : ""}{fmt(comparison.closeChange)}
-                          {" · "}{comparison.closeChangePct >= 0 ? "+" : ""}
-                          {comparison.closeChangePct.toFixed(2)}%</strong>
-                        {" · "}{ru ? "не прогноз доходности" : "not a performance forecast"}
+                      <p>
+                        {ru
+                          ? "Изменение закрытия в свече события: "
+                          : "Observed event-candle close change: "}
+                        <strong>
+                          {comparison.closeChange >= 0 ? "+" : ""}
+                          {fmt(comparison.closeChange)}
+                          {" · "}
+                          {comparison.closeChangePct >= 0 ? "+" : ""}
+                          {comparison.closeChangePct.toFixed(2)}%
+                        </strong>
+                        {" · "}
+                        {ru ? "не прогноз доходности" : "not a performance forecast"}
                         {comparison.eventImpulsePreAtr != null && (
                           <span>
-                            {" · "}{ru ? "Импульс / ATR до события: " : "Impulse / pre-event ATR: "}
+                            {" · "}
+                            {ru ? "Импульс / ATR до события: " : "Impulse / pre-event ATR: "}
                             <strong>{comparison.eventImpulsePreAtr.toFixed(2)}×</strong>
                           </span>
                         )}
                       </p>
-                      <button type="button" className="v10-event-comparison-export"
-                        onClick={exportEventComparison}>
+                      <button
+                        type="button"
+                        className="v10-event-comparison-export"
+                        onClick={exportEventComparison}
+                      >
                         <Download size={13} />
-                        {ru ? "Экспорт ретроспективного сравнения · JSON"
-                            : "Export retrospective comparison · JSON"}
+                        {ru
+                          ? "Экспорт ретроспективного сравнения · JSON"
+                          : "Export retrospective comparison · JSON"}
                       </button>
                     </details>
                   ) : (
@@ -1323,11 +1561,14 @@ export function VetoChartsExperience() {
                         : "The historical snapshots could not be matched reliably. Comparison is withheld until evidence agrees."}
                     </p>
                   )}
-                  <small>{ru ? "Курсор: " : "Cursor: "}
+                  <small>
+                    {ru ? "Курсор: " : "Cursor: "}
                     {date(result.lastCloseTime, ru)}
-                    {" · "}{ru
+                    {" · "}
+                    {ru
                       ? "Метрики графика — только до курсора; таблица — ретроспектива"
-                      : "Chart metrics use only the cursor prefix; table is retrospective"}</small>
+                      : "Chart metrics use only the cursor prefix; table is retrospective"}
+                  </small>
                 </div>
               )}
               {timelineOpen && (
@@ -1356,9 +1597,13 @@ export function VetoChartsExperience() {
                     type="button"
                     className="v10-replay-speed"
                     aria-label={ru ? "Скорость воспроизведения" : "Playback speed"}
-                    title={ru ? "Переключить скорость Time Machine" : "Cycle Time Machine playback speed"}
+                    title={
+                      ru ? "Переключить скорость Time Machine" : "Cycle Time Machine playback speed"
+                    }
                     disabled={!replay}
-                    onClick={() => setReplaySpeed((speed) => speed === 1 ? 2 : speed === 2 ? 4 : 1)}
+                    onClick={() =>
+                      setReplaySpeed((speed) => (speed === 1 ? 2 : speed === 2 ? 4 : 1))
+                    }
                   >
                     {replaySpeed}×
                   </button>
@@ -1502,7 +1747,7 @@ export function VetoChartsExperience() {
             ["chart", ChartCandlestick, ru ? "График" : "Chart"],
             ["overview", Activity, ru ? "Анализ" : "Analysis"],
             ["scenarios", TrendingUp, ru ? "Сценарии" : "Scenarios"],
-            ["ask", MessageSquare, "VETO AI"],
+            ["ask", MessageSquare, "Ask VETO"],
             ["more", MoreHorizontal, ru ? "Ещё" : "More"],
           ] as const
         ).map(([name, Icon, label]) => (

@@ -4,7 +4,12 @@ import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import { moveManualDrawingAnchor, renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
+import {
+  moveManualDrawingAnchor,
+  renderableManualDrawings,
+  type DrawingPoint,
+  type ManualChartDrawing,
+} from "@/domain/chart-drawings";
 import { layoutChartPriceLabels } from "@/domain/chart-label-layout";
 import {
   chartCandleInspection,
@@ -91,16 +96,24 @@ export function VetoChartsCanvas({
       setHover(pendingHover.current);
     });
   }, []);
-  useEffect(() => () => {
-    if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
+    },
+    [],
+  );
   const [draft, setDraft] = useState<DrawingPoint | null>(null);
   const [anchorPreview, setAnchorPreview] = useState<{
-    drawingId: string; anchorIndex: number; point: DrawingPoint;
+    drawingId: string;
+    anchorIndex: number;
+    point: DrawingPoint;
   } | null>(null);
   const activeAnchor = useRef<{
-    pointerId: number; drawingId: string; anchorIndex: number;
-    original: DrawingPoint; current: DrawingPoint;
+    pointerId: number;
+    drawingId: string;
+    anchorIndex: number;
+    original: DrawingPoint;
+    current: DrawingPoint;
   } | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const suppressClick = useRef(false);
@@ -141,8 +154,8 @@ export function VetoChartsCanvas({
   }, [selectedDrawingId, result.lastCloseTime]);
   useEffect(() => {
     setDraft((previous) =>
-      previous && !result.rows.some((row) => row.closeTime === previous.time)
-        ? null : previous);
+      previous && !result.rows.some((row) => row.closeTime === previous.time) ? null : previous,
+    );
     resetHover();
   }, [result.lastCloseTime, result.rows, resetHover]);
   // After pan/zoom, the previous absolute hover index no longer belongs to
@@ -197,33 +210,41 @@ export function VetoChartsCanvas({
   // SVG candle bodies and volume bars are pure derivatives of the closed
   // market window. Keep their React elements stable while a 60fps crosshair
   // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
-  const candleMarks = useMemo(() => g?.rows.map((c, i) => {
-    const x = g.x(g.start + i);
-    const color = c.close >= c.open ? "#33B89D" : "#DB7684";
-    return (
-      <g key={c.openTime}>
-        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
+  const candleMarks = useMemo(
+    () =>
+      g?.rows.map((c, i) => {
+        const x = g.x(g.start + i);
+        const color = c.close >= c.open ? "#33B89D" : "#EC727C";
+        return (
+          <g key={c.openTime}>
+            <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
+            <rect
+              x={x - g.bar / 2}
+              y={g.y(Math.max(c.open, c.close))}
+              width={g.bar}
+              height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+              fill={color}
+            />
+          </g>
+        );
+      }) ?? [],
+    [g],
+  );
+  const volumeMarks = useMemo(
+    () =>
+      g?.rows.map((c, i) => (
         <rect
-          x={x - g.bar / 2}
-          y={g.y(Math.max(c.open, c.close))}
+          key={c.openTime}
+          x={g.x(g.start + i) - g.bar / 2}
           width={g.bar}
-          height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
-          fill={color}
+          y={height - 30 - (c.volume / g.maxVolume) * 40}
+          height={(c.volume / g.maxVolume) * 40}
+          fill={c.close >= c.open ? "#33B89D" : "#EC727C"}
+          opacity=".35"
         />
-      </g>
-    );
-  }) ?? [], [g]);
-  const volumeMarks = useMemo(() => g?.rows.map((c, i) => (
-    <rect
-      key={c.openTime}
-      x={g.x(g.start + i) - g.bar / 2}
-      width={g.bar}
-      y={height - 30 - (c.volume / g.maxVolume) * 40}
-      height={(c.volume / g.maxVolume) * 40}
-      fill={c.close >= c.open ? "#33B89D" : "#DB7684"}
-      opacity=".35"
-    />
-  )) ?? [], [g, height]);
+      )) ?? [],
+    [g, height],
+  );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
   const inspection = chartCandleInspection(
@@ -235,20 +256,19 @@ export function VetoChartsCanvas({
   const hovered = inspection.candle;
   // The current snapshot can contain objects that did not yet exist at the
   // candle visible after pan. Do not draw those objects back in time.
-  const visibleObjects = chartEvidenceVisibleAt(
-    objects,
-    g?.rows.at(-1)?.closeTime ?? null,
-  );
+  const visibleObjects = chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null);
   // An observed BOS or SHIFT? belongs at its actual confirmation candle.
   // Do not show a "floating" marker for an event outside the current window.
   const structureVisuals = new Map(
-    g ? visibleObjects
-      .filter((o) => o.kind === "structure_event")
-      .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
-      .filter((pair) => pair[1] != null) : [],
+    g
+      ? visibleObjects
+          .filter((o) => o.kind === "structure_event")
+          .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+          .filter((pair) => pair[1] != null)
+      : [],
   );
-  const plottedObjects = visibleObjects.filter((o) =>
-    o.kind !== "structure_event" || structureVisuals.has(o.id),
+  const plottedObjects = visibleObjects.filter(
+    (o) => o.kind !== "structure_event" || structureVisuals.has(o.id),
   );
   // In Forensic a dense cluster of historical events is possible. Show the
   // latest observed event badge (plus any explicitly selected older one);
@@ -259,16 +279,21 @@ export function VetoChartsCanvas({
   // The real S/R line stays at the observed price. Move only its text badge
   // when nearby prices would cause labels to collide on a narrow phone plot.
   const priceLabelPositions = new Map(
-    g ? layoutChartPriceLabels(
-      visibleObjects.filter((item) => item.kind.endsWith("zone")).map((item) => ({
-        id: item.id,
-        idealY: g.y(item.price) - 6,
-        selected: selectedId === item.id,
-        priority: item.priority.score,
-      })),
-      g.top, g.bottom,
-      mobile ? 20 : 19,
-    ).map((item) => [item.id, item] as const) : [],
+    g
+      ? layoutChartPriceLabels(
+          visibleObjects
+            .filter((item) => item.kind.endsWith("zone"))
+            .map((item) => ({
+              id: item.id,
+              idealY: g.y(item.price) - 6,
+              selected: selectedId === item.id,
+              priority: item.priority.score,
+            })),
+          g.top,
+          g.bottom,
+          mobile ? 20 : 19,
+        ).map((item) => [item.id, item] as const)
+      : [],
   );
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
@@ -283,25 +308,37 @@ export function VetoChartsCanvas({
   );
   const hiddenTrendlines = replaying ? 0 : drawings.length - renderableDrawings.length;
   const outsideAvailableRange =
-    !waiting && !sourceFailed && result.rows.length > 0 &&
+    !waiting &&
+    !sourceFailed &&
+    result.rows.length > 0 &&
     viewport.endTime != null &&
     viewport.endTime < result.rows[0]!.closeTime;
-  function position(event: { clientX: number; clientY: number }) {
-    const rect = svg.current?.getBoundingClientRect();
-    return rect
-      ? {
-          x: ((event.clientX - rect.left) * width) / rect.width,
-          y: ((event.clientY - rect.top) * height) / rect.height,
-        }
-      : null;
-  }
+  const position = useCallback(
+    (event: { clientX: number; clientY: number }) => {
+      const rect = svg.current?.getBoundingClientRect();
+      return rect
+        ? {
+            x: ((event.clientX - rect.left) * width) / rect.width,
+            y: ((event.clientY - rect.top) * height) / rect.height,
+          }
+        : null;
+    },
+    [width, height],
+  );
   function beginAnchorDrag(
     event: PointerEvent<SVGCircleElement>,
     drawing: ManualChartDrawing,
     anchorIndex: number,
   ) {
-    if (!g || !canEditDrawings || replaying || drawingTool !== "cursor" ||
-        selectedDrawingId !== drawing.id || event.button > 0) return;
+    if (
+      !g ||
+      !canEditDrawings ||
+      replaying ||
+      drawingTool !== "cursor" ||
+      selectedDrawingId !== drawing.id ||
+      event.button > 0
+    )
+      return;
     const original = drawing.points[anchorIndex];
     if (!original || !loadedCloseTimes.has(original.time)) return;
     event.stopPropagation();
@@ -316,17 +353,16 @@ export function VetoChartsCanvas({
       current: { ...original },
     };
     setAnchorPreview({ drawingId: drawing.id, anchorIndex, point: { ...original } });
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
       // Some Android WebViews cancel gestures before pointer capture starts.
     }
   }
-  function moveAnchorDrag(
-    event: PointerEvent<SVGCircleElement>,
-    drawing: ManualChartDrawing,
-  ) {
+  function moveAnchorDrag(event: PointerEvent<SVGCircleElement>, drawing: ManualChartDrawing) {
     const active = activeAnchor.current;
-    if (!g || !active || active.pointerId !== event.pointerId ||
-        active.drawingId !== drawing.id) return;
+    if (!g || !active || active.pointerId !== event.pointerId || active.drawingId !== drawing.id)
+      return;
     event.stopPropagation();
     event.preventDefault();
     const point = position(event);
@@ -335,20 +371,16 @@ export function VetoChartsCanvas({
     const price = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
     if (!candle) return;
     const candidate = { time: candle.closeTime, price };
-    if (!moveManualDrawingAnchor(
-      drawing, active.anchorIndex, candidate, loadedCloseTimes,
-    )) return;
-    if (candidate.time === active.current.time &&
-        candidate.price === active.current.price) return;
+    if (!moveManualDrawingAnchor(drawing, active.anchorIndex, candidate, loadedCloseTimes)) return;
+    if (candidate.time === active.current.time && candidate.price === active.current.price) return;
     active.current = candidate;
     setAnchorPreview({
-      drawingId: drawing.id, anchorIndex: active.anchorIndex, point: candidate,
+      drawingId: drawing.id,
+      anchorIndex: active.anchorIndex,
+      point: candidate,
     });
   }
-  function finishAnchorDrag(
-    event: PointerEvent<SVGCircleElement>,
-    commit: boolean,
-  ) {
+  function finishAnchorDrag(event: PointerEvent<SVGCircleElement>, commit: boolean) {
     const active = activeAnchor.current;
     if (!active || active.pointerId !== event.pointerId) return;
     event.stopPropagation();
@@ -359,9 +391,14 @@ export function VetoChartsCanvas({
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId))
         event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch { /* Pointer may already have been cancelled by the browser. */ }
-    if (commit && (active.current.time !== active.original.time ||
-        active.current.price !== active.original.price))
+    } catch {
+      /* Pointer may already have been cancelled by the browser. */
+    }
+    if (
+      commit &&
+      (active.current.time !== active.original.time ||
+        active.current.price !== active.original.price)
+    )
       onMoveDrawingAnchor(active.drawingId, active.anchorIndex, active.current);
   }
   function nudgeAnchor(
@@ -370,12 +407,18 @@ export function VetoChartsCanvas({
     anchorIndex: number,
     current: DrawingPoint,
   ) {
-    if (!canEditDrawings || replaying || drawingTool !== "cursor" ||
-        !g || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key))
+    if (
+      !canEditDrawings ||
+      replaying ||
+      drawingTool !== "cursor" ||
+      !g ||
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    )
       return;
     event.preventDefault();
     event.stopPropagation();
-    let time = current.time, price = current.price;
+    let time = current.time,
+      price = current.price;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const index = g.atTime(current.time);
       const nextIndex = index + (event.key === "ArrowLeft" ? -1 : 1);
@@ -422,12 +465,13 @@ export function VetoChartsCanvas({
         }
       }
     }
-    const midpoint = points.length === 2
-      ? position({
-          clientX: (points[0]!.x + points[1]!.x) / 2,
-          clientY: (points[0]!.y + points[1]!.y) / 2,
-        })
-      : null;
+    const midpoint =
+      points.length === 2
+        ? position({
+            clientX: (points[0]!.x + points[1]!.x) / 2,
+            clientY: (points[0]!.y + points[1]!.y) / 2,
+          })
+        : null;
     gesture.current = {
       x: event.clientX,
       y: event.clientY,
@@ -435,9 +479,10 @@ export function VetoChartsCanvas({
       moved: multiTouch,
       multiTouch,
       pointerId: event.pointerId,
-      pinchStartFraction: midpoint && g.right > g.left
-        ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
-        : 0.5,
+      pinchStartFraction:
+        midpoint && g.right > g.left
+          ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
+          : 0.5,
       distance:
         points.length === 2
           ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
@@ -449,8 +494,7 @@ export function VetoChartsCanvas({
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
-    if (event.pointerType !== "touch" &&
-        p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
+    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
       queueHover({ index: g.index(p.x), price: g.price(p.y) });
     const drag = gesture.current;
     if (!drag || !touches.current.has(event.pointerId)) return;
@@ -474,22 +518,35 @@ export function VetoChartsCanvas({
         });
         if (midpoint && g.right > g.left) {
           const targetFraction = Math.max(
-            0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
+            0,
+            Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
           );
           const factor = drag.distance / distance;
           // Ignore pointer sensor jitter; otherwise Android can trigger React
           // work with no actual visible change while both fingers are resting.
-          if (Math.abs(factor - 1) > 0.01 ||
-              Math.abs(targetFraction - drag.pinchStartFraction) > 0.01)
-            onViewport(zoomChartViewportAt(
-              result.rows, drag.view, factor,
-              drag.pinchStartFraction, targetFraction,
-            ));
+          if (
+            Math.abs(factor - 1) > 0.01 ||
+            Math.abs(targetFraction - drag.pinchStartFraction) > 0.01
+          )
+            onViewport(
+              zoomChartViewportAt(
+                result.rows,
+                drag.view,
+                factor,
+                drag.pinchStartFraction,
+                targetFraction,
+              ),
+            );
         }
       }
-    } else if (!drag.multiTouch && points.length === 1 &&
-        drag.moved && event.pointerId === drag.pointerId &&
-        drawingTool === "cursor" && Math.abs(dx) > Math.abs(dy)) {
+    } else if (
+      !drag.multiTouch &&
+      points.length === 1 &&
+      drag.moved &&
+      event.pointerId === drag.pointerId &&
+      drawingTool === "cursor" &&
+      Math.abs(dx) > Math.abs(dy)
+    ) {
       onViewport(
         panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
       );
@@ -525,13 +582,13 @@ export function VetoChartsCanvas({
       const fraction = mouse
         ? Math.max(0, Math.min(1, (mouse.x - g.left) / (g.right - g.left)))
         : 0.5;
-      onViewport(zoomChartViewportAt(
-        result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88, fraction,
-      ));
+      onViewport(
+        zoomChartViewportAt(result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88, fraction),
+      );
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [result.rows, viewport, onViewport, g, width, height]);
+  }, [result.rows, viewport, onViewport, g, position]);
   const choose = (object: ChartIntelligenceObject) =>
     onSelect(selectedId === object.id ? null : object.id);
   return (
@@ -557,7 +614,11 @@ export function VetoChartsCanvas({
             </span>
             <span>
               RVOL20{" "}
-              <b>{inspection.relativeVolume20 == null ? "—" : inspection.relativeVolume20.toFixed(2) + "×"}</b>
+              <b>
+                {inspection.relativeVolume20 == null
+                  ? "—"
+                  : inspection.relativeVolume20.toFixed(2) + "×"}
+              </b>
             </span>
           </>
         )}
@@ -884,33 +945,45 @@ export function VetoChartsCanvas({
                       />
                       {(active || object.id === latestStructureId) && (
                         <>
-                      <rect
-                        data-structure-label={structure.label}
-                        x={Math.max(g.left + 2, Math.min(
-                          g.right - (structure.candidate ? 78 : 65) - 2,
-                          g.x(structure.eventIndex) -
-                            (g.x(structure.eventIndex) > g.right - 110 ? 90 : 0),
-                        ))}
-                        y={Math.max(g.top + 2, Math.min(g.bottom - 24, g.y(structure.closePrice) - 32))}
-                        width={structure.candidate ? 78 : 65}
-                        height="22"
-                        rx="4"
-                        fill="#17212D"
-                        stroke={structure.candidate ? "#6E5E93" : "#456A87"}
-                      />
-                      <text
-                        x={Math.max(g.left + 7, Math.min(
-                          g.right - (structure.candidate ? 73 : 60),
-                          g.x(structure.eventIndex) -
-                            (g.x(structure.eventIndex) > g.right - 110 ? 85 : -5),
-                        ))}
-                        y={Math.max(g.top + 17, Math.min(g.bottom - 9, g.y(structure.closePrice) - 17))}
-                        fill={structure.candidate ? "#C7B7E9" : "#C2DBEF"}
-                        fontSize="10"
-                        fontWeight="650"
-                      >
-                        {structure.label}
-                      </text>
+                          <rect
+                            data-structure-label={structure.label}
+                            x={Math.max(
+                              g.left + 2,
+                              Math.min(
+                                g.right - (structure.candidate ? 78 : 65) - 2,
+                                g.x(structure.eventIndex) -
+                                  (g.x(structure.eventIndex) > g.right - 110 ? 90 : 0),
+                              ),
+                            )}
+                            y={Math.max(
+                              g.top + 2,
+                              Math.min(g.bottom - 24, g.y(structure.closePrice) - 32),
+                            )}
+                            width={structure.candidate ? 78 : 65}
+                            height="22"
+                            rx="4"
+                            fill="#17212D"
+                            stroke={structure.candidate ? "#6E5E93" : "#456A87"}
+                          />
+                          <text
+                            x={Math.max(
+                              g.left + 7,
+                              Math.min(
+                                g.right - (structure.candidate ? 73 : 60),
+                                g.x(structure.eventIndex) -
+                                  (g.x(structure.eventIndex) > g.right - 110 ? 85 : -5),
+                              ),
+                            )}
+                            y={Math.max(
+                              g.top + 17,
+                              Math.min(g.bottom - 9, g.y(structure.closePrice) - 17),
+                            )}
+                            fill={structure.candidate ? "#C7B7E9" : "#C2DBEF"}
+                            fontSize="10"
+                            fontWeight="650"
+                          >
+                            {structure.label}
+                          </text>
                         </>
                       )}
                     </g>
@@ -971,7 +1044,11 @@ export function VetoChartsCanvas({
                   )}
                   {active &&
                     object.anchors.map((p, index) => (
-                      <g key={p.time + ":" + index} pointerEvents="none">
+                      <g
+                        key={p.time + ":" + index}
+                        pointerEvents="none"
+                        className="v11-evidence-anchor"
+                      >
                         <circle
                           cx={g.x(g.atTime(p.time))}
                           cy={g.y(p.price)}
@@ -994,152 +1071,174 @@ export function VetoChartsCanvas({
               );
             })}
             {renderableDrawings.map((d) => {
-                const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
-                const points = activePreview
-                  ? d.points.map((p, i) => i === activePreview.anchorIndex
-                    ? activePreview.point : p)
-                  : d.points;
-                const a = points[0]!,
-                  b = points[1];
-                const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
-                const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
-                const showHandles = selectedDrawingId === d.id && canEditDrawings &&
-                  drawingTool === "cursor" && !replaying;
-                return (
-                  <g
-                    key={d.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
-                    aria-pressed={selectedDrawingId === d.id}
-                    data-drawing-id={d.id}
-                    data-manual-line={d.kind}
-                    data-anchor-time-a={a.time}
-                    data-anchor-time-b={b?.time}
-                    pointerEvents={drawingTool === "cursor" ? undefined : "none"}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => {
-                      if (!suppressClick.current) onSelectDrawing(d.id);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onSelectDrawing(d.id);
-                      }
-                    }}
-                  >
-                    {activePreview && (
-                      <line
-                        pointerEvents="none"
-                        data-manual-original-line="true"
-                        x1={d.kind === "horizontal" ? g.left : g.x(g.atTime(d.points[0]!.time))}
-                        x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
-                        y1={g.y(d.points[0]!.price)}
-                        y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
-                        stroke="#A8BAF6"
-                        strokeWidth="1.2"
-                        strokeDasharray="3 6"
-                        opacity=".45"
-                      />
-                    )}
+              const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
+              const points = activePreview
+                ? d.points.map((p, i) =>
+                    i === activePreview.anchorIndex ? activePreview.point : p,
+                  )
+                : d.points;
+              const a = points[0]!,
+                b = points[1];
+              const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
+              const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
+              const showHandles =
+                selectedDrawingId === d.id &&
+                canEditDrawings &&
+                drawingTool === "cursor" &&
+                !replaying;
+              return (
+                <g
+                  key={d.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
+                  aria-pressed={selectedDrawingId === d.id}
+                  data-drawing-id={d.id}
+                  data-manual-line={d.kind}
+                  data-anchor-time-a={a.time}
+                  data-anchor-time-b={b?.time}
+                  pointerEvents={drawingTool === "cursor" ? undefined : "none"}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    if (!suppressClick.current) onSelectDrawing(d.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelectDrawing(d.id);
+                    }
+                  }}
+                >
+                  {activePreview && (
                     <line
-                      data-manual-hit-line="true"
-                      x1={x1}
-                      x2={x2}
-                      y1={g.y(a.price)}
-                      y2={g.y(b?.price ?? a.price)}
-                      stroke="transparent"
-                      strokeWidth={mobile ? 24 : 18}
-                    />
-                    <line
-                      data-manual-visible-line="true"
-                      x1={x1}
-                      x2={x2}
-                      y1={g.y(a.price)}
-                      y2={g.y(b?.price ?? a.price)}
-                      stroke="#A8BAF6"
-                      strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
-                    />
-                    <text
-                      x={Math.max(g.left, x1) + 5}
-                      y={g.y(a.price) - 5}
-                      fill="#A8BAF6"
-                      fontSize="9"
                       pointerEvents="none"
-                    >
-                      {ru ? "РУЧНОЙ" : "USER"}
-                    </text>
-                    {showHandles && points.map((point, index) =>
-                      loadedCloseTimes.has(point.time) && (
-                        <g key={index} data-manual-anchor={index}
-                          data-anchor-preview={activePreview?.anchorIndex === index ? "true" : "false"}>
-                          <circle
-                            data-manual-anchor-control={index}
-                            role="button"
-                            tabIndex={0}
-                            aria-label={ru
-                              ? `Опора ${index === 0 ? "A" : "B"} · перетаскивание или стрелки`
-                              : `Anchor ${index === 0 ? "A" : "B"} · drag or arrow keys`}
-                            className="v10-manual-anchor-hit"
-                            cx={g.x(g.atTime(point.time))}
-                            cy={g.y(point.price)}
-                            r={mobile ? 17 : 13}
-                            fill="#A8BAF6"
-                            fillOpacity=".001"
-                            stroke="transparent"
-                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                            onPointerDown={(e) => beginAnchorDrag(e, d, index)}
-                            onPointerMove={(e) => moveAnchorDrag(e, d)}
-                            onPointerUp={(e) => finishAnchorDrag(e, true)}
-                            onPointerCancel={(e) => finishAnchorDrag(e, false)}
-                            onLostPointerCapture={(e) => finishAnchorDrag(e, false)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
+                      data-manual-original-line="true"
+                      x1={d.kind === "horizontal" ? g.left : g.x(g.atTime(d.points[0]!.time))}
+                      x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
+                      y1={g.y(d.points[0]!.price)}
+                      y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
+                      stroke="#A8BAF6"
+                      strokeWidth="1.2"
+                      strokeDasharray="3 6"
+                      opacity=".45"
+                    />
+                  )}
+                  <line
+                    data-manual-hit-line="true"
+                    x1={x1}
+                    x2={x2}
+                    y1={g.y(a.price)}
+                    y2={g.y(b?.price ?? a.price)}
+                    stroke="transparent"
+                    strokeWidth={mobile ? 24 : 18}
+                  />
+                  <line
+                    data-manual-visible-line="true"
+                    x1={x1}
+                    x2={x2}
+                    y1={g.y(a.price)}
+                    y2={g.y(b?.price ?? a.price)}
+                    stroke="#A8BAF6"
+                    strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
+                  />
+                  <text
+                    x={Math.max(g.left, x1) + 5}
+                    y={g.y(a.price) - 5}
+                    fill="#A8BAF6"
+                    fontSize="9"
+                    pointerEvents="none"
+                  >
+                    {ru ? "РУЧНОЙ" : "USER"}
+                  </text>
+                  {showHandles &&
+                    points.map(
+                      (point, index) =>
+                        loadedCloseTimes.has(point.time) && (
+                          <g
+                            key={index}
+                            data-manual-anchor={index}
+                            data-anchor-preview={
+                              activePreview?.anchorIndex === index ? "true" : "false"
+                            }
+                          >
+                            <circle
+                              data-manual-anchor-control={index}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={
+                                ru
+                                  ? `Опора ${index === 0 ? "A" : "B"} · перетаскивание или стрелки`
+                                  : `Anchor ${index === 0 ? "A" : "B"} · drag or arrow keys`
+                              }
+                              className="v10-manual-anchor-hit"
+                              cx={g.x(g.atTime(point.time))}
+                              cy={g.y(point.price)}
+                              r={mobile ? 17 : 13}
+                              fill="#A8BAF6"
+                              fillOpacity=".001"
+                              stroke="transparent"
+                              onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
-                              } else nudgeAnchor(e, d, index, point);
-                            }}
-                          />
-                          <circle
-                            pointerEvents="none"
-                            cx={g.x(g.atTime(point.time))}
-                            cy={g.y(point.price)}
-                            r="6"
-                            fill="#152138"
-                            stroke="#D7E1FF"
-                            strokeWidth="2"
-                          />
-                          <text
-                            pointerEvents="none"
-                            x={g.x(g.atTime(point.time)) + 10}
-                            y={g.y(point.price) - 9}
-                            fill="#DEE6FA"
-                            fontSize="11"
-                            fontWeight="700"
-                          >
-                            {index === 0 ? "A" : "B"}
-                          </text>
-                          {activePreview?.anchorIndex === index && (
+                              }}
+                              onPointerDown={(e) => beginAnchorDrag(e, d, index)}
+                              onPointerMove={(e) => moveAnchorDrag(e, d)}
+                              onPointerUp={(e) => finishAnchorDrag(e, true)}
+                              onPointerCancel={(e) => finishAnchorDrag(e, false)}
+                              onLostPointerCapture={(e) => finishAnchorDrag(e, false)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                } else nudgeAnchor(e, d, index, point);
+                              }}
+                            />
+                            <circle
+                              pointerEvents="none"
+                              cx={g.x(g.atTime(point.time))}
+                              cy={g.y(point.price)}
+                              r="6"
+                              fill="#152138"
+                              stroke="#D7E1FF"
+                              strokeWidth="2"
+                            />
                             <text
                               pointerEvents="none"
-                              data-manual-anchor-price="true"
-                              x={Math.min(g.right - 45, g.x(g.atTime(point.time)) + 12)}
-                              y={g.y(point.price) + 22}
-                              fontSize="10"
-                              fill="#DCE7FF"
+                              x={g.x(g.atTime(point.time)) + 10}
+                              y={g.y(point.price) - 9}
+                              fill="#DEE6FA"
+                              fontSize="11"
+                              fontWeight="700"
                             >
-                              {f(point.price)}
+                              {index === 0 ? "A" : "B"}
                             </text>
-                          )}
-                        </g>
-                      ),
+                            {activePreview?.anchorIndex === index && (
+                              <text
+                                pointerEvents="none"
+                                data-manual-anchor-price="true"
+                                x={Math.min(g.right - 45, g.x(g.atTime(point.time)) + 12)}
+                                y={g.y(point.price) + 22}
+                                fontSize="10"
+                                fill="#DCE7FF"
+                              >
+                                {f(point.price)}
+                              </text>
+                            )}
+                          </g>
+                        ),
                     )}
-                  </g>
-                );
-              })}
+                </g>
+              );
+            })}
             {draft && (
-              <circle data-draft-anchor="true" cx={g.x(g.atTime(draft.time))} cy={g.y(draft.price)} r="5" fill="#A8BAF6" />
+              <circle
+                data-draft-anchor="true"
+                cx={g.x(g.atTime(draft.time))}
+                cy={g.y(draft.price)}
+                r="5"
+                fill="#A8BAF6"
+              />
             )}
             {visibleScenario?.trigger != null && (
               <g pointerEvents="none" data-conditional-scenario={visibleScenario.id}>
@@ -1163,12 +1262,15 @@ export function VetoChartsCanvas({
                 />
                 <text
                   x={g.left + 12}
-                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14}
+                  y={
+                    Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
+                  }
                   fill="#D1BFF4"
                   fontSize="9"
                 >
-                  IF · 2 {ru ? "закрытия" : "closes"} {visibleScenario.direction === "ABOVE" ? ">" : "<"}{" "}
-                  {f(visibleScenario.trigger)} · {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
+                  IF · 2 {ru ? "закрытия" : "closes"}{" "}
+                  {visibleScenario.direction === "ABOVE" ? ">" : "<"} {f(visibleScenario.trigger)} ·{" "}
+                  {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
                 </text>
               </g>
             )}
@@ -1240,7 +1342,10 @@ export function VetoChartsCanvas({
           <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
         </svg>
       )}
-      <div className="v10-canvas-foot">
+      <div
+        className="v10-canvas-foot"
+        title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
+      >
         <span>
           {drawingTool === "trendline"
             ? draft
@@ -1254,14 +1359,20 @@ export function VetoChartsCanvas({
               ? ru
                 ? "Коснитесь цены для ручного уровня"
                 : "Tap a price for a manual level"
-              : ru
-                ? "Сдвиг · Pinch / Ctrl + колесо · UTC"
-                : "Pan · Pinch / Ctrl + wheel · UTC"}
+              : hovered
+                ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
+                : "OHLCV · UTC"}
         </span>
         {hiddenTrendlines > 0 && (
-          <span className="v10-hidden-drawings-note" role="status" title={ru
-            ? "Сохранённые трендовые линии не удалены. Их исходные свечи вышли за пределы доступной истории."
-            : "Saved trendlines are not deleted. Their anchor candles are outside the available history."}>
+          <span
+            className="v10-hidden-drawings-note"
+            role="status"
+            title={
+              ru
+                ? "Сохранённые трендовые линии не удалены. Их исходные свечи вышли за пределы доступной истории."
+                : "Saved trendlines are not deleted. Their anchor candles are outside the available history."
+            }
+          >
             {ru
               ? `${hiddenTrendlines} трендовых вне истории`
               : `${hiddenTrendlines} trendlines outside history`}

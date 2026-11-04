@@ -62,18 +62,19 @@ test("V10 event study runtime imports resolve under Node strip-types", () => {
 
 test("V10 heavy SVG market geometry is memoized independently of pointer hover", () => {
   const canvas = text("src/components/charts/veto-charts-canvas.tsx");
+  const compact = canvas.replace(/\s/g, "");
   // Updating the crosshair at requestAnimationFrame pace must not regenerate
   // hundreds of immutable price candles or volume rectangles every frame.
-  assert.match(canvas, /const candleMarks = useMemo\(\(\) => g\?\.rows\.map/);
-  assert.match(canvas, /\}\) \?\? \[\], \[g\]\);/);
-  assert.match(canvas, /const volumeMarks = useMemo\(\(\) => g\?\.rows\.map/);
-  assert.match(canvas, /\)\) \?\? \[\], \[g, height\]\);/);
+  assert.match(compact, /constcandleMarks=useMemo\(\(\)=>g\?\.rows\.map/);
+  assert.match(compact, /\}\)\?\?\[\],\[g\],?\);/);
+  assert.match(compact, /constvolumeMarks=useMemo\(\(\)=>g\?\.rows\.map/);
+  assert.match(compact, /\)\)\?\?\[\],\[g,height\],?\);/);
   assert.match(canvas, /data-candle-geometry="observed-closed-bars"/);
   assert.match(canvas, /data-volume-geometry="observed-base-volume"/);
   assert.match(canvas, /window\.requestAnimationFrame/);
   assert.match(canvas, /window\.cancelAnimationFrame/);
   assert.doesNotMatch(
-    canvas.match(/const candleMarks = useMemo[\s\S]*?\[g\]\);/)?.[0] ?? "",
+    compact.match(/constcandleMarks=useMemo[\s\S]*?\[g\],?\);/)?.[0] ?? "",
     /\bhover\b|pendingHover|queueHover/,
     "candle elements cannot depend on per-pointer event state",
   );

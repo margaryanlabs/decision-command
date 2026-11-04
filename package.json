@@ -32,6 +32,7 @@
     "test:charts-browser": "node tests/veto-charts-browser.mjs",
     "qa:charts-v10": "npm run typecheck:charts && npm run test:auto-charts && npm run build:charts-render",
     "test:charts-review-browser": "node tests/veto-charts-review-browser.mjs",
+    "test:charts-v11-browser": "node tests/veto-charts-v11-browser.mjs",
     "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser"
   },
   "dependencies": {

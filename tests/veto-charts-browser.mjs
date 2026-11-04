@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const out=path.join(root,'docs/charts-v10');fs.mkdirSync(out,{recursive:true});
+const out=path.join(root,process.env.VETO_CHARTS_QA_OUTPUT ?? 'docs/charts-v10');fs.mkdirSync(out,{recursive:true});
 const fixture=path.join(root,'tests/fixtures/charts-hyperliquid-btc-4h.json');
 const raw=JSON.parse(fs.readFileSync(fixture));
 const capturedAt=JSON.parse(fs.readFileSync(path.join(root,'tests/fixtures/charts-hyperliquid-request.json'))).req.endTime;
@@ -151,7 +151,7 @@ try{
   assert.equal(await p.locator('[data-draft-anchor]').count(),1);
   await eth.click();
   assert.equal(await eth.getAttribute('aria-pressed'),'true');
-  await p.getByText('SOURCE ERROR',{exact:true}).waitFor();
+  await p.waitForFunction(() => document.querySelector('.v10-feed-status')?.textContent?.includes('SOURCE ERROR'));
   assert.equal(await p.locator('[data-drawing-id]').count(),0,
     'BTC drawings must not appear on the ETH workspace');
   await btc.click();
@@ -267,7 +267,7 @@ try{
     await compare.waitFor();
     assert.equal(await compare.evaluate(node=>node.open),false,
       'comparison defaults collapsed to keep the chart visually dominant');
-    assert.match(await compare.locator('summary').innerText(),/9 показателей/);
+    assert.match(await compare.locator('summary').innerText(),/11 показателей/);
     await compare.locator('summary').click();
     assert.equal(await compare.evaluate(node=>node.open),true);
     assert.equal(await compare.locator('thead th').count(),3);
@@ -349,7 +349,7 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-40,y,id:1},{x:x+40,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-70,y,id:1},{x:x+70,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-bars'))<before,'pinch did not zoom');
     const end=+(await canvas.getAttribute('data-end'));await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-30,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+65,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-end'))<end,'touch pan did not shift');
     const preserved=await canvas.getAttribute('data-end');await page.locator('.v10-mobile-dock').getByRole('button',{name:'Анализ',exact:true}).tap();await page.locator('.v10-panel.is-open').waitFor();assert.equal(await page.locator('.v10-panel.is-open').count(),1);await page.screenshot({path:path.join(out,'mobile-analysis.png'),fullPage:true});
-    await page.locator('.v10-mobile-dock').getByRole('button',{name:'VETO AI',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
+    await page.locator('.v10-mobile-dock').getByRole('button',{name:'Ask VETO',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
     await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
    });
    await check('Android pinch preserves candle beneath moving midpoint',async()=>{

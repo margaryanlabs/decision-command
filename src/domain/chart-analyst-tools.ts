@@ -36,36 +36,51 @@ export function parseChartToolRequest(value: unknown): ChartToolRequest | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
   const name = input["name"];
-  if (typeof name !== "string" ||
-      !CHART_TOOL_NAMES.some((supported) => supported === name)) return null;
+  if (typeof name !== "string" || !CHART_TOOL_NAMES.some((supported) => supported === name))
+    return null;
   // Explicitly narrow after the runtime allowlist; .some() is not a TS type guard.
   const toolName = name as ChartToolName;
   const keys = Object.keys(input);
   const exact = (...extra: string[]) => keys.every((key) => key === "name" || extra.includes(key));
   if (name === "get_object_evidence" || name === "highlight_object") {
-    if (!exact("objectId") ||
-        (input["objectId"] !== undefined &&
-          (typeof input["objectId"] !== "string" ||
-            !input["objectId"] || input["objectId"].length > 200))) return null;
+    if (
+      !exact("objectId") ||
+      (input["objectId"] !== undefined &&
+        (typeof input["objectId"] !== "string" ||
+          !input["objectId"] ||
+          input["objectId"].length > 200))
+    )
+      return null;
     return input["objectId"] === undefined
-      ? { name: toolName } : { name: toolName, objectId: input["objectId"] as string };
+      ? { name: toolName }
+      : { name: toolName, objectId: input["objectId"] as string };
   }
   if (name === "compare_states") {
-    if (!exact("barsBack") ||
-        (input["barsBack"] !== undefined &&
-          (typeof input["barsBack"] !== "number" ||
-            !Number.isInteger(input["barsBack"]) ||
-            input["barsBack"] < 1 || input["barsBack"] > 60))) return null;
+    if (
+      !exact("barsBack") ||
+      (input["barsBack"] !== undefined &&
+        (typeof input["barsBack"] !== "number" ||
+          !Number.isInteger(input["barsBack"]) ||
+          input["barsBack"] < 1 ||
+          input["barsBack"] > 60))
+    )
+      return null;
     return input["barsBack"] === undefined
-      ? { name: toolName } : { name: toolName, barsBack: input["barsBack"] as number };
+      ? { name: toolName }
+      : { name: toolName, barsBack: input["barsBack"] as number };
   }
   if (name === "open_replay") {
-    if (!exact("time") ||
-        (input["time"] !== undefined &&
-          (typeof input["time"] !== "number" ||
-            !Number.isSafeInteger(input["time"]) || input["time"] <= 0))) return null;
+    if (
+      !exact("time") ||
+      (input["time"] !== undefined &&
+        (typeof input["time"] !== "number" ||
+          !Number.isSafeInteger(input["time"]) ||
+          input["time"] <= 0))
+    )
+      return null;
     return input["time"] === undefined
-      ? { name: toolName } : { name: toolName, time: input["time"] as number };
+      ? { name: toolName }
+      : { name: toolName, time: input["time"] as number };
   }
   return exact() ? { name: name as ChartToolName } : null;
 }
@@ -140,9 +155,11 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
         status: "OK",
         data: scenarios,
         // Cite only the zones actually used in these conditional hypotheses.
-        evidenceIds: [...new Set(scenarios.map((s) => s.evidenceObjectId).filter(
-          (id): id is string => id !== null,
-        ))],
+        evidenceIds: [
+          ...new Set(
+            scenarios.map((s) => s.evidenceObjectId).filter((id): id is string => id !== null),
+          ),
+        ],
       };
     }
     case "open_replay":
@@ -266,15 +283,12 @@ export function askChartEvidence(
     };
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   const asksAboutShift = /(?:shift\??|choch|смен.*структур|сдвиг.*структур)/iu.test(question);
-  const candidate =
-    asksAboutShift
-      ? selected?.kind === "structure_event"
-        ? selected
-        : context.objects
-            .filter((o) =>
-              o.kind === "structure_event" && o.state === "CANDIDATE",
-            )
-            .sort((a, b) => b.confirmedAt - a.confirmedAt)[0]
+  const candidate = asksAboutShift
+    ? selected?.kind === "structure_event"
+      ? selected
+      : context.objects
+          .filter((o) => o.kind === "structure_event" && o.state === "CANDIDATE")
+          .sort((a, b) => b.confirmedAt - a.confirmedAt)[0]
     : intent === "trendline"
       ? selected?.kind === "trendline"
         ? selected
@@ -291,7 +305,9 @@ export function askChartEvidence(
                   Math.abs(a.price - context.result.latestPrice!) -
                   Math.abs(b.price - context.result.latestPrice!),
               )[0]
-          : /почему|why|опор|evidence|объясн|опроверг|инвалид|отмен|наруш|invalidate|invalidation/iu.test(question)
+          : /почему|why|опор|evidence|объясн|опроверг|инвалид|отмен|наруш|invalidate|invalidation/iu.test(
+                question,
+              )
             ? selected
             : undefined;
   if (candidate) {
@@ -314,9 +330,11 @@ export function askChartEvidence(
       conclusion: ru
         ? "В этом проверенном срезе нет подтверждённого BOS."
         : "No confirmed BOS is available in this verified slice.",
-      evidence: [ru
-        ? "Кандидат SHIFT? не является подтверждённым BOS."
-        : "A SHIFT? candidate is not a confirmed BOS."],
+      evidence: [
+        ru
+          ? "Кандидат SHIFT? не является подтверждённым BOS."
+          : "A SHIFT? candidate is not a confirmed BOS.",
+      ],
     };
   if (/таймфрейм|timeframe|multi.?time/iu.test(question))
     return {

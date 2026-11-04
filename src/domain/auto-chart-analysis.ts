@@ -70,13 +70,27 @@ export function closedAutoChartCandles(
   // remaining version is incorrectly presented as an uncontested observation.
   const versions = new Map<number, Candle>();
   for (const c of rows) {
-    if (!c || !Number.isFinite(c.openTime) || !Number.isFinite(c.closeTime) ||
-        c.openTime < now - span * 501 || c.openTime > now || c.closeTime > now) continue;
+    if (
+      !c ||
+      !Number.isFinite(c.openTime) ||
+      !Number.isFinite(c.closeTime) ||
+      c.openTime < now - span * 501 ||
+      c.openTime > now ||
+      c.closeTime > now
+    )
+      continue;
     const previous = versions.get(c.openTime);
-    if (previous && (previous.closeTime !== c.closeTime ||
-        previous.open !== c.open || previous.high !== c.high ||
-        previous.low !== c.low || previous.close !== c.close ||
-        previous.volume !== c.volume || previous.trades !== c.trades)) return [];
+    if (
+      previous &&
+      (previous.closeTime !== c.closeTime ||
+        previous.open !== c.open ||
+        previous.high !== c.high ||
+        previous.low !== c.low ||
+        previous.close !== c.close ||
+        previous.volume !== c.volume ||
+        previous.trades !== c.trades)
+    )
+      return [];
     versions.set(c.openTime, c);
   }
   for (const c of rows) {
@@ -104,10 +118,14 @@ export function closedAutoChartCandles(
       // Reject the slice rather than silently making "last write wins" proof.
       if (
         existing.closeTime !== c.closeTime ||
-        existing.open !== c.open || existing.high !== c.high ||
-        existing.low !== c.low || existing.close !== c.close ||
-        existing.volume !== c.volume || existing.trades !== c.trades
-      ) return [];
+        existing.open !== c.open ||
+        existing.high !== c.high ||
+        existing.low !== c.low ||
+        existing.close !== c.close ||
+        existing.volume !== c.volume ||
+        existing.trades !== c.trades
+      )
+        return [];
       continue; // Identical duplicate: no second vote or extra bar.
     }
     byTime.set(c.openTime, c);
