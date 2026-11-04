@@ -555,7 +555,7 @@ export function VetoChartsCanvas({
             </g>
           ))}
           <g clipPath={`url(#${clip})`}>
-            {candleMarks}
+            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
             {ema &&
               [result.ema20, result.ema50].map((values, index) => (
                 <path
@@ -1021,7 +1021,7 @@ export function VetoChartsCanvas({
           <text x={g.left} y={height - 77} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
-          {volumeMarks}
+          <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
         </svg>
       )}
       <div className="v10-canvas-foot">
