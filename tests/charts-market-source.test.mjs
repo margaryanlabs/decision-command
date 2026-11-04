@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fetchCandles } from "../src/data/market/market-intelligence.ts";
+
+const sample = {
+  t: 1_800_000_000_000,
+  T: 1_800_014_399_999,
+  o: "78000.25", h: "78200", l: "77900", c: "78045.5",
+  v: "123.45", n: 812,
+};
+const okResponse = (body) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+
+test("Hyperliquid candle source rejects malformed 200 OK payloads before analysis", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const payload of [
+      { error: "exchange maintenance" },
+      null,
+      "invalid",
+      [null],
+      [{ ...sample, o: "Infinity" }],
+      [{ ...sample, c: "" }],
+      [{ ...sample, h: "77500" }],
+      [{ ...sample, l: "79000" }],
+      [{ ...sample, v: "-1" }],
+      [{ ...sample, n: "unknown" }],
+      [{ ...sample, T: sample.t }],
+      Array.from({ length: 45 }, () => sample),
+    ]) {
+      globalThis.fetch = async () => okResponse(payload);
+      await assert.rejects(() => fetchCandles("BTC", "4h", 40),
+        /INVALID_CANDLE_SOURCE/, "invalid source must not look like a valid market snapshot");
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Hyperliquid source rejects HTTP failure and recovers on a verified response", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  let state = "unavailable";
+  try {
+    globalThis.fetch = async (url, options) => {
+      const req = JSON.parse(options.body);
+      calls.push({ url, method: options.method, req, signal: options.signal });
+      if (state === "unavailable")
+        return new Response("temporarily unavailable", { status: 503 });
+      return okResponse([sample]);
+    };
+    await assert.rejects(() => fetchCandles("BTC", "4h", 40), /503/);
+    state = "healthy";
+    const recovered = await fetchCandles("BTC", "4h", 40);
+    assert.equal(recovered.length, 1);
+    assert.deepEqual(recovered[0], {
+      openTime: sample.t, closeTime: sample.T, open: 78000.25,
+      high: 78200, low: 77900, close: 78045.5, volume: 123.45,
+      trades: 812,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, "https://api.hyperliquid.xyz/info");
+    assert.equal(calls[1].method, "POST");
+    assert.equal(calls[1].req.type, "candleSnapshot");
+    assert.equal(calls[1].req.req.coin, "BTC");
+    assert.equal(calls[1].req.req.interval, "4h");
+    assert.ok(calls[1].req.req.endTime > calls[1].req.req.startTime);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Hyperliquid candle source rejects unsupported timeframe and preserves abort cancellation", async () => {
+  const original = globalThis.fetch;
+  try {
+    await assert.rejects(() => fetchCandles("BTC", "8h", 40),
+      /UNSUPPORTED_CANDLE_REQUEST/);
+    await assert.rejects(() => fetchCandles("BTC", "4h", 501),
+      /UNSUPPORTED_CANDLE_REQUEST/);
+    globalThis.fetch = async (_url, options) => {
+      if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      return okResponse([sample]);
+    };
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(() =>
+      fetchCandles("BTC", "4h", 40, controller.signal),
+      (error) => error.name === "AbortError");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
