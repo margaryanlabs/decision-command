@@ -142,6 +142,81 @@ try {
     assert.deepEqual(pageErrors, []);
   });
 
+  await test("A/B handles drag to real candles, preview before release, and undo atomically", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    await page.getByRole("button", { name: "Ручная трендовая", exact: true }).click();
+    const chart = page.locator(".v10-chart");
+    await chart.click({ position: { x: 350, y: 200 } });
+    await chart.click({ position: { x: 570, y: 230 } });
+    const line = chart.locator('[data-manual-line="trendline"]').first();
+    assert.equal(await line.count(), 1);
+    const beforeA = await line.getAttribute("data-anchor-time-a");
+    const beforeB = await line.getAttribute("data-anchor-time-b");
+    assert.equal(await line.locator("[data-manual-anchor-control]").count(), 2,
+      "selected manual line must expose independent A/B handles");
+    const handle = line.locator('[data-manual-anchor-control="0"]');
+    const rect = await handle.boundingBox();
+    assert.ok(rect);
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + rect.width / 2 + 100, rect.y + rect.height / 2 - 25,
+      { steps: 8 });
+    assert.equal(await line.locator("[data-manual-original-line]").count(), 1,
+      "the original line should remain as a ghost while moving an anchor");
+    await page.mouse.up();
+    await page.waitForFunction((original) =>
+      document.querySelector('[data-manual-line="trendline"]')?.getAttribute("data-anchor-time-a")
+        !== original, beforeA);
+    const movedA = await line.getAttribute("data-anchor-time-a");
+    assert.notEqual(movedA, beforeA);
+    assert.equal(await line.getAttribute("data-anchor-time-b"), beforeB);
+    assert.equal(await line.locator("[data-manual-original-line]").count(), 0);
+    assert.equal(await line.locator("[data-manual-anchor-control]").count(), 2);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    assert.equal(await line.getAttribute("data-anchor-time-a"), beforeA,
+      "the entire pointer drag must be a single undoable edit");
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    assert.equal(await line.getAttribute("data-anchor-time-a"), movedA);
+    const bHandle = line.locator('[data-manual-anchor-control="1"]');
+    await bHandle.focus();
+    await bHandle.press("ArrowLeft");
+    assert.notEqual(await line.getAttribute("data-anchor-time-b"), beforeB,
+      "keyboard left must move only B exactly one observed bar");
+    assert.equal(await line.getAttribute("data-anchor-time-a"), movedA);
+    assert.deepEqual(pageErrors, []);
+  });
+
+  await test("390px Android touch can reposition selected manual A without chart panning", async () => {
+    const { page, context, pageErrors } = await openReview(390);
+    await page.getByRole("button", { name: "Ручная трендовая", exact: true }).click();
+    const chart = page.locator(".v10-chart");
+    await chart.click({ position: { x: 100, y: 165 } });
+    await chart.click({ position: { x: 215, y: 200 } });
+    const line = chart.locator('[data-manual-line="trendline"]').first();
+    assert.equal(await line.count(), 1);
+    const before = await line.getAttribute("data-anchor-time-a");
+    const chartEnd = await chart.getAttribute("data-end");
+    const handle = line.locator('[data-manual-anchor-control="0"]');
+    const box = await handle.boundingBox();
+    assert.ok(box && box.width >= 30, "mobile anchor must have a usable touch target");
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x, y, id: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove", touchPoints: [{ x: x + 55, y: y - 20, id: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForFunction((initial) =>
+      document.querySelector('[data-manual-line="trendline"]')?.getAttribute("data-anchor-time-a")
+        !== initial, before);
+    assert.equal(await chart.getAttribute("data-end"), chartEnd,
+      "dragging a manual anchor must not pan the market itself");
+    assert.equal(await page.locator("[data-manual-anchor-control]").count(), 2);
+    assert.deepEqual(pageErrors, []);
+  });
+
   await test("unfinished user trendline survives new genuine closed candle", async () => {
     const { page, pageErrors } = await openReview(1440);
     await page.getByRole("button", { name: "Ручная трендовая", exact: true }).click();
