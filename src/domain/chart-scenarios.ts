@@ -13,6 +13,8 @@ export type ChartScenario = {
   algorithmVersion: "veto-conditional-scenarios/10.1";
   state: "CONDITIONAL" | "ABSTAIN";
   evidenceObjectId: string | null;
+  /** Confirmed opposite zone used for invalidation, never independent trade proof. */
+  opposingEvidenceObjectId: string | null;
   contextKey: string;
   historicalOutcome: null;
 };
@@ -37,6 +39,7 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
     invalidation: null,
     state: "ABSTAIN",
     evidenceObjectId: null,
+    opposingEvidenceObjectId: null,
   };
   if (context.result.status !== "READY") return [uncertain];
   const up = context.result.direction !== "DOWN";
@@ -71,6 +74,7 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
             invalidation: opposing?.price ?? null,
             state: "CONDITIONAL" as const,
             evidenceObjectId: object.id,
+            opposingEvidenceObjectId: opposing?.id ?? null,
           },
         ]
       : [];
