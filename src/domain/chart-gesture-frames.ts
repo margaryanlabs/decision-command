@@ -23,7 +23,12 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
   let last: ChartViewport | null = null;
 
   const same = (a: ChartViewport | null, b: ChartViewport): boolean =>
-    a != null && a.count === b.count && a.endTime === b.endTime;
+    a != null &&
+    a.count === b.count &&
+    a.endTime === b.endTime &&
+    // V13 forward pan may change ONLY futureBars. Omitting this silently
+    // discards right-side time navigation on touch devices.
+    (a.futureBars ?? 0) === (b.futureBars ?? 0);
 
   const commitPending = () => {
     const ready = pending;
@@ -50,7 +55,9 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
     /** One browser-frame callback maximum, regardless of incoming move rate. */
     schedule: (next: ChartViewport) => {
       if (same(pending ?? last, next)) return;
-      pending = { count: next.count, endTime: next.endTime };
+      // Preserve the whole viewport; otherwise the empty future-time axis
+      // vanishes exactly when a drag is coalesced into an animation frame.
+      pending = { ...next };
       if (frame !== null) return;
       const token = generation;
       frame = port.request(() => {
