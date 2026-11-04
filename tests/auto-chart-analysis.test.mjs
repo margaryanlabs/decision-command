@@ -21,7 +21,7 @@ const now = BASE + 150 * SPAN + 1500;
 test("rejects an incomplete current bar, malformed prices and future candles", () => {
   const rows = series();
   const future = { ...rows.at(-1), openTime: now + SPAN, closeTime: now + 2 * SPAN };
-  const malformed = { ...rows.at(-1), low: 1000 };
+  const malformed = { ...rows[0], openTime: BASE - SPAN, closeTime: BASE - 1, low: 1000 };
   const accepted = closedAutoChartCandles([...rows, future, malformed], "1h", now);
   assert.equal(accepted.length, 150);
   assert.equal(accepted.at(-1).close, rows.at(-1).close);

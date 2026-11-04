@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -352,7 +352,7 @@ export function VetoChartsExperience() {
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
   // anchors while its numeric form is still mounted. Synchronize only when
   // saved points actually change, never on each keystroke of an unsaved edit.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setEditPrices(selectedDrawing?.points.map((point) => String(point.price)) ?? []);
   }, [selectedDrawing?.id, selectedDrawing?.points]);
   const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));

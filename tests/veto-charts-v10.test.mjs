@@ -67,6 +67,15 @@ const bars = raw.map((c) => ({
   volume: +c.v,
   trades: c.n,
 }));
+
+test("a malformed conflicting closed-bar version invalidates the source in either order", () => {
+  const original = bars.at(-2);
+  const contradictory = { ...original, close: original.high + 100 };
+  assert.deepEqual(closedAutoChartCandles([...bars, contradictory], "4h", capture), []);
+  assert.deepEqual(closedAutoChartCandles([contradictory, ...bars], "4h", capture), []);
+  assert.equal(closedAutoChartCandles([...bars, original], "4h", capture).length,
+    closedAutoChartCandles(bars, "4h", capture).length);
+});
 function context(rows = bars, position = null) {
   const replay = buildChartReplayWindow(rows, position, capture);
   const result = analyzeAutoChart(replay.candles, "4h", replay.asOf);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   advanceScenarioWatch, createScenarioWatch, isScenarioWatch, isFreshScenarioWatchAnchor,
+  auditConfirmedScenarioWatch,
 } from "../src/domain/veto-charts-scenario-watch.ts";
 const SPAN = 3_600_000, START = 1_780_000_000_000;
 const level = (kind = "resistance") => ({

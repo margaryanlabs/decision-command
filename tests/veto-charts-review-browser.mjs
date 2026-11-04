@@ -82,6 +82,8 @@ async function openReview(width, route = "/", feedMode = "verified") {
 try {
   await readyServer();
   browser = await chromium.launch({
+    ...(process.env.VETO_CHROMIUM_EXECUTABLE
+      ? { executablePath: process.env.VETO_CHROMIUM_EXECUTABLE } : {}),
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });

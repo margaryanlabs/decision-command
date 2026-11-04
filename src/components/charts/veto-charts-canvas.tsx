@@ -537,7 +537,7 @@ export function VetoChartsCanvas({
   return (
     <div className="v10-canvas" ref={host}>
       <div className="v10-ohlcv" aria-live="off">
-        <span>{hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
         {hovered && (
           <>
             <span>

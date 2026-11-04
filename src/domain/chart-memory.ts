@@ -29,18 +29,18 @@ export function isChartMemoryObservation(input: unknown): input is ChartMemoryOb
   if (!input || typeof input !== "object" || Array.isArray(input)) return false;
   const v = input as Record<string, unknown>;
   return Object.keys(v).every((field) => fields.has(field)) &&
-    typeof v.id === "string" && v.id.length > 0 && v.id.length <= 250 &&
-    symbols.has(String(v.symbol)) && intervals.has(String(v.interval)) &&
-    v.note === "LOCAL_ONLY" &&
-    finitePositive(v.lastClosedAt) && Number.isSafeInteger(v.lastClosedAt) &&
-    finitePositive(v.capturedAt) && Number.isSafeInteger(v.capturedAt) &&
-    v.capturedAt >= v.lastClosedAt &&
-    (v.lastPrice === null || finitePositive(v.lastPrice)) &&
-    (v.direction === null || directions.has(String(v.direction))) &&
-    Array.isArray(v.supports) && v.supports.length <= 4 &&
-    v.supports.every(finitePositive) &&
-    Array.isArray(v.resistances) && v.resistances.length <= 4 &&
-    v.resistances.every(finitePositive);
+    typeof v["id"] === "string" && v["id"].length > 0 && v["id"].length <= 250 &&
+    symbols.has(String(v["symbol"])) && intervals.has(String(v["interval"])) &&
+    v["note"] === "LOCAL_ONLY" &&
+    finitePositive(v["lastClosedAt"]) && Number.isSafeInteger(v["lastClosedAt"]) &&
+    finitePositive(v["capturedAt"]) && Number.isSafeInteger(v["capturedAt"]) &&
+    v["capturedAt"] >= v["lastClosedAt"] &&
+    (v["lastPrice"] === null || finitePositive(v["lastPrice"])) &&
+    (v["direction"] === null || directions.has(String(v["direction"]))) &&
+    Array.isArray(v["supports"]) && v["supports"].length <= 4 &&
+    v["supports"].every(finitePositive) &&
+    Array.isArray(v["resistances"]) && v["resistances"].length <= 4 &&
+    v["resistances"].every(finitePositive);
 }
 
 /** Fail closed for *any* incompatible entry, duplicate, or oversize archive.

@@ -65,6 +65,20 @@ export function closedAutoChartCandles(
   if (!Array.isArray(rows) || !Number.isFinite(now)) return [];
   const span = AUTO_CHART_INTERVALS[interval];
   const byTime = new Map<number, Candle>();
+  // Detect contradictory versions before filtering malformed OHLCV. Otherwise
+  // a second version outside its own high/low silently disappears and the
+  // remaining version is incorrectly presented as an uncontested observation.
+  const versions = new Map<number, Candle>();
+  for (const c of rows) {
+    if (!c || !Number.isFinite(c.openTime) || !Number.isFinite(c.closeTime) ||
+        c.openTime < now - span * 501 || c.openTime > now || c.closeTime > now) continue;
+    const previous = versions.get(c.openTime);
+    if (previous && (previous.closeTime !== c.closeTime ||
+        previous.open !== c.open || previous.high !== c.high ||
+        previous.low !== c.low || previous.close !== c.close ||
+        previous.volume !== c.volume || previous.trades !== c.trades)) return [];
+    versions.set(c.openTime, c);
+  }
   for (const c of rows) {
     if (
       !c ||
