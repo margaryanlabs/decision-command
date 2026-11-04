@@ -295,6 +295,101 @@ export function VetoChartsCanvas({
         }
       : null;
   }
+  function beginAnchorDrag(
+    event: PointerEvent<SVGCircleElement>,
+    drawing: ManualChartDrawing,
+    anchorIndex: number,
+  ) {
+    if (!g || !canEditDrawings || replaying || drawingTool !== "cursor" ||
+        selectedDrawingId !== drawing.id || event.button > 0) return;
+    const original = drawing.points[anchorIndex];
+    if (!original || !loadedCloseTimes.has(original.time)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    suppressClick.current = true;
+    resetHover();
+    activeAnchor.current = {
+      pointerId: event.pointerId,
+      drawingId: drawing.id,
+      anchorIndex,
+      original: { ...original },
+      current: { ...original },
+    };
+    setAnchorPreview({ drawingId: drawing.id, anchorIndex, point: { ...original } });
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch {
+      // Some Android WebViews cancel gestures before pointer capture starts.
+    }
+  }
+  function moveAnchorDrag(
+    event: PointerEvent<SVGCircleElement>,
+    drawing: ManualChartDrawing,
+  ) {
+    const active = activeAnchor.current;
+    if (!g || !active || active.pointerId !== event.pointerId ||
+        active.drawingId !== drawing.id) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const point = position(event);
+    if (!point) return;
+    const candle = result.rows[g.index(point.x)];
+    const price = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
+    if (!candle) return;
+    const candidate = { time: candle.closeTime, price };
+    if (!moveManualDrawingAnchor(
+      drawing, active.anchorIndex, candidate, loadedCloseTimes,
+    )) return;
+    if (candidate.time === active.current.time &&
+        candidate.price === active.current.price) return;
+    active.current = candidate;
+    setAnchorPreview({
+      drawingId: drawing.id, anchorIndex: active.anchorIndex, point: candidate,
+    });
+  }
+  function finishAnchorDrag(
+    event: PointerEvent<SVGCircleElement>,
+    commit: boolean,
+  ) {
+    const active = activeAnchor.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    event.preventDefault();
+    activeAnchor.current = null;
+    setAnchorPreview(null);
+    suppressClick.current = true;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId))
+        event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch { /* Pointer may already have been cancelled by the browser. */ }
+    if (commit && (active.current.time !== active.original.time ||
+        active.current.price !== active.original.price))
+      onMoveDrawingAnchor(active.drawingId, active.anchorIndex, active.current);
+  }
+  function nudgeAnchor(
+    event: React.KeyboardEvent<SVGCircleElement>,
+    drawing: ManualChartDrawing,
+    anchorIndex: number,
+    current: DrawingPoint,
+  ) {
+    if (!canEditDrawings || replaying || drawingTool !== "cursor" ||
+        !g || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    let time = current.time, price = current.price;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const index = g.atTime(current.time);
+      const candidate = result.rows[index + (event.key === "ArrowLeft" ? -1 : 1)];
+      if (!candidate) return;
+      time = candidate.closeTime;
+    } else {
+      // Descriptive manual annotation, not an exchange trade tick or order.
+      const step = Math.max((result.atr14 ?? 0) / 10, price * 0.0005);
+      price = event.key === "ArrowUp" ? price + step : price - step;
+    }
+    const next = { time, price };
+    if (moveManualDrawingAnchor(drawing, anchorIndex, next, loadedCloseTimes))
+      onMoveDrawingAnchor(drawing.id, anchorIndex, next);
+  }
   function down(event: PointerEvent<SVGSVGElement>) {
     if (!g || event.button > 0) return;
     // Selected manual anchors own their pointer stream and MUST NOT start
