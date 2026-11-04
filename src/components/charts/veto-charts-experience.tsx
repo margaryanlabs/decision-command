@@ -712,7 +712,7 @@ export function VetoChartsExperience() {
           <strong>
             VETO<span>CHARTS</span>
           </strong>
-          <small>V12</small>
+          <small>V13</small>
         </a>
         <nav className="v10-spaces" aria-label={ru ? "Пространства" : "Workspaces"}>
           {(
