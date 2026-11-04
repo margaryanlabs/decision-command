@@ -93,6 +93,7 @@ export function VetoChartsContextPanel({
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
   const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
+  const handleSwipeConsumedClick = useRef(false);
   const stepSheet = (direction: "up" | "down") => {
     setSheetSize((current) =>
       direction === "up"
@@ -298,9 +299,34 @@ export function VetoChartsContextPanel({
         <button
           type="button"
           className="v12-sheet-handle"
-          onClick={() => setSheetSize((current) =>
-            current === "peek" ? "half" : current === "half" ? "full" : "peek"
-          )}
+          onPointerDown={(event) => {
+            if (!mobile) return;
+            handleSwipeConsumedClick.current = false;
+            sheetGesture.current = { pointerId: event.pointerId, startY: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={(event) => {
+            const gesture = sheetGesture.current;
+            sheetGesture.current = null;
+            if (!mobile || !gesture || gesture.pointerId !== event.pointerId) return;
+            const delta = event.clientY - gesture.startY;
+            if (Math.abs(delta) < 42) return;
+            handleSwipeConsumedClick.current = true;
+            stepSheet(delta < 0 ? "up" : "down");
+          }}
+          onPointerCancel={() => {
+            sheetGesture.current = null;
+            handleSwipeConsumedClick.current = false;
+          }}
+          onClick={() => {
+            if (handleSwipeConsumedClick.current) {
+              handleSwipeConsumedClick.current = false;
+              return;
+            }
+            setSheetSize((current) =>
+              current === "peek" ? "half" : current === "half" ? "full" : "peek"
+            );
+          }}
           aria-label={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
           title={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
         ><span aria-hidden="true" /></button>
