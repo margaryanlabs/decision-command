@@ -65,6 +65,34 @@ try {
     const svgWidth = await chart.evaluate((svg) => svg.viewBox.baseVal.width);
     assert.ok(observedX < svgWidth - (width < 700 ? 76 : 92) - 8,
       "last exchange candle must stop before the future time axis");
+    if (width === 390) {
+      // Crucial regression: a touch pan that only moves into empty future time
+      // changes futureBars, but not data-end or data-bars. Earlier scheduler
+      // accidentally dropped this third viewport field.
+      const rect = await chart.boundingBox();
+      const x = rect.x + rect.width * 0.5;
+      const y = rect.y + 195;
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart", touchPoints: [{ x: x + 62, y, id: 1 }],
+      });
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove", touchPoints: [{ x: x - 88, y, id: 1 }],
+      });
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd", touchPoints: [],
+      });
+      const afterTouch = Number(await futureBand.getAttribute("data-future-bars"));
+      assert.ok(afterTouch > originalFuture,
+        "real Android pan must increase future-only slots while retaining the last candle");
+      assert.deepEqual(await viewport(), original,
+        "touch navigation into empty space never invents future OHLCV");
+      await page.waitForTimeout(90);
+      assert.equal(Number(await futureBand.getAttribute("data-future-bars")), afterTouch,
+        "a queued frame cannot erase the future-only viewport after touch release");
+      await page.getByRole("button", { name: "Reset viewport", exact: true }).click();
+      assert.equal(Number(await futureBand.getAttribute("data-future-bars")), originalFuture);
+    }
     await page.getByRole("button", { name: "More future time on the right" }).click();
     assert.ok(Number(await futureBand.getAttribute("data-future-bars")) > originalFuture,
       "rightward navigation adds empty intervals, not new OHLCV candles");
