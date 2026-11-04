@@ -445,6 +445,40 @@ try{
     assert.ok(Number(await canvas.getAttribute('data-end'))<start,
       'new independent one-finger pan must still work');
    });
+   await check('Android rapid pan commits final frame and cancellation does not replay stale viewport',async()=>{
+    const page=h.page,canvas=page.locator('.v10-chart');
+    await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
+    const rect=await canvas.boundingBox(),x=rect.x+rect.width*.50,y=rect.y+160;
+    const before=Number(await canvas.getAttribute('data-end'));
+    const cdp=await h.context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',
+      touchPoints:[{x:x-95,y,id:1}]});
+    for(const offset of [-75,-50,-12,35,95])
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',
+        touchPoints:[{x:x+offset,y,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const final=Number(await canvas.getAttribute('data-end'));
+    assert.ok(final<before, 'final pan viewport must commit on touch end, not one frame late');
+    await pause(100);
+    assert.equal(Number(await canvas.getAttribute('data-end')),final,
+      'no queued viewport update may replay after final touch position');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',
+      touchPoints:[{x:x-45,y,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',
+      touchPoints:[{x:x+75,y,id:2}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    const cancelled=Number(await canvas.getAttribute('data-end'));
+    await pause(100);
+    assert.equal(Number(await canvas.getAttribute('data-end')),cancelled,
+      'cancelled touch stream must not emit delayed viewport commits');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',
+      touchPoints:[{x:x-35,y,id:3}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',
+      touchPoints:[{x:x+65,y,id:3}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.ok(Number.isFinite(Number(await canvas.getAttribute('data-end'))),
+      'fresh pointer stream must work after touchCancel');
+   });
    await check('mobile tap selects evidence inline without covering the chart',async()=>{
     const page=h.page,canvas=page.locator('.v10-chart');
     await page.getByRole('button',{name:'Сбросить положение',exact:true}).click();
