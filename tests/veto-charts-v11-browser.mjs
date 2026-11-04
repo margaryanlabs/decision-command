@@ -55,6 +55,20 @@ try {
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.locator(".v10-timeline > header button").first().click();
+    const eventMarkers = page.locator(".v12-timeline-event-marker");
+    assert.ok(await eventMarkers.count() >= 1, "Time Machine shows real structure confirmations");
+    const eventMarker = eventMarkers.last();
+    const markerTime = Number(await eventMarker.getAttribute("data-confirmation-time"));
+    assert.ok(Number.isFinite(markerTime) && markerTime <= capture,
+      "confirmed timeline marker cannot be future-dated");
+    await eventMarker.click();
+    assert.match(await page.locator(".v10-replay-toggle").innerText(), /Return to current/);
+    assert.equal(Number(await page.locator(".v10-chart").getAttribute("data-end")), markerTime,
+      "timeline marker jumps to the exact confirmed closed candle");
+    await page.locator(".v10-replay-toggle").click();
+    assert.deepEqual(await viewport(), original,
+      "return from marker Replay restores the original latest-candle viewport");
     const chartBox = await chart.boundingBox();
     metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
     assert.ok(chartBox.y <= (width < 700 ? 313 : 280), "chart remains above baseline fold");
