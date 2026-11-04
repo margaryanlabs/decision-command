@@ -1104,6 +1104,35 @@ test("S/R label on the exact plot boundary stays visible and within screen bound
   assert.ok(Math.abs(placed[0].y - placed[1].y) >= 19);
 });
 
+test("shared Fibonacci and S/R labels never overlap while preserving the price source", () => {
+  const source = [
+    { id: "support", idealY: 96, selected: false, priority: 80 },
+    { id: "fib:0.5", idealY: 97, selected: false, priority: -20 },
+    { id: "resistance", idealY: 111, selected: false, priority: 70 },
+    { id: "fib:0.618", idealY: 113, selected: false, priority: -22 },
+  ];
+  const before = structuredClone(source);
+  const drawn = layoutChartPriceLabels(source, 30, 180, 20);
+  assert.ok(drawn.length === 4);
+  assert.deepEqual(source, before, "presentation must not mutate real price coordinates or salience");
+  assert.equal(drawn[0].id, "support", "observed S/R labels outrank decorative Fibonacci tags");
+  for (const item of drawn) {
+    assert.ok(Number.isFinite(item.y));
+    assert.equal(item.idealY, source.find((entry) => entry.id === item.id).idealY);
+    for (const other of drawn.filter((entry) => entry.id !== item.id))
+      assert.ok(Math.abs(item.y - other.y) >= 20, "mixed overlay badges must not overlap");
+  }
+  assert.deepEqual(
+    layoutChartPriceLabels([...source].reverse(), 30, 180, 20), drawn,
+    "overlay display is invariant to React draw order");
+  const tiny = layoutChartPriceLabels(
+    source.map((entry) => ({ ...entry, selected: entry.id === "fib:0.5" })),
+    30, 78, 20,
+  );
+  assert.equal(tiny[0].id, "fib:0.5",
+    "an explicitly focused Fibonacci ratio wins when a small plot cannot fit all badges");
+  assert.ok(tiny.length <= 2);
+});
 test("narrow charts keep the selected label, dropping lower-priority collisions", () => {
   const crowded = Array.from({ length: 30 }, (_, i) => ({
     id: "zone-" + i, idealY: 45 + i, selected: i === 27, priority: 30 - i,
