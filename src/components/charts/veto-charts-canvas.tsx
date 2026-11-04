@@ -276,19 +276,31 @@ export function VetoChartsCanvas({
   const latestStructureId = plottedObjects
     .filter((o) => o.kind === "structure_event")
     .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id;
-  // The real S/R line stays at the observed price. Move only its text badge
-  // when nearby prices would cause labels to collide on a narrow phone plot.
+  // A single collision domain for right-aligned S/R and Fibonacci badges.
+  // Their true observed price lines and the source prices never move.
+  // A selected Fibonacci object retains its central ratio label, while ordinary
+  // zone tags win over decorative ratio labels if vertical space runs out.
   const priceLabelPositions = new Map(
     g
       ? layoutChartPriceLabels(
-          visibleObjects
-            .filter((item) => item.kind.endsWith("zone"))
-            .map((item) => ({
-              id: item.id,
-              idealY: g.y(item.price) - 6,
-              selected: selectedId === item.id,
-              priority: item.priority.score,
-            })),
+          visibleObjects.flatMap((item) =>
+            item.kind.endsWith("zone")
+              ? [{
+                  id: item.id,
+                  idealY: g.y(item.price) - 6,
+                  selected: selectedId === item.id,
+                  priority: item.priority.score,
+                }]
+              : item.kind === "fibonacci"
+                ? result.fibonacci.map((fib, index) => ({
+                    id: item.id + ":fib:" + fib.ratio,
+                    idealY: g.y(fib.price) - 4,
+                    selected: selectedId === item.id &&
+                      index === Math.floor(result.fibonacci.length / 2),
+                    priority: item.priority.score - 100,
+                  }))
+                : [],
+          ),
           g.top,
           g.bottom,
           mobile ? 20 : 19,
@@ -988,36 +1000,69 @@ export function VetoChartsCanvas({
                       )}
                     </g>
                   ) : object.kind === "fibonacci" ? (
-                    result.fibonacci.map((fib) => (
-                      <g key={fib.ratio}>
-                        <line
-                          x1={x1}
-                          x2={g.right}
-                          y1={g.y(fib.price)}
-                          y2={g.y(fib.price)}
-                          stroke="transparent"
-                          strokeWidth="12"
-                        />
-                        <line
-                          x1={x1}
-                          x2={g.right}
-                          y1={g.y(fib.price)}
-                          y2={g.y(fib.price)}
-                          stroke={color}
-                          strokeDasharray="2 6"
-                          opacity=".6"
-                        />
-                        <text
-                          x={g.right - 4}
-                          y={g.y(fib.price) - 3}
-                          fill={color}
-                          textAnchor="end"
-                          fontSize="9"
-                        >
-                          {fib.ratio}
-                        </text>
-                      </g>
-                    ))
+                    result.fibonacci.map((fib) => {
+                      const ratioLabel = priceLabelPositions.get(object.id + ":fib:" + fib.ratio);
+                      return (
+                        <g key={fib.ratio}>
+                          <line
+                            x1={x1}
+                            x2={g.right}
+                            y1={g.y(fib.price)}
+                            y2={g.y(fib.price)}
+                            stroke="transparent"
+                            strokeWidth="12"
+                          />
+                          <line
+                            x1={x1}
+                            x2={g.right}
+                            y1={g.y(fib.price)}
+                            y2={g.y(fib.price)}
+                            stroke={color}
+                            strokeDasharray="2 6"
+                            opacity=".6"
+                          />
+                          {ratioLabel && (
+                            <g
+                              aria-hidden="true"
+                              data-fib-price-label={fib.ratio}
+                              data-price-label-id={ratioLabel.id}
+                              data-price-label-y={ratioLabel.y}
+                              data-real-price-y={g.y(fib.price)}
+                            >
+                              {ratioLabel.shifted && (
+                                <path
+                                  d={`M ${g.right - 2} ${g.y(fib.price)} L ${g.right - 7} ${ratioLabel.y - 4}`}
+                                  stroke={color}
+                                  strokeWidth="1"
+                                  opacity=".6"
+                                  fill="none"
+                                />
+                              )}
+                              <rect
+                                x={g.right - 55}
+                                y={ratioLabel.y - 12}
+                                width="55"
+                                height="17"
+                                rx="3"
+                                fill="#141E29"
+                                stroke={color}
+                                strokeOpacity={active ? ".6" : ".32"}
+                                strokeWidth=".7"
+                              />
+                              <text
+                                x={g.right - 5}
+                                y={ratioLabel.y}
+                                fill={color}
+                                textAnchor="end"
+                                fontSize="9"
+                              >
+                                F · {fib.ratio}
+                              </text>
+                            </g>
+                          )}
+                        </g>
+                      );
+                    })
                   ) : (
                     <>
                       <circle
