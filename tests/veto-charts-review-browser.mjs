@@ -187,6 +187,11 @@ try {
     assert.notEqual(await line.getAttribute("data-anchor-time-b"), beforeB,
       "keyboard left must move only B exactly one observed bar");
     assert.equal(await line.getAttribute("data-anchor-time-a"), movedA);
+    await page.getByRole("button", { name: "Replay", exact: true }).click();
+    assert.equal(await chart.locator("[data-manual-line]").count(), 0,
+      "current user annotations must never appear as historical observations");
+    assert.equal(await chart.locator("[data-manual-anchor-control]").count(), 0,
+      "the historical chart cannot expose edit handles for present-day drawings");
     assert.deepEqual(pageErrors, []);
   });
 
