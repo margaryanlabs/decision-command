@@ -76,8 +76,29 @@ try {
     assert.equal(await thesis.count(), 1, "market scenarios accessible next to chart");
     const conditions = thesis.locator("[data-v13-scenario]");
     assert.ok(await conditions.count() >= 1, "confirmed boundary scenarios exposed inline");
+    const rail = chart.locator("[data-v13-scenario-rail]");
+    const railItems = rail.locator("[data-v13-scenario-condition]");
+    assert.equal(await railItems.count(), await conditions.count(),
+      "future space must expose the same two confirmed conditional levels as the ribbon");
+    for (let i = 0; i < await railItems.count(); i++) {
+      const item = railItems.nth(i);
+      const direction = await item.getAttribute("data-v13-scenario-condition");
+      assert.ok(["ABOVE", "BELOW"].includes(direction));
+      assert.equal(await item.getAttribute("data-confirmation"),
+        "TWO_FUTURE_CONSECUTIVE_CLOSES");
+      assert.ok((await item.getAttribute("data-v13-scenario-source"))?.length > 0,
+        "visible condition requires canonical observed evidence");
+      const realPrice = Number(await item.getAttribute("data-condition-price"));
+      assert.ok(Number.isFinite(realPrice) && realPrice > 0);
+      const x1 = Number(await item.locator("line").first().getAttribute("x1"));
+      assert.ok(x1 > observedX,
+        "conditional line must begin in empty future slots, not cover observed candles");
+      assert.equal(await item.getAttribute("data-condition-selected"), "false");
+    }
     await conditions.first().click();
     assert.equal(await conditions.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await railItems.first().getAttribute("data-condition-selected"), "true",
+      "selected conditional boundary is highlighted on the future rail");
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1,
       "scenario action projects only its conditional observed boundary");
     await conditions.first().click();
