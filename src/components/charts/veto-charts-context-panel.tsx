@@ -242,6 +242,27 @@ export function VetoChartsContextPanel({
       <ChevronRight size={13} />
     </button>
   );
+  // A scenario can only cite the already-confirmed objects that define its
+  // trigger and opposite invalidation boundary. Neither is outcome evidence.
+  const scenarioEvidence = (id: string | null, caption: string) => {
+    const object = id ? context.objects.find((o) => o.id === id) : null;
+    if (!object || object.confirmedAt > context.asOf) return null;
+    return (
+      <button
+        type="button"
+        className="v12-scenario-evidence-link"
+        onClick={() => onSelect(object.id)}
+        data-scenario-evidence={object.kind}
+      >
+        <span>
+          <small>{caption}</small>
+          <strong>{chartObjectLabel(object, ru)} · {fmt(object.price)}</strong>
+          <small>{date(object.confirmedAt, ru)} · {object.source}</small>
+        </span>
+        <ChevronRight size={15} aria-hidden="true" />
+      </button>
+    );
+  };
   return (
     <aside
       id="v11-intelligence-inspector"
@@ -828,6 +849,34 @@ export function VetoChartsContextPanel({
                             ? "закрытие выше "
                             : "close above ") + fmt(s.invalidation)}
                   </p>
+                )}
+                {s.evidenceObjectId && (
+                  <div className="v12-scenario-evidence">
+                    <div className="v12-scenario-evidence-heading">
+                      {ru ? "Факты, определяющие границы" : "Observed boundary evidence"}
+                    </div>
+                    {scenarioEvidence(
+                      s.evidenceObjectId,
+                      ru ? "ОСНОВАНИЕ УСЛОВИЯ" : "CONDITION BOUNDARY",
+                    )}
+                    {s.opposingEvidenceObjectId
+                      ? scenarioEvidence(
+                          s.opposingEvidenceObjectId,
+                          ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSITE BOUNDARY",
+                        )
+                      : (
+                        <p className="v12-scenario-no-opposition">
+                          {ru
+                            ? "Противоположная подтверждённая зона отсутствует. Инвалидация не установлена."
+                            : "No confirmed opposite zone; invalidation boundary unavailable."}
+                        </p>
+                      )}
+                    <p className="v12-scenario-evidence-caution">
+                      {ru
+                        ? "Это наблюдаемые уровни, не доказательство будущего исхода."
+                        : "Observed levels, not evidence of a future outcome."}
+                    </p>
+                  </div>
                 )}
                 <small>
                   {s.state} · {date(s.createdAt, ru)} · {s.algorithmVersion}
