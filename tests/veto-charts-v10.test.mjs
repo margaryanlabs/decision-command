@@ -6,7 +6,7 @@ import { layoutChartPriceLabels, layoutChartStructureBadges } from "../src/domai
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
 import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
-import { chartScenarioRailMarkers } from "../src/domain/chart-scenario-rail.ts";
+import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "../src/domain/chart-scenario-rail.ts";
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
@@ -146,6 +146,28 @@ test("mobile gesture cancellation prevents stale viewport resurrection and permi
     "reset must discard a previous gesture's uncommitted viewport");
 });
 
+test("V13 scenario labels show usable numbers without changing precision evidence", () => {
+  assert.equal(chartScenarioRailPrice(78_151.2), "78.15K");
+  assert.equal(chartScenarioRailPrice(1_000), "1K");
+  assert.equal(chartScenarioRailPrice(100), "100");
+  assert.equal(chartScenarioRailPrice(210), "210");
+  assert.equal(chartScenarioRailPrice(3_200), "3.2K");
+  assert.equal(chartScenarioRailPrice(0.06931), "0.0693");
+  assert.equal(chartScenarioRailPrice(0), "—");
+  assert.equal(chartScenarioRailPrice(Number.NaN), "—");
+  const start = 228, right = 282;
+  const touch = chartScenarioHitBox(start, right, 146, 30, 280);
+  assert.deepEqual(touch, { x: 229, y: 129, width: 52, height: 30 });
+  assert.equal(chartScenarioHitBox(260, 282, 146, 30, 280), null,
+    "too little future time must not create an unusable 20px touch target");
+  assert.deepEqual(chartScenarioHitBox(start, right, 16, 30, 280), {
+    x: 229, y: 31, width: 52, height: 30,
+  }, "tap rectangle stays inside the actual price plot at its upper edge");
+  assert.deepEqual(chartScenarioHitBox(start, right, 300, 30, 280), {
+    x: 229, y: 249, width: 52, height: 30,
+  }, "tap rectangle stays inside the plot at its lower edge");
+  assert.equal(chartScenarioHitBox(Number.NaN, right, 146, 30, 280), null);
+});
 test("V13 conditional future scenario rail references only observed source-backed levels", () => {
   const c = context();
   const candidates = buildChartScenarios(c).filter((item) => item.state === "CONDITIONAL");
