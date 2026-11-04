@@ -78,8 +78,8 @@ try {
     assert.ok(await conditions.count() >= 1, "confirmed boundary scenarios exposed inline");
     const rail = chart.locator("[data-v13-scenario-rail]");
     const railItems = rail.locator("[data-v13-scenario-condition]");
-    assert.equal(await railItems.count(), await conditions.count(),
-      "future space must expose the same two confirmed conditional levels as the ribbon");
+    assert.ok(await railItems.count() >= 1 && await railItems.count() <= await conditions.count(),
+      "future space shows only conditions whose trigger price lies in the current visible chart");
     for (let i = 0; i < await railItems.count(); i++) {
       const item = railItems.nth(i);
       const direction = await item.getAttribute("data-v13-scenario-condition");
@@ -95,13 +95,15 @@ try {
         "conditional line must begin in empty future slots, not cover observed candles");
       assert.equal(await item.getAttribute("data-condition-selected"), "false");
     }
-    await conditions.first().click();
-    assert.equal(await conditions.first().getAttribute("aria-pressed"), "true");
+    const visibleDirection = await railItems.first().getAttribute("data-v13-scenario-condition");
+    const matching = thesis.locator(`[data-v13-scenario="${visibleDirection}"]`).first();
+    await matching.click();
+    assert.equal(await matching.getAttribute("aria-pressed"), "true");
     assert.equal(await railItems.first().getAttribute("data-condition-selected"), "true",
-      "selected conditional boundary is highlighted on the future rail");
+      "selected visible conditional boundary is highlighted on the future rail");
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1,
       "scenario action projects only its conditional observed boundary");
-    await conditions.first().click();
+    await matching.click();
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0,
       "selected conditional scenario can be cleared without changing market data");
     await page.locator(".v10-timeline > header button").first().click();
