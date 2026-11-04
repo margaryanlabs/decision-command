@@ -253,6 +253,7 @@ export function VetoChartsContextPanel({
         className="v12-scenario-evidence-link"
         onClick={() => onSelect(object.id)}
         data-scenario-evidence={object.kind}
+        data-evidence-id={object.id}
       >
         <span>
           <small>{caption}</small>
