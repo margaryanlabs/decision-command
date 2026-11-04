@@ -105,7 +105,7 @@ type View = {
   selectedId: string | null;
 };
 const initialView = (count = 120): View => ({
-  viewport: { count, endTime: null },
+  viewport: { count, endTime: null, futureBars: Math.round(count * 0.22) },
   layers: ["levels", "trendlines", "structure"],
   mode: "intelligence",
   selectedId: null,
@@ -233,13 +233,16 @@ export function VetoChartsExperience() {
               viewport: {
                 count: Math.max(20, Math.min(240, v.viewport.count)),
                 endTime: Number.isFinite(v.viewport.endTime) ? v.viewport.endTime : null,
+                futureBars: Number.isFinite(v.viewport.futureBars)
+                  ? Math.max(0, Math.min(48, Math.round(v.viewport.futureBars!)))
+                  : Math.round(Math.max(20, Math.min(240, v.viewport.count)) * 0.22),
               },
             };
           }
           setViews(validated);
         }
       } else if (window.matchMedia("(max-width: 700px)").matches)
-        setViews({ "BTC:4h": { ...initialView(), viewport: { count: 40, endTime: null } } });
+        setViews({ "BTC:4h": { ...initialView(40) } });
     } catch {
       setStorageError(true);
     }
