@@ -152,6 +152,8 @@ try {
     assert.equal(await line.count(), 1);
     const beforeA = await line.getAttribute("data-anchor-time-a");
     const beforeB = await line.getAttribute("data-anchor-time-b");
+    const firstPrice = page.getByRole("spinbutton", { name: "Цена опоры 1", exact: true });
+    const initialPrice = await firstPrice.inputValue();
     assert.equal(await line.locator("[data-manual-anchor-control]").count(), 2,
       "selected manual line must expose independent A/B handles");
     const handle = line.locator('[data-manual-anchor-control="0"]');
@@ -175,6 +177,8 @@ try {
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     assert.equal(await line.getAttribute("data-anchor-time-a"), beforeA,
       "the entire pointer drag must be a single undoable edit");
+    assert.equal(await firstPrice.inputValue(), initialPrice,
+      "Undo must also restore the visible numeric anchor editor");
     await page.getByRole("button", { name: "Redo", exact: true }).click();
     assert.equal(await line.getAttribute("data-anchor-time-a"), movedA);
     const bHandle = line.locator('[data-manual-anchor-control="1"]');
