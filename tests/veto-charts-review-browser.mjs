@@ -104,6 +104,44 @@ try {
     assert.deepEqual(pageErrors, []);
   });
 
+  await test("crosshair moves preserve memoized closed-candle and volume geometry", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    const chart = page.locator(".v10-chart");
+    const before = await page.evaluate(() => {
+      const candleLayer = document.querySelector('[data-candle-geometry]');
+      const volumeLayer = document.querySelector('[data-volume-geometry]');
+      return {
+        candleCount: candleLayer?.children.length ?? 0,
+        volumeCount: volumeLayer?.children.length ?? 0,
+        candleFirst: candleLayer?.firstElementChild?.outerHTML,
+        volumeFirst: volumeLayer?.firstElementChild?.outerHTML,
+      };
+    });
+    assert.ok(before.candleCount >= 60);
+    assert.equal(before.volumeCount, before.candleCount);
+    const rect = await chart.boundingBox();
+    for (const fraction of [0.2, 0.35, 0.5, 0.65, 0.8])
+      await page.mouse.move(rect.x + rect.width * fraction, rect.y + 170);
+    await page.waitForFunction(() =>
+      document.querySelector(".v10-ohlcv")?.textContent?.includes("UTC"));
+    const after = await page.evaluate(() => {
+      const candleLayer = document.querySelector('[data-candle-geometry]');
+      const volumeLayer = document.querySelector('[data-volume-geometry]');
+      return {
+        candleCount: candleLayer?.children.length ?? 0,
+        volumeCount: volumeLayer?.children.length ?? 0,
+        candleFirst: candleLayer?.firstElementChild?.outerHTML,
+        volumeFirst: volumeLayer?.firstElementChild?.outerHTML,
+      };
+    });
+    assert.deepEqual(after, before,
+      "crosshair must not mutate observed OHLCV candle/volume geometry");
+    await page.mouse.move(rect.x - 20, rect.y - 20);
+    await page.waitForFunction(() =>
+      document.querySelector(".v10-ohlcv > span:first-child")?.textContent === "OHLCV");
+    assert.deepEqual(pageErrors, []);
+  });
+
   await test("unfinished user trendline survives new genuine closed candle", async () => {
     const { page, pageErrors } = await openReview(1440);
     await page.getByRole("button", { name: "Ручная трендовая", exact: true }).click();
