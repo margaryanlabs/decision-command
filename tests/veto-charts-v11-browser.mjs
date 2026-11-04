@@ -88,6 +88,20 @@ try {
       const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
       assert.equal(await panel.isVisible(), true);
       assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
+      assert.equal(await panel.getAttribute("data-sheet-size"), "half",
+        "V12 opens with a chart-visible half sheet");
+      const sheetHandle = panel.getByRole("button", { name: "Resize analysis sheet" });
+      const halfBox = await panel.boundingBox();
+      await sheetHandle.click();
+      assert.equal(await panel.getAttribute("data-sheet-size"), "full");
+      const fullBox = await panel.boundingBox();
+      assert.ok(fullBox.height > halfBox.height, "expanded sheet must show more evidence");
+      await sheetHandle.click();
+      assert.equal(await panel.getAttribute("data-sheet-size"), "peek");
+      const peekBox = await panel.boundingBox();
+      assert.ok(peekBox.height < halfBox.height, "peek must leave the chart visible");
+      await sheetHandle.click();
+      assert.equal(await panel.getAttribute("data-sheet-size"), "half");
       const box = await panel.boundingBox();
       const dock = await page.locator(".v10-mobile-dock").boundingBox();
       assert.ok(Math.abs(box.y + box.height - dock.y) <= 2, "sheet is anchored to the safe-area dock");
@@ -114,6 +128,17 @@ try {
       await page.locator(".v10-panel-close").click();
       assert.equal(await page.locator(".v10-panel").isVisible(), false,
         "keyboard inset changes cannot move the close target before its click");
+      await page.locator(".v10-mobile-dock")
+        .getByRole("button", { name: "Scenarios", exact: true }).click();
+      assert.equal(await panel.getAttribute("data-sheet-size"), "half");
+      const scenario = panel.locator(".v10-scenario").first();
+      const details = scenario.locator(".v12-scenario-details");
+      assert.ok(await details.count() > 0, "V12 scenarios retain expandable evidence");
+      assert.equal(await details.getAttribute("open"), null);
+      await details.locator("summary").click();
+      assert.notEqual(await details.getAttribute("open"), null,
+        "scenario details should expand without leaving the chart");
+      await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Переключить на русский", exact: true }).click();
     assert.equal(await page.getByRole("button", { name: "Switch to English", exact: true }).count(), 1);
