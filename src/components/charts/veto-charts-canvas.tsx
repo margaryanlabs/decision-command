@@ -10,7 +10,7 @@ import {
   type DrawingPoint,
   type ManualChartDrawing,
 } from "@/domain/chart-drawings";
-import { layoutChartPriceLabels } from "@/domain/chart-label-layout";
+import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
 import {
   chartCandleInspection,
   chartWindow,
@@ -304,6 +304,54 @@ export function VetoChartsCanvas({
           g.top,
           g.bottom,
           mobile ? 20 : 19,
+        ).map((item) => [item.id, item] as const)
+      : [],
+  );
+  // Structure event badges share screen space with the already allocated
+  // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
+  // alter actual prices or hide its selectable marker when labels are crowded.
+  const structureBadgePositions = new Map(
+    g
+      ? layoutChartStructureBadges(
+          plottedObjects
+            .filter((object) =>
+              object.kind === "structure_event" &&
+              (selectedId === object.id || object.id === latestStructureId))
+            .flatMap((object) => {
+              const event = structureVisuals.get(object.id);
+              if (!event) return [];
+              const badgeWidth = event.candidate ? 78 : 65;
+              const markerX = g.x(event.eventIndex);
+              const markerY = g.y(event.closePrice);
+              return [{
+                id: object.id,
+                x: Math.max(g.left + 2, Math.min(
+                  g.right - badgeWidth - 2,
+                  markerX - (markerX > g.right - 110 ? 90 : 0),
+                )),
+                y: Math.max(g.top + 2, Math.min(g.bottom - 24, markerY - 32)),
+                width: badgeWidth,
+                height: 22,
+                selected: object.id === selectedId,
+                priority: object.priority.score,
+              }];
+            }),
+          [...priceLabelPositions].map(([id, label]) => {
+            const isFib = id.includes(":fib:");
+            const badgeWidth = isFib ? 55 : mobile ? 104 : 116;
+            return {
+              x: g.right - badgeWidth,
+              y: label.y - (isFib ? 12 : 13),
+              width: badgeWidth,
+              height: isFib ? 17 : 18,
+            };
+          }),
+          {
+            x: g.left + 2,
+            y: g.top + 2,
+            width: g.right - g.left - 4,
+            height: g.bottom - g.top - 4,
+          },
         ).map((item) => [item.id, item] as const)
       : [],
   );
@@ -771,6 +819,7 @@ export function VetoChartsCanvas({
               ))}
             {plottedObjects.map((object) => {
               const structure = structureVisuals.get(object.id);
+              const structureBadge = structureBadgePositions.get(object.id);
               const active = selectedId === object.id,
                 dim = selectedId != null && !active;
               const color =
@@ -955,22 +1004,27 @@ export function VetoChartsCanvas({
                         stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
                         strokeWidth="2"
                       />
-                      {(active || object.id === latestStructureId) && (
+                      {structureBadge && (
                         <>
+                          {structureBadge.shifted && (
+                            <path
+                              data-structure-label-leader={object.id}
+                              d={`M ${g.x(structure.eventIndex)} ${g.y(structure.closePrice)} L ${structureBadge.x + 7} ${structureBadge.y + 18}`}
+                              fill="none"
+                              stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                              strokeWidth="1"
+                              strokeDasharray="2 4"
+                              opacity=".65"
+                              pointerEvents="none"
+                            />
+                          )}
                           <rect
                             data-structure-label={structure.label}
-                            x={Math.max(
-                              g.left + 2,
-                              Math.min(
-                                g.right - (structure.candidate ? 78 : 65) - 2,
-                                g.x(structure.eventIndex) -
-                                  (g.x(structure.eventIndex) > g.right - 110 ? 90 : 0),
-                              ),
-                            )}
-                            y={Math.max(
-                              g.top + 2,
-                              Math.min(g.bottom - 24, g.y(structure.closePrice) - 32),
-                            )}
+                            data-structure-label-id={object.id}
+                            data-structure-badge-x={structureBadge.x}
+                            data-structure-badge-y={structureBadge.y}
+                            x={structureBadge.x}
+                            y={structureBadge.y}
                             width={structure.candidate ? 78 : 65}
                             height="22"
                             rx="4"
@@ -978,18 +1032,8 @@ export function VetoChartsCanvas({
                             stroke={structure.candidate ? "#6E5E93" : "#456A87"}
                           />
                           <text
-                            x={Math.max(
-                              g.left + 7,
-                              Math.min(
-                                g.right - (structure.candidate ? 73 : 60),
-                                g.x(structure.eventIndex) -
-                                  (g.x(structure.eventIndex) > g.right - 110 ? 85 : -5),
-                              ),
-                            )}
-                            y={Math.max(
-                              g.top + 17,
-                              Math.min(g.bottom - 9, g.y(structure.closePrice) - 17),
-                            )}
+                            x={structureBadge.x + 5}
+                            y={structureBadge.y + 15}
                             fill={structure.candidate ? "#C7B7E9" : "#C2DBEF"}
                             fontSize="10"
                             fontWeight="650"
