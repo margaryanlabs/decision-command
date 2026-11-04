@@ -356,7 +356,14 @@ try {
       // latest observed candle is a separate user choice, not a requirement
       // for a successful source retry.
       await page.getByRole("button", { name: "Reset viewport", exact: true }).click();
-      await page.locator(".v11-evidence-entry").waitFor({ state: "visible", timeout: 5500 });
+      // Discovery's "Why this line?" entry is intentionally hidden while a
+      // previously selected Evidence object is still selected. Its absence
+      // must not be mistaken for a failed source recovery.
+      const recoveredThesis = page.locator("[data-v13-market-thesis]");
+      await recoveredThesis.waitFor({ state: "visible", timeout: 5500 });
+      const recoveredBars = Number(await page.locator(".v10-chart").getAttribute("data-bars"));
+      assert.ok(recoveredBars >= 60,
+        "a recovered source must reestablish a real contiguous closed-candle chart");
       assert.equal(await errorBanner.count(), 0,
         "healthy source must clear the source-error state after retry");
       assert.ok(retryCalls.includes("malformed") &&
