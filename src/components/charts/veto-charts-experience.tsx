@@ -36,6 +36,7 @@ import {
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
   buildChartEventStudy,
   eventStudyPhase,
@@ -383,6 +384,16 @@ export function VetoChartsExperience() {
     replayMax = (replay?.rows ?? closed).length - 1,
     canReplay = replayMax >= 64;
   const replaying = !!replay;
+  // Marker positions come only from the current causal object registry. The
+  // full frozen series supplies navigation coordinates, never future events.
+  const temporalMarkers = useMemo(
+    () => chartTimelineMarkers(
+      objects,
+      (replay?.rows ?? closed).map((bar) => bar.closeTime),
+      result.lastCloseTime,
+    ),
+    [objects, replay?.rows, closed, result.lastCloseTime],
+  );
   useEffect(() => {
     if (!playing || !replaying) return;
     const timer = window.setInterval(
@@ -1637,10 +1648,41 @@ export function VetoChartsExperience() {
                   <span>{replay ? `${replay.index + 1} / ${replay.rows.length}` : "—"}</span>
                 </div>
               )}
+              {timelineOpen && canReplay && temporalMarkers.length > 0 && (
+                <div className="v12-timeline-events" data-timeline-markers>
+                  <div className="v12-timeline-events-title">
+                    <strong>{ru ? "Подтверждения структуры" : "Structure event confirmations"}</strong>
+                    <small>{ru
+                      ? "Только события, известные к курсору · историческая реконструкция"
+                      : "Only events known at this cursor · historical reconstruction"}</small>
+                  </div>
+                  <div className="v12-timeline-events-track" role="group"
+                    aria-label={ru ? "Переход к подтверждениям событий" : "Jump to event confirmations"}>
+                    <span className="v12-timeline-events-line" aria-hidden="true" />
+                    {temporalMarkers.map((marker) => (
+                      <button
+                        type="button"
+                        key={marker.id}
+                        className="v12-timeline-event-marker"
+                        data-confirmation-time={marker.closeTime}
+                        data-event-state={marker.state}
+                        style={{ left: marker.percent + "%" }}
+                        onClick={() => startReplay(marker.closeTime)}
+                        title={(marker.state === "CANDIDATE" ? "SHIFT? " : "BOS ") +
+                          date(marker.closeTime, ru)}
+                        aria-label={(ru ? "К подтверждению " : "Replay confirmation ") +
+                          (marker.state === "CANDIDATE" ? "SHIFT? " : "BOS ") +
+                          date(marker.closeTime, ru)}
+                      ><span aria-hidden="true" /></button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {timelineOpen && (
                 <div className="v10-event-strip">
                   {objects
                     .filter((o) => o.kind === "structure_event")
+                    .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))
                     .slice(0, 5)
                     .map((o) => (
                       <button type="button" key={o.id} onClick={() => inspect(o.id)}>
