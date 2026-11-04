@@ -55,6 +55,34 @@ try {
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    // V13: chart navigation must reserve blank time beyond the final observed
+    // candle, without an invented OHLCV row or a fabricated market scenario.
+    const futureBand = chart.locator('[data-v13-future-space="true"]');
+    assert.equal(await futureBand.count(), 1, "V13 defaults to future time space");
+    const originalFuture = Number(await futureBand.getAttribute("data-future-bars"));
+    const observedX = Number(await futureBand.getAttribute("data-observed-last-x"));
+    assert.ok(originalFuture >= 6 && Number.isFinite(observedX));
+    const svgWidth = await chart.evaluate((svg) => svg.viewBox.baseVal.width);
+    assert.ok(observedX < svgWidth - (width < 700 ? 76 : 92) - 8,
+      "last exchange candle must stop before the future time axis");
+    await page.getByRole("button", { name: "More future time on the right" }).click();
+    assert.ok(Number(await futureBand.getAttribute("data-future-bars")) > originalFuture,
+      "rightward navigation adds empty intervals, not new OHLCV candles");
+    assert.deepEqual(await viewport(), original,
+      "future time space cannot alter the last observed candle or count");
+    await page.getByRole("button", { name: "Reset viewport", exact: true }).click();
+    assert.equal(Number(await futureBand.getAttribute("data-future-bars")), originalFuture);
+    const thesis = page.locator("[data-v13-market-thesis]");
+    assert.equal(await thesis.count(), 1, "market scenarios accessible next to chart");
+    const conditions = thesis.locator("[data-v13-scenario]");
+    assert.ok(await conditions.count() >= 1, "confirmed boundary scenarios exposed inline");
+    await conditions.first().click();
+    assert.equal(await conditions.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1,
+      "scenario action projects only its conditional observed boundary");
+    await conditions.first().click();
+    assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0,
+      "selected conditional scenario can be cleared without changing market data");
     await page.locator(".v10-timeline > header button").first().click();
     const eventMarkers = page.locator(".v12-timeline-event-marker");
     assert.ok(await eventMarkers.count() >= 1, "Time Machine shows real structure confirmations");
