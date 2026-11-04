@@ -149,7 +149,8 @@ export function VetoChartsCanvas({
           window.start + Math.floor(((pixel - left) / (right - left)) * window.rows.length),
         ),
       );
-    const atTime = (stamp: number) => result.rows.findIndex((c) => c.closeTime === stamp);
+    const timeIndices = new Map(result.rows.map((row, i) => [row.closeTime, i]));
+    const atTime = (stamp: number) => timeIndices.get(stamp) ?? -1;
     return {
       ...window,
       left,
@@ -167,6 +168,36 @@ export function VetoChartsCanvas({
       maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
     };
   }, [result.rows, viewport, width, height, mobile]);
+  // SVG candle bodies and volume bars are pure derivatives of the closed
+  // market window. Keep their React elements stable while a 60fps crosshair
+  // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
+  const candleMarks = useMemo(() => g?.rows.map((c, i) => {
+    const x = g.x(g.start + i);
+    const color = c.close >= c.open ? "#33B89D" : "#DB7684";
+    return (
+      <g key={c.openTime}>
+        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
+        <rect
+          x={x - g.bar / 2}
+          y={g.y(Math.max(c.open, c.close))}
+          width={g.bar}
+          height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+          fill={color}
+        />
+      </g>
+    );
+  }) ?? [], [g]);
+  const volumeMarks = useMemo(() => g?.rows.map((c, i) => (
+    <rect
+      key={c.openTime}
+      x={g.x(g.start + i) - g.bar / 2}
+      width={g.bar}
+      y={height - 30 - (c.volume / g.maxVolume) * 40}
+      height={(c.volume / g.maxVolume) * 40}
+      fill={c.close >= c.open ? "#33B89D" : "#DB7684"}
+      opacity=".35"
+    />
+  )) ?? [], [g, height]);
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
   const inspection = chartCandleInspection(
@@ -515,22 +546,7 @@ export function VetoChartsCanvas({
             </g>
           ))}
           <g clipPath={`url(#${clip})`}>
-            {g.rows.map((c, i) => {
-              const x = g.x(g.start + i),
-                color = c.close >= c.open ? "#33B89D" : "#DB7684";
-              return (
-                <g key={c.openTime}>
-                  <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
-                  <rect
-                    x={x - g.bar / 2}
-                    y={g.y(Math.max(c.open, c.close))}
-                    width={g.bar}
-                    height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
-                    fill={color}
-                  />
-                </g>
-              );
-            })}
+            {candleMarks}
             {ema &&
               [result.ema20, result.ema50].map((values, index) => (
                 <path
@@ -996,17 +1012,7 @@ export function VetoChartsCanvas({
           <text x={g.left} y={height - 77} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
-          {g.rows.map((c, i) => (
-            <rect
-              key={c.openTime}
-              x={g.x(g.start + i) - g.bar / 2}
-              width={g.bar}
-              y={height - 30 - (c.volume / g.maxVolume) * 40}
-              height={(c.volume / g.maxVolume) * 40}
-              fill={c.close >= c.open ? "#33B89D" : "#DB7684"}
-              opacity=".35"
-            />
-          ))}
+          {volumeMarks}
         </svg>
       )}
       <div className="v10-canvas-foot">
