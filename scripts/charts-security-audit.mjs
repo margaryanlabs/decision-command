@@ -77,7 +77,7 @@ function npmAudit(omitDev) {
   if (omitDev) args.push("--omit=dev");
   // Exit 1 may indicate discovered advisories, not failure to parse the
   // report; malformed/absent audit JSON always fails production closed.
-  const process = spawnSync("npm", args, {
+  const command = spawnSync("npm", args, {
     encoding: "utf8",
     timeout: 90_000,
     maxBuffer: 16 * 1024 * 1024,
@@ -85,8 +85,8 @@ function npmAudit(omitDev) {
   });
   return {
     name: omitDev ? "runtime-dependencies" : "all-installed-dependencies",
-    report: process.error ? null : readAuditReport(process.stdout),
-    error: process.error?.code ?? (process.status == null ? "npm audit did not finish" : null),
+    report: command.error ? null : readAuditReport(command.stdout),
+    error: command.error?.code ?? (command.status == null ? "npm audit did not finish" : null),
   };
 }
 
