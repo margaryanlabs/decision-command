@@ -1286,6 +1286,7 @@ export function VetoChartsExperience() {
               sourceFailed={current.failed}
               replaying={!!replay}
               scenario={view.mode === "clean" ? null : scenario}
+              scenarios={view.mode === "clean" ? [] : quickScenarios}
             />
             {quickScenarios.length > 0 && view.viewport.endTime == null &&
               space === "charts" && !focus && (
