@@ -346,7 +346,24 @@ try {
       assert.equal(await errorBanner.count(), 1, "503 must retain the source-error state");
       providerState = "healthy";
       await retry.click();
-      await page.locator(".v11-evidence-entry").waitFor({ state: "visible" });
+      const recoveredEvidence = page.locator(".v11-evidence-entry");
+      try {
+        await recoveredEvidence.waitFor({ state: "visible", timeout: 4500 });
+      } catch {
+        const diagnostics = await page.evaluate(() => ({
+          sourceState: [...document.querySelectorAll("[data-source-state]")]
+            .map((element) => element.getAttribute("data-source-state")),
+          integrity: [...document.querySelectorAll(".v10-integrity-banner")]
+            .map((element) => element.textContent?.slice(0, 260)),
+          feed: document.querySelector(".v10-feed-status")?.textContent?.slice(0, 260),
+          chartCount: document.querySelectorAll(".v10-chart").length,
+          evidenceCount: document.querySelectorAll(".v11-evidence-entry").length,
+          thesisCount: document.querySelectorAll("[data-v13-market-thesis]").length,
+          retryCount: document.querySelectorAll("[data-source-retry]").length,
+        }));
+        throw new Error("SOURCE_RECOVERY_STATE " +
+          JSON.stringify({ retryCalls, diagnostics }));
+      }
       assert.equal(await errorBanner.count(), 0,
         "healthy source must clear the source-error state after retry");
       assert.ok(retryCalls.includes("malformed") &&
