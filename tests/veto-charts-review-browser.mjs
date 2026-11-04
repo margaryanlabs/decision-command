@@ -218,6 +218,19 @@ try {
     assert.equal(await chart.getAttribute("data-end"), chartEnd,
       "dragging a manual anchor must not pan the market itself");
     assert.equal(await page.locator("[data-manual-anchor-control]").count(), 2);
+    const originalB = await line.getAttribute("data-anchor-time-b");
+    const boxB = await line.locator('[data-manual-anchor-control="1"]').boundingBox();
+    assert.ok(boxB);
+    const xB = boxB.x + boxB.width / 2, yB = boxB.y + boxB.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: xB, y: yB, id: 2 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove", touchPoints: [{ x: xB - 45, y: yB - 20, id: 2 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    assert.equal(await line.getAttribute("data-anchor-time-b"), originalB,
+      "cancelled mobile touch cannot commit an anchor edit");
     assert.deepEqual(pageErrors, []);
   });
 
