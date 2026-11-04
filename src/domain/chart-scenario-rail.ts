@@ -36,15 +36,18 @@ export function chartScenarioRailMarkers(
     scenario.trigger != null && Number.isFinite(scenario.trigger) &&
     scenario.trigger > 0,
   );
-  const coordinates = eligible.map((scenario) => ({
-    id: scenario.id,
-    price: scenario.trigger!,
-    direction: scenario.direction as "ABOVE" | "BELOW",
-    evidenceId: scenario.evidenceObjectId!,
-    idealY: priceToY(scenario.trigger!),
-    selected: scenario.id === selectedId,
-    priority: scenario.id === selectedId ? 100 : 50,
-  }));
+  const coordinates = eligible
+    .map((scenario) => ({
+      id: scenario.id,
+      price: scenario.trigger!,
+      direction: scenario.direction as "ABOVE" | "BELOW",
+      evidenceId: scenario.evidenceObjectId!,
+      idealY: priceToY(scenario.trigger!),
+      selected: scenario.id === selectedId,
+      priority: scenario.id === selectedId ? 100 : 50,
+    }))
+    .filter((item) => Number.isFinite(item.idealY) &&
+      item.idealY >= plotTop && item.idealY <= plotBottom);
   const positions = layoutChartPriceLabels(
     coordinates.map(({ id, idealY, selected, priority }) =>
       ({ id, idealY, selected, priority })),
