@@ -17,10 +17,12 @@ try {
     copyFileSync(join(original, file), join(dir, file));
   }
   const before = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
+  // One-time isolated Vite 8 security patch: test against npm-generated
+  // exact lock metadata; never update the checked-in manifest here.
   const command = spawnSync("npm",
-    ["audit", "fix", "--package-lock-only", "--ignore-scripts",
-      "--no-fund", "--no-progress", "--fetch-retries=1",
-      "--fetch-timeout=25000"],
+    ["install", "vite@8.3.5", "--save-dev", "--save-exact",
+      "--package-lock-only", "--ignore-scripts", "--no-fund",
+      "--no-progress", "--fetch-retries=1", "--fetch-timeout=25000"],
     { cwd: dir, encoding: "utf8", timeout: 120_000, maxBuffer: 2_000_000 });
   console.log("@@VETO_FIX_STATUS " + JSON.stringify({
     status: command.status,
@@ -43,6 +45,15 @@ try {
   console.log("@@VETO_FIX_SUMMARY " + JSON.stringify({
     changedCount: changed.length,
     packageChanged: packageAfter !== packageBefore,
+    packageDiff: {
+      oldVite: JSON.parse(packageBefore).devDependencies?.vite,
+      newVite: JSON.parse(packageAfter).devDependencies?.vite,
+      otherDirectChanges: Object.keys({
+        ...JSON.parse(packageBefore).dependencies,
+        ...JSON.parse(packageAfter).dependencies,
+      }).filter(k => JSON.parse(packageBefore).dependencies?.[k] !==
+        JSON.parse(packageAfter).dependencies?.[k]),
+    },
     oldPackageCount: Object.keys(oldPackages).length,
     newPackageCount: Object.keys(newPackages).length,
   }));
