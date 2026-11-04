@@ -349,6 +349,12 @@ export function VetoChartsExperience() {
   const scenario = resolveChartScenarioSelection(context, selectedScenario);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
+  // Undo/Redo and canvas drag can replace a selected drawing's canonical
+  // anchors while its numeric form is still mounted. Synchronize only when
+  // saved points actually change, never on each keystroke of an unsaved edit.
+  useEffect(() => {
+    setEditPrices(selectedDrawing?.points.map((point) => String(point.price)) ?? []);
+  }, [selectedDrawing?.id, selectedDrawing?.points]);
   const loadedDrawingCloseTimes = new Set(result.rows.map((row) => row.closeTime));
   const displayableDrawingIds = new Set(
     renderableManualDrawings(drawings, false, loadedDrawingCloseTimes).map((drawing) => drawing.id),
