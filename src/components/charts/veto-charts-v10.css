@@ -103,8 +103,8 @@
   font:
     9px ui-monospace,
     monospace;
-  color: #d0a299;
-  border: 1px solid #5a3630;
+  color: #E2AEB7;
+  border: 1px solid #69404E;
   border-radius: 3px;
   padding: 2px 4px;
   margin-left: 4px;
@@ -1662,8 +1662,8 @@
     border-radius: 4px;
   }
   .v10-mobile-dock button[aria-current] {
-    background: #30201d;
-    color: #f4a18b;
+    background: #312028;
+    color: #F3A3AD;
   }
   .v10-more-menu {
     display: grid;
