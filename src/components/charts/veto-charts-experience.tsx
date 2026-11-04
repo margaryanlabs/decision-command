@@ -874,12 +874,20 @@ export function VetoChartsExperience() {
             <i className={ready ? "ready" : ""} />
             <span>
               {replay
-                ? "REPLAY"
+                ? ru ? "ИСТОРИЯ" : "REPLAY"
                 : current.pending
-                  ? "LOADING"
+                  ? ru ? "ЗАГРУЗКА" : "LOADING"
                   : current.failed
-                    ? "SOURCE ERROR"
-                    : result.status}
+                    ? ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR"
+                    : !ru
+                      ? result.status
+                      : result.status === "READY"
+                        ? "ДАННЫЕ ГОТОВЫ"
+                        : result.status === "INSUFFICIENT"
+                          ? "МАЛО ДАННЫХ"
+                          : result.status === "STALE"
+                            ? "УСТАРЕВШИЕ ДАННЫЕ"
+                            : "ИСТОЧНИК НЕДОСТУПЕН"}
               <small>{date(result.lastCloseTime, ru)}</small>
             </span>
           </div>
