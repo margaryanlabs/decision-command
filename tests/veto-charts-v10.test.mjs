@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
-import { layoutChartPriceLabels } from "../src/domain/chart-label-layout.ts";
+import { layoutChartPriceLabels, layoutChartStructureBadges } from "../src/domain/chart-label-layout.ts";
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
 import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
@@ -1144,6 +1144,49 @@ test("narrow charts keep the selected label, dropping lower-priority collisions"
   assert.ok(plotted.every((item,i) => plotted.slice(i + 1).every(other =>
     Math.abs(item.y - other.y) >= 20
   )));
+});
+
+test("BOS/SHIFT badges avoid price labels and each other without moving actual events", () => {
+  const plot = { x: 10, y: 30, width: 300, height: 220 };
+  const reserved = [
+    { x: 210, y: 78, width: 100, height: 18 },
+    { x: 255, y: 99, width: 55, height: 17 },
+  ];
+  const labels = [
+    { id: "observed-bos", x: 230, y: 73, width: 65, height: 22,
+      selected: true, priority: 40 },
+    { id: "candidate-shift", x: 225, y: 80, width: 78, height: 22,
+      selected: false, priority: 80 },
+  ];
+  const placed = layoutChartStructureBadges(labels, reserved, plot);
+  assert.equal(placed.length, 2, "two visible events must find free positions when space exists");
+  assert.equal(placed[0].id, "observed-bos", "explicit selection outranks latest and salience");
+  assert.deepEqual(
+    layoutChartStructureBadges([...labels].reverse(), reserved, plot), placed,
+    "render order must not move chart annotations");
+  const boxes = placed.map((item) => {
+    const src = labels.find((label) => label.id === item.id);
+    assert.ok(item.shifted, "blocked ideal position should move only display badge");
+    assert.ok(item.x >= plot.x && item.y >= plot.y);
+    assert.ok(item.x + src.width <= plot.x + plot.width);
+    assert.ok(item.y + src.height <= plot.y + plot.height);
+    return { x: item.x, y: item.y, width: src.width, height: src.height };
+  });
+  const intersects = (a, b) =>
+    a.x < b.x + b.width + 3 && a.x + a.width + 3 > b.x &&
+    a.y < b.y + b.height + 3 && a.y + a.height + 3 > b.y;
+  assert.equal(intersects(boxes[0], boxes[1]), false);
+  assert.ok(boxes.every((box) => reserved.every((price) => !intersects(box, price))));
+  assert.deepEqual(labels[0], {
+    id: "observed-bos", x: 230, y: 73, width: 65, height: 22,
+    selected: true, priority: 40,
+  }, "original event annotation coordinates remain immutable");
+  assert.deepEqual(
+    layoutChartStructureBadges(labels, [plot], plot),
+    [], "insufficient visual space hides only badges, never observed BOS geometry");
+  assert.deepEqual(
+    layoutChartStructureBadges(labels, reserved, { ...plot, width: Number.NaN }),
+    [], "invalid layout dimensions must fail closed");
 });
 
 test("BOS chart geometry ties a real confirmed pivot to its observed event close", () => {
