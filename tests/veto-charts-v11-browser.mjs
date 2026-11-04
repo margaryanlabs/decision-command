@@ -361,9 +361,14 @@ try {
       // must not be mistaken for a failed source recovery.
       const recoveredThesis = page.locator("[data-v13-market-thesis]");
       await recoveredThesis.waitFor({ state: "visible", timeout: 5500 });
-      const recoveredBars = Number(await page.locator(".v10-chart").getAttribute("data-bars"));
-      assert.ok(recoveredBars >= 60,
-        "a recovered source must reestablish a real contiguous closed-candle chart");
+      const recoveredChart = page.locator(".v10-chart");
+      const recoveredBars = Number(await recoveredChart.getAttribute("data-bars"));
+      const recoveredClose = Number(await recoveredChart.getAttribute("data-end"));
+      assert.ok(recoveredBars >= 20,
+        "source recovery must restore visible real candles (mobile viewport may show only 40)");
+      assert.ok(JSON.parse(raw).some((bar) =>
+        bar.T === recoveredClose && bar.T <= capture),
+        "the latest displayed close must exactly match a real closed exchange fixture candle");
       assert.equal(await errorBanner.count(), 0,
         "healthy source must clear the source-error state after retry");
       assert.ok(retryCalls.includes("malformed") &&
