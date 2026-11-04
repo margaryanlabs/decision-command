@@ -109,6 +109,64 @@ test("mobile gesture scheduler coalesces rapid pointer moves to one viewport com
   assert.equal(committed.length, 2);
   assert.ok(cancelled.length > 0);
 });
+test("V13 touch pan into empty future time persists futureBars through the frame scheduler", () => {
+  let nextId = 0;
+  const frames = new Map();
+  const committed = [];
+  const scheduler = createChartGestureFrameScheduler({
+    request(callback) {
+      const id = ++nextId;
+      frames.set(id, callback);
+      return id;
+    },
+    cancel(id) { frames.delete(id); },
+    commit(viewport) { committed.push({ ...viewport }); },
+  });
+  const rows = context().result.rows;
+  const origin = { count: 40, endTime: null, futureBars: 8 };
+  scheduler.reset(origin);
+  // The observed candle/time anchor does NOT change when panning only into
+  // blank right-side time. Before this fix, all 100 moves were silently lost.
+  for (let i = 1; i <= 12; i++) {
+    const next = panChartViewport(rows, origin, i);
+    assert.equal(next.count, origin.count);
+    assert.equal(next.endTime, origin.endTime);
+    scheduler.schedule(next);
+  }
+  assert.equal(frames.size, 1, "all future-only moves share one repaint frame");
+  assert.equal(committed.length, 0);
+  const frame = frames.values().next().value;
+  frames.clear();
+  frame();
+  assert.deepEqual(committed, [{ count: 40, endTime: null, futureBars: 20 }],
+    "right pan must preserve the exact futureBars delta, not drop it");
+  scheduler.schedule({ count: 40, endTime: null, futureBars: 20 });
+  assert.equal(frames.size, 0, "same future viewport is a no-op");
+  scheduler.schedule({ count: 40, endTime: null, futureBars: 22 });
+  assert.equal(frames.size, 1, "new futureBars alone must schedule another frame");
+  scheduler.flush();
+  assert.deepEqual(committed.at(-1), { count: 40, endTime: null, futureBars: 22 },
+    "pointer-up flush must preserve futureBars before the next frame");
+  scheduler.reset(committed.at(-1));
+  const historical = panChartViewport(rows, committed.at(-1), -28);
+  assert.equal(historical.futureBars, undefined);
+  assert.ok(historical.endTime != null, "past the future buffer we return to real historical bars");
+  scheduler.schedule(historical);
+  scheduler.flush();
+  assert.deepEqual(committed.at(-1), historical,
+    "reverse swipe across zero future bars must restore historical scroll");
+  assert.deepEqual(chartWindow(rows, historical).rows.at(-1).closeTime,
+    historical.endTime);
+  scheduler.reset({ count: 40, endTime: null, futureBars: 9 });
+  scheduler.schedule({ count: 40, endTime: null, futureBars: 10 });
+  scheduler.cancel();
+  assert.equal(frames.size, 0);
+  assert.equal(committed.length, 3, "cancelled mobile future swipe never writes a ghost viewport");
+  scheduler.reset({ count: 40, endTime: null });
+  scheduler.schedule({ count: 40, endTime: null, futureBars: 0 });
+  assert.equal(frames.size, 0, "0 and absent future padding denote the same viewport");
+});
+
 test("mobile gesture cancellation prevents stale viewport resurrection and permits fresh gestures", () => {
   let id = 0;
   const frames = new Map();
