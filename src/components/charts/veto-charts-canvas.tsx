@@ -274,6 +274,42 @@ export function VetoChartsCanvas({
         : [],
     [g, ema, result.ema20, result.ema50],
   );
+  // Static grid labels and date formatting do not change with the crosshair.
+  // Recalculate only for an actual viewport, language, or source change.
+  const priceGridMarks = useMemo(
+    () => g
+      ? Array.from({ length: 6 }, (_, i) =>
+          g.high - ((g.high - g.low) * i) / 5).map((price) => (
+          <g key={price}>
+            <line x1={g.left} x2={g.right}
+              y1={g.y(price)} y2={g.y(price)} stroke="#FFFFFF" opacity=".055" />
+            <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+              {f(price)}
+            </text>
+          </g>
+        ))
+      : [],
+    [g],
+  );
+  const timeGridMarks = useMemo(
+    () => g
+      ? Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
+          g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
+        ).map((index) => (
+          <g key={index}>
+            <line x1={g.x(index)} x2={g.x(index)}
+              y1={g.top} y2={height - 30} stroke="#FFFFFF" opacity=".035" />
+            <text x={g.x(index)} y={height - 10}
+              textAnchor="middle" className="v10-axis">
+              {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+                month: "short", day: "numeric", timeZone: "UTC",
+              })}
+            </text>
+          </g>
+        ))
+      : [],
+    [g, mobile, height, result.rows, ru],
+  );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
   const inspection = chartCandleInspection(
@@ -802,43 +838,8 @@ export function VetoChartsCanvas({
               <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
             </clipPath>
           </defs>
-          {Array.from({ length: 6 }, (_, i) => g.high - ((g.high - g.low) * i) / 5).map((p) => (
-            <g key={p}>
-              <line
-                x1={g.left}
-                x2={g.right}
-                y1={g.y(p)}
-                y2={g.y(p)}
-                stroke="#FFFFFF"
-                opacity=".055"
-              />
-              <text x={g.right + 9} y={g.y(p) + 4} className="v10-axis">
-                {f(p)}
-              </text>
-            </g>
-          ))}
-          {Array.from(
-            { length: mobile ? 3 : 6 },
-            (_, i) => g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5)),
-          ).map((index) => (
-            <g key={index}>
-              <line
-                x1={g.x(index)}
-                x2={g.x(index)}
-                y1={g.top}
-                y2={height - 30}
-                stroke="#FFFFFF"
-                opacity=".035"
-              />
-              <text x={g.x(index)} y={height - 10} textAnchor="middle" className="v10-axis">
-                {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
-                  month: "short",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })}
-              </text>
-            </g>
-          ))}
+          {priceGridMarks}
+          {timeGridMarks}
           <g clipPath={`url(#${clip})`}>
             <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
             {emaMarks}
