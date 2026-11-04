@@ -882,6 +882,7 @@ export function VetoChartsCanvas({
                     role="button"
                     tabIndex={0}
                     aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
+                    aria-pressed={selectedDrawingId === d.id}
                     data-drawing-id={d.id}
                     pointerEvents={drawingTool === "cursor" ? undefined : "none"}
                     onPointerDown={(e) => e.stopPropagation()}
@@ -889,7 +890,8 @@ export function VetoChartsCanvas({
                       if (!suppressClick.current) onSelectDrawing(d.id);
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
                         e.stopPropagation();
                         onSelectDrawing(d.id);
                       }
