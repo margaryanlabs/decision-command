@@ -4,7 +4,7 @@ import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import { renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
+import { moveManualDrawingAnchor, renderableManualDrawings, type DrawingPoint, type ManualChartDrawing } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels } from "@/domain/chart-label-layout";
 import {
   chartCandleInspection,
@@ -39,6 +39,8 @@ export function VetoChartsCanvas({
   drawings,
   drawingTool,
   onCreateDrawing,
+  onMoveDrawingAnchor,
+  canEditDrawings,
   selectedDrawingId,
   onSelectDrawing,
   ru,
@@ -57,6 +59,8 @@ export function VetoChartsCanvas({
   drawings: ManualChartDrawing[];
   drawingTool: "cursor" | "horizontal" | "trendline";
   onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
+  onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
+  canEditDrawings: boolean;
   selectedDrawingId: string | null;
   onSelectDrawing: (id: string) => void;
   ru: boolean;
@@ -91,6 +95,13 @@ export function VetoChartsCanvas({
     if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
   }, []);
   const [draft, setDraft] = useState<DrawingPoint | null>(null);
+  const [anchorPreview, setAnchorPreview] = useState<{
+    drawingId: string; anchorIndex: number; point: DrawingPoint;
+  } | null>(null);
+  const activeAnchor = useRef<{
+    pointerId: number; drawingId: string; anchorIndex: number;
+    original: DrawingPoint; current: DrawingPoint;
+  } | null>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const suppressClick = useRef(false);
   const gesture = useRef<{
@@ -120,8 +131,14 @@ export function VetoChartsCanvas({
   // parent remounts this chart on market/timeframe changes (key={marketKey}).
   useEffect(() => {
     setDraft(null);
+    activeAnchor.current = null;
+    setAnchorPreview(null);
     resetHover();
   }, [drawingTool, replaying, resetHover]);
+  useEffect(() => {
+    activeAnchor.current = null;
+    setAnchorPreview(null);
+  }, [selectedDrawingId, result.lastCloseTime]);
   useEffect(() => {
     setDraft((previous) =>
       previous && !result.rows.some((row) => row.closeTime === previous.time)
@@ -280,6 +297,12 @@ export function VetoChartsCanvas({
   }
   function down(event: PointerEvent<SVGSVGElement>) {
     if (!g || event.button > 0) return;
+    // Selected manual anchors own their pointer stream and MUST NOT start
+    // the chart's pinch/pan or begin a new drawing while being repositioned.
+    if ((event.target as Element).closest("[data-manual-anchor]")) {
+      suppressClick.current = true;
+      return;
+    }
     if (!touches.current.size) suppressClick.current = false;
     // Track gestures in capture phase, including touches starting on an overlay.
     // Preserve the overlay's ordinary click target until a drag is detected.
