@@ -11,7 +11,7 @@ import {
   type ManualChartDrawing,
 } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
-import { chartScenarioRailMarkers } from "@/domain/chart-scenario-rail";
+import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {
   chartCandleInspection,
@@ -61,6 +61,7 @@ export function VetoChartsCanvas({
   replaying,
   scenario,
   scenarios,
+  onScenarioSelect,
 }: {
   result: AutoChartResult;
   objects: ChartIntelligenceObject[];
@@ -83,6 +84,7 @@ export function VetoChartsCanvas({
   scenario: ChartScenario | null;
   /** Currently observed conditional boundaries. Never predicted prices. */
   scenarios: ChartScenario[];
+  onScenarioSelect: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -620,6 +622,9 @@ export function VetoChartsCanvas({
       suppressClick.current = true;
       return;
     }
+    // Interactive scenario badges belong to the evidence UI, not to the
+    // drag/pinch or user drawing surface.
+    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
     if (!touches.current.size) {
       suppressClick.current = false;
       gestureFrames.reset(viewport);
@@ -731,6 +736,7 @@ export function VetoChartsCanvas({
     }
   }
   function up(event: PointerEvent<SVGSVGElement>) {
+    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
     const drag = gesture.current;
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
@@ -1309,10 +1315,13 @@ export function VetoChartsCanvas({
                 const lineY = g.y(label.trigger);
                 const color = label.selected ? "#C5B2F5" : "#9C8BDD"; // conditional, not buy/sell
                 const selected = label.selected;
-                const textX = Math.max(startX + 3, g.right - 5);
-                const textLabel = railWidth > 94
-                  ? (label.direction === "ABOVE" ? "UP" : "DOWN") + " · 2C"
-                  : label.direction === "ABOVE" ? "↑ 2C" : "↓ 2C";
+                const hitBox = chartScenarioHitBox(
+                  startX, g.right, label.y, g.top, g.bottom,
+                );
+                const priceLabel = chartScenarioRailPrice(label.trigger);
+                const textLabel = hitBox && hitBox.width > 55
+                  ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
+                  : priceLabel;
                 return (
                   <g
                     key={label.id}
@@ -1337,22 +1346,44 @@ export function VetoChartsCanvas({
                         opacity=".55"
                       />
                     )}
-                    {railWidth > 34 && (
+                    {hitBox && (
                       <g>
                         <rect
-                          x={Math.max(startX + 1, g.right - Math.min(railWidth - 2, 63))}
-                          y={label.y - 15}
-                          width={Math.min(railWidth - 3, 62)}
-                          height="19"
-                          rx="3"
-                          fill={selected ? "#273444" : "#161E29"}
+                          data-v13-scenario-hit={label.direction}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={selected}
+                          aria-label={ru
+                            ? `Показать условие ${label.direction === "ABOVE" ? "выше" : "ниже"} ${f(label.trigger)}; два будущих закрытия`
+                            : `Show conditional ${label.direction === "ABOVE" ? "above" : "below"} ${f(label.trigger)}; two future closes`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onScenarioSelect(label.id);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              onScenarioSelect(label.id);
+                            }
+                          }}
+                          x={hitBox.x} y={hitBox.y}
+                          width={hitBox.width} height={hitBox.height}
+                          rx="5"
+                          fill={selected ? "#2C2644" : "#1B2332"}
                           stroke={color}
-                          strokeOpacity={selected ? ".85" : ".36"}
+                          strokeWidth={selected ? "1.5" : "1"}
+                          strokeOpacity={selected ? ".95" : ".55"}
+                          pointerEvents="all"
                         />
                         <text
-                          x={textX} y={label.y - 2}
-                          textAnchor="end" fontSize="9"
-                          fill={selected ? "#F0F4FA" : "#AEBCCD"}
+                          pointerEvents="none"
+                          x={hitBox.x + hitBox.width / 2}
+                          y={hitBox.y + 19}
+                          textAnchor="middle"
+                          fontSize={hitBox.width < 48 ? "8.5" : "9.5"}
+                          fontWeight={selected ? "650" : "500"}
+                          fill={selected ? "#F0F4FA" : "#C4CCDF"}
                         >
                           {textLabel}
                         </text>
