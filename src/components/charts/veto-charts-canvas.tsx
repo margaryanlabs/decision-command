@@ -378,13 +378,16 @@ export function VetoChartsCanvas({
     let time = current.time, price = current.price;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const index = g.atTime(current.time);
-      const candidate = result.rows[index + (event.key === "ArrowLeft" ? -1 : 1)];
+      const nextIndex = index + (event.key === "ArrowLeft" ? -1 : 1);
+      if (nextIndex < g.start || nextIndex > g.end) return;
+      const candidate = result.rows[nextIndex];
       if (!candidate) return;
       time = candidate.closeTime;
     } else {
       // Descriptive manual annotation, not an exchange trade tick or order.
       const step = Math.max((result.atr14 ?? 0) / 10, price * 0.0005);
       price = event.key === "ArrowUp" ? price + step : price - step;
+      price = Math.max(g.low, Math.min(g.high, price));
     }
     const next = { time, price };
     if (moveManualDrawingAnchor(drawing, anchorIndex, next, loadedCloseTimes))
@@ -392,6 +395,7 @@ export function VetoChartsCanvas({
   }
   function down(event: PointerEvent<SVGSVGElement>) {
     if (!g || event.button > 0) return;
+    if (activeAnchor.current) return; // Extra touch cannot pan during an A/B drag.
     // Selected manual anchors own their pointer stream and MUST NOT start
     // the chart's pinch/pan or begin a new drawing while being repositioned.
     if ((event.target as Element).closest("[data-manual-anchor]")) {
@@ -441,7 +445,7 @@ export function VetoChartsCanvas({
     };
   }
   function move(event: PointerEvent<SVGSVGElement>) {
-    if (!g) return;
+    if (!g || activeAnchor.current) return;
     const p = position(event);
     // Touch gestures should not leave a ghost mouse crosshair on the chart.
     // Pen and mouse hover retain precise candle inspection.
