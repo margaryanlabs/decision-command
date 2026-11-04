@@ -104,6 +104,36 @@ try {
     assert.deepEqual(pageErrors, []);
   });
 
+  await test("unfinished user trendline survives new genuine closed candle", async () => {
+    const { page, pageErrors } = await openReview(1440);
+    await page.getByRole("button", { name: "Ручная трендовая", exact: true }).click();
+    const chart = page.locator(".v10-chart");
+    await chart.click({ position: { x: 350, y: 180 } });
+    const draft = page.locator("[data-draft-anchor]");
+    assert.equal(await draft.count(), 1, "first manually selected candle remains pending");
+    const firstTime = await chart.getAttribute("data-end");
+    await page.evaluate((nextClose) => {
+      Date.now = () => nextClose;
+    }, raw.at(-1).T + 1);
+    const refreshed = page.waitForResponse((response) =>
+      response.url() === "https://api.hyperliquid.xyz/info" &&
+      response.request().method() === "POST");
+    await page.getByRole("button", { name: "Обновить источник", exact: true }).click();
+    await refreshed;
+    await page.waitForFunction((lastClose) =>
+      Number(document.querySelector(".v10-chart")?.getAttribute("data-end")) === lastClose,
+      raw.at(-1).T);
+    assert.notEqual(await chart.getAttribute("data-end"), firstTime,
+      "the previously forming exchange candle must now be genuinely closed");
+    assert.equal(await draft.count(), 1,
+      "a still-observed manual first anchor must survive new market candles");
+    await chart.click({ position: { x: 480, y: 205 } });
+    assert.equal(await page.locator("[data-drawing-id]").count(), 1,
+      "second anchor completes the same manual trendline after source refresh");
+    assert.equal(await draft.count(), 0);
+    assert.deepEqual(pageErrors, []);
+  });
+
   await test("Time Machine playback speed cycles 1x/2x/4x without jumping candles", async () => {
     const { page, pageErrors } = await openReview(1440);
     const speed = page.getByRole("button", { name: "Скорость воспроизведения", exact: true });
