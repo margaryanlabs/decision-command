@@ -123,7 +123,7 @@ export function layoutChartStructureBadges(
   const placed: ChartStructureBadgePlacement[] = [];
   const seen = new Set<string>();
   const occupied: ChartScreenRect[] = [...obstacles];
-  const shifts = [
+  const shifts: ReadonlyArray<readonly [number, number]> = [
     [0, 0], [0, -26], [0, 26], [-18, 0], [18, 0],
     [-25, -26], [-25, 26], [25, -26], [25, 26],
     [0, -52], [0, 52], [-52, 0], [52, 0],
