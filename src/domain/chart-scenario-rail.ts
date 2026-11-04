@@ -78,8 +78,8 @@ export function chartScenarioRailMarkers(
  */
 export function chartScenarioRailPrice(price: number): string {
   if (!Number.isFinite(price) || price <= 0) return "—";
-  const display = (value: number, digits: number) => value.toFixed(digits)
-    .replace(/\\.?0+$/, "");
+  const display = (value: number, digits: number) =>
+    value.toFixed(digits).replace(/(\\.\\d*?)0+$/, "$1").replace(/\\.$/, "");
   if (price >= 1_000_000_000) return display(price / 1_000_000_000, 2) + "B";
   if (price >= 1_000_000) return display(price / 1_000_000, 2) + "M";
   if (price >= 1_000) return display(price / 1_000, 2) + "K";
