@@ -881,10 +881,10 @@ export function VetoChartsExperience() {
                     onClick={() => setView({ mode })}
                   >
                     {mode === "clean"
-                      ? "Clean"
+                      ? ru ? "Чистый" : "Clean"
                       : mode === "intelligence"
-                        ? "Intelligence"
-                        : "Forensic"}
+                        ? ru ? "Аналитика" : "Intelligence"
+                        : ru ? "Детальный" : "Forensic"}
                   </button>
                 ))}
               </div>
