@@ -49,6 +49,7 @@ import {
   chartEvidenceVisibleAt,
   chartObjectFocusViewport,
   chartWindow,
+  chartFutureBars,
   panChartViewport,
   zoomChartViewport,
   zoomChartViewportAt,
@@ -144,6 +145,47 @@ test("mobile gesture cancellation prevents stale viewport resurrection and permi
     "reset must discard a previous gesture's uncommitted viewport");
 });
 
+test("V13 future-space navigation reserves real empty time slots without inventing candles", () => {
+  const rows = context().result.rows;
+  const latest = rows.length - 1;
+  const original = { count: 40, endTime: null, futureBars: 8 };
+  assert.equal(chartFutureBars(original, rows), 8);
+  assert.equal(chartWindow(rows, original).end, latest);
+  assert.equal(chartWindow(rows, original).rows.length, 40);
+  const right = panChartViewport(rows, original, 10);
+  assert.deepEqual(right, { count: 40, endTime: null, futureBars: 18 });
+  assert.equal(chartWindow(rows, right).end, latest,
+    "forward movement adds empty slots, not nonexistent candles");
+  const partlyBack = panChartViewport(rows, right, -6);
+  assert.equal(partlyBack.futureBars, 12, "reverse drag first consumes future space");
+  const history = panChartViewport(rows, partlyBack, -18);
+  assert.equal(history.futureBars, undefined);
+  assert.equal(chartWindow(rows, history).end, latest - 6,
+    "historical pan resumes after empty future slots are consumed");
+  assert.equal(chartFutureBars(history, rows), 0);
+  const recovered = panChartViewport(rows, history, 20);
+  assert.equal(chartWindow(rows, recovered).end, latest);
+  assert.ok((recovered.futureBars ?? 0) > 0);
+  const capped = panChartViewport(rows, original, 10000);
+  assert.ok(capped.futureBars <= 24, "bounded empty time never destroys the observed chart");
+  assert.equal(chartFutureBars({ ...original, futureBars: NaN }, rows), 0);
+  assert.equal(chartFutureBars({ ...original, futureBars: Infinity }, rows), 0);
+  assert.equal(chartFutureBars({ ...original, endTime: rows[155].closeTime }, rows), 0);
+  assert.ok(chartWindow(rows, capped).rows.every((bar) => bar.closeTime <= rows[latest].closeTime));
+});
+test("V13 pinch with future-space preserves closed-candle anchor without projecting future OHLCV", () => {
+  const rows = context().result.rows;
+  const view = { count: 40, endTime: null, futureBars: 8 };
+  const first = chartWindow(rows, view);
+  const before = first.rows.map((bar) => bar.closeTime);
+  const next = zoomChartViewportAt(rows, view, 0.7, 0.4, 0.55);
+  assert.ok(next.count < view.count);
+  assert.ok(chartWindow(rows, next).end <= rows.length - 1);
+  assert.ok(chartWindow(rows, next).rows.every((bar) => bar.closeTime <= rows.at(-1).closeTime));
+  assert.deepEqual(chartWindow(rows, view).rows.map((bar) => bar.closeTime), before);
+  const nonsensical = zoomChartViewportAt(rows, view, Number.NaN, 0.5);
+  assert.deepEqual(nonsensical, view);
+});
 test("a malformed conflicting closed-bar version invalidates the source in either order", () => {
   const original = bars.at(-2);
   const contradictory = { ...original, close: original.high + 100 };
