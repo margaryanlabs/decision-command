@@ -11,6 +11,7 @@ import {
   type ManualChartDrawing,
 } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
+import { chartScenarioRailMarkers } from "@/domain/chart-scenario-rail";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {
   chartCandleInspection,
@@ -461,30 +462,17 @@ export function VetoChartsCanvas({
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
   // Scenario labels reserve a separate rail in empty future time. Their
   // real trigger prices and historical market geometry are not relocated.
-  const scenarioRail = useMemo(() => {
-    if (!g || !g.futureBars || replaying || waiting || sourceFailed ||
-        g.end !== result.rows.length - 1) return [];
-    const labels = layoutChartPriceLabels(
-      scenarios
-        .filter((item) =>
-          item.state === "CONDITIONAL" && item.trigger != null &&
-          Number.isFinite(item.trigger))
-        .map((item) => ({
-          id: item.id,
-          idealY: g.y(item.trigger!),
-          selected: item.id === scenario?.id,
-          priority: item.id === scenario?.id ? 100 : 50,
-        })),
-      g.top, g.bottom, 24,
-    );
-    return labels.flatMap((label) => {
-      const item = scenarios.find((candidate) => candidate.id === label.id);
-      return item?.trigger != null && item.direction
-        ? [{ ...label, trigger: item.trigger, direction: item.direction,
-          evidenceId: item.evidenceObjectId, selected: item.id === scenario?.id }]
-        : [];
-    });
-  }, [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length]);
+  const scenarioRail = useMemo(
+    () =>
+      g && !replaying && !waiting && !sourceFailed &&
+      g.end === result.rows.length - 1
+        ? chartScenarioRailMarkers(
+            scenarios, scenario?.id ?? null, g.top, g.bottom,
+            g.futureBars, g.y,
+          )
+        : [],
+    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length],
+  );
   const loadedCloseTimes = useMemo(
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
