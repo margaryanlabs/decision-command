@@ -984,9 +984,19 @@ export function VetoChartsExperience() {
                 }}
               >
                 <span>{ru ? "Ручной рисунок" : "User drawing"}</span>
+                <small className="v10-manual-edit-hint">
+                  {selectedDrawing.kind === "trendline"
+                    ? ru
+                      ? "Опоры A/B: тяните на графике или используйте стрелки. Ctrl+Z — отмена."
+                      : "Drag A/B on the chart or use arrow keys. Ctrl+Z to undo."
+                    : ru
+                      ? "Перетащите опору A для изменения уровня."
+                      : "Drag anchor A to move the level."}
+                </small>
                 {selectedDrawing.points.map((p, i) => (
-                  <input
-                    key={p.time}
+                  <label className="v10-manual-edit-field" key={i}>
+                    <span>{String.fromCharCode(65 + i)} · {date(p.time, ru)}</span>
+                    <input
                     aria-label={(ru ? "Цена опоры " : "Anchor price ") + (i + 1)}
                     type="number"
                     step="any"
@@ -999,7 +1009,8 @@ export function VetoChartsExperience() {
                         ),
                       )
                     }
-                  />
+                    />
+                  </label>
                 ))}
                 <button type="submit" disabled={storageError || !storageReady}>{ru ? "Сохранить" : "Save"}</button>
                 <button
