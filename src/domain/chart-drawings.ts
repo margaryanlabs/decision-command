@@ -31,6 +31,34 @@ export function renderableManualDrawings(
   );
 }
 
+/**
+ * One manual anchor edit, validated against the already-observed candle series.
+ * Never invent a timestamp between candles, merge the two trendline anchors,
+ * or silently clamp an invalid price. Returning null means no change is valid.
+ * The caller commits the result once on release for a single Undo step.
+ */
+export function moveManualDrawingAnchor(
+  drawing: ManualChartDrawing,
+  anchorIndex: number,
+  next: DrawingPoint,
+  loadedCloseTimes: ReadonlySet<number>,
+): ManualChartDrawing | null {
+  if (
+    !Number.isInteger(anchorIndex) ||
+    anchorIndex < 0 ||
+    anchorIndex >= drawing.points.length ||
+    !Number.isSafeInteger(next.time) ||
+    !loadedCloseTimes.has(next.time) ||
+    !Number.isFinite(next.price) ||
+    next.price <= 0
+  ) return null;
+  const points = drawing.points.map((point, index) =>
+    index === anchorIndex ? { time: next.time, price: next.price } : point,
+  );
+  if (points.length === 2 && points[0]!.time === points[1]!.time) return null;
+  return { ...drawing, points };
+}
+
 export type DrawingHistory = {
   past: ManualChartDrawing[][];
   present: ManualChartDrawing[];
