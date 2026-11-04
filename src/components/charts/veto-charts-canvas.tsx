@@ -990,10 +990,17 @@ export function VetoChartsCanvas({
               );
             })}
             {renderableDrawings.map((d) => {
-                const a = d.points[0]!,
-                  b = d.points[1];
+                const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
+                const points = activePreview
+                  ? d.points.map((p, i) => i === activePreview.anchorIndex
+                    ? activePreview.point : p)
+                  : d.points;
+                const a = points[0]!,
+                  b = points[1];
                 const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
                 const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
+                const showHandles = selectedDrawingId === d.id && canEditDrawings &&
+                  drawingTool === "cursor" && !replaying;
                 return (
                   <g
                     key={d.id}
@@ -1002,6 +1009,9 @@ export function VetoChartsCanvas({
                     aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
                     aria-pressed={selectedDrawingId === d.id}
                     data-drawing-id={d.id}
+                    data-manual-line={d.kind}
+                    data-anchor-time-a={a.time}
+                    data-anchor-time-b={b?.time}
                     pointerEvents={drawingTool === "cursor" ? undefined : "none"}
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => {
@@ -1015,15 +1025,31 @@ export function VetoChartsCanvas({
                       }
                     }}
                   >
+                    {activePreview && (
+                      <line
+                        pointerEvents="none"
+                        data-manual-original-line="true"
+                        x1={d.kind === "horizontal" ? g.left : g.x(g.atTime(d.points[0]!.time))}
+                        x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
+                        y1={g.y(d.points[0]!.price)}
+                        y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
+                        stroke="#A8BAF6"
+                        strokeWidth="1.2"
+                        strokeDasharray="3 6"
+                        opacity=".45"
+                      />
+                    )}
                     <line
+                      data-manual-hit-line="true"
                       x1={x1}
                       x2={x2}
                       y1={g.y(a.price)}
                       y2={g.y(b?.price ?? a.price)}
                       stroke="transparent"
-                      strokeWidth="18"
+                      strokeWidth={mobile ? 24 : 18}
                     />
                     <line
+                      data-manual-visible-line="true"
                       x1={x1}
                       x2={x2}
                       y1={g.y(a.price)}
@@ -1036,9 +1062,75 @@ export function VetoChartsCanvas({
                       y={g.y(a.price) - 5}
                       fill="#A8BAF6"
                       fontSize="9"
+                      pointerEvents="none"
                     >
                       {ru ? "РУЧНОЙ" : "USER"}
                     </text>
+                    {showHandles && points.map((point, index) =>
+                      loadedCloseTimes.has(point.time) && (
+                        <g key={index} data-manual-anchor={index}
+                          data-anchor-preview={activePreview?.anchorIndex === index ? "true" : "false"}>
+                          <circle
+                            data-manual-anchor-control={index}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={ru
+                              ? `Опора ${index === 0 ? "A" : "B"} · перетаскивание или стрелки`
+                              : `Anchor ${index === 0 ? "A" : "B"} · drag or arrow keys`}
+                            className="v10-manual-anchor-hit"
+                            cx={g.x(g.atTime(point.time))}
+                            cy={g.y(point.price)}
+                            r={mobile ? 17 : 13}
+                            fill="#A8BAF6"
+                            fillOpacity=".001"
+                            stroke="transparent"
+                            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                            onPointerDown={(e) => beginAnchorDrag(e, d, index)}
+                            onPointerMove={(e) => moveAnchorDrag(e, d)}
+                            onPointerUp={(e) => finishAnchorDrag(e, true)}
+                            onPointerCancel={(e) => finishAnchorDrag(e, false)}
+                            onLostPointerCapture={(e) => finishAnchorDrag(e, false)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              } else nudgeAnchor(e, d, index, point);
+                            }}
+                          />
+                          <circle
+                            pointerEvents="none"
+                            cx={g.x(g.atTime(point.time))}
+                            cy={g.y(point.price)}
+                            r="6"
+                            fill="#152138"
+                            stroke="#D7E1FF"
+                            strokeWidth="2"
+                          />
+                          <text
+                            pointerEvents="none"
+                            x={g.x(g.atTime(point.time)) + 10}
+                            y={g.y(point.price) - 9}
+                            fill="#DEE6FA"
+                            fontSize="11"
+                            fontWeight="700"
+                          >
+                            {index === 0 ? "A" : "B"}
+                          </text>
+                          {activePreview?.anchorIndex === index && (
+                            <text
+                              pointerEvents="none"
+                              data-manual-anchor-price="true"
+                              x={Math.min(g.right - 45, g.x(g.atTime(point.time)) + 12)}
+                              y={g.y(point.price) + 22}
+                              fontSize="10"
+                              fill="#DCE7FF"
+                            >
+                              {f(point.price)}
+                            </text>
+                          )}
+                        </g>
+                      ),
+                    )}
                   </g>
                 );
               })}
