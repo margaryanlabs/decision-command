@@ -1078,7 +1078,10 @@ export function VetoChartsCanvas({
                     </>
                   )}
                   {active &&
-                    object.anchors.map((p, index) => (
+                    object.anchors
+                      .filter((_, index, anchors) =>
+                        anchors.length <= 2 || index === 0 || index === anchors.length - 1)
+                      .map((p, index) => (
                       <g
                         key={p.time + ":" + index}
                         pointerEvents="none"
@@ -1087,16 +1090,16 @@ export function VetoChartsCanvas({
                         <circle
                           cx={g.x(g.atTime(p.time))}
                           cy={g.y(p.price)}
-                          r="6"
+                          r="4.5"
                           fill="#080A0D"
-                          stroke="#FF6048"
-                          strokeWidth="2"
+                          stroke="#A3B3C8"
+                          strokeWidth="1.6"
                         />
                         <text
                           x={g.x(g.atTime(p.time)) + 8}
                           y={g.y(p.price) + 15}
-                          fill="#FFAB9D"
-                          fontSize="11"
+                          fill="#B9C7D8"
+                          fontSize="9.5"
                         >
                           {String.fromCharCode(65 + index)}
                         </text>
