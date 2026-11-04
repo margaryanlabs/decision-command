@@ -495,6 +495,23 @@
 .v10-chart:focus-visible {
   outline-offset: -3px !important;
 }
+/* Anchor handles belong to user annotations, never to auto evidence. The
+   touch-action override prevents Android page scroll stealing pointer capture
+   when dragging A/B; large invisible hit areas retain a quiet visual design. */
+.v10-chart .v10-manual-anchor-hit {
+  touch-action: none;
+  cursor: grab;
+}
+.v10-chart .v10-manual-anchor-hit:active {
+  cursor: grabbing;
+}
+.v10-chart .v10-manual-anchor-hit:focus-visible {
+  stroke: #ffb7a5;
+  stroke-opacity: .9;
+  stroke-width: 2;
+  fill-opacity: .12;
+}
+
 .v10-axis {
   font:
     10px ui-monospace,
