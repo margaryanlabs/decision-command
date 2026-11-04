@@ -59,6 +59,7 @@ export function VetoChartsCanvas({
   sourceFailed,
   replaying,
   scenario,
+  scenarios,
 }: {
   result: AutoChartResult;
   objects: ChartIntelligenceObject[];
@@ -79,6 +80,8 @@ export function VetoChartsCanvas({
   sourceFailed: boolean;
   replaying: boolean;
   scenario: ChartScenario | null;
+  /** Currently observed conditional boundaries. Never predicted prices. */
+  scenarios: ChartScenario[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -456,6 +459,32 @@ export function VetoChartsCanvas({
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  // Scenario labels reserve a separate rail in empty future time. Their
+  // real trigger prices and historical market geometry are not relocated.
+  const scenarioRail = useMemo(() => {
+    if (!g || !g.futureBars || replaying || waiting || sourceFailed ||
+        g.end !== result.rows.length - 1) return [];
+    const labels = layoutChartPriceLabels(
+      scenarios
+        .filter((item) =>
+          item.state === "CONDITIONAL" && item.trigger != null &&
+          Number.isFinite(item.trigger))
+        .map((item) => ({
+          id: item.id,
+          idealY: g.y(item.trigger!),
+          selected: item.id === scenario?.id,
+          priority: item.id === scenario?.id ? 100 : 50,
+        })),
+      g.top, g.bottom, 24,
+    );
+    return labels.flatMap((label) => {
+      const item = scenarios.find((candidate) => candidate.id === label.id);
+      return item?.trigger != null && item.direction
+        ? [{ ...label, trigger: item.trigger, direction: item.direction,
+          evidenceId: item.evidenceObjectId, selected: item.id === scenario?.id }]
+        : [];
+    });
+  }, [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length]);
   const loadedCloseTimes = useMemo(
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
@@ -1254,7 +1283,8 @@ export function VetoChartsCanvas({
                 strokeDasharray="3 5"
                 opacity=".58"
               />
-              {g.futureBars >= 5 && (
+              {g.futureBars >= 5 &&
+                g.right - g.x(g.end) - (g.right - g.left) / g.span / 2 > 134 && (
                 <text
                   x={g.right - 7}
                   y={g.top + 17}
@@ -1274,6 +1304,75 @@ export function VetoChartsCanvas({
               >
                 +{g.futureBars} {ru ? "свеч." : "bars"}
               </text>
+            </g>
+          )}
+          {scenarioRail.length > 0 && g.futureBars > 0 && (
+            <g
+              data-v13-scenario-rail="true"
+              pointerEvents="none"
+              aria-label={ru
+                ? "Условные границы в будущей временной области, не прогноз"
+                : "Conditional boundaries in future time, not forecasts"}
+            >
+              {scenarioRail.map((label) => {
+                const step = (g.right - g.left) / g.span;
+                const startX = g.x(g.end) + step / 2 + 2;
+                const railWidth = g.right - startX;
+                const lineY = g.y(label.trigger);
+                const color = label.direction === "ABOVE" ? "#45BBA9" : "#DD8899";
+                const selected = label.selected;
+                const textX = Math.max(startX + 3, g.right - 5);
+                const textLabel = railWidth > 94
+                  ? (label.direction === "ABOVE" ? "UP" : "DOWN") + " · 2C"
+                  : label.direction === "ABOVE" ? "↑ 2C" : "↓ 2C";
+                return (
+                  <g
+                    key={label.id}
+                    data-v13-scenario-condition={label.direction}
+                    data-v13-scenario-source={label.evidenceId ?? ""}
+                    data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"
+                    data-condition-price={label.trigger}
+                    data-condition-selected={selected}
+                  >
+                    <line
+                      x1={startX} x2={g.right}
+                      y1={lineY} y2={lineY}
+                      stroke={color}
+                      strokeWidth={selected ? 2 : 1.25}
+                      strokeDasharray={selected ? "5 3" : "3 5"}
+                      opacity={selected ? ".98" : ".58"}
+                    />
+                    {label.shifted && (
+                      <path
+                        d={`M ${g.right - 7} ${lineY} L ${g.right - 7} ${label.y - 3}`}
+                        stroke={color} strokeWidth="1" fill="none"
+                        opacity=".55"
+                      />
+                    )}
+                    {railWidth > 34 && (
+                      <g>
+                        <rect
+                          x={Math.max(startX + 1, g.right - Math.min(railWidth - 2, 63))}
+                          y={label.y - 15}
+                          width={Math.min(railWidth - 3, 62)}
+                          height="19"
+                          rx="3"
+                          fill={selected ? "#273444" : "#161E29"}
+                          stroke={color}
+                          strokeOpacity={selected ? ".85" : ".36"}
+                        />
+                        <text
+                          x={textX} y={label.y - 2}
+                          textAnchor="end" fontSize="9"
+                          fill={selected ? "#F0F4FA" : "#AEBCCD"}
+                        >
+                          {textLabel}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
@@ -1451,17 +1550,22 @@ export function VetoChartsCanvas({
               />
             )}
             {visibleScenario?.trigger != null && (
-              <g pointerEvents="none" data-conditional-scenario={visibleScenario.id}>
+              <g
+                pointerEvents="none"
+                data-conditional-scenario={visibleScenario.id}
+                data-scenario-overlay="true"
+              >
                 <line
-                  x1={g.left}
+                  x1={g.futureBars > 0 ? g.x(g.end) + (g.right - g.left) / g.span / 2 : g.left}
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}
                   stroke="#B5A0EC"
                   strokeDasharray="8 5"
-                  strokeWidth="1.6"
+                  strokeWidth={g.futureBars > 0 ? ".8" : "1.6"}
+                  opacity={g.futureBars > 0 ? ".45" : "1"}
                 />
-                <rect
+                {g.futureBars === 0 && <rect
                   x={g.left + 6}
                   y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
                   width={Math.min(320, g.right - g.left - 12)}
@@ -1469,8 +1573,8 @@ export function VetoChartsCanvas({
                   rx="3"
                   fill="#221E33"
                   stroke="#73608F"
-                />
-                <text
+                />}
+                {g.futureBars === 0 && <text
                   x={g.left + 12}
                   y={
                     Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
@@ -1481,7 +1585,7 @@ export function VetoChartsCanvas({
                   IF · 2 {ru ? "закрытия" : "closes"}{" "}
                   {visibleScenario.direction === "ABOVE" ? ">" : "<"} {f(visibleScenario.trigger)} ·{" "}
                   {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
-                </text>
+                </text>}
               </g>
             )}
             {hover && (
