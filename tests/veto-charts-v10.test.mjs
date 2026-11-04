@@ -267,7 +267,29 @@ test("scenario records distinguish conditional hypotheses, abstention and unveri
     assert.equal(s.source, "RECONSTRUCTED_CANDLE_SLICE");
     assert.ok(!("probability" in s));
     if (s.evidenceObjectId) assert.ok(c.objects.some((o) => o.id === s.evidenceObjectId));
+    if (s.opposingEvidenceObjectId) {
+      const opposite = c.objects.find((o) => o.id === s.opposingEvidenceObjectId);
+      assert.ok(opposite, "opposing evidence must be a real object from this source slice");
+      assert.equal(s.invalidation, opposite.price,
+        "invalidation must exactly match the cited opposite zone");
+      assert.equal(opposite.kind, s.direction === "ABOVE" ? "support_zone" : "resistance_zone");
+      assert.ok(opposite.confirmedAt <= c.asOf);
+    } else {
+      assert.equal(s.invalidation, null, "never fabricate an uncited invalidation");
+    }
+    if (s.category === "UNCERTAIN") {
+      assert.equal(s.evidenceObjectId, null);
+      assert.equal(s.opposingEvidenceObjectId, null);
+    }
   }
+});
+test("scenario evidence abstains without an opposite confirmed zone", () => {
+  const c = context();
+  const withoutSupport = { ...c, objects: c.objects.filter((o) => o.kind !== "support_zone") };
+  const above = buildChartScenarios(withoutSupport).find((s) => s.direction === "ABOVE");
+  assert.ok(above);
+  assert.equal(above.invalidation, null);
+  assert.equal(above.opposingEvidenceObjectId, null);
 });
 test("replay sorts and deduplicates observed bars before applying the cursor", () => {
   const ordered = buildChartReplayWindow(bars, 99, capture);
