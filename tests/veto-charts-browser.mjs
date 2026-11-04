@@ -109,7 +109,19 @@ try{
   await p.locator('[data-drawing-id]').first().press('Space');assert.equal(await p.locator('[data-drawing-id]').first().getAttribute('aria-pressed'),'true','manual drawing keyboard selection exposes state');await p.getByRole('button',{name:'Закрыть редактор',exact:true}).click();await p.getByRole('button',{name:'Ручная трендовая',exact:true}).click();await p.locator('.v10-chart').click({position:{x:350,y:190}});await p.locator('.v10-chart').click({position:{x:550,y:220}});assert.equal(await p.locator('[data-drawing-id]').count(),2);
   await p.getByRole('button',{name:'Закрыть редактор',exact:true}).click();await p.getByRole('button',{name:'Аналитика',exact:true}).click();await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
  });
- await check('Fibonacci toggles without clearing other layers',async()=>{await p.locator('.v10-layer-menu summary').click();await p.getByLabel('Fibonacci',{exact:true}).check();assert.equal(await p.locator('[data-kind=fibonacci]').count(),1);assert.equal(await p.getByLabel('Зоны S/R',{exact:true}).isChecked(),true);assert.equal(await p.getByLabel('Трендовые',{exact:true}).isChecked(),true);await p.getByLabel('Fibonacci',{exact:true}).uncheck();assert.equal(await p.locator('[data-kind=fibonacci]').count(),0);await p.locator('.v10-layer-menu summary').click();});
+ await check('Fibonacci toggles without clearing other layers',async()=>{await p.locator('.v10-layer-menu summary').click();await p.getByLabel('Fibonacci',{exact:true}).check();assert.equal(await p.locator('[data-kind=fibonacci]').count(),1);assert.equal(await p.getByLabel('Зоны S/R',{exact:true}).isChecked(),true);assert.equal(await p.getByLabel('Трендовые',{exact:true}).isChecked(),true);
+ const sharedLabels=await p.locator('[data-price-label-id]').evaluateAll(nodes=>nodes.map(node=>({
+   id:node.getAttribute('data-price-label-id'),
+   y:Number(node.getAttribute('data-price-label-y')),
+   realY:Number(node.getAttribute('data-real-price-y')),
+ })));
+ assert.ok(sharedLabels.every(label=>Number.isFinite(label.y)&&Number.isFinite(label.realY)));
+ for(let i=0;i<sharedLabels.length;i++)for(let j=i+1;j<sharedLabels.length;j++)
+   assert.ok(Math.abs(sharedLabels[i].y-sharedLabels[j].y)>=19,
+     'Fibonacci and S/R badges must use one nonoverlapping vertical layout');
+ assert.ok(await p.locator('[data-fib-price-label]').count()<=7,
+   'Fibonacci ratio labels must stay bounded');
+ await p.getByLabel('Fibonacci',{exact:true}).uncheck();assert.equal(await p.locator('[data-kind=fibonacci]').count(),0);await p.locator('.v10-layer-menu summary').click();});
  await check('on-chart object selection retains view and shows a grounded why-this-line lens',async()=>{
   const canvas=p.locator('.v10-chart');
   const end=await canvas.getAttribute('data-end');
