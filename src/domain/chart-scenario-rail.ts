@@ -70,3 +70,44 @@ export function chartScenarioRailMarkers(
       : [];
   });
 }
+
+/**
+ * Mobile scenario rail price text. Deliberately uses numeric abbreviations
+ * instead of directional predictions, keeping tiny labels readable without
+ * rounding away the exact underlying trigger (available via Evidence).
+ */
+export function chartScenarioRailPrice(price: number): string {
+  if (!Number.isFinite(price) || price <= 0) return "—";
+  const display = (value: number, digits: number) => value.toFixed(digits)
+    .replace(/\\.?0+$/, "");
+  if (price >= 1_000_000_000) return display(price / 1_000_000_000, 2) + "B";
+  if (price >= 1_000_000) return display(price / 1_000_000, 2) + "M";
+  if (price >= 1_000) return display(price / 1_000, 2) + "K";
+  if (price >= 100) return display(price, 0);
+  if (price >= 1) return display(price, 2);
+  if (price >= 0.01) return display(price, 4);
+  return price.toPrecision(3).replace(/\\.?0+(?=e|$)/, "");
+}
+
+/** Bounded interactive label box inside the future-only rail. Returns null if
+ * there is not enough horizontal room to offer an accessible touch target.
+ */
+export function chartScenarioHitBox(
+  start: number,
+  right: number,
+  baselineY: number,
+  top: number,
+  bottom: number,
+): { x: number; y: number; width: number; height: number } | null {
+  if (![start,right,baselineY,top,bottom].every(Number.isFinite)) return null;
+  const available = right - start;
+  if (available < 38 || bottom - top < 32) return null;
+  const width = Math.min(available - 2, 76);
+  const height = 30;
+  return {
+    x: right - width - 1,
+    y: Math.max(top + 1, Math.min(bottom - height - 1, baselineY - 17)),
+    width,
+    height,
+  };
+}
