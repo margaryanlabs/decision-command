@@ -138,11 +138,28 @@ try {
       await details.locator("summary").click();
       assert.notEqual(await details.getAttribute("open"), null,
         "scenario details should expand without leaving the chart");
+      const sourceLinks = details.locator(".v12-scenario-evidence-link");
+      assert.ok(await sourceLinks.count() >= 1,
+        "confirmed scenario must cite its real market boundary");
+      assert.ok((await sourceLinks.first().getAttribute("data-evidence-id"))?.startsWith("BTC:4h:"),
+        "scenario evidence resolves a canonical market/timeframe object");
       await page.keyboard.press("Escape");
     }
     await page.getByRole("button", { name: "Переключить на русский", exact: true }).click();
     assert.equal(await page.getByRole("button", { name: "Switch to English", exact: true }).count(), 1);
     assert.deepEqual(await viewport(), original, "locale changes retain the active viewport");
+    if (width <= 900) {
+      await page.locator(".v10-mobile-dock")
+        .getByRole("button", { name: "Сценарии", exact: true }).click();
+      const scenarioDetails = page.locator(".v10-scenario .v12-scenario-details").first();
+      await scenarioDetails.locator("summary").click();
+      const sourceLink = scenarioDetails.locator(".v12-scenario-evidence-link").first();
+      const sourceId = await sourceLink.getAttribute("data-evidence-id");
+      await sourceLink.click();
+      assert.equal(await page.locator("[data-evidence-passport]").getAttribute("data-evidence-passport"),
+        sourceId, "scenario links to its canonical Evidence Passport");
+      await page.keyboard.press("Escape");
+    }
     await context.close();
     console.log(`PASS V11 ${width}px: composition, canonical evidence, viewport, Inspector, reduced motion`);
   }
