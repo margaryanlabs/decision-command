@@ -727,123 +727,19 @@ export function VetoChartsCanvas({
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
   }, [result.rows, viewport, onViewport, g, position]);
-  const choose = (object: ChartIntelligenceObject) =>
-    onSelect(selectedId === object.id ? null : object.id);
-  return (
-    <div className="v10-canvas" ref={host}>
-      <div className="v10-ohlcv" aria-live="off">
-        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
-        {hovered && (
-          <>
-            <span>
-              O <b>{f(hovered.open)}</b>
-            </span>
-            <span>
-              H <b>{f(hovered.high)}</b>
-            </span>
-            <span>
-              L <b>{f(hovered.low)}</b>
-            </span>
-            <span>
-              C <b>{f(hovered.close)}</b>
-            </span>
-            <span>
-              V <b>{f(hovered.volume)}</b>
-            </span>
-            <span>
-              RVOL20{" "}
-              <b>
-                {inspection.relativeVolume20 == null
-                  ? "—"
-                  : inspection.relativeVolume20.toFixed(2) + "×"}
-              </b>
-            </span>
-          </>
-        )}
-      </div>
-      {!g ? (
-        <div className="v10-feed-empty" role="status">
-          <Crosshair size={28} />
-          <strong>
-            {waiting
-              ? ru
-                ? "Загружаем закрытые свечи"
-                : "Loading closed candles"
-              : sourceFailed
-                ? ru
-                  ? "Источник недоступен"
-                  : "Source unavailable"
-                : outsideAvailableRange
-                  ? ru
-                    ? "Дата раньше доступных свечей"
-                    : "Selected date precedes available candles"
-                  : ru
-                    ? "Недостаточно истории"
-                    : "Insufficient history"}
-          </strong>
-          <p>
-            {outsideAvailableRange
-              ? ru
-                ? "Выбранная дата вне загруженной истории. Используйте «Сбросить положение»."
-                : "The selected date is outside the loaded history. Use Reset viewport."
-              : ru
-                ? "Проверьте подключение или обновите источник. Котировки не подставляются."
-                : "Check the connection or refresh the source. Prices are never substituted."}
-          </p>
-        </div>
-      ) : (
-        <svg
-          ref={svg}
-          viewBox={`0 0 ${width} ${height}`}
-          className="v10-chart"
-          role="group"
-          tabIndex={0}
-          aria-label={
-            ru
-              ? "Свечной график. Стрелки — сдвиг; плюс и минус — масштаб."
-              : "Candlestick chart. Arrow keys pan; plus and minus zoom."
-          }
-          data-bars={g.rows.length}
-          data-end={g.rows.at(-1)?.closeTime}
-          data-object-count={plottedObjects.length}
-          onPointerDownCapture={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={() => {
-            touches.current.clear();
-            gesture.current = null;
-            resetHover();
-          }}
-          onPointerLeave={() => {
-            if (!gesture.current) resetHover();
-          }}
-          onKeyDown={(event) => {
-            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
-              event.preventDefault();
-            if (event.key === "ArrowLeft" || event.key === "ArrowRight")
-              onViewport(
-                panChartViewport(result.rows, viewport, event.key === "ArrowLeft" ? -10 : 10),
-              );
-            if (event.key === "+" || event.key === "=")
-              onViewport(zoomChartViewport(result.rows, viewport, 0.8));
-            if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
-            if (event.key === "Escape") {
-              onSelect(null);
-              setDraft(null);
-            }
-          }}
-        >
-          <defs>
-            <clipPath id={clip}>
-              <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
-            </clipPath>
-          </defs>
-          {priceGridMarks}
-          {timeGridMarks}
-          <g clipPath={`url(#${clip})`}>
-            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
-            {emaMarks}
-            {plottedObjects.map((object) => {
+  const choose = useCallback(
+    (object: ChartIntelligenceObject) =>
+      onSelect(selectedId === object.id ? null : object.id),
+    [onSelect, selectedId],
+  );
+  // The evidence layer contains dense interactive SVG geometry. Pointer hover
+  // should update only the crosshair and OHLCV, not rebuild every level,
+  // trendline, Fibonacci path, BOS marker, and their React event handlers.
+  // React still invalidates this cache whenever the plot, evidence, selection,
+  // tool mode or language really changes.
+  const evidenceMarks = useMemo(() => {
+    if (!g) return [];
+    return plottedObjects.map((object) => {
               const structure = structureVisuals.get(object.id);
               const structureBadge = structureBadgePositions.get(object.id);
               const active = selectedId === object.id,
@@ -1184,7 +1080,127 @@ export function VetoChartsCanvas({
                     ))}
                 </g>
               );
-            })}
+            });
+  }, [
+    g, plottedObjects, structureVisuals, structureBadgePositions,
+    priceLabelPositions, selectedId, latestStructureId, drawingTool, ru,
+    result.fibonacci, choose,
+  ]);
+  return (
+    <div className="v10-canvas" ref={host}>
+      <div className="v10-ohlcv" aria-live="off">
+        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+        {hovered && (
+          <>
+            <span>
+              O <b>{f(hovered.open)}</b>
+            </span>
+            <span>
+              H <b>{f(hovered.high)}</b>
+            </span>
+            <span>
+              L <b>{f(hovered.low)}</b>
+            </span>
+            <span>
+              C <b>{f(hovered.close)}</b>
+            </span>
+            <span>
+              V <b>{f(hovered.volume)}</b>
+            </span>
+            <span>
+              RVOL20{" "}
+              <b>
+                {inspection.relativeVolume20 == null
+                  ? "—"
+                  : inspection.relativeVolume20.toFixed(2) + "×"}
+              </b>
+            </span>
+          </>
+        )}
+      </div>
+      {!g ? (
+        <div className="v10-feed-empty" role="status">
+          <Crosshair size={28} />
+          <strong>
+            {waiting
+              ? ru
+                ? "Загружаем закрытые свечи"
+                : "Loading closed candles"
+              : sourceFailed
+                ? ru
+                  ? "Источник недоступен"
+                  : "Source unavailable"
+                : outsideAvailableRange
+                  ? ru
+                    ? "Дата раньше доступных свечей"
+                    : "Selected date precedes available candles"
+                  : ru
+                    ? "Недостаточно истории"
+                    : "Insufficient history"}
+          </strong>
+          <p>
+            {outsideAvailableRange
+              ? ru
+                ? "Выбранная дата вне загруженной истории. Используйте «Сбросить положение»."
+                : "The selected date is outside the loaded history. Use Reset viewport."
+              : ru
+                ? "Проверьте подключение или обновите источник. Котировки не подставляются."
+                : "Check the connection or refresh the source. Prices are never substituted."}
+          </p>
+        </div>
+      ) : (
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${width} ${height}`}
+          className="v10-chart"
+          role="group"
+          tabIndex={0}
+          aria-label={
+            ru
+              ? "Свечной график. Стрелки — сдвиг; плюс и минус — масштаб."
+              : "Candlestick chart. Arrow keys pan; plus and minus zoom."
+          }
+          data-bars={g.rows.length}
+          data-end={g.rows.at(-1)?.closeTime}
+          data-object-count={plottedObjects.length}
+          onPointerDownCapture={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            touches.current.clear();
+            gesture.current = null;
+            resetHover();
+          }}
+          onPointerLeave={() => {
+            if (!gesture.current) resetHover();
+          }}
+          onKeyDown={(event) => {
+            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
+              event.preventDefault();
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight")
+              onViewport(
+                panChartViewport(result.rows, viewport, event.key === "ArrowLeft" ? -10 : 10),
+              );
+            if (event.key === "+" || event.key === "=")
+              onViewport(zoomChartViewport(result.rows, viewport, 0.8));
+            if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
+            if (event.key === "Escape") {
+              onSelect(null);
+              setDraft(null);
+            }
+          }}
+        >
+          <defs>
+            <clipPath id={clip}>
+              <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
+            </clipPath>
+          </defs>
+          {priceGridMarks}
+          {timeGridMarks}
+          <g clipPath={`url(#${clip})`}>
+            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
+            {emaMarks}
+            {evidenceMarks}
             {renderableDrawings.map((d) => {
               const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
               const points = activePreview
