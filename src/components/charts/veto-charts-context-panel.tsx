@@ -90,6 +90,20 @@ export function VetoChartsContextPanel({
   const [storage, setStorage] = useState("loading");
   const panelRef = useRef<HTMLElement>(null);
   const [mobile, setMobile] = useState(false);
+  // V12: three user-controlled mobile sheet stops. Never mutate chart context.
+  const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
+  const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
+  const stepSheet = (direction: "up" | "down") => {
+    setSheetSize((current) =>
+      direction === "up"
+        ? current === "peek"
+          ? "half"
+          : "full"
+        : current === "full"
+          ? "half"
+          : "peek",
+    );
+  };
   const key = chartContextKey(context);
   const ready = context.result.status === "READY";
   useLayoutEffect(() => {
@@ -235,13 +249,39 @@ export function VetoChartsContextPanel({
       aria-modal={mobile && open ? true : undefined}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
+      data-sheet-size={mobile ? sheetSize : undefined}
       aria-label="VETO Intelligence"
       data-context-key={key}
     >
-      <header className="v10-panel-header">
+      <header
+        className="v10-panel-header"
+        onPointerDown={(event) => {
+          if (!mobile || (event.target as HTMLElement).closest("button")) return;
+          sheetGesture.current = { pointerId: event.pointerId, startY: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={(event) => {
+          const gesture = sheetGesture.current;
+          sheetGesture.current = null;
+          if (!mobile || !gesture || event.pointerId !== gesture.pointerId) return;
+          const delta = event.clientY - gesture.startY;
+          if (delta < -42) stepSheet("up");
+          if (delta > 42) stepSheet("down");
+        }}
+        onPointerCancel={() => { sheetGesture.current = null; }}
+      >
         <span>
-          <i /> CONTEXTUAL INTELLIGENCE
+          <i /> {ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL INTELLIGENCE"}
         </span>
+        <button
+          type="button"
+          className="v12-sheet-handle"
+          onClick={() => setSheetSize((current) =>
+            current === "peek" ? "half" : current === "half" ? "full" : "peek"
+          )}
+          aria-label={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
+          title={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
+        ><span aria-hidden="true" /></button>
         <button
           type="button"
           onClick={onClose}
@@ -723,12 +763,13 @@ export function VetoChartsContextPanel({
                 ? "Условные гипотезы текущего среза. Подтверждение возможно только на будущих закрытых свечах."
                 : "Conditional hypotheses for this slice. Confirmation requires future closed candles."}
             </p>
-            {buildChartScenarios(context).map((s) => (
+            {buildChartScenarios(context).map((s, index) => (
               <article
                 className={"v10-scenario " + (s.category === "UNCERTAIN" ? "uncertain" : "")}
                 key={s.id}
               >
-                <span>
+                <span className="v12-scenario-kicker">
+                  {ru ? "СЦЕНАРИЙ " : "SCENARIO "}{String(index + 1).padStart(2, "0")} ·{" "}
                   {s.category === "PRIMARY"
                     ? ru
                       ? "ОСНОВНОЙ · УСЛОВНЫЙ"
@@ -754,6 +795,15 @@ export function VetoChartsContextPanel({
                       ? "Нет подтверждённого действия"
                       : "No confirmed action"}
                 </h3>
+                <div className="v12-scenario-essentials">
+                  <span>{s.trigger == null
+                    ? ru ? "НЕТ ПОДТВЕРЖДЁННОГО СИГНАЛА" : "NO CONFIRMED SIGNAL"
+                    : ru ? "2 закрытия для подтверждения" : "2 closes to confirm"}</span>
+                  <span>{s.trigger == null ? (ru ? "Ожидание данных" : "Awaiting evidence")
+                    : (ru ? "Проверка: 12 свечей" : "Review: 12 bars")}</span>
+                </div>
+                <details className="v12-scenario-details">
+                  <summary>{ru ? "Условия и ограничения" : "Conditions and limitations"}</summary>
                 <p>
                   {s.trigger != null
                     ? ru
@@ -782,6 +832,7 @@ export function VetoChartsContextPanel({
                 <small>
                   {s.state} · {date(s.createdAt, ru)} · {s.algorithmVersion}
                 </small>
+                </details>
                 {s.evidenceObjectId && (
                   <button type="button" onClick={() => onScenario(s)}>
                     {ru ? "Показать условие на графике" : "Show chart condition"}
