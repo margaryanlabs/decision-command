@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
-import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
@@ -1607,9 +1607,23 @@ export function VetoChartsCanvas({
           </button>
           <button
             type="button"
+            disabled={!g}
+            aria-label={ru ? "Больше времени справа" : "More future time on the right"}
+            title={ru ? "Дополнительные пустые интервалы, не прогноз" : "Extra empty time, not a prediction"}
+            onClick={() => onViewport(
+              panChartViewport(result.rows, viewport, Math.max(4, Math.round(viewport.count * 0.2))),
+            )}
+          >
+            <ArrowRight size={15} />
+          </button>
+          <button
+            type="button"
             disabled={!result.rows.length}
             aria-label={ru ? "Сбросить положение" : "Reset viewport"}
-            onClick={() => onViewport({ count: mobile ? 40 : 120, endTime: null })}
+            onClick={() => {
+              const count = mobile ? 40 : 120;
+              onViewport({ count, endTime: null, futureBars: Math.round(count * 0.22) });
+            }}
           >
             <RotateCcw size={14} />
           </button>
