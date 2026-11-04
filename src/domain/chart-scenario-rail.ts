@@ -51,7 +51,7 @@ export function chartScenarioRailMarkers(
   const positions = layoutChartPriceLabels(
     coordinates.map(({ id, idealY, selected, priority }) =>
       ({ id, idealY, selected, priority })),
-    plotTop, plotBottom, 24,
+    plotTop, plotBottom, 32,
   );
   const byId = new Map(coordinates.map((coordinate) => [coordinate.id, coordinate]));
   return positions.flatMap((position) => {
