@@ -200,6 +200,9 @@ try {
     await entry.click();
     assert.deepEqual(await viewport(), original, "Why this line must not recenter the viewport");
     const selected = chart.locator('[aria-pressed="true"][data-object-id]');
+    // Reuse the same mobile modal locator across the complete QA flow.
+    // Keep it in the viewport test's scope, not inside only the first if.
+    const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
     assert.equal(await selected.getAttribute("data-object-id"), objectId);
     assert.ok(await selected.locator(".v11-evidence-anchor").count() > 0);
     assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) => getComputedStyle(el).animationName), "none");
@@ -207,7 +210,6 @@ try {
       assert.equal(await page.locator(".v10-panel").isVisible(), false,
         "selection first reveals inline evidence without covering the mobile chart");
       await page.locator(".v10-selection-brief-actions > button").first().click();
-      const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
       assert.equal(await panel.isVisible(), true);
       assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
       assert.equal(await panel.getAttribute("data-sheet-size"), "half",
