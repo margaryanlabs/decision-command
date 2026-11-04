@@ -64,13 +64,32 @@ References (verify again before action):
 - https://github.com/advisories/GHSA-68fv-2mgg-jv7q
 - https://github.com/advisories/GHSA-pqg4-j6r4-53mv
 
+## Verified browser evidence
+
+- On 2026-11-04 Render executed Playwright using Chromium **151.0.7922.34**
+  against the built React static preview, with captured Hyperliquid BTC/4H
+  fixture and pinned capture time. **PASS** at CSS viewport widths
+  **360 / 390 / 768 / 1440 / 1920** on final clean test commit
+  `b95ea638`. Render deployed that exact head as **LIVE**.
+- The 390px Chromium touch simulation confirmed a real multi-move swipe on
+  the observed candle plot increases right-side empty-time slots without
+  inventing candles. An earlier single large move from the scenario-label
+  region failed because the test started on an interactive badge; the
+  corrected test starts on candle space and passes.
+- Covered: responsive composition, future-space button, scenario selection,
+  conditional rail, source-backed evidence, timeline Replay, Inspector,
+  locale changes, modal dismissal, reduced motion, mobile focus mode and
+  avoidance of page overflow. This **does not** certify actual Samsung GPU
+  performance, physical touch feel, Telegram WebView or live exchange errors.
+
 ## Independent release blockers
 
-1. **Real browser execution:** Playwright on Chromium at 360, 390, 768,
-   1440 and 1920 CSS px, with fixture-captured Hyperliquid API responses.
-   Capture screenshots and page errors; test Scenario selection, A/B
-   evidence, replay, source failure, focus, future-only pan and fast pan/pinch.
-   A committed Playwright test is *not* evidence it passed.
+1. **Browser breadth:** Continue automated coverage for exchange source
+   outages/recovery, slow networks, real cross-market switching and
+   high-frequency multi-touch sequences. Existing five-viewport Chromium
+   QA now runs in the Render preview build and reports a separate PASS/FAIL
+   verdict; preview publishing remains allowed if this diagnostic QA fails,
+   whereas the production gate command must fail closed.
 2. **Android and Telegram WebView:** manually exercise touch capture,
    moving from candles into future-only space, pinch zoom, focus, keyboard
    insets and dismissing Inspector. Check actual FPS/jank on target devices.
