@@ -38,7 +38,7 @@ export function chartTimelineMarkers(
     indexByTime.has(object.confirmedAt) &&
     (indexByTime.get(object.confirmedAt) ?? -1) >= 59,
   );
-  const sorted = eligible.toSorted((a, b) =>
+  const sorted = eligible.sort((a, b) =>
     b.confirmedAt - a.confirmedAt ||
     Number(b.state === "CONFIRMED") - Number(a.state === "CONFIRMED") ||
     a.id.localeCompare(b.id));
