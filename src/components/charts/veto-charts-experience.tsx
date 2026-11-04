@@ -596,6 +596,11 @@ export function VetoChartsExperience() {
     if (replay || storageError || !storageReady) return;
     // Recheck market membership and the latest closed bars at the commit
     // boundary; never trust a pointer-held drawing from a previous render.
+    const known = drawings.find((d) => d.id === drawingId);
+    const proposed = known && moveManualDrawingAnchor(
+      known, anchorIndex, point, loadedDrawingCloseTimes,
+    );
+    if (!proposed) return;
     changeDrawingHistory((old) => {
       const drawing = old.present.find((item) => item.id === drawingId);
       if (!drawing || drawing.symbol !== symbol || drawing.interval !== interval) return old;
@@ -610,11 +615,8 @@ export function VetoChartsExperience() {
     });
     // The numeric editor mirrors the saved anchor values; this updates after
     // the pointer release rather than creating a history entry each frame.
-    setEditPrices((old) => {
-      if (selectedDrawingId !== drawingId) return old;
-      return old.map((value, index) => index === anchorIndex
-        ? String(point.price) : value);
-    });
+    if (selectedDrawingId === drawingId)
+      setEditPrices(proposed.points.map((p) => String(p.price)));
   }
   const chooseSpace = (next: ChartSpace) => {
     setSpace(next);
