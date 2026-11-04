@@ -315,6 +315,45 @@ try {
         sourceId, "scenario links to its canonical Evidence Passport");
       await page.keyboard.press("Escape");
     }
+    if (width === 390) {
+      // Exercise the real fetch/retry lifecycle. An HTTP 200 containing
+      // an invalid exchange envelope must not become READY or a market
+      // hypothesis, and explicit retry must recover after HTTP 503.
+      let providerState = "malformed";
+      const retryCalls = [];
+      await page.route("https://api.hyperliquid.xyz/info", (route) => {
+        retryCalls.push(providerState);
+        if (providerState === "malformed")
+          return route.fulfill({
+            status: 200, contentType: "application/json",
+            body: JSON.stringify({ error: "malformed exchange envelope" }),
+          });
+        if (providerState === "offline")
+          return route.fulfill({ status: 503, body: "exchange temporarily unavailable" });
+        return route.fulfill({ status: 200, contentType: "application/json", body: raw });
+      });
+      await page.reload();
+      const errorBanner = page.locator('[data-source-state="error"]');
+      await errorBanner.waitFor({ state: "visible" });
+      assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0,
+        "malformed HTTP 200 must not create conditional market scenarios");
+      assert.equal(await page.getByRole("button", { name: "Повторить загрузку" }).count(), 1,
+        "failed source exposes an explicit localized retry");
+      providerState = "offline";
+      await page.getByRole("button", { name: "Повторить загрузку" }).click();
+      await page.waitForTimeout(100);
+      assert.equal(await errorBanner.count(), 1, "503 must retain the source-error state");
+      providerState = "healthy";
+      await page.getByRole("button", { name: "Повторить загрузку" }).click();
+      await page.locator(".v11-evidence-entry").waitFor({ state: "visible" });
+      assert.equal(await errorBanner.count(), 0,
+        "healthy source must clear the source-error state after retry");
+      assert.ok(retryCalls.includes("malformed") &&
+        retryCalls.includes("offline") && retryCalls.includes("healthy"),
+        "browser must exercise malformed 200, failed 503 and healthy recovery");
+      assert.equal(await page.locator("[data-v13-market-thesis]").count(), 1,
+        "only recovered real closed market evidence may restore scenarios");
+    }
     await context.close();
     console.log(`PASS V11 ${width}px: composition, canonical evidence, viewport, Inspector, reduced motion`);
   }
