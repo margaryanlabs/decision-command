@@ -11,6 +11,7 @@ import {
   type ManualChartDrawing,
 } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
+import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {
   chartCandleInspection,
   chartWindow,
@@ -131,54 +132,19 @@ export function VetoChartsCanvas({
     multiTouch: boolean;
     pointerId: number;
   } | null>(null);
-  // A high-frequency finger/pinch stream can deliver many pointer moves in
-  // one paint interval. Only commit the latest viewport per animation frame.
-  // Never interpolate market prices: each candidate is still calculated from
-  // the frozen gesture origin and the canonical closed candles.
-  const pendingGestureViewport = useRef<ChartViewport | null>(null);
-  const lastGestureViewport = useRef<ChartViewport | null>(null);
-  const gestureViewportFrame = useRef<number | null>(null);
-  const cancelPendingGestureViewport = () => {
-    if (gestureViewportFrame.current != null)
-      window.cancelAnimationFrame(gestureViewportFrame.current);
-    gestureViewportFrame.current = null;
-    pendingGestureViewport.current = null;
-  };
-  const flushGestureViewport = () => {
-    if (gestureViewportFrame.current != null)
-      window.cancelAnimationFrame(gestureViewportFrame.current);
-    gestureViewportFrame.current = null;
-    const next = pendingGestureViewport.current;
-    pendingGestureViewport.current = null;
-    if (next) {
-      lastGestureViewport.current = next;
-      onViewport(next);
-    }
-  };
-  const scheduleGestureViewport = (next: ChartViewport) => {
-    const previous = pendingGestureViewport.current ?? lastGestureViewport.current;
-    if (previous?.count === next.count && previous.endTime === next.endTime) return;
-    pendingGestureViewport.current = next;
-    if (gestureViewportFrame.current != null) return;
-    gestureViewportFrame.current = window.requestAnimationFrame(() => {
-      gestureViewportFrame.current = null;
-      const ready = pendingGestureViewport.current;
-      pendingGestureViewport.current = null;
-      if (ready) {
-        lastGestureViewport.current = ready;
-        onViewport(ready);
-      }
+  // Stable current callback, with a deterministic frame scheduler that also
+  // has unit tests for fast swipes, cancellation and pointer-up flushing.
+  const onViewportRef = useRef(onViewport);
+  onViewportRef.current = onViewport;
+  const gestureFrameRef = useRef<ReturnType<typeof createChartGestureFrameScheduler> | null>(null);
+  if (!gestureFrameRef.current)
+    gestureFrameRef.current = createChartGestureFrameScheduler({
+      request: (callback) => window.requestAnimationFrame(callback),
+      cancel: (id) => window.cancelAnimationFrame(id),
+      commit: (next) => onViewportRef.current(next),
     });
-  };
-  useEffect(
-    () => () => {
-      if (gestureViewportFrame.current != null)
-        window.cancelAnimationFrame(gestureViewportFrame.current);
-      gestureViewportFrame.current = null;
-      pendingGestureViewport.current = null;
-    },
-    [],
-  );
+  const gestureFrames = gestureFrameRef.current;
+  useEffect(() => () => gestureFrames.cancel(), [gestureFrames]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   const height = mobile ? 440 : Math.min(650, Math.max(480, width * 0.52));
@@ -633,8 +599,7 @@ export function VetoChartsCanvas({
     }
     if (!touches.current.size) {
       suppressClick.current = false;
-      cancelPendingGestureViewport();
-      lastGestureViewport.current = viewport;
+      gestureFrames.reset(viewport);
     }
     // Track gestures in capture phase, including touches starting on an overlay.
     // Preserve the overlay's ordinary click target until a drag is detected.
@@ -718,7 +683,7 @@ export function VetoChartsCanvas({
             Math.abs(factor - 1) > 0.01 ||
             Math.abs(targetFraction - drag.pinchStartFraction) > 0.01
           )
-            scheduleGestureViewport(
+            gestureFrames.schedule(
               zoomChartViewportAt(
                 result.rows,
                 drag.view,
@@ -737,7 +702,7 @@ export function VetoChartsCanvas({
       drawingTool === "cursor" &&
       Math.abs(dx) > Math.abs(dy)
     ) {
-      scheduleGestureViewport(
+      gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
       );
     }
@@ -746,9 +711,8 @@ export function VetoChartsCanvas({
     const drag = gesture.current;
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
-      flushGestureViewport(); // commit the final position even before the next paint
+      gestureFrames.flush(); // commit the final position on touch end
       gesture.current = null;
-      lastGestureViewport.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
     if (!g || !drag || drag.moved || drawingTool === "cursor") return;
@@ -1221,9 +1185,8 @@ export function VetoChartsCanvas({
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={() => {
-            cancelPendingGestureViewport();
-            lastGestureViewport.current = null;
-            touches.current.clear();
+            gestureFrames.cancel();
+                  touches.current.clear();
             gesture.current = null;
             suppressClick.current = true;
             resetHover();
