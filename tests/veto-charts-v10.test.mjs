@@ -6,6 +6,7 @@ import { layoutChartPriceLabels, layoutChartStructureBadges } from "../src/domai
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
 import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
+import { chartScenarioRailMarkers } from "../src/domain/chart-scenario-rail.ts";
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
@@ -145,6 +146,51 @@ test("mobile gesture cancellation prevents stale viewport resurrection and permi
     "reset must discard a previous gesture's uncommitted viewport");
 });
 
+test("V13 conditional future scenario rail references only observed source-backed levels", () => {
+  const c = context();
+  const candidates = buildChartScenarios(c).filter((item) => item.state === "CONDITIONAL");
+  assert.ok(candidates.length >= 2);
+  const original = structuredClone(candidates);
+  const selectedId = candidates[1].id;
+  const rail = chartScenarioRailMarkers(candidates, selectedId, 20, 240, 9, () => 120);
+  assert.equal(rail.length, 2, "both closely spaced observed conditions must fit");
+  assert.equal(rail[0].id, selectedId, "selected condition wins label collision priority");
+  for (const marker of rail) {
+    const source = candidates.find((item) => item.id === marker.id);
+    const evidence = c.objects.find((object) => object.id === marker.evidenceId);
+    assert.ok(source && evidence);
+    assert.equal(marker.trigger, source.trigger, "presentation must not change trigger prices");
+    assert.equal(evidence.price, marker.trigger, "rendered condition must match canonical source");
+    assert.ok(evidence.confirmedAt <= c.asOf);
+    assert.ok(marker.y >= 20 && marker.y <= 240);
+    assert.equal(marker.direction, source.direction);
+  }
+  assert.ok(Math.abs(rail[0].y - rail[1].y) >= 24,
+    "scenario conditions must not obscure each other");
+  assert.deepEqual(candidates, original,
+    "render-only marker arrangement must not mutate frozen conditions");
+  assert.deepEqual(
+    chartScenarioRailMarkers([...candidates].reverse(), selectedId, 20, 240, 9, () => 120),
+    rail, "scenario display must be deterministic under React list reordering");
+});
+test("V13 future scenario projection abstains on no space or unsupported evidence", () => {
+  const c = context();
+  const candidate = buildChartScenarios(c).find((item) => item.state === "CONDITIONAL");
+  assert.ok(candidate);
+  const render = (items, future = 8, project = () => 100) =>
+    chartScenarioRailMarkers(items, candidate.id, 30, 180, future, project);
+  assert.deepEqual(render([candidate], 0), [], "historical chart has no future scenario rail");
+  assert.deepEqual(render([candidate], 8, () => -100), [],
+    "offscreen conditions do not masquerade as nearby price lines");
+  assert.deepEqual(render([{ ...candidate, source: "UNVERIFIED" }]), [],
+    "unverified scenario records cannot become displayed observed levels");
+  assert.deepEqual(render([{ ...candidate, trigger: Number.NaN }]), [],
+    "invalid trigger cannot create a plotted level");
+  assert.deepEqual(render([{ ...candidate, evidenceObjectId: null }]), [],
+    "missing evidence never becomes a chart annotation");
+  assert.deepEqual(render([{ ...candidate, confirmation: "UNAVAILABLE" }]), [],
+    "unconfirmed hypothetical rules must not appear as two closes");
+});
 test("V13 future-space navigation reserves real empty time slots without inventing candles", () => {
   const rows = context().result.rows;
   const latest = rows.length - 1;
