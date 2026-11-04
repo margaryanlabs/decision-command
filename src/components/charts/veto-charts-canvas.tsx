@@ -62,6 +62,7 @@ export function VetoChartsCanvas({
   scenario,
   scenarios,
   onScenarioSelect,
+  focused,
 }: {
   result: AutoChartResult;
   objects: ChartIntelligenceObject[];
@@ -85,6 +86,7 @@ export function VetoChartsCanvas({
   /** Currently observed conditional boundaries. Never predicted prices. */
   scenarios: ChartScenario[];
   onScenarioSelect: (id: string) => void;
+  focused: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -154,7 +156,13 @@ export function VetoChartsCanvas({
   useEffect(() => () => gestureFrames.cancel(), [gestureFrames]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
-  const height = mobile ? 440 : Math.min(650, Math.max(480, width * 0.52));
+  // Focus is a real expanded chart, not merely a hidden navigation dock.
+  // Normal portrait mode stays stable, so the scenario ribbon remains easy to
+  // reach; focused mode spends more viewport height on observed candles.
+  const focusViewportHeight = typeof window !== "undefined" ? window.innerHeight : 800;
+  const height = mobile
+    ? focused ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73))) : 440
+    : Math.min(650, Math.max(480, width * 0.52));
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {
