@@ -21,10 +21,14 @@ import {
   type ChartViewport,
 } from "@/domain/chart-viewport";
 
+// Formatters are stable across hover frames; constructing Intl per tick
+// adds avoidable work to Android pointer and Replay interactions.
+const compactPrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const precisePrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 const f = (n: number | null | undefined) =>
   n == null || !Number.isFinite(n)
     ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : 2 }).format(n);
+    : (n < 10 ? precisePrice : compactPrice).format(n);
 const time = (n: number, ru: boolean) =>
   new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
     timeZone: "UTC",
@@ -244,6 +248,31 @@ export function VetoChartsCanvas({
         />
       )) ?? [],
     [g, height],
+  );
+  // EMA polylines contain up to hundreds of segments. Keep stable between
+  // hover frames while preserving the exact closed-bar prefix at Replay.
+  const emaMarks = useMemo(
+    () =>
+      g && ema
+        ? [result.ema20, result.ema50].map((values, index) => (
+            <path
+              key={index}
+              fill="none"
+              stroke={index ? "#AB9CDC" : "#D8C696"}
+              strokeWidth="1.25"
+              opacity=".7"
+              d={values
+                .slice(g.start, g.end + 1)
+                .map((p, i) =>
+                  p == null
+                    ? ""
+                    : `${i === 0 || values[g.start + i - 1] == null ? "M" : "L"}${g.x(g.start + i)},${g.y(p)}`,
+                )
+                .join(" ")}
+            />
+          ))
+        : [],
+    [g, ema, result.ema20, result.ema50],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -812,24 +841,7 @@ export function VetoChartsCanvas({
           ))}
           <g clipPath={`url(#${clip})`}>
             <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
-            {ema &&
-              [result.ema20, result.ema50].map((values, index) => (
-                <path
-                  key={index}
-                  fill="none"
-                  stroke={index ? "#AB9CDC" : "#D8C696"}
-                  strokeWidth="1.25"
-                  opacity=".7"
-                  d={values
-                    .slice(g.start, g.end + 1)
-                    .map((p, i) =>
-                      p == null
-                        ? ""
-                        : `${i === 0 || values[g.start + i - 1] == null ? "M" : "L"}${g.x(g.start + i)},${g.y(p)}`,
-                    )
-                    .join(" ")}
-                />
-              ))}
+            {emaMarks}
             {plottedObjects.map((object) => {
               const structure = structureVisuals.get(object.id);
               const structureBadge = structureBadgePositions.get(object.id);
