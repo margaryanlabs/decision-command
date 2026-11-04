@@ -353,7 +353,32 @@ try{
    assert.ok(labels.every(label=>Number.isFinite(label.y) && Number.isFinite(label.realY)));
    for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)
      assert.ok(Math.abs(labels[i].y-labels[j].y)>=19,
-       'S/R evidence label collision at '+width+'px');
+       'S/R or Fibonacci price label collision at '+width+'px');
+   const collisionBoxes=await h.page.locator('.v10-chart').evaluate(svg=>{
+     const asBox=(r)=>({
+       x:Number(r.getAttribute('x')),y:Number(r.getAttribute('y')),
+       width:Number(r.getAttribute('width')),height:Number(r.getAttribute('height'))
+     });
+     const price=[...svg.querySelectorAll('[data-price-label-id]')].map(group=>
+       group.querySelector('rect')).filter(Boolean).map(asBox);
+     const structure=[...svg.querySelectorAll('rect[data-structure-label]')].map(asBox);
+     return {price,structure,viewWidth:svg.viewBox.baseVal.width,viewHeight:svg.viewBox.baseVal.height};
+   });
+   const intersects=(a,b)=>a.x<b.x+b.width+3&&a.x+a.width+3>b.x&&
+     a.y<b.y+b.height+3&&a.y+a.height+3>b.y;
+   for(const badge of collisionBoxes.structure){
+     assert.ok(Object.values(badge).every(Number.isFinite));
+     assert.ok(badge.x>=0&&badge.y>=0&&
+       badge.x+badge.width<=collisionBoxes.viewWidth&&
+       badge.y+badge.height<=collisionBoxes.viewHeight,
+       'structure label stays inside rendered plot at '+width+'px');
+     assert.ok(collisionBoxes.price.every(price=>!intersects(badge,price)),
+       'BOS/SHIFT badge must not cover S/R or Fibonacci price label at '+width+'px');
+   }
+   for(let i=0;i<collisionBoxes.structure.length;i++)
+     for(let j=i+1;j<collisionBoxes.structure.length;j++)
+       assert.ok(!intersects(collisionBoxes.structure[i],collisionBoxes.structure[j]),
+         'BOS/SHIFT badges must not cover each other at '+width+'px');
    await h.page.screenshot({path:path.join(out,`desktop-${width}.png`),fullPage:true});});
   if(width===390){
    await check('Android emulation pinch/pan and context sheet keyboard return',async()=>{
