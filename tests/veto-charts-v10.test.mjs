@@ -1126,7 +1126,7 @@ test("shared Fibonacci and S/R labels never overlap while preserving the price s
     layoutChartPriceLabels([...source].reverse(), 30, 180, 20), drawn,
     "overlay display is invariant to React draw order");
   const tiny = layoutChartPriceLabels(
-    source.map((entry) => ({ ...entry, selected: entry.id === "fib:0.5" })),
+    source.map((entry, index) => ({ ...entry, idealY: 48 + index * 3, selected: entry.id === "fib:0.5" })),
     30, 78, 20,
   );
   assert.equal(tiny[0].id, "fib:0.5",
