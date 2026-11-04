@@ -37,6 +37,7 @@ import {
   isSupportedManualDrawingStore,
   drawingsForChartSlice,
   renderableManualDrawings,
+  moveManualDrawingAnchor,
   restoreDrawingHistories,
   flattenDrawingHistories,
   updateMarketDrawingHistory,
@@ -346,6 +347,55 @@ test("a source correction at the same timestamp disables prior answer actions", 
   };
   assert.notEqual(chartContextKey(changed), chartContextKey(c));
   assert.equal(isCurrentChartAction(action, changed), false);
+});
+
+test("manual A/B anchor edits snap to observed closed candles, preserve independent undo and reject invalid moves", () => {
+  const original = {
+    id: "edit-a-b", origin: "USER", symbol: "BTC", interval: "4h",
+    kind: "trendline",
+    points: [
+      { time: bars[70].closeTime, price: bars[70].close },
+      { time: bars[90].closeTime, price: bars[90].close },
+    ],
+  };
+  const loaded = new Set(bars.map((bar) => bar.closeTime));
+  const editedA = moveManualDrawingAnchor(
+    original, 0, { time: bars[75].closeTime, price: bars[75].close }, loaded,
+  );
+  assert.ok(editedA);
+  assert.deepEqual(editedA.points[0], { time: bars[75].closeTime, price: bars[75].close });
+  assert.deepEqual(editedA.points[1], original.points[1], "B must not move when A is dragged");
+  assert.deepEqual(original.points[0], { time: bars[70].closeTime, price: bars[70].close },
+    "editing cannot mutate the original drawing history");
+  const editedB = moveManualDrawingAnchor(
+    editedA, 1, { time: bars[93].closeTime, price: bars[93].close }, loaded,
+  );
+  assert.ok(editedB);
+  const state = commitDrawingHistory(
+    commitDrawingHistory(emptyDrawingHistory(), [original]), [editedA],
+  );
+  assert.deepEqual(undoDrawingHistory(state).present[0], original,
+    "one drag must be a single Undo step");
+  assert.deepEqual(redoDrawingHistory(undoDrawingHistory(state)).present[0], editedA);
+  for (const bad of [
+    { time: bars[70].closeTime + 1, price: bars[75].close },
+    { time: bars[90].closeTime, price: bars[75].close },
+    { time: bars[75].closeTime, price: 0 },
+    { time: bars[75].closeTime, price: Number.NaN },
+    { time: Number.POSITIVE_INFINITY, price: 100 },
+  ]) {
+    assert.equal(moveManualDrawingAnchor(original, 0, bad, loaded), null);
+  }
+  assert.equal(moveManualDrawingAnchor(original, -1, original.points[0], loaded), null);
+  assert.equal(moveManualDrawingAnchor(original, 5, original.points[0], loaded), null);
+  assert.equal(moveManualDrawingAnchor(original, 0.5, original.points[0], loaded), null);
+  assert.equal(moveManualDrawingAnchor(original, 0, original.points[0], new Set()), null,
+    "a replay or missing-history cursor cannot manufacture a candle anchor");
+  const horizontal = { ...original, kind: "horizontal", points: [original.points[0]] };
+  const movedHorizontal = moveManualDrawingAnchor(horizontal, 0,
+    { time: bars[99].closeTime, price: 123.45 }, loaded);
+  assert.ok(movedHorizontal);
+  assert.equal(movedHorizontal.points.length, 1);
 });
 
 test("manual drawings never appear as historical evidence merely because their anchors predate Replay", () => {
