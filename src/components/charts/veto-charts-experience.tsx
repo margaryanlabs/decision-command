@@ -75,7 +75,9 @@ import {
 import { chartObjectFocusViewport, chartWindow, type ChartViewport } from "@/domain/chart-viewport";
 import { describeChartObject } from "@/domain/chart-analyst-tools";
 import {
+  buildChartScenarios,
   resolveChartScenarioSelection,
+  type ChartScenario,
   type SelectedChartScenario,
 } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
@@ -126,6 +128,12 @@ const date = (n: number | null, ru: boolean) =>
       }) + " UTC";
 const DRAWING_KEY = "veto-charts-user-drawings-v10",
   WORKSPACE_KEY = "veto-charts-workspace-v10";
+function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
+  if (context.replaying || context.result.status !== "READY") return [];
+  return buildChartScenarios(context).filter(
+    (item) => item.state === "CONDITIONAL" && item.trigger != null,
+  );
+}
 
 export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
@@ -371,6 +379,7 @@ export function VetoChartsExperience() {
       object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
   );
   const scenario = resolveChartScenarioSelection(context, selectedScenario);
+  const quickScenarios = readyScenarioCandidates(context);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
@@ -662,6 +671,23 @@ export function VetoChartsExperience() {
     // the pointer release rather than creating a history entry each frame.
     if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => String(p.price)));
   }
+  const showScenarioOnChart = (candidate: ChartScenario) => {
+    setSelectedScenario((previous) =>
+      previous?.id === candidate.id && previous.contextKey === candidate.contextKey
+        ? null
+        : { id: candidate.id, contextKey: candidate.contextKey },
+    );
+    setView({
+      mode: "intelligence",
+      // A current-slice hypothesis belongs at the latest observed candle.
+      viewport: {
+        ...view.viewport,
+        endTime: null,
+        futureBars: view.viewport.futureBars ?? Math.round(view.viewport.count * 0.22),
+      },
+    });
+    setPanelOpen(false);
+  };
   const chooseSpace = (next: ChartSpace) => {
     setSpace(next);
     setPanelOpen(true);
@@ -1253,6 +1279,45 @@ export function VetoChartsExperience() {
               replaying={!!replay}
               scenario={view.mode === "clean" ? null : scenario}
             />
+            {quickScenarios.length > 0 && view.viewport.endTime == null &&
+              space === "charts" && !focus && (
+                <section className="v13-market-thesis"
+                  data-v13-market-thesis
+                  aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}>
+                  <div className="v13-thesis-intro">
+                    <span className="v13-thesis-dot" aria-hidden="true" />
+                    <div>
+                      <strong>{ru ? "СЦЕНАРИИ РЫНКА" : "MARKET SCENARIOS"}</strong>
+                      <small>{ru
+                        ? "Условные границы · не торговый сигнал"
+                        : "Conditional levels · not trade signals"}</small>
+                    </div>
+                  </div>
+                  <div className="v13-thesis-conditions">
+                    {quickScenarios.map((candidate) => (
+                      <button
+                        type="button"
+                        key={candidate.id}
+                        data-v13-scenario={candidate.direction}
+                        aria-pressed={scenario?.id === candidate.id}
+                        onClick={() => showScenarioOnChart(candidate)}
+                        title={ru
+                          ? "Показать условную границу на графике"
+                          : "Show the conditional boundary on the chart"}
+                      >
+                        <span>{candidate.direction === "ABOVE"
+                          ? ru ? "ВЫШЕ" : "ABOVE"
+                          : ru ? "НИЖЕ" : "BELOW"}</span>
+                        <strong>{fmt(candidate.trigger)}</strong>
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="v13-thesis-details"
+                    onClick={() => openTab("scenarios")}>
+                    {ru ? "Условия" : "Details"} <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </section>
+              )}
             {!selected &&
               !selectedDrawing &&
               ready &&
@@ -1731,16 +1796,7 @@ export function VetoChartsExperience() {
               if (object) inspect(object.id);
             }}
             onAskObject={() => openTab("ask")}
-            onScenario={(s) => {
-              setSelectedScenario({ id: s.id, contextKey: s.contextKey });
-              setView({
-                mode: "intelligence",
-                // Conditional hypotheses describe the analysis cursor, not an
-                // unrelated old viewport left behind by Evidence inspection.
-                viewport: { ...view.viewport, endTime: null },
-              });
-              setPanelOpen(false);
-            }}
+            onScenario={showScenarioOnChart}
           />
         </section>
         <footer className="v10-statusbar">
