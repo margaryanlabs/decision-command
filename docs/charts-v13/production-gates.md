@@ -1,4 +1,4 @@
-> Updated after the Vite 8.3.5 and npm-compatible lockfile remediation. The original audit had 21 advisories (5 HIGH, 1 CRITICAL); the latest audited build has 15 (1 HIGH, 0 CRITICAL).
+> Updated after the Zod 4.6.7 and Vite 8.3.5 migrations. The original audit had 21 advisories (5 HIGH, 1 CRITICAL); the latest installed dependency audit has **14 moderate, 0 high and 0 critical**. This is an npm dependency-gate PASS, **not** the completion of all production security and operational checks.
 
 # VETO Charts V13 — Production release gates
 
@@ -13,13 +13,16 @@ package-lock) reported:
 
 | Scope | All severities | High | Critical | Verdict |
 |---|---:|---:|---:|---|
-| All installed packages | 15 | 1 | 0 | BLOCK |
-| npm runtime dependency graph (--omit=dev) | 1 | 1 | 0 | BLOCK |
+| All installed packages | 14 | 0 | 0 | PASS (high/critical gate only) |
+| npm runtime dependency graph (--omit=dev) | 0 | 0 | 0 | PASS |
 
-Current unresolved HIGH issue: direct `zod@3.25.76` (requires a carefully
-tested major version upgrade to Zod 4). Vite is now pinned to `8.3.5`;
-transitive versions of `brace-expansion`, `launch-editor`, `shell-quote`,
-`source-map-js` and nested Zod 4 have been patched using npm-generated
+The last HIGH issue was the direct `zod@3.25.76` dependency.
+It is now pinned to patched **`zod@4.6.7`**, and npm's lockfile
+deduplicated three nested Zod copies. `npm ci`, all-app `tsc --noEmit`
+(after TanStack route generation), **141** chart tests, and **3** audit
+tests passed on isolated Render preview. Vite is pinned to `8.3.5`;
+transitive versions of `brace-expansion`, `launch-editor`, `shell-quote`
+and `source-map-js` were previously patched using npm-generated
 package-lock metadata. The audit CLI reports *package names, installed
 lockfile versions, vulnerable ranges and npm's fix recommendations*.
 It is run in preview-report mode during the Render build, but **that mode
@@ -51,9 +54,11 @@ Current dependency remediation status:
   nested `zod@4.6.7`, and Vite `8.3.5`. Changes came from isolated
   npm registry probes followed by successful checked-in `npm ci`,
   typecheck, **138** chart tests and Vite preview build on Render.
-- Still blocked: direct `zod@3.25.76`, marked HIGH by npm advisory.
-  This library is shared with the larger VETO application. Do not force
-  a major-version update without full project API and integration checks.
+- Resolved: direct Zod migrated from `3.25.76` to `4.6.7` using
+  an isolated npm-generated lock proposal, not a forced override.
+  A source scan found no direct Zod imports in 808 project script files.
+  The full project TypeScript compile passed after TanStack route-tree
+  generation. Full cross-project runtime/integration tests remain open.
 - 14 moderate dependency advisories remain; assess them independently.
 - The `--omit=dev` graph is a package-tree classification, NOT a proof
   that the vulnerable code is shipped in the browser.
