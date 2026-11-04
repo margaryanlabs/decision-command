@@ -337,14 +337,15 @@ try {
       await errorBanner.waitFor({ state: "visible" });
       assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0,
         "malformed HTTP 200 must not create conditional market scenarios");
-      assert.equal(await page.getByRole("button", { name: "Повторить загрузку" }).count(), 1,
-        "failed source exposes an explicit localized retry");
+      const retry = page.locator('[data-source-retry="true"]');
+      assert.equal(await retry.count(), 1,
+        "failed source exposes an explicit retry regardless of saved language");
       providerState = "offline";
-      await page.getByRole("button", { name: "Повторить загрузку" }).click();
+      await retry.click();
       await page.waitForTimeout(100);
       assert.equal(await errorBanner.count(), 1, "503 must retain the source-error state");
       providerState = "healthy";
-      await page.getByRole("button", { name: "Повторить загрузку" }).click();
+      await retry.click();
       await page.locator(".v11-evidence-entry").waitFor({ state: "visible" });
       assert.equal(await errorBanner.count(), 0,
         "healthy source must clear the source-error state after retry");
