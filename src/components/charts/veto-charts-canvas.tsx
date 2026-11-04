@@ -15,6 +15,7 @@ import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames"
 import {
   chartCandleInspection,
   chartWindow,
+  chartFutureBars,
   panChartViewport,
   zoomChartViewport,
   zoomChartViewportAt,
@@ -194,8 +195,11 @@ export function VetoChartsCanvas({
     const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
     const low = (lo + hi - spread) / 2,
       high = low + spread;
+    const futureBars = window.end === result.rows.length - 1
+      ? chartFutureBars(viewport, result.rows) : 0;
+    const span = window.rows.length + futureBars;
     const x = (index: number) =>
-      left + ((index - window.start + 0.5) * (right - left)) / window.rows.length;
+      left + ((index - window.start + 0.5) * (right - left)) / span;
     const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
     const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
     const index = (pixel: number) =>
@@ -203,7 +207,7 @@ export function VetoChartsCanvas({
         window.end,
         Math.max(
           window.start,
-          window.start + Math.floor(((pixel - left) / (right - left)) * window.rows.length),
+          window.start + Math.floor(((pixel - left) / (right - left)) * span),
         ),
       );
     const timeIndices = new Map(result.rows.map((row, i) => [row.closeTime, i]));
@@ -216,12 +220,14 @@ export function VetoChartsCanvas({
       bottom,
       low,
       high,
+      futureBars,
+      span,
       x,
       y,
       price,
       index,
       atTime,
-      bar: Math.max(1.2, Math.min(12, ((right - left) / window.rows.length) * 0.62)),
+      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
     };
   }, [result.rows, viewport, width, height, mobile]);
@@ -1217,6 +1223,56 @@ export function VetoChartsCanvas({
           </defs>
           {priceGridMarks}
           {timeGridMarks}
+          {g.futureBars > 0 && (
+            <g
+              data-v13-future-space="true"
+              data-future-bars={g.futureBars}
+              data-observed-last-x={g.x(g.end)}
+              aria-label={ru
+                ? "Пустые будущие интервалы, не рыночные свечи"
+                : "Empty future intervals, not market candles"}
+              pointerEvents="none"
+            >
+              <rect
+                x={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                y={g.top}
+                width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
+                height={g.bottom - g.top}
+                fill="#9686DE"
+                fillOpacity=".065"
+              />
+              <line
+                x1={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                y1={g.top}
+                y2={g.bottom}
+                stroke="#9686DE"
+                strokeWidth="1"
+                strokeDasharray="3 5"
+                opacity=".58"
+              />
+              {g.futureBars >= 5 && (
+                <text
+                  x={g.right - 7}
+                  y={g.top + 17}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill="#A99BDC"
+                >
+                  {ru ? "БУДУЩИЕ ИНТЕРВАЛЫ" : "FUTURE TIME"}
+                </text>
+              )}
+              <text
+                x={g.right - 6}
+                y={g.bottom - 8}
+                textAnchor="end"
+                fontSize="9"
+                fill="#807795"
+              >
+                +{g.futureBars} {ru ? "свеч." : "bars"}
+              </text>
+            </g>
+          )}
           <g clipPath={`url(#${clip})`}>
             <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
             {emaMarks}
