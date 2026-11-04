@@ -1287,6 +1287,10 @@ export function VetoChartsExperience() {
               replaying={!!replay}
               scenario={view.mode === "clean" ? null : scenario}
               scenarios={view.mode === "clean" ? [] : quickScenarios}
+              onScenarioSelect={(id) => {
+                const candidate = quickScenarios.find((item) => item.id === id);
+                if (candidate) showScenarioOnChart(candidate);
+              }}
             />
             {quickScenarios.length > 0 && view.viewport.endTime == null &&
               space === "charts" && !focus && (
