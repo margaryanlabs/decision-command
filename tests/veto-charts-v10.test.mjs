@@ -6,6 +6,7 @@ import { layoutChartPriceLabels, layoutChartStructureBadges } from "../src/domai
 import { chartStructureBreakVisual } from "../src/domain/chart-structure-visual.ts";
 import { buildChartEventStudy, eventStudyPhase } from "../src/domain/chart-event-study.ts";
 import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
+import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -68,6 +69,76 @@ const bars = raw.map((c) => ({
   volume: +c.v,
   trades: c.n,
 }));
+
+test("mobile gesture scheduler coalesces rapid pointer moves to one viewport commit per frame", () => {
+  let nextId = 0;
+  const frames = new Map();
+  const cancelled = [];
+  const committed = [];
+  const scheduler = createChartGestureFrameScheduler({
+    request: (callback) => {
+      const id = ++nextId;
+      frames.set(id, callback);
+      return id;
+    },
+    cancel: (id) => { cancelled.push(id); frames.delete(id); },
+    commit: (viewport) => committed.push({ ...viewport }),
+  });
+  const original = { count: 40, endTime: null };
+  scheduler.reset(original);
+  for (let i = 0; i < 100; i++)
+    scheduler.schedule({ count: 40, endTime: 1_000 + i });
+  assert.equal(frames.size, 1, "one RAF for 100 touch moves");
+  assert.equal(committed.length, 0, "never commit early on every pointer event");
+  const [, frame] = [...frames.entries()][0];
+  frames.clear();
+  frame();
+  assert.deepEqual(committed, [{ count: 40, endTime: 1_099 }],
+    "the latest observed finger position is what gets committed");
+  scheduler.schedule({ count: 40, endTime: 1_099 });
+  assert.equal(frames.size, 0, "duplicate viewport must not schedule React work");
+  scheduler.schedule({ count: 37, endTime: 1_135 });
+  scheduler.schedule({ count: 36, endTime: 1_149 });
+  assert.equal(frames.size, 1);
+  scheduler.flush();
+  assert.equal(frames.size, 0, "pointer-up cancels pending timer");
+  assert.deepEqual(committed.at(-1), { count: 36, endTime: 1_149 },
+    "pointer-up commits the exact final target without waiting a paint interval");
+  assert.equal(committed.length, 2);
+  assert.ok(cancelled.length > 0);
+});
+test("mobile gesture cancellation prevents stale viewport resurrection and permits fresh gestures", () => {
+  let id = 0;
+  const frames = new Map();
+  const committed = [];
+  const scheduler = createChartGestureFrameScheduler({
+    request: (callback) => {
+      const key = ++id;
+      frames.set(key, callback);
+      return key;
+    },
+    cancel: (key) => frames.delete(key),
+    commit: (viewport) => committed.push({ ...viewport }),
+  });
+  scheduler.reset({ count: 40, endTime: null });
+  scheduler.schedule({ count: 26, endTime: 3_000 });
+  const interrupted = frames.values().next().value;
+  scheduler.cancel();
+  assert.equal(frames.size, 0);
+  interrupted(); // a callback already in-flight from a cancelled frame
+  assert.equal(committed.length, 0, "cancelled callback has no valid pending target");
+  scheduler.reset({ count: 40, endTime: null });
+  scheduler.schedule({ count: 40, endTime: 4_000 });
+  scheduler.flush();
+  assert.deepEqual(committed, [{ count: 40, endTime: 4_000 }],
+    "a new independent gesture still succeeds");
+  scheduler.reset({ count: 30, endTime: 7_000 });
+  scheduler.schedule({ count: 20, endTime: 8_000 });
+  scheduler.reset({ count: 30, endTime: 7_000 });
+  scheduler.flush();
+  assert.deepEqual(committed, [{ count: 40, endTime: 4_000 }],
+    "reset must discard a previous gesture's uncommitted viewport");
+});
 
 test("a malformed conflicting closed-bar version invalidates the source in either order", () => {
   const original = bars.at(-2);
