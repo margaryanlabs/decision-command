@@ -71,7 +71,7 @@ export function prepareProspectiveSnapshot(input: {
     !integer(input.issuedAtMs) ||
     !integer(input.observedCloseMs) ||
     input.observedCloseMs >= input.issuedAtMs ||
-    input.issuedAtMs - input.observedCloseMs > 2 * step + 90_000 ||
+    input.issuedAtMs - input.observedCloseMs >= step - 20_000 ||
     !positive(input.observedPrice) ||
     !Array.isArray(input.sourceBars) ||
     input.sourceBars.length < 65 ||
