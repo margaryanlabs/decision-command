@@ -47,13 +47,22 @@ export function buildChartReplayWindow(
   if (position == null) {
     return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
-  // An invalid or stale replay index must fail closed, not silently clamp to
-  // the latest observed candle. Clamping an index beyond the frozen prefix
-  // could expose bars after the caller's intended historical checkpoint.
-  if (!Number.isSafeInteger(position) || position < 0 || position >= closed.length) {
+  // An invalid/stale replay index must fail closed rather than silently
+  // clamping to the latest known bar. The one safe compatibility exception is
+  // a cursor aimed at the source's single still-forming trailing candle:
+  // display the preceding *closed* candle, never the unfinished one.
+  const trailing = observed.at(-1);
+  const hasOneTrailingUnclosedBar =
+    observed.length === closed.length + 1 &&
+    trailing != null && Number.isFinite(trailing.closeTime) &&
+    trailing.closeTime > fetchedAt;
+  const cursor =
+    position === closed.length && hasOneTrailingUnclosedBar
+      ? closed.length - 1
+      : position;
+  if (!Number.isSafeInteger(position) || cursor < 0 || cursor >= closed.length) {
     return { candles: [], asOf: fetchedAt, cursor: -1, total: closed.length };
   }
-  const cursor = position;
   const candles = closed.slice(0, cursor + 1);
   const latest = candles.at(-1);
   return {
