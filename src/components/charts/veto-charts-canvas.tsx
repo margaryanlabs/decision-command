@@ -28,48 +28,48 @@ import {
 // workspace. These are presentation colors only: no derived data, thresholds,
 // scenario state or provenance is changed by the chart theme.
 const CHART_INK = Object.freeze({
-  bull: "#61BDA9",
-  bear: "#D4828B",
-  resistance: "#D4828B",
-  emaSlow: "#8D9DAB",
-  emaFast: "#B9C8D7",
-  neutralEvidence: "#A7B6C5",
-  candidate: "#91A4B5",
-  confirmed: "#C8D7E4",
-  candidateBorder: "#657685",
-  confirmedBorder: "#798C9F",
-  candidateText: "#B6C3D0",
-  confirmedText: "#E0E8EF",
-  futureText: "#A9B7C5",
-  futureMuted: "#8292A1",
-  conditionalSelected: "#E6EFF5",
-  conditional: "#AEBDCB",
-  conditionalSelectedBg: "#2B3640",
-  conditionalBg: "#1B252E",
-  textBright: "#F0F4F8",
-  textSecondary: "#C2CFDA",
-  manual: "#B8C6D8",
-  anchorBg: "#19232D",
-  anchorStroke: "#DCE7F0",
-  anchorLabel: "#DDE7EF",
-  anchorPrice: "#E2EAF0",
-  scenarioBg: "#202B35",
-  scenarioBorder: "#657788",
-  scenarioText: "#E0E8EF",
-  crosshair: "#9AABBA",
-  lastCloseLine: "#9CAEBE",
-  lastCloseBadge: "#C6D1DC",
-  labelBg: "#172029",
-  plotDetail: "#111820",
-  plotBackground: "#0B1117",
-  structureBg: "#1B252E",
-  deepBackground: "#090D12",
-  evidenceOutline: "#B6C6D5",
-  evidenceText: "#DAE3EB",
-  darkText: "#101820",
-  hoverBg: "#26323E",
-  volumeRule: "#26313B",
-  hoverText: "#E9EEF4",
+  bull: "var(--v19-ink-bull, #61BDA9)",
+  bear: "var(--v19-ink-bear, #D4828B)",
+  resistance: "var(--v19-ink-resistance, #D4828B)",
+  emaSlow: "var(--v19-ink-ema-slow, #8D9DAB)",
+  emaFast: "var(--v19-ink-ema-fast, #B9C8D7)",
+  neutralEvidence: "var(--v19-ink-neutral-evidence, #A7B6C5)",
+  candidate: "var(--v19-ink-candidate, #91A4B5)",
+  confirmed: "var(--v19-ink-confirmed, #C8D7E4)",
+  candidateBorder: "var(--v19-ink-candidate-border, #657685)",
+  confirmedBorder: "var(--v19-ink-confirmed-border, #798C9F)",
+  candidateText: "var(--v19-ink-candidate-text, #B6C3D0)",
+  confirmedText: "var(--v19-ink-confirmed-text, #E0E8EF)",
+  futureText: "var(--v19-ink-future-text, #A9B7C5)",
+  futureMuted: "var(--v19-ink-future-muted, #8292A1)",
+  conditionalSelected: "var(--v19-ink-conditional-selected, #E6EFF5)",
+  conditional: "var(--v19-ink-conditional, #AEBDCB)",
+  conditionalSelectedBg: "var(--v19-ink-conditional-selected-bg, #2B3640)",
+  conditionalBg: "var(--v19-ink-conditional-bg, #1B252E)",
+  textBright: "var(--v19-ink-text-bright, #F0F4F8)",
+  textSecondary: "var(--v19-ink-text-secondary, #C2CFDA)",
+  manual: "var(--v19-ink-manual, #B8C6D8)",
+  anchorBg: "var(--v19-ink-anchor-bg, #19232D)",
+  anchorStroke: "var(--v19-ink-anchor-stroke, #DCE7F0)",
+  anchorLabel: "var(--v19-ink-anchor-label, #DDE7EF)",
+  anchorPrice: "var(--v19-ink-anchor-price, #E2EAF0)",
+  scenarioBg: "var(--v19-ink-scenario-bg, #202B35)",
+  scenarioBorder: "var(--v19-ink-scenario-border, #657788)",
+  scenarioText: "var(--v19-ink-scenario-text, #E0E8EF)",
+  crosshair: "var(--v19-ink-crosshair, #9AABBA)",
+  lastCloseLine: "var(--v19-ink-last-close-line, #9CAEBE)",
+  lastCloseBadge: "var(--v19-ink-last-close-badge, #C6D1DC)",
+  labelBg: "var(--v19-ink-label-bg, #172029)",
+  plotDetail: "var(--v19-ink-plot-detail, #111820)",
+  plotBackground: "var(--v19-ink-plot-background, #0B1117)",
+  structureBg: "var(--v19-ink-structure-bg, #1B252E)",
+  deepBackground: "var(--v19-ink-deep-background, #090D12)",
+  evidenceOutline: "var(--v19-ink-evidence-outline, #B6C6D5)",
+  evidenceText: "var(--v19-ink-evidence-text, #DAE3EB)",
+  darkText: "var(--v19-ink-dark-text, #101820)",
+  hoverBg: "var(--v19-ink-hover-bg, #26323E)",
+  volumeRule: "var(--v19-ink-volume-rule, #26313B)",
+  hoverText: "var(--v19-ink-hover-text, #E9EEF4)",
 });
 
 // Formatters are stable across hover frames; constructing Intl per tick
@@ -111,6 +111,7 @@ export function VetoChartsCanvas({
   scenarios,
   onScenarioSelect,
   focused,
+  theme,
 }: {
   result: AutoChartResult;
   objects: ChartIntelligenceObject[];
@@ -135,6 +136,7 @@ export function VetoChartsCanvas({
   scenarios: ChartScenario[];
   onScenarioSelect: (id: string) => void;
   focused: boolean;
+  theme: "dark" | "light";
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -375,14 +377,14 @@ export function VetoChartsCanvas({
           g.high - ((g.high - g.low) * i) / 5).map((price) => (
           <g key={price}>
             <line x1={g.left} x2={g.right}
-              y1={g.y(price)} y2={g.y(price)} stroke="#FFFFFF" opacity=".055" />
+              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
             <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
               {f(price)}
             </text>
           </g>
         ))
       : [],
-    [g],
+    [g, theme],
   );
   const timeGridMarks = useMemo(
     () => g
@@ -391,7 +393,7 @@ export function VetoChartsCanvas({
         ).map((index) => (
           <g key={index}>
             <line x1={g.x(index)} x2={g.x(index)}
-              y1={g.top} y2={height - 30} stroke="#FFFFFF" opacity=".035" />
+              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />
             <text x={g.x(index)} y={height - 10}
               textAnchor="middle" className="v10-axis">
               {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
@@ -401,7 +403,7 @@ export function VetoChartsCanvas({
           </g>
         ))
       : [],
-    [g, mobile, height, result.rows, ru],
+    [g, mobile, height, result.rows, ru, theme],
   );
   // Without a crosshair, inspection follows the last VISIBLE candle during pan.
   // RVOL must use candles available before the inspected candle, not future volume.
@@ -1271,6 +1273,7 @@ export function VetoChartsCanvas({
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
           data-v15-chart-ink="obsidian"
+          data-v19-chart-theme={theme}
           role="group"
           tabIndex={0}
           aria-label={
@@ -1332,7 +1335,7 @@ export function VetoChartsCanvas({
                 y={g.top}
                 width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
                 height={g.bottom - g.top}
-                fill="var(--veto-primary, #B8C6D8)"
+                fill="var(--v19-future, #B8C6D8)"
                 fillOpacity=".065"
               />
               <line
@@ -1340,7 +1343,7 @@ export function VetoChartsCanvas({
                 x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
                 y1={g.top}
                 y2={g.bottom}
-                stroke="var(--veto-primary, #B8C6D8)"
+                stroke="var(--v19-future, #B8C6D8)"
                 strokeWidth="1"
                 strokeDasharray="3 5"
                 opacity=".58"

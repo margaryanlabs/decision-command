@@ -99,6 +99,7 @@ import "./veto-charts-v10.css";
 import "./veto-charts-v11.css";
 import "./veto-lens.css";
 import "./veto-terminal-v18.css";
+import "./veto-terminal-v19.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -173,6 +174,33 @@ export function VetoChartsExperience() {
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
+  // A visual preference only. Never coupled to the saved chart workspace,
+  // drawings or replay state, so corrupt storage cannot reset user analysis.
+  const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">(() => {
+    if (typeof window === "undefined") return "dark";
+    try {
+      return window.localStorage.getItem("veto-terminal-v19-theme") === "light"
+        ? "light" : "dark";
+    } catch { return "dark"; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem("veto-terminal-v19-theme", terminalTheme); }
+    catch { /* Visual preference must not disable drawing storage. */ }
+  }, [terminalTheme]);
+  useEffect(() => {
+    // Match browser/system toolbar to the chosen surface on Android/WebView.
+    // Restore prior document settings when this route is unmounted.
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousMeta = meta?.getAttribute("content");
+    const previousColorScheme = document.documentElement.style.colorScheme;
+    if (meta) meta.setAttribute("content", terminalTheme === "light" ? "#ffffff" : "#07090c");
+    document.documentElement.style.colorScheme = terminalTheme;
+    return () => {
+      if (meta && previousMeta !== null && previousMeta !== undefined)
+        meta.setAttribute("content", previousMeta);
+      document.documentElement.style.colorScheme = previousColorScheme;
+    };
+  }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const closePanel = useCallback(() => {
@@ -778,8 +806,23 @@ export function VetoChartsExperience() {
       ref={workspaceRef}
       className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-workspace-mode={view.mode}
+      data-theme={terminalTheme}
     >
       <VetoTerminalHeader actions={<>
+        <div className="v19-theme-switch" role="group" aria-label={ru ? "Цветовая тема" : "Color theme"} data-v19-theme-switch>
+          <button type="button" aria-pressed={terminalTheme === "dark"}
+            title={ru ? "Чёрный фон" : "Black background"}
+            onClick={() => setTerminalTheme("dark")}>
+            <span aria-hidden="true" className="v19-mode-swatch dark" />
+            <span>{ru ? "Чёрный" : "Black"}</span>
+          </button>
+          <button type="button" aria-pressed={terminalTheme === "light"}
+            title={ru ? "Белый фон" : "White background"}
+            onClick={() => setTerminalTheme("light")}>
+            <span aria-hidden="true" className="v19-mode-swatch light" />
+            <span>{ru ? "Белый" : "White"}</span>
+          </button>
+        </div>
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
@@ -1279,6 +1322,7 @@ export function VetoChartsExperience() {
                 scenario={view.mode === "clean" ? null : scenario}
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
                 focused={focus}
+                theme={terminalTheme}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
