@@ -1855,3 +1855,28 @@ test("source receipt rejects missing/future/invalid fetch timestamps", () => {
   assert.equal(chartReceiptElapsed(3_600_000),"1h");
   assert.equal(chartReceiptElapsed(86_400_000),"1d");
 });
+
+test("source receipt never calls an unprovable or future-timestamp snapshot verified", () => {
+  const base = {
+    status: "READY", replaying: false, loading: false, failed: false,
+    fetchedAt: 1_700_000_000_000,
+    lastCloseTime: 1_699_999_999_999,
+    now: 1_700_000_000_500,
+  };
+  assert.equal(buildChartSourceReceipt(base).state, "ready");
+  for (const patch of [
+    { fetchedAt: 0 },
+    { lastCloseTime: null },
+    { lastCloseTime: Number.NaN },
+    { fetchedAt: base.now + 1 },
+    { lastCloseTime: base.fetchedAt + 1 },
+    { now: Number.NaN },
+  ]) {
+    const receipt = buildChartSourceReceipt({ ...base, ...patch });
+    assert.equal(receipt.state, "insufficient",
+      "a missing, reversed or future source receipt must not claim verification");
+  }
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, failed: true }).state, "error");
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, replaying: true }).state, "replay");
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, loading: true }).state, "loading");
+});
