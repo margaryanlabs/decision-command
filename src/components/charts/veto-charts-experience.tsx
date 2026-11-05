@@ -10,7 +10,6 @@ import {
   Copy,
   Download,
   Layers3,
-  Maximize2,
   MessageSquare,
   MoreHorizontal,
   MousePointer2,
@@ -20,7 +19,6 @@ import {
   Play,
   Radar,
   Redo2,
-  RefreshCw,
   SkipBack,
   SkipForward,
   Trash2,
@@ -1340,6 +1338,7 @@ export function VetoChartsExperience() {
             {!focus && <VetoTerminalIntelligence
               ru={ru} result={result} observedBars={result.rows.length}
               evidenceCount={visible.length} scenarios={quickScenarios}
+              selectedScenarioId={scenario?.id ?? null}
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onAnalyze={() => openTab("overview")}
