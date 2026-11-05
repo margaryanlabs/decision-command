@@ -27,6 +27,10 @@ test("Hyperliquid candle source rejects malformed 200 OK payloads before analysi
       [{ ...sample, h: "77500" }],
       [{ ...sample, l: "79000" }],
       [{ ...sample, v: "-1" }],
+      [{ ...sample, v: "" }],
+      [{ ...sample, v: "   " }],
+      [{ ...sample, v: null }],
+      [{ ...sample, v: [] }],
       [{ ...sample, n: "unknown" }],
       [{ ...sample, T: sample.t }],
       Array.from({ length: 45 }, () => sample),
@@ -89,6 +93,18 @@ test("Hyperliquid candle source rejects unsupported timeframe and preserves abor
     await assert.rejects(() =>
       fetchCandles("BTC", "4h", 40, controller.signal),
       (error) => error.name === "AbortError");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Hyperliquid source keeps a genuine zero-volume string without fabricating missing volume", async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => okResponse([{ ...sample, v: "0" }]);
+    const candles = await fetchCandles("BTC", "4h", 40);
+    assert.equal(candles.length, 1);
+    assert.equal(candles[0].volume, 0);
   } finally {
     globalThis.fetch = original;
   }
