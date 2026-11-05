@@ -61,3 +61,31 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk:** New guards fail closed on invalid provenance and reject malformed source volume; no valid exchange volume string `"0"` is rejected. The full TypeScript compile and integration effect remain unknown until the real checkout can run.  
 **Production/old V23/Render/Vercel/Supabase/trading:** unchanged.  
 **Next:** Continue DATA-01 with source polling and replay race analysis, then QA-02/03 on an authenticated execution environment. No release claim.
+
+## 2026-11-05 16:47–16:51 UTC / 20:47–20:51 Tbilisi — DATA-01 expired polling source
+
+**Base SHA:** `3c786e6816c1661f64b502b64499ff1abf17a253`. **Draft PR:** #718, same review branch.
+
+**Observed defect in actual code:** the terminal refreshed Hyperliquid `candleSnapshot` every 60 seconds but used only last *closed-candle* age to determine `READY`. If background throttling or stalled polling stopped successful refresh, a 4h candle could remain marked `CLOSED BARS VERIFIED` for up to two chart intervals (~8h) despite an old local fetch receipt. The source popover displayed the fetch age but did not invalidate the main badge or live analysis/scenarios.
+
+**Code changes (real GitHub commits):**
+- `30048bf0427ae14e5fd2f4e166fb846f3cefbb60` — `src/domain/chart-source-receipt.ts`: three-minute freshness boundary after missed 60s refresh windows; mark old READY receipts STALE, preserve error/loading/replay precedence.
+- `d91b574ff44405f5ea280fbd18ea70c897f69a99` — `src/components/charts/veto-charts-experience.tsx`: suppress live READY intelligence/scenarios if the fetch receipt expires; Replay retains its historical snapshot semantics.
+- `231bf106f1d488640b53dd8b18d57629ee4bf5a9` — `src/components/charts/veto-terminal-v18.tsx`: main quote verification label now comes from the source receipt state, not independently from analysis status; stale explanation includes missing successful refresh.
+- `33ef657d6d56a1c7da933b4e8fd45a27eedaeb45` — `tests/veto-charts-v10.test.mjs`: regression cases for 180,000ms boundary, expiry, status precedence, and JSX integration contracts.
+- `8cffbc186c300093d0efd6c51bd8007c7b41abe6` — receipt refinement: an old INSUFFICIENT analysis stays INSUFFICIENT rather than becoming falsely STALE.
+- `d133eea755a38f875a6392507c4732531c8aa248` — matching insufficient-status regression test.
+
+**Actually executed in isolated shell:**
+- `git hash-object /mnt/data/veto-source-qa/chart-source-receipt.ts` → `f44826b0e093e94586e800d53d945707b0995e77`, **exact match** with the updated GitHub source blob SHA (this time the tested domain file is byte-identical to source).
+- `node --experimental-strip-types --test /mnt/data/veto-source-qa/receipt.test.mjs` → **exit 0; 4/4 tests PASS**, covering exact freshness boundary, stale/error/loading/replay precedence, invalid timestamps and insufficient-state semantics.
+- `node --check /mnt/data/veto-source-qa/receipt.test.mjs` → **exit 0**.
+- Re-read four changed GitHub source files and confirmed the expected guards; the latest PR head at that check was `d133eea755a38f875a6392507c4732531c8aa248`.
+
+**NOT executed / NOT verified:** full repository `npm ci`, TypeScript typecheck, `tests/veto-charts-v10.test.mjs` in its actual imported graph, security/auto-chart suites, Vite bundle, Chromium, Android, public V28 preview. Isolated source-domain success is not a release verdict.
+
+**Risk and limitation:** three minutes is an explicit freshness policy based on 60s polling, not an exchange guarantee. Background tabs can show STALE until they refresh, intentionally fail-closed. Runtime JSX integration remains unverified.
+
+**Production/main/Render V23/Vercel/Supabase/trading:** unchanged.
+
+**Next:** continue DATA-01 with provider response/timeline and polling race analysis; unblock authenticated full checkout for QA-02/03; keep PR draft.
