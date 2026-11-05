@@ -84,7 +84,8 @@ export function prepareProspectiveSnapshot(input: {
     const b = bars[i]!;
     if (
       !integer(b.openTime) || !integer(b.closeTime) ||
-      b.closeTime <= b.openTime ||
+      (b.closeTime - b.openTime < step - 1) ||
+      (b.closeTime - b.openTime > step) ||
       b.closeTime > input.observedCloseMs ||
       !positive(b.open) || !positive(b.high) ||
       !positive(b.low) || !positive(b.close) ||
