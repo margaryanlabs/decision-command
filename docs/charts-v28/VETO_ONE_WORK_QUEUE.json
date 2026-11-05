@@ -190,7 +190,7 @@
   "current_gate": "A",
   "score": null,
   "last_recorded_outcome": "DATA-01 request-boundary partial-candle promotion fixed; exact source/test V8 old 4/5, new 5/5, 23 assertions; full TypeScript/npm/Chromium unverified.",
-  "updated_at_utc": "2026-11-05T20:xx:xxZ",
+  "updated_at_utc": "2026-11-05T20:43:26.553Z",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
