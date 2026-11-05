@@ -95,6 +95,7 @@ import {
 } from "./veto-charts-context-panel";
 import "./veto-charts-v10.css";
 import "./veto-charts-v11.css";
+import "./veto-charts-visual-reset.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -1413,6 +1414,75 @@ export function VetoChartsExperience() {
                   </button>
                 </div>
               )}
+            {view.mode !== "clean" &&
+              quickScenarios.length > 0 &&
+              view.viewport.endTime == null &&
+              space === "charts" &&
+              !focus && (
+                <section
+                  className="v13-market-thesis"
+                  data-v13-market-thesis
+                  aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}
+                >
+                  <div className="v13-thesis-intro">
+                    <span className="v13-thesis-dot" aria-hidden="true" />
+                    <div>
+                      <span className="v14-readout-eyebrow">VETO / DECISION INTELLIGENCE</span>
+                      <strong>
+                        {ru
+                          ? result.direction === "UP" ? "Преобладает рост" : result.direction === "DOWN" ? "Преобладает снижение" : "Рынок в диапазоне"
+                          : result.direction === "UP" ? "Upward market bias" : result.direction === "DOWN" ? "Downward market bias" : "Range market"}
+                      </strong>
+                      <small>{ru ? "Две условные границы · не торговый сигнал" : "Two conditional boundaries · not a trading signal"}</small>
+                    </div>
+                  </div>
+                  <div className="v13-thesis-conditions">
+                    {quickScenarios.map((candidate) => (
+                      <button
+                        type="button"
+                        key={candidate.id}
+                        data-v13-scenario={candidate.direction}
+                        aria-pressed={scenario?.id === candidate.id}
+                        onClick={() => showScenarioOnChart(candidate)}
+                        title={
+                          ru
+                            ? "Показать условную границу на графике"
+                            : "Show the conditional boundary on the chart"
+                        }
+                      >
+                        <span>
+                          {candidate.direction === "ABOVE"
+                            ? ru
+                              ? "ВЫШЕ"
+                              : "ABOVE"
+                            : ru
+                              ? "НИЖЕ"
+                              : "BELOW"}
+                        </span>
+                        <strong>{fmt(candidate.trigger)}</strong>
+                        <small>{ru ? "2 закрытия для подтверждения" : "2 closes to confirm"}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="v13-thesis-details"
+                    onClick={() => openTab("scenarios")}
+                  >
+                    {ru ? "Разобрать сценарии" : "Explore scenarios"} <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="v14-chart-zoom"
+                    onClick={() => setView({
+                      viewport: { count: 76, endTime: null, futureBars: 12 },
+                    })}
+                  >
+                    <Maximize2 size={14} aria-hidden="true" />
+                    {ru ? "Крупнее график" : "Closer chart"}
+                  </button>
+                </section>
+              )}
             <VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                 key={key}
@@ -1448,63 +1518,6 @@ export function VetoChartsExperience() {
                 }}
               />
             </VetoChartsErrorBoundary>
-            {view.mode !== "clean" &&
-              quickScenarios.length > 0 &&
-              view.viewport.endTime == null &&
-              space === "charts" &&
-              !focus && (
-                <section
-                  className="v13-market-thesis"
-                  data-v13-market-thesis
-                  aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}
-                >
-                  <div className="v13-thesis-intro">
-                    <span className="v13-thesis-dot" aria-hidden="true" />
-                    <div>
-                      <strong>{ru ? "СЦЕНАРИИ РЫНКА" : "MARKET SCENARIOS"}</strong>
-                      <small>
-                        {ru
-                          ? "Условные границы · горизонт 12 свечей"
-                          : "Conditional levels · 12-bar horizon"}
-                      </small>
-                    </div>
-                  </div>
-                  <div className="v13-thesis-conditions">
-                    {quickScenarios.map((candidate) => (
-                      <button
-                        type="button"
-                        key={candidate.id}
-                        data-v13-scenario={candidate.direction}
-                        aria-pressed={scenario?.id === candidate.id}
-                        onClick={() => showScenarioOnChart(candidate)}
-                        title={
-                          ru
-                            ? "Показать условную границу на графике"
-                            : "Show the conditional boundary on the chart"
-                        }
-                      >
-                        <span>
-                          {candidate.direction === "ABOVE"
-                            ? ru
-                              ? "ВЫШЕ"
-                              : "ABOVE"
-                            : ru
-                              ? "НИЖЕ"
-                              : "BELOW"}
-                        </span>
-                        <strong>{fmt(candidate.trigger)}</strong>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="v13-thesis-details"
-                    onClick={() => openTab("scenarios")}
-                  >
-                    {ru ? "Условия" : "Details"} <ArrowUpRight size={14} aria-hidden="true" />
-                  </button>
-                </section>
-              )}
             {view.mode === "scenarios" && (
               <div className="v11-scenario-availability" role="status">
                 {ru
