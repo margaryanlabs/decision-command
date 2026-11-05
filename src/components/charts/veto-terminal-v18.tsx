@@ -112,9 +112,17 @@ export function VetoTerminalMarket({
       </div>
       <details className="v18-feed v27-source-receipt"
         data-v27-source-state={receipt.state} data-v27-source-receipt>
-        <summary aria-label={ru ? "Сведения об источнике данных" : "Data source receipt"}>
+        <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
+          title={receiptState}>
           <i aria-hidden="true"/>
           <span><strong aria-live="polite">{state}</strong><small>{observed}</small></span>
+          <small className="v28-source-tag" aria-hidden="true">
+            {receipt.state === "error" ? "ERR" :
+              receipt.state === "stale" ? "OLD" :
+              receipt.state === "loading" ? "SYNC" :
+              receipt.state === "replay" ? "HIST" :
+              receipt.state === "insufficient" ? "N/A" : "DATA"}
+          </small>
           <ChevronDown size={13} className="v27-source-chevron" aria-hidden="true"/>
         </summary>
         <div className="v27-source-popover">
