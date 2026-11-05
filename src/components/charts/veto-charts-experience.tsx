@@ -116,7 +116,7 @@ type View = {
   selectedId: string | null;
 };
 const initialView = (count = 84): View => ({
-  viewport: { count, endTime: null, futureBars: Math.round(count * 0.18) },
+  viewport: { count, endTime: null, futureBars: Math.round(count * 0.22) },
   layers: ["levels", "structure"],
   mode: "intelligence",
   selectedId: null,
