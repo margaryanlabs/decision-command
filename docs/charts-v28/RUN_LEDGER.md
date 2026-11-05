@@ -229,3 +229,23 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk review:** Existing callers using a deliberately out-of-range cursor will now receive an empty/insufficient replay instead of an arbitrary clamped snapshot. The safe one-unfinished-tail fallback is preserved, but full UI integration still needs testing. This is a conservative market-integrity choice, not a prediction or trading signal.
 
 **Next:** audit frozen replay provenance under concurrent live polling and source retry; verify in real Node/TypeScript when an authenticated full checkout becomes available. Production/main, Render V23, Supabase, billing, secrets and live trading remain unchanged.
+
+## 2026-11-05 ~23:50 UTC / 2026-11-06 ~03:50 Tbilisi — DATA-01 / REP-01 replay value-snapshot isolation
+
+**Starting draft PR #718 head:** `4a23c2429b0a02ccb144e4eab3ca836e7c2a197c`. All changes are on `feature/veto-one-precision-ui-v25-20261105`; no merge/deploy.
+
+**Reproducible defect:** `startReplay` stored `rows: old?.rows ?? [...rows]`. Copying the array does **not** copy its `Candle` objects. `closedAutoChartCandles` returns references to provider/cache rows; mutating a referenced live candle after entering replay silently changed the historical close/high despite the purported frozen session. The exact old shallow-copy behavior was reproduced in connector V8: original close 101 became 77 in the frozen array when the source object changed.
+
+**Changes made:**
+- `f2a1d15b146ff1e97de21158a51af6acefb32d95`: `src/domain/auto-chart-replay.ts` introduces `freezeChartReplayCandles` copying each scalar Candle record at entry, without touching its values.
+- `144c1ecacc11ffd6b8b109f6a58e440376c4c5f7`: `src/components/charts/veto-charts-experience.tsx` uses `freezeChartReplayCandles(rows)` for first entry; retains `old?.rows` and `old?.fetchedAt` for later cursor/checkpoint changes, so live polling cannot replace the frozen source.
+- `36d66b9ddb34f96dcda65f6af50591efff14180d`: `tests/veto-charts-replay.test.mjs` regression mutates live close/high, appends a later bar, checks unchanged frozen cursor values, verifies per-row detachment and verifies the actual React integration through a source assertion.
+- `4ab4362fa97b70fbb709d7ea20f3bcab86698930`: durable work queue updated.
+
+**Actual narrow verification:** fetched exact GitHub source blob `afadfba0f165e5c223116cbc907ad3f5ec6b2b25`, test blob `684c3169f50f232b5b067f51d3a97af7708f58e1`, React blob `ba7d8e4b994e9d43eea1aee4bb98f572401c7d9c`. Evaluated extracted domain functions and **actual selected test module bodies** in connector JavaScript V8 with Node `test`, `assert` and `readFileSync` shims (no runtime file system). Old shallow-copy behavior: **0/1 selected new regression**; new exact helper + React source: **1/1, 8 assertions**. Five selected replay test bodies not depending on the separate auto-chart analysis engine: **5/5, 41 assertions**. The two remaining replay tests requiring `analyzeAutoChart` were deliberately **not run**.
+
+**NOT executed:** actual `node --test`, `npm ci`, `typecheck:charts`, `test:auto-charts`, `test:charts-security`, Vite build, Chromium/Playwright, physical Android, or live V28 preview. An authenticated full checkout is still unavailable in the isolated shell. V8 shims are narrow behavior checks, not full integration or production certification.
+
+**Risk review:** The Candle type consists of numeric scalar fields, so per-record object copies detach the historical values. No timestamps, prices or market indicators are invented. New replay entry allocates up to the observed window length (normally <=240 objects); the original replay array and fetch receipt remain stable for subsequent cursor moves. This guards mutation through original provider references, but does not establish that all other consumers of replay state are immutable; real React/browser tests remain required.
+
+**Next:** REP-01 inspect frozen receipt and Ask/chart source against 60-second background polling; QA-02/03 must eventually run on a real authenticated checkout. Production/main, existing Render V23, Supabase, billing, secrets and live trading unchanged.
