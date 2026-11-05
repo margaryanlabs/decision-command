@@ -58,6 +58,40 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
   administrator can still change database settings. No absolute immutability
   claim is made.
 
+## Security and rollout hardening — November 5, 2026
+
+- Supabase connector currently reports `veto-decision-command-production`
+  (`iabqsmenoiksrnyoxabz`) as `PAUSING`; this is **not** a usable staging DB.
+  The separate `promptence-prod` project must not be reused.
+- `VETO_CHART_MEMORY_WRITE_ENABLED=true` is now required server-side for
+  *all* prospective receipt/outcome inserts. By default, the read endpoint
+  remains available when configured, but the Market Memory UI clearly shows
+  **read-only** and disables write/check buttons.
+- The privileged Supabase URL must be an explicit `https://<ref>.supabase.co`
+  origin matching the same verified public authentication project. Mistyped or
+  cross-project URLs are rejected without using the secret key.
+- A receipt checksum is now bound to the exact `ownerId` as well as its issued
+  snapshot and raw evidence; history reads reject mismatched owners or broken
+  source/receipt hashes before returning data.
+- The SQL schema additionally checks that the issued timestamp is after the
+  observed bar, and within 30 seconds after DB receipt time (clock drift guard);
+  trigger function EXECUTE is explicitly revoked from browser roles.
+- Duplicate outcome submissions have an idempotent verified readback path;
+  incomplete sets do not count as successfully assessed.
+- No SQL was executed against any connected project.
+
+### Actual validation performed
+
+- **11/11 direct Node tests** succeeded in a small isolated working copy:
+  five existing domain-contract tests and six owner-bound receipt-integrity
+  tests mirrored from this branch. This does **not** establish that the
+  complete repository builds.
+- **7/7 security-contract checks** on the exact branch source and migration
+  passed in an isolated JavaScript test executor. The whole Node test suite
+  still awaits full checkout, dependencies and CI access.
+- Earlier isolated source-semantic tests for domain (7) and historical window
+  (6) passed, but these are not end-to-end API or SQL execution tests.
+
 ## Additional validation performed in this continuation
 
 - **7/7** pure prospective-contract test cases, **6/6** exact-window source
@@ -82,8 +116,11 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
    and grants. Supabase's post-Oct-30-2026 Data API defaults require explicit
    grants; this SQL grants only server `service_role`.
 4. Configure `SUPABASE_SERVICE_ROLE_KEY` **server side only** and confirm
-   `SUPABASE_URL` points to the intended project. Never prefix secrets with
-   `VITE_` or copy them into a client, screenshot or GitHub comment.
+   `SUPABASE_URL` equals the exact `VITE_SUPABASE_URL` auth project.
+   Never prefix secrets with `VITE_` or copy them into a client, screenshot
+   or GitHub comment. Enable `VETO_CHART_MEMORY_WRITE_ENABLED=true`
+   **only on approved staging** after schema grants, security and runtime
+   checks pass. Leave it absent/false in production until release approval.
 5. Run `npm run test:charts-memory`, `npm run typecheck`,
    `npm run build`, then browser & physical mobile tests.
 6. Verify endpoints: unauthenticated GET/POST must return 401; client-supplied
