@@ -347,6 +347,22 @@ try {
     assert.equal(await scenarioFocus.count(), 0);
     assert.deepEqual(await viewport(), original,
       "clearing scenario does not move or rewrite observed candles");
+    if (width === 390) {
+      await matching.click();
+      assert.equal(await scenarioFocus.count(), 1);
+      await scenarioFocus.getByRole("button", { name: "Why this boundary?" }).click();
+      const linkedObject = chart.locator('[data-object-id][aria-pressed="true"]');
+      assert.equal(await linkedObject.count(), 1,
+        "Why this boundary? focuses the original on-chart source object");
+      assert.equal(await page.locator(".v17-lens-explanation").isVisible(), true,
+        "source evidence opens VETO's real in-chart explanation");
+      assert.deepEqual(await viewport(), original,
+        "jumping from scenario to evidence must not move the market snapshot");
+      await page.getByRole("button", { name: "Close explanation" }).click();
+      await scenarioFocus.getByRole("button", { name: "Clear scenario focus" }).click();
+      await linkedObject.press("Enter");
+      assert.equal(await chart.locator('[data-object-id][aria-pressed="true"]').count(), 0);
+    }
     if (width < 700) {
       const baseChartHeight = Number((await chart.getAttribute("viewBox")).split(" ")[3]);
       const focusControl = page.getByRole("button", { name: "Focus chart" });
