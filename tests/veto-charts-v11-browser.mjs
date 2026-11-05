@@ -93,6 +93,10 @@ try {
     }
     await black.click();
     assert.equal(await themeState(), "dark");
+    // The premium theme deliberately cross-fades for 160ms; assert only the
+    // fully settled frame, not an in-between grey animation sample.
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector(".v10-workspace")).backgroundColor === "rgb(0, 0, 0)");
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#000000",
       "mobile browser chrome must return to dark theme");
     assert.equal(await black.getAttribute("aria-pressed"), "true",
