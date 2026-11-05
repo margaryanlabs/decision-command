@@ -25,11 +25,17 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const lastCloseTime = validTimestamp(input.lastCloseTime) ? input.lastCloseTime : null;
   const ageMs = fetchedAt != null && validTimestamp(input.now) && input.now >= fetchedAt
     ? input.now - fetchedAt : null;
+  // A READY analysis alone cannot certify a displayed source receipt.
+  // Missing or future-local timestamps would otherwise still show the
+  // "CLOSED BARS VERIFIED" badge even though the receipt has no valid age.
+  const validLiveReceipt = fetchedAt != null && lastCloseTime != null &&
+    validTimestamp(input.now) && fetchedAt <= input.now &&
+    lastCloseTime <= fetchedAt;
   const state: ChartSourceReceiptState = input.replaying ? "replay"
     : input.failed ? "error"
       : input.loading ? "loading"
         : input.status === "STALE" ? "stale"
-          : input.status === "READY" ? "ready" : "insufficient";
+          : input.status === "READY" && validLiveReceipt ? "ready" : "insufficient";
   return {
     state, fetchedAt, lastCloseTime, ageMs,
     // This is a source receipt, not an independent proof of exchange data.
