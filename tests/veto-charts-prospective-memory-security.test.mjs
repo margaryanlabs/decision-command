@@ -6,6 +6,7 @@ const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "u
 const migration = source("db/migrations/20261105_v210_chart_prospective_memory.sql");
 const server = source("src/lib/chart-prospective-memory.server.ts");
 const historical = source("src/lib/chart-historical-candles.server.ts");
+const integrity = source("src/lib/chart-receipt-integrity.ts");
 const captureApi = source("src/routes/api.charts-memory.ts");
 const outcomeApi = source("src/routes/api.charts-memory-assess.ts");
 const client = source("src/components/charts/veto-charts-prospective-memory.tsx");
@@ -18,6 +19,7 @@ test("SQL grants only service-role access, denies updates/deletes and enforces r
   assert.match(migration, /before update or delete on public\.veto_chart_prospective_receipts/);
   assert.match(migration, /before update or delete on public\.veto_chart_prospective_outcomes/);
   assert.match(migration, /recorded_at < observed_close_at/);
+  assert.match(migration, /to_timestamp\\(issued_at_ms/);
   assert.doesNotMatch(migration, /grant (?:insert|update|delete)[^\n]* to (?:anon|authenticated)/i);
 });
 test("server reconstructs source and outcome, not client-provided OHLCV/forecasts", () => {
@@ -50,7 +52,15 @@ test("one receipt per candle and integrity-checked history retrieval", () => {
   assert.match(server, /function reconstructStoredSnapshot/);
   assert.match(server, /raw\.some\(\(row\) => reconstructStoredSnapshot\(row\) === null\)/);
   assert.match(server, /RECEIPT_INTEGRITY_FAILED/);
+  assert.match(server, /verifyRecordedReceipt/);
+  assert.match(integrity, /timingSafeEqual/);
   assert.match(server, /sha\(snapshot\.sourceBars\)/);
+});
+test("server auth and storage must share the exact verified Supabase project", () => {
+  assert.match(server, /resolvePublicSupabaseConfig/);
+  assert.match(server, /target\\.origin !== authProject\\.origin/);
+  assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(server, /target\\.username/);
 });
 test("client never receives privileged database credentials", () => {
   assert.match(client, /supabase\?\.auth\.getSession\(\)/);
