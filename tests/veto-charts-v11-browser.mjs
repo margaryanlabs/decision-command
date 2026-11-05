@@ -270,8 +270,12 @@ try {
     const objectId = await selected.getAttribute("data-object-id");
     assert.ok(objectId && objectId.includes("BTC:"), "selected evidence must be a real market object");
     assert.deepEqual(await viewport(), original, "Evidence action must preserve the viewport");
-    const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
+    const panel = page.locator("aside.v10-panel");
     assert.equal(await panel.isVisible(), true, "Evidence opens the canonical Inspector");
+    if (width <= 900)
+      assert.equal(await panel.getAttribute("role"), "dialog", "mobile Inspector must be a modal dialog");
+    else
+      assert.notEqual(await panel.getAttribute("role"), "dialog", "desktop Inspector stays a nonmodal side rail");
     assert.ok(await selected.locator(".v11-evidence-anchor").count() > 0);
     assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) =>
       getComputedStyle(el).animationName), "none");
