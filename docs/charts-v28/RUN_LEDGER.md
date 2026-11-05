@@ -164,3 +164,24 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk review:** A timeout is a local failure, not evidence of a broken exchange. A promise that resolves after the rejecting deadline is ignored by `Promise.race`; no verified quote is fabricated. A never-settling underlying transport can still consume resources until it actually settles; the abort is signaled and the app can retry, but real browser/provider integration needs QA. Timer cleanup is per request; existing source cancellation on market switch remains. No live trading action.
 
 **Next:** source-backed cross-market/replay boundary audit, then QA-02/03 on authenticated runtime. No production/main, Render V23, Supabase, payment or trading changes.
+
+## 2026-11-05 20:41–20:43 UTC / 2026-11-06 00:41–00:43 Tbilisi — DATA-01 in-flight candle close boundary
+
+**Initial PR #718 head:** `9e31225d782fb9fbbe1d455a1d0d529daae30af8`. Source-only changes on draft branch; no merge/deploy.
+
+**Defect:** The chart effect used `Date.now()` **after** an asynchronous exchange response to label its OHLCV bars closed via `closedAutoChartCandles(current.rows, interval, current.fetchedAt)`. A candle still forming when `fetchCandles` was called could become closed while the response was in flight. The already-captured partial OHLCV was then incorrectly promoted to a completed candle, potentially contaminating structure, levels and replay.
+
+**Before reproduction:** Exact old React polling-effect source blob `a8033c59b60ff627a89ddf53abe7a8c2b2ade9e3` evaluated in connector V8 with deterministic fake clock. Request at t=999, response at t=1001, returned candle closeTime=999. Old effect published that candle as source rows with `fetchedAt=1001`, even though it was still forming when requested. New regression case failed on old code as expected.
+
+**Real code and test commits:**
+- `695decf0b7b4c28bde71e4ed5f4018fab69496e0` — `src/components/charts/veto-charts-experience.tsx`: capture `requestStartedAt` before the exchange request, apply existing `closedAutoChartCandles(rows, interval, requestStartedAt - 1)` before publishing, and retain network receipt `fetchedAt` separately. Conservative cutoff avoids the inclusive end-millisecond ambiguity. A bar that closes during the request is fetched again on a later poll rather than trusted prematurely.
+- `5bcce1e8e8f48de7d3d89a9671a82842149be46b` — `tests/charts-poll-deadline.test.mjs`: inject source-close filter and deterministic clock into the actual polling effect, add a regression crossing the candle close boundary, retain four existing timeout/late-abort/cleanup cases.
+- `6ea0121c0006cdd29d962785e2c5aff05539a02b`, `d9f15ab07d9cecedb615e75beb2f5e9b282392eb` — durable queue updated, with actual UTC timestamp.
+
+**Actually executed:** Retrieved exact new React source blob `7dd70eb5aba6bc5ddbe5bd37530677f2917afb50` and exact new test blob `b3eaa80567ecfa061a126e87381cf4f5338efcef` from GitHub. Ran the *actual test module body* in connector JavaScript V8, with Node static imports, filesystem, `URL` and `setImmediate` shimmed. Against old source: **4/5 passed** (boundary regression failed); against new source: **5/5 passed**, **23 assertions**. The domain close-time filter was represented by a simple test stub; full domain and React integration are **not certified** by this narrow test.
+
+**NOT executed:** actual Node `node --test`, `npm ci`, `typecheck:charts`, `test:auto-charts`, `test:charts-security`, Vite build, Chromium, physical Android, or public V28 preview. The isolated environment still lacks an authenticated full private checkout.
+
+**Risk review:** Filtering at request start is intentionally conservative and may delay a newly closed bar until the next 60-second poll. It avoids claiming finality for a provider snapshot captured before the close. Market switching and Time Machine state interactions still need independent testing. Existing production/main, Render V23, Supabase, billing, secrets and trading were not modified.
+
+**Next:** inspect replay's frozen source as-of and market switch while an old fetch remains pending; pursue QA-02/03 only with real checkout and executed tests.
