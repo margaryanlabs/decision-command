@@ -458,6 +458,14 @@ try {
         getComputedStyle(el).position), "absolute",
         "closed Time Machine occupies no chart layout height");
     }
+    if (width === 390) {
+      await page.locator(".v10-mobile-dock").getByRole("button", { name: "Ask VETO", exact: true }).click();
+      assert.equal(await page.locator("[data-v23-ask-historical-context]").count(), 0,
+        "returning live removes any historical assistant provenance");
+      assert.equal(await page.locator(".v10-composer input").inputValue(), "",
+        "historical suggestion is not left in live-market Ask after Replay exit");
+      await page.locator(".v10-panel-close").click();
+    }
     const chartBox = await chart.boundingBox();
     metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
     assert.ok(chartBox.y <= (width <= 900 ? 350 : 415) && chartBox.height >= 400,
