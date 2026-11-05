@@ -1899,6 +1899,8 @@ test("source receipt expires after missed 60-second polling windows even when ca
   assert.equal(buildChartSourceReceipt({ ...old, failed: true }).state, "error");
   assert.equal(buildChartSourceReceipt({ ...old, loading: true }).state, "loading");
   assert.equal(buildChartSourceReceipt({ ...old, replaying: true }).state, "replay");
+  assert.equal(buildChartSourceReceipt({ ...old, status: "INSUFFICIENT" }).state, "insufficient",
+    "an old receipt cannot invent evidence when analysis was never ready");
   assert.equal(isChartSourceFetchRecent(fetchedAt, fetchedAt - 1), false,
     "a local clock reversal cannot prove freshness");
   assert.equal(isChartSourceFetchRecent(0, fetchedAt), false);
