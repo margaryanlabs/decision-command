@@ -57,7 +57,7 @@ try {
       (nodes) => nodes.map((node) => getComputedStyle(node).fill),
     );
     assert.ok(candleColors.length >= 20 && candleColors.every(
-      (color) => ["rgb(97, 189, 169)", "rgb(212, 130, 139)"].includes(color)),
+      (color) => ["rgb(58, 203, 158)", "rgb(225, 109, 127)"].includes(color)),
       "closed candles use approved black-mode paints (computed SVG presentation)");
     const themeGroup = page.locator("[data-v19-theme-switch]");
     const black = themeGroup.getByRole("button", { name: "Black", exact: true });
