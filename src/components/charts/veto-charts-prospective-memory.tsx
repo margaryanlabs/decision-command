@@ -22,6 +22,18 @@ const getToken = async () => {
   return session?.data.session?.access_token ?? null;
 };
 
+const outcomeLabels: Record<string, [string, string]> = {
+  TRIGGERED: ["Условие подтверждено", "Trigger confirmed"],
+  TRIGGERED_THEN_INVALIDATED: ["Подтверждено, затем отменено", "Triggered, then invalidated"],
+  INVALIDATED_BEFORE_TRIGGER: ["Отменено до подтверждения", "Invalidated before trigger"],
+  NOT_TRIGGERED: ["Условие не наступило", "Condition not triggered"],
+  RANGE_HELD: ["Диапазон сохранился", "Range held"],
+  RANGE_BROKEN: ["Диапазон нарушен", "Range broken"],
+  CENSORED: ["Данных недостаточно", "Insufficient evidence"],
+};
+const explainOutcome = (result: string, ru: boolean) =>
+  outcomeLabels[result]?.[ru ? 0 : 1] ?? result;
+
 export function VetoChartsProspectiveMemory({ context, ru }: {
   context: ChartContext; ru: boolean;
 }) {
@@ -181,7 +193,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
             <div className="v11-prospective-assessed">
               {r.outcomes.map((o) => (
                 <p key={o.direction}>
-                  {o.direction}: <strong>{o.result}</strong>
+                  {o.direction}: <strong>{explainOutcome(o.result, ru)}</strong>
                 </p>
               ))}
               <small>{ru ? "Проверены условия, не доходность и не точность модели."
