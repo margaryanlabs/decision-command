@@ -85,7 +85,7 @@ export function VetoTerminalMarket({
           <RefreshCw size={16}/>
         </button>
         <button type="button" onClick={onFocus} aria-pressed={focus}
-          aria-label={ru ? "Развернуть график" : "Focus chart"}><Maximize2 size={16}/></button>
+          aria-label={ru ? "Развернуть рынок" : "Market fullscreen"}><Maximize2 size={16}/></button>
       </div>
     </div>
   </section>;
@@ -139,11 +139,11 @@ export function VetoTerminalChartActions({
 }
 
 export function VetoTerminalIntelligence({
-  ru, result, observedBars, evidenceCount, scenarios, selectedObjectLabel,
+  ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
   onEvidence, onAnalyze, onScenarios, onScenario,
 }: {
   ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;
-  scenarios:ChartScenario[];selectedObjectLabel:string|null;
+  scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onScenarios:()=>void;
   onScenario:(s:ChartScenario)=>void;
 }) {
@@ -187,7 +187,7 @@ export function VetoTerminalIntelligence({
       <div className="v18-condition-pair">
         {[upper,lower].map((s,i)=>s ?
           <button type="button" data-v13-scenario={s.direction} key={s.id}
-            aria-pressed="false" onClick={()=>onScenario(s)}>
+            aria-pressed={selectedScenarioId === s.id} onClick={()=>onScenario(s)}>
             <span data-direction={s.direction}>{s.direction === "ABOVE" ? "↑" : "↓"}
               {s.direction === "ABOVE" ? (ru ? " ВЫШЕ" : " ABOVE") : (ru ? " НИЖЕ" : " BELOW")}
             </span>
