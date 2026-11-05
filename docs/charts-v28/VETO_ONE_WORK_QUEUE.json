@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "PASS: 3 targeted isolated tests against manually transcribed affected logic (not full repo)."
+    "isolated_source_reproduction": "Source-derived V8: 11/11 candle timeline cases and old/new timeout simulation; full repository tests NOT RUN."
   },
   "blockers": [
     {
@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "Detected source-identity/timeline trust defect: Hyperliquid candleSnapshot parser accepted rows for ETH or 1h in a BTC/4h request and accepted malformed 4h duration. Now every row must echo requested s/i and have safe integer t/T spanning exactly intervalMs-1. Mixed snapshots fail atomically; valid response recovers. V8 executed the exact GitHub fetchCandles function body after removing TypeScript syntax only: baseline 1/11 expected assertions, fixed 11/11. Actual full Node test module/TypeScript/build/browser NOT RUN.",
+      "last_result": "DATA-01 timeline/poll race: strict requested UTC interval-aligned candle bounds, strictly increasing unique source bars, and late-after-abort poll rejection implemented. Exact GitHub fetchCandles function isolated V8: old 6/11 vs new 11/11 cases. Exact React polling effect isolated V8: old accepted a late resolved response as fresh, new marks failed. New Node test sources added but NOT executed. Full repo/TypeScript/Chromium remain unverified.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -143,10 +143,14 @@
         "9b1a461ec0ffd0a4490dfae628fc0d473240829a",
         "9cbda3543072511f8a0196298219f069903004bb",
         "44aa2d8a7a51a0eb71529c6d31a9a06c2778f57e",
-        "09717cdd1efb8fbd32deee07cbf56bf0f52b6e77"
+        "09717cdd1efb8fbd32deee07cbf56bf0f52b6e77",
+        "dd4d4c82863759128d6825ba06c16aa72b2c0d84",
+        "c410a13c7f3b3a34fd497f707a452638091b87b0",
+        "2658bb6e34dede2769692b4efb049176353e40e2",
+        "2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3"
       ],
-      "isolated_verification": "V8 source-derived tests from exact GitHub blob e62cbed98cb3e7a4bb1932a6cd4e97f3ddd1bf77: 11/11 expected cases; old blob d26dde88466a97c6b2532fb5c83b8d47e2944af6: 1/11. Test file b693cbacdc30787b298e74082480e19ed762f994 parsed after removing imports. No actual Node/TypeScript/Playwright run.",
-      "next": "DATA-01: audit source time-range bounds, 60s poll cancellation and cross-market stale response protection; prioritize QA-02/03 if authenticated checkout becomes available."
+      "isolated_verification": "Source-derived V8 11/11 expected candle cases; source-derived React effect delayed-abort simulation changed old fresh:true to new failed:true. Source test text assertions 6/6 in V8. These are not npm/Node test runs.",
+      "next": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout."
     },
     {
       "id": "EVID-01",
@@ -180,8 +184,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01: strict Hyperliquid candle s/i identity and interval duration enforced; source-derived V8 test 11/11; full repo tests/build/preview unverified.",
-  "updated_at_utc": "2026-11-05T17:42:00Z",
-  "next_unblocked_task": "DATA-01: source polling, stale/error/replay race audit and tests; QA-02/03 when authenticated runtime available.",
+  "last_recorded_outcome": "DATA-01 timeline/poll race: strict requested UTC interval-aligned candle bounds, strictly increasing unique source bars, and late-after-abort poll rejection implemented. Exact GitHub fetchCandles function isolated V8: old 6/11 vs new 11/11 cases. Exact React polling effect isolated V8: old accepted a late resolved response as fresh, new marks failed. New Node test sources added but NOT executed. Full repo/TypeScript/Chromium remain unverified.",
+  "updated_at_utc": "2026-11-05T18:46:00Z",
+  "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
