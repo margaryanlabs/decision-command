@@ -48,7 +48,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       if (!token) { if (!signal?.aborted) setState("auth"); return; }
       const response = await fetch("/api/charts-memory", {
         headers: { Authorization: `Bearer ${token}` },
-        signal,
+        ...(signal ? { signal } : {}),
         cache: "no-store",
       });
       const data: unknown = await response.json();
