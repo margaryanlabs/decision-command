@@ -13,7 +13,7 @@ import {
   type MemorySymbol,
   type MemoryHypothesis,
 } from "../domain/chart-prospective-memory";
-import { resolvePublicSupabaseConfig } from "./supabase-public-config";
+
 
 /** Canonical JSON fixes JSONB object-key reordering between insert and readback. */
 const canonical = (value: unknown): unknown =>
@@ -30,12 +30,13 @@ const sha = (value: unknown) =>
 
 const readConfig = () => {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) return null;
-  const { url } = resolvePublicSupabaseConfig(
-    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL,
-    process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  );
-  if (!url.startsWith("https://")) return null;
+  // Require an explicit matching server target; do not fall back to the
+  // public project's default URL when using a privileged write credential.
+  const url = process.env.SUPABASE_URL?.trim().replace(/\\/+$/, "");
+  if (!secret || !url) return null;
+  try {
+    if (new URL(url).protocol !== "https:") return null;
+  } catch { return null; }
   return { url, secret };
 };
 
