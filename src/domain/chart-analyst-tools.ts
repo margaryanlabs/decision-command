@@ -112,6 +112,9 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
           bars: context.result.rows.length,
           source: "Hyperliquid/candleSnapshot",
           reconstructed: context.replaying,
+          visibleWindow: context.visibleWindow ?? null,
+          analysisScope: context.replaying ? "POINT_IN_TIME_PREFIX" : "FULL_CLOSED_SLICE",
+          activeScenarioId: context.activeScenarioId ?? null,
         },
         evidenceIds: [],
       };
@@ -282,6 +285,108 @@ export function askChartEvidence(
       evidence: [context.result.status],
     };
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  if (/видим.*окн|visible.*window|на экране|on screen/iu.test(question))
+    return {
+      ...base,
+      conclusion: ru
+        ? "Видимое окно и расчётный срез различаются."
+        : "Visible window and analysis slice have separate scopes.",
+      evidence: context.visibleWindow
+        ? [
+            `${context.visibleWindow.bars} ${ru ? "видимых закрытых свечей" : "visible closed bars"}`,
+            `${context.visibleWindow.firstCloseTime == null ? "—" : new Date(context.visibleWindow.firstCloseTime).toISOString()} — ${context.visibleWindow.lastCloseTime == null ? "—" : new Date(context.visibleWindow.lastCloseTime).toISOString()}`,
+            context.replaying ? "POINT_IN_TIME_PREFIX" : "FULL_CLOSED_SLICE",
+          ]
+        : [ru ? "Видимое окно недоступно." : "Visible window unavailable."],
+    };
+  if (/последн.*час|last hour|past hour/iu.test(question)) {
+    const minutes = { "5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440 }[context.interval];
+    if (minutes > 60)
+      return {
+        ...base,
+        tool: "compare_states",
+        conclusion: ru
+          ? "Таймфрейм не позволяет проверить изменение за час."
+          : "This timeframe cannot resolve a one-hour change.",
+        evidence: [
+          ru
+            ? "Выберите 1h, 15m или 5m. Минутные данные не загружены."
+            : "Choose 1h, 15m or 5m. Finer candles are not loaded.",
+        ],
+      };
+    const delta = computeDecisionDelta(
+      context.result.rows,
+      context.interval,
+      context.asOf,
+      60 / minutes,
+    );
+    const value = (number: number | null) => (number == null ? "—" : number.toFixed(2));
+    return {
+      ...base,
+      tool: "compare_states",
+      conclusion:
+        delta.status === "READY"
+          ? ru
+            ? "Сравнение закрытых свечей за один час."
+            : "One-hour closed-candle comparison."
+          : ru
+            ? "Недостаточно данных для часового сравнения."
+            : "Insufficient data for a one-hour comparison.",
+      evidence:
+        delta.status === "READY"
+          ? [
+              `${ru ? "Изменение close" : "Close change"}: ${value(delta.change.pricePct)}%`,
+              `RSI: ${value(delta.change.rsiPoints)} ${ru ? "пунктов" : "points"}; ATR: ${value(delta.change.atrPct)}%`,
+            ]
+          : [
+              ru
+                ? "Недостаточно непрерывных закрытых свечей."
+                : "Insufficient contiguous closed candles.",
+            ],
+    };
+  }
+  if (
+    intent === "scenario" ||
+    intent === "watch" ||
+    /подтвержден.*рост|подтверждени.*рост|confirm.*(?:growth|rise)|отмен.*сценар|invalidat.*scenario/iu.test(
+      question,
+    )
+  ) {
+    const scenarios = buildChartScenarios(context).filter((s) => s.state === "CONDITIONAL");
+    const active = scenarios.find((s) => s.id === context.activeScenarioId);
+    const alternatives = /alternative|альтернатив/iu.test(question);
+    const growth = /подтвержден.*рост|подтверждени.*рост|confirm.*(?:growth|rise)/iu.test(question);
+    const relevant = alternatives
+      ? scenarios.filter((s) => s.id !== active?.id)
+      : growth
+        ? scenarios.filter((s) => s.direction === "ABOVE")
+        : active
+          ? [active]
+          : scenarios;
+    return {
+      ...base,
+      tool: "get_scenarios",
+      conclusion: relevant.length
+        ? ru
+          ? "Проверяемые условия сценария, без вероятностей."
+          : "Verifiable scenario conditions; no probabilities."
+        : ru
+          ? "Подтверждённых границ недостаточно."
+          : "Confirmed boundaries are unavailable.",
+      evidence: relevant.map((s) => {
+        const side = s.direction === "ABOVE" ? ">" : "<";
+        const opposite = s.direction === "ABOVE" ? "<" : ">";
+        return `${ru ? "Активация: два будущих закрытия" : "Activation: two future closes"} ${side} ${s.trigger}; ${ru ? "инвалидация: закрытие" : "invalidation: close"} ${opposite} ${s.invalidation ?? (ru ? "недоступна" : "unavailable")}; 12 ${context.interval} ${ru ? "свечей" : "bars"}.`;
+      }),
+      evidenceIds: [
+        ...new Set(
+          relevant
+            .flatMap((s) => [s.evidenceObjectId, s.opposingEvidenceObjectId])
+            .filter((id): id is string => id != null),
+        ),
+      ],
+    };
+  }
   const asksAboutShift = /(?:shift\??|choch|смен.*структур|сдвиг.*структур)/iu.test(question);
   const candidate = asksAboutShift
     ? selected?.kind === "structure_event"
@@ -364,17 +469,15 @@ export function askChartEvidence(
           }
         : null;
   const tool: ChartToolName =
-    intent === "scenario" || intent === "watch"
-      ? "get_scenarios"
-      : intent === "delta"
-        ? "compare_states"
-        : intent === "break"
-          ? "find_bos"
-          : intent === "history"
-            ? "open_replay"
-            : intent === "fibonacci"
-              ? "set_layer"
-              : "get_structure";
+    intent === "delta"
+      ? "compare_states"
+      : intent === "break"
+        ? "find_bos"
+        : intent === "history"
+          ? "open_replay"
+          : intent === "fibonacci"
+            ? "set_layer"
+            : "get_structure";
   const output = runChartTool({ name: tool }, context);
   return {
     ...base,

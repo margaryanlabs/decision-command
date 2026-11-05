@@ -7,7 +7,7 @@ import type {
 import type { ChartStructure } from "./veto-charts-structure.ts";
 import { buildChartEventStudy } from "./chart-event-study.ts";
 
-export type ChartMode = "clean" | "intelligence" | "forensic";
+export type ChartMode = "clean" | "intelligence" | "scenarios" | "forensic";
 export type ChartLayer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines" | "structure";
 export type IntelligenceKind =
   "support_zone" | "resistance_zone" | "trendline" | "swing" | "structure_event" | "fibonacci";
@@ -54,6 +54,14 @@ export type ChartContext = {
   objects: ChartIntelligenceObject[];
   replaying: boolean;
   selectedObjectId: string | null;
+  /** View context is navigation metadata, never a smaller analysis data source. */
+  visibleWindow?: {
+    firstCloseTime: number | null;
+    lastCloseTime: number | null;
+    bars: number;
+    futureBars: number;
+  };
+  activeScenarioId?: string | null;
 };
 /** Market slice identity: independent of which evidence object is currently focused. */
 export const chartSliceKey = (context: ChartContext) => {
@@ -84,7 +92,19 @@ export const chartSliceKey = (context: ChartContext) => {
 
 /** Interaction context: pending Ask VETO actions must retire when focus changes. */
 export const chartContextKey = (context: ChartContext) =>
-  chartSliceKey(context) + ":focus:" + (context.selectedObjectId ?? "no-selection");
+  chartSliceKey(context) +
+  ":focus:" +
+  (context.selectedObjectId ?? "no-selection") +
+  (context.visibleWindow
+    ? ":window:" +
+      [
+        context.visibleWindow.firstCloseTime,
+        context.visibleWindow.lastCloseTime,
+        context.visibleWindow.bars,
+        context.visibleWindow.futureBars,
+      ].join(":")
+    : "") +
+  (context.activeScenarioId ? ":scenario:" + context.activeScenarioId : "");
 export const legacyLevelRef = (level: AutoChartLevel) => level.kind + ":" + level.price;
 
 export const chartObjectLayer = (o: ChartIntelligenceObject): ChartLayer =>
@@ -103,10 +123,12 @@ export function chartObjectLabel(o: ChartIntelligenceObject, ru: boolean): strin
     // Display names are explanatory only: keep immutable BOS_*/SHIFT? raw
     // evidence labels for provenance, tools and historical replay.
     return o.state === "CANDIDATE"
-      ? ru ? `SHIFT? ${direction} · кандидат смены структуры`
-           : `SHIFT? ${direction} · structure-shift candidate`
-      : ru ? `BOS ${direction} · закрытие за swing`
-           : `BOS ${direction} · close beyond swing`;
+      ? ru
+        ? `SHIFT? ${direction} · кандидат смены структуры`
+        : `SHIFT? ${direction} · structure-shift candidate`
+      : ru
+        ? `BOS ${direction} · закрытие за swing`
+        : `BOS ${direction} · close beyond swing`;
   }
   if (!ru) return o.label;
   if (o.kind === "support_zone") return "Зона поддержки";
@@ -329,9 +351,9 @@ export function visibleChartObjects(
               : "fibonacci",
     );
   // Rank deterministically without mutating the canonical registry.
-  const candidates = objects.filter(enabled).sort(
-    (a, b) => b.priority.score - a.priority.score || a.id.localeCompare(b.id),
-  );
+  const candidates = objects
+    .filter(enabled)
+    .sort((a, b) => b.priority.score - a.priority.score || a.id.localeCompare(b.id));
   if (mode === "forensic") return candidates;
 
   // Contextual Intelligence: preserve the selected object, then choose the
@@ -347,9 +369,7 @@ export function visibleChartObjects(
   // A support zone and a resistance zone explain opposite market boundaries:
   // both deserve separate visibility slots even though they share the S/R layer.
   const evidenceFamily = (o: ChartIntelligenceObject) =>
-    o.kind === "support_zone" || o.kind === "resistance_zone"
-      ? o.kind
-      : chartObjectLayer(o);
+    o.kind === "support_zone" || o.kind === "resistance_zone" ? o.kind : chartObjectLayer(o);
   const represented = new Set(chosen.map(evidenceFamily));
   for (const candidate of candidates) {
     if (chosen.length >= 4) break;
