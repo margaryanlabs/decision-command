@@ -386,6 +386,10 @@ export function VetoChartsExperience() {
     const run = async () => {
       if (busy) return;
       busy = true;
+      // Freeze the source observation boundary BEFORE asking the provider.
+      // A request crossing a candle close must not promote a still-forming
+      // snapshot to a final bar merely because response.json() finished later.
+      const requestStartedAt = Date.now();
       // Keep the timeout tied to THIS request. A late timer must never
       // abort the next poll, and a transport that resolves after abort must
       // not turn an expired request into a successful source receipt.
@@ -409,9 +413,13 @@ export function VetoChartsExperience() {
         // Some transports or response.json() paths may finish after abort.
         // Treat that result as a failed poll, not fresh verified market data.
         if (requestController.signal.aborted) throw new Error("CHART_SOURCE_TIMEOUT");
+        // The provider snapshot was requested at requestStartedAt. Use the
+        // last fully elapsed millisecond, not the later network receipt, to
+        // exclude a partial bar that happened to close while in flight.
+        const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt - 1);
         if (!cancelled) {
           const now = Date.now();
-          setSource({ key, rows, fetchedAt: now, pending: false, failed: false });
+          setSource({ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false });
           setClock(now);
         }
       } catch {
