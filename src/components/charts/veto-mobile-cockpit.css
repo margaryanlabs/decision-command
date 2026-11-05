@@ -265,8 +265,8 @@
   }
   .v10-workspace .v10-statusbar {display:none}
   .v10-workspace .v10-mobile-dock {
-    min-height:calc(61px + env(safe-area-inset-bottom));
-    padding:4px 9px calc(5px + env(safe-area-inset-bottom));
+    min-height:calc(65px + env(safe-area-inset-bottom));
+    padding:5px 7px calc(5px + env(safe-area-inset-bottom));
     background:#0F151BDf;
     border-top:1px solid #37424D;
     backdrop-filter:blur(12px);
