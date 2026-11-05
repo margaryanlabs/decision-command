@@ -89,3 +89,30 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Production/main/Render V23/Vercel/Supabase/trading:** unchanged.
 
 **Next:** continue DATA-01 with provider response/timeline and polling race analysis; unblock authenticated full checkout for QA-02/03; keep PR draft.
+
+## 2026-11-05 17:42 UTC / 21:42 Tbilisi — DATA-01 candle identity and duration integrity
+
+**Base PR head:** `cf532b7ec21b98b4590429a2a1055f1aa1cf98d3` (draft PR #718).
+
+**Reproduced source defect:** `fetchCandles("BTC", "4h")` accepted a syntactically valid response containing `s:"ETH"`, `i:"1h"`, or missing asset/interval metadata. It also accepted a row with a one-hour `t/T` span while the request declared 4h. Such rows could be mislabelled or silently filtered downstream instead of failing the exchange receipt atomically.
+
+**Provider contract:** Hyperliquid's `candleSnapshot` response contains `s` (asset), `i` (interval), `t` (open timestamp), and `T` (inclusive close timestamp), per the official Hyperliquid info endpoint documentation and SDK schema.
+
+**Real GitHub code commits:**
+- `9b1a461ec0ffd0a4490dfae628fc0d473240829a` — `src/data/market/market-intelligence.ts`: require exact `row.s === symbol` and `row.i === interval` for **every** candle, reject the entire payload on mismatch.
+- `9cbda3543072511f8a0196298219f069903004bb` — `tests/charts-market-source.test.mjs`: update sample with provider identity and add wrong/missing/mixed symbol/interval regressions plus healthy recovery.
+- `44aa2d8a7a51a0eb71529c6d31a9a06c2778f57e` — market parser: require safe integer timestamps and exactly `T - t === intervalMs - 1`; malformed mixed duration is rejected before analysis.
+- `09717cdd1efb8fbd32deee07cbf56bf0f52b6e77` — test: wrong candle span, inclusive/exclusive boundary, fractional timestamps, mixed valid+bad response, recovery.
+
+**Actually executed verification in GitHub connector's JavaScript V8 environment:**
+- Fetched exact **old** `src/data/market/market-intelligence.ts` blob `d26dde88466a97c6b2532fb5c83b8d47e2944af6` and exact **new** blob `e62cbed98cb3e7a4bb1932a6cd4e97f3ddd1bf77`.
+- Extracted `fetchCandles` function text from each source, stripped only TypeScript annotations/generic type parameters for direct JavaScript evaluation; injected deterministic `postInfo` response and `Date.now`. Tested 10 invalid payloads (wrong/missing/mixed symbol or interval, wrong duration, inclusive-end mismatch, fractional time, mixed bad+good) and 1 valid recovery.
+- **Old:** 1/11 expected outcomes; all 10 malformed cases were incorrectly accepted. **New:** 11/11 expected outcomes.
+- Parsed the exact new repository test file blob `b693cbacdc30787b298e74082480e19ed762f994` with `new Function` after removing static imports; **syntax parse passed**. This is not execution of the Node test module.
+- No HTTP request was made to the exchange during the test; no live market price was asserted.
+
+**NOT executed:** full repository `npm ci`, TypeScript, actual `tests/charts-market-source.test.mjs` in Node, complete auto-chart/security tests, Vite, Chromium, Android or V28 public preview. These gates remain unverified.
+
+**Risk/compatibility:** strict `s/i` and inclusive end-time validation intentionally fail closed on malformed responses. The official provider schema includes those fields; runtime integration must still be tested before release. Existing V23 preview, production, main, databases, billing, trading and secrets untouched.
+
+**Next:** audit source request-time bounds and cross-market fetch cancellation; run QA-02/QA-03 in a real authenticated checkout when possible.
