@@ -20,6 +20,14 @@ const validTimestamp = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0 &&
   value <= 8_640_000_000_000_000;
 
+/** The chart polls every 60s. After three missed refresh windows, a
+ * previously READY analysis must no longer be presented as current evidence. */
+export const MAX_CHART_SOURCE_AGE_MS = 180_000;
+export function isChartSourceFetchRecent(fetchedAt: number, now: number): boolean {
+  return validTimestamp(fetchedAt) && validTimestamp(now) &&
+    fetchedAt <= now && now - fetchedAt <= MAX_CHART_SOURCE_AGE_MS;
+}
+
 export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const fetchedAt = validTimestamp(input.fetchedAt) ? input.fetchedAt : null;
   const lastCloseTime = validTimestamp(input.lastCloseTime) ? input.lastCloseTime : null;
@@ -31,10 +39,11 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const validLiveReceipt = fetchedAt != null && lastCloseTime != null &&
     validTimestamp(input.now) && fetchedAt <= input.now &&
     lastCloseTime <= fetchedAt;
+  const recent = isChartSourceFetchRecent(input.fetchedAt, input.now);
   const state: ChartSourceReceiptState = input.replaying ? "replay"
     : input.failed ? "error"
       : input.loading ? "loading"
-        : input.status === "STALE" ? "stale"
+        : input.status === "STALE" || (validLiveReceipt && !recent) ? "stale"
           : input.status === "READY" && validLiveReceipt ? "ready" : "insufficient";
   return {
     state, fetchedAt, lastCloseTime, ageMs,
