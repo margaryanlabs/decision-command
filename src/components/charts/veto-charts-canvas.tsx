@@ -5,6 +5,7 @@ import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-i
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { compareObservedCandles } from "@/domain/chart-candle-comparison";
+import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
   moveManualDrawingAnchor,
   renderableManualDrawings,
@@ -1427,12 +1428,13 @@ export function VetoChartsCanvas({
             if (drawingTool === "cursor" && event.shiftKey &&
                 (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
               event.preventDefault();
-              const current = pinnedVisible ? pinnedIndex : g.end;
-              const step = event.key === "ArrowLeft" ? -1 : 1;
-              const index = Math.min(g.end, Math.max(g.start, current + step));
-              const row = result.rows[index];
-              if (row) {
-                setPinnedCloseTime(row.closeTime);
+              const nextTime = stepObservedCandleTime(
+                result.rows, g.start, g.end,
+                pinnedVisible ? pinnedCloseTime : null,
+                event.key === "ArrowLeft" ? -1 : 1,
+              );
+              if (nextTime != null) {
+                setPinnedCloseTime(nextTime);
                 setCandleDetailsOpen(false);
               }
               return;

@@ -9,6 +9,7 @@ import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "../src/domain/chart-scenario-rail.ts";
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
+import { stepObservedCandleTime } from "../src/domain/chart-candle-navigation.ts";
 import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -1770,4 +1771,26 @@ test("candle A/B comparison rejects absent, same, reversed or future-prefix anch
   assert.equal(result?.volumeRatio,null,"zero-volume A cannot create an invented volume ratio");
   assert.equal(result?.closeChangePct,10);
   assert.equal(compareObservedCandles([a,{...b,close:Number.NaN}],10,20),null);
+});
+
+test("keyboard candle selection follows only actual visible closed bars", () => {
+  const rows = [{closeTime:10},{closeTime:20},{closeTime:30},{closeTime:40},{closeTime:50}];
+  assert.equal(stepObservedCandleTime(rows,1,3,null,-1),30);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,-1),20);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,1),40);
+  assert.equal(stepObservedCandleTime(rows,1,3,40,1),40);
+  assert.equal(stepObservedCandleTime(rows,1,3,20,-1),20);
+  assert.equal(stepObservedCandleTime(rows,1,3,50,-1),30);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,0),null);
+});
+
+test("keyboard navigation rejects out-of-bounds and unavailable future replay bars", () => {
+  const rows = [{closeTime:100},{closeTime:200}];
+  assert.equal(stepObservedCandleTime(rows,0,2,null,-1),null);
+  assert.equal(stepObservedCandleTime(rows,-1,1,null,-1),null);
+  assert.equal(stepObservedCandleTime(rows,1,0,null,-1),null);
+  assert.equal(stepObservedCandleTime([],0,0,null,1),null);
+  assert.equal(stepObservedCandleTime(rows,0,1,100,1),200);
+  assert.equal(stepObservedCandleTime(rows.slice(0,1),0,0,100,1),100);
+  assert.equal(stepObservedCandleTime([{closeTime:Number.NaN}],0,0,null,-1),null);
 });
