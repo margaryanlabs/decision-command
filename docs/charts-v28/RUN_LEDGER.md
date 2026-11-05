@@ -185,3 +185,22 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk review:** Filtering at request start is intentionally conservative and may delay a newly closed bar until the next 60-second poll. It avoids claiming finality for a provider snapshot captured before the close. Market switching and Time Machine state interactions still need independent testing. Existing production/main, Render V23, Supabase, billing, secrets and trading were not modified.
 
 **Next:** inspect replay's frozen source as-of and market switch while an old fetch remains pending; pursue QA-02/03 only with real checkout and executed tests.
+
+## 2026-11-05 ~21:45 UTC / 2026-11-06 ~01:45 Tbilisi — DATA-01 retry trust boundary + cross-market cleanup
+
+**Starting draft PR #718 head:** `973409535030852e7f53ce327b04afc4f936906b`. Only `feature/veto-one-precision-ui-v25-20261105` changed.
+
+**Actual defect reproduced on exact old React polling effect:** A manual retry after an error increments `reload` but does not change `key`. The old initialization `setSource(old => old.key === key ? old : {...EMPTY,key})` left `failed:true,pending:false` while the new request was running. If the old receipt was still within 180 seconds, clearing `failed` without also blocking pending analysis could accidentally restore a `READY` state before new evidence arrived.
+
+**Code changes:**
+- `2d573489aa73ecd87c5dcb74a35709a14e7933ce` — `src/components/charts/veto-charts-experience.tsx`: for same-key retries, preserve cached rows only as context while marking `pending:true,failed:false`; `liveSourceUntrusted` now includes `current.pending`, so analysis stays non-actionable until successful completion. New-market requests still start with empty rows.
+- `31fe616c11a0879a0a6b2324bc9893e0890a4902` — `tests/charts-poll-deadline.test.mjs`: parameterize old snapshot in polling harness; add two behavioral cases covering same-key retry pending→success/failure and ETH→BTC source isolation/late-resolution cleanup.
+- Queue tracking commit `3bd340f68b4d56a7cc115e5b35bc93e44eca4637`.
+
+**Actual narrow execution in GitHub connector V8:** fetched exact old React blob `7dd70eb5aba6bc5ddbe5bd37530677f2917afb50`, new React blob `79cfca9d09b9a3c9795d6dfa64804682e38f3564`, and updated test blob `7233ca2c68ce1a70f1745a2edc57b7d8f6730b17`. Executed the *test module body* with Node imports, `fs.readFileSync`, `setImmediate`, and assertion helpers shimmed in V8; **old 5/7**, two new retry tests failed; **new 7/7** passed. The new test source was read directly from GitHub, not manually reconstructed. No real React mount.
+
+**NOT executed:** `node --test`, `npm ci`, TypeScript, full auto-chart/security suites, Vite build, Playwright, Android or V28 public preview. These remain unverified due to missing authenticated full checkout; this result is **not** release certification.
+
+**Risk review:** The first same-key retry frame may still briefly display the previous error until React effects run; afterwards it shows loading and does not trust old bars. The ordinary 60s background refresh does not flip `pending` on every cycle. The pending flag is reset on success or failure; failed retry preserves old rows only as untrusted context. New market always clears prior market bars. No source fabrication or trading actions.
+
+**Next:** audit frozen replay receipt under concurrent live refresh and possible stale same-key responses, then complete QA-02/03 with an actual authenticated checkout. Production/main, V23 Render preview, Supabase, payment and secrets untouched.
