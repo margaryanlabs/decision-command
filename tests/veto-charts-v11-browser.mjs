@@ -108,7 +108,15 @@ try {
       (el) => getComputedStyle(el).backgroundColor), "rgb(0, 0, 0)",
       "SVG plot canvas itself must be pure black");
     const bodies = chart.locator("[data-candle-geometry] rect");
-    await bodies.nth(12).click({ force: true });
+    const hitIndex = await bodies.evaluateAll((nodes) => nodes.findIndex((node) => {
+      const bounds = node.getBoundingClientRect();
+      if (bounds.width < 1 || bounds.height < 1) return false;
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      return document.elementFromPoint(x, y) === node;
+    }));
+    assert.ok(hitIndex >= 0, "find a visible, unobstructed exchange candle body");
+    await bodies.nth(hitIndex).click({ force: true });
     const xr = page.locator("[data-v20-candle-inspector]");
     await xr.waitFor();
     assert.equal(await xr.isVisible(), true, "tapping a real candle opens X-Ray");
