@@ -11,7 +11,7 @@ import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-fr
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { stepObservedCandleTime } from "../src/domain/chart-candle-navigation.ts";
 import { searchChartCommands } from "../src/domain/chart-command-search.ts";
-import { buildChartSourceReceipt, chartReceiptElapsed, chartReceiptUtc } from "../src/domain/chart-source-receipt.ts";
+import { buildChartSourceReceipt, chartReceiptElapsed, chartReceiptUtc, isChartSourceFetchRecent, MAX_CHART_SOURCE_AGE_MS } from "../src/domain/chart-source-receipt.ts";
 import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -1879,4 +1879,42 @@ test("source receipt never calls an unprovable or future-timestamp snapshot veri
   assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, failed: true }).state, "error");
   assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, replaying: true }).state, "replay");
   assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, loading: true }).state, "loading");
+});
+
+test("source receipt expires after missed 60-second polling windows even when candle analysis is READY", () => {
+  const fetchedAt = 1_700_000_000_000;
+  const base = {
+    status: "READY", replaying: false, loading: false, failed: false,
+    fetchedAt, lastCloseTime: fetchedAt - 1,
+    now: fetchedAt + MAX_CHART_SOURCE_AGE_MS,
+  };
+  assert.equal(MAX_CHART_SOURCE_AGE_MS, 180_000);
+  assert.equal(isChartSourceFetchRecent(fetchedAt, base.now), true,
+    "the exact three-minute boundary is still an observed receipt");
+  assert.equal(buildChartSourceReceipt(base).state, "ready");
+  const old = { ...base, now: base.now + 1 };
+  assert.equal(isChartSourceFetchRecent(fetchedAt, old.now), false);
+  assert.equal(buildChartSourceReceipt(old).state, "stale",
+    "a missed polling pipeline must not keep the verified badge for hours");
+  assert.equal(buildChartSourceReceipt({ ...old, failed: true }).state, "error");
+  assert.equal(buildChartSourceReceipt({ ...old, loading: true }).state, "loading");
+  assert.equal(buildChartSourceReceipt({ ...old, replaying: true }).state, "replay");
+  assert.equal(isChartSourceFetchRecent(fetchedAt, fetchedAt - 1), false,
+    "a local clock reversal cannot prove freshness");
+  assert.equal(isChartSourceFetchRecent(0, fetchedAt), false);
+  assert.equal(isChartSourceFetchRecent(fetchedAt, Number.NaN), false);
+});
+
+test("expired source receipts suppress live analysis and cannot show a verified market badge", () => {
+  const experience = fs.readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const terminal = fs.readFileSync(
+    new URL("../src/components/charts/veto-terminal-v18.tsx", import.meta.url), "utf8");
+  assert.match(experience, /!isChartSourceFetchRecent\(current\.fetchedAt, clock\)/,
+    "live analysis must expire when the source polling receipt ages out");
+  assert.match(experience, /liveSourceUntrusted[\s\S]*?status: analysis\.rows\.length \? "STALE" : "INSUFFICIENT"/,
+    "untrusted live candles must not produce READY intelligence");
+  assert.match(terminal, /\}\s+as const\)\[receipt\.state\]/,
+    "the visible verification label must use the receipt's actual verdict");
+  assert.match(terminal, /stale: "STALE DATA"/);
 });
