@@ -771,6 +771,16 @@
 .v10-workspace[data-theme] .v21-candle-nearest > small {
   color:var(--v19-muted);font-size:10px;line-height:1.4;
 }
+.v10-workspace[data-theme] .v21-open-level-evidence {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:8px;
+  width:max-content;max-width:100%;min-height:34px;padding:7px 10px;
+  margin-top:3px;border:1px solid var(--v19-line-strong);border-radius:6px;
+  background:var(--v19-control-active);color:var(--v19-text);
+  font-size:11px;font-weight:650;
+}
+.v10-workspace[data-theme] .v21-open-level-evidence:hover {
+  background:var(--v19-hover);border-color:var(--v19-accent);
+}
 /* When the focus is a specific candle, evidence labels fade rather than
    covering its body. Select a market object to restore full event labels. */
 .v10-workspace[data-theme] .v10-canvas[data-v21-focus="candle"] [data-price-label-id],
