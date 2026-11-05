@@ -66,6 +66,11 @@ async function storageRequest(
   return { status: "OK" as const, rows };
 }
 
+/** Deliberate rollout gate: never enable private evidence writes by simply
+ * shipping a route or configuring a service-role key. */
+const writesEnabled = () =>
+  process.env.VETO_CHART_MEMORY_WRITE_ENABLED === "true";
+
 /** Server recomputes candles, evidence and scenarios. No caller-provided
  * price, past timestamp, hypothesis, outcome or market object is accepted. */
 export async function issueProspectiveChartReceipt(args: {
@@ -73,6 +78,7 @@ export async function issueProspectiveChartReceipt(args: {
   symbol: MemorySymbol;
   interval: MemoryInterval;
 }) {
+  if (!writesEnabled()) return { status: "WRITE_DISABLED" as const };
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   // Durable owner/symbol/timeframe cooldown before the external source fetch.
   // Unique receipt constraints remain the final concurrency/idempotency gate.
@@ -203,7 +209,8 @@ export async function listProspectiveChartReceipts(ownerId: string) {
   const raw = result.rows as Array<Record<string, unknown>>;
   // Don't quietly hide corrupt records: a broken receipt invalidates the
   // integrity of the requested historical read and must be disclosed.
-  if (raw.some((row) => reconstructStoredSnapshot(row) === null))
+  if (raw.some((row) =>
+    row["owner_id"] !== ownerId || reconstructStoredSnapshot(row) === null))
     return { status: "RECEIPT_INTEGRITY_FAILED" as const };
   const receipts = raw.map((row) => ({
     receipt_id: row["receipt_id"],
@@ -240,6 +247,7 @@ export async function listProspectiveChartReceipts(ownerId: string) {
 /** On-demand factual outcome check. A missing/gapped source NEVER becomes a
  * scored loss, and there is no background performance claim. */
 export async function assessRecordedChartHypotheses(ownerId: string, receiptId: string) {
+  if (!writesEnabled()) return { status: "WRITE_DISABLED" as const };
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiptId))
     return { status: "INVALID_RECEIPT" as const };
@@ -250,6 +258,8 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
   if (stored.status !== "OK") return { status: stored.status };
   const row = stored.rows[0] as Record<string, unknown> | undefined;
   if (!row) return { status: "NOT_FOUND" as const };
+  if (row["owner_id"] !== ownerId)
+    return { status: "RECEIPT_INTEGRITY_FAILED" as const };
   const snapshot = reconstructStoredSnapshot(row);
   if (!snapshot) return { status: "RECEIPT_INTEGRITY_FAILED" as const };
   const existing = await storageRequest(
