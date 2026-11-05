@@ -75,7 +75,7 @@ export const Route = createFileRoute("/api/charts-memory")({
             receipts: result.receipts,
             scope: "PROSPECTIVE_RECEIPTS_ONLY",
             calibration: null,
-            writeEnabled: process.env.VETO_CHART_MEMORY_WRITE_ENABLED === "true",
+            writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
           });
         } catch {
           return reply({ ok: false, code: "STORE_UNAVAILABLE" }, 503);
