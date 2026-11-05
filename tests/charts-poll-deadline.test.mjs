@@ -19,13 +19,13 @@ const pollingEffect = source.slice(start, end + endMarker.length)
   .replace("let timeout: number | undefined;", "let timeout;")
   .replace("new Promise<never>", "new Promise");
 
-function mountPolling(fetchImpl, clock = Date) {
+function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }) {
   const timers = new Map();
   let nextId = 0;
   let intervalTick;
   let cleanup;
   let requests = 0;
-  let state = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false };
+  let state = { ...initialState };
   const fakeWindow = {
     setTimeout(fn, delay) {
       const id = ++nextId;
@@ -146,4 +146,58 @@ test("a bar that closes while fetch is in flight is not promoted to verified his
     { openTime: -100, closeTime: 899, close: 40 },
   ], "only bars fully closed BEFORE request start are eligible");
   poll.unmount();
+});
+
+test("a same-market retry enters pending and cannot reverify cached bars before success", async () => {
+  const previous = {
+    key: "BTC:4h", rows: [{ close: 42, closeTime: 800 }],
+    fetchedAt: 1_700_000_000_000, pending: false, failed: true,
+  };
+  let resolveRetry;
+  const poll = mountPolling(
+    () => new Promise((resolve) => { resolveRetry = resolve; }),
+    Date,
+    previous,
+  );
+  assert.equal(poll.requests, 1);
+  assert.equal(poll.state.key, "BTC:4h");
+  assert.equal(poll.state.pending, true, "retry must show loading rather than stale failure");
+  assert.equal(poll.state.failed, false, "retry clears the prior error while loading");
+  assert.deepEqual(poll.state.rows, previous.rows, "cached bars may remain visible as context");
+  assert.match(source, /current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/,
+    "cached bars must NOT become READY while retry is pending");
+  resolveRetry([{ close: 43, closeTime: 900 }]);
+  await flush();
+  assert.equal(poll.state.pending, false);
+  assert.equal(poll.state.failed, false);
+  assert.equal(poll.state.rows[0].close, 43);
+  poll.unmount();
+});
+
+test("a failed retry retains old observations as untrusted and a market switch clears them", async () => {
+  const previous = {
+    key: "BTC:4h", rows: [{ close: 42, closeTime: 800 }],
+    fetchedAt: 1_700_000_000_000, pending: false, failed: true,
+  };
+  const poll = mountPolling(() => Promise.reject(new Error("provider offline")), Date, previous);
+  assert.equal(poll.state.pending, true);
+  await flush();
+  assert.equal(poll.state.pending, false);
+  assert.equal(poll.state.failed, true);
+  assert.deepEqual(poll.state.rows, previous.rows, "retain old context, not trusted evidence");
+  poll.unmount();
+
+  let resolveLate;
+  const switched = mountPolling(
+    () => new Promise((resolve) => { resolveLate = resolve; }),
+    Date,
+    { ...previous, key: "ETH:4h", failed: false },
+  );
+  assert.equal(switched.state.key, "BTC:4h");
+  assert.equal(switched.state.pending, true);
+  assert.deepEqual(switched.state.rows, [], "ETH bars must never appear in BTC view");
+  switched.unmount();
+  resolveLate([{ close: 999, closeTime: 900 }]);
+  await flush();
+  assert.deepEqual(switched.state.rows, [], "old market's late fetch must not publish after cleanup");
 });
