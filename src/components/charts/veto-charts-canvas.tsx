@@ -1884,7 +1884,7 @@ export function VetoChartsCanvas({
                 : "Tap a price for a manual level"
               : hovered
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
-                : "OHLCV · UTC"}
+                : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
         </span>
         {hiddenTrendlines > 0 && (
           <span
