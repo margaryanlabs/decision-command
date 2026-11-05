@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const migration = source("db/migrations/20261105_v210_chart_prospective_memory.sql");
+const server = source("src/lib/chart-prospective-memory.server.ts");
+const captureApi = source("src/routes/api.charts-memory.ts");
+const outcomeApi = source("src/routes/api.charts-memory-assess.ts");
+const client = source("src/components/charts/veto-charts-prospective-memory.tsx");
+
+test("SQL grants only service-role access, denies updates/deletes and enforces recorded time", () => {
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /revoke all on public\.veto_chart_prospective_receipts from public, anon, authenticated/);
+  assert.match(migration, /revoke all on public\.veto_chart_prospective_outcomes from public, anon, authenticated/);
+  assert.match(migration, /grant select, insert on public\.veto_chart_prospective_receipts to service_role/);
+  assert.match(migration, /before update or delete on public\.veto_chart_prospective_receipts/);
+  assert.match(migration, /before update or delete on public\.veto_chart_prospective_outcomes/);
+  assert.match(migration, /recorded_at < observed_close_at/);
+  assert.doesNotMatch(migration, /grant (?:insert|update|delete)[^\n]* to (?:anon|authenticated)/i);
+});
+test("server reconstructs source and outcome, not client-provided OHLCV/forecasts", () => {
+  assert.match(server, /fetchCandles\(args\.symbol, args\.interval, 240/);
+  assert.match(server, /const issuedAtMs = Date\.now\(\)/);
+  assert.match(server, /buildChartIntelligence/);
+  assert.match(server, /buildScenarioResearch/);
+  assert.match(server, /prepareProspectiveSnapshot/);
+  assert.match(server, /SOURCE_REVISION_OR_WINDOW_GAP/);
+  assert.match(server, /assessProspectiveHypothesis/);
+  assert.match(server, /sha\(snapshot\.sourceBars\)/);
+  assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+test("API performs authenticated owner-scoped access with bounded request data", () => {
+  for (const route of [captureApi, outcomeApi]) {
+    assert.match(route, /verifySupabaseUser\(request\)/);
+    assert.match(route, /AUTH_REQUIRED/);
+    assert.match(route, /received|total/);
+    assert.doesNotMatch(route, /service_role|SERVICE_ROLE_KEY/);
+  }
+  assert.match(captureApi, /Object\.keys\(data\)\.length !== 2/);
+  assert.match(outcomeApi, /Object\.keys\(input\)\.length !== 1/);
+});
+test("client never receives privileged database credentials", () => {
+  assert.match(client, /supabase\?\.auth\.getSession\(\)/);
+  assert.match(client, /\/api\/charts-memory-assess/);
+  assert.doesNotMatch(client, /SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY/);
+});
