@@ -43,6 +43,15 @@ test("API performs authenticated owner-scoped access with bounded request data",
   assert.match(captureApi, /Object\.keys\(data\)\.length !== 2/);
   assert.match(outcomeApi, /Object\.keys\(input\)\.length !== 1/);
 });
+test("one receipt per candle and integrity-checked history retrieval", () => {
+  assert.match(migration, /unique \(owner_id, symbol, timeframe, observed_close_at\)/);
+  assert.doesNotMatch(migration,
+    /unique \(owner_id, symbol, timeframe, observed_close_at, source_sha256\)/);
+  assert.match(server, /function reconstructStoredSnapshot/);
+  assert.match(server, /raw\.some\(\(row\) => reconstructStoredSnapshot\(row\) === null\)/);
+  assert.match(server, /RECEIPT_INTEGRITY_FAILED/);
+  assert.match(server, /sha\(snapshot\.sourceBars\)/);
+});
 test("client never receives privileged database credentials", () => {
   assert.match(client, /supabase\?\.auth\.getSession\(\)/);
   assert.match(client, /\/api\/charts-memory-assess/);
