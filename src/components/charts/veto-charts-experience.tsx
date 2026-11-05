@@ -2072,6 +2072,14 @@ export function VetoChartsExperience() {
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
+          <button type="button" disabled={!ready} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
+            <Copy size={17} />
+            {ru ? "Копировать доказательства" : "Copy evidence"}
+          </button>
+          <button type="button" disabled={!ready} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
+            <Download size={17} />
+            {ru ? "Экспорт доказательств" : "Export evidence"}
+          </button>
           <button type="button" onClick={() => openTab("structure")}>
             <TrendingUp size={17} />
             {ru ? "Структура" : "Structure"}
