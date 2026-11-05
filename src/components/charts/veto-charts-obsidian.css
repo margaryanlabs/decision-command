@@ -13,6 +13,10 @@
   --v15-bg:#090B0E; --v15-surface:#12171D; --v15-raised:#1B222A;
   --v15-ink:#EEF1F5; --v15-muted:#8998A8; --v15-platinum:#B8C6D8;
   background:#090B0E;
+  /* Keep tablet width bounded without creating an inner vertical scroller. */
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
   color:#EEF1F5;
   font-family:Inter, "Segoe UI",system-ui,sans-serif;
   letter-spacing:-.012em;
