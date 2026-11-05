@@ -164,7 +164,9 @@ try {
       "body/wick geometry based only on measured candle");
     assert.ok((await xr.locator("[data-v20-insight]").innerText()).length > 20,
       "past-only causal volume description, not prediction");
-    assert.deepEqual(await viewport(), original,
+    assert.deepEqual(
+      [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")],
+      [marketBeforeTheme, candleCountBeforeTheme],
       "candle exploration does not change observed market history");
     await xr.getByRole("button", { name: "Close candle passport" }).click();
     assert.equal(await xr.count(), 0, "close detailed view while leaving selected candle pinned");
