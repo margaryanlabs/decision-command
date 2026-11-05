@@ -91,6 +91,7 @@ export const Route = createFileRoute("/api/charts-memory")({
           });
           const status = result.status === "RECORDED" ? 201 :
             result.status === "ALREADY_RECORDED" ? 409 :
+            result.status === "TOO_SOON" ? 429 :
             result.status === "NO_CAPTUREABLE_SCENARIO" ? 422 : 503;
           return reply({
             ok: result.status === "RECORDED",
