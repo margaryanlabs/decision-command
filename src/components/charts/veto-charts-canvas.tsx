@@ -24,6 +24,54 @@ import {
   type ChartViewport,
 } from "@/domain/chart-viewport";
 
+// The chart renderer shares the Obsidian palette with the surrounding VETO
+// workspace. These are presentation colors only: no derived data, thresholds,
+// scenario state or provenance is changed by the chart theme.
+const CHART_INK = Object.freeze({
+  bull: "#61BDA9",
+  bear: "#D4828B",
+  resistance: "#D4828B",
+  emaSlow: "#8D9DAB",
+  emaFast: "#B9C8D7",
+  neutralEvidence: "#A7B6C5",
+  candidate: "#91A4B5",
+  confirmed: "#C8D7E4",
+  candidateBorder: "#657685",
+  confirmedBorder: "#798C9F",
+  candidateText: "#B6C3D0",
+  confirmedText: "#E0E8EF",
+  futureText: "#A9B7C5",
+  futureMuted: "#8292A1",
+  conditionalSelected: "#E6EFF5",
+  conditional: "#AEBDCB",
+  conditionalSelectedBg: "#2B3640",
+  conditionalBg: "#1B252E",
+  textBright: "#F0F4F8",
+  textSecondary: "#C2CFDA",
+  manual: "#B8C6D8",
+  anchorBg: "#19232D",
+  anchorStroke: "#DCE7F0",
+  anchorLabel: "#DDE7EF",
+  anchorPrice: "#E2EAF0",
+  scenarioBg: "#202B35",
+  scenarioBorder: "#657788",
+  scenarioText: "#E0E8EF",
+  crosshair: "#9AABBA",
+  lastCloseLine: "#9CAEBE",
+  lastCloseBadge: "#C6D1DC",
+  labelBg: "#172029",
+  plotDetail: "#111820",
+  plotBackground: "#0B1117",
+  structureBg: "#1B252E",
+  deepBackground: "#090D12",
+  evidenceOutline: "#B6C6D5",
+  evidenceText: "#DAE3EB",
+  darkText: "#101820",
+  hoverBg: "#26323E",
+  volumeRule: "#26313B",
+  hoverText: "#E9EEF4",
+});
+
 // Formatters are stable across hover frames; constructing Intl per tick
 // adds avoidable work to Android pointer and Replay interactions.
 const compactPrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -258,7 +306,7 @@ export function VetoChartsCanvas({
     () =>
       g?.rows.map((c, i) => {
         const x = g.x(g.start + i);
-        const color = c.close >= c.open ? "#33B89D" : "#EC727C";
+        const color = c.close >= c.open ? CHART_INK.bull : CHART_INK.bear;
         return (
           <g key={c.openTime}>
             <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
@@ -267,6 +315,7 @@ export function VetoChartsCanvas({
               y={g.y(Math.max(c.open, c.close))}
               width={g.bar}
               height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+              rx=".45"
               fill={color}
             />
           </g>
@@ -283,7 +332,7 @@ export function VetoChartsCanvas({
           width={g.bar}
           y={height - 30 - (c.volume / g.maxVolume) * 40}
           height={(c.volume / g.maxVolume) * 40}
-          fill={c.close >= c.open ? "#33B89D" : "#EC727C"}
+          fill={c.close >= c.open ? CHART_INK.bull : CHART_INK.bear}
           opacity=".35"
         />
       )) ?? [],
@@ -298,7 +347,7 @@ export function VetoChartsCanvas({
             <path
               key={index}
               fill="none"
-              stroke={index ? "#AB9CDC" : "#D8C696"}
+              stroke={index ? CHART_INK.emaSlow : CHART_INK.emaFast}
               strokeWidth="1.25"
               opacity=".7"
               d={values
@@ -807,10 +856,10 @@ export function VetoChartsCanvas({
                 dim = selectedId != null && !active;
               const color =
                 object.side === "support"
-                  ? "#33B89D"
+                  ? CHART_INK.bull
                   : object.side === "resistance"
-                    ? "#E1AA59"
-                    : "#B5ADC9";
+                    ? CHART_INK.resistance
+                    : CHART_INK.neutralEvidence;
               const labelPosition = priceLabelPositions.get(object.id);
               const a = object.anchors[0]!,
                 b = object.anchors.at(-1)!;
@@ -891,7 +940,7 @@ export function VetoChartsCanvas({
                             width={mobile ? 104 : 116}
                             height="18"
                             rx="3"
-                            fill="#141E29"
+                            fill={CHART_INK.labelBg}
                             stroke={color}
                             strokeOpacity={active ? ".75" : ".4"}
                             strokeWidth=".75"
@@ -949,7 +998,7 @@ export function VetoChartsCanvas({
                         y1={g.y(structure.boundaryPrice)}
                         x2={g.x(structure.eventIndex)}
                         y2={g.y(structure.boundaryPrice)}
-                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
                         strokeWidth={active ? 1.8 : 1.2}
                         strokeDasharray={structure.candidate ? "3 5" : "6 4"}
                         opacity={active ? 1 : 0.78}
@@ -958,8 +1007,8 @@ export function VetoChartsCanvas({
                         cx={g.x(structure.pivotIndex)}
                         cy={g.y(structure.boundaryPrice)}
                         r={active ? 4 : 2.5}
-                        fill="#111820"
-                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        fill={CHART_INK.plotDetail}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
                         strokeWidth="1.5"
                       />
                       <line
@@ -975,7 +1024,7 @@ export function VetoChartsCanvas({
                         x2={g.x(structure.eventIndex)}
                         y1={g.y(structure.boundaryPrice)}
                         y2={g.y(structure.closePrice)}
-                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
                         strokeWidth={active ? 2.6 : 1.8}
                         strokeDasharray={structure.candidate ? "3 3" : undefined}
                       />
@@ -983,8 +1032,8 @@ export function VetoChartsCanvas({
                         cx={g.x(structure.eventIndex)}
                         cy={g.y(structure.closePrice)}
                         r={active ? 6 : 4}
-                        fill="#10151c"
-                        stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                        fill={CHART_INK.plotBackground}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
                         strokeWidth="2"
                       />
                       {structureBadge && (
@@ -994,7 +1043,7 @@ export function VetoChartsCanvas({
                               data-structure-label-leader={object.id}
                               d={`M ${g.x(structure.eventIndex)} ${g.y(structure.closePrice)} L ${structureBadge.x + 7} ${structureBadge.y + 18}`}
                               fill="none"
-                              stroke={structure.candidate ? "#B5A0EC" : "#94B8D9"}
+                              stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
                               strokeWidth="1"
                               strokeDasharray="2 4"
                               opacity=".65"
@@ -1011,13 +1060,13 @@ export function VetoChartsCanvas({
                             width={structure.candidate ? 78 : 65}
                             height="22"
                             rx="4"
-                            fill="#17212D"
-                            stroke={structure.candidate ? "#6E5E93" : "#456A87"}
+                            fill={CHART_INK.structureBg}
+                            stroke={structure.candidate ? CHART_INK.candidateBorder : CHART_INK.confirmedBorder}
                           />
                           <text
                             x={structureBadge.x + 5}
                             y={structureBadge.y + 15}
-                            fill={structure.candidate ? "#C7B7E9" : "#C2DBEF"}
+                            fill={structure.candidate ? CHART_INK.candidateText : CHART_INK.confirmedText}
                             fontSize="10"
                             fontWeight="650"
                           >
@@ -1071,7 +1120,7 @@ export function VetoChartsCanvas({
                                 width="55"
                                 height="17"
                                 rx="3"
-                                fill="#141E29"
+                                fill={CHART_INK.labelBg}
                                 stroke={color}
                                 strokeOpacity={active ? ".6" : ".32"}
                                 strokeWidth=".7"
@@ -1096,7 +1145,7 @@ export function VetoChartsCanvas({
                         cx={g.x(g.atTime(b.time))}
                         cy={g.y(b.price)}
                         r={active ? 7 : 5}
-                        fill="#080A0D"
+                        fill={CHART_INK.deepBackground}
                         stroke={color}
                       />
                       <text
@@ -1128,14 +1177,14 @@ export function VetoChartsCanvas({
                           cx={g.x(g.atTime(p.time))}
                           cy={g.y(p.price)}
                           r="4.5"
-                          fill="#080A0D"
-                          stroke="#A3B3C8"
+                          fill={CHART_INK.deepBackground}
+                          stroke={CHART_INK.evidenceOutline}
                           strokeWidth="1.6"
                         />
                         <text
                           x={g.x(g.atTime(p.time)) + 8}
                           y={g.y(p.price) + 15}
-                          fill="#B9C7D8"
+                          fill={CHART_INK.evidenceText}
                           fontSize="9.5"
                         >
                           {String.fromCharCode(65 + index)}
@@ -1217,6 +1266,7 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
+          data-v15-chart-ink="obsidian"
           role="group"
           tabIndex={0}
           aria-label={
@@ -1278,7 +1328,7 @@ export function VetoChartsCanvas({
                 y={g.top}
                 width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
                 height={g.bottom - g.top}
-                fill="var(--veto-primary, #8AA7FF)"
+                fill="var(--veto-primary, #B8C6D8)"
                 fillOpacity=".065"
               />
               <line
@@ -1286,7 +1336,7 @@ export function VetoChartsCanvas({
                 x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
                 y1={g.top}
                 y2={g.bottom}
-                stroke="var(--veto-primary, #8AA7FF)"
+                stroke="var(--veto-primary, #B8C6D8)"
                 strokeWidth="1"
                 strokeDasharray="3 5"
                 opacity=".58"
@@ -1298,7 +1348,7 @@ export function VetoChartsCanvas({
                   y={g.top + 17}
                   textAnchor="end"
                   fontSize="9"
-                  fill="#A99BDC"
+                  fill={CHART_INK.futureText}
                 >
                   {ru ? "БУДУЩИЕ ИНТЕРВАЛЫ" : "FUTURE TIME"}
                 </text>
@@ -1308,7 +1358,7 @@ export function VetoChartsCanvas({
                 y={g.bottom - 8}
                 textAnchor="end"
                 fontSize="9"
-                fill="#807795"
+                fill={CHART_INK.futureMuted}
               >
                 +{g.futureBars} {ru ? "свеч." : "bars"}
               </text>
@@ -1327,7 +1377,7 @@ export function VetoChartsCanvas({
                 const startX = g.x(g.end) + step / 2 + 2;
                 const railWidth = g.right - startX;
                 const lineY = g.y(label.trigger);
-                const color = label.selected ? "#A7BCFF" : "#8AA7FF"; // conditional, not buy/sell
+                const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
                 const selected = label.selected;
                 const hitBox = chartScenarioHitBox(
                   startX, g.right, label.y, g.top, g.bottom,
@@ -1384,7 +1434,7 @@ export function VetoChartsCanvas({
                           x={hitBox.x} y={hitBox.y}
                           width={hitBox.width} height={hitBox.height}
                           rx="5"
-                          fill={selected ? "#2C2644" : "#1B2332"}
+                          fill={selected ? CHART_INK.conditionalSelectedBg : CHART_INK.conditionalBg}
                           stroke={color}
                           strokeWidth={selected ? "1.5" : "1"}
                           strokeOpacity={selected ? ".95" : ".55"}
@@ -1397,7 +1447,7 @@ export function VetoChartsCanvas({
                           textAnchor="middle"
                           fontSize={hitBox.width < 48 ? "8.5" : "9.5"}
                           fontWeight={selected ? "650" : "500"}
-                          fill={selected ? "#F0F4FA" : "#C4CCDF"}
+                          fill={selected ? CHART_INK.textBright : CHART_INK.textSecondary}
                         >
                           {textLabel}
                         </text>
@@ -1460,7 +1510,7 @@ export function VetoChartsCanvas({
                       x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
                       y1={g.y(d.points[0]!.price)}
                       y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
-                      stroke="#A8BAF6"
+                      stroke={CHART_INK.manual}
                       strokeWidth="1.2"
                       strokeDasharray="3 6"
                       opacity=".45"
@@ -1481,13 +1531,13 @@ export function VetoChartsCanvas({
                     x2={x2}
                     y1={g.y(a.price)}
                     y2={g.y(b?.price ?? a.price)}
-                    stroke="#A8BAF6"
+                    stroke={CHART_INK.manual}
                     strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
                   />
                   <text
                     x={Math.max(g.left, x1) + 5}
                     y={g.y(a.price) - 5}
-                    fill="#A8BAF6"
+                    fill={CHART_INK.manual}
                     fontSize="9"
                     pointerEvents="none"
                   >
@@ -1517,7 +1567,7 @@ export function VetoChartsCanvas({
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
                               r={mobile ? 17 : 13}
-                              fill="#A8BAF6"
+                              fill={CHART_INK.manual}
                               fillOpacity=".001"
                               stroke="transparent"
                               onClick={(e) => {
@@ -1541,15 +1591,15 @@ export function VetoChartsCanvas({
                               cx={g.x(g.atTime(point.time))}
                               cy={g.y(point.price)}
                               r="6"
-                              fill="#152138"
-                              stroke="#D7E1FF"
+                              fill={CHART_INK.anchorBg}
+                              stroke={CHART_INK.anchorStroke}
                               strokeWidth="2"
                             />
                             <text
                               pointerEvents="none"
                               x={g.x(g.atTime(point.time)) + 10}
                               y={g.y(point.price) - 9}
-                              fill="#DEE6FA"
+                              fill={CHART_INK.anchorLabel}
                               fontSize="11"
                               fontWeight="700"
                             >
@@ -1562,7 +1612,7 @@ export function VetoChartsCanvas({
                                 x={Math.min(g.right - 45, g.x(g.atTime(point.time)) + 12)}
                                 y={g.y(point.price) + 22}
                                 fontSize="10"
-                                fill="#DCE7FF"
+                                fill={CHART_INK.anchorPrice}
                               >
                                 {f(point.price)}
                               </text>
@@ -1579,7 +1629,7 @@ export function VetoChartsCanvas({
                 cx={g.x(g.atTime(draft.time))}
                 cy={g.y(draft.price)}
                 r="5"
-                fill="#A8BAF6"
+                fill={CHART_INK.manual}
               />
             )}
             {visibleScenario?.trigger != null && (
@@ -1593,7 +1643,7 @@ export function VetoChartsCanvas({
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}
-                  stroke="#B5A0EC"
+                  stroke={CHART_INK.candidate}
                   strokeDasharray="8 5"
                   strokeWidth={g.futureBars > 0 ? ".8" : "1.6"}
                   opacity={g.futureBars > 0 ? ".45" : "1"}
@@ -1604,15 +1654,15 @@ export function VetoChartsCanvas({
                   width={Math.min(320, g.right - g.left - 12)}
                   height="22"
                   rx="3"
-                  fill="#221E33"
-                  stroke="#73608F"
+                  fill={CHART_INK.scenarioBg}
+                  stroke={CHART_INK.scenarioBorder}
                 />}
                 {g.futureBars === 0 && <text
                   x={g.left + 12}
                   y={
                     Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
                   }
-                  fill="#D1BFF4"
+                  fill={CHART_INK.scenarioText}
                   fontSize="9"
                 >
                   IF · 2 {ru ? "закрытия" : "closes"}{" "}
@@ -1628,7 +1678,7 @@ export function VetoChartsCanvas({
                   x2={g.x(hover.index)}
                   y1={g.top}
                   y2={g.bottom}
-                  stroke="#CCD5E1"
+                  stroke={CHART_INK.crosshair}
                   strokeDasharray="3 4"
                 />
                 <line
@@ -1636,7 +1686,7 @@ export function VetoChartsCanvas({
                   x2={g.right}
                   y1={g.y(hover.price)}
                   y2={g.y(hover.price)}
-                  stroke="#CCD5E1"
+                  stroke={CHART_INK.crosshair}
                   strokeDasharray="3 4"
                 />
               </g>
@@ -1652,7 +1702,7 @@ export function VetoChartsCanvas({
                 x2={g.right}
                 y1={g.y(g.rows.at(-1)!.close)}
                 y2={g.y(g.rows.at(-1)!.close)}
-                stroke="#AAB7C8"
+                stroke={CHART_INK.lastCloseLine}
                 strokeDasharray="2 5"
                 opacity=".45"
               />
@@ -1661,9 +1711,9 @@ export function VetoChartsCanvas({
                 width={width - g.right - 2}
                 y={g.y(g.rows.at(-1)!.close) - 10}
                 height="20"
-                fill="#C0CAD7"
+                fill={CHART_INK.lastCloseBadge}
               />
-              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill="#111821" fontSize="10">
+              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill={CHART_INK.darkText} fontSize="10">
                 {f(g.rows.at(-1)!.close)}
               </text>
             </g>
@@ -1675,14 +1725,14 @@ export function VetoChartsCanvas({
                 width={width - g.right - 2}
                 y={g.y(hover.price) - 10}
                 height="20"
-                fill="#26313D"
+                fill={CHART_INK.hoverBg}
               />
-              <text x={g.right + 6} y={g.y(hover.price) + 4} fill="#E9EEF4" fontSize="10">
+              <text x={g.right + 6} y={g.y(hover.price) + 4} fill={CHART_INK.hoverText} fontSize="10">
                 {f(hover.price)}
               </text>
             </g>
           )}
-          <line x1={g.left} x2={g.right} y1={height - 91} y2={height - 91} stroke="#28303B" />
+          <line x1={g.left} x2={g.right} y1={height - 91} y2={height - 91} stroke={CHART_INK.volumeRule} />
           <text x={g.left} y={height - 77} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
