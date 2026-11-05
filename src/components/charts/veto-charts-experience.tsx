@@ -386,10 +386,17 @@ export function VetoChartsExperience() {
     const run = async () => {
       if (busy) return;
       busy = true;
-      controller = new AbortController();
-      const timeout = window.setTimeout(() => controller?.abort(), 15_000);
+      // Keep the timeout tied to THIS request. A late timer must never
+      // abort the next poll, and a transport that resolves after abort must
+      // not turn an expired request into a successful source receipt.
+      const requestController = new AbortController();
+      controller = requestController;
+      const timeout = window.setTimeout(() => requestController.abort(), 15_000);
       try {
-        const rows = await fetchCandles(symbol, interval, 240, controller.signal);
+        const rows = await fetchCandles(symbol, interval, 240, requestController.signal);
+        // Some transports or response.json() paths may finish after abort.
+        // Treat that result as a failed poll, not fresh verified market data.
+        if (requestController.signal.aborted) throw new Error("CHART_SOURCE_TIMEOUT");
         if (!cancelled) {
           const now = Date.now();
           setSource({ key, rows, fetchedAt: now, pending: false, failed: false });
