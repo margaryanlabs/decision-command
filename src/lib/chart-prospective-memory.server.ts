@@ -1,5 +1,5 @@
 import "@tanstack/react-start/server-only";
-import { createHash } from "node:crypto";
+import { shaRecordSource, shaIssuedReceipt, verifyRecordedReceipt } from "./chart-receipt-integrity";
 import { fetchCandles } from "../data/market/market-intelligence";
 import { resolvePublicSupabaseConfig } from "./supabase-public-config";
 import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
@@ -16,19 +16,6 @@ import {
   type MemoryHypothesis,
 } from "../domain/chart-prospective-memory";
 
-
-/** Canonical JSON fixes JSONB object-key reordering between insert and readback. */
-const canonical = (value: unknown): unknown =>
-  Array.isArray(value)
-    ? value.map(canonical)
-    : value && typeof value === "object"
-      ? Object.fromEntries(
-          Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
-            .map(([key, item]) => [key, canonical(item)]),
-        )
-      : value;
-const sha = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 
 const readConfig = () => {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -145,8 +132,8 @@ export async function issueProspectiveChartReceipt(args: {
     hypotheses,
   });
   if (!snapshot) return { status: "NO_CAPTUREABLE_SCENARIO" as const };
-  const sourceSha = sha(snapshot.sourceBars);
-  const receiptSha = sha({ ownerId: args.ownerId, snapshot, sourceSha });
+  const sourceSha = shaRecordSource(snapshot.sourceBars);
+  const receiptSha = shaIssuedReceipt(args.ownerId, snapshot, sourceSha);
   const storage = await storageRequest("veto_chart_prospective_receipts", "POST", {
     owner_id: args.ownerId,
     issued_at_ms: snapshot.issuedAtMs,
@@ -194,11 +181,12 @@ function reconstructStoredSnapshot(row: Record<string, unknown>): ProspectiveSna
     sourceBars: row["source_bars"] as ProspectiveSnapshot["sourceBars"],
     hypotheses: row["hypotheses"] as ProspectiveSnapshot["hypotheses"],
   });
-  if (
-    !snapshot ||
-    sha(snapshot.sourceBars) !== row["source_sha256"] ||
-    sha({ ownerId: row["owner_id"], snapshot, sourceSha: row["source_sha256"] }) !== row["receipt_sha256"]
-  ) return null;
+  if (!snapshot || !verifyRecordedReceipt({
+    ownerId: row["owner_id"] as string,
+    snapshot,
+    sourceSha: row["source_sha256"] as string,
+    receiptSha: row["receipt_sha256"] as string,
+  })) return null;
   return snapshot;
 }
 
@@ -297,7 +285,7 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
   }));
   if (results.some((item) => item.result === "PENDING" || item.result === "CENSORED"))
     return { status: "EVIDENCE_INCOMPLETE" as const };
-  const observationHash = sha(future);
+  const observationHash = shaRecordSource(future);
   const inserted = await storageRequest("veto_chart_prospective_outcomes", "POST",
     results.map((item) => ({
       receipt_id: receiptId,
