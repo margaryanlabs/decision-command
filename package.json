@@ -39,7 +39,7 @@
     "test:charts-v11-browser": "node tests/veto-charts-v11-browser.mjs",
     "test:charts-institutional-browser": "node tests/veto-charts-institutional-browser.mjs",
     "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser",
-    "test:charts-memory": "node --experimental-strip-types --test tests/veto-charts-prospective-memory.test.mjs"
+    "test:charts-memory": "node --experimental-strip-types --test tests/veto-charts-prospective-memory.test.mjs tests/veto-charts-prospective-memory-security.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
