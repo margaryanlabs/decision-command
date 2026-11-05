@@ -101,6 +101,7 @@ import "./veto-charts-v11.css";
 import "./veto-lens.css";
 import "./veto-terminal-v18.css";
 import "./veto-terminal-v19.css";
+import "./veto-terminal-v25.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];

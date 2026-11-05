@@ -61,6 +61,11 @@ export function VetoTerminalMarket({
       </details>
       <div className="v18-quote">
         <strong data-v18-last-price>{number(result.latestPrice)}</strong>
+        <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
+          {result.lastCloseTime != null && Number.isFinite(result.lastCloseTime)
+            ? new Date(result.lastCloseTime).toISOString().slice(5, 16).replace("T", " · ") + " UTC"
+            : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
+        </small>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
           <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
