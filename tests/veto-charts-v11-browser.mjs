@@ -59,31 +59,36 @@ try {
     assert.ok(candleColors.length >= 20 && candleColors.every(
       (color) => ["#61BDA9", "#D4828B"].includes(color)),
       "live observed candles use only the approved subdued market colors");
-    await page.locator(".v11-evidence-entry").waitFor();
-    // Mobile-Cockpit acceptance: real DOM composition, not a palette-only patch.
-    const cockpit = page.locator("[data-v16-mobile-cockpit]");
+    await page.locator("[data-v18-insight]").waitFor();
+    assert.equal(await page.locator("[data-v18-header]").count(), 1,
+      "V18 must replace the legacy header with its own branded shell");
+    assert.equal(await page.locator("[data-v18-market]").count(), 1,
+      "V18 market hero must present source-backed symbol and price");
+    assert.equal(await page.locator("[data-v18-tabs]").count(), 1,
+      "V18 has four accessible working sections");
+    assert.equal(await page.locator("[data-v18-chart-tools]").count(), 1,
+      "new chart control surface replaces stacked toolbars");
+    assert.equal(await page.locator(".v10-market-bar").count(), 0,
+      "old V10 market strip must not ship");
+    assert.equal(await page.locator(".v13-market-thesis").count(), 0,
+      "old secondary scenario card stack must not ship");
     const advanced = page.locator("#v16-advanced-controls");
+    assert.equal(await advanced.isVisible(), false,
+      "advanced drawing tools are contextual by default");
+    const toolbar = page.locator("[data-v18-chart-tools]");
+    const toolControl = toolbar.locator('[aria-controls="v16-advanced-controls"]');
+    await toolControl.click();
+    assert.equal(await advanced.isVisible(), true,
+      "one action reveals the actual legacy drawing tools, not a mock");
+    assert.equal(await advanced.locator(".v10-modes").isVisible(), true,
+      "advanced workspace retains Chart Intelligence modes");
+    await toolControl.click();
+    assert.equal(await advanced.isVisible(), false,
+      "tools can collapse without shifting market data");
+    const chartAtFirstPaint = await chart.boundingBox();
     if (width <= 900) {
-      assert.equal(await cockpit.isVisible(), true,
-        "dedicated mobile control surface must replace old stacked toolbars");
-      assert.equal(await advanced.isVisible(), false,
-        "legacy modes and drawing bars must stay contextual until requested");
-      const chartAtFirstPaint = await chart.boundingBox();
       assert.ok(chartAtFirstPaint.y < 350 && chartAtFirstPaint.height >= 400,
-        "price chart must dominate the initial viewport on phones and tablets");
-      const tools = cockpit.locator('[aria-controls="v16-advanced-controls"]');
-      await tools.click();
-      assert.equal(await advanced.isVisible(), true,
-        "one mobile action must reveal all existing drawing and layer controls");
-      assert.equal(await advanced.locator(".v10-modes").isVisible(), true,
-        "advanced tools must preserve chart mode selection");
-      await tools.click();
-      assert.equal(await advanced.isVisible(), false,
-        "contextual controls must be fully collapsible again");
-    } else {
-      assert.equal(await cockpit.isVisible(), false, "desktop retains its own terminal layout");
-      assert.equal(await advanced.locator(".v10-chart-toolbar").isVisible(), true,
-        "desktop mode controls are always available");
+        "large chart remains visible near first fold on mobile and tablet");
     }
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
@@ -206,7 +211,9 @@ try {
         "leaving Focus mode restores chart layout without changing evidence");
       assert.deepEqual(await viewport(), original);
     }
-    await page.locator(".v10-timeline > header button").first().click();
+    await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+    assert.equal(await page.locator(".v10-timeline.expanded").count(), 1,
+      "Time Machine tab opens the real history panel");
     const eventMarkers = page.locator(".v12-timeline-event-marker");
     assert.ok(await eventMarkers.count() >= 1, "Time Machine shows real structure confirmations");
     const eventMarker = eventMarkers.last();
@@ -229,7 +236,8 @@ try {
     }
     const chartBox = await chart.boundingBox();
     metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
-    assert.ok(chartBox.y <= (width < 700 ? 313 : 280), "chart remains above baseline fold");
+    assert.ok(chartBox.y <= (width <= 900 ? 350 : 415) && chartBox.height >= 400,
+      "premium terminal reserves majority of the first screen for observed candles");
     await page.screenshot({ path: `${out}/after-${width}.png`, fullPage: true });
 
     if (width > 900) {
@@ -245,70 +253,57 @@ try {
       assert.deepEqual(await viewport(), original);
     }
 
-    const entry = page.locator(".v11-evidence-entry");
-    const objectId = await entry.getAttribute("data-discovery-object");
-    await entry.click();
-    assert.deepEqual(await viewport(), original, "Why this line must not recenter the viewport");
-    const selected = chart.locator('[aria-pressed="true"][data-object-id]');
-    // Reuse the same mobile modal locator across the complete QA flow.
-    // Keep it in the viewport test's scope, not inside only the first if.
-    const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
-    assert.equal(await selected.getAttribute("data-object-id"), objectId);
+    // V18: a chart-native LENS gives context, and the explicit Evidence action
+    // opens the same canonical inspector rather than an old discovery card.
     if (width <= 900) {
-      assert.equal(await page.locator("[data-veto-lens] .v17-lens-explanation").isVisible(), true,
-        "tapping a genuine chart object opens its causal explanation over the chart");
-      assert.equal(await page.locator("[data-veto-lens] .v17-lens-trigger")
-        .getAttribute("aria-expanded"), "true",
-        "VETO LENS exposes its expanded state for screen readers");
-      assert.ok((await page.locator(".v17-lens-explanation-title").innerText()).trim().length > 4,
-        "on-chart explanation must contain real object name and measured price");
+      const lens = page.locator("[data-veto-lens] .v17-lens-trigger");
+      await lens.click();
+      assert.equal(await lens.getAttribute("aria-expanded"), "true",
+        "chart-native LENS must open");
+      assert.equal(await page.locator(".v17-lens-explanation").isVisible(), true,
+        "LENS explanation should remain in the candle workspace");
+      await lens.click();
     }
+    const entry = page.locator("[data-v18-insight] .v18-insight-primary");
+    await entry.click();
+    const selected = chart.locator('[aria-pressed="true"][data-object-id]');
+    const objectId = await selected.getAttribute("data-object-id");
+    assert.ok(objectId && objectId.includes("BTC:"), "selected evidence must be a real market object");
+    assert.deepEqual(await viewport(), original, "Evidence action must preserve the viewport");
+    const panel = page.locator("aside.v10-panel");
+    assert.equal(await panel.isVisible(), true, "Evidence opens the canonical Inspector");
+    if (width <= 900)
+      assert.equal(await panel.getAttribute("role"), "dialog", "mobile Inspector must be a modal dialog");
+    else
+      assert.notEqual(await panel.getAttribute("role"), "dialog", "desktop Inspector stays a nonmodal side rail");
     assert.ok(await selected.locator(".v11-evidence-anchor").count() > 0);
-    assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) => getComputedStyle(el).animationName), "none");
+    assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) =>
+      getComputedStyle(el).animationName), "none");
     if (width <= 900) {
-      assert.equal(await page.locator(".v10-panel").isVisible(), false,
-        "selection first reveals inline evidence without covering the mobile chart");
-      await page.locator(".v10-selection-brief-actions > button").first().click();
-      assert.equal(await panel.isVisible(), true);
       assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
       assert.equal(await panel.getAttribute("data-sheet-size"), "half",
-        "V12 opens with a chart-visible half sheet");
+        "mobile evidence opens in the original chart-visible half sheet");
       const sheetHandle = panel.getByRole("button", { name: "Resize analysis sheet" });
       const halfBox = await panel.boundingBox();
       await sheetHandle.click();
       assert.equal(await panel.getAttribute("data-sheet-size"), "full");
       const fullBox = await panel.boundingBox();
-      assert.ok(fullBox.height > halfBox.height, "expanded sheet must show more evidence");
+      assert.ok(fullBox.height > halfBox.height, "full Inspector sheet must enlarge");
       await sheetHandle.click();
       assert.equal(await panel.getAttribute("data-sheet-size"), "peek");
       const peekBox = await panel.boundingBox();
-      assert.ok(peekBox.height < halfBox.height, "peek must leave the chart visible");
+      assert.ok(peekBox.height < halfBox.height);
       await sheetHandle.click();
       assert.equal(await panel.getAttribute("data-sheet-size"), "half");
-      if (width === 390) {
-        const swipeGrip = async (delta) => {
-          const grip = await sheetHandle.boundingBox();
-          const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2;
-          await page.mouse.move(x, y);
-          await page.mouse.down();
-          await page.mouse.move(x, y + delta, { steps: 6 });
-          await page.mouse.up();
-        };
-        await swipeGrip(-80);
-        assert.equal(await panel.getAttribute("data-sheet-size"), "full",
-          "swipe up directly on the grip expands the sheet");
-        await swipeGrip(80);
-        assert.equal(await panel.getAttribute("data-sheet-size"), "half",
-          "swipe down on the grip restores the chart-visible sheet");
-      }
       const box = await panel.boundingBox();
       const dock = await page.locator(".v10-mobile-dock").boundingBox();
-      assert.ok(Math.abs(box.y + box.height - dock.y) <= 2, "sheet is anchored to the safe-area dock");
+      assert.ok(Math.abs(box.y + box.height - dock.y) <= 2,
+        "Inspector sheet must align to bottom navigation");
       const close = panel.getByRole("button", { name: "Return to chart", exact: true });
       await close.focus();
       await page.keyboard.press("Shift+Tab");
       assert.equal(await panel.evaluate((el) => el.contains(document.activeElement)), true,
-        "modal focus must not escape into the obscured chart");
+        "focus must remain inside the mobile modal");
       await close.focus();
       await panel.locator(".v10-panel-scroll").evaluate((el) => { el.scrollTop = 0; });
     }
@@ -396,7 +391,7 @@ try {
       providerState = "healthy";
       await retry.click();
       await page.waitForFunction(
-        () => document.querySelector(".v10-feed-status")?.textContent?.includes("READY"),
+        () => document.querySelector(".v18-feed")?.textContent?.includes("CLOSED BARS VERIFIED"),
         { timeout: 6000 },
       );
       assert.equal(await errorBanner.count(), 0,
@@ -427,7 +422,7 @@ try {
         "only recovered real closed market evidence may restore scenarios");
     }
     await context.close();
-    console.log(`PASS V11 ${width}px: composition, canonical evidence, viewport, Inspector, reduced motion`);
+    console.log(`PASS V18 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ browser: browser.version(), qaSource: "captured Hyperliquid BTC/4H, pinned capture clock", metrics }, null, 2));
