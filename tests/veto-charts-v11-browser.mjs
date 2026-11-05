@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 // Actual product component, built review artifact, explicitly captured exchange
 // data and capture clock. No product fixture fallback or current-price claim.
 const root = fileURLToPath(new URL("../", import.meta.url));
-const out = root + "docs/charts-v11/screenshots";
+const out = process.env.VETO_SCREENSHOT_DIR ?? root + "docs/charts-v11-institutional/screenshots";
 mkdirSync(out, { recursive: true });
 const capture = JSON.parse(readFileSync(root + "tests/fixtures/charts-hyperliquid-request.json")).req.endTime;
 const raw = readFileSync(root + "tests/fixtures/charts-hyperliquid-btc-4h.json", "utf8");

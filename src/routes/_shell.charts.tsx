@@ -3,7 +3,7 @@ import { VetoChartsExperience } from "@/components/charts/veto-charts-experience
 export const Route = createFileRoute("/_shell/charts")({
   head: () => ({
     meta: [
-      { title: "VETO Charts V10 — Hybrid Intelligence Workspace" },
+      { title: "VETO Charts V11 — Institutional Intelligence Terminal" },
       {
         name: "description",
         content:

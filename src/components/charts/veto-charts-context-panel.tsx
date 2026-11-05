@@ -20,7 +20,7 @@ import {
   type ChartIntelligenceObject,
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
-import { buildChartScenarios, type ChartScenario } from "@/domain/chart-scenarios";
+import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import {
   isChartMemoryArchive,
@@ -30,6 +30,7 @@ import {
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
+import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import "./veto-charts-intelligence-panel.css";
 
@@ -63,6 +64,8 @@ export function VetoChartsContextPanel({
   onSpace,
   onAskObject,
   onScenario,
+  onFullscreen,
+  fullscreen,
 }: {
   context: ChartContext;
   tab: ContextTab;
@@ -78,6 +81,8 @@ export function VetoChartsContextPanel({
   onSpace: (space: ChartSpace) => void;
   onAskObject: () => void;
   onScenario: (scenario: ChartScenario) => void;
+  onFullscreen: () => void;
+  fullscreen: boolean;
 }) {
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   const eventStudy =
@@ -119,7 +124,7 @@ export function VetoChartsContextPanel({
     return () => media.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (!open || !mobile) return;
+    if (!open || (!mobile && !fullscreen)) return;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -151,6 +156,36 @@ export function VetoChartsContextPanel({
       document.removeEventListener("keydown", escape);
       document.body.style.overflow = overflow;
       previous?.focus();
+    };
+  }, [open, mobile, fullscreen, onClose]);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      panel.style.setProperty("--v11-visual-height", `${viewport.height}px`);
+      panel.style.setProperty("--v11-keyboard-inset", `${inset}px`);
+      panel.dataset["keyboardOpen"] = String(inset > 120);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    return () => viewport.removeEventListener("resize", update);
+  }, []);
+  useEffect(() => {
+    if (!open || !mobile) return;
+    const marker = "veto-chart-analysis";
+    let popped = false;
+    window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
+    const back = () => {
+      popped = true;
+      onClose();
+    };
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+      if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
     };
   }, [open, mobile, onClose]);
   useEffect(() => {
@@ -243,33 +278,11 @@ export function VetoChartsContextPanel({
       <ChevronRight size={13} />
     </button>
   );
-  // A scenario can only cite the already-confirmed objects that define its
-  // trigger and opposite invalidation boundary. Neither is outcome evidence.
-  const scenarioEvidence = (id: string | null, caption: string) => {
-    const object = id ? context.objects.find((o) => o.id === id) : null;
-    if (!object || object.confirmedAt > context.asOf) return null;
-    return (
-      <button
-        type="button"
-        className="v12-scenario-evidence-link"
-        onClick={() => onSelect(object.id)}
-        data-scenario-evidence={object.kind}
-        data-evidence-id={object.id}
-      >
-        <span>
-          <small>{caption}</small>
-          <strong>{chartObjectLabel(object, ru)} · {fmt(object.price)}</strong>
-          <small>{date(object.confirmedAt, ru)} · {object.source}</small>
-        </span>
-        <ChevronRight size={15} aria-hidden="true" />
-      </button>
-    );
-  };
   return (
     <aside
       id="v11-intelligence-inspector"
-      role={mobile && open ? "dialog" : undefined}
-      aria-modal={mobile && open ? true : undefined}
+      role={(mobile || fullscreen) && open ? "dialog" : undefined}
+      aria-modal={(mobile || fullscreen) && open ? true : undefined}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
       data-sheet-size={mobile ? sheetSize : undefined}
@@ -291,7 +304,9 @@ export function VetoChartsContextPanel({
           if (delta < -42) stepSheet("up");
           if (delta > 42) stepSheet("down");
         }}
-        onPointerCancel={() => { sheetGesture.current = null; }}
+        onPointerCancel={() => {
+          sheetGesture.current = null;
+        }}
       >
         <span>
           <i /> {ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL INTELLIGENCE"}
@@ -324,12 +339,14 @@ export function VetoChartsContextPanel({
               return;
             }
             setSheetSize((current) =>
-              current === "peek" ? "half" : current === "half" ? "full" : "peek"
+              current === "peek" ? "half" : current === "half" ? "full" : "peek",
             );
           }}
           aria-label={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
           title={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
-        ><span aria-hidden="true" /></button>
+        >
+          <span aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={onClose}
@@ -805,125 +822,12 @@ export function VetoChartsContextPanel({
             </div>
           ))}
         {space === "charts" && tab === "scenarios" && (
-          <>
-            <p className="v10-note">
-              {ru
-                ? "Условные гипотезы текущего среза. Подтверждение возможно только на будущих закрытых свечах."
-                : "Conditional hypotheses for this slice. Confirmation requires future closed candles."}
-            </p>
-            {buildChartScenarios(context).map((s, index) => (
-              <article
-                className={"v10-scenario " + (s.category === "UNCERTAIN" ? "uncertain" : "")}
-                key={s.id}
-              >
-                <span className="v12-scenario-kicker">
-                  {ru ? "СЦЕНАРИЙ " : "SCENARIO "}{String(index + 1).padStart(2, "0")} ·{" "}
-                  {s.category === "PRIMARY"
-                    ? ru
-                      ? "ОСНОВНОЙ · УСЛОВНЫЙ"
-                      : "PRIMARY · CONDITIONAL"
-                    : s.category === "ALTERNATIVE"
-                      ? ru
-                        ? "АЛЬТЕРНАТИВНЫЙ · УСЛОВНЫЙ"
-                        : "ALTERNATIVE · CONDITIONAL"
-                      : ru
-                        ? "НЕОПРЕДЕЛЁННОСТЬ / NO-TRADE"
-                        : "UNCERTAIN / NO-TRADE"}
-                </span>
-                <h3>
-                  {s.trigger != null
-                    ? (s.direction === "ABOVE"
-                        ? ru
-                          ? "Закрепление выше "
-                          : "Acceptance above "
-                        : ru
-                          ? "Закрепление ниже "
-                          : "Acceptance below ") + fmt(s.trigger)
-                    : ru
-                      ? "Нет подтверждённого действия"
-                      : "No confirmed action"}
-                </h3>
-                <div className="v12-scenario-essentials">
-                  <span>{s.trigger == null
-                    ? ru ? "НЕТ ПОДТВЕРЖДЁННОГО СИГНАЛА" : "NO CONFIRMED SIGNAL"
-                    : ru ? "2 закрытия для подтверждения" : "2 closes to confirm"}</span>
-                  <span>{s.trigger == null ? (ru ? "Ожидание данных" : "Awaiting evidence")
-                    : (ru ? "Проверка: 12 свечей" : "Review: 12 bars")}</span>
-                </div>
-                <details className="v12-scenario-details">
-                  <summary>{ru ? "Условия и ограничения" : "Conditions and limitations"}</summary>
-                <p>
-                  {s.trigger != null
-                    ? ru
-                      ? "Триггер: первое будущее закрытие за границей. Подтверждение: два последовательных закрытия. Горизонт проверки: 12 свечей."
-                      : "Trigger: first future close beyond the boundary. Confirmation: two consecutive closes. Review horizon: 12 bars."
-                    : ru
-                      ? "Дождаться новых доказательств. Текущий анализ не разрешает сделку."
-                      : "Wait for new evidence. Current analysis does not authorize a trade."}
-                </p>
-                {s.trigger != null && (
-                  <p>
-                    {ru ? "Инвалидация: " : "Invalidation: "}
-                    {s.invalidation == null
-                      ? ru
-                        ? "Противоположная граница не подтверждена; гипотеза неполная."
-                        : "Opposing boundary unconfirmed; hypothesis is incomplete."
-                      : (s.direction === "ABOVE"
-                          ? ru
-                            ? "закрытие ниже "
-                            : "close below "
-                          : ru
-                            ? "закрытие выше "
-                            : "close above ") + fmt(s.invalidation)}
-                  </p>
-                )}
-                {s.evidenceObjectId && (
-                  <div className="v12-scenario-evidence">
-                    <div className="v12-scenario-evidence-heading">
-                      {ru ? "Факты, определяющие границы" : "Observed boundary evidence"}
-                    </div>
-                    {scenarioEvidence(
-                      s.evidenceObjectId,
-                      ru ? "ОСНОВАНИЕ УСЛОВИЯ" : "CONDITION BOUNDARY",
-                    )}
-                    {s.opposingEvidenceObjectId
-                      ? scenarioEvidence(
-                          s.opposingEvidenceObjectId,
-                          ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSITE BOUNDARY",
-                        )
-                      : (
-                        <p className="v12-scenario-no-opposition">
-                          {ru
-                            ? "Противоположная подтверждённая зона отсутствует. Инвалидация не установлена."
-                            : "No confirmed opposite zone; invalidation boundary unavailable."}
-                        </p>
-                      )}
-                    <p className="v12-scenario-evidence-caution">
-                      {ru
-                        ? "Это наблюдаемые уровни, не доказательство будущего исхода."
-                        : "Observed levels, not evidence of a future outcome."}
-                    </p>
-                  </div>
-                )}
-                <small>
-                  {s.state} · {date(s.createdAt, ru)} · {s.algorithmVersion}
-                </small>
-                </details>
-                {s.evidenceObjectId && (
-                  <button type="button" onClick={() => onScenario(s)}>
-                    {ru ? "Показать условие на графике" : "Show chart condition"}
-                    <ArrowUpRight size={13} />
-                  </button>
-                )}
-                {s.evidenceObjectId && (
-                  <button type="button" onClick={() => onSelect(s.evidenceObjectId!)}>
-                    {ru ? "Доказательства границы" : "Boundary evidence"}
-                    <ArrowUpRight size={13} />
-                  </button>
-                )}
-              </article>
-            ))}
-          </>
+          <VetoChartsScenarioLab
+            context={context}
+            ru={ru}
+            onScenario={onScenario}
+            onSelect={onSelect}
+          />
         )}
         {/* Watches stay mounted while the workspace is open so new verified
             closed bars can be evaluated even when the user reads Evidence,
@@ -944,6 +848,22 @@ export function VetoChartsContextPanel({
         </div>
         {space === "charts" && tab === "ask" && (
           <>
+            <div className="v11-copilot-context" data-copilot-context>
+              <strong>
+                {context.symbol} / USD · {context.interval}
+              </strong>
+              <span>
+                {context.visibleWindow?.bars ?? "—"} {ru ? "видимых свечей" : "visible bars"}
+                {context.activeScenarioId
+                  ? ru
+                    ? " · сценарий выбран"
+                    : " · scenario selected"
+                  : ""}
+              </span>
+              <button type="button" onClick={onFullscreen}>
+                {ru ? "Развернуть анализ" : "Expand analysis"}
+              </button>
+            </div>
             <div className="v10-assistant-mode">
               <span /> Evidence Assistant{" "}
               <small>
@@ -969,6 +889,8 @@ export function VetoChartsContextPanel({
                     "Что может опровергнуть анализ?",
                     "Включи Fibonacci",
                     "Открой Replay",
+                    "Какие есть альтернативные сценарии?",
+                    "Что видно в текущем окне?",
                   ]
                 : [
                     "Why this construction?",
@@ -976,6 +898,8 @@ export function VetoChartsContextPanel({
                     "What contradicts the analysis?",
                     "Enable Fibonacci",
                     "Open replay",
+                    "What are the alternative scenarios?",
+                    "What is in the visible window?",
                   ]
               ).map((q) => (
                 <button type="button" key={q} onClick={() => submit(q)}>
@@ -1058,7 +982,8 @@ export function VetoChartsContextPanel({
                 aria-label={ru ? "Вопрос о графике" : "Question about chart"}
                 placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
               />
-              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}>
+              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
+                onPointerDown={(event) => event.preventDefault()}>
                 <ArrowUpRight size={19} />
               </button>
             </form>

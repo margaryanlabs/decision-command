@@ -72,7 +72,12 @@ import {
   type DrawingHistories,
   type DrawingPoint,
 } from "@/domain/chart-drawings";
-import { chartObjectFocusViewport, chartWindow, type ChartViewport } from "@/domain/chart-viewport";
+import {
+  chartObjectFocusViewport,
+  chartWindow,
+  chartFutureBars,
+  type ChartViewport,
+} from "@/domain/chart-viewport";
 import { describeChartObject } from "@/domain/chart-analyst-tools";
 import {
   buildChartScenarios,
@@ -82,12 +87,14 @@ import {
 } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
   VetoChartsContextPanel,
   type ChartSpace,
   type ContextTab,
 } from "./veto-charts-context-panel";
 import "./veto-charts-v10.css";
+import "./veto-charts-v11.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -159,12 +166,46 @@ export function VetoChartsExperience() {
     [moreOpen, setMoreOpen] = useState(false),
     [focus, setFocus] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const closePanel = useCallback(() => {
+    setAnalysisFullscreen(false);
     setPanelOpen(false);
     setInspectorCollapsed(true);
     if (window.matchMedia("(min-width:901px)").matches) inspectorToggleRef.current?.focus();
   }, []);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setAnalysisFullscreen(false);
+      setFocus(false);
+      setMoreOpen(false);
+    };
+    const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("fullscreenchange", fullscreen);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("fullscreenchange", fullscreen);
+    };
+  }, []);
+  const toggleFocus = async () => {
+    if (focus) {
+      setFocus(false);
+      if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+    } else {
+      setFocus(true);
+      setPanelOpen(false);
+      setAnalysisFullscreen(false);
+      // iOS/WebView may not expose the API. In-app Focus remains usable.
+      try {
+        await workspaceRef.current?.requestFullscreen?.();
+      } catch {
+        /* in-app focus */
+      }
+    }
+  };
   const [layout, setLayout] = useState("rail");
   const [selectedScenario, setSelectedScenario] = useState<SelectedChartScenario | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
@@ -226,7 +267,7 @@ export function VetoChartsExperience() {
               continue;
             const v = value as View;
             if (
-              !["clean", "intelligence", "forensic"].includes(v.mode) ||
+              !["clean", "intelligence", "scenarios", "forensic"].includes(v.mode) ||
               !Array.isArray(v.layers) ||
               !v.viewport ||
               !Number.isFinite(v.viewport.count)
@@ -361,6 +402,7 @@ export function VetoChartsExperience() {
   );
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
+  const displayedWindow = chartWindow(result.rows, view.viewport);
   const context: ChartContext = {
     symbol,
     interval,
@@ -370,6 +412,13 @@ export function VetoChartsExperience() {
     objects,
     replaying: !!replay,
     selectedObjectId: selected?.id ?? null,
+    visibleWindow: {
+      firstCloseTime: displayedWindow.rows[0]?.closeTime ?? null,
+      lastCloseTime: displayedWindow.rows.at(-1)?.closeTime ?? null,
+      bars: displayedWindow.rows.length,
+      futureBars: chartFutureBars(view.viewport, result.rows),
+    },
+    activeScenarioId: null,
   };
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
@@ -379,6 +428,7 @@ export function VetoChartsExperience() {
       object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
   );
   const scenario = resolveChartScenarioSelection(context, selectedScenario);
+  context.activeScenarioId = scenario?.id ?? null;
   const quickScenarios = readyScenarioCandidates(context);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
@@ -399,11 +449,12 @@ export function VetoChartsExperience() {
   // Marker positions come only from the current causal object registry. The
   // full frozen series supplies navigation coordinates, never future events.
   const temporalMarkers = useMemo(
-    () => chartTimelineMarkers(
-      objects,
-      (replay?.rows ?? closed).map((bar) => bar.closeTime),
-      result.lastCloseTime,
-    ),
+    () =>
+      chartTimelineMarkers(
+        objects,
+        (replay?.rows ?? closed).map((bar) => bar.closeTime),
+        result.lastCloseTime,
+      ),
     [objects, replay?.rows, closed, result.lastCloseTime],
   );
   useEffect(() => {
@@ -446,6 +497,7 @@ export function VetoChartsExperience() {
     return () => window.removeEventListener("keydown", handler);
   }, [changeDrawingHistory, replaying, storageError, storageReady]);
   const openTab = (next: ContextTab) => {
+    if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
     setPanelOpen(true);
@@ -678,7 +730,7 @@ export function VetoChartsExperience() {
         : { id: candidate.id, contextKey: candidate.contextKey },
     );
     setView({
-      mode: "intelligence",
+      mode: view.mode === "scenarios" ? "scenarios" : "intelligence",
       // A current-slice hypothesis belongs at the latest observed candle.
       viewport: {
         ...view.viewport,
@@ -702,9 +754,21 @@ export function VetoChartsExperience() {
     } else if (name === "more") setMoreOpen((old) => !old);
     else openTab(name);
   };
+  const switchMode = (mode: ChartMode) => {
+    setView({ mode });
+    setAnalysisFullscreen(false);
+    setSpace("charts");
+    if (mode === "scenarios") openTab("scenarios");
+    else {
+      setPanelOpen(false);
+      setInspectorCollapsed(mode === "clean");
+    }
+  };
   return (
     <div
-      className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}`}
+      ref={workspaceRef}
+      className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
+      data-workspace-mode={view.mode}
     >
       <header className="v10-command-bar">
         <a href="/veto-charts" className="v10-brand" aria-label="VETO Charts">
@@ -712,30 +776,61 @@ export function VetoChartsExperience() {
           <strong>
             VETO<span>CHARTS</span>
           </strong>
-          <small>V13</small>
+          <small>V11 · INSTITUTIONAL</small>
         </a>
-        <nav className="v10-spaces" aria-label={ru ? "Пространства" : "Workspaces"}>
+        <nav
+          className="v10-spaces"
+          aria-label={ru ? "Режимы рабочего пространства" : "Workspace modes"}
+        >
           {(
             [
-              ["charts", ru ? "Графики" : "Charts"],
-              ["radar", "Market Radar"],
-              ["memory", "Market Memory"],
-              ["research", "Research Lab"],
-            ] as [ChartSpace, string][]
+              ["clean", ru ? "График" : "Chart"],
+              ["intelligence", ru ? "Аналитика" : "Intelligence"],
+              ["scenarios", "Scenario Lab"],
+            ] as [ChartMode, string][]
           ).map(([name, title]) => (
             <button
               type="button"
               key={name}
-              aria-current={space === name ? "page" : undefined}
-              onClick={() =>
-                name === "charts" ? (setSpace("charts"), setPanelOpen(false)) : chooseSpace(name)
+              aria-current={
+                space === "charts" &&
+                (view.mode === name || (name === "intelligence" && view.mode === "forensic"))
+                  ? "page"
+                  : undefined
               }
+              onClick={() => switchMode(name)}
             >
               {title}
             </button>
           ))}
         </nav>
         <div className="v10-command-actions">
+          <details className="v11-research-menu">
+            <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}>
+              <BookOpen size={16} />
+            </summary>
+            <div>
+              {(
+                [
+                  ["radar", "Market Radar"],
+                  ["memory", "Market Memory"],
+                  ["research", "Research Lab"],
+                ] as [ChartSpace, string][]
+              ).map(([name, label]) => (
+                <button
+                  type="button"
+                  key={name}
+                  onClick={(event) => {
+                    chooseSpace(name);
+                    event.currentTarget.closest("details")?.removeAttribute("open");
+                  }}
+                >
+                  {label}
+                  <ArrowUpRight size={12} />
+                </button>
+              ))}
+            </div>
+          </details>
           {copyMessage && (
             <span className="v10-copy-state" role="status">
               {copyMessage}
@@ -823,6 +918,15 @@ export function VetoChartsExperience() {
           </div>
           <div className="v10-last-price">
             <strong>{fmt(result.latestPrice)}</strong>
+            {result.lastChangePct != null && (
+              <small
+                className="v11-price-change"
+                data-direction={result.lastChangePct >= 0 ? "up" : "down"}
+              >
+                {result.lastChangePct >= 0 ? "+" : ""}
+                {result.lastChangePct.toFixed(2)}%<span> · {ru ? "за свечу" : "last bar"}</span>
+              </small>
+            )}
             <span>
               {replay
                 ? ru
@@ -874,11 +978,17 @@ export function VetoChartsExperience() {
             <i className={ready ? "ready" : ""} />
             <span>
               {replay
-                ? ru ? "ИСТОРИЯ" : "REPLAY"
+                ? ru
+                  ? "ИСТОРИЯ"
+                  : "REPLAY"
                 : current.pending
-                  ? ru ? "ЗАГРУЗКА" : "LOADING"
+                  ? ru
+                    ? "ЗАГРУЗКА"
+                    : "LOADING"
                   : current.failed
-                    ? ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR"
+                    ? ru
+                      ? "ОШИБКА ИСТОЧНИКА"
+                      : "SOURCE ERROR"
                     : !ru
                       ? result.status
                       : result.status === "READY"
@@ -903,7 +1013,7 @@ export function VetoChartsExperience() {
               type="button"
               aria-label={ru ? "Развернуть график" : "Focus chart"}
               aria-pressed={focus}
-              onClick={() => setFocus(!focus)}
+              onClick={() => void toggleFocus()}
             >
               {focus ? <X size={16} /> : <Maximize2 size={16} />}
             </button>
@@ -921,23 +1031,37 @@ export function VetoChartsExperience() {
                 role="group"
                 aria-label={ru ? "Режим графика" : "Chart mode"}
               >
-                {(["clean", "intelligence", "forensic"] as ChartMode[]).map((mode) => (
+                {(["clean", "intelligence", "scenarios"] as ChartMode[]).map((mode) => (
                   <button
                     type="button"
                     key={mode}
-                    aria-pressed={view.mode === mode}
-                    onClick={() => setView({ mode })}
+                    aria-pressed={
+                      view.mode === mode || (mode === "intelligence" && view.mode === "forensic")
+                    }
+                    onClick={() => switchMode(mode)}
                   >
                     {mode === "clean"
-                      ? ru ? "Чистый" : "Clean"
+                      ? ru
+                        ? "Чистый"
+                        : "Clean"
                       : mode === "intelligence"
-                        ? ru ? "Аналитика" : "Intelligence"
-                        : ru ? "Детальный" : "Forensic"}
+                        ? ru
+                          ? "Аналитика"
+                          : "Intelligence"
+                        : ru
+                          ? "Сценарии"
+                          : "Scenario Lab"}
                   </button>
                 ))}
               </div>
-              <button type="button" className="v10-ask-shortcut" onClick={() => openTab("ask")}>
-                <MessageSquare size={14} /> Ask VETO
+              <button
+                type="button"
+                className="v10-ask-shortcut"
+                aria-label="Ask VETO"
+                onClick={() => openTab("ask")}
+              >
+                <MessageSquare size={14} />
+                <span>Ask VETO</span>
               </button>
             </div>
             <div className="v10-drawing-toolbar">
@@ -1057,6 +1181,16 @@ export function VetoChartsExperience() {
                   <ChevronDown size={12} />
                 </summary>
                 <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={view.mode === "forensic"}
+                      onChange={() =>
+                        setView({ mode: view.mode === "forensic" ? "intelligence" : "forensic" })
+                      }
+                    />
+                    {ru ? "Все доказательства · Forensic" : "All evidence · Forensic"}
+                  </label>
                   {(
                     [
                       "levels",
@@ -1200,9 +1334,15 @@ export function VetoChartsExperience() {
                 className={"v10-integrity-banner " + (replay ? "historical" : "")}
                 role="status"
                 data-replay-integrity={replay ? result.status : undefined}
-                data-source-state={!replay
-                  ? current.failed ? "error" : current.pending ? "loading" : result.status.toLowerCase()
-                  : undefined}
+                data-source-state={
+                  !replay
+                    ? current.failed
+                      ? "error"
+                      : current.pending
+                        ? "loading"
+                        : result.status.toLowerCase()
+                    : undefined
+                }
               >
                 {replay
                   ? result.status !== "READY"
@@ -1273,51 +1413,60 @@ export function VetoChartsExperience() {
                   </button>
                 </div>
               )}
-            <VetoChartsCanvas
-              key={key}
-              result={result}
-              objects={visible}
-              selectedId={selected?.id ?? null}
-              onSelect={(id) => (id ? inspect(id, false, false) : setView({ selectedId: null }))}
-              viewport={view.viewport}
-              onViewport={onViewport}
-              ema={view.mode !== "clean" && view.layers.includes("ema")}
-              drawings={drawings}
-              drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
-              onCreateDrawing={createDrawing}
-              onMoveDrawingAnchor={updateDrawingAnchor}
-              canEditDrawings={!replay && !storageError && storageReady}
-              selectedDrawingId={selectedDrawingId}
-              onSelectDrawing={(id) => {
-                const d = drawings.find((item) => item.id === id);
-                setSelectedDrawingId(id);
-                setEditPrices(d?.points.map((p) => String(p.price)) ?? []);
-                setView({ selectedId: null });
-              }}
-              ru={ru}
-              waiting={current.pending}
-              sourceFailed={current.failed}
-              replaying={!!replay}
-              scenario={view.mode === "clean" ? null : scenario}
-              scenarios={view.mode === "clean" ? [] : quickScenarios}
-              focused={focus}
-              onScenarioSelect={(id) => {
-                const candidate = quickScenarios.find((item) => item.id === id);
-                if (candidate) showScenarioOnChart(candidate);
-              }}
-            />
-            {quickScenarios.length > 0 && view.viewport.endTime == null &&
-              space === "charts" && !focus && (
-                <section className="v13-market-thesis"
+            <VetoChartsErrorBoundary key={key} ru={ru}>
+              <VetoChartsCanvas
+                key={key}
+                result={result}
+                objects={visible}
+                selectedId={selected?.id ?? null}
+                onSelect={(id) => (id ? inspect(id, false, false) : setView({ selectedId: null }))}
+                viewport={view.viewport}
+                onViewport={onViewport}
+                ema={view.mode !== "clean" && view.layers.includes("ema")}
+                drawings={drawings}
+                drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
+                onCreateDrawing={createDrawing}
+                onMoveDrawingAnchor={updateDrawingAnchor}
+                canEditDrawings={!replay && !storageError && storageReady}
+                selectedDrawingId={selectedDrawingId}
+                onSelectDrawing={(id) => {
+                  const d = drawings.find((item) => item.id === id);
+                  setSelectedDrawingId(id);
+                  setEditPrices(d?.points.map((p) => String(p.price)) ?? []);
+                  setView({ selectedId: null });
+                }}
+                ru={ru}
+                waiting={current.pending}
+                sourceFailed={current.failed}
+                replaying={!!replay}
+                scenario={view.mode === "clean" ? null : scenario}
+                scenarios={view.mode === "clean" ? [] : quickScenarios}
+                focused={focus}
+                onScenarioSelect={(id) => {
+                  const candidate = quickScenarios.find((item) => item.id === id);
+                  if (candidate) showScenarioOnChart(candidate);
+                }}
+              />
+            </VetoChartsErrorBoundary>
+            {view.mode !== "clean" &&
+              quickScenarios.length > 0 &&
+              view.viewport.endTime == null &&
+              space === "charts" &&
+              !focus && (
+                <section
+                  className="v13-market-thesis"
                   data-v13-market-thesis
-                  aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}>
+                  aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}
+                >
                   <div className="v13-thesis-intro">
                     <span className="v13-thesis-dot" aria-hidden="true" />
                     <div>
                       <strong>{ru ? "СЦЕНАРИИ РЫНКА" : "MARKET SCENARIOS"}</strong>
-                      <small>{ru
-                        ? "Условные границы · не торговый сигнал"
-                        : "Conditional levels · not trade signals"}</small>
+                      <small>
+                        {ru
+                          ? "Условные границы · горизонт 12 свечей"
+                          : "Conditional levels · 12-bar horizon"}
+                      </small>
                     </div>
                   </div>
                   <div className="v13-thesis-conditions">
@@ -1328,23 +1477,41 @@ export function VetoChartsExperience() {
                         data-v13-scenario={candidate.direction}
                         aria-pressed={scenario?.id === candidate.id}
                         onClick={() => showScenarioOnChart(candidate)}
-                        title={ru
-                          ? "Показать условную границу на графике"
-                          : "Show the conditional boundary on the chart"}
+                        title={
+                          ru
+                            ? "Показать условную границу на графике"
+                            : "Show the conditional boundary on the chart"
+                        }
                       >
-                        <span>{candidate.direction === "ABOVE"
-                          ? ru ? "ВЫШЕ" : "ABOVE"
-                          : ru ? "НИЖЕ" : "BELOW"}</span>
+                        <span>
+                          {candidate.direction === "ABOVE"
+                            ? ru
+                              ? "ВЫШЕ"
+                              : "ABOVE"
+                            : ru
+                              ? "НИЖЕ"
+                              : "BELOW"}
+                        </span>
                         <strong>{fmt(candidate.trigger)}</strong>
                       </button>
                     ))}
                   </div>
-                  <button type="button" className="v13-thesis-details"
-                    onClick={() => openTab("scenarios")}>
+                  <button
+                    type="button"
+                    className="v13-thesis-details"
+                    onClick={() => openTab("scenarios")}
+                  >
                     {ru ? "Условия" : "Details"} <ArrowUpRight size={14} aria-hidden="true" />
                   </button>
                 </section>
               )}
+            {view.mode === "scenarios" && (
+              <div className="v11-scenario-availability" role="status">
+                {ru
+                  ? "Траектория цены и калиброванная вероятность недоступны. Пунктир обозначает условия на наблюдаемых уровнях."
+                  : "Price paths and calibrated probabilities unavailable. Dashed levels mark conditions from observed evidence."}
+              </div>
+            )}
             {!selected &&
               !selectedDrawing &&
               ready &&
@@ -1746,13 +1913,22 @@ export function VetoChartsExperience() {
               {timelineOpen && canReplay && temporalMarkers.length > 0 && (
                 <div className="v12-timeline-events" data-timeline-markers>
                   <div className="v12-timeline-events-title">
-                    <strong>{ru ? "Подтверждения структуры" : "Structure event confirmations"}</strong>
-                    <small>{ru
-                      ? "Только события, известные к курсору · историческая реконструкция"
-                      : "Only events known at this cursor · historical reconstruction"}</small>
+                    <strong>
+                      {ru ? "Подтверждения структуры" : "Structure event confirmations"}
+                    </strong>
+                    <small>
+                      {ru
+                        ? "Только события, известные к курсору · историческая реконструкция"
+                        : "Only events known at this cursor · historical reconstruction"}
+                    </small>
                   </div>
-                  <div className="v12-timeline-events-track" role="group"
-                    aria-label={ru ? "Переход к подтверждениям событий" : "Jump to event confirmations"}>
+                  <div
+                    className="v12-timeline-events-track"
+                    role="group"
+                    aria-label={
+                      ru ? "Переход к подтверждениям событий" : "Jump to event confirmations"
+                    }
+                  >
                     <span className="v12-timeline-events-line" aria-hidden="true" />
                     {temporalMarkers.map((marker) => (
                       <button
@@ -1763,12 +1939,18 @@ export function VetoChartsExperience() {
                         data-event-state={marker.state}
                         style={{ left: marker.percent + "%" }}
                         onClick={() => startReplay(marker.closeTime)}
-                        title={(marker.state === "CANDIDATE" ? "SHIFT? " : "BOS ") +
-                          date(marker.closeTime, ru)}
-                        aria-label={(ru ? "К подтверждению " : "Replay confirmation ") +
+                        title={
                           (marker.state === "CANDIDATE" ? "SHIFT? " : "BOS ") +
-                          date(marker.closeTime, ru)}
-                      ><span aria-hidden="true" /></button>
+                          date(marker.closeTime, ru)
+                        }
+                        aria-label={
+                          (ru ? "К подтверждению " : "Replay confirmation ") +
+                          (marker.state === "CANDIDATE" ? "SHIFT? " : "BOS ") +
+                          date(marker.closeTime, ru)
+                        }
+                      >
+                        <span aria-hidden="true" />
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -1824,6 +2006,8 @@ export function VetoChartsExperience() {
             }}
             onAskObject={() => openTab("ask")}
             onScenario={showScenarioOnChart}
+            onFullscreen={() => setAnalysisFullscreen((value) => !value)}
+            fullscreen={analysisFullscreen}
           />
         </section>
         <footer className="v10-statusbar">

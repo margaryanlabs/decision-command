@@ -30,6 +30,11 @@ async function pageFor(width=1440,height=1000,mode='ready',mobile=false){
  return {page,context};
 }
 async function check(name,fn){try{await fn();results.push({name,status:'PASS'});console.log('PASS',name);}catch(e){results.push({name,status:'FAIL',error:e.message});console.log('FAIL',name,e.message);throw e;}}
+async function openResearchSpace(page, name) {
+ const menu=page.locator('.v11-research-menu');
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name,exact:true}).click();
+}
 let holder;
 try{
  holder=await pageFor();const p=holder.page;
@@ -213,7 +218,7 @@ try{
   await p.keyboard.press('Control+z');await pause(100);
   assert.equal(await p.evaluate(()=>localStorage.getItem('veto-charts-user-drawings-v10')),
     storedBeforeReplayShortcut,'Replay keyboard shortcuts must not modify hidden drawings');
-  await p.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  await openResearchSpace(p,'Market Memory');
   assert.equal(await p.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
   assert.match(await p.locator('.v10-memory').innerText(),/реконструкция прошлого/i);
   await p.getByRole('button',{name:'Графики',exact:true}).first().click();
@@ -656,7 +661,7 @@ try{
   await h.page.evaluate(v=>localStorage.setItem('veto-charts-local-observations-v1',v),original);
   await h.page.reload({waitUntil:'domcontentloaded'});
   await h.page.locator('.v10-chart').waitFor();
-  await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  await openResearchSpace(h.page,'Market Memory');
   await check('incompatible Market Memory archive is preserved and editing fails closed',async()=>{
    assert.equal(await h.page.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
    assert.match(await h.page.getByRole('alert').innerText(),/несовместимые записи/);
@@ -671,7 +676,7 @@ try{
  }
  {
   const h=await pageFor();holder=h;
-  await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+  await openResearchSpace(h.page,'Market Memory');
   await check('valid local observation records real save time and survives reload',async()=>{
    await h.page.getByRole('button',{name:'Сохранить наблюдение',exact:true}).click();
    const original=await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1'));
@@ -682,7 +687,7 @@ try{
    assert.equal(data[0].note,'LOCAL_ONLY');
    await h.page.reload({waitUntil:'domcontentloaded'});
    await h.page.locator('.v10-chart').waitFor();
-   await h.page.getByRole('button',{name:'Market Memory',exact:true}).first().click();
+   await openResearchSpace(h.page,'Market Memory');
    assert.equal(await h.page.evaluate(()=>localStorage.getItem('veto-charts-local-observations-v1')),original);
    assert.match(await h.page.locator('.v10-memory').innerText(),/Сохранено:/);
   });

@@ -159,7 +159,13 @@ export function VetoChartsCanvas({
   // Focus is a real expanded chart, not merely a hidden navigation dock.
   // Normal portrait mode stays stable, so the scenario ribbon remains easy to
   // reach; focused mode spends more viewport height on observed candles.
-  const focusViewportHeight = typeof window !== "undefined" ? window.innerHeight : 800;
+  const [focusViewportHeight, setFocusViewportHeight] = useState(800);
+  useEffect(() => {
+    const resize = () => setFocusViewportHeight(window.innerHeight);
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const height = mobile
     ? focused ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73))) : 440
     : Math.min(650, Math.max(480, width * 0.52));
@@ -1141,7 +1147,7 @@ export function VetoChartsCanvas({
             });
   }, [
     g, plottedObjects, structureVisuals, structureBadgePositions,
-    priceLabelPositions, selectedId, latestStructureId, drawingTool, ru,
+    priceLabelPositions, selectedId, drawingTool, mobile, ru,
     result.fibonacci, choose,
   ]);
   return (
@@ -1272,7 +1278,7 @@ export function VetoChartsCanvas({
                 y={g.top}
                 width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
                 height={g.bottom - g.top}
-                fill="#9686DE"
+                fill="var(--veto-primary, #8AA7FF)"
                 fillOpacity=".065"
               />
               <line
@@ -1280,7 +1286,7 @@ export function VetoChartsCanvas({
                 x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
                 y1={g.top}
                 y2={g.bottom}
-                stroke="#9686DE"
+                stroke="var(--veto-primary, #8AA7FF)"
                 strokeWidth="1"
                 strokeDasharray="3 5"
                 opacity=".58"
@@ -1321,7 +1327,7 @@ export function VetoChartsCanvas({
                 const startX = g.x(g.end) + step / 2 + 2;
                 const railWidth = g.right - startX;
                 const lineY = g.y(label.trigger);
-                const color = label.selected ? "#C5B2F5" : "#9C8BDD"; // conditional, not buy/sell
+                const color = label.selected ? "#A7BCFF" : "#8AA7FF"; // conditional, not buy/sell
                 const selected = label.selected;
                 const hitBox = chartScenarioHitBox(
                   startX, g.right, label.y, g.top, g.bottom,
