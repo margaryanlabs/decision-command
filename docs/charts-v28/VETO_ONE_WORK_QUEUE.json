@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "Source-derived V8: 11/11 candle timeline cases and old/new timeout simulation; full repository tests NOT RUN."
+    "isolated_source_reproduction": "2026-11-05/06: request-boundary old 4/5 vs new 5/5 exact source-derived test body in connector V8, 23 assertions; Node/npm/TypeScript/Chromium NOT RUN."
   },
   "blockers": [
     {
@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "HARD DEADLINE FIX: real React polling effect now Promise.race()s fetchCandles against a rejecting 15s deadline. Previous AbortController-only timeout left a never-settling transport permanently busy/loading, preventing retry. Exact source-derived V8 regression before: 1 request, pending=true failed=false after 15s. After: failed=true pending=false and next poll can start. Exact new standalone test body (Node imports/FS shimmed) executed in V8 4/4; existing source contract assertions 7/7. Actual Node module/npm/typecheck/Chromium NOT run.",
+      "last_result": "IN-FLIGHT CANDLE BOUNDARY FIX: snapshot requested before bar close must not promote that bar to closed merely because response arrived after boundary. React polling now captures requestStartedAt before fetch and filters via closedAutoChartCandles(rows, interval, requestStartedAt - 1), preserving fetchedAt as network receipt. Exact test body V8 before 4/5 (new boundary case fails), after 5/5 (23 assertions). Real Node/npm/TS/Vite/Chromium NOT RUN.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -150,10 +150,12 @@
         "2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3",
         "b86ea2f49d2f985b737e792aafcb8dcd2ba3cf1c",
         "a479a5f06e27a0be75d55edfe0d86fa7cd73b5da",
-        "eba4b7bf9380312c9db0c61f83c2ec253d749a6b"
+        "eba4b7bf9380312c9db0c61f83c2ec253d749a6b",
+        "695decf0b7b4c28bde71e4ed5f4018fab69496e0",
+        "5bcce1e8e8f48de7d3d89a9671a82842149be46b"
       ],
-      "isolated_verification": "2026-11-05 hard timeout: old exact effect reproduces infinite busy; new exact effect V8 3/3 behavior, exact new Node test body V8 with imports shimmed 4/4; existing polling contract regex 7/7. NOT a Node test run.",
-      "next": "DATA-01: verify cross-market switching while a 15s request is pending, including stale callback suppression and replay cursor as-of. QA-02/03 still need authenticated checkout."
+      "isolated_verification": "2026-11-05/06 source+test exact GitHub blobs: old a8033c59b60ff627a89ddf53abe7a8c2b2ade9e3, new 7dd70eb5aba6bc5ddbe5bd37530677f2917afb50, test b3eaa80567ecfa061a126e87381cf4f5338efcef; V8 test body with Node shims old 4/5 new 5/5, 23 assertions. NOT Node runner.",
+      "next": "DATA-01: inspect whether replay source as-of can be contaminated by pending same-market refresh and whether market switch cleanup preserves correct current key; then QA-02/03 full checkout."
     },
     {
       "id": "EVID-01",
@@ -187,8 +189,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01: fixed permanent busy/loading on fetch ignoring abort. Source-derived V8 4/4 new regression tests and 7/7 existing source assertions; no actual Node/npm/Chromium run. Continue race/replay audit.",
-  "updated_at_utc": "2026-11-05T19:45:00Z",
+  "last_recorded_outcome": "DATA-01 request-boundary partial-candle promotion fixed; exact source/test V8 old 4/5, new 5/5, 23 assertions; full TypeScript/npm/Chromium unverified.",
+  "updated_at_utc": "2026-11-05T20:xx:xxZ",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
