@@ -98,6 +98,7 @@ import "./veto-charts-v11.css";
 import "./veto-charts-visual-reset.css";
 import "./veto-charts-obsidian.css";
 import "./veto-mobile-cockpit.css";
+import "./veto-lens.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -171,6 +172,7 @@ export function VetoChartsExperience() {
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
+  const [lensOpen, setLensOpen] = useState(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const closePanel = useCallback(() => {
@@ -519,6 +521,7 @@ export function VetoChartsExperience() {
     setReplaySpeed(1);
     setSelectedScenario(null);
     setSelectedDrawingId(null);
+    setLensOpen(false);
     setEditPrices([]);
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
@@ -538,8 +541,9 @@ export function VetoChartsExperience() {
       ),
     });
     setSelectedDrawingId(null);
-    // A tap on a chart object should reveal the inline explanation without
-    // immediately covering the entire mobile chart with the Inspector sheet.
+    // A market-object tap opens the VETO LENS explanation on the chart.
+    // The complete inspector remains an explicit, secondary action.
+    if (!openEvidence) setLensOpen(true);
     if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
   function startReplay(time?: number, keepStudy = false) {
@@ -1468,13 +1472,15 @@ export function VetoChartsExperience() {
                   </button>
                 </div>
               )}
+            <div className="v17-lens-stage" data-veto-lens-stage>
+              <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
                 key={key}
                 result={result}
                 objects={visible}
                 selectedId={selected?.id ?? null}
-                onSelect={(id) => (id ? inspect(id, false, false) : setView({ selectedId: null }))}
+                onSelect={(id) => (id ? inspect(id, false, false) : (setView({ selectedId: null }), setLensOpen(false)))}
                 viewport={view.viewport}
                 onViewport={onViewport}
                 ema={view.mode !== "clean" && view.layers.includes("ema")}
@@ -1503,6 +1509,56 @@ export function VetoChartsExperience() {
                 }}
               />
             </VetoChartsErrorBoundary>
+              <div className="v17-lens-overlay" data-veto-lens>
+                <button type="button" className="v17-lens-trigger"
+                  aria-expanded={lensOpen}
+                  aria-label={ru ? "Открыть объяснение VETO LENS" : "Open VETO LENS explanation"}
+                  onClick={() => {
+                    if (lensOpen) {
+                      setLensOpen(false);
+                    } else {
+                      if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
+                      setLensOpen(true);
+                    }
+                  }}
+                >
+                  <Activity size={15} aria-hidden="true" />
+                  <strong>VETO LENS</strong>
+                  <span>{ru ? "Почему?" : "Why?"}</span>
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+                {lensOpen && (
+                  <div className="v17-lens-explanation" role="region"
+                    aria-label={ru ? "Объяснение выбранной структуры" : "Selected structure explanation"}>
+                    <div className="v17-lens-explanation-head">
+                      <span>{ru ? "ОБЪЯСНЕНИЕ РЫНКА" : "MARKET EXPLANATION"}</span>
+                      <button type="button" aria-label={ru ? "Закрыть объяснение" : "Close explanation"}
+                        onClick={() => setLensOpen(false)}><X size={15} /></button>
+                    </div>
+                    {selected && selectedExplanation ? (
+                      <>
+                        <div className="v17-lens-explanation-title">
+                          <strong>{chartObjectLabel(selected, ru)}</strong>
+                          <b>{fmt(selected.price)}</b>
+                        </div>
+                        <p>{selectedExplanation.conclusion}</p>
+                        <small>{selectedExplanation.invalidation}</small>
+                        <div className="v17-lens-explanation-actions">
+                          <span><i aria-hidden="true" />{ru ? "Алгоритмическое доказательство" : "Algorithmic evidence"}</span>
+                          <button type="button" onClick={() => openTab("evidence")}>
+                            {ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={13} />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <p>{ru
+                        ? "Нажми на линию, зону или событие структуры. VETO покажет факты, известные на выбранном срезе."
+                        : "Tap a line, zone or structure event for evidence available at this observed snapshot."}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+              </div>
             {view.mode !== "clean" &&
               quickScenarios.length > 0 &&
               view.viewport.endTime == null &&
@@ -1686,6 +1742,9 @@ export function VetoChartsExperience() {
                         setEventStudy(null),
                         setSelectedScenario(null),
                         setPlaying(false),
+                        // Returning to live candles dismisses the mobile
+                        // temporal sheet so chart evidence is tappable again.
+                        setTimelineOpen(window.matchMedia("(min-width:901px)").matches),
                         setView({
                           selectedId: null,
                           viewport: { ...view.viewport, endTime: null },
@@ -2060,6 +2119,7 @@ export function VetoChartsExperience() {
                 </div>
               )}
             </section>
+            </div>
           </div>
           {panelOpen && (
             <button

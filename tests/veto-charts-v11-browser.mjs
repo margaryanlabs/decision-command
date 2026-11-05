@@ -220,6 +220,13 @@ try {
     await page.locator(".v10-replay-toggle").click();
     assert.deepEqual(await viewport(), original,
       "return from marker Replay restores the original latest-candle viewport");
+    if (width <= 900) {
+      assert.equal(await page.locator(".v10-timeline.expanded").count(), 0,
+        "returning to live candles automatically dismisses the temporal overlay");
+      assert.equal(await page.locator(".v10-timeline").evaluate((el) =>
+        getComputedStyle(el).position), "absolute",
+        "closed Time Machine occupies no chart layout height");
+    }
     const chartBox = await chart.boundingBox();
     metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
     assert.ok(chartBox.y <= (width < 700 ? 313 : 280), "chart remains above baseline fold");
@@ -247,6 +254,15 @@ try {
     // Keep it in the viewport test's scope, not inside only the first if.
     const panel = page.getByRole("dialog", { name: "VETO Intelligence" });
     assert.equal(await selected.getAttribute("data-object-id"), objectId);
+    if (width <= 900) {
+      assert.equal(await page.locator("[data-veto-lens] .v17-lens-explanation").isVisible(), true,
+        "tapping a genuine chart object opens its causal explanation over the chart");
+      assert.equal(await page.locator("[data-veto-lens] .v17-lens-trigger")
+        .getAttribute("aria-expanded"), "true",
+        "VETO LENS exposes its expanded state for screen readers");
+      assert.ok((await page.locator(".v17-lens-explanation-title").innerText()).trim().length > 4,
+        "on-chart explanation must contain real object name and measured price");
+    }
     assert.ok(await selected.locator(".v11-evidence-anchor").count() > 0);
     assert.equal(await selected.locator(".v11-evidence-anchor").first().evaluate((el) => getComputedStyle(el).animationName), "none");
     if (width <= 900) {

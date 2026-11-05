@@ -214,8 +214,12 @@ export function VetoChartsCanvas({
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
+  // LENS mobile chart must own the screen, not sit inside a small widget.
+  // Height follows the real device viewport (bounded for landscape/desktop).
   const height = mobile
-    ? focused ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73))) : 440
+    ? focused
+      ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73)))
+      : Math.min(590, Math.max(490, Math.round(focusViewportHeight * 0.55)))
     : Math.min(650, Math.max(480, width * 0.52));
   useEffect(() => {
     if (!host.current) return;
