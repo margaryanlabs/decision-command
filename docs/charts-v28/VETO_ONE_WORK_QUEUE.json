@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "DATA-01 timeline/poll race: strict requested UTC interval-aligned candle bounds, strictly increasing unique source bars, and late-after-abort poll rejection implemented. Exact GitHub fetchCandles function isolated V8: old 6/11 vs new 11/11 cases. Exact React polling effect isolated V8: old accepted a late resolved response as fresh, new marks failed. New Node test sources added but NOT executed. Full repo/TypeScript/Chromium remain unverified.",
+      "last_result": "HARD DEADLINE FIX: real React polling effect now Promise.race()s fetchCandles against a rejecting 15s deadline. Previous AbortController-only timeout left a never-settling transport permanently busy/loading, preventing retry. Exact source-derived V8 regression before: 1 request, pending=true failed=false after 15s. After: failed=true pending=false and next poll can start. Exact new standalone test body (Node imports/FS shimmed) executed in V8 4/4; existing source contract assertions 7/7. Actual Node module/npm/typecheck/Chromium NOT run.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -147,10 +147,13 @@
         "dd4d4c82863759128d6825ba06c16aa72b2c0d84",
         "c410a13c7f3b3a34fd497f707a452638091b87b0",
         "2658bb6e34dede2769692b4efb049176353e40e2",
-        "2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3"
+        "2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3",
+        "b86ea2f49d2f985b737e792aafcb8dcd2ba3cf1c",
+        "a479a5f06e27a0be75d55edfe0d86fa7cd73b5da",
+        "eba4b7bf9380312c9db0c61f83c2ec253d749a6b"
       ],
-      "isolated_verification": "Source-derived V8 11/11 expected candle cases; source-derived React effect delayed-abort simulation changed old fresh:true to new failed:true. Source test text assertions 6/6 in V8. These are not npm/Node test runs.",
-      "next": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout."
+      "isolated_verification": "2026-11-05 hard timeout: old exact effect reproduces infinite busy; new exact effect V8 3/3 behavior, exact new Node test body V8 with imports shimmed 4/4; existing polling contract regex 7/7. NOT a Node test run.",
+      "next": "DATA-01: verify cross-market switching while a 15s request is pending, including stale callback suppression and replay cursor as-of. QA-02/03 still need authenticated checkout."
     },
     {
       "id": "EVID-01",
@@ -184,8 +187,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01 timeline/poll race: strict requested UTC interval-aligned candle bounds, strictly increasing unique source bars, and late-after-abort poll rejection implemented. Exact GitHub fetchCandles function isolated V8: old 6/11 vs new 11/11 cases. Exact React polling effect isolated V8: old accepted a late resolved response as fresh, new marks failed. New Node test sources added but NOT executed. Full repo/TypeScript/Chromium remain unverified.",
-  "updated_at_utc": "2026-11-05T18:46:00Z",
+  "last_recorded_outcome": "DATA-01: fixed permanent busy/loading on fetch ignoring abort. Source-derived V8 4/4 new regression tests and 7/7 existing source assertions; no actual Node/npm/Chromium run. Continue race/replay audit.",
+  "updated_at_utc": "2026-11-05T19:45:00Z",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
