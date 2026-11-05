@@ -30,14 +30,14 @@ const sha = (value: unknown) =>
 
 const readConfig = () => {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  // Require an explicit matching server target; do not fall back to the
-  // public project's default URL when using a privileged write credential.
-  const url = process.env.SUPABASE_URL?.trim().replace(/\\/+$/, "");
-  if (!secret || !url) return null;
+  // Explicit server-side target only. No privileged fallback to a public URL.
+  const raw = process.env.SUPABASE_URL;
+  if (!secret || !raw) return null;
   try {
-    if (new URL(url).protocol !== "https:") return null;
+    const target = new URL(raw);
+    if (target.protocol !== "https:") return null;
+    return { url: target.origin, secret };
   } catch { return null; }
-  return { url, secret };
 };
 
 async function storageRequest(
