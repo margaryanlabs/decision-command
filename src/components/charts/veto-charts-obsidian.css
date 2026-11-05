@@ -315,12 +315,17 @@
      Without trailing space Playwright and real touch taps can hit the dock. */
   .v10-workspace .v10-chart-column {
     border:0;
-    padding-bottom:calc(118px + env(safe-area-inset-bottom));
+    padding-bottom:calc(235px + env(safe-area-inset-bottom));
   }
-  .v10-workspace .v10-timeline > header button {
+  .v10-workspace .v10-timeline > header button,
+  .v10-workspace .v12-timeline-event-marker {
     scroll-margin-block-start:90px;
-    scroll-margin-block-end:calc(128px + env(safe-area-inset-bottom));
+    scroll-margin-block-end:calc(195px + env(safe-area-inset-bottom));
   }
+  /* Timeline labels are read-only; the confirmation dots must always win hit-testing. */
+  .v10-workspace .v12-timeline-events-title {pointer-events:none}
+  .v10-workspace .v12-timeline-events-track {z-index:3}
+  .v10-workspace .v12-timeline-event-marker {z-index:4}
   .v10-workspace .v10-chart-toolbar {
     min-height:35px;height:35px;gap:0;padding:2px 7px;
   }
