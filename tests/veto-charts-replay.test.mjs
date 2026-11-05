@@ -65,6 +65,24 @@ test("unfinished newest exchange candle is excluded from historical replay", () 
   assert.equal(result.candles.at(-1).closeTime, sample[158].closeTime);
   assert.equal(result.asOf, sample[158].closeTime + 1);
 });
+test("replay cannot clamp to a closed prefix if the requested cursor is not one trailing unfinished candle", () => {
+  const sample = bars(8);
+  const receipt = sample[5].closeTime + 1;
+  const twoUnclosed = buildChartReplayWindow(sample, 6, receipt);
+  assert.equal(twoUnclosed.cursor, -1);
+  assert.deepEqual(twoUnclosed.candles, [],
+    "two unclosed bars are not an unambiguous single-tail fallback");
+
+  const oneUnclosed = buildChartReplayWindow(sample.slice(0, 7), 6, receipt);
+  assert.equal(oneUnclosed.cursor, 5);
+  assert.equal(oneUnclosed.candles.at(-1).closeTime, sample[5].closeTime);
+
+  const duplicate = buildChartReplayWindow([...sample.slice(0, 6), { ...sample[5] }],
+    6, receipt);
+  assert.equal(duplicate.cursor, -1);
+  assert.deepEqual(duplicate.candles, [],
+    "a duplicate closed row must not impersonate an unfinished trailing candle");
+});
 
 
 test("conflicting duplicates cannot be hidden by replay normalization", () => {
