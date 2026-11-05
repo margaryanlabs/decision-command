@@ -35,6 +35,7 @@ import {
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
 import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
   buildChartEventStudy,
@@ -441,13 +442,17 @@ export function VetoChartsExperience() {
       ),
     [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
   );
-  const liveSourceFailed = replay ? false : current.failed;
+  // A healthy-looking old candle is not proof that the 60-second polling
+  // pipeline still works. Expire analysis after three missed refresh windows;
+  // Replay deliberately uses its frozen historical receipt instead.
+  const liveSourceUntrusted = !replay &&
+    (current.failed || !isChartSourceFetchRecent(current.fetchedAt, clock));
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
-    return liveSourceFailed
+    return liveSourceUntrusted
       ? { ...analysis, status: analysis.rows.length ? "STALE" : "INSUFFICIENT" }
       : analysis;
-  }, [historical, interval, liveSourceFailed]);
+  }, [historical, interval, liveSourceUntrusted]);
   const structure = useMemo(() => analyzeChartStructure(result), [result]);
   const asOf = result.lastCloseTime == null ? historical.asOf : result.lastCloseTime + 1;
   const objects = useMemo(
