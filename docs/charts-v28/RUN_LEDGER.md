@@ -116,3 +116,27 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk/compatibility:** strict `s/i` and inclusive end-time validation intentionally fail closed on malformed responses. The official provider schema includes those fields; runtime integration must still be tested before release. Existing V23 preview, production, main, databases, billing, trading and secrets untouched.
 
 **Next:** audit source request-time bounds and cross-market fetch cancellation; run QA-02/QA-03 in a real authenticated checkout when possible.
+
+## 2026-11-05 18:46 UTC / 22:46 Tbilisi — DATA-01 request-window and late-abort integrity
+
+**Initial PR #718 head:** `3a9ddc07ad25fd6dd075706720ecc5482633b277`. **Current review branch:** `feature/veto-one-precision-ui-v25-20261105`. No production/main deployment.
+
+**Reproduced defect 1 — untrusted candle timeline:** The exact GitHub `fetchCandles` parser accepted future-open bars, bars outside the requested lookback, unaligned opening times, duplicates and out-of-order exchange responses as valid observations. A downstream chart filter might silently hide some, but the source receipt was still considered a successful fetch.
+
+**Real code/test commits:**
+- `dd4d4c82863759128d6825ba06c16aa72b2c0d84` — `src/data/market/market-intelligence.ts`: reject candle opening outside aligned request window or in the future, require UTC interval alignment and strictly increasing unique rows; allow the current still-open candle at ingestion for downstream closed-bar filtering.
+- `c410a13c7f3b3a34fd497f707a452638091b87b0` — `tests/charts-market-source.test.mjs`: make test sample relative to the actual recent 4h window (the previous fixed 2027 timestamp was future-dated in November 2026), add future/old/misaligned/duplicate/out-of-order and valid-current-bar regressions.
+- `2658bb6e34dede2769692b4efb049176353e40e2` — `src/components/charts/veto-charts-experience.tsx`: make 15s abort timer request-local; after `fetchCandles` resolves, explicitly reject a response if that request's signal has already been aborted, even if a transport ignores abort.
+- `2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3` — `tests/veto-charts-v10.test.mjs`: source-level integration regression requiring a request-local controller, matching timer and signal, post-fetch abort guard and failure-state path.
+
+**Actual verification executed using exact GitHub source in the connector's JavaScript V8 environment:**
+- Old `fetchCandles` blob `e62cbed98cb3e7a4bb1932a6cd4e97f3ddd1bf77`: **6/11** expected outcomes. Five bad timelines were incorrectly accepted.
+- New `fetchCandles` blob `cb961a193aab00a7807d195e8509e3f27a7a4fe5`: **11/11** expected outcomes with the same deterministic `Date.now`, injected `postInfo` and payloads. Function body was extracted from GitHub and stripped only of TypeScript annotations/generic parameters.
+- Exact React polling-effect body extracted from old blob `df3b68e3eea1f46f77401f91d9035e21426d7af2` and new blob `87e31245dcad568cbdeeb35ebec35b1827330652`; fake 15s timer and transport promise that resolves **after abort**. Old state: `failed:false, rows:1, fetchedAt:now` (incorrect fresh success); new state: `failed:true, rows:0, fetchedAt:0` (correct failure). React/TypeScript wrapper was not executed.
+- New test-source integration regex assertions checked directly in V8: **6/6** matched actual source. Test file was fetched from GitHub; the real Node test module was **not executed**.
+
+**NOT executed:** `npm ci`, complete `test:auto-charts` / `test:charts-security`, actual Node test files, TypeScript typecheck, Vite build, Chromium, Android, exact public V28 preview. The source-derived V8 checks are narrow, not a release certification.
+
+**Known risk:** strict interval alignment and monotonic ordering intentionally fail closed if the exchange changes its response contract. Validate with live exchange payloads and complete tests before release. Source freshness remains a local receipt, not an exchange-signed quote. Timeout fix prevents late success but does not by itself prove every race across market switching/replay.
+
+**Queue:** DATA-01 remains IN_PROGRESS; next audit cross-market cleanup and replay as-of. QA-02/03 require a full authenticated checkout. **Production, main, Render V23, Supabase, billing, secrets and trading untouched.**
