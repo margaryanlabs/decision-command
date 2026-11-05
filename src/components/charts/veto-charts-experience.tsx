@@ -97,6 +97,7 @@ import "./veto-charts-v10.css";
 import "./veto-charts-v11.css";
 import "./veto-charts-visual-reset.css";
 import "./veto-charts-obsidian.css";
+import "./veto-mobile-cockpit.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -1025,6 +1026,48 @@ export function VetoChartsExperience() {
         </div>
         <section className="v10-work-area">
           <div className="v10-chart-column">
+            {/* Dedicated mobile command surface: not a compact desktop toolbar. */}
+            <div className="v16-mobile-cockpit" data-v16-mobile-cockpit>
+              <div className="v16-cockpit-status">
+                <span className="v16-cockpit-kicker">VETO <span>/</span> MARKET INTELLIGENCE</span>
+                <span className="v16-cockpit-state" data-ready={ready ? "true" : "false"}>
+                  <i aria-hidden="true" />
+                  {replay ? (ru ? "ИСТОРИЯ" : "REPLAY") : ready ? (ru ? "СВЕЧИ ЗАКРЫТЫ" : "CLOSED BARS") : (ru ? "ДАННЫЕ НЕ ГОТОВЫ" : "DATA NOT READY")}
+                </span>
+              </div>
+              <div className="v16-cockpit-actions" role="group" aria-label={ru ? "Инструменты рабочего пространства" : "Workspace tools"}>
+                <button
+                  type="button"
+                  className="v16-context-mode"
+                  aria-pressed={view.mode !== "clean"}
+                  onClick={() => switchMode(view.mode === "clean" ? "intelligence" : "clean")}
+                >
+                  <Activity size={15} aria-hidden="true" />
+                  {view.mode === "clean" ? (ru ? "Интеллект" : "Intelligence") : (ru ? "Чистый график" : "Clean chart")}
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={toolsExpanded}
+                  aria-controls="v16-advanced-controls"
+                  onClick={() => setToolsExpanded((value) => !value)}
+                >
+                  <Layers3 size={15} aria-hidden="true" />
+                  {ru ? "Слои / линии" : "Layers / tools"}
+                </button>
+                <button
+                  type="button"
+                  className="v16-history-button"
+                  aria-label={ru ? "Открыть Time Machine" : "Open Time Machine"}
+                  aria-expanded={timelineOpen}
+                  onClick={() => {
+                    setTimelineOpen((value) => !value);
+                  }}
+                >
+                  <Clock3 size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <h1>
                 {symbol}
@@ -1257,6 +1300,7 @@ export function VetoChartsExperience() {
                   : `${visible.length} ${ru ? "объекта" : "objects"}`}
               </span>
             </div>
+            </div>
             {selectedDrawing && !replay && (
               <form
                 className="v10-drawing-editor"
@@ -1467,6 +1511,7 @@ export function VetoChartsExperience() {
                 <section
                   className="v13-market-thesis"
                   data-v13-market-thesis
+                  data-v16-market-conditions
                   aria-label={ru ? "Сценарии текущего рынка" : "Current market scenarios"}
                 >
                   <div className="v13-thesis-intro">
@@ -1529,7 +1574,7 @@ export function VetoChartsExperience() {
                 </section>
               )}
             {space === "charts" && !focus && (
-              <section className="v15-decision-footer" aria-label={ru ? "Интеллект рынка" : "Market intelligence actions"}>
+              <section className="v15-decision-footer" data-v16-ask-entry aria-label={ru ? "Интеллект рынка" : "Market intelligence actions"}>
                 <button className="v15-ai-entry" type="button" onClick={() => openTab("ask")} aria-label="Ask VETO">
                   <span className="v15-ai-mark"><Activity size={19} aria-hidden="true" /></span>
                   <span className="v15-ai-copy">
@@ -1615,7 +1660,7 @@ export function VetoChartsExperience() {
                 </div>
               </section>
             )}
-            <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")}>
+            <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
                 <button
                   type="button"

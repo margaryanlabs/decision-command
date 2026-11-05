@@ -60,6 +60,31 @@ try {
       (color) => ["#61BDA9", "#D4828B"].includes(color)),
       "live observed candles use only the approved subdued market colors");
     await page.locator(".v11-evidence-entry").waitFor();
+    // Mobile-Cockpit acceptance: real DOM composition, not a palette-only patch.
+    const cockpit = page.locator("[data-v16-mobile-cockpit]");
+    const advanced = page.locator("#v16-advanced-controls");
+    if (width <= 900) {
+      assert.equal(await cockpit.isVisible(), true,
+        "dedicated mobile control surface must replace old stacked toolbars");
+      assert.equal(await advanced.isVisible(), false,
+        "legacy modes and drawing bars must stay contextual until requested");
+      const chartAtFirstPaint = await chart.boundingBox();
+      assert.ok(chartAtFirstPaint.y < 350 && chartAtFirstPaint.height >= 400,
+        "price chart must dominate the initial viewport on phones and tablets");
+      const tools = cockpit.locator('[aria-controls="v16-advanced-controls"]');
+      await tools.click();
+      assert.equal(await advanced.isVisible(), true,
+        "one mobile action must reveal all existing drawing and layer controls");
+      assert.equal(await advanced.locator(".v10-modes").isVisible(), true,
+        "advanced tools must preserve chart mode selection");
+      await tools.click();
+      assert.equal(await advanced.isVisible(), false,
+        "contextual controls must be fully collapsible again");
+    } else {
+      assert.equal(await cockpit.isVisible(), false, "desktop retains its own terminal layout");
+      assert.equal(await advanced.locator(".v10-chart-toolbar").isVisible(), true,
+        "desktop mode controls are always available");
+    }
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
