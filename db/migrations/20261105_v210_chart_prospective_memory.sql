@@ -7,6 +7,7 @@ create table if not exists public.veto_chart_prospective_receipts (
   receipt_id uuid primary key default gen_random_uuid(),
   owner_id uuid not null,
   recorded_at timestamptz not null default clock_timestamp(),
+  issued_at_ms bigint not null check (issued_at_ms > 0),
   observed_close_at timestamptz not null,
   symbol text not null check (symbol in ('BTC', 'ETH', 'SOL')),
   timeframe text not null check (timeframe in ('5m','15m','1h','4h','1d')),
