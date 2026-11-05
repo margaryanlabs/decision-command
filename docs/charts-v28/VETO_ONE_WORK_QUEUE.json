@@ -40,6 +40,12 @@
       "severity": "BLOCKS_QA",
       "status": "OPEN",
       "detail": "GitHub Actions startup_failure is not a test result."
+    },
+    {
+      "id": "QA-LOCAL-REPO",
+      "severity": "BLOCKS_LOCAL_TEST_EXECUTION",
+      "status": "OPEN",
+      "detail": "The isolated shell has no checkout of the private repository, cannot resolve github.com and is not connected to GitHub connector file bytes. Must use another authorized execution environment; source-only GitHub audits are not a substitute for a full test run."
     }
   ],
   "work_items": [
@@ -47,8 +53,10 @@
       "id": "QA-01",
       "gate": "A",
       "priority": 0,
-      "status": "NEXT",
-      "goal": "Confirm exact head, available runtime, Node/npm and build prerequisites"
+      "status": "PARTIAL_BLOCKED",
+      "goal": "Confirm exact head, available runtime, Node/npm and build prerequisites",
+      "last_result": "Isolated local runtime has Node v22.16.0, npm 10.9.2 and git 2.47.3, but checkout absent; git ls-remote to private GitHub failed: Could not resolve host github.com (exit 128). No npm ci/build/typecheck executed.",
+      "evidence": "2026-11-05 shell checks: node --version; npm --version; git --version; timeout 12s git ls-remote https://github.com/margaryanlabs/decision-command.git HEAD; exit 128 DNS failure."
     },
     {
       "id": "QA-02",
@@ -152,5 +160,6 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "Master plan created; V28 browser and build validation unverified."
+  "last_recorded_outcome": "QA-01 partially completed: local Node/npm detected, private repository checkout and network unavailable, no full build/test invoked.",
+  "updated_at_utc": "2026-11-05"
 }
