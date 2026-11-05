@@ -44,10 +44,11 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
   Manual `Check outcome` is required after the 12-bar horizon.
 - No independent performance sample, market-regime matching, confidence
   calibration, claimed profitability or active LLM model.
-- Historical outcome fetch is currently bounded to the latest 240 bars. If the
-  initial source bar falls outside that window, the evaluator abstains; it does
-  not substitute later candles. Historical exact-window retrieval is a next
-  prerequisite for long-term archival evaluation.
+- Historical outcome verification now requests the **exact 13-bar interval**
+  around the previously recorded observed close, rather than the most recent
+  240 bars. Missing, revised, duplicated or unavailable provider history
+  abstains, without synthesizing an outcome. Long-term availability still
+  depends on the exchange's data retention and must be tested with real API calls.
 - No GitHub CI, full React/Nitro build, real end-to-end signed-in test or DB
   migration has been executed in this delivery. Tests are added to
   `npm run test:charts-memory` and `prebuild` but must be run by an executor
@@ -56,6 +57,20 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
   are not an external timestamp notarization; a privileged database
   administrator can still change database settings. No absolute immutability
   claim is made.
+
+## Additional validation performed in this continuation
+
+- **7/7** pure prospective-contract test cases, **6/6** exact-window source
+  test cases, **4/4** static security-contract checks passed in an isolated
+  JavaScript runtime after mechanically stripping TypeScript-only syntax from
+  the **actual GitHub branch files**. These checks are useful but are not
+  a substitute for direct Node/TanStack tests, full build, CI or database QA.
+- GitHub Actions continues to show workflow `startup_failure` before test
+  jobs start; this does not certify the branch.
+- Historical Ask VETO now explicitly refuses unsupported similarity and
+  accuracy claims, and reports when it searched only the latest 20 receipts.
+  Server history reads verify receipt hashes before returning data.
+- Production database and existing V11 deployment remain unchanged.
 
 ## Operator checklist — DO NOT apply to production implicitly
 
@@ -86,7 +101,9 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
 
 ## Recommended next iterations
 
-P1: exact historical-window exchange retrieval with revision/gap checks.
+P1 delivered in code: exact historical-window exchange retrieval with
+revision/gap checks. Isolated testing passed, live provider retention has not
+been verified.
 P2: scheduled outcome observation + transparent censoring, idempotent
 retries and operational metrics.
 P3: minimum-sample and independent-period performance gates, separate
