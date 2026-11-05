@@ -204,3 +204,28 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk review:** The first same-key retry frame may still briefly display the previous error until React effects run; afterwards it shows loading and does not trust old bars. The ordinary 60s background refresh does not flip `pending` on every cycle. The pending flag is reset on success or failure; failed retry preserves old rows only as untrusted context. New market always clears prior market bars. No source fabrication or trading actions.
 
 **Next:** audit frozen replay receipt under concurrent live refresh and possible stale same-key responses, then complete QA-02/03 with an actual authenticated checkout. Production/main, V23 Render preview, Supabase, payment and secrets untouched.
+
+## 2026-11-05 22:41–22:46 UTC / 2026-11-06 02:41–02:46 Tbilisi — DATA-01 / replay invalid-cursor fail-closed
+
+**Starting draft PR #718 head:** `d2f9e0ab4bad9378fda6d1e9cd985258dee35211`. Only the designated review branch was changed; no merge or deploy.
+
+**Reproducible defect:** `buildChartReplayWindow(observed, position, fetchedAt)` silently clamped an invalid negative index to the **first** closed candle and a too-large index to the **last** closed candle. Thus an out-of-range historical cursor could be presented as a valid snapshot with observations not selected by the caller. In the existing test suite, this clamping was explicitly expected, so changing the contract required reconciling old assertions.
+
+**Safety and compatibility decision:** Invalid, stale, noninteger and out-of-range indices now yield `candles: []`, `cursor: -1` (fail closed). Preserve exactly one narrow prior behavior: if the provider returned **one still-forming trailing candle**, a cursor pointing precisely at that trailing candle resolves to the immediately preceding *closed* candle. More than one unfinished bar, a duplicate closed bar or an arbitrary future index cannot trigger that fallback. `null` continues to mean the full observed window.
+
+**Actual code/test commits:**
+- `6d3de1aeff71df1f244c1ef11af729f62b81fa43` — initial strict index bounds in `src/domain/auto-chart-replay.ts`.
+- `83c37cb32631d0067f4fc4978671533fcbe86f9a` — regression added in `tests/veto-charts-v10.test.mjs`.
+- `97f5f0d1319f9a57c3b48ea454cd6d628a51ea51` — preserve safe single unfinished trailing candle fallback after inspecting existing replay test expectations.
+- `05c3c1f89c73a0b7f2ae281dd46eb4006756092f` — update old negative/out-of-range clamp assertions in `tests/veto-charts-replay.test.mjs`.
+- `011f09cadb4624ae81290f1124895d5b8ffee420` — add explicit regression for two unfinished candles and duplicate trailing closed row.
+
+**Actual narrow verification:** GitHub source blob before `4b938de0fc60e072a616b9b84bd9d32347e6ae13`, after `15236ac17194dc9f59e64d00454dbc599a7d74e2`. Exact updated test bodies read from GitHub blobs `fcfe50ddb7eccbd4d9bc7720c7d51422d4d24e0c` and `18a32587d5b7638f33ef5892ae5d9ffa103b8c3f`; evaluated in GitHub connector JavaScript V8 after stripping only TypeScript declarations and shimming Node test/assert imports. **Old source 1/4 selected tests; new source 4/4.** The old source fails the three newly strengthened invalid-cursor expectations and passes the single unfinished-tail test. The updated source passes all four. This is **not** a full test-run claim.
+
+**Attempted checkout probe:** `node --version` = v22.16.0; `npm --version` = 10.9.2. `git ls-remote` to the private repository failed with `Could not resolve host: github.com`. No local authenticated checkout was available.
+
+**NOT executed:** actual `node --experimental-strip-types --test`, `npm ci`, `typecheck:charts`, complete `test:auto-charts` / `test:charts-security`, Vite build, Chromium, Android, live V28 preview. Source-only V8 results do not certify a release.
+
+**Risk review:** Existing callers using a deliberately out-of-range cursor will now receive an empty/insufficient replay instead of an arbitrary clamped snapshot. The safe one-unfinished-tail fallback is preserved, but full UI integration still needs testing. This is a conservative market-integrity choice, not a prediction or trading signal.
+
+**Next:** audit frozen replay provenance under concurrent live polling and source retry; verify in real Node/TypeScript when an authenticated full checkout becomes available. Production/main, Render V23, Supabase, billing, secrets and live trading remain unchanged.
