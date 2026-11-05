@@ -5,6 +5,7 @@ import { fetchCandles } from "../src/data/market/market-intelligence.ts";
 const sample = {
   t: 1_800_000_000_000,
   T: 1_800_014_399_999,
+  s: "BTC", i: "4h",
   o: "78000.25", h: "78200", l: "77900", c: "78045.5",
   v: "123.45", n: 812,
 };
@@ -105,6 +106,32 @@ test("Hyperliquid source keeps a genuine zero-volume string without fabricating 
     const candles = await fetchCandles("BTC", "4h", 40);
     assert.equal(candles.length, 1);
     assert.equal(candles[0].volume, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Hyperliquid candle source rejects wrong-asset and wrong-interval responses atomically", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const payload of [
+      [{ ...sample, s: "ETH" }],
+      [{ ...sample, i: "1h" }],
+      [{ ...sample, s: undefined }],
+      [{ ...sample, i: undefined }],
+      [sample, { ...sample, s: "SOL" }],
+      [sample, { ...sample, i: "15m" }],
+    ]) {
+      globalThis.fetch = async () => okResponse(payload);
+      await assert.rejects(() => fetchCandles("BTC", "4h", 40),
+        /INVALID_CANDLE_SOURCE/,
+        "a successful HTTP response cannot prove candles for a different market or interval");
+    }
+    // A subsequent valid exchange response must still recover normally.
+    globalThis.fetch = async () => okResponse([sample]);
+    const recovered = await fetchCandles("BTC", "4h", 40);
+    assert.equal(recovered.length, 1);
+    assert.equal(recovered[0].close, 78045.5);
   } finally {
     globalThis.fetch = original;
   }
