@@ -1,0 +1,283 @@
+/* VETO Charts / visual hierarchy reset — interactive canonical V11 component.
+   Scoped to the existing workspace; no data, trading or evidence-engine changes.
+   Market-conditional levels are visibly labeled as conditions, never forecasts. */
+.v10-workspace {
+  --v14-ink: #eaf1fb;
+  --v14-muted: #98abc2;
+  --v14-edge: #2d4059;
+  --v14-panel: #101b2a;
+  --v14-panel-strong: #16253a;
+  --v14-blue: #91aeff;
+  background:
+    radial-gradient(ellipse 65% 280px at 54% -130px, #1c335433, transparent),
+    #080d15;
+}
+.v10-workspace .v10-command-bar {
+  background: #0d1522;
+  border-bottom: 1px solid #273a55;
+}
+.v10-workspace .v10-brand strong {
+  color: #f3f7ff;
+}
+.v10-workspace .v10-market-bar {
+  background: linear-gradient(105deg, #121e2d 0%, #0d1623 58%, #0b141f 100%);
+  border-bottom: 1px solid #30405a;
+}
+.v10-workspace .v10-last-price strong {
+  color: #f5f8ff;
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+.v10-workspace .v10-market button[aria-pressed="true"] {
+  background: #283b56;
+  box-shadow: inset 0 0 0 1px #536f99;
+  color: #f5f9ff;
+}
+.v10-workspace .v10-work-area {
+  border-color: #314460;
+  background: #0a111c;
+  overflow: clip;
+}
+.v10-workspace .v10-chart-toolbar {
+  background: #101a29;
+  border-bottom: 1px solid #2b3a50;
+}
+.v10-workspace .v10-modes {
+  border: 1px solid #31445f;
+  background: #0a1422;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+}
+.v10-workspace .v10-modes button {
+  border-radius: 7px;
+  color: #9eb0c8;
+  font-weight: 600;
+  letter-spacing: -.005em;
+}
+.v10-workspace .v10-modes button[aria-pressed="true"] {
+  background: linear-gradient(130deg, #273b63, #1c2a44);
+  color: #e3ecff;
+  border-color: #4c6291;
+  box-shadow: inset 0 0 0 1px #47618d66, 0 3px 12px #05091430;
+}
+.v10-workspace .v10-drawing-toolbar {
+  background: #0c1522;
+  border-bottom: 1px solid #25354a;
+}
+.v10-workspace .v10-ohlcv {
+  background: #09111d;
+  border-bottom: 1px solid #1d2b40;
+  letter-spacing: .006em;
+}
+.v10-workspace .v10-ohlcv b,
+.v10-workspace .v10-axis {
+  color: #b0c2d8;
+}
+.v10-workspace .v10-mobile-dock {
+  background: #0d1727f5;
+  border-top-color: #30435e;
+  box-shadow: 0 -12px 36px #04081066;
+}
+.v10-workspace .v10-mobile-dock button[aria-current="page"] {
+  background: #283b5a;
+  color: #e0eaff;
+}
+.v10-workspace .v13-market-thesis {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(270px, 1.6fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-bottom: 1px solid #364a65;
+  min-height: 108px;
+  background:
+    linear-gradient(115deg, #1b2b43 0%, #111e31 47%, #101925 100%);
+  isolation: isolate;
+}
+.v10-workspace .v13-market-thesis::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  background: linear-gradient(#9eb7ff, #4974c5);
+  border-radius: 0 4px 4px 0;
+}
+.v10-workspace .v13-thesis-intro {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.v10-workspace .v13-thesis-intro > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.v10-workspace .v13-thesis-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  background: #8eacff;
+  box-shadow: 0 0 0 5px #8da9ff14;
+}
+.v14-readout-eyebrow {
+  display: block;
+  color: #a7bbdb;
+  font: 700 10px/1.3 var(--v11-mono);
+  letter-spacing: .095em;
+}
+.v10-workspace .v13-thesis-intro strong {
+  color: #f6f9ff;
+  font: 650 clamp(16px,1.5vw,22px)/1.2 Inter, system-ui, sans-serif;
+  letter-spacing: -.027em;
+}
+.v10-workspace .v13-thesis-intro small {
+  color: #a2b6d1;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.v10-workspace .v13-thesis-conditions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  min-width: 0;
+}
+.v10-workspace .v13-thesis-conditions > button {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 4px;
+  min-height: 77px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #3d5472;
+  border-radius: 11px;
+  text-align: left;
+  background: #14243a;
+  transition: background 150ms, border-color 150ms, transform 150ms;
+}
+.v10-workspace .v13-thesis-conditions > button:hover {
+  background: #1c304a;
+  border-color: #6684af;
+}
+.v10-workspace .v13-thesis-conditions > button:active {
+  transform: translateY(1px);
+}
+.v10-workspace .v13-thesis-conditions > button[aria-pressed="true"] {
+  border-color: #97b3ff;
+  background: #263d65;
+  box-shadow: inset 0 0 0 1px #97b3ff5c, 0 0 0 1px #15243a;
+}
+.v10-workspace .v13-thesis-conditions > button[data-v13-scenario="ABOVE"] {
+  border-left: 3px solid #2bc7a4;
+}
+.v10-workspace .v13-thesis-conditions > button[data-v13-scenario="BELOW"] {
+  border-left: 3px solid #ef7888;
+}
+.v10-workspace .v13-thesis-conditions > button span {
+  font: 700 10px/1.2 var(--v11-mono);
+  letter-spacing: .08em;
+}
+.v10-workspace .v13-thesis-conditions > button strong {
+  color: #f0f5ff;
+  font: 650 clamp(17px,1.35vw,22px)/1.15 var(--v11-mono);
+  letter-spacing: -.045em;
+}
+.v10-workspace .v13-thesis-conditions > button small {
+  color: #a8b9ce;
+  font: 10px/1.25 Inter, system-ui, sans-serif;
+}
+.v10-workspace .v13-thesis-details,
+.v10-workspace .v14-chart-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #3e526d;
+  border-radius: 9px;
+  padding: 9px 12px;
+  min-height: 44px;
+  color: #d2e1fc;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+  background: #192a41;
+}
+.v10-workspace .v13-thesis-details:hover,
+.v10-workspace .v14-chart-zoom:hover {
+  border-color: #698bc2;
+  background: #243a58;
+}
+.v10-workspace .v14-chart-zoom {
+  border-color: #3e557d;
+  background: #263b5b;
+}
+@media(min-width: 901px) {
+  .v10-workspace .v10-main { padding-inline: clamp(14px,2vw,32px); }
+  .v10-workspace .v10-work-area { border-radius: 12px; }
+  .v10-workspace .v10-chart-toolbar { min-height: 54px; }
+}
+@media(max-width: 900px) {
+  .v10-workspace .v10-market-bar {
+    padding: 7px 10px;
+    gap: 7px 11px;
+  }
+  .v10-workspace .v10-chart-toolbar {
+    min-height: 45px;
+    padding-inline: 9px;
+  }
+  .v10-workspace .v10-modes { border-radius: 8px; }
+  .v10-workspace .v10-modes button {
+    min-height: 36px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .v10-workspace .v10-drawing-toolbar {
+    min-height: 41px;
+    padding-inline: 8px;
+  }
+  .v10-workspace .v13-market-thesis {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    padding: 11px;
+    min-height: auto;
+  }
+  .v10-workspace .v13-thesis-intro { grid-column: 1 / -1; }
+  .v10-workspace .v13-thesis-intro > div { gap: 3px; }
+  .v10-workspace .v13-thesis-intro strong { font-size: 19px; }
+  .v10-workspace .v13-thesis-conditions { grid-column: 1 / -1; gap: 8px; }
+  .v10-workspace .v13-thesis-conditions > button {
+    min-height: 69px;
+    padding: 9px 11px;
+    border-radius: 9px;
+  }
+  .v10-workspace .v13-thesis-conditions > button strong { font-size: 19px; }
+  .v10-workspace .v13-thesis-details,
+  .v10-workspace .v14-chart-zoom {
+    grid-column: auto;
+    width: 100%;
+    min-height: 37px;
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .v10-workspace .v10-ohlcv { min-height: 29px; }
+}
+@media(max-width: 390px) {
+  .v10-workspace .v13-market-thesis { padding: 9px; gap: 7px; }
+  .v10-workspace .v14-readout-eyebrow { font-size: 9px; }
+  .v10-workspace .v13-thesis-intro strong { font-size: 17px; }
+  .v10-workspace .v13-thesis-conditions > button strong { font-size: 16px; }
+  .v10-workspace .v13-thesis-conditions > button small { font-size: 9px; }
+  .v10-workspace .v13-thesis-details,
+  .v10-workspace .v14-chart-zoom { font-size: 10px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .v10-workspace .v13-thesis-conditions > button { transition: none; }
+}
