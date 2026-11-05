@@ -136,3 +136,25 @@ test("Hyperliquid candle source rejects wrong-asset and wrong-interval responses
     globalThis.fetch = original;
   }
 });
+
+test("Hyperliquid candle source rejects forged interval duration and fractional timestamps", async () => {
+  const original = globalThis.fetch;
+  try {
+    for (const payload of [
+      [{ ...sample, T: sample.t + 3_600_000 - 1 }], // 1h body claiming 4h
+      [{ ...sample, T: sample.T + 1 }], // exclusive rather than documented inclusive end
+      [{ ...sample, t: sample.t + 0.5, T: sample.T + 0.5 }],
+      [sample, { ...sample, T: sample.t + 3_600_000 - 1 }],
+    ]) {
+      globalThis.fetch = async () => okResponse(payload);
+      await assert.rejects(() => fetchCandles("BTC", "4h", 40),
+        /INVALID_CANDLE_SOURCE/,
+        "a mismatched candle span must invalidate the entire snapshot");
+    }
+    globalThis.fetch = async () => okResponse([sample]);
+    const valid = await fetchCandles("BTC", "4h", 40);
+    assert.equal(valid[0].closeTime - valid[0].openTime, 14_400_000 - 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
