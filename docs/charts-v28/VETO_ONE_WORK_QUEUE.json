@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06: exact GitHub polling source/test V8 shimmed module: old 5/7 vs new 7/7. Full Node/TypeScript/Vite/Chromium NOT RUN."
+    "isolated_source_reproduction": "2026-11-05 22:44 UTC: exact selected replay test bodies with V8 shims old 1/4 new 4/4; NOT full Node/TS/Vite/Chromium."
   },
   "blockers": [
     {
@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "2026-11-06 Tbilisi: same-market retry after a failed provider fetch previously left failed:true/pending:false and could retain old trusted analysis. Source fix marks pending:true, failed:false on retry while preserving old rows as context, and liveSourceUntrusted now includes pending. V8 harness executed exact current test body with Node imports/fs/setImmediate shimmed: old source 5/7, new source 7/7. Full Node runner/TS/Vite/Chromium NOT RUN.",
+      "last_result": "2026-11-06 Tbilisi: replay cursor beyond observed closed history was silently clamped to latest bar (or negative to first). Fixed invalid indices fail closed, preserving the one safe trailing unfinished bar fallback. Exact GitHub source/test body V8 shim checks: old 1/4, new 4/4; full Node/TS/Chromium NOT RUN.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -154,10 +154,15 @@
         "695decf0b7b4c28bde71e4ed5f4018fab69496e0",
         "5bcce1e8e8f48de7d3d89a9671a82842149be46b",
         "2d573489aa73ecd87c5dcb74a35709a14e7933ce",
-        "31fe616c11a0879a0a6b2324bc9893e0890a4902"
+        "31fe616c11a0879a0a6b2324bc9893e0890a4902",
+        "6d3de1aeff71df1f244c1ef11af729f62b81fa43",
+        "83c37cb32631d0067f4fc4978671533fcbe86f9a",
+        "97f5f0d1319f9a57c3b48ea454cd6d628a51ea51",
+        "05c3c1f89c73a0b7f2ae281dd46eb4006756092f",
+        "011f09cadb4624ae81290f1124895d5b8ffee420"
       ],
-      "isolated_verification": "Old source blob 7dd70eb5aba6bc5ddbe5bd37530677f2917afb50 vs new source blob 79cfca9d09b9a3c9795d6dfa64804682e38f3564; exact updated tests blob 7233ca2c68ce1a70f1745a2edc57b7d8f6730b17; V8 test module body with Node shims old 5/7 new 7/7. NOT actual node --test.",
-      "next": "DATA-01: check replay frozen receipt while live polling continues and verify no stale same-key response overwrites a newer manual retry. Then QA-02/03 full Node/TypeScript in authorized checkout."
+      "isolated_verification": "2026-11-05 22:44 UTC: src/domain/auto-chart-replay.ts old blob 4b938de0fc60e072a616b9b84bd9d32347e6ae13 vs new blob 15236ac17194dc9f59e64d00454dbc599a7d74e2; exact test bodies from blobs fcfe50ddb7eccbd4d9bc7720c7d51422d4d24e0c and 18a32587d5b7638f33ef5892ae5d9ffa103b8c3f. V8 with Node test/assert shims old 1/4 vs new 4/4. Full node --test NOT RUN.",
+      "next": "DATA-01/REP-01: audit historical receipt frozen against live 60s polling, especially replay startup during pending/failed source. Then QA-02/03 full Node/TypeScript in authenticated checkout."
     },
     {
       "id": "EVID-01",
@@ -191,8 +196,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01 same-market retry trust boundary repaired with two failing-before/passing-after V8 test cases; source and test commits confirmed. Full build and browser QA blocked.",
-  "updated_at_utc": "2026-11-05T21:46:00Z",
+  "last_recorded_outcome": "Replay invalid-cursor fail-closed fix and 3 test updates committed; exact V8 selected test bodies old 1/4 vs new 4/4. Existing full build/Node/browser blockers unchanged.",
+  "updated_at_utc": "2026-11-05T22:44:42.691Z",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
