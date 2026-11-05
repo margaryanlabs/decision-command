@@ -106,6 +106,7 @@ export async function issueProspectiveChartReceipt(args: {
   const receiptSha = sha({ ...snapshot, sourceSha });
   const storage = await storageRequest("veto_chart_prospective_receipts", "POST", {
     owner_id: args.ownerId,
+    issued_at_ms: snapshot.issuedAtMs,
     observed_close_at: new Date(snapshot.observedCloseMs).toISOString(),
     symbol: snapshot.symbol,
     timeframe: snapshot.interval,
