@@ -34,7 +34,7 @@ import {
   type AutoChartInterval,
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
-import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { buildChartReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
 import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
 import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
@@ -684,7 +684,7 @@ export function VetoChartsExperience() {
     // checkpoints must reuse that frozen array: it must not recompute both
     // retrospective snapshots or accidentally incorporate a later poll.
     setReplay((old) => ({
-      rows: old?.rows ?? [...rows],
+      rows: old?.rows ?? freezeChartReplayCandles(rows),
       fetchedAt: old?.fetchedAt ?? current.fetchedAt,
       index,
     }));
