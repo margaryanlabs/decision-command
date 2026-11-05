@@ -57,7 +57,7 @@ try {
       (nodes) => nodes.map((node) => getComputedStyle(node).fill),
     );
     assert.ok(candleColors.length >= 20 && candleColors.every(
-      (color) => ["rgb(97, 189, 169)", "rgb(212, 130, 139)"].includes(color)),
+      (color) => ["rgb(58, 203, 158)", "rgb(225, 109, 127)"].includes(color)),
       "closed candles use approved black-mode paints (computed SVG presentation)");
     const themeGroup = page.locator("[data-v19-theme-switch]");
     const black = themeGroup.getByRole("button", { name: "Black", exact: true });
@@ -93,10 +93,47 @@ try {
     }
     await black.click();
     assert.equal(await themeState(), "dark");
-    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#07090c",
+    // The premium theme deliberately cross-fades for 160ms; assert only the
+    // fully settled frame, not an in-between grey animation sample.
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector(".v10-workspace")).backgroundColor === "rgb(0, 0, 0)");
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#000000",
       "mobile browser chrome must return to dark theme");
     assert.equal(await black.getAttribute("aria-pressed"), "true",
       "returning to black is an explicit reversible user choice");
+    assert.equal(await page.locator(".v10-workspace").evaluate(
+      (el) => getComputedStyle(el).backgroundColor), "rgb(0, 0, 0)",
+      "the black mode must be truly neutral black, not blue-charcoal");
+    assert.equal(await page.locator(".v10-canvas").evaluate(
+      (el) => getComputedStyle(el).backgroundColor), "rgb(0, 0, 0)",
+      "SVG plot canvas itself must be pure black");
+    const bodies = chart.locator("[data-candle-geometry] rect");
+    const hitIndex = await bodies.evaluateAll((nodes) => nodes.findIndex((node) => {
+      const bounds = node.getBoundingClientRect();
+      if (bounds.width < 1 || bounds.height < 1) return false;
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      return document.elementFromPoint(x, y) === node;
+    }));
+    assert.ok(hitIndex >= 0, "find a visible, unobstructed exchange candle body");
+    await bodies.nth(hitIndex).click({ force: true });
+    const xr = page.locator("[data-v20-candle-inspector]");
+    await xr.waitFor();
+    assert.equal(await xr.isVisible(), true, "tapping a real candle opens X-Ray");
+    assert.equal(await chart.locator("[data-v20-selected-candle]").count(), 1,
+      "the selected candle must be marked in the original SVG");
+    assert.equal(await xr.getAttribute("data-close-time"),
+      await chart.locator("[data-v20-selected-candle]").getAttribute("data-v20-selected-candle"),
+      "the passport and marker reference the same verified closed candle timestamp");
+    assert.equal(await xr.locator(".v20-candle-stats > div").count(), 4,
+      "show authentic OHLC from the selected exchange candle");
+    assert.equal(await xr.locator(".v20-candle-volume > div").count(), 3,
+      "show volume, backwards-only RVOL20 and actual trades");
+    assert.ok((await xr.locator("[data-v20-insight]").innerText()).length > 20,
+      "show a causal, past-only volume comparison, not a prediction");
+    await xr.getByRole("button", { name: "Close candle passport" }).click();
+    assert.equal(await page.locator("[data-v20-candle-inspector]").count(), 0,
+      "closing the candle passport restores uninterrupted chart interactions");
     await page.locator("[data-v18-insight]").waitFor();
     assert.equal(await page.locator("[data-v19-research-brief]").count(), 1,
       "V19 must replace duplicated kpis with real evidence-backed research brief");
