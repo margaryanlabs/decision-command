@@ -272,29 +272,56 @@ export function VetoChartsContextPanel({
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
               observed_price: number; receipt_sha256: string;
-              hypotheses: Array<{direction: string; trigger: number | null}>};
+              hypotheses: Array<{direction: string; trigger: number | null}>;
+              outcomes?: Array<{direction: string; result: string}>};
+            const yesterday = /вчера|yesterday/iu.test(q);
+            const similarity = /похож|аналог|similar|analogue/iu.test(q);
+            const accuracy = /ошиб|точност|успеш|прибыл|accuracy|win.rate|wrong|profit/iu.test(q);
+            const yesterdayStart = new Date();
+            yesterdayStart.setHours(0, 0, 0, 0);
+            yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
             const historical = ((raw as {receipts: Past[]}).receipts)
               .filter((r) =>
                 r && r.symbol === context.symbol && r.timeframe === context.interval &&
                 Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
                 Number.isFinite(r.observed_price))
+              .filter((r) =>
+                !yesterday ||
+                (Date.parse(r.recorded_at) >= yesterdayStart.getTime() &&
+                 Date.parse(r.recorded_at) < todayStart.getTime()))
               .slice(0, 10);
+            const observedOutcomes = historical.flatMap((r) =>
+              Array.isArray(r.outcomes) ? r.outcomes : []);
             answer = {
               ...pending,
-              conclusion: historical.length
-                ? (ru ? `Найдено ${historical.length} серверных записей для ${context.symbol}/${context.interval}.`
-                  : `Found ${historical.length} server receipts for ${context.symbol}/${context.interval}.`)
-                : (ru ? "Для этого инструмента пока нет серверных записей."
-                  : "No server receipts for this instrument yet."),
-              evidence: historical.map((r) =>
-                `${r.recorded_at} · ${r.symbol}/${r.timeframe} · ${r.observed_price} · ` +
-                r.hypotheses.map((h) => `${h.direction}${h.trigger == null ? "" : " @" + h.trigger}`).join(", ") +
-                ` · sha256:${r.receipt_sha256?.slice(0, 12) ?? "—"}`),
+              conclusion: similarity
+                ? (ru ? "Проверенное сравнение похожих рынков ещё недоступно."
+                  : "Validated similar-market matching is not yet available.")
+                : accuracy
+                  ? (ru ? "Надёжную частоту ошибок пока нельзя рассчитать."
+                    : "Reliable historical error frequency is not yet measurable.")
+                  : historical.length
+                    ? (ru
+                        ? `В последних 20 записях архива найдено ${historical.length} для ${context.symbol}/${context.interval}${yesterday ? " за вчера" : ""}.`
+                        : `Found ${historical.length} records for ${context.symbol}/${context.interval}${yesterday ? " yesterday" : ""} within the latest 20 receipts.`)
+                    : (ru
+                        ? "В последних 20 записях не найдено подходящих гипотез."
+                        : "No matching hypotheses in the latest 20 receipts."),
+              evidence: similarity ? [] : [
+                ...historical.map((r) =>
+                  `${r.recorded_at} · ${r.symbol}/${r.timeframe} · ${r.observed_price} · ` +
+                  r.hypotheses.map((h) => `${h.direction}${h.trigger == null ? "" : " @" + h.trigger}`).join(", ") +
+                  ` · sha256:${r.receipt_sha256?.slice(0, 12) ?? "—"}`),
+                ...(accuracy ? observedOutcomes.map((o) =>
+                  `${o.direction}: ${o.result} · ${ru ? "условный исход, не прибыль" : "conditional outcome, not profit"}`) : []),
+              ],
               evidenceIds: [],
               action: null,
               limitations: ru
-                ? "Это реально сохранённые гипотезы, а не подтверждённая точность. Сходство рыночных режимов и результаты этих прогнозов ещё не проверены. LLM не подключена."
-                : "These are recorded hypotheses, not validated performance. Similarity, outcomes and calibration remain unavailable. No LLM is connected.",
+                ? "Показаны только последние 20 серверных записей, а не полный архив. Сопоставление режимов, торговая доходность и калибровка не валидированы. Исходы означают выполнение условий, не прибыль. LLM не подключена."
+                : "Only the 20 latest server records were searched, not the full archive. Regime similarity, returns and calibration are unvalidated. Outcomes are rule conditions, not profits. LLM is not connected.",
             };
           }
         }
