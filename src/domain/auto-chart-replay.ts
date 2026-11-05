@@ -13,6 +13,17 @@ export type ChartReplayWindow = {
   total: number;
 };
 
+/**
+ * Capture the exact OHLCV values at replay entry. A new array alone is not
+ * enough: it still aliases the live source's mutable Candle objects, so a
+ * subsequent provider/cache mutation could silently rewrite a past cursor.
+ * Candle contains only numeric scalar fields; per-row copies detach the
+ * historical evidence without adding serialization or Date conversions.
+ */
+export function freezeChartReplayCandles(observed: readonly Candle[]): Candle[] {
+  return observed.map((bar) => ({ ...bar }));
+}
+
 export function buildChartReplayWindow(
   observed: readonly Candle[],
   position: number | null,
