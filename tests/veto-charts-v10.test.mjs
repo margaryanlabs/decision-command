@@ -1931,8 +1931,12 @@ test("chart polling must reject a late resolved response after the 15s abort dea
   const poll = experience.slice(start, end);
   assert.match(poll, /const requestController = new AbortController\(\)/,
     "each poll must own a request-local abort controller");
-  assert.match(poll, /window\.setTimeout\(\(\) => requestController\.abort\(\), 15_000\)/,
-    "the 15-second timer must abort only its own request");
+  assert.match(poll, /timeout = window\.setTimeout\(\(\) => \{[\s\S]*?requestController\.abort\(\);[\s\S]*?reject\(new Error\("CHART_SOURCE_TIMEOUT"\)\);[\s\S]*?\}, 15_000\)/,
+    "the request-local deadline must abort and reject, even when transport ignores abort");
+  assert.match(poll, /const rows = await Promise\.race\(\[/,
+    "an ignored AbortSignal must not leave the poll busy forever");
+  assert.match(poll, /fetchCandles\(symbol, interval, 240, requestController\.signal\),[\s\S]*?deadline,/,
+    "the deadline must race the matching exchange request");
   assert.match(poll, /fetchCandles\(symbol, interval, 240, requestController\.signal\)/,
     "the exchange request must receive the matching abort signal");
   assert.match(poll, /if \(requestController\.signal\.aborted\) throw new Error\("CHART_SOURCE_TIMEOUT"\)/,
