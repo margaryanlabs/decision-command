@@ -1335,6 +1335,8 @@ export function VetoChartsExperience() {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
                 }}
+                onScenarioDismiss={() => setSelectedScenario(null)}
+                onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
               <div className="v17-lens-overlay" data-veto-lens>
