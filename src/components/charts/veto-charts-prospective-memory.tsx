@@ -12,6 +12,7 @@ type RecordItem = {
   observed_price: number;
   receipt_sha256: string;
   hypotheses: Array<{direction: string; trigger: number | null; lower: number | null; upper: number | null}>;
+  outcomes?: Array<{direction: string; result: string; evaluated_through: string}>;
 };
 type MemoryState = "loading" | "ready" | "auth" | "unavailable";
 const displayTime = (s: string) =>
@@ -93,6 +94,42 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       setBusy(false);
     }
   }
+  async function assess(receiptId: string) {
+    if (busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const token = await getToken();
+      if (!token) { setState("auth"); return; }
+      const response = await fetch("/api/charts-memory-assess", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({receiptId}),
+      });
+      const raw: unknown = await response.json();
+      const code = raw && typeof raw === "object"
+        ? String((raw as {status?: string; code?: string}).status ??
+                 (raw as {status?: string; code?: string}).code ?? "")
+        : "";
+      if (response.ok && response.status === 200) {
+        setMessage(ru ? "Результат записан по закрытым свечам." : "Outcome recorded from closed bars.");
+        await load();
+      } else if (response.status === 202 && code === "HORIZON_PENDING") {
+        setMessage(ru ? "Горизонт ещё не завершён. Оценка преждевременна."
+          : "The evaluation horizon has not finished.");
+      } else {
+        setMessage(ru
+          ? "Исход не удалось надёжно подтвердить. Данные не засчитаны."
+          : "Outcome could not be verified; no result was scored.");
+      }
+    } catch {
+      setMessage(ru ? "Проверка источника сейчас недоступна." : "Source verification unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="v11-prospective-memory" aria-label="Prospective Market Memory">
       <header className="v11-prospective-memory-head">
@@ -137,8 +174,25 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
               ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
           }</p>
           <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
-          <small>{ru ? "Итог ещё не оценён. Статистика точности недоступна."
-            : "Outcome not assessed. No performance statistics."}</small>
+          {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
+            <div className="v11-prospective-assessed">
+              {r.outcomes.map((o) => (
+                <p key={o.direction}>
+                  {o.direction}: <strong>{o.result}</strong>
+                </p>
+              ))}
+              <small>{ru ? "Проверены условия, не доходность и не точность модели."
+                : "Conditional outcomes, not returns or calibrated accuracy."}</small>
+            </div>
+          ) : (
+            <>
+              <small>{ru ? "Итог не оценён. Статистика точности недоступна."
+                : "Outcome not assessed. No performance statistics."}</small>
+              <button type="button" disabled={busy} onClick={() => void assess(r.receipt_id)}>
+                {ru ? "Проверить исход" : "Check outcome"}
+              </button>
+            </>
+          )}
         </article>
       ))}
     </section>
