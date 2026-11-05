@@ -1342,6 +1342,7 @@ export function VetoChartsExperience() {
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onAnalyze={() => openTab("overview")}
+              onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
               onScenario={showScenarioOnChart}
             />}
@@ -1814,6 +1815,9 @@ export function VetoChartsExperience() {
             <Download size={17} />
             {ru ? "Экспорт доказательств" : "Export evidence"}
           </button>
+          <button type="button" onClick={() => openTab("ask")}>
+            <MessageSquare size={17}/>{ru ? "Спросить VETO" : "Ask VETO"}
+          </button>
           <button type="button" onClick={() => openTab("structure")}>
             <TrendingUp size={17} />
             {ru ? "Структура" : "Structure"}
@@ -1843,7 +1847,7 @@ export function VetoChartsExperience() {
         {(
           [
             ["chart", ChartCandlestick, ru ? "График" : "Charts"],
-            ["overview", Activity, ru ? "Интеллект" : "Intelligence"],
+            ["ask", MessageSquare, "Ask VETO"],
             ["scenarios", TrendingUp, ru ? "Сценарии" : "Scenarios"],
             ["memory", Clock3, ru ? "Память" : "Memory"],
             ["more", MoreHorizontal, ru ? "Ещё" : "More"],
