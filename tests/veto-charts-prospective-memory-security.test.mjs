@@ -50,7 +50,8 @@ test("one receipt per candle and integrity-checked history retrieval", () => {
   assert.doesNotMatch(migration,
     /unique \(owner_id, symbol, timeframe, observed_close_at, source_sha256\)/);
   assert.match(server, /function reconstructStoredSnapshot/);
-  assert.match(server, /raw\.some\(\(row\) => reconstructStoredSnapshot\(row\) === null\)/);
+  assert.match(server, /raw\.some\(\(row\) =>/);
+  assert.match(server, /row\["owner_id"\] !== ownerId \|\| reconstructStoredSnapshot\(row\) === null/);
   assert.match(server, /RECEIPT_INTEGRITY_FAILED/);
   assert.match(server, /verifyRecordedReceipt/);
   assert.match(integrity, /timingSafeEqual/);
