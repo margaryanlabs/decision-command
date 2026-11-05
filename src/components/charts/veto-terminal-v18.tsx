@@ -57,8 +57,8 @@ export function VetoTerminalMarket({
       ? (ru ? "Последняя успешная выборка сохранена для изучения. Источник сейчас недоступен; не считайте цену актуальной." :
         "Last successful observation may remain on screen. Source is unavailable; do not treat this price as current.")
       : receipt.state === "stale"
-        ? (ru ? "Последняя закрытая свеча слишком старая. Аналитические выводы не подтверждены." :
-          "Latest closed bar is too old. Analysis is withheld.")
+        ? (ru ? "Закрытая свеча или последнее успешное обновление устарели. Аналитические выводы не подтверждены." :
+          "Closed bar or last successful refresh is too old. Analysis is withheld.")
         : receipt.state === "ready"
           ? (ru ? "Получены и проверены по структуре OHLCV закрытые свечи. Это не поток котировок и не независимая аттестация биржи." :
             "Source OHLCV closed bars passed structural checks. Not a live quote or independent exchange attestation.")
@@ -68,8 +68,13 @@ export function VetoTerminalMarket({
     ? new Date(result.lastCloseTime).toLocaleString(ru ? "ru-RU" : "en-US", {
       timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
     }) + " UTC" : "—";
-  const state = replaying ? "REPLAY" : loading ? "LOADING" : failed ? "SOURCE ERROR"
-    : result.status === "READY" ? "CLOSED BARS VERIFIED" : result.status;
+  // The visible badge must agree with the receipt's freshness verdict.
+  // READY analysis alone cannot certify an old or invalid local fetch.
+  const state = ({
+    replay: "REPLAY", error: "SOURCE ERROR", loading: "LOADING",
+    stale: "STALE DATA", ready: "CLOSED BARS VERIFIED",
+    insufficient: "INSUFFICIENT",
+  } as const)[receipt.state];
   return <section className="v18-market" data-v18-market>
     <div className="v18-market-hero">
       <details className="v18-asset-picker">
