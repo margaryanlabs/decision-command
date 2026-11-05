@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import "./veto-charts-prospective-memory.css";
@@ -17,6 +17,10 @@ type RecordItem = {
 type MemoryState = "loading" | "ready" | "auth" | "unavailable";
 const displayTime = (s: string) =>
   new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+const getToken = async () => {
+  const session = await supabase?.auth.getSession();
+  return session?.data.session?.access_token ?? null;
+};
 
 export function VetoChartsProspectiveMemory({ context, ru }: {
   context: ChartContext; ru: boolean;
@@ -25,11 +29,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   const [state, setState] = useState<MemoryState>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const getToken = async () => {
-    const session = await supabase?.auth.getSession();
-    return session?.data.session?.access_token ?? null;
-  };
-  const load = async (signal?: AbortSignal) => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const token = await getToken();
       if (!token) { if (!signal?.aborted) setState("auth"); return; }
@@ -48,12 +48,12 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
     } catch {
       if (!signal?.aborted) setState("unavailable");
     }
-  };
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [load]);
   async function capture() {
     if (busy || context.replaying || context.result.status !== "READY") return;
     setBusy(true); setMessage("");
