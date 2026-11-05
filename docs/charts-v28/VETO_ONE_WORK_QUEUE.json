@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "2026-11-06 Tbilisi: replay cursor beyond observed closed history was silently clamped to latest bar (or negative to first). Fixed invalid indices fail closed, preserving the one safe trailing unfinished bar fallback. Exact GitHub source/test body V8 shim checks: old 1/4, new 4/4; full Node/TS/Chromium NOT RUN.",
+      "last_result": "2026-11-06 03:50 Tbilisi: replay startup previously used [...rows] shallow copy, so later mutation of the original Candle object rewrote a historical close/high. Fixed by freezeChartReplayCandles() per-row value copy in real React startReplay; original fetchedAt remains frozen. Exact V8 selected regression: old 0/1, new 1/1 (8 assertions); 5 selected replay tests passed (41 assertions). Full Node/TS/browser NOT RUN.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -159,10 +159,13 @@
         "83c37cb32631d0067f4fc4978671533fcbe86f9a",
         "97f5f0d1319f9a57c3b48ea454cd6d628a51ea51",
         "05c3c1f89c73a0b7f2ae281dd46eb4006756092f",
-        "011f09cadb4624ae81290f1124895d5b8ffee420"
+        "011f09cadb4624ae81290f1124895d5b8ffee420",
+        "f2a1d15b146ff1e97de21158a51af6acefb32d95",
+        "144c1ecacc11ffd6b8b109f6a58e440376c4c5f7",
+        "36d66b9ddb34f96dcda65f6af50591efff14180d"
       ],
-      "isolated_verification": "2026-11-05 22:44 UTC: src/domain/auto-chart-replay.ts old blob 4b938de0fc60e072a616b9b84bd9d32347e6ae13 vs new blob 15236ac17194dc9f59e64d00454dbc599a7d74e2; exact test bodies from blobs fcfe50ddb7eccbd4d9bc7720c7d51422d4d24e0c and 18a32587d5b7638f33ef5892ae5d9ffa103b8c3f. V8 with Node test/assert shims old 1/4 vs new 4/4. Full node --test NOT RUN.",
-      "next": "DATA-01/REP-01: audit historical receipt frozen against live 60s polling, especially replay startup during pending/failed source. Then QA-02/03 full Node/TypeScript in authenticated checkout."
+      "isolated_verification": "2026-11-05 23:50 UTC: source blob afadfba0f165e5c223116cbc907ad3f5ec6b2b25, test blob 684c3169f50f232b5b067f51d3a97af7708f58e1, React blob ba7d8e4b994e9d43eea1aee4bb98f572401c7d9c. Connector V8 extracted actual helper/replay function and selected test bodies with Node assert/fs shims: old shallow copy 0/1, new 1/1 with 8 assertions; selected replay tests 5/5, 41 assertions. Actual Node/TypeScript/Vite/Chromium NOT RUN.",
+      "next": "REP-01: audit replay source integrity under background polling and direct mutation of frozen state; confirm chart snapshot and historical Ask cannot be contaminated. QA-02/03 full TypeScript/Node suite remains blocked until authorized full checkout."
     },
     {
       "id": "EVID-01",
@@ -196,7 +199,7 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "Replay invalid-cursor fail-closed fix and 3 test updates committed; exact V8 selected test bodies old 1/4 vs new 4/4. Existing full build/Node/browser blockers unchanged.",
+  "last_recorded_outcome": "DATA-01/REP-01: real code fix to detach frozen replay Candle objects from mutable live source, regression committed; 5 selected V8 tests passed, full QA unverified.",
   "updated_at_utc": "2026-11-05T22:44:42.691Z",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
