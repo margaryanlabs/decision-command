@@ -154,7 +154,10 @@ try {
       await chart.locator("[data-v20-selected-candle]").getAttribute("data-v20-selected-candle"),
       "detail passport and SVG marker share one verified closed timestamp");
     const detailsBounds = await xr.boundingBox();
-    assert.ok(detailsBounds.y >= svgBounds.y + svgBounds.height - 2,
+    const currentSvgBounds = await chart.boundingBox();
+    assert.equal(await xr.evaluate((el) => getComputedStyle(el).position), "relative",
+      "detailed research panel stays in page flow, never absolutely over the plot");
+    assert.ok(detailsBounds.y >= currentSvgBounds.y + currentSvgBounds.height - 2,
       "full candle passport must sit BELOW candles, never overlay the chart");
     assert.equal(await xr.locator(".v20-candle-stats > div").count(), 4,
       "authentic OHLC for the selected closed candle");
