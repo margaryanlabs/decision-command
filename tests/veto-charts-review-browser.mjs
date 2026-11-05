@@ -1,4 +1,3 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -20,6 +19,15 @@ let browser = null;
 const serverOutput = [];
 const pages = [];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let executed = 0;
+// This is a directly invoked Playwright script, like the production/browser
+// suites. Await and report every check rather than deferring node:test work
+// while top-level initialization owns a live preview process.
+async function test(name, run) {
+  await run();
+  executed++;
+  console.log("PASS review: " + name);
+}
 
 async function readyServer() {
   const vite = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
@@ -71,10 +79,10 @@ async function openReview(width, route = "/", feedMode = "verified") {
   await page.goto(host + route, { waitUntil: "domcontentloaded" });
   if (feedMode === "verified") {
     await page.locator(".v10-chart").waitFor({ timeout: 20_000 });
-    assert.match(await page.locator(".v10-feed-status").innerText(), /READY/);
+    assert.equal(await page.locator(".v10-panel .v10-status").textContent(), "READY");
   } else {
     await page.locator(".v10-integrity-banner").waitFor({ timeout: 20_000 });
-    assert.match(await page.locator(".v10-feed-status").innerText(), /INSUFFICIENT/);
+    assert.equal(await page.locator(".v10-panel .v10-status").textContent(), "INSUFFICIENT");
   }
   return { context, page, pageErrors };
 }
@@ -401,8 +409,8 @@ try {
 
   await test("contested exchange price cannot be rendered as a valid chart", async () => {
     const { page, pageErrors } = await openReview(1440, "/", "conflicting-duplicate");
-    assert.match(await page.locator(".v10-integrity-banner").innerText(),
-      /60 непрерывных закрытых свечей/);
+    assert.equal(await page.locator(".v10-integrity-banner").getAttribute("data-source-state"), "error");
+    assert.match(await page.locator(".v10-integrity-banner").innerText(), /Ошибка источника/);
     assert.equal(await page.locator(".v10-feed-status").innerText().then((x) => x.includes("READY")), false);
     assert.deepEqual(pageErrors, []);
   });
@@ -417,6 +425,8 @@ try {
     assert.ok(bounds.content <= bounds.viewport + 1, JSON.stringify(bounds));
     assert.deepEqual(pageErrors, []);
   });
+  assert.equal(executed, 11, "every review workflow must actually execute");
+  console.log(`PASS review: ${executed}/11 executed workflows`);
 } finally {
   for (const context of pages) await context.close().catch(() => {});
   await browser?.close().catch(() => {});

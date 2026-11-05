@@ -1,0 +1,165 @@
+{
+  "target": "built React/Nitro /veto-charts",
+  "source": "recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback",
+  "capturedAt": 1793671350801,
+  "android": "Chromium Android emulation, not physical hardware",
+  "results": [
+    {
+      "name": "BTC 4H closed source and bounded intelligence",
+      "status": "PASS"
+    },
+    {
+      "name": "crosshair OHLCV and zoom/pan keep finite overlays",
+      "status": "PASS"
+    },
+    {
+      "name": "crosshair follows latest pointer frame and clears on leave",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop Ctrl-wheel zoom retains the candle under the mouse",
+      "status": "PASS"
+    },
+    {
+      "name": "manual drawing create/edit/delete/undo/redo is separate",
+      "status": "PASS"
+    },
+    {
+      "name": "Fibonacci toggles without clearing other layers",
+      "status": "PASS"
+    },
+    {
+      "name": "on-chart object selection retains view and shows a grounded why-this-line lens",
+      "status": "PASS"
+    },
+    {
+      "name": "trendline selection exposes exact anchors and contextual answer citations",
+      "status": "PASS"
+    },
+    {
+      "name": "conditional chart overlay and local watch remain separate from observed data",
+      "status": "PASS"
+    },
+    {
+      "name": "switching BTC to ETH and back resets drawing draft and old scenario without losing BTC data",
+      "status": "PASS"
+    },
+    {
+      "name": "BOS inspector opens confirmation candle and excludes future event one bar before",
+      "status": "PASS"
+    },
+    {
+      "name": "tab changes preserve point-in-time context and stale AI actions remain disabled",
+      "status": "PASS"
+    },
+    {
+      "name": "Replay changes invalidate previously selected current-slice scenario",
+      "status": "PASS"
+    },
+    {
+      "name": "same-closeTime OHLCV correction retires selected scenario without fake new candles",
+      "status": "PASS"
+    },
+    {
+      "name": "BOS event study compares only its before/confirmation reconstructed prefixes",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 360px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 390px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "Android emulation pinch/pan and context sheet keyboard return",
+      "status": "PASS"
+    },
+    {
+      "name": "Android pinch preserves candle beneath moving midpoint",
+      "status": "PASS"
+    },
+    {
+      "name": "Android pinch cannot turn remaining finger into an unintended pan",
+      "status": "PASS"
+    },
+    {
+      "name": "Android rapid pan commits final frame and cancellation does not replay stale viewport",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile tap selects evidence inline without covering the chart",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 768px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 1440px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 1920px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "stale source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "error source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed drawing storage is preserved for recovery rather than overwritten",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed watch storage is not overwritten or accepted as empty",
+      "status": "PASS"
+    },
+    {
+      "name": "schema-invalid drawing array is preserved for explicit recovery",
+      "status": "PASS"
+    },
+    {
+      "name": "schema-invalid watch array is preserved instead of silently filtered",
+      "status": "PASS"
+    },
+    {
+      "name": "out-of-range historical viewport abstains and Reset recovers chart",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile user drawing recovery preserves old horizontal level and manages hidden trendline",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate stored drawing IDs preserve raw archive and block unsafe editor",
+      "status": "PASS"
+    },
+    {
+      "name": "incompatible Market Memory archive is preserved and editing fails closed",
+      "status": "PASS"
+    },
+    {
+      "name": "valid local observation records real save time and survives reload",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate Scenario Watch IDs fail closed without destroying original archive",
+      "status": "PASS"
+    },
+    {
+      "name": "no browser runtime errors",
+      "status": "PASS"
+    }
+  ],
+  "errors": []
+}

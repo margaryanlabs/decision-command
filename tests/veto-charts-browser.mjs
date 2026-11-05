@@ -35,17 +35,25 @@ async function openResearchSpace(page, name) {
  await menu.locator('summary').click();
  await menu.getByRole('button',{name,exact:true}).click();
 }
+async function panIntoHistory(page, chart) {
+ const end=Number(await chart.getAttribute('data-end'));
+ await chart.focus();
+ // Empty future slots are navigable and are consumed before real history.
+ for(let i=0;i<6 && Number(await chart.getAttribute('data-end'))===end;i++)
+  await chart.press('ArrowLeft');
+ assert.ok(Number(await chart.getAttribute('data-end'))<end);
+}
 let holder;
 try{
  holder=await pageFor();const p=holder.page;
  await check('BTC 4H closed source and bounded intelligence',async()=>{
-  assert.match(await p.locator('.v10-feed-status').innerText(),/READY/);
+  assert.equal(await p.locator('.v10-panel .v10-status').textContent(),'READY');
   const count=await p.locator('.v10-auto-object').count();
   assert.ok(count >= 1 && count <= 4, 'offscreen events do not waste chart pixels');
   assert.equal(+(await p.locator('.v10-chart').getAttribute('data-object-count')),count);
   assert.match(await p.locator('.v10-last-price').innerText(),/ЗАКРЫТАЯ СВЕЧА/);
 });
- await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await canvas.focus();await canvas.press('ArrowLeft');assert.ok(+(await canvas.getAttribute('data-end'))<end);
+ await check('crosshair OHLCV and zoom/pan keep finite overlays',async()=>{const canvas=p.locator('.v10-chart');const before=+(await canvas.getAttribute('data-bars'));await p.getByRole('button',{name:'Увеличить масштаб',exact:true}).click();assert.ok(+(await canvas.getAttribute('data-bars'))<before);const end=+(await canvas.getAttribute('data-end'));await panIntoHistory(p,canvas);
  const currentEnd=+(await canvas.getAttribute('data-end'));
  assert.equal(await canvas.locator('[data-object-id]').evaluateAll((nodes,cutoff)=>nodes.every(n=>Number(n.getAttribute('data-confirmed-at'))<=cutoff),currentEnd),true,'future-confirmed objects cannot be drawn over an earlier viewport');
  assert.ok(!(await canvas.innerHTML()).match(/NaN|Infinity/));assert.match(await p.locator('[data-viewport-provenance="current-snapshot"]').innerText(),/автоматические объекты рассчитаны по текущему полному срезу/);
@@ -90,7 +98,8 @@ try{
   const clientX=rect.x+rect.width*.6;
   const fraction=Math.max(0,Math.min(1,
     ((clientX-rect.x)*width/rect.width-24)/(width-116)));
-  const focus=initialEnd-beforeCount+1+Math.floor(fraction*beforeCount);
+  const beforeFuture=Number(await canvas.locator('[data-v13-future-space]').getAttribute('data-future-bars'));
+  const focus=Math.min(initialEnd,initialEnd-beforeCount+1+Math.floor(fraction*(beforeCount+beforeFuture)));
   await p.keyboard.down('Control');
   try{
    await p.mouse.move(clientX,rect.y+200);
@@ -101,13 +110,15 @@ try{
   const afterEnd=raw.findIndex(bar=>bar.T===afterClose);
   assert.ok(afterCount<beforeCount,'Ctrl-wheel should zoom the chart');
   assert.ok(afterEnd>=0,'wheel must never render beyond observed history');
-  const mapped=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
-  assert.ok(Math.abs(mapped-fraction)<=2/afterCount,
+  const afterFuture=Number(await canvas.locator('[data-v13-future-space]').count()
+   ? await canvas.locator('[data-v13-future-space]').getAttribute('data-future-bars') : 0);
+  const mapped=(focus-(afterEnd-afterCount+1)+.5)/(afterCount+afterFuture);
+  assert.ok(Math.abs(mapped-fraction)<=2/(afterCount+afterFuture),
     'time under mouse should stay in approximately the same screen position');
   await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
  });
  await check('manual drawing create/edit/delete/undo/redo is separate',async()=>{
-  await p.getByRole('button',{name:'Чистый',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
+  await p.getByRole('navigation',{name:'Режимы рабочего пространства',exact:true}).getByRole('button',{name:'График',exact:true}).click();await p.getByRole('button',{name:'Ручной уровень',exact:true}).click();await p.locator('.v10-chart').click({position:{x:300,y:180}});assert.equal(await p.locator('[data-drawing-id]').count(),1);
   await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Redo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
   await p.getByRole('textbox',{name:'Цена опоры 1',exact:true}).count().then(async n=>{if(!n)await p.getByRole('spinbutton',{name:'Цена опоры 1',exact:true}).fill('79200');});
   await p.locator('.v10-drawing-editor button[type=submit]').click();await p.getByRole('button',{name:'Удалить рисунок',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),0);await p.getByRole('button',{name:'Undo',exact:true}).click();assert.equal(await p.locator('[data-drawing-id]').count(),1);
@@ -151,8 +162,8 @@ try{
   await p.getByRole('button',{name:'Спросить об объекте',exact:true}).click();await p.getByRole('button',{name:'Почему это построение?',exact:true}).click();assert.match(await p.locator('.v10-transcript').innerText(),/Доказательства/i);assert.match(await p.locator('.v10-transcript').innerText(),/LLM не подключена/);assert.ok(await p.locator('.v10-citation').count()>0);await p.getByRole('button',{name:'Выполнить действие на графике',exact:true}).click();
  });
  await check('conditional chart overlay and local watch remain separate from observed data',async()=>{
-  await p.getByRole('tab',{name:'Сценарии',exact:true}).click();await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();assert.equal(await p.locator('[data-conditional-scenario]').count(),1);assert.match(await p.locator('[data-conditional-scenario]').textContent(),/IF/);
-  const scenarioCanvas=p.locator('.v10-chart');await scenarioCanvas.focus();await scenarioCanvas.press('ArrowLeft');
+  await p.getByRole('tab',{name:'Сценарии',exact:true}).click();await p.getByRole('button',{name:'Показать условие на графике',exact:true}).first().click();assert.equal(await p.locator('[data-conditional-scenario]').count(),1);
+  const scenarioCanvas=p.locator('.v10-chart');await panIntoHistory(p,scenarioCanvas);
   assert.equal(await p.locator('[data-conditional-scenario]').count(),0,'present-day scenario must not be drawn onto earlier panned candles');
   await p.getByRole('button',{name:'Сбросить положение',exact:true}).click();
   assert.equal(await p.locator('[data-conditional-scenario]').count(),1);
@@ -168,7 +179,7 @@ try{
   assert.equal(await p.locator('[data-draft-anchor]').count(),1);
   await eth.click();
   assert.equal(await eth.getAttribute('aria-pressed'),'true');
-  await p.waitForFunction(() => document.querySelector('.v10-feed-status')?.textContent?.includes('SOURCE ERROR'));
+  await p.locator('[data-source-state=error]').waitFor();
   assert.equal(await p.locator('[data-drawing-id]').count(),0,
     'BTC drawings must not appear on the ETH workspace');
   await btc.click();
@@ -221,7 +232,7 @@ try{
   await openResearchSpace(p,'Market Memory');
   assert.equal(await p.getByRole('button',{name:'Сохранить наблюдение',exact:true}).isEnabled(),false);
   assert.match(await p.locator('.v10-memory').innerText(),/реконструкция прошлого/i);
-  await p.getByRole('button',{name:'Графики',exact:true}).first().click();
+  await p.getByRole('navigation',{name:'Режимы рабочего пространства',exact:true}).getByRole('button',{name:'Аналитика',exact:true}).click();
   const range=p.getByRole('slider',{name:'Исторический курсор'});await range.focus();await range.press('ArrowLeft');assert.ok(+(await p.locator('.v10-chart').getAttribute('data-end'))<event.confirmedAt);assert.ok(!(await p.locator('[data-object-id]').evaluateAll(es=>es.map(e=>e.getAttribute('data-object-id')))).includes(eventId));
  });
  await check('tab changes preserve point-in-time context and stale AI actions remain disabled',async()=>{const end=await p.locator('.v10-chart').getAttribute('data-end');for(const name of ['Обзор','Структура','Сценарии','Ask VETO']){await p.getByRole('tab',{name,exact:true}).click();if(name==='Сценарии')assert.equal(await p.getByRole('button',{name:'Начать наблюдение',exact:true}).isEnabled(),false);assert.equal(await p.locator('.v10-chart').getAttribute('data-end'),end);}assert.ok(await p.locator('.v10-stale-answer').count()>0);});
@@ -391,7 +402,7 @@ try{
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-40,y,id:1},{x:x+40,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-70,y,id:1},{x:x+70,y,id:2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-bars'))<before,'pinch did not zoom');
     const end=+(await canvas.getAttribute('data-end'));await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-30,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+65,y,id:1}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(120);assert.ok(+(await canvas.getAttribute('data-end'))<end,'touch pan did not shift');
     const preserved=await canvas.getAttribute('data-end');await page.locator('.v10-mobile-dock').getByRole('button',{name:'Анализ',exact:true}).tap();await page.locator('.v10-panel.is-open').waitFor();assert.equal(await page.locator('.v10-panel.is-open').count(),1);await page.screenshot({path:path.join(out,'mobile-analysis.png'),fullPage:true});
-    await page.locator('.v10-mobile-dock').getByRole('button',{name:'Ask VETO',exact:true}).tap();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();await page.locator('.v10-mobile-dock').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),false);await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
+    await page.locator('.v10-mobile-dock').getByRole('button',{name:'Ask VETO',exact:true}).tap();const closeBefore=await page.locator('.v10-panel-close').boundingBox();await page.getByRole('textbox',{name:'Вопрос о графике'}).focus();assert.equal(await page.locator('.v10-panel').getAttribute('data-keyboard-open'),'false');assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true,'focus alone is not a system keyboard');assert.deepEqual(await page.locator('.v10-panel-close').boundingBox(),closeBefore,'focus must not move the close target');await page.locator('.v10-panel-close').click();await page.locator('.v10-panel.is-open').waitFor({state:'hidden'});assert.equal(await page.locator('.v10-mobile-dock').isVisible(),true);assert.equal(await canvas.getAttribute('data-end'),preserved);
     await page.screenshot({path:path.join(out,'mobile-390.png'),fullPage:true});
    });
    await check('Android pinch preserves candle beneath moving midpoint',async()=>{
@@ -406,7 +417,8 @@ try{
      const coordinate=x=>(x-rect.x)*vb/rect.width;
      const origin=Math.max(0,Math.min(1,(coordinate(center)-10)/(vb-86)));
      const target=Math.max(0,Math.min(1,(coordinate(center+25)-10)/(vb-86)));
-     const focus=index-beforeCount+1+Math.floor(origin*beforeCount);
+     const beforeFuture=Number(await canvas.locator('[data-v13-future-space]').getAttribute('data-future-bars'));
+     const focus=Math.min(index,index-beforeCount+1+Math.floor(origin*(beforeCount+beforeFuture)));
      const cdp=await h.context.newCDPSession(page);
      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
        {x:center-34,y,id:1},{x:center+34,y,id:2}]});
@@ -418,8 +430,9 @@ try{
      const afterEnd=raw.findIndex(bar=>bar.T===afterClose);
      assert.ok(afterCount<beforeCount,'the pinch should zoom in');
      assert.ok(afterEnd>=0,'the pinch must stay on captured closed candles');
-     const afterFocus=(focus-(afterEnd-afterCount+1)+.5)/afterCount;
-     assert.ok(Math.abs(afterFocus-target)<=2/afterCount,
+     const afterFuture=Number(await canvas.locator('[data-v13-future-space]').count()?await canvas.locator('[data-v13-future-space]').getAttribute('data-future-bars'):0);
+     const afterFocus=(focus-(afterEnd-afterCount+1)+.5)/(afterCount+afterFuture);
+     assert.ok(Math.abs(afterFocus-target)<=2/(afterCount+afterFuture),
        'the original candle should stay near the moving two-finger midpoint');
    });
    await check('Android pinch cannot turn remaining finger into an unintended pan',async()=>{

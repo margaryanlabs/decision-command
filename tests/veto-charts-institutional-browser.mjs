@@ -118,8 +118,37 @@ try {
     assert.equal(await chart.getAttribute("data-end"), original[0]);
     assert.equal(await page.evaluate((target) => document.documentElement.scrollWidth > target, width), false);
     const box = await chart.boundingBox();
+    const hoverFrames = [390, 1440].includes(width) ? await chart.evaluate(async (svg) => {
+      const times = [];
+      const rect = svg.getBoundingClientRect();
+      let previous = performance.now();
+      for (let i = 0; i < 90; i++) {
+        await new Promise((resolve) => requestAnimationFrame((now) => {
+          if (i > 0) times.push(now - previous);
+          previous = now;
+          svg.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse",
+            clientX: rect.x + rect.width * (0.15 + (i % 50) / 100), clientY: rect.y + 150 }));
+          resolve();
+        }));
+      }
+      times.sort((a, b) => a - b);
+      return { samples: times.length, medianMs: times[Math.floor(times.length / 2)],
+        p95Ms: times[Math.floor(times.length * .95)], maxMs: times.at(-1),
+        scope: "headless Chromium hover frames, no physical-device FPS claim" };
+    }) : null;
     metrics.push({ width, chartHeight: box.height, horizontalOverflow: false, modes: "PASS",
-      scenarios: "PASS", copilot: "PASS", unavailableRecovery: "PASS" });
+      scenarios: "PASS", copilot: "PASS", unavailableRecovery: "PASS", hoverFrames });
+    if (width === 390) {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await modeButton("Scenario Lab").click();
+      await panel.waitFor({ state: "visible" });
+      const landscape = await panel.boundingBox();
+      assert.ok(landscape.y >= 0 && landscape.y + landscape.height <= 390,
+        "landscape analysis and close control stay within the viewport");
+      await panel.locator(".v10-panel-close").click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 844));
+      metrics.at(-1).landscape = "PASS 844x390";
+    }
     console.log(`PASS institutional ${width}px`);
     await context.close();
   }
