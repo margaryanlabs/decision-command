@@ -95,6 +95,7 @@ export function VetoChartsContextPanel({
       ? buildChartEventStudy(selected, context.result.rows)
       : null;
   const [input, setInput] = useState("");
+  const historicalSeedApplied = useRef(false);
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
@@ -118,11 +119,17 @@ export function VetoChartsContextPanel({
   const key = chartContextKey(context);
   const ready = context.result.status === "READY";
   useEffect(() => {
-    // The upstream Time Capsule prepares a question; never auto-submit a
-    // financial answer and never carry a prompt to a different candle slice.
-    if (historicalAskSeed && context.replaying &&
+    // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
+    // Returning to live observations clears only a draft seeded by Replay.
+    if (!historicalAskSeed) {
+      if (historicalSeedApplied.current) setInput("");
+      historicalSeedApplied.current = false;
+      return;
+    }
+    if (context.replaying &&
       historicalAskSeed.sliceKey === chartSliceKey(context)) {
       setInput(historicalAskSeed.question);
+      historicalSeedApplied.current = true;
     }
   }, [historicalAskSeed]);
   useLayoutEffect(() => {
