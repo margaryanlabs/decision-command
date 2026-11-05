@@ -1,0 +1,146 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import type { ChartContext } from "@/domain/chart-intelligence";
+import "./veto-charts-prospective-memory.css";
+
+type RecordItem = {
+  receipt_id: string;
+  recorded_at: string;
+  observed_close_at: string;
+  symbol: string;
+  timeframe: string;
+  observed_price: number;
+  receipt_sha256: string;
+  hypotheses: Array<{direction: string; trigger: number | null; lower: number | null; upper: number | null}>;
+};
+type MemoryState = "loading" | "ready" | "auth" | "unavailable";
+const displayTime = (s: string) =>
+  new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+
+export function VetoChartsProspectiveMemory({ context, ru }: {
+  context: ChartContext; ru: boolean;
+}) {
+  const [records, setRecords] = useState<RecordItem[]>([]);
+  const [state, setState] = useState<MemoryState>("loading");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const getToken = async () => {
+    const session = await supabase?.auth.getSession();
+    return session?.data.session?.access_token ?? null;
+  };
+  const load = async (signal?: AbortSignal) => {
+    try {
+      const token = await getToken();
+      if (!token) { if (!signal?.aborted) setState("auth"); return; }
+      const response = await fetch("/api/charts-memory", {
+        headers: { Authorization: `Bearer ${token}` },
+        signal,
+        cache: "no-store",
+      });
+      const data: unknown = await response.json();
+      if (!response.ok || !data || typeof data !== "object" ||
+          !Array.isArray((data as {receipts?: unknown}).receipts))
+        throw Error("MEMORY_UNAVAILABLE");
+      if (signal?.aborted) return;
+      setRecords((data as {receipts: RecordItem[]}).receipts);
+      setState("ready");
+    } catch {
+      if (!signal?.aborted) setState("unavailable");
+    }
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, []);
+  async function capture() {
+    if (busy || context.replaying || context.result.status !== "READY") return;
+    setBusy(true); setMessage("");
+    try {
+      const token = await getToken();
+      if (!token) { setState("auth"); return; }
+      const response = await fetch("/api/charts-memory", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({symbol: context.symbol, interval: context.interval}),
+      });
+      const data: unknown = await response.json();
+      const code = data && typeof data === "object"
+        ? String((data as {code?: string;status?: string}).code ??
+                 (data as {code?: string;status?: string}).status ?? "")
+        : "";
+      if (response.status === 201) {
+        setMessage(ru ? "Гипотеза зафиксирована на сервере. Это ещё не проверенный прогноз."
+          : "Server receipt recorded. This is not a validated forecast.");
+        await load();
+      } else if (response.status === 409) {
+        setMessage(ru ? "Этот рыночный срез уже сохранён. Повторная запись не нужна."
+          : "This source snapshot has already been recorded.");
+        await load();
+      } else if (code === "NO_CAPTUREABLE_SCENARIO") {
+        setMessage(ru ? "Нет подтверждённой гипотезы для фиксации."
+          : "No evidence-backed hypothesis is currently available.");
+      } else {
+        setMessage(ru ? "Серверный журнал пока недоступен. Локальная запись не выдаётся за серверную."
+          : "Server ledger unavailable. No local entry was substituted.");
+      }
+    } catch {
+      setMessage(ru ? "Не удалось подтвердить запись на сервере." : "Server confirmation failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="v11-prospective-memory" aria-label="Prospective Market Memory">
+      <header className="v11-prospective-memory-head">
+        <div>
+          <span className="v11-prospective-eyebrow">PROSPECTIVE MEMORY</span>
+          <h3>{ru ? "Рыночная память VETO" : "VETO Market Memory"}</h3>
+        </div>
+        <span className="v11-prospective-state" data-state={state}>
+          {state === "ready" ? (ru ? "Сервер" : "Server")
+            : state === "auth" ? (ru ? "Нужен вход" : "Sign in")
+            : state === "loading" ? "…" : (ru ? "Недоступно" : "Unavailable")}
+        </span>
+      </header>
+      <p>
+        {ru
+          ? "Новая гипотеза пересчитывается на сервере и получает фактическое время записи. Исторический Replay нельзя выдать за сделанный тогда прогноз."
+          : "Each hypothesis is reconstructed from exchange data on the server and timestamped when issued. Historical Replay is not a past-issued prediction."}
+      </p>
+      <div className="v11-prospective-actions">
+        <button type="button" disabled={busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
+          onClick={() => void capture()}>
+          {busy ? (ru ? "Проверяем…" : "Verifying…") : (ru ? "Зафиксировать гипотезу" : "Record hypothesis")}
+        </button>
+        <button type="button" disabled={busy} onClick={() => { setState("loading"); void load(); }}>
+          {ru ? "Обновить" : "Refresh"}
+        </button>
+      </div>
+      {state === "auth" && <p role="status">{ru ? "Войдите в VETO для серверной памяти." : "Sign in to VETO to use server memory."}</p>}
+      {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
+      {context.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
+      {message && <p role="status">{message}</p>}
+      {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
+      {state === "ready" && records.map((r) => (
+        <article className="v11-prospective-receipt" key={r.receipt_id}>
+          <div className="v11-prospective-receipt-head">
+            <strong>{r.symbol} · {r.timeframe}</strong>
+            <time dateTime={r.recorded_at}>{displayTime(r.recorded_at)}</time>
+          </div>
+          <p>{ru ? "Наблюдаемая цена" : "Observed close"}: {r.observed_price}</p>
+          <p>{ru ? "Условные гипотезы" : "Conditional hypotheses"}: {
+            Array.isArray(r.hypotheses)
+              ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
+          }</p>
+          <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
+          <small>{ru ? "Итог ещё не оценён. Статистика точности недоступна."
+            : "Outcome not assessed. No performance statistics."}</small>
+        </article>
+      ))}
+    </section>
+  );
+}
