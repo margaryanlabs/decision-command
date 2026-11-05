@@ -1790,6 +1790,65 @@ export function VetoChartsCanvas({
           <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
         </svg>
       )}
+      {pinnedVisible && candle && pinned && (
+        <section className="v20-candle-inspector" data-v20-candle-inspector
+          data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
+          <div className="v20-candle-heading">
+            <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
+            <button type="button" onClick={() => setPinnedCloseTime(null)}
+              aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
+          </div>
+          <div className="v20-candle-time">
+            <strong>{time(candle.closeTime,ru)} UTC</strong>
+            <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+              {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+            </span>
+          </div>
+          <div className="v20-candle-stats">
+            <div><small>OPEN</small><b>{f(candle.open)}</b></div>
+            <div><small>HIGH</small><b>{f(candle.high)}</b></div>
+            <div><small>LOW</small><b>{f(candle.low)}</b></div>
+            <div><small>CLOSE</small><b>{f(candle.close)}</b></div>
+          </div>
+          <div className="v20-candle-volume">
+            <div><small>{ru ? "ОБЪЁМ · БАЗОВЫЕ ЕД." : "VOLUME · BASE UNITS"}</small>
+              <strong>{f(candle.volume)}</strong></div>
+            <div><small>RVOL · 20</small><strong data-v20-rvol>
+              {pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}
+            </strong></div>
+            <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
+              <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
+          </div>
+          <div className="v20-candle-evidence">
+            <span>{ru ? "ТЕЛО / ДИАПАЗОН" : "BODY / RANGE"} <strong>{bodyFraction == null ? "—" : bodyFraction+"%"}</strong></span>
+            <span>{ru ? "ЗАКРЫТИЕ В ДИАПАЗОНЕ" : "CLOSE LOCATION"} <strong>{closeLocation == null ? "—" : closeLocation+"%"}</strong></span>
+          </div>
+          <p data-v20-insight>
+            {pinned.relativeVolume20 == null
+              ? (ru ? "Для RVOL нужна история 20 предыдущих свечей." : "RVOL needs 20 previous observed candles.")
+              : pinned.relativeVolume20 >= 1.5
+                ? (ru ? "Объём выше среднего предыдущих 20 свечей минимум в 1,5 раза." :
+                  "Volume is at least 1.5× the preceding 20-candle average.")
+                : pinned.relativeVolume20 <= .7
+                  ? (ru ? "Объём ниже 70% среднего предыдущих 20 свечей." :
+                    "Volume below 70% of the preceding 20-candle average.")
+                  : (ru ? "Объём составляет 70–150% среднего предыдущих 20 свечей." :
+                    "Volume is 70–150% of the preceding 20-candle average.")}
+          </p>
+          {confirmedHere.length > 0 && (
+            <p className="v20-candle-event">{ru ? "Подтверждено на свече: " : "Confirmed on this bar: "}
+              {confirmedHere.map((o) => chartObjectLabel(o,ru)).join(" · ")}
+            </p>
+          )}
+          <div className="v20-candle-footer">
+            <span>{ru ? "Закрытые свечи · без прогнозов" : "Closed bars · no forecasts"}</span>
+            <button type="button" disabled={!replayAvailable} onClick={() => {
+              onCandleReplay(candle.closeTime);
+              setPinnedCloseTime(null);
+            }}>{ru ? "В Time Machine" : "Replay to candle"} <ArrowRight size={13}/></button>
+          </div>
+        </section>
+      )}
       <div
         className="v10-canvas-foot"
         title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
