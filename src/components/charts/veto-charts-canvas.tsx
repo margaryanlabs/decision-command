@@ -1918,6 +1918,14 @@ export function VetoChartsCanvas({
               </strong>
               <small>{ru ? "Был известен к этой свече; актуальность сейчас не утверждается." :
                 "Known by this candle; current validity is not asserted."}</small>
+              <button type="button" className="v21-open-level-evidence"
+                onClick={() => {
+                  setCandleDetailsOpen(false);
+                  onSelect(priorLevel.id);
+                }}>
+                {ru ? "Почему этот уровень?" : "Why this level?"}
+                <ArrowRight size={13} aria-hidden="true"/>
+              </button>
             </div>
           )}
           <div className="v20-candle-evidence">
