@@ -1,0 +1,224 @@
+import type { ReactNode } from "react";
+import {
+  Activity, ArrowUpRight, BarChart3, ChevronDown, Clock3, Crosshair,
+  Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  TrendingDown, TrendingUp,
+} from "lucide-react";
+import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
+import type { ChartScenario } from "@/domain/chart-scenarios";
+
+const assets = ["BTC", "ETH", "SOL"] as const;
+export type TerminalSymbol = (typeof assets)[number];
+const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
+const number = (value: number | null | undefined) =>
+  value == null || !Number.isFinite(value) ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : 2 }).format(value);
+const marks: Record<TerminalSymbol, string> = { BTC: "₿", ETH: "Ξ", SOL: "◎" };
+
+export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
+  return <header className="v18-header" data-v18-header>
+    <a href="/veto-charts" className="v18-brand" aria-label="VETO Intelligence">
+      <img src="/veto-mark.svg" width={33} height={33} alt="" />
+      <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
+    </a>
+    <span className="v18-header-edition">MARKET RESEARCH TERMINAL</span>
+    <div className="v18-header-actions">{actions}</div>
+  </header>;
+}
+
+export function VetoTerminalMarket({
+  ru, symbol, interval, result, replaying, loading, failed, onMarket, onRefresh, onFocus, focus,
+}: {
+  ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
+  result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
+  onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
+  onRefresh: () => void; onFocus: () => void; focus: boolean;
+}) {
+  const last = result.rows.at(-1);
+  const change = result.lastChangePct;
+  const observed = result.lastCloseTime != null
+    ? new Date(result.lastCloseTime).toLocaleString(ru ? "ru-RU" : "en-US", {
+      timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }) + " UTC" : "—";
+  const state = replaying ? "REPLAY" : loading ? "LOADING" : failed ? "SOURCE ERROR"
+    : result.status === "READY" ? "CLOSED BARS VERIFIED" : result.status;
+  return <section className="v18-market" data-v18-market>
+    <div className="v18-market-hero">
+      <details className="v18-asset-picker">
+        <summary aria-label={ru ? "Выбрать инструмент" : "Select instrument"}>
+          <span className={"v18-asset-icon " + symbol.toLowerCase()} aria-hidden="true">{marks[symbol]}</span>
+          <span className="v18-asset-text"><strong>{symbol} <em>/ USD</em></strong>
+            <small>{symbol === "BTC" ? "Bitcoin" : symbol === "ETH" ? "Ethereum" : "Solana"} · PERPETUAL</small>
+          </span>
+          <ChevronDown size={15} aria-hidden="true"/>
+        </summary>
+        <div className="v18-asset-menu" role="group" aria-label="Market symbols">
+          {assets.map((asset) => <button type="button" key={asset} aria-pressed={symbol === asset}
+            onClick={(event) => {onMarket(asset);event.currentTarget.closest("details")?.removeAttribute("open");}}>
+            <span className={"v18-asset-icon " + asset.toLowerCase()}>{marks[asset]}</span>{asset} / USD
+          </button>)}
+        </div>
+      </details>
+      <div className="v18-quote">
+        <strong data-v18-last-price>{number(result.latestPrice)}</strong>
+        <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
+          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
+          <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
+        </span>
+      </div>
+      <div className="v18-bar-stats">
+        <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
+        <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
+        <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
+      </div>
+    </div>
+    <div className="v18-market-meta">
+      <div className="v10-timeframes v18-intervals" role="group" aria-label={ru ? "Таймфрейм" : "Timeframe"}>
+        {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
+          onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
+      </div>
+      <div className="v18-feed"><i className={result.status === "READY" && !failed ? "ready" : ""}/>
+        <span><strong>{state}</strong><small>{observed}</small></span>
+      </div>
+      <div className="v18-market-actions">
+        <button type="button" onClick={onRefresh} aria-label={ru ? "Обновить источник" : "Refresh source"}>
+          <RefreshCw size={16}/>
+        </button>
+        <button type="button" onClick={onFocus} aria-pressed={focus}
+          aria-label={ru ? "Развернуть график" : "Focus chart"}><Maximize2 size={16}/></button>
+      </div>
+    </div>
+  </section>;
+}
+
+export type TerminalSection = "chart" | "analysis" | "scenarios" | "history";
+export function VetoTerminalTabs({ru, active, onChange}:{
+  ru:boolean;active:TerminalSection;onChange:(s:TerminalSection)=>void;
+}) {
+  const tabs: Array<[TerminalSection, string]> = [
+    ["chart", ru ? "График" : "Chart"],
+    ["analysis", ru ? "Аналитика" : "Analysis"],
+    ["scenarios", ru ? "Сценарии" : "Scenarios"],
+    ["history", "Time Machine"],
+  ];
+  return <nav className="v18-tabs" aria-label={ru ? "Рабочие разделы" : "Workspace sections"}
+    data-v18-tabs>
+    {tabs.map(([key,title]) => <button type="button" key={key}
+      aria-current={active === key ? "page" : undefined}
+      onClick={() => onChange(key)}>
+      {key === "history" ? <Clock3 size={14}/> : null}{title}
+    </button>)}
+  </nav>;
+}
+
+export function VetoTerminalChartActions({
+  ru, expanded, onTools, onLayer, onEvidence, onHistory, onFocus,
+}:{
+  ru:boolean;expanded:boolean;onTools:()=>void;onLayer:()=>void;
+  onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
+}) {
+  return <div className="v18-chart-tools" data-v18-chart-tools>
+    <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
+      <small>HYPERLIQUID / OHLCV</small>
+    </span>
+    <div className="v18-chart-buttons">
+      <button type="button" onClick={onLayer} aria-label={ru ? "Слои интеллекта" : "Intelligence layers"}>
+        <Layers3 size={18}/>
+      </button>
+      <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
+        aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
+      <button type="button" onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
+        <Crosshair size={18}/>
+      </button>
+      <button type="button" onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
+      <button type="button" onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
+        <Maximize2 size={18}/>
+      </button>
+    </div>
+  </div>;
+}
+
+export function VetoTerminalIntelligence({
+  ru, result, observedBars, evidenceCount, scenarios, selectedObjectLabel,
+  onEvidence, onAnalyze, onScenarios, onScenario,
+}: {
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;
+  scenarios:ChartScenario[];selectedObjectLabel:string|null;
+  onEvidence:()=>void;onAnalyze:()=>void;onScenarios:()=>void;
+  onScenario:(s:ChartScenario)=>void;
+}) {
+  const ready = result.status === "READY";
+  const upper = scenarios.find((s) => s.direction === "ABOVE");
+  const lower = scenarios.find((s) => s.direction === "BELOW");
+  const bias = !ready ? (ru ? "Не подтверждено" : "Withheld")
+    : result.direction === "UP" ? (ru ? "Восходящий" : "Bullish")
+    : result.direction === "DOWN" ? (ru ? "Нисходящий" : "Bearish")
+    : (ru ? "Диапазон" : "Range");
+  const structure = !ready ? result.status
+    : result.direction === "UP" ? (ru ? "Структура роста" : "Rising structure")
+    : result.direction === "DOWN" ? (ru ? "Структура снижения" : "Falling structure")
+    : (ru ? "Консолидация" : "Consolidation");
+  return <section className="v18-insight" data-v18-insight aria-label="VETO Intelligence">
+    <header className="v18-insight-header">
+      <div className="v18-insight-title">
+        <img src="/veto-mark.svg" width={25} height={25} alt=""/>
+        <div><strong>VETO Intelligence</strong><small>{ru ? "Исследовательский контекст рынка" : "Evidence-based market context"}</small></div>
+      </div>
+      <span className="v18-insight-integrity"><ShieldCheck size={15}/>
+        {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
+      </span>
+    </header>
+    <div className="v18-insight-kpis">
+      <div><small>{ru ? "СТРУКТУРА" : "STRUCTURE"}</small><strong>{structure}</strong></div>
+      <div><small>{ru ? "РЫНОЧНЫЙ УКЛОН" : "BIAS"}</small>
+        <strong data-bias={ready ? result.direction : "UNKNOWN"}>
+          {ready && result.direction === "UP" ? <TrendingUp size={19}/> :
+            ready && result.direction === "DOWN" ? <TrendingDown size={19}/> : <Activity size={19}/>}
+          {bias}
+        </strong>
+      </div>
+      <div><small>{ru ? "ДОКАЗАТЕЛЬСТВА" : "EVIDENCE"}</small>
+        <strong>{ready ? evidenceCount : "—"} <em>{ru ? "объектов" : "objects"}</em></strong>
+      </div>
+    </div>
+    {ready && (upper || lower) ? <div className="v18-conditional-rail"
+      data-v13-market-thesis data-v18-conditional-rail>
+      <div className="v18-rail-label">{ru ? "УСЛОВИЯ, НЕ ПРОГНОЗ" : "CONDITIONS, NOT FORECAST"}</div>
+      <div className="v18-condition-pair">
+        {[upper,lower].map((s,i)=>s ?
+          <button type="button" data-v13-scenario={s.direction} key={s.id}
+            aria-pressed="false" onClick={()=>onScenario(s)}>
+            <span data-direction={s.direction}>{s.direction === "ABOVE" ? "↑" : "↓"}
+              {s.direction === "ABOVE" ? (ru ? " ВЫШЕ" : " ABOVE") : (ru ? " НИЖЕ" : " BELOW")}
+            </span>
+            <strong>{number(s.trigger)}</strong>
+          </button> : <span className="v18-condition-empty" key={i}>—</span>)}
+      </div>
+      <small>{ru ? "Подтверждение только по закрытым свечам" : "Confirmed by closed candles only"}</small>
+    </div> : <div className="v18-conditional-empty">
+      {ru ? "Подтверждённые условия пока недоступны" : "No verified conditions available"}
+    </div>}
+    <div className="v18-insight-facts">
+      <div><BarChart3 size={17}/><span>{ru ? "Контекст" : "Context"}</span>
+        <strong>{ready ? String(observedBars) + (ru ? " закрытых свечей" : " closed bars")
+          : (ru ? "Нет достоверного среза" : "Source unavailable")}</strong>
+      </div>
+      <div><Crosshair size={17}/><span>{ru ? "Границы" : "Boundaries"}</span>
+        <strong>{upper && lower ? "R " + number(upper.trigger) + " · S " + number(lower.trigger) : "—"}</strong>
+      </div>
+      <div><Activity size={17}/><span>{ru ? "Объект" : "Selected"}</span>
+        <strong>{selectedObjectLabel || (ru ? "Выберите линию на графике" : "Tap a chart line")}</strong>
+      </div>
+    </div>
+    <div className="v18-insight-actions">
+      <button className="v18-insight-primary" type="button" onClick={onEvidence}>
+        <Sparkles size={17}/>{ru ? "Доказательства" : "View evidence"}<ArrowUpRight size={17}/>
+      </button>
+      <button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>
+      <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
+    </div>
+    <p className="v18-insight-note">{ru ?
+      "Закрытые свечи · без торговых рекомендаций · калиброванные вероятности недоступны" :
+      "Closed candle research · no trading advice · no calibrated probabilities"}</p>
+  </section>;
+}
