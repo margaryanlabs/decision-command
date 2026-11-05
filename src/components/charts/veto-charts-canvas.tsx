@@ -835,9 +835,25 @@ export function VetoChartsCanvas({
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
-    if (!g || !drag || drag.moved || drawingTool === "cursor") return;
+    if (!g || !drag || drag.moved) return;
     const p = position(event);
     if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
+    if (drawingTool === "cursor") {
+      // Android WebView retargets synthetic click when pointer capture was on
+      // the SVG, so handle a stationary tap at pointer-up, not only onClick.
+      // Evidence objects keep their higher-priority tap action.
+      if ((event.target as Element).closest(
+        "[data-object-id],[data-drawing-id],[data-manual-anchor],[data-v13-scenario-hit]"
+      )) return;
+      if (p.x > g.x(g.end) + g.bar / 2) return;
+      const selectedCandle = result.rows[g.index(p.x)];
+      if (selectedCandle) {
+        setPinnedCloseTime((old) =>
+          old === selectedCandle.closeTime ? null : selectedCandle.closeTime);
+        suppressClick.current = true; // ignore follow-up synthetic click
+      }
+      return;
+    }
     const point = { time: result.rows[g.index(p.x)]!.closeTime, price: g.price(p.y) };
     if (point.price <= 0) return;
     if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
