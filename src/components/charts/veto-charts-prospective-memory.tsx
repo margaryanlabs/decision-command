@@ -81,6 +81,9 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
         setMessage(ru ? "Этот рыночный срез уже сохранён. Повторная запись не нужна."
           : "This source snapshot has already been recorded.");
         await load();
+      } else if (response.status === 429 && code === "TOO_SOON") {
+        setMessage(ru ? "Повторная фиксация этого рынка доступна через минуту."
+          : "Capture for this market is limited to one request per minute.");
       } else if (code === "NO_CAPTUREABLE_SCENARIO") {
         setMessage(ru ? "Нет подтверждённой гипотезы для фиксации."
           : "No evidence-backed hypothesis is currently available.");
