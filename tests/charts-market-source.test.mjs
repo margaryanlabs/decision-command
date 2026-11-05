@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fetchCandles } from "../src/data/market/market-intelligence.ts";
 
+// Keep the fixture inside the real 40-bar request window. A hardcoded
+// 2027 timestamp made prior source tests accidentally rely on future bars.
+const sampleOpenTime = Math.floor(Date.now() / 14_400_000) * 14_400_000 - 14_400_000;
 const sample = {
-  t: 1_800_000_000_000,
-  T: 1_800_014_399_999,
+  t: sampleOpenTime,
+  T: sampleOpenTime + 14_400_000 - 1,
   s: "BTC", i: "4h",
   o: "78000.25", h: "78200", l: "77900", c: "78045.5",
   v: "123.45", n: 812,
@@ -154,6 +157,35 @@ test("Hyperliquid candle source rejects forged interval duration and fractional 
     globalThis.fetch = async () => okResponse([sample]);
     const valid = await fetchCandles("BTC", "4h", 40);
     assert.equal(valid[0].closeTime - valid[0].openTime, 14_400_000 - 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+
+test("Hyperliquid source rejects future, out-of-window, unaligned and unordered candles", async () => {
+  const original = globalThis.fetch;
+  const span = 14_400_000;
+  try {
+    for (const payload of [
+      [{ ...sample, t: sample.t + 4 * span, T: sample.T + 4 * span }],
+      [{ ...sample, t: sample.t - 42 * span, T: sample.T - 42 * span }],
+      [{ ...sample, t: sample.t + 1_000, T: sample.T + 1_000 }],
+      [sample, { ...sample }],
+      [sample, { ...sample, t: sample.t - span, T: sample.T - span }],
+    ]) {
+      globalThis.fetch = async () => okResponse(payload);
+      await assert.rejects(() => fetchCandles("BTC", "4h", 40),
+        /INVALID_CANDLE_SOURCE/,
+        "a response must stay within the requested ordered exchange timeline");
+    }
+    // An exchange can legitimately include the current *open* candle. The
+    // source parser retains it; the closed-bar analysis must later exclude it.
+    const currentOpen = { ...sample, t: sample.t + span, T: sample.T + span };
+    globalThis.fetch = async () => okResponse([sample, currentOpen]);
+    const recovered = await fetchCandles("BTC", "4h", 40);
+    assert.equal(recovered.length, 2);
+    assert.equal(recovered[1].openTime, currentOpen.t);
   } finally {
     globalThis.fetch = original;
   }
