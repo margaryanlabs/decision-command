@@ -28,7 +28,7 @@ production deployment, database mutation, or billing change was performed.
   never become false losses.
 - Market Memory panel: record, refresh, review signed receipts, verify an
   outcome; browser-local notes remain separate and explicitly identified.
-- Ask VETO historical question: retrieves the user's actual server receipts,
+- Ask VETO historical question: retrieves the user's actual integrity-verified server receipts,
   not retrospective Replay, no invented performance or similarity score.
 
 **Assessment semantics:** Directional activation means two consecutive
@@ -61,7 +61,7 @@ calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
 ## Additional validation performed in this continuation
 
 - **7/7** pure prospective-contract test cases, **6/6** exact-window source
-  test cases, **4/4** static security-contract checks passed in an isolated
+  test cases, **5/5** static security-contract checks passed in an isolated
   JavaScript runtime after mechanically stripping TypeScript-only syntax from
   the **actual GitHub branch files**. These checks are useful but are not
   a substitute for direct Node/TanStack tests, full build, CI or database QA.
