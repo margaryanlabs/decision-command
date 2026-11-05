@@ -35,3 +35,11 @@ Review: draft #718; no main merge, production rollout, DB migration, or trading 
 5. Contrast and focus indicators remain visible in **both** black and white modes.
 6. Chart selection, drawing, scenarios, history, and Ask preserve causal source
    semantics. Source failure must abstain rather than fabricate market values.
+
+## V25 mobile ergonomics correction
+- The canvas now uses a viewport-proportional portrait height with a 405px
+  minimum, down from 490px. At ordinary phone heights this brings more chart
+  actions above the fixed dock, while dedicated Focus mode stays taller.
+- The Ask VETO composer hides the fixed navigation dock while focused, and the
+  modal sheet may occupy that released safe-area space. Both changes require
+  on-device virtual keyboard QA before production approval.

@@ -549,3 +549,14 @@
     transition:none!important;transform:none!important;
   }
 }
+
+/* Mobile IME: Ask VETO must remain editable without the fixed dock obscuring
+   the composer. Narrow portrait height is accounted for in the SVG renderer. */
+@media(max-width:900px) {
+  .v10-workspace[data-theme]:has(.v10-composer input:focus) .v10-mobile-dock {
+    display:none;
+  }
+  .v10-workspace[data-theme]:has(.v10-composer input:focus) .v10-panel.is-open {
+    bottom:env(safe-area-inset-bottom);
+  }
+}

@@ -240,10 +240,13 @@ export function VetoChartsCanvas({
   }, []);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
+  // Portrait chart now respects the actual screen; the prior hard 490px
+  // minimum pushed research controls behind the fixed mobile dock.
+  // Focus remains a true expanded chart and never reduces observed bars.
   const height = mobile
     ? focused
-      ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73)))
-      : Math.min(590, Math.max(490, Math.round(focusViewportHeight * 0.55)))
+      ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
+      : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
   useEffect(() => {
     if (!host.current) return;
