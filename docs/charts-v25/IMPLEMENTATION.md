@@ -56,3 +56,10 @@ Review: draft #718; no main merge, production rollout, DB migration, or trading 
   chooseMarket() behavior. Does not change any backend/auth/production data.
 - Coverage: added pure command search tests to test:auto-charts suite.
 - Browser/Android tests, full typecheck/build and V26 preview remain pending.
+
+## V26 browser QA coverage (source added, not executed)
+- The existing five-width Playwright browser suite now opens Ctrl+K, searches
+  a Russian timeframe alias under English UI, activates current 4H without
+  changing observed candles, verifies Enter on Close does not execute another
+  action, checks unknown query + Escape and the mobile More entry.
+- Browser execution, React rendering and deploy remain pending environment QA.

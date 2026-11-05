@@ -50,14 +50,15 @@ export function VetoChartsCommandPalette({
     }
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setCursor((value) => Math.min(matches.length-1, value+1) < 0 ? 0 :
-        Math.min(matches.length-1, value+1));
+      setCursor((value) => Math.max(0, Math.min(matches.length-1, value+1)));
       return;
     }
     if (event.key === "ArrowUp") {
       event.preventDefault(); setCursor((value) => Math.max(0,value-1)); return;
     }
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && event.target === inputRef.current) {
+      // Native Enter on the Close button or a focused option must keep
+      // its own semantics, rather than launching whichever option is hovered.
       event.preventDefault();
       const command = matches[cursor];
       if (command) activate(command);
@@ -97,6 +98,7 @@ export function VetoChartsCommandPalette({
         <div className="v26-palette-search">
           <Search size={18} aria-hidden="true"/>
           <input ref={inputRef} type="search" autoComplete="off"
+            role="combobox" aria-autocomplete="list" aria-expanded={true}
             value={query} onChange={(event) => setQuery(event.target.value)}
             aria-label={ru ? "Найти команду" : "Find a command"}
             aria-controls="v26-palette-results"

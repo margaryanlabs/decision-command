@@ -51,6 +51,44 @@ try {
     await page.goto("http://127.0.0.1:4323");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
+    // V26 real command palette: one keyboard flow works on mobile and
+    // desktop without touching external providers or changing market series.
+    const beforeQuickOpen = await chart.getAttribute("data-end");
+    await page.keyboard.press("Control+k");
+    const palette = page.locator("[data-v26-palette-overlay]");
+    await palette.waitFor({state:"visible"});
+    const commandSearch = palette.getByRole("combobox", {name:"Find a command"});
+    await commandSearch.fill("интервал 4h");
+    const timeframeAction = palette.locator('[data-v26-action="tf-4h"]');
+    assert.equal(await timeframeAction.count(),1,
+      "Russian alias resolves the current timeframe even in English UI");
+    assert.equal(await commandSearch.getAttribute("aria-activedescendant"),"v26-action-tf-4h");
+    await commandSearch.press("Enter");
+    assert.equal(await palette.count(),0,"Enter activates a whitelisted navigation command");
+    assert.equal(await chart.getAttribute("data-end"),beforeQuickOpen,
+      "palette navigation never fabricates exchange candles");
+    await page.keyboard.press("Control+k");
+    await palette.waitFor({state:"visible"});
+    await palette.getByRole("button", {name:"Close quick search"}).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await palette.count(),0,
+      "Enter on Close must close rather than execute the active command");
+    await page.keyboard.press("Control+k");
+    await palette.waitFor({state:"visible"});
+    await commandSearch.fill("this command does not exist");
+    assert.equal(await palette.locator('[role="option"]').count(),0,
+      "unknown queries never create synthetic actions");
+    await page.keyboard.press("Escape");
+    assert.equal(await palette.count(),0,"Escape closes and restores chart access");
+    if (width < 700) {
+      await page.getByRole("button",{name:"More",exact:true}).click();
+      const mobileQuick=page.locator("[data-v26-mobile-quick]");
+      assert.equal(await mobileQuick.isVisible(),true,
+        "small portrait screens can open quick navigation without a keyboard");
+      await mobileQuick.click();
+      await palette.waitFor({state:"visible"});
+      await palette.getByRole("button",{name:"Close quick search"}).click();
+    }
     assert.equal(await chart.getAttribute("data-v15-chart-ink"), "obsidian",
       "the real chart SVG uses the Obsidian canvas renderer");
     const candleColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
