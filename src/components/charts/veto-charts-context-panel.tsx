@@ -32,6 +32,7 @@ import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
+import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import "./veto-charts-intelligence-panel.css";
 
@@ -230,11 +231,79 @@ export function VetoChartsContextPanel({
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
-    setTurns((old) => [
-      ...old.slice(-7),
-      { question: q, answer: askChartEvidence(q, context, ru) },
-    ]);
     setInput("");
+    // Recorded-history questions use the authenticated, server-issued receipts.
+    // Never reinterpret the current Replay or local notes as a past-issued forecast.
+    if (!/помн|истор.*гипот|раньш|вчера|ошиб|похож|memory|remember|previous|recorded|what did veto|past forecast/iu.test(q)) {
+      setTurns((old) => [
+        ...old.slice(-7),
+        { question: q, answer: askChartEvidence(q, context, ru) },
+      ]);
+      return;
+    }
+    const baseline = askChartEvidence(q, context, ru);
+    const pending: EvidenceReply = {
+      ...baseline,
+      conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
+      evidence: [],
+      evidenceIds: [],
+      action: null,
+    };
+    setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    void (async () => {
+      let answer: EvidenceReply = {
+        ...pending,
+        conclusion: ru ? "Исторические записи недоступны." : "Recorded history is unavailable.",
+        evidence: [],
+        limitations: ru
+          ? "Серверный журнал или авторизация недоступны. Локальный Replay не является доказательством ранее сделанных прогнозов."
+          : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
+      };
+      try {
+        const session = await supabase?.auth.getSession();
+        const token = session?.data.session?.access_token;
+        if (token) {
+          const response = await fetch("/api/charts-memory", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          const raw: unknown = await response.json();
+          if (response.ok && raw && typeof raw === "object" &&
+              Array.isArray((raw as {receipts?: unknown}).receipts)) {
+            type Past = {symbol: string; timeframe: string; recorded_at: string;
+              observed_price: number; receipt_sha256: string;
+              hypotheses: Array<{direction: string; trigger: number | null}>};
+            const historical = ((raw as {receipts: Past[]}).receipts)
+              .filter((r) =>
+                r && r.symbol === context.symbol && r.timeframe === context.interval &&
+                Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
+                Number.isFinite(r.observed_price))
+              .slice(0, 10);
+            answer = {
+              ...pending,
+              conclusion: historical.length
+                ? (ru ? `Найдено ${historical.length} серверных записей для ${context.symbol}/${context.interval}.`
+                  : `Found ${historical.length} server receipts for ${context.symbol}/${context.interval}.`)
+                : (ru ? "Для этого инструмента пока нет серверных записей."
+                  : "No server receipts for this instrument yet."),
+              evidence: historical.map((r) =>
+                `${r.recorded_at} · ${r.symbol}/${r.timeframe} · ${r.observed_price} · ` +
+                r.hypotheses.map((h) => `${h.direction}${h.trigger == null ? "" : " @" + h.trigger}`).join(", ") +
+                ` · sha256:${r.receipt_sha256?.slice(0, 12) ?? "—"}`),
+              evidenceIds: [],
+              action: null,
+              limitations: ru
+                ? "Это реально сохранённые гипотезы, а не подтверждённая точность. Сходство рыночных режимов и результаты этих прогнозов ещё не проверены. LLM не подключена."
+                : "These are recorded hypotheses, not validated performance. Similarity, outcomes and calibration remain unavailable. No LLM is connected.",
+            };
+          }
+        }
+      } catch {
+        // Never fall back to a fabricated history.
+      }
+      setTurns((old) => old.map((entry) =>
+        entry.answer === pending ? { ...entry, answer } : entry));
+    })();
   }
   const titles: Record<ContextTab, string> = ru
     ? {
@@ -893,6 +962,7 @@ export function VetoChartsContextPanel({
                     "Открой Replay",
                     "Какие есть альтернативные сценарии?",
                     "Что видно в текущем окне?",
+                    "Что VETO говорил раньше?",
                   ]
                 : [
                     "Why this construction?",
@@ -902,6 +972,7 @@ export function VetoChartsContextPanel({
                     "Open replay",
                     "What are the alternative scenarios?",
                     "What is in the visible window?",
+                    "What did VETO record before?",
                   ]
               ).map((q) => (
                 <button type="button" key={q} onClick={() => submit(q)}>
