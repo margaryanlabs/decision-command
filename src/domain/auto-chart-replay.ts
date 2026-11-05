@@ -47,10 +47,13 @@ export function buildChartReplayWindow(
   if (position == null) {
     return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
-  if (!Number.isFinite(position) || !Number.isInteger(position) || closed.length === 0) {
+  // An invalid or stale replay index must fail closed, not silently clamp to
+  // the latest observed candle. Clamping an index beyond the frozen prefix
+  // could expose bars after the caller's intended historical checkpoint.
+  if (!Number.isSafeInteger(position) || position < 0 || position >= closed.length) {
     return { candles: [], asOf: fetchedAt, cursor: -1, total: closed.length };
   }
-  const cursor = Math.max(0, Math.min(closed.length - 1, position));
+  const cursor = position;
   const candles = closed.slice(0, cursor + 1);
   const latest = candles.at(-1);
   return {
