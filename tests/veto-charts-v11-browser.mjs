@@ -307,7 +307,7 @@ try {
     assert.equal(await chart.getAttribute("data-end"), railEnd,
       "tapping conditional price cannot move market candles or create a drawing");
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1);
-    const scenarioFocus = page.locator("[data-v22-scenario-focus]");
+    const scenarioFocus = page.locator("section.v22-scenario-focus[data-v22-scenario-focus]");
     assert.equal(await scenarioFocus.count(), 1,
       "selected chart condition opens one compact contextual scenario research panel");
     assert.equal(await scenarioFocus.getAttribute("data-direction"), visibleDirection,
