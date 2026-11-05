@@ -187,6 +187,20 @@ export function VetoChartsExperience() {
     try { window.localStorage.setItem("veto-terminal-v19-theme", terminalTheme); }
     catch { /* Visual preference must not disable drawing storage. */ }
   }, [terminalTheme]);
+  useEffect(() => {
+    // Match browser/system toolbar to the chosen surface on Android/WebView.
+    // Restore prior document settings when this route is unmounted.
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousMeta = meta?.getAttribute("content");
+    const previousColorScheme = document.documentElement.style.colorScheme;
+    if (meta) meta.setAttribute("content", terminalTheme === "light" ? "#ffffff" : "#07090c");
+    document.documentElement.style.colorScheme = terminalTheme;
+    return () => {
+      if (meta && previousMeta !== null && previousMeta !== undefined)
+        meta.setAttribute("content", previousMeta);
+      document.documentElement.style.colorScheme = previousColorScheme;
+    };
+  }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const closePanel = useCallback(() => {
