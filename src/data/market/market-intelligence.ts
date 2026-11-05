@@ -97,6 +97,12 @@ export async function fetchCandles(
     throw new Error("INVALID_CANDLE_SOURCE");
   return rows.map((row) => {
     if (!row || typeof row !== "object") throw new Error("INVALID_CANDLE_SOURCE");
+    // The exchange reports base volume as a decimal string. Number(null),
+    // Number("") and Number([]) all become 0, which would silently turn a
+    // missing/corrupt volume observation into a credible zero-volume candle.
+    // Legitimate string "0" is still accepted below.
+    if (typeof row.v !== "string" || row.v.trim() === "")
+      throw new Error("INVALID_CANDLE_SOURCE");
     const candle = {
       openTime: row.t,
       closeTime: row.T,
