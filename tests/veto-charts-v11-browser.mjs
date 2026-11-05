@@ -236,7 +236,8 @@ try {
     }
     const chartBox = await chart.boundingBox();
     metrics.push({ width, chartTop: chartBox.y, chartHeight: chartBox.height });
-    assert.ok(chartBox.y <= (width <= 900 ? 350 : 300), "chart remains prominent on the first screen");
+    assert.ok(chartBox.y <= (width <= 900 ? 350 : 415) && chartBox.height >= 400,
+      "premium terminal reserves majority of the first screen for observed candles");
     await page.screenshot({ path: `${out}/after-${width}.png`, fullPage: true });
 
     if (width > 900) {
