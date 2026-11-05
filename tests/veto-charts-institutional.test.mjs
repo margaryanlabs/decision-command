@@ -7,7 +7,7 @@ import { buildChartIntelligence, chartContextKey, chartSliceKey, isCurrentChartA
 import { buildChartScenarios } from "../src/domain/chart-scenarios.ts";
 import { buildScenarioResearch } from "../src/domain/chart-scenario-research.ts";
 import { askChartEvidence, runChartTool } from "../src/domain/chart-analyst-tools.ts";
-import { chartWindow } from "../src/domain/chart-viewport.ts";
+import { chartWindow, chartFutureBars, zoomChartViewportAt } from "../src/domain/chart-viewport.ts";
 
 // Attributed recorded exchange data. Never a fallback for the product feed.
 const raw = JSON.parse(readFileSync(new URL("./fixtures/charts-hyperliquid-btc-4h.json", import.meta.url)));
@@ -125,4 +125,21 @@ test("Ask distinguishes visible history from full-slice analysis and refuses inv
   const unavailable = askChartEvidence("What confirms growth?", { ...c, result: { ...c.result, status: "STALE" } }, false);
   assert.equal(unavailable.action, null);
   assert.deepEqual(unavailable.evidenceIds, []);
+});
+
+test("future padding preserves the actual candle under wheel and moving pinch anchors", () => {
+  const rows = contextAt().result.rows;
+  const view = { count: 120, endTime: null, futureBars: 26 };
+  const before = chartWindow(rows, view);
+  for (const [factor, source, target] of [[0.8, 0.6, 0.6], [1.25, 0.6, 0.6], [0.8, 0.55, 0.5], [1.25, 0.4, 0.7]]) {
+    const focus = Math.min(before.end, before.start + Math.floor(source * (before.rows.length + 26)));
+    const next = zoomChartViewportAt(rows, view, factor, source, target);
+    const after = chartWindow(rows, next);
+    const span = after.rows.length + chartFutureBars(next, rows);
+    const position = (focus - after.start + 0.5) / span;
+    assert.ok(Math.abs(position - target) <= 2 / span,
+      JSON.stringify({ factor, source, target, position, next }));
+    assert.ok(after.end <= rows.length - 1);
+    assert.ok(after.rows.every((bar) => rows.includes(bar)));
+  }
 });

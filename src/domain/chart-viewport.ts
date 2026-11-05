@@ -102,16 +102,18 @@ export function zoomChartViewportAt(
     before.start + Math.floor(normalizedSource * (before.rows.length + sourceFuture)),
   );
   const next = zoomChartViewport(rows, view, factor);
-  // With future space, the same real candle must remain under the finger;
-  // virtual slots belong only to geometry and cannot be focused as candles.
-  const future = chartFutureBars(next, rows);
-  const virtualEnd = Math.round(
-    focus + (1 - normalizedTarget) * (next.count - 1) +
-    normalizedTarget * future,
-  );
+  // Screen position = (focus - start + 0.5) / (count + future).
+  // For a historical end there are no future slots. At the latest candle,
+  // solve for future padding instead. Adding a pre-existing padding to the
+  // end index shifts the anchor twice and makes Ctrl-wheel/pinch drift.
+  const boundary = focus + (1 - normalizedTarget) * next.count - 0.5;
   const latest = rows.length - 1;
-  const extra = Math.max(0, Math.min(virtualEnd - latest, Math.min(48, Math.round(next.count * 0.6))));
-  const end = Math.max(0, Math.min(latest, virtualEnd - extra));
+  const maxFuture = Math.min(48, Math.round(next.count * 0.6));
+  const extra = boundary > latest
+    ? Math.max(0, Math.min(maxFuture, Math.round(normalizedTarget > 0
+      ? (boundary - latest) / normalizedTarget : maxFuture)))
+    : 0;
+  const end = Math.max(0, Math.min(latest, Math.round(boundary)));
   return withFuture(next.count, end === latest ? null : rows[end]!.closeTime, extra);
 }
 
