@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { createHash } from "node:crypto";
 import { fetchCandles } from "../data/market/market-intelligence";
+import { resolvePublicSupabaseConfig } from "./supabase-public-config";
 import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
 import { analyzeAutoChart, type AutoChartInterval } from "../domain/auto-chart-analysis";
 import { analyzeChartStructure } from "../domain/veto-charts-structure";
@@ -31,12 +32,23 @@ const sha = (value: unknown) =>
 
 const readConfig = () => {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  // Explicit server-side target only. No privileged fallback to a public URL.
   const raw = process.env.SUPABASE_URL;
   if (!secret || !raw) return null;
   try {
     const target = new URL(raw);
-    if (target.protocol !== "https:") return null;
+    const authProject = new URL(resolvePublicSupabaseConfig(
+      process.env.VITE_SUPABASE_URL,
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    ).url);
+    // Prevent cross-project JWT ownership confusion and leaking a privileged
+    // credential to an arbitrary HTTPS URL from a bad environment variable.
+    if (
+      target.protocol !== "https:" ||
+      !/^[a-z0-9-]+\.supabase\.co$/i.test(target.hostname) ||
+      target.origin !== authProject.origin ||
+      target.username || target.password || target.search || target.hash ||
+      target.pathname !== "/"
+    ) return null;
     return { url: target.origin, secret };
   } catch { return null; }
 };
@@ -134,7 +146,7 @@ export async function issueProspectiveChartReceipt(args: {
   });
   if (!snapshot) return { status: "NO_CAPTUREABLE_SCENARIO" as const };
   const sourceSha = sha(snapshot.sourceBars);
-  const receiptSha = sha({ ...snapshot, sourceSha });
+  const receiptSha = sha({ ownerId: args.ownerId, snapshot, sourceSha });
   const storage = await storageRequest("veto_chart_prospective_receipts", "POST", {
     owner_id: args.ownerId,
     issued_at_ms: snapshot.issuedAtMs,
@@ -166,6 +178,8 @@ export async function issueProspectiveChartReceipt(args: {
 /** The history UI and Ask VETO only see source-integrity-checked receipts. */
 function reconstructStoredSnapshot(row: Record<string, unknown>): ProspectiveSnapshot | null {
   if (
+    typeof row["owner_id"] !== "string" ||
+    row["owner_id"].length < 20 ||
     row["source"] !== "Hyperliquid/candleSnapshot" ||
     row["methodology"] !== "veto-market-memory/1.0" ||
     row["horizon_bars"] !== 12
@@ -183,7 +197,7 @@ function reconstructStoredSnapshot(row: Record<string, unknown>): ProspectiveSna
   if (
     !snapshot ||
     sha(snapshot.sourceBars) !== row["source_sha256"] ||
-    sha({ ...snapshot, sourceSha: row["source_sha256"] }) !== row["receipt_sha256"]
+    sha({ ownerId: row["owner_id"], snapshot, sourceSha: row["source_sha256"] }) !== row["receipt_sha256"]
   ) return null;
   return snapshot;
 }
@@ -191,7 +205,7 @@ function reconstructStoredSnapshot(row: Record<string, unknown>): ProspectiveSna
 export async function listProspectiveChartReceipts(ownerId: string) {
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   const params = new URLSearchParams({
-    select: "receipt_id,recorded_at,issued_at_ms,observed_close_at,symbol,timeframe,source,methodology,horizon_bars,observed_price,source_bars,source_sha256,hypotheses,receipt_sha256",
+    select: "receipt_id,owner_id,recorded_at,issued_at_ms,observed_close_at,symbol,timeframe,source,methodology,horizon_bars,observed_price,source_bars,source_sha256,hypotheses,receipt_sha256",
     owner_id: "eq." + ownerId,
     order: "recorded_at.desc",
     limit: "20",
