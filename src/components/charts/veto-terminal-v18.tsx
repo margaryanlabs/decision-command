@@ -168,17 +168,40 @@ export function VetoTerminalIntelligence({
         {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
       </span>
     </header>
-    <div className="v18-insight-kpis">
-      <div><small>{ru ? "СТРУКТУРА" : "STRUCTURE"}</small><strong>{structure}</strong></div>
-      <div><small>{ru ? "РЫНОЧНЫЙ УКЛОН" : "BIAS"}</small>
-        <strong data-bias={ready ? result.direction : "UNKNOWN"}>
-          {ready && result.direction === "UP" ? <TrendingUp size={19}/> :
-            ready && result.direction === "DOWN" ? <TrendingDown size={19}/> : <Activity size={19}/>}
-          {bias}
-        </strong>
+    <div className="v19-research-brief" data-v19-research-brief>
+      <div className="v19-brief-primary">
+        <span className="v19-eyebrow"><Activity size={14}/>
+          {ru ? "АНАЛИТИЧЕСКИЙ ОБЗОР" : "MARKET STRUCTURE BRIEF"}</span>
+        <div className="v19-brief-title" data-bias={ready ? result.direction : "UNKNOWN"}>
+          {ready && result.direction === "UP" ? <TrendingUp size={23}/> :
+            ready && result.direction === "DOWN" ? <TrendingDown size={23}/> :
+            <Activity size={23}/>}
+          <strong>{structure}</strong>
+        </div>
+        <p>{!ready
+          ? (ru ? "Недостаточно надёжных данных для аналитического вывода." : "Source evidence is unavailable; analysis is withheld.")
+          : result.direction === "UP"
+            ? (ru ? "Закрытые свечи поддерживают восходящую структуру. Уровни ниже — условные сценарии, а не рекомендация." :
+              "Observed closed bars support an upward structure. Conditions below are not forecasts.")
+            : result.direction === "DOWN"
+              ? (ru ? "Закрытые свечи поддерживают нисходящую структуру. Требуется подтверждение условий на уровнях." :
+                "Observed closed bars support a downward structure. Boundary conditions require confirmation.")
+              : (ru ? "Рынок остаётся в диапазоне по текущему срезу. Направление не подтверждено." :
+                "The observed market remains range-bound. No directional confirmation.")}</p>
       </div>
-      <div><small>{ru ? "ДОКАЗАТЕЛЬСТВА" : "EVIDENCE"}</small>
-        <strong>{ready ? evidenceCount : "—"} <em>{ru ? "объектов" : "objects"}</em></strong>
+      <div className="v19-research-metrics">
+        <div><small>{ru ? "УКЛОН" : "BIAS"}</small>
+          <strong data-bias={ready ? result.direction : "UNKNOWN"}>{bias}</strong>
+        </div>
+        <div><small>RSI · 14</small>
+          <strong>{ready && result.rsi14 != null ? result.rsi14.toFixed(1) : "—"}</strong>
+        </div>
+        <div><small>ATR · 14</small>
+          <strong>{ready && result.atr14 != null ? number(result.atr14) : "—"}</strong>
+        </div>
+        <div><small>{ru ? "ОБЪЕКТЫ" : "OBJECTS"}</small>
+          <strong>{ready ? evidenceCount : "—"}</strong>
+        </div>
       </div>
     </div>
     {ready && (upper || lower) ? <div className="v18-conditional-rail"
