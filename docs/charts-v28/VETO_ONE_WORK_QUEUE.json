@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "After 60s polling stalls >180s, a READY candle analysis previously remained source-verified for up to two whole chart intervals (e.g. 8h on 4h chart). Fixed receipt expiry, withholding live intelligence/scenarios, and market header badge consistency. Added two repo regressions (not yet executed in full checkout). Exact chart-source-receipt.ts blob f44826b0e093e94586e800d53d945707b0995e77 was copied and SHA-verified in isolated Node runtime; 4/4 source-domain tests passed.",
+      "last_result": "Detected source-identity/timeline trust defect: Hyperliquid candleSnapshot parser accepted rows for ETH or 1h in a BTC/4h request and accepted malformed 4h duration. Now every row must echo requested s/i and have safe integer t/T spanning exactly intervalMs-1. Mixed snapshots fail atomically; valid response recovers. V8 executed the exact GitHub fetchCandles function body after removing TypeScript syntax only: baseline 1/11 expected assertions, fixed 11/11. Actual full Node test module/TypeScript/build/browser NOT RUN.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -139,10 +139,14 @@
         "231bf106f1d488640b53dd8b18d57629ee4bf5a9",
         "33ef657d6d56a1c7da933b4e8fd45a27eedaeb45",
         "8cffbc186c300093d0efd6c51bd8007c7b41abe6",
-        "d133eea755a38f875a6392507c4732531c8aa248"
+        "d133eea755a38f875a6392507c4732531c8aa248",
+        "9b1a461ec0ffd0a4490dfae628fc0d473240829a",
+        "9cbda3543072511f8a0196298219f069903004bb",
+        "44aa2d8a7a51a0eb71529c6d31a9a06c2778f57e",
+        "09717cdd1efb8fbd32deee07cbf56bf0f52b6e77"
       ],
-      "isolated_verification": "Exact GitHub blob f44826b0e093e94586e800d53d945707b0995e77 reproduced byte-for-byte locally (git hash-object match). node --experimental-strip-types --test /mnt/data/veto-source-qa/receipt.test.mjs exit 0, 4/4 passed. This covers receipt domain only, NOT actual full repo JSX or imported v10 test file.",
-      "next": "DATA-01: inspect fetchCandles request/response races and source timeline trust, then verify full suite when checkout available."
+      "isolated_verification": "V8 source-derived tests from exact GitHub blob e62cbed98cb3e7a4bb1932a6cd4e97f3ddd1bf77: 11/11 expected cases; old blob d26dde88466a97c6b2532fb5c83b8d47e2944af6: 1/11. Test file b693cbacdc30787b298e74082480e19ed762f994 parsed after removing imports. No actual Node/TypeScript/Playwright run.",
+      "next": "DATA-01: audit source time-range bounds, 60s poll cancellation and cross-market stale response protection; prioritize QA-02/03 if authenticated checkout becomes available."
     },
     {
       "id": "EVID-01",
@@ -176,7 +180,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01: fixed missing freshness expiry in source receipt, live analysis gating, and market verified badge; exact domain source SHA verified and 4/4 isolated tests pass; full repo tests/build/browser still unverified.",
-  "updated_at_utc": "2026-11-05T16:50:00Z",
-  "next_unblocked_task": "DATA-01: source polling, stale/error/replay race audit and tests; QA-02/03 when authenticated runtime available."
+  "last_recorded_outcome": "DATA-01: strict Hyperliquid candle s/i identity and interval duration enforced; source-derived V8 test 11/11; full repo tests/build/preview unverified.",
+  "updated_at_utc": "2026-11-05T17:42:00Z",
+  "next_unblocked_task": "DATA-01: source polling, stale/error/replay race audit and tests; QA-02/03 when authenticated runtime available.",
+  "active_task": "DATA-01"
 }
