@@ -61,8 +61,9 @@ export async function issueProspectiveChartReceipt(args: {
   interval: MemoryInterval;
 }) {
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
-  const issuedAtMs = Date.now();
   const bars = await fetchCandles(args.symbol, args.interval, 240, AbortSignal.timeout(12_000));
+  // The claimed issuance clock must be AFTER receipt of the source response.
+  const issuedAtMs = Date.now();
   const result = analyzeAutoChart(bars, args.interval as AutoChartInterval, issuedAtMs);
   if (result.status !== "READY" || !result.lastCloseTime || !result.latestPrice)
     return { status: "SOURCE_UNAVAILABLE" as const };
