@@ -20,7 +20,8 @@
     "browser": "NOT_RUN_OR_UNVERIFIED",
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
-    "security": "NOT_RELEASE_VERIFIED"
+    "security": "NOT_RELEASE_VERIFIED",
+    "isolated_source_reproduction": "PASS: 3 targeted isolated tests against manually transcribed affected logic (not full repo)."
   },
   "blockers": [
     {
@@ -125,8 +126,16 @@
       "id": "DATA-01",
       "gate": "B",
       "priority": 0,
-      "status": "QUEUED",
-      "goal": "Source stale retry replay and no future leakage"
+      "status": "IN_PROGRESS",
+      "goal": "Source stale retry replay and no future leakage",
+      "last_result": "Two source-integrity defects fixed in draft PR #718: (1) Hyperliquid malformed volume null/empty/non-string no longer coerces to a fake zero-volume candle; (2) READY provenance badge now requires coherent local fetch/last closed candle timestamps. Added repo regression cases; full repo suites NOT RUN.",
+      "code_commits": [
+        "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
+        "db981929341051e958b50632278a3f67cfac721a",
+        "52b6ed43dbd19b4705734706c0928c892af52c58",
+        "10721e46aba3f0ae7dc9135ac7cb0e242c361308"
+      ],
+      "isolated_verification": "Manually reconstructed exact affected runtime logic in /mnt/data/veto-qa (not a full repository checkout): Node test 2/2 pass after vs 1/2 before for volume; receipt 1/1 pass after vs 0/1 before. This does NOT establish repo-wide tests passing."
     },
     {
       "id": "EVID-01",
@@ -160,6 +169,7 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "QA-01 partially completed: local Node/npm detected, private repository checkout and network unavailable, no full build/test invoked.",
-  "updated_at_utc": "2026-11-05"
+  "last_recorded_outcome": "DATA-01 partial: two concrete source-trust defects fixed in GitHub and regression tests added; isolated before/after repro passes; full checkout/typecheck/auto-chart/security/Chromium still unverified.",
+  "updated_at_utc": "2026-11-05",
+  "next_unblocked_task": "DATA-01: source polling, stale/error/replay race audit and tests; QA-02/03 when authenticated runtime available."
 }
