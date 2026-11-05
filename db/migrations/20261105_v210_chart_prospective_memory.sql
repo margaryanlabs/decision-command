@@ -33,7 +33,7 @@ create table if not exists public.veto_chart_prospective_receipts (
     when '4h' then interval '4 hours'
     else interval '1 day'
   end),
-  unique (owner_id, symbol, timeframe, observed_close_at, source_sha256)
+  unique (owner_id, symbol, timeframe, observed_close_at)
 );
 
 create index if not exists veto_chart_prospective_owner_time_idx
