@@ -109,6 +109,7 @@ export function VetoChartsCanvas({
   replaying,
   scenario,
   scenarios,
+  scenarioEvidenceObject,
   onScenarioSelect,
   onScenarioEvidence,
   onScenarioDismiss,
@@ -138,6 +139,8 @@ export function VetoChartsCanvas({
   scenario: ChartScenario | null;
   /** Currently observed conditional boundaries. Never predicted prices. */
   scenarios: ChartScenario[];
+  /** Source object from the full verified registry, regardless of plot layer visibility. */
+  scenarioEvidenceObject: ChartIntelligenceObject | null;
   onScenarioSelect: (id: string) => void;
   onScenarioEvidence: (evidenceId: string) => void;
   onScenarioDismiss: () => void;
@@ -589,9 +592,9 @@ export function VetoChartsCanvas({
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
-  const focusedScenarioEvidence = visibleScenario?.evidenceObjectId
-    ? objects.find((item) => item.id === visibleScenario.evidenceObjectId)
-    : null;
+  const focusedScenarioEvidence = visibleScenario?.evidenceObjectId &&
+    scenarioEvidenceObject?.id === visibleScenario.evidenceObjectId
+    ? scenarioEvidenceObject : null;
   const scenarioTriggerGap = visibleScenario?.trigger != null && g?.rows.at(-1)?.close
     ? ((visibleScenario.trigger / g.rows.at(-1)!.close) - 1) * 100
     : null;
