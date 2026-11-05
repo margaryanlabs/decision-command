@@ -68,7 +68,27 @@ try {
       "receipt distinguishes local successful fetch time from exchange close time");
     assert.equal(await chart.getAttribute("data-end"), beforeReceipt,
       "source disclosure does not mutate the market viewport");
-    await sourceSummary.click();
+    if (width <= 900) {
+      // V28: a compact status is visible while its disclosure remains
+      // readable and fully in the actual mobile/tablet viewport.
+      assert.ok((await sourceSummary.getAttribute("aria-label"))?.length > 20,
+        "compact provenance retains a descriptive accessible status");
+      const compactTag = sourceSummary.locator(".v28-source-tag");
+      assert.equal(await compactTag.isVisible(),true,
+        "compact status remains visible next to chart timeframes");
+      const compactRect = await sourceSummary.boundingBox();
+      assert.ok(compactRect && compactRect.width <= 64,
+        "source control must leave room for five timeframe buttons");
+      await sourceSummary.click();
+      const receiptPopup = sourceReceipt.locator(".v27-source-popover");
+      const receiptRect = await receiptPopup.boundingBox();
+      assert.ok(receiptRect && receiptRect.x >= -1 &&
+        receiptRect.x + receiptRect.width <= width + 1,
+        "expanded mobile source receipt stays inside the viewport");
+      assert.equal(await receiptPopup.locator("[data-v27-provider]").isVisible(),true,
+        "compact control still reveals the full source provenance");
+      await sourceSummary.click();
+    }
     // V26 real command palette: one keyboard flow works on mobile and
     // desktop without touching external providers or changing market series.
     const beforeQuickOpen = await chart.getAttribute("data-end");
