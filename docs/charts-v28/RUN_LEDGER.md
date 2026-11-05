@@ -140,3 +140,27 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Known risk:** strict interval alignment and monotonic ordering intentionally fail closed if the exchange changes its response contract. Validate with live exchange payloads and complete tests before release. Source freshness remains a local receipt, not an exchange-signed quote. Timeout fix prevents late success but does not by itself prove every race across market switching/replay.
 
 **Queue:** DATA-01 remains IN_PROGRESS; next audit cross-market cleanup and replay as-of. QA-02/03 require a full authenticated checkout. **Production, main, Render V23, Supabase, billing, secrets and trading untouched.**
+
+## 2026-11-05 19:43–19:46 UTC / 23:43–23:46 Tbilisi — DATA-01 hard poll deadline
+
+**Starting PR #718 head:** `98f222e744d025762c75a127679a45107744633b`. Branch unchanged; draft only.
+
+**Actual reproducible defect:** In the real `VetoChartsExperience` polling effect, a 15-second `AbortController.abort()` was the *only* timeout action. If a transport ignores abort and never settles, `await fetchCandles(...)` never returns, the local `busy` flag remains true, the chart stays in loading, and subsequent 60-second polling callbacks are skipped indefinitely. This is more than a stale badge: it prevents recovery until market switch/remount.
+
+**Before-fix reproduction:** extracted the exact GitHub polling effect from blob `87e31245dcad568cbdeeb35ebec35b1827330652`, removed only its single TypeScript controller annotation, ran it in a deterministic V8 fake timer/fetch harness with a never-resolving promise. After firing 15s timeout and attempting next poll: **requests=1, pending=true, failed=false**. Defect reproduced.
+
+**Real GitHub changes:**
+- `b86ea2f49d2f985b737e792aafcb8dcd2ba3cf1c` — `src/components/charts/veto-charts-experience.tsx`: race actual `fetchCandles` with a rejecting 15s deadline; abort the request-local controller; keep post-fetch aborted guard; always clear timer and release `busy`.
+- `a479a5f06e27a0be75d55edfe0d86fa7cd73b5da` — `tests/charts-poll-deadline.test.mjs`: independent behavior regression against exact effect source, four cases: never-settling transport, late response, normal fast response, cleanup/market switch.
+- `eba4b7bf9380312c9db0c61f83c2ec253d749a6b` — `tests/veto-charts-v10.test.mjs`: update polling contract to require abort **and rejecting Promise.race**, not abort alone.
+
+**Actual verification performed in GitHub connector V8 isolate:**
+- Fetched exact new React source blob `a8033c59b60ff627a89ddf53abe7a8c2b2ade9e3` and exact standalone test blob `d9b6602cbb008fbae4791a37318c688831475e3b`.
+- Evaluated the real effect body with only `AbortController | null`, `number | undefined`, and `Promise<never>` type syntax stripped; injected fake timers and fetch. New deadline: **failed=true, pending=false**, next interval starts **request #2**. A late success cannot overwrite the failed receipt. Fast success publishes observed rows and clears its timer.
+- Executed the exact new standalone test module **body** in V8 after shimming Node imports, file read and `setImmediate`: **4/4 cases passed**. This is **not** execution by Node's test runner.
+- Evaluated the existing polling source-contract assertions from the actual `tests/veto-charts-v10.test.mjs` against the exact updated effect: **7/7 assertions matched**.
+- The new code is still **NOT** certified by full TypeScript compilation, actual `node --test` from repository, npm auto-chart/security tests, Vite build, Chromium or Android. Those remain blocked by the unavailable authenticated full checkout; no exact V28 public preview exists.
+
+**Risk review:** A timeout is a local failure, not evidence of a broken exchange. A promise that resolves after the rejecting deadline is ignored by `Promise.race`; no verified quote is fabricated. A never-settling underlying transport can still consume resources until it actually settles; the abort is signaled and the app can retry, but real browser/provider integration needs QA. Timer cleanup is per request; existing source cancellation on market switch remains. No live trading action.
+
+**Next:** source-backed cross-market/replay boundary audit, then QA-02/03 on authenticated runtime. No production/main, Render V23, Supabase, payment or trading changes.
