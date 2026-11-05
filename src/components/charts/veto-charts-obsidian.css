@@ -262,7 +262,7 @@
   .v10-workspace .v13-thesis-details {display:none}
 }
 @media(max-width:900px) {
-  .v10-workspace {padding-bottom:calc(61px + env(safe-area-inset-bottom))}
+  .v10-workspace {padding-bottom:calc(65px + env(safe-area-inset-bottom))}
   .v10-workspace .v10-command-bar {
     height:48px;min-height:48px;padding-inline:12px;
     background:#0D1217;border-color:#29333D;
@@ -396,7 +396,7 @@
   .v10-workspace .v15-memory-entry > span {display:none}
   .v10-workspace .v15-memory-entry > svg:last-child {display:none}
   .v10-workspace .v10-mobile-dock {
-    min-height:calc(61px + env(safe-area-inset-bottom));
+    min-height:calc(65px + env(safe-area-inset-bottom));
     padding:5px 7px calc(5px + env(safe-area-inset-bottom));
     background:#11171DED;border-top:1px solid #303B47;
     box-shadow:0 -7px 20px #0006;
