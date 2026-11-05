@@ -19,7 +19,7 @@ test("SQL grants only service-role access, denies updates/deletes and enforces r
   assert.match(migration, /before update or delete on public\.veto_chart_prospective_receipts/);
   assert.match(migration, /before update or delete on public\.veto_chart_prospective_outcomes/);
   assert.match(migration, /recorded_at < observed_close_at/);
-  assert.match(migration, /to_timestamp\\(issued_at_ms/);
+  assert.match(migration, /to_timestamp\(issued_at_ms/);
   assert.doesNotMatch(migration, /grant (?:insert|update|delete)[^\n]* to (?:anon|authenticated)/i);
 });
 test("server reconstructs source and outcome, not client-provided OHLCV/forecasts", () => {
@@ -32,7 +32,7 @@ test("server reconstructs source and outcome, not client-provided OHLCV/forecast
   assert.match(historical, /SOURCE_REVISION_OR_WINDOW_GAP/);
   assert.match(historical, /startTime/);
   assert.match(server, /assessProspectiveHypothesis/);
-  assert.match(server, /sha\(snapshot\.sourceBars\)/);
+  assert.match(server, /shaRecordSource\(snapshot\.sourceBars\)/);
   assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
 });
 test("API performs authenticated owner-scoped access with bounded request data", () => {
@@ -54,13 +54,13 @@ test("one receipt per candle and integrity-checked history retrieval", () => {
   assert.match(server, /RECEIPT_INTEGRITY_FAILED/);
   assert.match(server, /verifyRecordedReceipt/);
   assert.match(integrity, /timingSafeEqual/);
-  assert.match(server, /sha\(snapshot\.sourceBars\)/);
+  assert.match(server, /shaRecordSource\(snapshot\.sourceBars\)/);
 });
 test("server auth and storage must share the exact verified Supabase project", () => {
   assert.match(server, /resolvePublicSupabaseConfig/);
-  assert.match(server, /target\\.origin !== authProject\\.origin/);
+  assert.match(server, /target\.origin !== authProject\.origin/);
   assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(server, /target\\.username/);
+  assert.match(server, /target\.username/);
 });
 test("client never receives privileged database credentials", () => {
   assert.match(client, /supabase\?\.auth\.getSession\(\)/);
