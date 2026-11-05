@@ -54,12 +54,51 @@ try {
     assert.equal(await chart.getAttribute("data-v15-chart-ink"), "obsidian",
       "the real chart SVG uses the Obsidian canvas renderer");
     const candleColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
-      (nodes) => nodes.map((node) => node.getAttribute("fill")),
+      (nodes) => nodes.map((node) => getComputedStyle(node).fill),
     );
     assert.ok(candleColors.length >= 20 && candleColors.every(
-      (color) => ["#61BDA9", "#D4828B"].includes(color)),
-      "live observed candles use only the approved subdued market colors");
+      (color) => ["rgb(97, 189, 169)", "rgb(212, 130, 139)"].includes(color)),
+      "closed candles use approved black-mode paints (computed SVG presentation)");
+    const themeGroup = page.locator("[data-v19-theme-switch]");
+    const black = themeGroup.getByRole("button", { name: "Black", exact: true });
+    const white = themeGroup.getByRole("button", { name: "White", exact: true });
+    const themeState = async () => page.locator(".v10-workspace").getAttribute("data-theme");
+    const marketBeforeTheme = await chart.getAttribute("data-end");
+    const candleCountBeforeTheme = await chart.getAttribute("data-bars");
+    assert.equal(await themeState(), "dark", "terminal defaults to true black background");
+    assert.equal(await black.getAttribute("aria-pressed"), "true");
+    await white.click();
+    assert.equal(await themeState(), "light", "white theme must actually switch the entire workspace");
+    assert.equal(await white.getAttribute("aria-pressed"), "true");
+    assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
+    const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
+      (nodes) => nodes.map((node) => getComputedStyle(node).fill),
+    );
+    assert.ok(lightColors.every((color) => ["rgb(19, 124, 102)", "rgb(192, 76, 94)"].includes(color)),
+      "light chart must use dark-on-white candle inks, not old dark palette");
+    assert.equal(await page.locator(".v10-canvas").evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgb(255, 255, 255)", "light chart canvas is truly white");
+    assert.equal(await page.locator(".v18-insight").evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgb(255, 255, 255)", "light Intelligence readout is truly white");
+    assert.equal(await chart.getAttribute("data-end"), marketBeforeTheme);
+    assert.equal(await chart.getAttribute("data-bars"), candleCountBeforeTheme);
+    if (width === 390) {
+      await page.reload();
+      assert.equal(await themeState(), "light",
+        "light mode preference survives a real reload");
+      await chart.waitFor();
+      assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
+    }
+    await black.click();
+    assert.equal(await themeState(), "dark");
+    assert.equal(await black.getAttribute("aria-pressed"), "true",
+      "returning to black is an explicit reversible user choice");
     await page.locator("[data-v18-insight]").waitFor();
+    assert.equal(await page.locator("[data-v19-research-brief]").count(), 1,
+      "V19 must replace duplicated kpis with real evidence-backed research brief");
+    assert.equal(await page.locator("[data-v19-research-brief]").innerText().then(t =>
+      t.includes("RSI") && t.includes("ATR")), true,
+      "executive brief must show observed indicator values, not placeholder forecasts");
     assert.equal(await page.locator("[data-v18-header]").count(), 1,
       "V18 must replace the legacy header with its own branded shell");
     assert.equal(await page.locator("[data-v18-market]").count(), 1,
