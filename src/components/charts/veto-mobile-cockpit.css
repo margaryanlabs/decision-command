@@ -174,7 +174,6 @@
     border:0;
     background:#080D11;
   }
-  .v10-workspace .v10-chart {touch-action:pan-y}
   /* Compact model-state rail below the real chart instead of cards above it. */
   .v10-workspace .v13-market-thesis {
     display:grid;
