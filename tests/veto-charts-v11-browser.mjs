@@ -69,6 +69,8 @@ try {
     assert.equal(await black.getAttribute("aria-pressed"), "true");
     await white.click();
     assert.equal(await themeState(), "light", "white theme must actually switch the entire workspace");
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#ffffff",
+      "mobile browser chrome must reflect light theme");
     assert.equal(await white.getAttribute("aria-pressed"), "true");
     assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
     const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
@@ -91,6 +93,8 @@ try {
     }
     await black.click();
     assert.equal(await themeState(), "dark");
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#07090c",
+      "mobile browser chrome must return to dark theme");
     assert.equal(await black.getAttribute("aria-pressed"), "true",
       "returning to black is an explicit reversible user choice");
     await page.locator("[data-v18-insight]").waitFor();
@@ -461,7 +465,7 @@ try {
         "only recovered real closed market evidence may restore scenarios");
     }
     await context.close();
-    console.log(`PASS V18 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
+    console.log(`PASS V19 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ browser: browser.version(), qaSource: "captured Hyperliquid BTC/4H, pinned capture clock", metrics }, null, 2));
