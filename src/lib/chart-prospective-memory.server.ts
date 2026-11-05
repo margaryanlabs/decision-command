@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { createHash } from "node:crypto";
 import { fetchCandles } from "../data/market/market-intelligence";
+import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
 import { analyzeAutoChart, type AutoChartInterval } from "../domain/auto-chart-analysis";
 import { analyzeChartStructure } from "../domain/veto-charts-structure";
 import { buildChartIntelligence, type ChartContext } from "../domain/chart-intelligence";
@@ -242,18 +243,12 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
     ({ "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[snapshot.interval]);
   if (evaluatedAtMs < horizonMs)
     return { status: "HORIZON_PENDING" as const, dueAt: new Date(horizonMs).toISOString() };
-  const rows = await fetchCandles(snapshot.symbol, snapshot.interval, 240, AbortSignal.timeout(12_000));
-  const current = analyzeAutoChart(rows, snapshot.interval, evaluatedAtMs);
-  if (current.status !== "READY") return { status: "SOURCE_UNAVAILABLE" as const };
-  // A source revision to the original issuance bars invalidates comparability.
-  const old = snapshot.sourceBars.at(-1)!;
-  const overlap = current.rows.find((bar) => bar.closeTime === snapshot.observedCloseMs);
-  if (!overlap ||
-      old.open !== overlap.open || old.high !== overlap.high ||
-      old.low !== overlap.low || old.close !== overlap.close ||
-      old.volume !== overlap.volume) return { status: "SOURCE_REVISION_OR_WINDOW_GAP" as const };
-  const future = current.rows.filter((bar) => bar.closeTime > snapshot.observedCloseMs)
-    .slice(0, snapshot.horizonBars);
+  // Exact historical fetch works even when the observation has rolled off
+  // the exchange's latest-240-bar response. Never use today's rolling chart
+  // as a stand-in for an old prospective receipt.
+  const window = await fetchHistoricalOutcomeWindow(snapshot, evaluatedAtMs);
+  if (window.status !== "OK") return { status: window.status };
+  const future = window.futureBars;
   const results = snapshot.hypotheses.map((hypothesis) => ({
     direction: hypothesis.direction,
     result: assessProspectiveHypothesis({
