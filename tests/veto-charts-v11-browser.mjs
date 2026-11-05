@@ -51,6 +51,14 @@ try {
     await page.goto("http://127.0.0.1:4323");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
+    assert.equal(await chart.getAttribute("data-v15-chart-ink"), "obsidian",
+      "the real chart SVG uses the Obsidian canvas renderer");
+    const candleColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
+      (nodes) => nodes.map((node) => node.getAttribute("fill")),
+    );
+    assert.ok(candleColors.length >= 20 && candleColors.every(
+      (color) => ["#61BDA9", "#D4828B"].includes(color)),
+      "live observed candles use only the approved subdued market colors");
     await page.locator(".v11-evidence-entry").waitFor();
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
