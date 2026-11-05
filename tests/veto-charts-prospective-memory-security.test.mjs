@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = source("db/migrations/20261105_v210_chart_prospective_memory.sql");
 const server = source("src/lib/chart-prospective-memory.server.ts");
+const historical = source("src/lib/chart-historical-candles.server.ts");
 const captureApi = source("src/routes/api.charts-memory.ts");
 const outcomeApi = source("src/routes/api.charts-memory-assess.ts");
 const client = source("src/components/charts/veto-charts-prospective-memory.tsx");
@@ -25,7 +26,9 @@ test("server reconstructs source and outcome, not client-provided OHLCV/forecast
   assert.match(server, /buildChartIntelligence/);
   assert.match(server, /buildScenarioResearch/);
   assert.match(server, /prepareProspectiveSnapshot/);
-  assert.match(server, /SOURCE_REVISION_OR_WINDOW_GAP/);
+  assert.match(server, /fetchHistoricalOutcomeWindow/);
+  assert.match(historical, /SOURCE_REVISION_OR_WINDOW_GAP/);
+  assert.match(historical, /startTime/);
   assert.match(server, /assessProspectiveHypothesis/);
   assert.match(server, /sha\(snapshot\.sourceBars\)/);
   assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
