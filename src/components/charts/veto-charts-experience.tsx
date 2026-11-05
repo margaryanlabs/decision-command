@@ -391,9 +391,21 @@ export function VetoChartsExperience() {
       // not turn an expired request into a successful source receipt.
       const requestController = new AbortController();
       controller = requestController;
-      const timeout = window.setTimeout(() => requestController.abort(), 15_000);
+      // Abort alone is not a deadline: a transport can ignore AbortSignal
+      // and leave the poll permanently busy. Race it against an explicit
+      // rejection so the UI fails closed and the next refresh can retry.
+      let timeout: number | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timeout = window.setTimeout(() => {
+          requestController.abort();
+          reject(new Error("CHART_SOURCE_TIMEOUT"));
+        }, 15_000);
+      });
       try {
-        const rows = await fetchCandles(symbol, interval, 240, requestController.signal);
+        const rows = await Promise.race([
+          fetchCandles(symbol, interval, 240, requestController.signal),
+          deadline,
+        ]);
         // Some transports or response.json() paths may finish after abort.
         // Treat that result as a failed poll, not fresh verified market data.
         if (requestController.signal.aborted) throw new Error("CHART_SOURCE_TIMEOUT");
@@ -412,7 +424,7 @@ export function VetoChartsExperience() {
             failed: true,
           }));
       } finally {
-        window.clearTimeout(timeout);
+        if (timeout !== undefined) window.clearTimeout(timeout);
         busy = false;
       }
     };
