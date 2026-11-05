@@ -307,17 +307,62 @@ try {
     assert.equal(await chart.getAttribute("data-end"), railEnd,
       "tapping conditional price cannot move market candles or create a drawing");
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 1);
+    const scenarioFocus = page.locator("section.v22-scenario-focus[data-v22-scenario-focus]");
+    assert.equal(await scenarioFocus.count(), 1,
+      "selected chart condition opens one compact contextual scenario research panel");
+    assert.equal(await scenarioFocus.getAttribute("data-direction"), visibleDirection,
+      "research panel must show selected canonical direction");
+    assert.equal(Number(await scenarioFocus.getAttribute("data-trigger")),
+      Number(await railItems.first().getAttribute("data-condition-price")),
+      "trigger label is the exact observed evidence price, never a new forecast");
+    assert.ok((await scenarioFocus.getAttribute("data-context-key"))?.length > 5,
+      "scenario research is tied to the original market data slice");
+    assert.equal(await scenarioFocus.locator("[data-v22-confirmation]").getAttribute("data-v22-confirmation"),
+      "2", "only the explicit two future consecutive CLOSES rule is described");
+    assert.equal(await scenarioFocus.locator("[data-v22-trigger]").count(), 1);
+    assert.equal(await scenarioFocus.locator("[data-v22-distance]").count(), 1,
+      "show observed gap from trigger to last verified close");
+    const scenarioBounds = await scenarioFocus.boundingBox();
+    const currentMarketBounds = await chart.boundingBox();
+    assert.ok(scenarioBounds.y >= currentMarketBounds.y + currentMarketBounds.height - 2,
+      "scenario research panel stays below native plot, never over candlesticks");
+    assert.equal(await scenarioFocus.getByRole("button", { name: "Why this boundary?" }).isEnabled(), true,
+      "scenario research exposes real canonical evidence navigation");
+    assert.deepEqual(await viewport(), original,
+      "selecting a hypothetical condition cannot mutate past observed candles");
     await railHit.focus();
     await railHit.press("Enter");
     assert.equal(await matching.getAttribute("aria-pressed"), "false",
       "keyboard activation of a future condition also toggles selection");
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0);
+    assert.equal(await scenarioFocus.count(), 0,
+      "scenario panel disappears when keyboard toggles condition off");
     await matching.click();
     assert.equal(await railItems.first().getAttribute("data-condition-selected"), "true",
       "the inline conditions ribbon uses the same canonical scenario selection");
-    await matching.click();
+    await scenarioFocus.getByRole("button", { name: "Clear scenario focus" }).click();
     assert.equal(await chart.locator("[data-conditional-scenario]").count(), 0,
-      "selected conditional scenario can be cleared without changing market data");
+      "clear on chart-linked scenario panel deselects the original canonical scenario");
+    assert.equal(await matching.getAttribute("aria-pressed"), "false");
+    assert.equal(await scenarioFocus.count(), 0);
+    assert.deepEqual(await viewport(), original,
+      "clearing scenario does not move or rewrite observed candles");
+    if (width === 390) {
+      await matching.click();
+      assert.equal(await scenarioFocus.count(), 1);
+      await scenarioFocus.getByRole("button", { name: "Why this boundary?" }).click();
+      const linkedObject = chart.locator('[data-object-id][aria-pressed="true"]');
+      assert.equal(await linkedObject.count(), 1,
+        "Why this boundary? focuses the original on-chart source object");
+      assert.equal(await page.locator(".v17-lens-explanation").isVisible(), true,
+        "source evidence opens VETO's real in-chart explanation");
+      assert.deepEqual(await viewport(), original,
+        "jumping from scenario to evidence must not move the market snapshot");
+      await page.getByRole("button", { name: "Close explanation" }).click();
+      await scenarioFocus.getByRole("button", { name: "Clear scenario focus" }).click();
+      await linkedObject.press("Enter");
+      assert.equal(await chart.locator('[data-object-id][aria-pressed="true"]').count(), 0);
+    }
     if (width < 700) {
       const baseChartHeight = Number((await chart.getAttribute("viewBox")).split(" ")[3]);
       const focusControl = page.getByRole("button", { name: "Focus chart" });
@@ -544,7 +589,7 @@ try {
         "only recovered real closed market evidence may restore scenarios");
     }
     await context.close();
-    console.log(`PASS V19 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
+    console.log(`PASS V22 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ browser: browser.version(), qaSource: "captured Hyperliquid BTC/4H, pinned capture clock", metrics }, null, 2));

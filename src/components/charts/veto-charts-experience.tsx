@@ -1327,6 +1327,9 @@ export function VetoChartsExperience() {
                 replaying={!!replay}
                 scenario={view.mode === "clean" ? null : scenario}
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
+                scenarioEvidenceObject={scenario?.evidenceObjectId
+                  ? objects.find((item) => item.id === scenario.evidenceObjectId) ?? null
+                  : null}
                 focused={focus}
                 theme={terminalTheme}
                 replayAvailable={canReplay}
@@ -1335,6 +1338,8 @@ export function VetoChartsExperience() {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
                 }}
+                onScenarioDismiss={() => setSelectedScenario(null)}
+                onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
               <div className="v17-lens-overlay" data-veto-lens>
