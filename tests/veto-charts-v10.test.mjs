@@ -9,6 +9,7 @@ import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "../src/domain/chart-scenario-rail.ts";
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
+import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -1738,4 +1739,35 @@ test("retrospective comparisons abstain when raw source contains conflicting dup
     clean,
     "a byte-identical duplicated event candle is not a second source observation",
   );
+});
+
+
+test("candle A/B comparison reads two observed closed bars and computes signed measurements", () => {
+  const a = {openTime:0,closeTime:10,open:100,high:110,low:90,close:100,volume:200,trades:3};
+  const b = {openTime:11,closeTime:20,open:105,high:120,low:100,close:110,volume:300,trades:5};
+  const c = {openTime:21,closeTime:30,open:109,high:111,low:102,close:105,volume:150,trades:4};
+  const rows = [a,b,c];
+  const comparison = compareObservedCandles(rows,10,30);
+  assert.equal(comparison?.anchorTime,10);
+  assert.equal(comparison?.targetTime,30);
+  assert.equal(comparison?.barsBetween,2);
+  assert.ok(Math.abs(comparison.closeChangePct-5) < 1e-12);
+  assert.equal(comparison.volumeRatio,0.75);
+  assert.equal(comparison.rangeRatio,0.45);
+  assert.deepEqual(rows,[a,b,c],"comparison never mutates market data");
+});
+
+test("candle A/B comparison rejects absent, same, reversed or future-prefix anchors", () => {
+  const a = {openTime:0,closeTime:10,open:100,high:110,low:90,close:100,volume:0,trades:1};
+  const b = {openTime:11,closeTime:20,open:105,high:120,low:100,close:110,volume:300,trades:1};
+  assert.equal(compareObservedCandles([a,b],10,10),null);
+  assert.equal(compareObservedCandles([a,b],20,10),null);
+  assert.equal(compareObservedCandles([a,b],10,30),null);
+  assert.equal(compareObservedCandles([a],10,20),null,"Replay prefix excludes not-yet-observed B");
+  assert.equal(compareObservedCandles([a,b],null,20),null);
+  assert.equal(compareObservedCandles([a,b],Number.NaN,20),null);
+  const result = compareObservedCandles([a,b],10,20);
+  assert.equal(result?.volumeRatio,null,"zero-volume A cannot create an invented volume ratio");
+  assert.equal(result?.closeChangePct,10);
+  assert.equal(compareObservedCandles([a,{...b,close:Number.NaN}],10,20),null);
 });
