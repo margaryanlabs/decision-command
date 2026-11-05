@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-05/06: request-boundary old 4/5 vs new 5/5 exact source-derived test body in connector V8, 23 assertions; Node/npm/TypeScript/Chromium NOT RUN."
+    "isolated_source_reproduction": "2026-11-06: exact GitHub polling source/test V8 shimmed module: old 5/7 vs new 7/7. Full Node/TypeScript/Vite/Chromium NOT RUN."
   },
   "blockers": [
     {
@@ -128,7 +128,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "IN-FLIGHT CANDLE BOUNDARY FIX: snapshot requested before bar close must not promote that bar to closed merely because response arrived after boundary. React polling now captures requestStartedAt before fetch and filters via closedAutoChartCandles(rows, interval, requestStartedAt - 1), preserving fetchedAt as network receipt. Exact test body V8 before 4/5 (new boundary case fails), after 5/5 (23 assertions). Real Node/npm/TS/Vite/Chromium NOT RUN.",
+      "last_result": "2026-11-06 Tbilisi: same-market retry after a failed provider fetch previously left failed:true/pending:false and could retain old trusted analysis. Source fix marks pending:true, failed:false on retry while preserving old rows as context, and liveSourceUntrusted now includes pending. V8 harness executed exact current test body with Node imports/fs/setImmediate shimmed: old source 5/7, new source 7/7. Full Node runner/TS/Vite/Chromium NOT RUN.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -152,10 +152,12 @@
         "a479a5f06e27a0be75d55edfe0d86fa7cd73b5da",
         "eba4b7bf9380312c9db0c61f83c2ec253d749a6b",
         "695decf0b7b4c28bde71e4ed5f4018fab69496e0",
-        "5bcce1e8e8f48de7d3d89a9671a82842149be46b"
+        "5bcce1e8e8f48de7d3d89a9671a82842149be46b",
+        "2d573489aa73ecd87c5dcb74a35709a14e7933ce",
+        "31fe616c11a0879a0a6b2324bc9893e0890a4902"
       ],
-      "isolated_verification": "2026-11-05/06 source+test exact GitHub blobs: old a8033c59b60ff627a89ddf53abe7a8c2b2ade9e3, new 7dd70eb5aba6bc5ddbe5bd37530677f2917afb50, test b3eaa80567ecfa061a126e87381cf4f5338efcef; V8 test body with Node shims old 4/5 new 5/5, 23 assertions. NOT Node runner.",
-      "next": "DATA-01: inspect whether replay source as-of can be contaminated by pending same-market refresh and whether market switch cleanup preserves correct current key; then QA-02/03 full checkout."
+      "isolated_verification": "Old source blob 7dd70eb5aba6bc5ddbe5bd37530677f2917afb50 vs new source blob 79cfca9d09b9a3c9795d6dfa64804682e38f3564; exact updated tests blob 7233ca2c68ce1a70f1745a2edc57b7d8f6730b17; V8 test module body with Node shims old 5/7 new 7/7. NOT actual node --test.",
+      "next": "DATA-01: check replay frozen receipt while live polling continues and verify no stale same-key response overwrites a newer manual retry. Then QA-02/03 full Node/TypeScript in authorized checkout."
     },
     {
       "id": "EVID-01",
@@ -189,8 +191,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01 request-boundary partial-candle promotion fixed; exact source/test V8 old 4/5, new 5/5, 23 assertions; full TypeScript/npm/Chromium unverified.",
-  "updated_at_utc": "2026-11-05T20:43:26.553Z",
+  "last_recorded_outcome": "DATA-01 same-market retry trust boundary repaired with two failing-before/passing-after V8 test cases; source and test commits confirmed. Full build and browser QA blocked.",
+  "updated_at_utc": "2026-11-05T21:46:00Z",
   "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
   "active_task": "DATA-01"
 }
