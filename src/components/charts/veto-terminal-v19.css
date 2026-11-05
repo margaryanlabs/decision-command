@@ -955,3 +955,109 @@
   .v10-workspace[data-theme] .v10-canvas[data-v22-scenario-focus="active"]
     [data-v13-scenario-condition] {transition:none}
 }
+
+
+/* VETO ONE V23 · Historical research handoff
+   Evidence at the replay cursor only. No implication of a past-issued signal.
+   Integrated in Time Machine, never laid over native observed SVG candles. */
+.v10-workspace[data-theme] .v23-time-capsule {
+  display:grid;gap:11px;margin:0 12px 12px;padding:13px 15px;
+  color:var(--v19-text);background:var(--v19-elevated);
+  border:1px solid var(--v19-line-strong);border-radius:10px;
+  font-variant-numeric:tabular-nums;
+}
+.v10-workspace[data-theme] .v23-capsule-heading {
+  display:flex;gap:12px;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;
+}
+.v10-workspace[data-theme] .v23-capsule-heading > span {
+  display:inline-flex;gap:7px;align-items:center;
+  color:var(--v19-subtle);font:750 10px/1.4 ui-monospace,monospace;
+  letter-spacing:.05em;
+}
+.v10-workspace[data-theme] .v23-capsule-heading > span svg {color:var(--v19-accent)}
+.v10-workspace[data-theme] .v23-capsule-heading > strong {
+  font:670 12px/1.3 ui-monospace,monospace;color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v23-capsule-data {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
+  background:var(--v19-line);border:1px solid var(--v19-line);
+  border-radius:8px;overflow:hidden;
+}
+.v10-workspace[data-theme] .v23-capsule-data > div {
+  min-width:0;display:grid;align-content:center;gap:7px;
+  padding:11px 10px;background:var(--v19-panel);
+}
+.v10-workspace[data-theme] .v23-capsule-data small {
+  color:var(--v19-subtle);font:700 9px/1.3 ui-monospace,monospace;
+  letter-spacing:.015em;
+}
+.v10-workspace[data-theme] .v23-capsule-data strong {
+  color:var(--v19-text);font:700 14px/1.3 ui-monospace,monospace;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v23-capsule-actions {
+  display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;
+}
+.v10-workspace[data-theme] .v23-capsule-actions > button {
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:7px;min-height:38px;padding:8px 12px;
+  border:1px solid var(--v19-line-strong);
+  background:var(--v19-control);color:var(--v19-text);
+  border-radius:7px;font:675 11px/1.2 system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .v23-capsule-actions .v23-capsule-ask {
+  border-color:var(--v19-accent);background:var(--v19-control-active);
+}
+.v10-workspace[data-theme] .v23-capsule-actions > button:hover:not(:disabled) {
+  background:var(--v19-hover);
+}
+.v10-workspace[data-theme] .v23-capsule-actions > button:disabled {
+  opacity:.42;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .v23-time-capsule > p {
+  color:var(--v19-subtle);font-size:10px;line-height:1.55;margin:0;
+}
+.v10-workspace[data-theme] .v23-ask-historical-context {
+  display:flex;align-items:flex-start;gap:10px;
+  padding:12px;margin:0 0 11px;
+  border:1px solid var(--v19-line-strong);
+  border-radius:9px;background:var(--v19-elevated);
+}
+.v10-workspace[data-theme] .v23-ask-historical-context > svg {
+  color:var(--v19-accent);flex:none;margin-top:1px;
+}
+.v10-workspace[data-theme] .v23-ask-historical-context > div {
+  display:grid;gap:5px;min-width:0;
+}
+.v10-workspace[data-theme] .v23-ask-historical-context strong {
+  color:var(--v19-text);font:700 10px/1.3 ui-monospace,monospace;
+  letter-spacing:.035em;
+}
+.v10-workspace[data-theme] .v23-ask-historical-context span {
+  color:var(--v19-text);font:600 12px/1.4 ui-monospace,monospace;
+}
+.v10-workspace[data-theme] .v23-ask-historical-context small {
+  font-size:10px;line-height:1.5;color:var(--v19-muted);
+}
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v23-time-capsule {
+    margin:9px 0 12px;padding:10px;gap:10px;
+  }
+  .v10-workspace[data-theme] .v23-capsule-heading > strong {font-size:11px}
+  .v10-workspace[data-theme] .v23-capsule-data {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .v10-workspace[data-theme] .v23-capsule-data > div {padding:9px;min-height:57px;gap:5px}
+  .v10-workspace[data-theme] .v23-capsule-data small {font-size:8px}
+  .v10-workspace[data-theme] .v23-capsule-data strong {font-size:12px}
+  .v10-workspace[data-theme] .v23-capsule-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .v10-workspace[data-theme] .v23-capsule-actions > button {
+    padding:7px;min-width:0;font-size:10px;
+  }
+}
+@media(max-width:370px) {
+  .v10-workspace[data-theme] .v23-capsule-actions {
+    grid-template-columns:minmax(0,1fr);
+  }
+}

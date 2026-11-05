@@ -15,6 +15,7 @@ import {
 } from "@/domain/chart-analyst-tools";
 import {
   chartContextKey,
+  chartSliceKey,
   chartObjectLabel,
   type ChartContext,
   type ChartIntelligenceObject,
@@ -53,6 +54,7 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
+  historicalAskSeed,
   tab,
   space,
   setTab,
@@ -70,6 +72,7 @@ export function VetoChartsContextPanel({
   fullscreen,
 }: {
   context: ChartContext;
+  historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
   tab: ContextTab;
   space: ChartSpace;
   setTab: (tab: ContextTab) => void;
@@ -92,6 +95,7 @@ export function VetoChartsContextPanel({
       ? buildChartEventStudy(selected, context.result.rows)
       : null;
   const [input, setInput] = useState("");
+  const historicalSeedApplied = useRef(false);
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
@@ -114,6 +118,20 @@ export function VetoChartsContextPanel({
   };
   const key = chartContextKey(context);
   const ready = context.result.status === "READY";
+  useEffect(() => {
+    // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
+    // Returning to live observations clears only a draft seeded by Replay.
+    if (!historicalAskSeed) {
+      if (historicalSeedApplied.current) setInput("");
+      historicalSeedApplied.current = false;
+      return;
+    }
+    if (context.replaying &&
+      historicalAskSeed.sliceKey === chartSliceKey(context)) {
+      setInput(historicalAskSeed.question);
+      historicalSeedApplied.current = true;
+    }
+  }, [historicalAskSeed]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -962,6 +980,21 @@ export function VetoChartsContextPanel({
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>
+            {context.replaying && (
+              <div className="v23-ask-historical-context" data-v23-ask-historical-context
+                data-as-of={context.result.lastCloseTime ?? ""}
+                data-closed-bars={context.result.rows.length}>
+                <Clock3 size={16} aria-hidden="true"/>
+                <div>
+                  <strong>{ru ? "ВОПРОС ПО ИСТОРИЧЕСКОМУ СРЕЗУ" : "HISTORICAL SNAPSHOT QUESTION"}</strong>
+                  <span>{context.result.lastCloseTime != null
+                    ? date(context.result.lastCloseTime,ru)
+                    : "—"} · {context.result.rows.length} {ru ? "закрытых свечей" : "closed candles"}</span>
+                  <small>{ru ? "Ответ только по доступным данным к курсору; это не сохранённый прошлый прогноз." :
+                    "Answers use evidence available by this cursor, not a past-issued forecast."}</small>
+                </div>
+              </div>
+            )}
             <div className="v10-assistant-mode">
               <span /> Evidence Assistant{" "}
               <small>
