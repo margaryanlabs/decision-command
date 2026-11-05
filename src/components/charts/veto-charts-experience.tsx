@@ -171,7 +171,6 @@ export function VetoChartsExperience() {
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
-  const [mobileInsightOpen, setMobileInsightOpen] = useState(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const closePanel = useCallback(() => {
@@ -1062,7 +1061,6 @@ export function VetoChartsExperience() {
                   aria-expanded={timelineOpen}
                   onClick={() => {
                     setTimelineOpen((value) => !value);
-                    setMobileInsightOpen(false);
                   }}
                 >
                   <Clock3 size={16} aria-hidden="true" />
