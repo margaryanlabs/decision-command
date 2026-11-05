@@ -92,3 +92,55 @@
 @media(prefers-reduced-motion:reduce) {
   .v10-workspace[data-theme] .v27-source-chevron {transition:none}
 }
+
+
+/* V28 compact provenance — retain verified source access without crowding
+   five chart timeframes and the refresh control on phones. */
+.v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+  display:none;
+}
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v18-market-meta {position:relative}
+  .v10-workspace[data-theme] .v27-source-receipt {
+    display:block;position:static;flex:none;margin:0;min-width:0;
+    border-left:0;padding-left:0;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary {
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    min-width:44px;min-height:34px;height:34px;padding:4px 6px;
+    border:1px solid var(--v19-line);border-radius:6px;
+    background:var(--v19-control);
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > span,
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v27-source-chevron {
+    display:none;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+    display:inline;font:750 9px/1.2 var(--v25-mono);
+    letter-spacing:.025em;color:var(--v19-muted);
+  }
+  .v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="error"] > summary > .v28-source-tag,
+  .v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="stale"] > summary > .v28-source-tag {
+    color:var(--v19-bear);
+  }
+  /* Anchor to the full controls row, not the tiny source button, to
+     prevent the receipt card from rendering outside the viewport. */
+  .v10-workspace[data-theme] .v27-source-receipt .v27-source-popover {
+    position:absolute;left:5px;right:5px;top:calc(100% + 5px);
+    width:auto;max-width:none;max-height:min(64dvh,510px);
+    overflow-y:auto;overscroll-behavior:contain;z-index:140;
+  }
+  .v10-workspace[data-theme] .v18-intervals {flex:1 1 auto;min-width:0}
+  .v10-workspace[data-theme] .v18-market-actions {flex:none;margin-left:0}
+}
+@media(max-width:380px) {
+  .v10-workspace[data-theme] .v27-source-receipt > summary {
+    min-width:37px;gap:3px;padding-inline:4px;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+    font-size:8px;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt .v27-source-popover {
+    left:3px;right:3px;
+  }
+}
