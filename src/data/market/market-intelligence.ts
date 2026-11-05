@@ -40,6 +40,8 @@ export type MarketMicrostructure = {
 type RawCandle = {
   t: number;
   T: number;
+  s: string;
+  i: string;
   o: string;
   h: string;
   l: string;
@@ -97,6 +99,12 @@ export async function fetchCandles(
     throw new Error("INVALID_CANDLE_SOURCE");
   return rows.map((row) => {
     if (!row || typeof row !== "object") throw new Error("INVALID_CANDLE_SOURCE");
+    // Hyperliquid echoes both the asset and interval for each candle.
+    // A 200 OK response for ETH/1h must never be labelled BTC/4h, even
+    // when its prices and timestamps are otherwise perfectly plausible.
+    // Missing identity fields are also untrusted: reject the whole snapshot.
+    if (row.s !== symbol || row.i !== interval)
+      throw new Error("INVALID_CANDLE_SOURCE");
     // The exchange reports base volume as a decimal string. Number(null),
     // Number("") and Number([]) all become 0, which would silently turn a
     // missing/corrupt volume observation into a credible zero-volume candle.
