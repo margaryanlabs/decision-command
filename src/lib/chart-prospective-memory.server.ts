@@ -308,6 +308,24 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
       methodology: "veto-market-memory-evaluator/1.0",
     })),
   );
+  if (inserted.status === "ALREADY_RECORDED") {
+    // Another authorized evaluator may have won the unique(receipt,direction)
+    // race. Accept only an entire sealed set; partial writes fail closed.
+    const retry = await storageRequest(
+      "veto_chart_prospective_outcomes?" + new URLSearchParams({
+        select: "direction,result,recorded_at",
+        receipt_id: "eq." + receiptId,
+      }), "GET",
+    );
+    if (retry.status !== "OK") return { status: retry.status };
+    const actual = retry.rows as Array<{direction?: string;result?: string}>;
+    const byDirection = new Map(actual.map((item) => [item.direction, item.result]));
+    const complete = actual.length === snapshot.hypotheses.length &&
+      snapshot.hypotheses.every((item) => byDirection.has(item.direction));
+    return complete
+      ? { status: "ALREADY_ASSESSED" as const, outcomes: actual }
+      : { status: "PARTIAL_OUTCOME_STATE" as const };
+  }
   if (inserted.status !== "OK") return { status: inserted.status };
   return { status: "ASSESSED" as const, outcomes: results };
 }
