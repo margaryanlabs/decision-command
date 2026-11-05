@@ -108,7 +108,7 @@ export function prepareProspectiveSnapshot(input: {
       h.method !== "veto-scenario-research/11.0" ||
       !Array.isArray(h.evidenceIds) ||
       h.evidenceIds.length < 1 || h.evidenceIds.length > 2 ||
-      h.evidenceIds.some((id) => typeof id !== "string" || !id || id.length > 300) ||
+      h.evidenceIds.some((id: string) => typeof id !== "string" || !id || id.length > 300) ||
       (h.trigger !== null && !positive(h.trigger)) ||
       (h.invalidation !== null && !positive(h.invalidation)) ||
       (h.lower !== null && !positive(h.lower)) ||
