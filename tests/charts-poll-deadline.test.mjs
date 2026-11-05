@@ -19,7 +19,7 @@ const pollingEffect = source.slice(start, end + endMarker.length)
   .replace("let timeout: number | undefined;", "let timeout;")
   .replace("new Promise<never>", "new Promise");
 
-function mountPolling(fetchImpl) {
+function mountPolling(fetchImpl, clock = Date) {
   const timers = new Map();
   let nextId = 0;
   let intervalTick;
@@ -47,15 +47,19 @@ function mountPolling(fetchImpl) {
     requests += 1;
     return fetchImpl(...args);
   };
+  // This stub tests the request-time cutoff. The real OHLCV/interval rules
+  // are exercised separately in auto-chart analysis domain tests.
+  const closedAt = (rows, _interval, asOf) =>
+    rows.filter((row) => !Number.isFinite(row.closeTime) || row.closeTime <= asOf);
   new Function(
     "useEffect", "AbortController", "window", "fetchCandles",
     "setSource", "setClock", "Date", "key", "symbol", "interval",
-    "reload", "EMPTY", pollingEffect,
+    "reload", "EMPTY", "closedAutoChartCandles", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
-    FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, Date,
+    FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
     "BTC:4h", "BTC", "4h", 0,
-    { key: "", rows: [], fetchedAt: 0, pending: true, failed: false },
+    { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
   );
   return {
     get state() { return state; },
@@ -119,4 +123,27 @@ test("unmount/market switch cannot publish an old request's late resolution", as
   assert.equal(poll.state.failed, false);
   assert.deepEqual(poll.state.rows, []);
   assert.equal(poll.state.fetchedAt, 0);
+});
+
+test("a bar that closes while fetch is in flight is not promoted to verified history", async () => {
+  // At t=999 the 0..999 candle is still forming. The HTTP response arrives
+  // at t=1001, but its original snapshot must not be reinterpreted as final.
+  let now = 999;
+  let resolveFetch;
+  const poll = mountPolling(
+    () => new Promise((resolve) => { resolveFetch = resolve; }),
+    { now: () => now },
+  );
+  now = 1001;
+  resolveFetch([
+    { openTime: -100, closeTime: 899, close: 40 },
+    { openTime: 0, closeTime: 999, close: 42 },
+  ]);
+  await flush();
+  assert.equal(poll.state.failed, false, "healthy transport may still succeed");
+  assert.equal(poll.state.fetchedAt, 1001, "receipt is when response arrived");
+  assert.deepEqual(poll.state.rows, [
+    { openTime: -100, closeTime: 899, close: 40 },
+  ], "only bars fully closed BEFORE request start are eligible");
+  poll.unmount();
 });
