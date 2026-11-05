@@ -30,3 +30,13 @@ Blocker / next task:
 ```
 
 If the action was only a docs/planning commit, explicitly label it accordingly.
+
+## 2026-11-05 · QA-01 / actual runtime prerequisite probe
+
+- **Observed shell:** `node --version` → `v22.16.0`; `npm --version` → `10.9.2`; `git --version` → `2.47.3`.
+- **Observed checkout:** private repository not mounted in the isolated runtime; `/mnt/data` has no source checkout.
+- **Actual Git reachability check:** `timeout 12s git -c credential.helper= -c core.askPass= ls-remote https://github.com/margaryanlabs/decision-command.git HEAD` → **exit 128**, `Could not resolve host: github.com`. No secret was requested or exposed.
+- **Not executed:** `npm ci`, `tsc`, `test:auto-charts`, `test:charts-security`, `vite build`, Playwright. Their status remains **NOT VERIFIED**, not a failure/pass claim.
+- **GitHub source read:** GitHub connector confirmed npm scripts and review Vite config from V28, but cannot materialize full private checkout into this execution shell automatically.
+- **Durable follow-up:** work queue QA-01 marked PARTIAL_BLOCKED; `QA-LOCAL-REPO` blocker recorded. Continue source-level audit and fix evidence-backed defects if direct execution remains unavailable; use an authorized connected computer for full build tests when available.
+- **Production, Render V23, Supabase, payment and real trading:** unchanged.
