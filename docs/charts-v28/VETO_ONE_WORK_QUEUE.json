@@ -128,14 +128,21 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "Two source-integrity defects fixed in draft PR #718: (1) Hyperliquid malformed volume null/empty/non-string no longer coerces to a fake zero-volume candle; (2) READY provenance badge now requires coherent local fetch/last closed candle timestamps. Added repo regression cases; full repo suites NOT RUN.",
+      "last_result": "After 60s polling stalls >180s, a READY candle analysis previously remained source-verified for up to two whole chart intervals (e.g. 8h on 4h chart). Fixed receipt expiry, withholding live intelligence/scenarios, and market header badge consistency. Added two repo regressions (not yet executed in full checkout). Exact chart-source-receipt.ts blob f44826b0e093e94586e800d53d945707b0995e77 was copied and SHA-verified in isolated Node runtime; 4/4 source-domain tests passed.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
         "52b6ed43dbd19b4705734706c0928c892af52c58",
-        "10721e46aba3f0ae7dc9135ac7cb0e242c361308"
+        "10721e46aba3f0ae7dc9135ac7cb0e242c361308",
+        "30048bf0427ae14e5fd2f4e166fb846f3cefbb60",
+        "d91b574ff44405f5ea280fbd18ea70c897f69a99",
+        "231bf106f1d488640b53dd8b18d57629ee4bf5a9",
+        "33ef657d6d56a1c7da933b4e8fd45a27eedaeb45",
+        "8cffbc186c300093d0efd6c51bd8007c7b41abe6",
+        "d133eea755a38f875a6392507c4732531c8aa248"
       ],
-      "isolated_verification": "Manually reconstructed exact affected runtime logic in /mnt/data/veto-qa (not a full repository checkout): Node test 2/2 pass after vs 1/2 before for volume; receipt 1/1 pass after vs 0/1 before. This does NOT establish repo-wide tests passing."
+      "isolated_verification": "Exact GitHub blob f44826b0e093e94586e800d53d945707b0995e77 reproduced byte-for-byte locally (git hash-object match). node --experimental-strip-types --test /mnt/data/veto-source-qa/receipt.test.mjs exit 0, 4/4 passed. This covers receipt domain only, NOT actual full repo JSX or imported v10 test file.",
+      "next": "DATA-01: inspect fetchCandles request/response races and source timeline trust, then verify full suite when checkout available."
     },
     {
       "id": "EVID-01",
@@ -169,7 +176,7 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01 partial: two concrete source-trust defects fixed in GitHub and regression tests added; isolated before/after repro passes; full checkout/typecheck/auto-chart/security/Chromium still unverified.",
-  "updated_at_utc": "2026-11-05",
+  "last_recorded_outcome": "DATA-01: fixed missing freshness expiry in source receipt, live analysis gating, and market verified badge; exact domain source SHA verified and 4/4 isolated tests pass; full repo tests/build/browser still unverified.",
+  "updated_at_utc": "2026-11-05T16:50:00Z",
   "next_unblocked_task": "DATA-01: source polling, stale/error/replay race audit and tests; QA-02/03 when authenticated runtime available."
 }
