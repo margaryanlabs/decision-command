@@ -590,6 +590,30 @@ test("replay sorts and deduplicates observed bars before applying the cursor", (
   const mixed = buildChartReplayWindow([...bars.toReversed(), bars[0]], 99, capture);
   assert.deepEqual(mixed, ordered);
 });
+test("replay rejects invalid cursor positions instead of exposing the last known future bar", () => {
+  const observed = bars.slice(0, 3);
+  const receipt = observed[2].closeTime + 1;
+  const valid = buildChartReplayWindow(observed, 1, receipt);
+  assert.equal(valid.cursor, 1);
+  assert.deepEqual(valid.candles, observed.slice(0, 2));
+  assert.equal(valid.asOf, observed[1].closeTime + 1);
+
+  // An unavailable future cursor used to be silently clamped to the last
+  // candle. That could turn an invalid historical request into a seemingly
+  // valid analysis containing observations beyond the requested checkpoint.
+  for (const position of [-1, observed.length, observed.length + 100, NaN,
+    Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const rejected = buildChartReplayWindow(observed, position, receipt);
+    assert.deepEqual(rejected.candles, [], `cursor ${position} must not expose candles`);
+    assert.equal(rejected.cursor, -1);
+    assert.equal(rejected.total, observed.length);
+  }
+
+  // Null is explicitly the full observed/live window, not a replay request.
+  const live = buildChartReplayWindow(observed, null, receipt);
+  assert.equal(live.candles.length, observed.length);
+  assert.equal(live.cursor, observed.length - 1);
+});
 test("malformed candle duration cannot pass closed-candle validation", () => {
   const altered = bars.slice(0, 80).map((b) => ({ ...b, closeTime: b.openTime + 1 }));
   assert.equal(analyzeAutoChart(altered, "4h", capture).status, "INSUFFICIENT");
