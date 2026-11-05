@@ -25,7 +25,14 @@ create table if not exists public.veto_chart_prospective_receipts (
     jsonb_typeof(hypotheses) = 'array'
     and jsonb_array_length(hypotheses) between 1 and 3
   ),
-  check (observed_close_at <= recorded_at + interval '90 seconds'),
+  check (observed_close_at <= recorded_at),
+  check (recorded_at < observed_close_at + case timeframe
+    when '5m' then interval '5 minutes'
+    when '15m' then interval '15 minutes'
+    when '1h' then interval '1 hour'
+    when '4h' then interval '4 hours'
+    else interval '1 day'
+  end),
   unique (owner_id, symbol, timeframe, observed_close_at, source_sha256)
 );
 
