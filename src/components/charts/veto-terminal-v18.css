@@ -220,6 +220,7 @@
 }
 .v10-workspace .v16-advanced-controls .v15-tools-toggle {display:none}
 .v10-workspace .v10-modes {border:1px solid #3B4A58;border-radius:8px;padding:3px;background:#111820}
+.v10-workspace .v16-advanced-controls.is-expanded .v10-modes {display:flex}
 .v10-workspace .v10-modes button[aria-pressed="true"] {background:#2D3945;color:#EDF3F8}
 .v10-workspace .v10-layer-menu summary {color:#BFCDD9}
 .v10-workspace .v10-ohlcv {
