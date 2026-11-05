@@ -110,6 +110,8 @@ export function VetoChartsCanvas({
   scenario,
   scenarios,
   onScenarioSelect,
+  onScenarioEvidence,
+  onScenarioDismiss,
   onCandleReplay,
   replayAvailable,
   focused,
@@ -137,6 +139,8 @@ export function VetoChartsCanvas({
   /** Currently observed conditional boundaries. Never predicted prices. */
   scenarios: ChartScenario[];
   onScenarioSelect: (id: string) => void;
+  onScenarioEvidence: (evidenceId: string) => void;
+  onScenarioDismiss: () => void;
   onCandleReplay: (closeTime: number) => void;
   replayAvailable: boolean;
   focused: boolean;
@@ -585,6 +589,12 @@ export function VetoChartsCanvas({
   // Conditional scenarios are generated from the analysis snapshot as a whole.
   // Do not project their conditions onto a panned earlier viewport.
   const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  const focusedScenarioEvidence = visibleScenario?.evidenceObjectId
+    ? objects.find((item) => item.id === visibleScenario.evidenceObjectId)
+    : null;
+  const scenarioTriggerGap = visibleScenario?.trigger != null && g?.rows.at(-1)?.close
+    ? ((visibleScenario.trigger / g.rows.at(-1)!.close) - 1) * 100
+    : null;
   // Scenario labels reserve a separate rail in empty future time. Their
   // real trigger prices and historical market geometry are not relocated.
   const scenarioRail = useMemo(
@@ -1275,7 +1285,8 @@ export function VetoChartsCanvas({
     result.fibonacci, choose,
   ]);
   return (
-    <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}>
+    <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
+      data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
       <div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
         {hovered && (
@@ -1959,6 +1970,75 @@ export function VetoChartsCanvas({
         </section>
           )}
         </>
+      )}
+      {visibleScenario && visibleScenario.trigger != null && (
+        <section className="v22-scenario-focus" data-v22-scenario-focus
+          data-scenario-id={visibleScenario.id}
+          data-direction={visibleScenario.direction}
+          data-trigger={visibleScenario.trigger}
+          data-context-key={visibleScenario.contextKey}
+          aria-label={ru ? "Исследование выбранного сценария" : "Selected scenario research"}>
+          <header className="v22-scenario-header">
+            <span className="v22-scenario-kicker">
+              <Crosshair size={15} aria-hidden="true"/>
+              VETO / SCENARIO FOCUS
+            </span>
+            <span className="v22-scenario-type">{ru ? "УСЛОВИЕ, НЕ ПРОГНОЗ" : "CONDITION, NOT FORECAST"}</span>
+            <button type="button" className="v22-scenario-close"
+              aria-label={ru ? "Снять выделение сценария" : "Clear scenario focus"}
+              onClick={onScenarioDismiss}>×</button>
+          </header>
+          <div className="v22-scenario-main">
+            <div className="v22-scenario-direction">
+              <small>{visibleScenario.direction === "ABOVE"
+                ? (ru ? "ЕСЛИ ЦЕНА ВЫШЕ" : "IF PRICE CLOSES ABOVE")
+                : (ru ? "ЕСЛИ ЦЕНА НИЖЕ" : "IF PRICE CLOSES BELOW")}</small>
+              <strong data-v22-trigger>{f(visibleScenario.trigger)}</strong>
+              <span data-v22-distance>{scenarioTriggerGap == null ? "—" :
+                (scenarioTriggerGap >= 0 ? "+" : "") + scenarioTriggerGap.toFixed(2) + "%"}{" "}
+                {ru ? "от последнего закрытия" : "from last observed close"}</span>
+            </div>
+            <div className="v22-scenario-confirm">
+              <small>{ru ? "ПОДТВЕРЖДЕНИЕ" : "CONFIRMATION"}</small>
+              <strong data-v22-confirmation="2">
+                {ru ? "2 последовательных закрытия" : "2 consecutive closed bars"}
+              </strong>
+              <span>{ru
+                ? "После текущего среза, по выбранную сторону уровня"
+                : "After this snapshot, on the specified side of the level"}</span>
+            </div>
+            <div className="v22-scenario-invalidation">
+              <small>{ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSING OBSERVED BOUNDARY"}</small>
+              <strong data-v22-invalidation={visibleScenario.invalidation ?? ""}>
+                {visibleScenario.invalidation == null ? "—" : f(visibleScenario.invalidation)}
+              </strong>
+              <span>{visibleScenario.invalidation == null
+                ? (ru ? "Не определена по текущим данным" : "Not established from observed evidence")
+                : (ru ? "Контекст противоположного уровня; не стоп-лосс"
+                  : "Context from opposite evidence; not a stop loss")}</span>
+            </div>
+          </div>
+          <div className="v22-scenario-footer">
+            <span className="v22-scenario-provenance">
+              {ru ? "Источник" : "Source"}: {focusedScenarioEvidence
+                ? chartObjectLabel(focusedScenarioEvidence, ru)
+                : (ru ? "Подтверждённая структура" : "Confirmed observed structure")}
+              {" · "}{visibleScenario.horizonBars} {ru ? "баров наблюдения" : "bars research horizon"}
+            </span>
+            <div className="v22-scenario-actions">
+              <button type="button" className="v22-scenario-evidence"
+                disabled={!focusedScenarioEvidence}
+                onClick={() => {
+                  if (focusedScenarioEvidence) onScenarioEvidence(focusedScenarioEvidence.id);
+                }}>
+                {ru ? "Почему этот уровень?" : "Why this boundary?"}
+                <ArrowRight size={14} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v22-scenario-reset"
+                onClick={onScenarioDismiss}>{ru ? "Сбросить" : "Clear"}</button>
+            </div>
+          </div>
+        </section>
       )}
       <div
         className="v10-canvas-foot"
