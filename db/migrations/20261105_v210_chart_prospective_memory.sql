@@ -26,6 +26,8 @@ create table if not exists public.veto_chart_prospective_receipts (
     and jsonb_array_length(hypotheses) between 1 and 3
   ),
   check (observed_close_at <= recorded_at),
+  check (to_timestamp(issued_at_ms / 1000.0) > observed_close_at),
+  check (to_timestamp(issued_at_ms / 1000.0) <= recorded_at + interval '30 seconds'),
   check (recorded_at < observed_close_at + case timeframe
     when '5m' then interval '5 minutes'
     when '15m' then interval '15 minutes'
@@ -74,6 +76,10 @@ begin
   raise exception 'VETO_CHART_MEMORY_APPEND_ONLY' using errcode = '23514';
 end
 $$;
+
+-- No direct Data API invocation of the maintenance-only trigger function.
+revoke all on function public.veto_chart_memory_block_mutation()
+  from public, anon, authenticated;
 
 drop trigger if exists veto_chart_memory_receipt_immutable
   on public.veto_chart_prospective_receipts;
