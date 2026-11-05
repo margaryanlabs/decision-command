@@ -69,7 +69,7 @@ async function storageRequest(
 /** Deliberate rollout gate: never enable private evidence writes by simply
  * shipping a route or configuring a service-role key. */
 const writesEnabled = () =>
-  process.env.VETO_CHART_MEMORY_WRITE_ENABLED === "true";
+  process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true";
 
 /** Server recomputes candles, evidence and scenarios. No caller-provided
  * price, past timestamp, hypothesis, outcome or market object is accepted. */
