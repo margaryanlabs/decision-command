@@ -193,12 +193,18 @@ export function VetoChartsExperience() {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const previousMeta = meta?.getAttribute("content");
     const previousColorScheme = document.documentElement.style.colorScheme;
+    const previousBodyBackground = document.body.style.backgroundColor;
+    const previousHtmlBackground = document.documentElement.style.backgroundColor;
     if (meta) meta.setAttribute("content", terminalTheme === "light" ? "#ffffff" : "#000000");
     document.documentElement.style.colorScheme = terminalTheme;
+    document.body.style.backgroundColor = terminalTheme === "light" ? "#ffffff" : "#000000";
+    document.documentElement.style.backgroundColor = terminalTheme === "light" ? "#ffffff" : "#000000";
     return () => {
       if (meta && previousMeta !== null && previousMeta !== undefined)
         meta.setAttribute("content", previousMeta);
       document.documentElement.style.colorScheme = previousColorScheme;
+      document.body.style.backgroundColor = previousBodyBackground;
+      document.documentElement.style.backgroundColor = previousHtmlBackground;
     };
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
