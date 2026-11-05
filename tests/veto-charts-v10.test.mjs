@@ -11,6 +11,7 @@ import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-fr
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { stepObservedCandleTime } from "../src/domain/chart-candle-navigation.ts";
 import { searchChartCommands } from "../src/domain/chart-command-search.ts";
+import { buildChartSourceReceipt, chartReceiptElapsed, chartReceiptUtc } from "../src/domain/chart-source-receipt.ts";
 import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -1820,4 +1821,37 @@ test("command search requires all tokens and keeps deterministic command order",
   assert.deepEqual(searchChartCommands(commands,"market evidence",false).map(c=>c.id),["a","b"]);
   assert.deepEqual(searchChartCommands(commands,"BTC evidence",false),[]);
   assert.deepEqual(searchChartCommands(commands,"ＢＴＣ",false).map(c=>c.id),["c"]);
+});
+
+test("source receipt prioritizes historical replay and failures without claiming a live tick", () => {
+  const base = {status:"READY",replaying:false,loading:false,failed:false,
+    fetchedAt:1_700_000_000_000,lastCloseTime:1_699_999_900_000,now:1_700_000_060_000};
+  const ready = buildChartSourceReceipt(base);
+  assert.equal(ready.state,"ready");
+  assert.equal(ready.provider,"Hyperliquid / candleSnapshot");
+  assert.equal(ready.ageMs,60_000);
+  assert.equal(buildChartSourceReceipt({...base,failed:true}).state,"error");
+  assert.equal(buildChartSourceReceipt({...base,failed:true,replaying:true}).state,"replay");
+  assert.equal(buildChartSourceReceipt({...base,loading:true}).state,"loading");
+  assert.equal(buildChartSourceReceipt({...base,status:"STALE"}).state,"stale");
+  assert.equal(buildChartSourceReceipt({...base,status:"INSUFFICIENT"}).state,"insufficient");
+});
+test("source receipt rejects missing/future/invalid fetch timestamps", () => {
+  const base = {status:"READY",replaying:false,loading:false,failed:false,
+    fetchedAt:0,lastCloseTime:Number.NaN,now:1_700_000_000_000};
+  const missing = buildChartSourceReceipt(base);
+  assert.equal(missing.fetchedAt,null);
+  assert.equal(missing.lastCloseTime,null);
+  assert.equal(missing.ageMs,null);
+  assert.equal(buildChartSourceReceipt({...base,fetchedAt:1_700_000_000_001}).ageMs,null);
+  assert.equal(buildChartSourceReceipt({...base,fetchedAt:Number.POSITIVE_INFINITY}).fetchedAt,null);
+  assert.equal(chartReceiptUtc(null),null);
+  assert.equal(chartReceiptUtc(Number.NaN),null);
+  assert.equal(chartReceiptUtc(1_700_000_000_000),"2023-11-14 22:13:20 UTC");
+  assert.equal(chartReceiptElapsed(null),null);
+  assert.equal(chartReceiptElapsed(-1),null);
+  assert.equal(chartReceiptElapsed(59_999),"59s");
+  assert.equal(chartReceiptElapsed(60_000),"1m");
+  assert.equal(chartReceiptElapsed(3_600_000),"1h");
+  assert.equal(chartReceiptElapsed(86_400_000),"1d");
 });

@@ -51,6 +51,24 @@ try {
     await page.goto("http://127.0.0.1:4323");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
+    // V27: the existing feed is a real disclosure of source provenance.
+    await page.waitForFunction(() =>
+      document.querySelector('[data-v27-source-state="ready"]') !== null,
+      { timeout: 6000 });
+    const sourceReceipt = page.locator("[data-v27-source-receipt]");
+    const sourceSummary = sourceReceipt.locator("summary");
+    const beforeReceipt = await chart.getAttribute("data-end");
+    await sourceSummary.click();
+    assert.equal(await sourceReceipt.locator("[data-v27-provider]").innerText(),
+      "Hyperliquid / candleSnapshot",
+      "receipt identifies the actual OHLCV provider endpoint");
+    assert.match(await sourceReceipt.locator("[data-v27-last-close]").innerText(), /UTC$/,
+      "receipt exposes the last observed closed-bar timestamp in UTC");
+    assert.match(await sourceReceipt.locator("[data-v27-last-fetch]").innerText(), /UTC$/,
+      "receipt distinguishes local successful fetch time from exchange close time");
+    assert.equal(await chart.getAttribute("data-end"), beforeReceipt,
+      "source disclosure does not mutate the market viewport");
+    await sourceSummary.click();
     // V26 real command palette: one keyboard flow works on mobile and
     // desktop without touching external providers or changing market series.
     const beforeQuickOpen = await chart.getAttribute("data-end");
@@ -649,6 +667,15 @@ try {
       await page.reload();
       const errorBanner = page.locator('[data-source-state="error"]');
       await errorBanner.waitFor({ state: "visible" });
+      const failedReceipt = page.locator('[data-v27-source-state="error"]');
+      assert.equal(await failedReceipt.count(),1,
+        "provider failure must never keep the source receipt in READY state");
+      assert.equal(await page.locator(".v18-quote").getAttribute("data-v27-quote-state"),"error",
+        "failed source explicitly marks the retained quote as non-current");
+      await failedReceipt.locator("summary").click();
+      assert.equal(await failedReceipt.locator("[data-v27-last-fetch]").innerText(),"—",
+        "no successful response must not invent a provenance timestamp");
+      await failedReceipt.locator("summary").click();
       assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0,
         "malformed HTTP 200 must not create conditional market scenarios");
       const retry = page.locator('[data-source-retry="true"]');

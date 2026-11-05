@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, ChevronDown, Clock3, Crosshair, MessageSquare,
   Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
@@ -27,15 +28,42 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 }
 
 export function VetoTerminalMarket({
-  ru, symbol, interval, result, replaying, loading, failed, onMarket, onRefresh, onFocus, focus,
+  ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
+  fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
   const last = result.rows.at(-1);
   const change = result.lastChangePct;
+  const receipt = buildChartSourceReceipt({
+    status: result.status, replaying, loading, failed,
+    fetchedAt, lastCloseTime: result.lastCloseTime, now,
+  });
+  const receiptState = ({
+    replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
+    error: ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR",
+    loading: ru ? "ЗАГРУЗКА" : "LOADING",
+    stale: ru ? "УСТАРЕВШИЕ ДАННЫЕ" : "STALE DATA",
+    ready: ru ? "ЗАКРЫТЫЕ СВЕЧИ" : "CLOSED BARS VERIFIED",
+    insufficient: ru ? "НЕДОСТАТОЧНО ДАННЫХ" : "INSUFFICIENT",
+  } as const)[receipt.state];
+  const receiptNote = receipt.state === "replay"
+    ? (ru ? "Исторический срез. Не показывает текущую цену и не является живым потоком." :
+      "Historical snapshot. Not the current price or a live feed.")
+    : receipt.state === "error"
+      ? (ru ? "Последняя успешная выборка сохранена для изучения. Источник сейчас недоступен; не считайте цену актуальной." :
+        "Last successful observation may remain on screen. Source is unavailable; do not treat this price as current.")
+      : receipt.state === "stale"
+        ? (ru ? "Последняя закрытая свеча слишком старая. Аналитические выводы не подтверждены." :
+          "Latest closed bar is too old. Analysis is withheld.")
+        : receipt.state === "ready"
+          ? (ru ? "Получены и проверены по структуре OHLCV закрытые свечи. Это не поток котировок и не независимая аттестация биржи." :
+            "Source OHLCV closed bars passed structural checks. Not a live quote or independent exchange attestation.")
+          : (ru ? "Нет подтверждённой актуальной выборки для анализа." :
+            "No current, validated sample is available for analysis.");
   const observed = result.lastCloseTime != null
     ? new Date(result.lastCloseTime).toLocaleString(ru ? "ru-RU" : "en-US", {
       timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
@@ -59,7 +87,7 @@ export function VetoTerminalMarket({
           </button>)}
         </div>
       </details>
-      <div className="v18-quote">
+      <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <strong data-v18-last-price>{number(result.latestPrice)}</strong>
         <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
           {result.lastCloseTime != null && Number.isFinite(result.lastCloseTime)
@@ -82,9 +110,29 @@ export function VetoTerminalMarket({
         {timeframes.map((tf) => <button key={tf} type="button" aria-pressed={interval === tf}
           onClick={() => onMarket(symbol, tf)}>{tf.toUpperCase()}</button>)}
       </div>
-      <div className="v18-feed"><i className={result.status === "READY" && !failed ? "ready" : ""}/>
-        <span><strong>{state}</strong><small>{observed}</small></span>
-      </div>
+      <details className="v18-feed v27-source-receipt"
+        data-v27-source-state={receipt.state} data-v27-source-receipt>
+        <summary aria-label={ru ? "Сведения об источнике данных" : "Data source receipt"}>
+          <i aria-hidden="true"/>
+          <span><strong aria-live="polite">{state}</strong><small>{observed}</small></span>
+          <ChevronDown size={13} className="v27-source-chevron" aria-hidden="true"/>
+        </summary>
+        <div className="v27-source-popover">
+          <strong>{ru ? "Паспорт источника" : "Source receipt"}</strong>
+          <small>{receiptState}</small>
+          <dl>
+            <div><dt>{ru ? "Источник" : "Provider"}</dt>
+              <dd data-v27-provider>{receipt.provider}</dd></div>
+            <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
+              <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
+            <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
+              <dd data-v27-last-fetch>{chartReceiptUtc(receipt.fetchedAt) ?? "—"}</dd></div>
+            <div><dt>{ru ? "С момента ответа" : "Time since fetch"}</dt>
+              <dd data-v27-fetch-age>{chartReceiptElapsed(receipt.ageMs) ?? "—"}</dd></div>
+          </dl>
+          <p className="v27-source-note">{receiptNote}</p>
+        </div>
+      </details>
       <div className="v18-market-actions">
         <button type="button" onClick={onRefresh} aria-label={ru ? "Обновить источник" : "Refresh source"}>
           <RefreshCw size={16}/>

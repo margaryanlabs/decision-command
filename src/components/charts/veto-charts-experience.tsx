@@ -105,6 +105,7 @@ import "./veto-terminal-v18.css";
 import "./veto-terminal-v19.css";
 import "./veto-terminal-v25.css";
 import "./veto-charts-command-palette.css";
+import "./veto-terminal-source-receipt.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -995,6 +996,7 @@ export function VetoChartsExperience() {
         <VetoTerminalMarket
           ru={ru} symbol={symbol} interval={interval} result={result}
           replaying={!!replay} loading={current.pending} failed={current.failed}
+          fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           onMarket={chooseMarket} onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />

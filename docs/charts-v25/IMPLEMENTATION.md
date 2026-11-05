@@ -63,3 +63,18 @@ Review: draft #718; no main merge, production rollout, DB migration, or trading 
   changing observed candles, verifies Enter on Close does not execute another
   action, checks unknown query + Escape and the mobile More entry.
 - Browser execution, React rendering and deploy remain pending environment QA.
+
+## V27 Source Receipt — provider integrity UX
+- The existing market status is now an expandable source receipt, not a
+  separate overlay on the candle chart. It displays the exact
+  Hyperliquid/candleSnapshot provenance, last observed closed candle UTC,
+  local last-successful-fetch UTC and elapsed time since that response.
+- Explicit READY / STALE / ERROR / REPLAY / LOADING / INSUFFICIENT semantics
+  and plain-language warnings. A failed source visibly mutes the old quote
+  instead of letting a retained price look live. Replay uses the frozen
+  capture's fetchedAt rather than a newer background poll.
+- New pure model tests include state precedence, missing/invalid/future
+  timestamps and elapsed-time formatting. Browser QA source checks the
+  expandable receipt, unchanged chart viewport and error transition.
+- **QA not yet executed:** GitHub Actions startup_failure, no V27 preview;
+  full TypeScript/Node/Chromium/mobile verification is required before merge.

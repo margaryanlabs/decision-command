@@ -1,0 +1,48 @@
+import type { AutoChartStatus } from "./auto-chart-analysis";
+
+/**
+ * UI-only provenance for the displayed OHLCV snapshot.
+ * fetchedAt is the local receipt time of the last successful API response,
+ * not an exchange-signed timestamp or a streaming tick.
+ */
+export type ChartSourceReceiptInput = {
+  status: AutoChartStatus;
+  replaying: boolean;
+  loading: boolean;
+  failed: boolean;
+  fetchedAt: number;
+  lastCloseTime: number | null;
+  now: number;
+};
+export type ChartSourceReceiptState =
+  | "replay" | "error" | "loading" | "stale" | "ready" | "insufficient";
+const validTimestamp = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0 &&
+  value <= 8_640_000_000_000_000;
+
+export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
+  const fetchedAt = validTimestamp(input.fetchedAt) ? input.fetchedAt : null;
+  const lastCloseTime = validTimestamp(input.lastCloseTime) ? input.lastCloseTime : null;
+  const ageMs = fetchedAt != null && validTimestamp(input.now) && input.now >= fetchedAt
+    ? input.now - fetchedAt : null;
+  const state: ChartSourceReceiptState = input.replaying ? "replay"
+    : input.failed ? "error"
+      : input.loading ? "loading"
+        : input.status === "STALE" ? "stale"
+          : input.status === "READY" ? "ready" : "insufficient";
+  return {
+    state, fetchedAt, lastCloseTime, ageMs,
+    // This is a source receipt, not an independent proof of exchange data.
+    provider: "Hyperliquid / candleSnapshot" as const,
+  };
+}
+export function chartReceiptUtc(value: number | null): string | null {
+  return validTimestamp(value) ? new Date(value).toISOString().replace("T", " ").slice(0, 19) + " UTC" : null;
+}
+export function chartReceiptElapsed(ageMs: number | null): string | null {
+  if (ageMs == null || !Number.isFinite(ageMs) || ageMs < 0) return null;
+  if (ageMs < 60_000) return Math.floor(ageMs / 1000) + "s";
+  if (ageMs < 3_600_000) return Math.floor(ageMs / 60_000) + "m";
+  if (ageMs < 86_400_000) return Math.floor(ageMs / 3_600_000) + "h";
+  return Math.floor(ageMs / 86_400_000) + "d";
+}
