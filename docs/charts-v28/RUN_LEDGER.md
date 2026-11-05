@@ -40,3 +40,24 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 - **GitHub source read:** GitHub connector confirmed npm scripts and review Vite config from V28, but cannot materialize full private checkout into this execution shell automatically.
 - **Durable follow-up:** work queue QA-01 marked PARTIAL_BLOCKED; `QA-LOCAL-REPO` blocker recorded. Continue source-level audit and fix evidence-backed defects if direct execution remains unavailable; use an authorized connected computer for full build tests when available.
 - **Production, Render V23, Supabase, payment and real trading:** unchanged.
+
+## 2026-11-05 15:47–16:00 UTC / 19:47–20:00 Tbilisi — DATA-01 source integrity
+
+**Actual source baseline:** `2f834e7c482bb00e247f6d18e71e17db09e5782d` (PR #718 draft).  
+**Changes:**
+- `0ccfd4505aca7e9069f8a6bb2bf06ffab9257023` — `src/data/market/market-intelligence.ts`: reject malformed Hyperliquid volume values `null`, `""`, whitespace and non-string values. JavaScript `Number(null)`/`Number("")`/`Number([])` previously became `0`, incorrectly creating a valid-looking zero-volume candle. Preserve legitimate `"0"`.
+- `db981929341051e958b50632278a3f67cfac721a` — `tests/charts-market-source.test.mjs`: malformed-volume regression inputs and valid-zero test.
+- `52b6ed43dbd19b4705734706c0928c892af52c58` — `src/domain/chart-source-receipt.ts`: `READY` source badge now requires a valid last closed candle, local fetch time and current time with coherent ordering. Error/replay/loading precedence remains intact.
+- `10721e46aba3f0ae7dc9135ac7cb0e242c361308` — `tests/veto-charts-v10.test.mjs`: missing/future/reversed timestamp receipt regressions and error/replay/loading priority.
+- `200b7de8f8d94cf54b60ec92b229dae3770e46b9` — work queue updated, DATA-01 IN_PROGRESS.
+
+**Executed verification (limited):**
+- `node --test /mnt/data/veto-qa/candle-source-before.test.mjs`: **exit 1**, 1/2 pass (missing-volume bug reproduced).
+- `node --test /mnt/data/veto-qa/candle-source-isolated.test.mjs`: **exit 0**, 2/2 pass.
+- `node --test /mnt/data/veto-qa/chart-source-receipt-before.test.mjs`: **exit 1**, 0/1 pass (incorrect READY badge reproduced).
+- `node --test /mnt/data/veto-qa/chart-source-receipt-isolated.test.mjs`: **exit 0**, 1/1 pass.
+- These are **isolated manually transcribed copies of the affected logic**, NOT tests executed against the actual repository checkout. The added GitHub test sources are not yet executed. Full `npm ci`, `tsc`, auto-chart/security suites, browser/Android and exact V28 preview remain **UNVERIFIED**.
+
+**Risk:** New guards fail closed on invalid provenance and reject malformed source volume; no valid exchange volume string `"0"` is rejected. The full TypeScript compile and integration effect remain unknown until the real checkout can run.  
+**Production/old V23/Render/Vercel/Supabase/trading:** unchanged.  
+**Next:** Continue DATA-01 with source polling and replay race analysis, then QA-02/03 on an authenticated execution environment. No release claim.
