@@ -46,6 +46,7 @@ import {
   buildChartIntelligence,
   chartObjectLayer,
   chartObjectLabel,
+  chartSliceKey,
   isCurrentChartAction,
   legacyLevelRef,
   visibleChartObjects,
@@ -162,6 +163,11 @@ export function VetoChartsExperience() {
     null,
   );
   const [eventStudy, setEventStudy] = useState<ChartEventStudy | null>(null);
+  // A deliberate, one-shot Ask draft bound to the exact replayed market slice.
+  // Drafting a question never sends it and never generates a model forecast.
+  const [historicalAskSeed, setHistoricalAskSeed] = useState<{
+    nonce: number; question: string; sliceKey: string;
+  } | null>(null);
   const [playing, setPlaying] = useState(false),
     [replaySpeed, setReplaySpeed] = useState<1 | 2 | 4>(1),
     [timelineOpen, setTimelineOpen] = useState(false);
@@ -486,6 +492,15 @@ export function VetoChartsExperience() {
     replayMax = (replay?.rows ?? closed).length - 1,
     canReplay = replayMax >= 64;
   const replaying = !!replay;
+  const lastKnownStructure = replaying && ready
+    ? objects.filter((item) =>
+        item.kind === "structure_event" &&
+        result.lastCloseTime != null &&
+        item.confirmedAt <= result.lastCloseTime &&
+        item.state !== "CANDIDATE" &&
+        item.state !== "BROKEN")
+      .sort((a,b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]
+    : undefined;
   // Marker positions come only from the current causal object registry. The
   // full frozen series supplies navigation coordinates, never future events.
   const temporalMarkers = useMemo(
@@ -545,12 +560,33 @@ export function VetoChartsExperience() {
     setFocus(false);
     setMoreOpen(false);
   };
+  const askAboutReplay = () => {
+    if (!replay || !ready || result.lastCloseTime == null) return;
+    const question = ru
+      ? "Что подтверждено по структуре на этом историческом срезе, и какие есть ограничения?"
+      : "What structure is confirmed at this historical snapshot, and what are its limitations?";
+    setHistoricalAskSeed((old) => ({
+      nonce: (old?.nonce ?? 0) + 1,
+      question,
+      sliceKey: chartSliceKey(context),
+    }));
+    setPlaying(false);
+    setTimelineOpen(false);
+    openTab("ask");
+  };
+  const explainReplayStructure = () => {
+    if (!replay || !lastKnownStructure) return;
+    setPlaying(false);
+    setTimelineOpen(false);
+    inspect(lastKnownStructure.id, false, false);
+  };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
     if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
     setReplay(null);
     setEventStudy(null);
+    setHistoricalAskSeed(null);
     setPlaying(false);
     setReplaySpeed(1);
     setSelectedScenario(null);
@@ -1442,6 +1478,47 @@ export function VetoChartsExperience() {
                   {replay ? (ru ? "К текущему срезу" : "Return to current") : "Replay"}
                 </button>
               </header>
+              {timelineOpen && replay && (
+                <section className="v23-time-capsule" data-v23-time-capsule
+                  data-cursor-time={result.lastCloseTime ?? ""}
+                  data-cursor-bars={result.rows.length}
+                  data-cursor-status={result.status}
+                  aria-label={ru ? "Капсула исторического среза" : "Historical time capsule"}>
+                  <div className="v23-capsule-heading">
+                    <span><Clock3 size={15} aria-hidden="true"/> VETO / TIME CAPSULE</span>
+                    <strong>{result.lastCloseTime != null ? date(result.lastCloseTime, ru) : "—"}</strong>
+                  </div>
+                  <div className="v23-capsule-data">
+                    <div><small>{ru ? "ДОСТУПНЫЕ ЗАКРЫТЫЕ СВЕЧИ" : "CLOSED BARS AVAILABLE"}</small>
+                      <strong>{result.rows.length}</strong></div>
+                    <div><small>{ru ? "СТРУКТУРА НА СРЕЗЕ" : "STRUCTURE AT CURSOR"}</small>
+                      <strong>{ready ? result.direction : "—"}</strong></div>
+                    <div><small>RSI · 14</small>
+                      <strong>{ready ? fmt(result.rsi14) : "—"}</strong></div>
+                    <div><small>{ru ? "ПОСЛЕДНЕЕ ПОДТВЕРЖДЕНИЕ" : "LATEST KNOWN STRUCTURE"}</small>
+                      <strong data-v23-last-event-time={lastKnownStructure?.confirmedAt ?? ""}>
+                        {lastKnownStructure ? chartObjectLabel(lastKnownStructure,ru) : "—"}
+                      </strong></div>
+                  </div>
+                  <div className="v23-capsule-actions">
+                    <button type="button" disabled={!ready || !lastKnownStructure}
+                      data-v23-explain-cursor onClick={explainReplayStructure}>
+                      <Crosshair size={14} aria-hidden="true"/>
+                      {ru ? "Почему эта структура?" : "Explain known structure"}
+                    </button>
+                    <button type="button" className="v23-capsule-ask"
+                      disabled={!ready || result.lastCloseTime == null}
+                      data-v23-ask-cursor onClick={askAboutReplay}>
+                      <MessageSquare size={14} aria-hidden="true"/>
+                      {ru ? "Спросить о моменте" : "Ask about this moment"}
+                      <ArrowUpRight size={13} aria-hidden="true"/>
+                    </button>
+                  </div>
+                  <p>{ru
+                    ? "Только сведения до курсора. Реконструкция по свечам — не запись ранее выданного прогноза."
+                    : "Only data available by this cursor. Candle reconstruction is not a record of a past-issued forecast."}</p>
+                </section>
+              )}
               {eventStudy && replay && (
                 <div
                   className="v10-event-study"
@@ -1818,6 +1895,7 @@ export function VetoChartsExperience() {
           )}
           <VetoChartsContextPanel
             context={context}
+            historicalAskSeed={historicalAskSeed}
             tab={tab}
             space={space}
             setTab={setTab}
