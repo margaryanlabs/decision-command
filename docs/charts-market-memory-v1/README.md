@@ -1,0 +1,94 @@
+# VETO Market Memory V1 — prospective evidence receipts (draft)
+
+Branch: `feature/veto-market-memory-v1`, based on V11 PR #705. This is a real
+increment to the existing React product and current chart algorithms; no
+production deployment, database mutation, or billing change was performed.
+
+## Implemented code
+
+- `src/domain/chart-prospective-memory.ts`: pure, bounded 12-bar issuance and
+  outcome contracts. Requires an observed closed-candle series, current status,
+  chronological source continuity and real evidence IDs. Issuance must occur
+  before the next candle close. Historical Replay cannot generate a receipt.
+- `src/lib/chart-prospective-memory.server.ts`: server retrieves fresh
+  Hyperliquid OHLCV, independently recomputes AutoCharts, structure, objects,
+  and conditional research. It never trusts browser-supplied prices, claims,
+  timestamps, probabilities or outcome data. SHA-256 hashes use canonical JSON
+  to survive Postgres JSONB field ordering.
+- `db/migrations/20261105_v210_chart_prospective_memory.sql`:
+  append-only private receipt/outcome tables, ownership columns, nonpublic
+  role grants, server role insert-only, RLS and UPDATE/DELETE blocking triggers.
+  Database recorded-at time is constrained to precede the next bar close.
+- `/api/charts-memory`: authenticated current-slice capture and owner-scoped
+  recent history with verified closed-bar outcome readback.
+- `/api/charts-memory-assess`: authenticated on-demand 12-bar assessment;
+  rereads the issuer's source hash, verifies the last originally observed bar
+  against current exchange history, requires complete uninterrupted future
+  bars, then inserts outcome rows once. Gaps, revisions and unelapsed horizons
+  never become false losses.
+- Market Memory panel: record, refresh, review signed receipts, verify an
+  outcome; browser-local notes remain separate and explicitly identified.
+- Ask VETO historical question: retrieves the user's actual server receipts,
+  not retrospective Replay, no invented performance or similarity score.
+
+**Assessment semantics:** Directional activation means two consecutive
+future *closed* bars beyond the originally recorded boundary. Invalidation
+is checked chronologically. A neutral range is judged by whether all 12
+future closes stay strictly within both confirmed boundaries. These are
+research-contract outcomes, NOT a profitable trade, direction hit-rate or a
+calibrated forecast. Stop-loss/commission/slippage/P&L are not inferred.
+
+## Strictly NOT implemented / not certified
+
+- No automatic background observer, push notification or continuous job.
+  Manual `Check outcome` is required after the 12-bar horizon.
+- No independent performance sample, market-regime matching, confidence
+  calibration, claimed profitability or active LLM model.
+- Historical outcome fetch is currently bounded to the latest 240 bars. If the
+  initial source bar falls outside that window, the evaluator abstains; it does
+  not substitute later candles. Historical exact-window retrieval is a next
+  prerequisite for long-term archival evaluation.
+- No GitHub CI, full React/Nitro build, real end-to-end signed-in test or DB
+  migration has been executed in this delivery. Tests are added to
+  `npm run test:charts-memory` and `prebuild` but must be run by an executor
+  with repository dependencies and Supabase test access.
+- SHA-256 + append-only application roles protect ordinary operations but
+  are not an external timestamp notarization; a privileged database
+  administrator can still change database settings. No absolute immutability
+  claim is made.
+
+## Operator checklist — DO NOT apply to production implicitly
+
+1. Review the stacked branch and conduct owner/privacy/security review.
+2. Reconcile the SQL in `db/migrations` with the deployment pipeline (the
+   project also has `supabase/migrations`). Do not run the same SQL twice
+   or assume `db/migrations` auto-applies.
+3. Apply the reviewed migration to an isolated staging database, inspect RLS
+   and grants. Supabase's post-Oct-30-2026 Data API defaults require explicit
+   grants; this SQL grants only server `service_role`.
+4. Configure `SUPABASE_SERVICE_ROLE_KEY` **server side only** and confirm
+   `SUPABASE_URL` points to the intended project. Never prefix secrets with
+   `VITE_` or copy them into a client, screenshot or GitHub comment.
+5. Run `npm run test:charts-memory`, `npm run typecheck`,
+   `npm run build`, then browser & physical mobile tests.
+6. Verify endpoints: unauthenticated GET/POST must return 401; client-supplied
+   price/evidence/time must return 400; missing secret or DB must return 503,
+   never local/mock success. Authenticated owner must not see another owner's
+   receipts. Repeating a source snapshot must produce an idempotent conflict.
+7. Assert database UPDATE/DELETE fail for application and service roles,
+   RLS and explicit grants are correct, and a malicious source replay cannot
+   insert a previous outcome. Verify 12-bar outcomes against a recorded fixture.
+8. Add per-user rate quotas and retention/export/deletion policy before an
+   external release. Connect active LLM only behind authorized read tools.
+9. Deploy a non-production preview from the exact new branch commit after
+   hosting account limits are resolved. Do not represent the older Render
+   V10 preview as this code.
+
+## Recommended next iterations
+
+P1: exact historical-window exchange retrieval with revision/gap checks.
+P2: scheduled outcome observation + transparent censoring, idempotent
+retries and operational metrics.
+P3: minimum-sample and independent-period performance gates, separate
+market-regime similarity and Ask VETO grounded historical comparison.
+P4: API-model integration with privacy, usage caps and evidence-bound tools.
