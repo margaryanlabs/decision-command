@@ -1742,6 +1742,9 @@ export function VetoChartsExperience() {
                         setEventStudy(null),
                         setSelectedScenario(null),
                         setPlaying(false),
+                        // Returning to live candles dismisses the mobile
+                        // temporal sheet so chart evidence is tappable again.
+                        setTimelineOpen(window.matchMedia("(min-width:901px)").matches),
                         setView({
                           selectedId: null,
                           viewport: { ...view.viewport, endTime: null },
