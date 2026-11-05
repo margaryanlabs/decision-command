@@ -1841,7 +1841,7 @@ export function VetoChartsCanvas({
       )}
       {pinnedVisible && candle && pinned && (
         <>
-          <div className="v21-candle-ribbon" data-v21-candle-ribbon
+          <div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
             aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
             <div className="v21-ribbon-identity">
               <Crosshair size={14} aria-hidden="true"/>
