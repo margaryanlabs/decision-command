@@ -396,9 +396,12 @@ try {
       "historical cursor opens one evidence-backed Time Capsule");
     assert.equal(Number(await capsule.getAttribute("data-cursor-time")), markerTime,
       "Time Capsule timestamp equals exact Replay cursor, never latest live snapshot");
-    assert.equal(Number(await capsule.getAttribute("data-cursor-bars")),
-      Number(await page.locator(".v10-chart").getAttribute("data-bars")),
-      "historical capsule uses only the same observed candle prefix as SVG");
+    const analyzedCount = Number(await capsule.getAttribute("data-cursor-bars"));
+    const visibleCount = Number(await page.locator(".v10-chart").getAttribute("data-bars"));
+    assert.ok(analyzedCount >= visibleCount && visibleCount > 0 && analyzedCount < 240,
+      "historical research uses only the candle PREFIX; the SVG draws its smaller zoomed viewport");
+    assert.equal(Number(await capsule.getAttribute("data-cursor-time")), markerTime,
+      "historical source prefix ends exactly at selected closed bar");
     const lastKnown = await capsule.locator("[data-v23-last-event-time]").getAttribute("data-v23-last-event-time");
     if (lastKnown) {
       assert.ok(Number(lastKnown) <= markerTime,
