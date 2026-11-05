@@ -96,3 +96,28 @@
 @media (prefers-reduced-motion: reduce) {
   .v11-prospective-memory * { animation: none !important; transition: none !important; }
 }
+
+.v11-prospective-receipt button {
+  justify-self: start;
+  border-radius: 8px;
+  border: 1px solid var(--veto-border, #263244);
+  background: #1b2941;
+  color: var(--veto-text, #f2f5fa);
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: 12px;
+}
+.v11-prospective-receipt button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.v11-prospective-assessed {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--veto-border, #263244);
+  padding-top: 8px;
+}
+.v11-prospective-assessed strong {
+  color: var(--veto-primary, #8aa7ff);
+  font-size: 11px;
+}
