@@ -623,6 +623,7 @@ export function VetoChartsExperience() {
       time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
     if (index < 0) return;
     if (!keepStudy) setEventStudy(null);
+    setHistoricalAskSeed(null);
     // Freeze the original candle series only ONCE. Switching event study
     // checkpoints must reuse that frozen array: it must not recompute both
     // retrospective snapshots or accidentally incorporate a later poll.
@@ -1463,6 +1464,7 @@ export function VetoChartsExperience() {
                     replay
                       ? (setReplay(null),
                         setEventStudy(null),
+                        setHistoricalAskSeed(null),
                         setSelectedScenario(null),
                         setPlaying(false),
                         // Returning to live candles dismisses the mobile
