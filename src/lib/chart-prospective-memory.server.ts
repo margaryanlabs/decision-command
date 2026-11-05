@@ -15,8 +15,18 @@ import {
 } from "../domain/chart-prospective-memory";
 import { resolvePublicSupabaseConfig } from "./supabase-public-config";
 
+/** Canonical JSON fixes JSONB object-key reordering between insert and readback. */
+const canonical = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(canonical)
+    : value && typeof value === "object"
+      ? Object.fromEntries(
+          Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+            .map(([key, item]) => [key, canonical(item)]),
+        )
+      : value;
 const sha = (value: unknown) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 
 const readConfig = () => {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
