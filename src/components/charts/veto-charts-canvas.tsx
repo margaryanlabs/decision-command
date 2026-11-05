@@ -1275,7 +1275,7 @@ export function VetoChartsCanvas({
     result.fibonacci, choose,
   ]);
   return (
-    <div className="v10-canvas" ref={host}>
+    <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}>
       <div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
         {hovered && (
@@ -1391,6 +1391,8 @@ export function VetoChartsCanvas({
             if (event.key === "Escape") {
               onSelect(null);
               setDraft(null);
+              setPinnedCloseTime(null);
+              setCandleDetailsOpen(false);
             }
           }}
         >
