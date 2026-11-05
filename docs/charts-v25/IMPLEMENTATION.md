@@ -43,3 +43,16 @@ Review: draft #718; no main merge, production rollout, DB migration, or trading 
 - The Ask VETO composer hides the fixed navigation dock while focused, and the
   modal sheet may occupy that released safe-area space. Both changes require
   on-device virtual keyboard QA before production approval.
+
+## V26 Quick Command — implementation increment
+- The terminal has a real navigation command palette on desktop Ctrl/⌘+K,
+  with a mobile entry under More. No model calls or invented search data.
+- Only explicit allowlisted app actions can run: market, timeframe, workspace,
+  scenario, Ask VETO, evidence, Research Lab, Radar, Memory, dark/light and Focus.
+- Search matches both English/Russian labels and aliases offline. Keyboard
+  arrows select; Enter activates; Escape closes; Tab stays inside the modal.
+- The palette restores previous focus, uses the existing color tokens in both
+  themes and does not alter Replay or market data except through existing
+  chooseMarket() behavior. Does not change any backend/auth/production data.
+- Coverage: added pure command search tests to test:auto-charts suite.
+- Browser/Android tests, full typecheck/build and V26 preview remain pending.

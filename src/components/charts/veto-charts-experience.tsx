@@ -12,6 +12,7 @@ import {
   Layers3,
   MessageSquare,
   MoreHorizontal,
+  Search,
   MousePointer2,
   Pause,
   PanelRightClose,
@@ -86,6 +87,7 @@ import {
 } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
   VetoChartsContextPanel,
@@ -102,6 +104,7 @@ import "./veto-lens.css";
 import "./veto-terminal-v18.css";
 import "./veto-terminal-v19.css";
 import "./veto-terminal-v25.css";
+import "./veto-charts-command-palette.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -179,6 +182,7 @@ export function VetoChartsExperience() {
     [focus, setFocus] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   // A visual preference only. Never coupled to the saved chart workspace,
@@ -216,6 +220,17 @@ export function VetoChartsExperience() {
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const onShortcut = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey &&
+          event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setQuickOpen((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
   const closePanel = useCallback(() => {
     setAnalysisFullscreen(false);
     setPanelOpen(false);
@@ -845,6 +860,76 @@ export function VetoChartsExperience() {
       setInspectorCollapsed(mode === "clean");
     }
   };
+  const paletteActions: VetoPaletteAction[] = [
+    ...SYMBOLS.map((asset) => ({
+      id: "market-" + asset.toLowerCase(),
+      group: "market" as const,
+      labelRu: asset + " / USD",
+      labelEn: asset + " / USD",
+      keywords: asset === "BTC" ? "bitcoin биткоин" :
+        asset === "ETH" ? "ethereum эфир" : "solana солана",
+      featured: asset === symbol,
+      active: symbol === asset,
+      execute: () => chooseMarket(asset),
+    })),
+    ...INTERVALS.map((tf) => ({
+      id: "tf-" + tf,
+      group: "timeframe" as const,
+      labelRu: "Интервал " + tf.toUpperCase(),
+      labelEn: "Timeframe " + tf.toUpperCase(),
+      keywords: tf + " период timeframe таймфрейм " + tf.toUpperCase(),
+      featured: tf === interval,
+      active: interval === tf,
+      execute: () => chooseMarket(symbol, tf),
+    })),
+    {id:"workspace-chart",group:"workspace",labelRu:"График",labelEn:"Chart",
+      keywords:"main candles terminal основной рынок",featured:true,
+      active:!panelOpen && !timelineOpen,execute:()=> {
+        setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);
+      }},
+    {id:"workspace-analysis",group:"workspace",labelRu:"Аналитика",
+      labelEn:"Market analysis",keywords:"обзор structure intelligence",
+      featured:true,active:panelOpen && tab==="overview" && space==="charts",
+      execute:()=>openTab("overview")},
+    {id:"workspace-scenarios",group:"workspace",labelRu:"Сценарии",
+      labelEn:"Scenarios",keywords:"условия boundaries scenario",
+      featured:true,active:panelOpen && tab==="scenarios" && space==="charts",
+      execute:()=>openTab("scenarios")},
+    {id:"workspace-ask",group:"workspace",labelRu:"Спросить VETO",
+      labelEn:"Ask VETO",keywords:"question ai вопрос ассистент",
+      featured:true,active:panelOpen && tab==="ask" && space==="charts",
+      execute:()=>openTab("ask")},
+    {id:"research-evidence",group:"research",labelRu:"Инспектор доказательств",
+      labelEn:"Evidence Inspector",keywords:"evidence details evidence доказательства",
+      featured:true,active:panelOpen && tab==="evidence" && space==="charts",
+      execute:()=>openTab("evidence")},
+    {id:"research-history",group:"research",labelRu:"Time Machine",
+      labelEn:"Time Machine",keywords:"replay история время capsule",
+      featured:true,active:timelineOpen,execute:()=> {
+        setTimelineOpen(true);setPanelOpen(false);setMoreOpen(false);
+      }},
+    {id:"research-radar",group:"research",labelRu:"Market Radar",labelEn:"Market Radar",
+      keywords:"радар market opportunities",active:panelOpen && space==="radar",
+      execute:()=>chooseSpace("radar")},
+    {id:"research-memory",group:"research",labelRu:"Market Memory",labelEn:"Market Memory",
+      keywords:"память наблюдения memory",active:panelOpen && space==="memory",
+      execute:()=>chooseSpace("memory")},
+    {id:"research-lab",group:"research",labelRu:"Research Lab",labelEn:"Research Lab",
+      keywords:"лаборатория исследование lab",active:panelOpen && space==="research",
+      execute:()=>chooseSpace("research")},
+    {id:"appearance-black",group:"appearance",labelRu:"Чёрная тема",
+      labelEn:"True Black theme",keywords:"dark noir black цвет фон тёмная",
+      active:terminalTheme==="dark",execute:()=>setTerminalTheme("dark")},
+    {id:"appearance-white",group:"appearance",labelRu:"Белая тема",
+      labelEn:"White theme",keywords:"light белый светлая фон цвет",
+      active:terminalTheme==="light",execute:()=>setTerminalTheme("light")},
+    {id:"workspace-tools",group:"workspace",labelRu:"Инструменты графика",
+      labelEn:"Chart tools",keywords:"drawings рисование индикаторы layers",
+      execute:()=>{setToolsExpanded(true);setPanelOpen(false);}},
+    {id:"workspace-focus",group:"workspace",labelRu:"Полный экран графика",
+      labelEn:"Focus chart",keywords:"fullscreen расширить maximize фокус",
+      execute:()=>{if(!focus)void toggleFocus();}},
+  ];
   return (
     <div
       ref={workspaceRef}
@@ -853,6 +938,12 @@ export function VetoChartsExperience() {
       data-theme={terminalTheme}
     >
       <VetoTerminalHeader actions={<>
+        <button type="button" className="v26-quick-trigger"
+          aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
+          aria-keyshortcuts="Control+K Meta+K"
+          onClick={() => setQuickOpen(true)}>
+          <Search size={15}/><span>{ru ? "Поиск" : "Search"}</span><kbd>⌘K</kbd>
+        </button>
         <div className="v19-theme-switch" role="group" aria-label={ru ? "Цветовая тема" : "Color theme"} data-v19-theme-switch>
           <button type="button" aria-pressed={terminalTheme === "dark"}
             title={ru ? "Чёрный фон" : "Black background"}
@@ -1976,8 +2067,15 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             Research Lab
           </button>
+          <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
+            data-v26-mobile-quick>
+            <Search size={17}/>
+            {ru ? "Быстрый переход" : "Quick navigation"}
+          </button>
         </div>
       )}
+      <VetoChartsCommandPalette open={quickOpen} ru={ru}
+        actions={paletteActions} onClose={() => setQuickOpen(false)}/>
       <nav
         className="v10-mobile-dock"
         aria-label={ru ? "Навигация VETO Charts" : "VETO Charts navigation"}

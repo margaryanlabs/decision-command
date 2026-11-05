@@ -10,6 +10,7 @@ import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox }
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
 import { stepObservedCandleTime } from "../src/domain/chart-candle-navigation.ts";
+import { searchChartCommands } from "../src/domain/chart-command-search.ts";
 import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
@@ -1793,4 +1794,30 @@ test("keyboard navigation rejects out-of-bounds and unavailable future replay ba
   assert.equal(stepObservedCandleTime(rows,0,1,100,1),200);
   assert.equal(stepObservedCandleTime(rows.slice(0,1),0,0,100,1),100);
   assert.equal(stepObservedCandleTime([{closeTime:Number.NaN}],0,0,null,-1),null);
+});
+
+test("command palette ranks exact and prefixed matches without arbitrary commands", () => {
+  const commands = [
+    {id:"a",group:"market",labelRu:"BTC / USD",labelEn:"BTC / USD",keywords:"bitcoin",featured:true},
+    {id:"b",group:"research",labelRu:"Инспектор доказательств",labelEn:"Evidence Inspector",keywords:"proof"},
+    {id:"c",group:"timeframe",labelRu:"Интервал 4H",labelEn:"Timeframe 4H",keywords:"4h",featured:true},
+  ];
+  assert.deepEqual(searchChartCommands(commands,"",true).map(c=>c.id),["a","c"]);
+  assert.deepEqual(searchChartCommands(commands,"btc",true).map(c=>c.id),["a"]);
+  assert.deepEqual(searchChartCommands(commands,"evidence",true).map(c=>c.id),["b"]);
+  assert.deepEqual(searchChartCommands(commands,"инспектор",true).map(c=>c.id),["b"]);
+  assert.deepEqual(searchChartCommands(commands,"4H",true).map(c=>c.id),["c"]);
+  assert.deepEqual(searchChartCommands(commands,"random missing",true),[]);
+  assert.deepEqual(searchChartCommands(commands,"",true,1).map(c=>c.id),["a"]);
+  assert.deepEqual(searchChartCommands(commands,"",true,0),[]);
+});
+test("command search requires all tokens and keeps deterministic command order", () => {
+  const commands = [
+    {id:"a",group:"research",labelRu:"Доказательства рынка",labelEn:"Evidence market"},
+    {id:"b",group:"research",labelRu:"Исследование рынка",labelEn:"Market research",keywords:"evidence proof"},
+    {id:"c",group:"market",labelRu:"BTC",labelEn:"BTC",keywords:"bitcoin"},
+  ];
+  assert.deepEqual(searchChartCommands(commands,"market evidence",false).map(c=>c.id),["a","b"]);
+  assert.deepEqual(searchChartCommands(commands,"BTC evidence",false),[]);
+  assert.deepEqual(searchChartCommands(commands,"ＢＴＣ",false).map(c=>c.id),["c"]);
 });
