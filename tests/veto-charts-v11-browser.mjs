@@ -391,6 +391,60 @@ try {
     assert.match(await page.locator(".v10-replay-toggle").innerText(), /Return to current/);
     assert.equal(Number(await page.locator(".v10-chart").getAttribute("data-end")), markerTime,
       "timeline marker jumps to the exact confirmed closed candle");
+    const capsule = page.locator("[data-v23-time-capsule]");
+    assert.equal(await capsule.count(), 1,
+      "historical cursor opens one evidence-backed Time Capsule");
+    assert.equal(Number(await capsule.getAttribute("data-cursor-time")), markerTime,
+      "Time Capsule timestamp equals exact Replay cursor, never latest live snapshot");
+    assert.equal(Number(await capsule.getAttribute("data-cursor-bars")),
+      Number(await page.locator(".v10-chart").getAttribute("data-bars")),
+      "historical capsule uses only the same observed candle prefix as SVG");
+    const lastKnown = await capsule.locator("[data-v23-last-event-time]").getAttribute("data-v23-last-event-time");
+    if (lastKnown) {
+      assert.ok(Number(lastKnown) <= markerTime,
+        "last known structure must be confirmed no later than the historical cursor");
+    }
+    assert.ok((await capsule.innerText()).includes("not a record of a past-issued forecast"),
+      "Time Capsule explicitly discloses historical reconstruction");
+    if (width === 390) {
+      const askMoment = capsule.locator("[data-v23-ask-cursor]");
+      assert.equal(await askMoment.isEnabled(), true,
+        "ask action works when historical source data are ready");
+      await askMoment.click();
+      assert.equal(await capsule.count(), 0,
+        "Ask handoff dismisses Time Machine overlay rather than stacking sheets");
+      const askContext = page.locator("[data-v23-ask-historical-context]");
+      assert.equal(await askContext.count(), 1);
+      assert.equal(Number(await askContext.getAttribute("data-as-of")), markerTime,
+        "Ask panel preserves exactly the selected replay closeTime");
+      const prefill = page.locator(".v10-composer input");
+      await page.waitForFunction(() => {
+        const field = document.querySelector(".v10-composer input");
+        return field instanceof HTMLInputElement && field.value.includes("historical snapshot");
+      });
+      assert.equal(await page.locator(".v10-transcript article").count(), 0,
+        "handoff must only PREPARE the user question, never auto-submit a financial claim");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      assert.equal(await page.locator(".v10-transcript article").count(), 1,
+        "user-submitted historical question is answered only in current replay context");
+      assert.equal(Number(await askContext.getAttribute("data-as-of")), markerTime);
+      await page.locator(".v10-panel-close").click();
+      await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+      assert.equal(await capsule.count(), 1,
+        "reopening history returns to the same selected cursor");
+      assert.equal(Number(await capsule.getAttribute("data-cursor-time")), markerTime);
+      const explain = capsule.locator("[data-v23-explain-cursor]");
+      if (await explain.isEnabled()) {
+        await explain.click();
+        assert.equal(await capsule.count(), 0,
+          "evidence shortcut leaves Time Machine sheet so the chart remains tappable");
+        assert.equal(await page.locator(".v17-lens-explanation").count(), 1,
+          "historical last-known event opens authentic VETO LENS source evidence");
+        assert.equal(Number(await page.locator(".v10-chart").getAttribute("data-end")), markerTime);
+        await page.getByRole("button", { name: "Close explanation" }).click();
+        await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+      }
+    }
     await page.locator(".v10-replay-toggle").click();
     assert.deepEqual(await viewport(), original,
       "return from marker Replay restores the original latest-candle viewport");
@@ -589,7 +643,7 @@ try {
         "only recovered real closed market evidence may restore scenarios");
     }
     await context.close();
-    console.log(`PASS V22 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
+    console.log(`PASS V23 ${width}px: new layout, price canvas, scenarios, evidence, Replay, Inspector`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ browser: browser.version(), qaSource: "captured Hyperliquid BTC/4H, pinned capture clock", metrics }, null, 2));
