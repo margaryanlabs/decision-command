@@ -31,6 +31,8 @@ import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
+import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
+import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import "./veto-charts-intelligence-panel.css";
 
@@ -229,11 +231,106 @@ export function VetoChartsContextPanel({
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
-    setTurns((old) => [
-      ...old.slice(-7),
-      { question: q, answer: askChartEvidence(q, context, ru) },
-    ]);
     setInput("");
+    // Recorded-history questions use the authenticated, server-issued receipts.
+    // Never reinterpret the current Replay or local notes as a past-issued forecast.
+    if (!/помн|истор.*гипот|раньш|вчера|ошиб|похож|memory|remember|previous|recorded|what did veto|past forecast/iu.test(q)) {
+      setTurns((old) => [
+        ...old.slice(-7),
+        { question: q, answer: askChartEvidence(q, context, ru) },
+      ]);
+      return;
+    }
+    const baseline = askChartEvidence(q, context, ru);
+    const pending: EvidenceReply = {
+      ...baseline,
+      conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
+      evidence: [],
+      evidenceIds: [],
+      action: null,
+    };
+    setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    void (async () => {
+      let answer: EvidenceReply = {
+        ...pending,
+        conclusion: ru ? "Исторические записи недоступны." : "Recorded history is unavailable.",
+        evidence: [],
+        limitations: ru
+          ? "Серверный журнал или авторизация недоступны. Локальный Replay не является доказательством ранее сделанных прогнозов."
+          : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
+      };
+      try {
+        const session = await supabase?.auth.getSession();
+        const token = session?.data.session?.access_token;
+        if (token) {
+          const response = await fetch("/api/charts-memory", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          const raw: unknown = await response.json();
+          if (response.ok && raw && typeof raw === "object" &&
+              Array.isArray((raw as {receipts?: unknown}).receipts)) {
+            type Past = {symbol: string; timeframe: string; recorded_at: string;
+              observed_price: number; receipt_sha256: string;
+              hypotheses: Array<{direction: string; trigger: number | null}>;
+              outcomes?: Array<{direction: string; result: string}>};
+            const yesterday = /вчера|yesterday/iu.test(q);
+            const similarity = /похож|аналог|similar|analogue/iu.test(q);
+            const accuracy = /ошиб|точност|успеш|прибыл|accuracy|win.rate|wrong|profit/iu.test(q);
+            const yesterdayStart = new Date();
+            yesterdayStart.setHours(0, 0, 0, 0);
+            yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            const historical = ((raw as {receipts: Past[]}).receipts)
+              .filter((r) =>
+                r && r.symbol === context.symbol && r.timeframe === context.interval &&
+                Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
+                Number.isFinite(r.observed_price))
+              .filter((r) =>
+                !yesterday ||
+                (Date.parse(r.recorded_at) >= yesterdayStart.getTime() &&
+                 Date.parse(r.recorded_at) < todayStart.getTime()))
+              .slice(0, 10);
+            const observedOutcomes = historical.flatMap((r) =>
+              Array.isArray(r.outcomes) ? r.outcomes : []);
+            answer = {
+              ...pending,
+              conclusion: similarity
+                ? (ru ? "Проверенное сравнение похожих рынков ещё недоступно."
+                  : "Validated similar-market matching is not yet available.")
+                : accuracy
+                  ? (ru ? "Надёжную частоту ошибок пока нельзя рассчитать."
+                    : "Reliable historical error frequency is not yet measurable.")
+                  : historical.length
+                    ? (ru
+                        ? `В последних 20 записях архива найдено ${historical.length} для ${context.symbol}/${context.interval}${yesterday ? " за вчера" : ""}.`
+                        : `Found ${historical.length} records for ${context.symbol}/${context.interval}${yesterday ? " yesterday" : ""} within the latest 20 receipts.`)
+                    : (ru
+                        ? "В последних 20 записях не найдено подходящих гипотез."
+                        : "No matching hypotheses in the latest 20 receipts."),
+              evidence: similarity ? [] : [
+                ...historical.map((r) =>
+                  `${r.recorded_at} · ${r.symbol}/${r.timeframe} · ${r.observed_price} · ` +
+                  r.hypotheses.map((h) => `${h.direction}${h.trigger == null ? "" : " @" + h.trigger}`).join(", ") +
+                  ` · sha256:${r.receipt_sha256?.slice(0, 12) ?? "—"}`),
+                ...(accuracy ? observedOutcomes.map((o) =>
+                  `${o.direction}: ${o.result} · ${ru ? "условный исход, не прибыль" : "conditional outcome, not profit"}`) : []),
+              ],
+              evidenceIds: [],
+              action: null,
+              limitations: ru
+                ? "Показаны только последние 20 серверных записей, а не полный архив. Сопоставление режимов, торговая доходность и калибровка не валидированы. Исходы означают выполнение условий, не прибыль. LLM не подключена."
+                : "Only the 20 latest server records were searched, not the full archive. Regime similarity, returns and calibration are unvalidated. Outcomes are rule conditions, not profits. LLM is not connected.",
+            };
+          }
+        }
+      } catch {
+        // Never fall back to a fabricated history.
+      }
+      setTurns((old) => old.map((entry) =>
+        entry.answer === pending ? { ...entry, answer } : entry));
+    })();
   }
   const titles: Record<ContextTab, string> = ru
     ? {
@@ -444,6 +541,7 @@ export function VetoChartsContextPanel({
         )}
         {space === "memory" && (
           <div className="v10-memory">
+            <VetoChartsProspectiveMemory context={context} ru={ru} />
             <p className="v10-note">
               {ru
                 ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
@@ -891,6 +989,7 @@ export function VetoChartsContextPanel({
                     "Открой Replay",
                     "Какие есть альтернативные сценарии?",
                     "Что видно в текущем окне?",
+                    "Что VETO говорил раньше?",
                   ]
                 : [
                     "Why this construction?",
@@ -900,6 +999,7 @@ export function VetoChartsContextPanel({
                     "Open replay",
                     "What are the alternative scenarios?",
                     "What is in the visible window?",
+                    "What did VETO record before?",
                   ]
               ).map((q) => (
                 <button type="button" key={q} onClick={() => submit(q)}>

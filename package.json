@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts",
+    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts && npm run test:charts-memory",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
@@ -38,7 +38,8 @@
     "test:charts-review-browser": "node tests/veto-charts-review-browser.mjs",
     "test:charts-v11-browser": "node tests/veto-charts-v11-browser.mjs",
     "test:charts-institutional-browser": "node tests/veto-charts-institutional-browser.mjs",
-    "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser"
+    "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser",
+    "test:charts-memory": "node --experimental-strip-types --test tests/veto-charts-prospective-memory.test.mjs tests/veto-charts-prospective-memory-security.test.mjs tests/veto-charts-historical-window.test.mjs tests/veto-charts-receipt-integrity.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
