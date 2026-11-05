@@ -211,8 +211,14 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
     }), "GET",
   );
   if (existing.status !== "OK") return { status: existing.status };
-  if (existing.rows.length)
+  if (existing.rows.length) {
+    const names = new Set(existing.rows.map((row) =>
+      (row as Record<string, unknown>)["direction"]));
+    if (existing.rows.length !== snapshot.hypotheses.length ||
+        snapshot.hypotheses.some((item) => !names.has(item.direction)))
+      return { status: "PARTIAL_OUTCOME_STATE" as const };
     return { status: "ALREADY_ASSESSED" as const, outcomes: existing.rows };
+  }
   const evaluatedAtMs = Date.now();
   const horizonMs = snapshot.observedCloseMs + snapshot.horizonBars *
     ({ "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[snapshot.interval]);
