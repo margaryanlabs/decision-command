@@ -163,17 +163,56 @@ export async function issueProspectiveChartReceipt(args: {
   };
 }
 
+/** The history UI and Ask VETO only see source-integrity-checked receipts. */
+function reconstructStoredSnapshot(row: Record<string, unknown>): ProspectiveSnapshot | null {
+  if (
+    row["source"] !== "Hyperliquid/candleSnapshot" ||
+    row["methodology"] !== "veto-market-memory/1.0" ||
+    row["horizon_bars"] !== 12
+  ) return null;
+  const snapshot = prepareProspectiveSnapshot({
+    symbol: row["symbol"],
+    interval: row["timeframe"],
+    status: "READY",
+    issuedAtMs: row["issued_at_ms"] as number,
+    observedCloseMs: Date.parse(String(row["observed_close_at"])),
+    observedPrice: row["observed_price"] as number,
+    sourceBars: row["source_bars"] as ProspectiveSnapshot["sourceBars"],
+    hypotheses: row["hypotheses"] as ProspectiveSnapshot["hypotheses"],
+  });
+  if (
+    !snapshot ||
+    sha(snapshot.sourceBars) !== row["source_sha256"] ||
+    sha({ ...snapshot, sourceSha: row["source_sha256"] }) !== row["receipt_sha256"]
+  ) return null;
+  return snapshot;
+}
+
 export async function listProspectiveChartReceipts(ownerId: string) {
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
   const params = new URLSearchParams({
-    select: "receipt_id,recorded_at,observed_close_at,symbol,timeframe,observed_price,hypotheses,receipt_sha256",
+    select: "receipt_id,recorded_at,issued_at_ms,observed_close_at,symbol,timeframe,source,methodology,horizon_bars,observed_price,source_bars,source_sha256,hypotheses,receipt_sha256",
     owner_id: "eq." + ownerId,
     order: "recorded_at.desc",
     limit: "20",
   });
   const result = await storageRequest("veto_chart_prospective_receipts?" + params, "GET");
   if (result.status !== "OK") return result;
-  const receipts = result.rows as Array<Record<string, unknown>>;
+  const raw = result.rows as Array<Record<string, unknown>>;
+  // Don't quietly hide corrupt records: a broken receipt invalidates the
+  // integrity of the requested historical read and must be disclosed.
+  if (raw.some((row) => reconstructStoredSnapshot(row) === null))
+    return { status: "RECEIPT_INTEGRITY_FAILED" as const };
+  const receipts = raw.map((row) => ({
+    receipt_id: row["receipt_id"],
+    recorded_at: row["recorded_at"],
+    observed_close_at: row["observed_close_at"],
+    symbol: row["symbol"],
+    timeframe: row["timeframe"],
+    observed_price: row["observed_price"],
+    hypotheses: row["hypotheses"],
+    receipt_sha256: row["receipt_sha256"],
+  }));
   const ids = receipts.map((row) => row["receipt_id"])
     .filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id));
   if (!ids.length) return { status: "OK" as const, receipts: [] };
@@ -209,21 +248,8 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
   if (stored.status !== "OK") return { status: stored.status };
   const row = stored.rows[0] as Record<string, unknown> | undefined;
   if (!row) return { status: "NOT_FOUND" as const };
-  const snapshot = prepareProspectiveSnapshot({
-    symbol: row["symbol"],
-    interval: row["timeframe"],
-    status: "READY",
-    issuedAtMs: row["issued_at_ms"] as number,
-    observedCloseMs: Date.parse(String(row["observed_close_at"])),
-    observedPrice: row["observed_price"] as number,
-    sourceBars: row["source_bars"] as ProspectiveSnapshot["sourceBars"],
-    hypotheses: row["hypotheses"] as ProspectiveSnapshot["hypotheses"],
-  });
-  if (
-    !snapshot ||
-    sha(snapshot.sourceBars) !== row["source_sha256"] ||
-    sha({...snapshot, sourceSha: row["source_sha256"]}) !== row["receipt_sha256"]
-  ) return { status: "RECEIPT_INTEGRITY_FAILED" as const };
+  const snapshot = reconstructStoredSnapshot(row);
+  if (!snapshot) return { status: "RECEIPT_INTEGRITY_FAILED" as const };
   const existing = await storageRequest(
     "veto_chart_prospective_outcomes?" + new URLSearchParams({
       select: "direction,result,recorded_at", receipt_id: "eq." + receiptId,
