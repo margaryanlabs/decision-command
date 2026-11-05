@@ -44,8 +44,10 @@ async function readSmallJSON(request: Request) {
     const data = obj as Record<string, unknown>;
     if (
       Object.keys(data).length !== 2 ||
-      !symbols.has(String(data["symbol"])) ||
-      !intervals.has(String(data["interval"]))
+      typeof data["symbol"] !== "string" ||
+      typeof data["interval"] !== "string" ||
+      !symbols.has(data["symbol"]) ||
+      !intervals.has(data["interval"])
     ) return null;
     return {
       symbol: data["symbol"] as "BTC" | "ETH" | "SOL",
