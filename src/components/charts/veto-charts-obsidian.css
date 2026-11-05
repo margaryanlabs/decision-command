@@ -311,7 +311,16 @@
   .v10-workspace.layout-dock .v10-work-area {
     display:grid;grid-template-columns:minmax(0,1fr);margin-top:0;border:0;
   }
-  .v10-workspace .v10-chart-column {border:0}
+  /* Ensure the last historical controls can scroll clear of the fixed dock.
+     Without trailing space Playwright and real touch taps can hit the dock. */
+  .v10-workspace .v10-chart-column {
+    border:0;
+    padding-bottom:calc(118px + env(safe-area-inset-bottom));
+  }
+  .v10-workspace .v10-timeline > header button {
+    scroll-margin-block-start:90px;
+    scroll-margin-block-end:calc(128px + env(safe-area-inset-bottom));
+  }
   .v10-workspace .v10-chart-toolbar {
     min-height:35px;height:35px;gap:0;padding:2px 7px;
   }
