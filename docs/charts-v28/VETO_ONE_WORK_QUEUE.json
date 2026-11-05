@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "project": "VETO ONE / VETO Charts",
+  "repo": "margaryanlabs/decision-command",
+  "branch": "feature/veto-one-precision-ui-v25-20261105",
+  "draft_pr": 718,
+  "master_plan": "docs/charts-v28/VETO_ONE_MASTER_EXECUTION_PLAN.md",
+  "checkpoint": "docs/charts-v28/RELEASE_CHECKPOINT.md",
+  "initial_app_sha": "488170ab7fd6171aaebc07f025bac9bf23f2ba21",
+  "stage": "P0_VERIFY",
+  "release_status": "NOT_RELEASE_READY",
+  "preview": {
+    "v28_url": null,
+    "older_v23_url": "https://veto-charts-v10-review.onrender.com/veto-charts/index.html?v=veto-one-v23-5ad0a0f5",
+    "notes": "Do not present older Render V23 as V28."
+  },
+  "qa": {
+    "typecheck": "NOT_RUN_OR_UNVERIFIED",
+    "unit": "NOT_RUN_OR_UNVERIFIED",
+    "browser": "NOT_RUN_OR_UNVERIFIED",
+    "android": "NOT_RUN",
+    "public_preview": "NOT_DEPLOYED",
+    "security": "NOT_RELEASE_VERIFIED"
+  },
+  "blockers": [
+    {
+      "id": "HOST-RENDER",
+      "severity": "BLOCKS_PREVIEW",
+      "status": "OPEN",
+      "detail": "Render Hobby plan limited to 25 services; no new service authorized by platform."
+    },
+    {
+      "id": "HOST-VERCEL",
+      "severity": "BLOCKS_PREVIEW",
+      "status": "OPEN",
+      "detail": "Vercel account suspended; HTTP 402 resource_creation_blocked."
+    },
+    {
+      "id": "CI-STARTUP",
+      "severity": "BLOCKS_QA",
+      "status": "OPEN",
+      "detail": "GitHub Actions startup_failure is not a test result."
+    }
+  ],
+  "work_items": [
+    {
+      "id": "QA-01",
+      "gate": "A",
+      "priority": 0,
+      "status": "NEXT",
+      "goal": "Confirm exact head, available runtime, Node/npm and build prerequisites"
+    },
+    {
+      "id": "QA-02",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Run chart TypeScript and fix the first reproducible failure"
+    },
+    {
+      "id": "QA-03",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Run auto-chart and security suites; repair critical failures"
+    },
+    {
+      "id": "QA-04",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Build exact review artifact, verify manifest and markers"
+    },
+    {
+      "id": "QA-05",
+      "gate": "A",
+      "priority": 0,
+      "status": "BLOCKED_EXTERNAL",
+      "goal": "Get isolated V28 HTTPS preview without modifying V23 or production"
+    },
+    {
+      "id": "QA-06",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Run Chromium at 360 390 768 1440 1920 and inspect console/screenshots"
+    },
+    {
+      "id": "UI-01",
+      "gate": "D",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Resolve verified responsive clipping/overlap/dock defects"
+    },
+    {
+      "id": "UI-02",
+      "gate": "D",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Verify V28 source receipt and timeframe toolbar"
+    },
+    {
+      "id": "UI-03",
+      "gate": "B",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Quick Command focus keyboard language and mobile interaction"
+    },
+    {
+      "id": "CHART-01",
+      "gate": "C",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Chart gesture pan zoom and tap correctness with tests"
+    },
+    {
+      "id": "DATA-01",
+      "gate": "B",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Source stale retry replay and no future leakage"
+    },
+    {
+      "id": "EVID-01",
+      "gate": "E",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Explain line anchors and rule in the chart with provenance"
+    },
+    {
+      "id": "REP-01",
+      "gate": "G",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Replay time freeze and historical Ask fidelity"
+    },
+    {
+      "id": "PERF-01",
+      "gate": "H",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Measure pointer performance and memory under long sessions"
+    },
+    {
+      "id": "RELEASE-01",
+      "gate": "I",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Prepare factual release scorecard and owner go/no-go"
+    }
+  ],
+  "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
+  "current_gate": "A",
+  "score": null,
+  "last_recorded_outcome": "Master plan created; V28 browser and build validation unverified."
+}
