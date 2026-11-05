@@ -73,6 +73,23 @@ export async function issueProspectiveChartReceipt(args: {
   interval: MemoryInterval;
 }) {
   if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
+  // Durable owner/symbol/timeframe cooldown before the external source fetch.
+  // Unique receipt constraints remain the final concurrency/idempotency gate.
+  const recent = await storageRequest(
+    "veto_chart_prospective_receipts?" + new URLSearchParams({
+      select: "recorded_at",
+      owner_id: "eq." + args.ownerId,
+      symbol: "eq." + args.symbol,
+      timeframe: "eq." + args.interval,
+      order: "recorded_at.desc",
+      limit: "1",
+    }), "GET",
+  );
+  if (recent.status !== "OK") return { status: recent.status };
+  const latest = (recent.rows[0] as {recorded_at?: string} | undefined)?.recorded_at;
+  if (latest && Number.isFinite(Date.parse(latest)) &&
+      Date.now() - Date.parse(latest) < 60_000)
+    return { status: "TOO_SOON" as const };
   const bars = await fetchCandles(args.symbol, args.interval, 240, AbortSignal.timeout(12_000));
   // The claimed issuance clock must be AFTER receipt of the source response.
   const issuedAtMs = Date.now();
