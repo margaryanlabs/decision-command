@@ -315,6 +315,7 @@ export function VetoChartsCanvas({
               y={g.y(Math.max(c.open, c.close))}
               width={g.bar}
               height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+              rx=".45"
               fill={color}
             />
           </g>
