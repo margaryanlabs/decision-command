@@ -193,7 +193,7 @@ export function VetoChartsExperience() {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const previousMeta = meta?.getAttribute("content");
     const previousColorScheme = document.documentElement.style.colorScheme;
-    if (meta) meta.setAttribute("content", terminalTheme === "light" ? "#ffffff" : "#07090c");
+    if (meta) meta.setAttribute("content", terminalTheme === "light" ? "#ffffff" : "#000000");
     document.documentElement.style.colorScheme = terminalTheme;
     return () => {
       if (meta && previousMeta !== null && previousMeta !== undefined)
@@ -1323,6 +1323,8 @@ export function VetoChartsExperience() {
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
                 focused={focus}
                 theme={terminalTheme}
+                replayAvailable={canReplay}
+                onCandleReplay={(closeTime) => startReplay(closeTime)}
                 onScenarioSelect={(id) => {
                   const candidate = quickScenarios.find((item) => item.id === id);
                   if (candidate) showScenarioOnChart(candidate);
