@@ -1327,6 +1327,9 @@ export function VetoChartsExperience() {
                 replaying={!!replay}
                 scenario={view.mode === "clean" ? null : scenario}
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
+                scenarioEvidenceObject={scenario?.evidenceObjectId
+                  ? objects.find((item) => item.id === scenario.evidenceObjectId) ?? null
+                  : null}
                 focused={focus}
                 theme={terminalTheme}
                 replayAvailable={canReplay}
