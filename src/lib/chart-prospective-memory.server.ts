@@ -7,6 +7,8 @@ import { buildChartIntelligence, type ChartContext } from "../domain/chart-intel
 import { buildScenarioResearch } from "../domain/chart-scenario-research";
 import {
   prepareProspectiveSnapshot,
+  assessProspectiveHypothesis,
+  type ProspectiveSnapshot,
   type MemoryInterval,
   type MemorySymbol,
   type MemoryHypothesis,
@@ -141,5 +143,104 @@ export async function listProspectiveChartReceipts(ownerId: string) {
     limit: "20",
   });
   const result = await storageRequest("veto_chart_prospective_receipts?" + params, "GET");
-  return result.status === "OK" ? { status: "OK" as const, receipts: result.rows } : result;
+  if (result.status !== "OK") return result;
+  const receipts = result.rows as Array<Record<string, unknown>>;
+  const ids = receipts.map((row) => row["receipt_id"])
+    .filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id));
+  if (!ids.length) return { status: "OK" as const, receipts: [] };
+  const outcomes = await storageRequest(
+    "veto_chart_prospective_outcomes?" + new URLSearchParams({
+      select: "receipt_id,direction,result,recorded_at,evaluated_through",
+      receipt_id: "in.(" + ids.join(",") + ")",
+      order: "recorded_at.desc",
+    }),
+    "GET",
+  );
+  if (outcomes.status !== "OK") return { status: outcomes.status };
+  return {
+    status: "OK" as const,
+    receipts: receipts.map((receipt) => ({
+      ...receipt,
+      outcomes: outcomes.rows.filter((outcome) =>
+        (outcome as Record<string, unknown>)["receipt_id"] === receipt["receipt_id"]),
+    })),
+  };
+}
+
+/** On-demand factual outcome check. A missing/gapped source NEVER becomes a
+ * scored loss, and there is no background performance claim. */
+export async function assessRecordedChartHypotheses(ownerId: string, receiptId: string) {
+  if (!readConfig()) return { status: "NOT_CONFIGURED" as const };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(receiptId))
+    return { status: "INVALID_RECEIPT" as const };
+  const query = new URLSearchParams({
+    select: "*", owner_id: "eq." + ownerId, receipt_id: "eq." + receiptId, limit: "1",
+  });
+  const stored = await storageRequest("veto_chart_prospective_receipts?" + query, "GET");
+  if (stored.status !== "OK") return { status: stored.status };
+  const row = stored.rows[0] as Record<string, unknown> | undefined;
+  if (!row) return { status: "NOT_FOUND" as const };
+  const snapshot = prepareProspectiveSnapshot({
+    symbol: row["symbol"],
+    interval: row["timeframe"],
+    status: "READY",
+    issuedAtMs: row["issued_at_ms"] as number,
+    observedCloseMs: Date.parse(String(row["observed_close_at"])),
+    observedPrice: row["observed_price"] as number,
+    sourceBars: row["source_bars"] as ProspectiveSnapshot["sourceBars"],
+    hypotheses: row["hypotheses"] as ProspectiveSnapshot["hypotheses"],
+  });
+  if (
+    !snapshot ||
+    sha(snapshot.sourceBars) !== row["source_sha256"] ||
+    sha({...snapshot, sourceSha: row["source_sha256"]}) !== row["receipt_sha256"]
+  ) return { status: "RECEIPT_INTEGRITY_FAILED" as const };
+  const existing = await storageRequest(
+    "veto_chart_prospective_outcomes?" + new URLSearchParams({
+      select: "direction,result,recorded_at", receipt_id: "eq." + receiptId,
+    }), "GET",
+  );
+  if (existing.status !== "OK") return { status: existing.status };
+  if (existing.rows.length)
+    return { status: "ALREADY_ASSESSED" as const, outcomes: existing.rows };
+  const evaluatedAtMs = Date.now();
+  const horizonMs = snapshot.observedCloseMs + snapshot.horizonBars *
+    ({ "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 }[snapshot.interval]);
+  if (evaluatedAtMs < horizonMs)
+    return { status: "HORIZON_PENDING" as const, dueAt: new Date(horizonMs).toISOString() };
+  const rows = await fetchCandles(snapshot.symbol, snapshot.interval, 240, AbortSignal.timeout(12_000));
+  const current = analyzeAutoChart(rows, snapshot.interval, evaluatedAtMs);
+  if (current.status !== "READY") return { status: "SOURCE_UNAVAILABLE" as const };
+  // A source revision to the original issuance bars invalidates comparability.
+  const old = snapshot.sourceBars.at(-1)!;
+  const overlap = current.rows.find((bar) => bar.closeTime === snapshot.observedCloseMs);
+  if (!overlap ||
+      old.open !== overlap.open || old.high !== overlap.high ||
+      old.low !== overlap.low || old.close !== overlap.close ||
+      old.volume !== overlap.volume) return { status: "SOURCE_REVISION_OR_WINDOW_GAP" as const };
+  const future = current.rows.filter((bar) => bar.closeTime > snapshot.observedCloseMs)
+    .slice(0, snapshot.horizonBars);
+  const results = snapshot.hypotheses.map((hypothesis) => ({
+    direction: hypothesis.direction,
+    result: assessProspectiveHypothesis({
+      snapshot, hypothesis, futureBars: future, evaluatedAtMs,
+    }),
+  }));
+  if (results.some((item) => item.result === "PENDING" || item.result === "CENSORED"))
+    return { status: "EVIDENCE_INCOMPLETE" as const };
+  const observationHash = sha(future);
+  const inserted = await storageRequest("veto_chart_prospective_outcomes", "POST",
+    results.map((item) => ({
+      receipt_id: receiptId,
+      direction: item.direction,
+      result: item.result,
+      observed_source: "Hyperliquid/candleSnapshot",
+      evaluated_through: new Date(future.at(-1)!.closeTime).toISOString(),
+      observation_sha256: observationHash,
+      future_bars: future,
+      methodology: "veto-market-memory-evaluator/1.0",
+    })),
+  );
+  if (inserted.status !== "OK") return { status: inserted.status };
+  return { status: "ASSESSED" as const, outcomes: results };
 }
