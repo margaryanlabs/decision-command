@@ -117,23 +117,65 @@ try {
     }));
     assert.ok(hitIndex >= 0, "find a visible, unobstructed exchange candle body");
     await bodies.nth(hitIndex).click({ force: true });
+    const ribbon = page.locator("[data-v21-candle-ribbon]");
+    await ribbon.waitFor();
     const xr = page.locator("[data-v20-candle-inspector]");
-    await xr.waitFor();
-    assert.equal(await xr.isVisible(), true, "tapping a real candle opens X-Ray");
+    assert.equal(await xr.count(), 0,
+      "compact candle ribbon must not auto-open giant card over the market");
     assert.equal(await chart.locator("[data-v20-selected-candle]").count(), 1,
-      "the selected candle must be marked in the original SVG");
+      "pin selected candle inside authentic SVG without mutating source data");
+    assert.equal(await ribbon.getAttribute("data-close-time"),
+      await chart.locator("[data-v20-selected-candle]").getAttribute("data-v20-selected-candle"),
+      "timestamp on ribbon matches selected exchange candle");
+    const svgBounds = await chart.boundingBox();
+    const ribbonBounds = await ribbon.boundingBox();
+    assert.ok(ribbonBounds.y >= svgBounds.y + svgBounds.height - 2,
+      "compact selected-candle ribbon cannot obscure chart candles");
+    const basePin = await ribbon.getAttribute("data-close-time");
+    const advance = ribbon.getByRole("button", { name: "Next candle" });
+    const rewind = ribbon.getByRole("button", { name: "Previous candle" });
+    if (await advance.isEnabled()) {
+      await advance.click();
+      assert.notEqual(await ribbon.getAttribute("data-close-time"), basePin,
+        "next button navigates to the next actual observed candle");
+      await rewind.click();
+    } else {
+      assert.equal(await rewind.isEnabled(), true);
+      await rewind.click();
+      assert.notEqual(await ribbon.getAttribute("data-close-time"), basePin);
+      await advance.click();
+    }
+    assert.equal(await ribbon.getAttribute("data-close-time"), basePin,
+      "adjacent-candle navigation is reversible without chart viewport changes");
+    await ribbon.getByRole("button", { name: "Inspect" }).click();
+    await xr.waitFor();
+    assert.equal(await xr.isVisible(), true, "expand shows full in-flow X-Ray only on demand");
     assert.equal(await xr.getAttribute("data-close-time"),
       await chart.locator("[data-v20-selected-candle]").getAttribute("data-v20-selected-candle"),
-      "the passport and marker reference the same verified closed candle timestamp");
+      "detail passport and SVG marker share one verified closed timestamp");
+    const detailsBounds = await xr.boundingBox();
+    const currentSvgBounds = await chart.boundingBox();
+    assert.equal(await xr.evaluate((el) => getComputedStyle(el).position), "relative",
+      "detailed research panel stays in page flow, never absolutely over the plot");
+    assert.ok(detailsBounds.y >= currentSvgBounds.y + currentSvgBounds.height - 2,
+      "full candle passport must sit BELOW candles, never overlay the chart");
     assert.equal(await xr.locator(".v20-candle-stats > div").count(), 4,
-      "show authentic OHLC from the selected exchange candle");
+      "authentic OHLC for the selected closed candle");
     assert.equal(await xr.locator(".v20-candle-volume > div").count(), 3,
-      "show volume, backwards-only RVOL20 and actual trades");
+      "volume, backwards-only RVOL20 and trades");
+    assert.equal(await xr.locator("[data-v21-candle-pattern]").count(), 1,
+      "body/wick geometry based only on measured candle");
     assert.ok((await xr.locator("[data-v20-insight]").innerText()).length > 20,
-      "show a causal, past-only volume comparison, not a prediction");
+      "past-only causal volume description, not prediction");
+    assert.deepEqual(
+      [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")],
+      [marketBeforeTheme, candleCountBeforeTheme],
+      "candle exploration does not change observed market history");
     await xr.getByRole("button", { name: "Close candle passport" }).click();
-    assert.equal(await page.locator("[data-v20-candle-inspector]").count(), 0,
-      "closing the candle passport restores uninterrupted chart interactions");
+    assert.equal(await xr.count(), 0, "close detailed view while leaving selected candle pinned");
+    assert.equal(await ribbon.count(), 1);
+    await ribbon.getByRole("button", { name: "Unpin candle" }).click();
+    assert.equal(await ribbon.count(), 0, "explicit unpin restores uncluttered market chart");
     await page.locator("[data-v18-insight]").waitFor();
     assert.equal(await page.locator("[data-v19-research-brief]").count(), 1,
       "V19 must replace duplicated kpis with real evidence-backed research brief");

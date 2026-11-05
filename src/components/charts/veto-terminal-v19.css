@@ -582,15 +582,16 @@
 /* Candle X-Ray — data-rich, one-tap investigation; no standalone mock. */
 .v10-workspace[data-theme] .v10-canvas {position:relative}
 .v10-workspace[data-theme] .v20-candle-inspector {
-  position:absolute;z-index:25;left:12px;bottom:46px;
-  display:grid;gap:10px;max-width:min(380px,calc(100% - 24px));
-  width:380px;padding:14px;
+  /* Research expands beneath the plot. It must never cover live candles. */
+  position:relative;z-index:1;left:auto;bottom:auto;
+  display:grid;gap:13px;max-width:100%;width:100%;padding:17px 20px;
+  margin:0;
   color:var(--v19-text);
-  border:1px solid var(--v19-line-strong);
-  border-radius:13px;background:var(--v19-panel);
-  box-shadow:0 12px 45px #0006;
+  border:0;border-top:1px solid var(--v19-line-strong);
+  border-radius:0;background:var(--v19-panel);
+  box-shadow:none;
   font-variant-numeric:tabular-nums;
-  backdrop-filter:blur(18px);
+  backdrop-filter:none;
 }
 .v10-workspace[data-theme] .v20-candle-heading,
 .v10-workspace[data-theme] .v20-candle-time,
@@ -690,13 +691,150 @@
 .v10-workspace[data-theme="dark"] .v10-axis {fill:#9d9d9d}
 @media(max-width:900px) {
   .v10-workspace[data-theme] .v20-candle-inspector {
-    left:8px;bottom:38px;max-width:calc(100% - 16px);
-    width:min(340px,calc(100% - 16px));padding:11px;gap:8px;border-radius:10px;
-    max-height:min(67svh,570px);overflow:auto;
+    left:auto;bottom:auto;max-width:100%;width:100%;
+    padding:14px 12px;gap:10px;border-radius:0;max-height:none;overflow:visible;
   }
   .v10-workspace[data-theme] .v20-candle-time strong {font-size:14px}
   .v10-workspace[data-theme] .v20-candle-stats b {font-size:11px}
   .v10-workspace[data-theme] .v20-candle-volume strong {font-size:12px}
   .v10-workspace[data-theme] .v20-candle-footer > span {font-size:8px}
   .v10-workspace[data-theme] .v20-candle-footer button {font-size:9px}
+}
+
+
+/* VETO ONE · Candle Focus
+ * A short, navigable observation strip replaces the huge overlay card.
+ * Detailed research lives in normal document flow below the canvas.
+ */
+.v10-workspace[data-theme] .v21-candle-ribbon {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;min-height:52px;padding:9px 15px;
+  background:var(--v19-elevated);
+  border-top:1px solid var(--v19-line-strong);
+  border-bottom:1px solid var(--v19-line);
+  color:var(--v19-text);
+  font-variant-numeric:tabular-nums;
+}
+.v10-workspace[data-theme] .v21-ribbon-identity,
+.v10-workspace[data-theme] .v21-ribbon-metrics,
+.v10-workspace[data-theme] .v21-ribbon-actions {
+  display:flex;align-items:center;gap:10px;min-width:0;
+}
+.v10-workspace[data-theme] .v21-ribbon-identity > svg {color:var(--v19-accent);flex:none}
+.v10-workspace[data-theme] .v21-ribbon-identity > span {font:650 12px/1.4 ui-monospace,monospace;color:var(--v19-text);white-space:nowrap}
+.v10-workspace[data-theme] .v21-ribbon-identity strong,
+.v10-workspace[data-theme] .v21-ribbon-metrics b {font:700 12px/1.4 ui-monospace,monospace}
+.v10-workspace[data-theme] .v21-ribbon-identity strong.v20-candle-bull {color:var(--v19-bull)}
+.v10-workspace[data-theme] .v21-ribbon-identity strong.v20-candle-bear {color:var(--v19-bear)}
+.v10-workspace[data-theme] .v21-ribbon-metrics span {font:600 10px/1.4 ui-monospace,monospace;color:var(--v19-subtle);white-space:nowrap}
+.v10-workspace[data-theme] .v21-ribbon-metrics b {color:var(--v19-text);padding-left:3px}
+.v10-workspace[data-theme] .v21-ribbon-actions {gap:4px;margin-left:auto}
+.v10-workspace[data-theme] .v21-ribbon-actions button {
+  display:inline-flex;justify-content:center;align-items:center;gap:5px;
+  min-height:35px;min-width:35px;padding:5px;
+  border:1px solid var(--v19-line-strong);
+  border-radius:7px;background:var(--v19-control);
+  color:var(--v19-muted);font:650 11px/1.2 Inter,system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .v21-ribbon-actions button:hover:not(:disabled),
+.v10-workspace[data-theme] .v21-ribbon-actions button[aria-expanded="true"] {
+  background:var(--v19-control-active);color:var(--v19-text);
+  border-color:var(--v19-accent);
+}
+.v10-workspace[data-theme] .v21-ribbon-actions button:disabled {opacity:.33;cursor:not-allowed}
+.v10-workspace[data-theme] .v21-ribbon-actions .v21-ribbon-expand {
+  padding:5px 10px;min-width:78px;border-color:var(--v19-accent);
+  color:var(--v19-text);background:var(--v19-control-active);
+}
+.v10-workspace[data-theme] .v21-ribbon-expand[aria-expanded="true"] svg {transform:rotate(180deg)}
+.v10-workspace[data-theme] .v21-ribbon-dismiss {font-size:20px!important;line-height:1}
+.v10-workspace[data-theme] .v21-candle-pattern,
+.v10-workspace[data-theme] .v21-candle-nearest {
+  display:grid;align-content:start;gap:7px;
+  padding:11px 13px;border:1px solid var(--v19-line);
+  border-radius:8px;background:var(--v19-elevated);
+}
+.v10-workspace[data-theme] .v21-candle-pattern > span,
+.v10-workspace[data-theme] .v21-candle-nearest > span {
+  font:700 9px/1.4 ui-monospace,monospace;letter-spacing:.05em;
+  color:var(--v19-subtle);
+}
+.v10-workspace[data-theme] .v21-candle-pattern > strong,
+.v10-workspace[data-theme] .v21-candle-nearest > strong {
+  font-size:13px;font-weight:680;line-height:1.3;color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v21-candle-nearest > strong em {
+  color:var(--v19-subtle);font:650 11px/1.25 ui-monospace,monospace;
+  font-style:normal;margin-left:9px;
+}
+.v10-workspace[data-theme] .v21-candle-pattern > small,
+.v10-workspace[data-theme] .v21-candle-nearest > small {
+  color:var(--v19-muted);font-size:10px;line-height:1.4;
+}
+.v10-workspace[data-theme] .v21-open-level-evidence {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:8px;
+  width:max-content;max-width:100%;min-height:34px;padding:7px 10px;
+  margin-top:3px;border:1px solid var(--v19-line-strong);border-radius:6px;
+  background:var(--v19-control-active);color:var(--v19-text);
+  font-size:11px;font-weight:650;
+}
+.v10-workspace[data-theme] .v21-open-level-evidence:hover {
+  background:var(--v19-hover);border-color:var(--v19-accent);
+}
+/* When the focus is a specific candle, evidence labels fade rather than
+   covering its body. Select a market object to restore full event labels. */
+.v10-workspace[data-theme] .v10-canvas[data-v21-focus="candle"] [data-price-label-id],
+.v10-workspace[data-theme] .v10-canvas[data-v21-focus="candle"] [data-structure-label] {
+  opacity:.28;transition:opacity .18s ease;
+}
+.v10-workspace[data-theme="dark"] {
+  --v19-ink-last-close-badge:#171717;
+  --v19-ink-dark-text:#f2f2f2;
+  --v19-ink-hover-bg:#181818;
+  --v19-ink-hover-text:#f2f2f2;
+}
+.v10-workspace[data-theme] .v10-mobile-dock button,
+.v10-workspace[data-theme] .v18-tabs button {transition:color .15s ease, background .15s ease, opacity .15s ease}
+@media(min-width:901px) {
+  .v10-workspace[data-theme] .v20-candle-inspector {
+    grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;
+    max-width:100%;padding:18px 22px;
+  }
+  .v10-workspace[data-theme] .v20-candle-heading,
+  .v10-workspace[data-theme] .v20-candle-time,
+  .v10-workspace[data-theme] .v20-candle-stats,
+  .v10-workspace[data-theme] .v20-candle-footer {grid-column:1/-1}
+  .v10-workspace[data-theme] .v20-candle-volume,
+  .v10-workspace[data-theme] .v21-candle-pattern,
+  .v10-workspace[data-theme] .v21-candle-nearest,
+  .v10-workspace[data-theme] .v20-candle-evidence {grid-column:span 1}
+}
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v21-candle-ribbon {padding:8px 11px;gap:8px}
+  .v10-workspace[data-theme] .v21-ribbon-identity {gap:6px}
+  .v10-workspace[data-theme] .v21-ribbon-identity > span {font-size:11px}
+  .v10-workspace[data-theme] .v21-ribbon-metrics {order:3;width:100%;gap:20px;border-top:1px solid var(--v19-line);padding-top:7px}
+  .v10-workspace[data-theme] .v21-ribbon-actions {gap:3px}
+  .v10-workspace[data-theme] .v21-ribbon-actions button {min-height:33px;min-width:31px}
+  .v10-workspace[data-theme] .v21-ribbon-actions .v21-ribbon-expand {min-width:70px;padding:5px 6px}
+  .v10-workspace[data-theme] .v21-ribbon-metrics span {font-size:9px}
+  .v10-workspace[data-theme] .v20-candle-inspector {border-top:0}
+  .v10-workspace[data-theme] .v20-candle-inspector > .v20-candle-heading {padding-bottom:6px;border-bottom:1px solid var(--v19-line)}
+  .v10-workspace[data-theme] .v10-mobile-dock {
+    backdrop-filter:blur(16px);
+    box-shadow:0 -3px 16px #0002;
+  }
+  .v10-workspace[data-theme] .v10-mobile-dock button[aria-current="page"] {
+    border-radius:6px;background:var(--v19-elevated);
+    color:var(--v19-text);
+  }
+}
+@media(max-width:385px) {
+  .v10-workspace[data-theme] .v21-ribbon-identity > span {font-size:10px}
+  .v10-workspace[data-theme] .v21-ribbon-actions button {min-width:29px}
+  .v10-workspace[data-theme] .v21-ribbon-actions .v21-ribbon-expand {min-width:62px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v21-ribbon-expand svg,
+  .v10-workspace[data-theme] [data-price-label-id] {transition:none!important}
 }

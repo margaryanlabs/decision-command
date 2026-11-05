@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
@@ -148,6 +148,11 @@ export function VetoChartsCanvas({
   const [hover, setHover] = useState<{ index: number; price: number } | null>(null);
   // Pinned to a verified provider candle timestamp, not a viewport index.
   const [pinnedCloseTime, setPinnedCloseTime] = useState<number | null>(null);
+  const [candleDetailsOpen, setCandleDetailsOpen] = useState(false);
+  const selectCandle = (closeTime: number) => {
+    setPinnedCloseTime((current) => current === closeTime ? null : closeTime);
+    setCandleDetailsOpen(false);
+  };
   // Coalesce high-frequency pointer events into a single React render / frame.
   // Pending hover must be cancelled when a chart snapshot or viewport changes.
   const hoverFrame = useRef<number | null>(null);
@@ -436,6 +441,33 @@ export function VetoChartsCanvas({
   const confirmedHere = candle
     ? objects.filter((o) => o.kind === "structure_event" && o.confirmedAt === candle.closeTime)
     : [];
+  // The closest level must have existed when this candle closed. Its CURRENT
+  // state is deliberately not implied by a historical selection.
+  const priorLevel = candle
+    ? objects.filter((o) => o.kind.endsWith("zone") &&
+        o.confirmedAt <= candle.closeTime &&
+        o.anchors.every((anchor) => anchor.time <= candle.closeTime) &&
+        Number.isFinite(o.price) && o.price > 0)
+      .sort((a,b) => Math.abs(a.price - candle.close) - Math.abs(b.price - candle.close)
+        || a.confirmedAt - b.confirmedAt)[0]
+    : undefined;
+  const levelDistancePct = candle && priorLevel
+    ? (candle.close / priorLevel.price - 1) * 100 : null;
+  const upperWickFraction = candle && candleRange > 0
+    ? Math.round((candle.high - Math.max(candle.open,candle.close)) / candleRange * 100)
+    : null;
+  const lowerWickFraction = candle && candleRange > 0
+    ? Math.round((Math.min(candle.open,candle.close) - candle.low) / candleRange * 100)
+    : null;
+  const candleShape = bodyFraction == null
+    ? (ru ? "Диапазон равен нулю" : "Zero range")
+    : bodyFraction >= 68
+      ? (ru ? "Тело занимает большую часть диапазона" : "Body occupies most of the range")
+      : upperWickFraction != null && upperWickFraction >= 46
+        ? (ru ? "Преобладает верхняя тень" : "Upper wick dominates")
+        : lowerWickFraction != null && lowerWickFraction >= 46
+          ? (ru ? "Преобладает нижняя тень" : "Lower wick dominates")
+          : (ru ? "Смешанная геометрия" : "Mixed geometry");
   // The current snapshot can contain objects that did not yet exist at the
   // candle visible after pan. Do not draw those objects back in time.
   const visibleObjects = useMemo(
@@ -848,8 +880,7 @@ export function VetoChartsCanvas({
       if (p.x > g.x(g.end) + g.bar / 2) return;
       const selectedCandle = result.rows[g.index(p.x)];
       if (selectedCandle) {
-        setPinnedCloseTime((old) =>
-          old === selectedCandle.closeTime ? null : selectedCandle.closeTime);
+        selectCandle(selectedCandle.closeTime);
         suppressClick.current = true; // ignore follow-up synthetic click
       }
       return;
@@ -1244,7 +1275,7 @@ export function VetoChartsCanvas({
     result.fibonacci, choose,
   ]);
   return (
-    <div className="v10-canvas" ref={host}>
+    <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}>
       <div className="v10-ohlcv" aria-live="off">
         <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
         {hovered && (
@@ -1332,7 +1363,7 @@ export function VetoChartsCanvas({
                 p.y < g.top || p.y > g.bottom) return;
             const next = result.rows[g.index(p.x)];
             if (!next) return;
-            setPinnedCloseTime((current) => current === next.closeTime ? null : next.closeTime);
+            selectCandle(next.closeTime);
           }}
           onPointerDownCapture={down}
           onPointerMove={move}
@@ -1360,6 +1391,8 @@ export function VetoChartsCanvas({
             if (event.key === "Escape") {
               onSelect(null);
               setDraft(null);
+              setPinnedCloseTime(null);
+              setCandleDetailsOpen(false);
             }
           }}
         >
@@ -1807,11 +1840,48 @@ export function VetoChartsCanvas({
         </svg>
       )}
       {pinnedVisible && candle && pinned && (
-        <section className="v20-candle-inspector" data-v20-candle-inspector
+        <>
+          <div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
+            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
+            <div className="v21-ribbon-identity">
+              <Crosshair size={14} aria-hidden="true"/>
+              <span>{time(candle.closeTime,ru)} UTC</span>
+              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+              </strong>
+            </div>
+            <div className="v21-ribbon-metrics">
+              <span>VOL <b>{f(candle.volume)}</b></span>
+              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
+            </div>
+            <div className="v21-ribbon-actions">
+              <button type="button" disabled={pinnedIndex <= g!.start}
+                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
+                <ChevronLeft size={16}/>
+              </button>
+              <button type="button" disabled={pinnedIndex >= g!.end}
+                aria-label={ru ? "Следующая свеча" : "Next candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
+                <ChevronRight size={16}/>
+              </button>
+              <button type="button" className="v21-ribbon-expand"
+                aria-expanded={candleDetailsOpen} aria-controls="v21-candle-details"
+                onClick={() => setCandleDetailsOpen((value) => !value)}>
+                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
+                <ChevronDown size={15} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v21-ribbon-dismiss"
+                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
+                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
+            </div>
+          </div>
+          {candleDetailsOpen && (
+        <section id="v21-candle-details" className="v20-candle-inspector" data-v20-candle-inspector
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
           <div className="v20-candle-heading">
             <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
-            <button type="button" onClick={() => setPinnedCloseTime(null)}
+            <button type="button" onClick={() => setCandleDetailsOpen(false)}
               aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
           </div>
           <div className="v20-candle-time">
@@ -1835,6 +1905,29 @@ export function VetoChartsCanvas({
             <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
+          <div className="v21-candle-pattern" data-v21-candle-pattern>
+            <span>{ru ? "ГЕОМЕТРИЯ СВЕЧИ" : "CANDLE GEOMETRY"}</span>
+            <strong>{candleShape}</strong>
+            <small>{ru ? "Верхняя тень" : "Upper wick"}: {upperWickFraction ?? "—"}% · {ru ? "нижняя" : "lower"}: {lowerWickFraction ?? "—"}%</small>
+          </div>
+          {priorLevel && levelDistancePct != null && (
+            <div className="v21-candle-nearest" data-v21-nearest-level>
+              <span>{ru ? "БЛИЖАЙШИЙ РАНЕЕ ОБНАРУЖЕННЫЙ УРОВЕНЬ" : "NEAREST PREVIOUSLY DETECTED LEVEL"}</span>
+              <strong>{priorLevel.side === "support" ? "S" : "R"} · {f(priorLevel.price)}
+                <em>{levelDistancePct >= 0 ? "+" : ""}{levelDistancePct.toFixed(2)}%</em>
+              </strong>
+              <small>{ru ? "Был известен к этой свече; актуальность сейчас не утверждается." :
+                "Known by this candle; current validity is not asserted."}</small>
+              <button type="button" className="v21-open-level-evidence"
+                onClick={() => {
+                  setCandleDetailsOpen(false);
+                  onSelect(priorLevel.id);
+                }}>
+                {ru ? "Почему этот уровень?" : "Why this level?"}
+                <ArrowRight size={13} aria-hidden="true"/>
+              </button>
+            </div>
+          )}
           <div className="v20-candle-evidence">
             <span>{ru ? "ТЕЛО / ДИАПАЗОН" : "BODY / RANGE"} <strong>{bodyFraction == null ? "—" : bodyFraction+"%"}</strong></span>
             <span>{ru ? "ЗАКРЫТИЕ В ДИАПАЗОНЕ" : "CLOSE LOCATION"} <strong>{closeLocation == null ? "—" : closeLocation+"%"}</strong></span>
@@ -1864,6 +1957,8 @@ export function VetoChartsCanvas({
             }}>{ru ? "В Time Machine" : "Replay to candle"} <ArrowRight size={13}/></button>
           </div>
         </section>
+          )}
+        </>
       )}
       <div
         className="v10-canvas-foot"
