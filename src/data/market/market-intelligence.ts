@@ -122,9 +122,11 @@ export async function fetchCandles(
       trades: row.n,
     };
     if (
-      !Number.isFinite(candle.openTime) ||
-      !Number.isFinite(candle.closeTime) ||
-      candle.closeTime <= candle.openTime ||
+      !Number.isSafeInteger(candle.openTime) ||
+      !Number.isSafeInteger(candle.closeTime) ||
+      // A provider row claiming 4h but spanning 1h (or using an inclusive
+      // end timestamp) must fail at ingestion, not be silently dropped later.
+      candle.closeTime !== candle.openTime + intervalMs - 1 ||
       ![candle.open, candle.high, candle.low, candle.close].every(
         (price) => Number.isFinite(price) && price > 0
       ) ||
