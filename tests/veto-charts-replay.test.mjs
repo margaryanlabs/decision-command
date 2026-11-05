@@ -47,8 +47,10 @@ test("future mutation cannot change a historical replay", () => {
 test("replay handles missing or malformed cursor without inventing candles", () => {
   assert.equal(buildChartReplayWindow(bars(), -10, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow(bars(), 5000, BASE).candles.length, 0);
-  assert.equal(buildChartReplayWindow(bars(), -10, BASE + 160 * SPAN).candles.length, 1);
-  assert.equal(buildChartReplayWindow(bars(), 5000, BASE + 160 * SPAN).candles.length, 160);
+  assert.equal(buildChartReplayWindow(bars(), -10, BASE + 160 * SPAN).candles.length, 0,
+    "a negative historical cursor must not be silently clamped to the first candle");
+  assert.equal(buildChartReplayWindow(bars(), 5000, BASE + 160 * SPAN).candles.length, 0,
+    "a cursor beyond the observed snapshot must not be silently clamped to the latest candle");
   assert.equal(buildChartReplayWindow(bars(), Number.NaN, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow([], 30, BASE).candles.length, 0);
   assert.equal(buildChartReplayWindow(bars(), null, BASE).asOf, BASE);
