@@ -43,7 +43,7 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   const state: ChartSourceReceiptState = input.replaying ? "replay"
     : input.failed ? "error"
       : input.loading ? "loading"
-        : input.status === "STALE" || (validLiveReceipt && !recent) ? "stale"
+        : input.status === "STALE" || (input.status === "READY" && validLiveReceipt && !recent) ? "stale"
           : input.status === "READY" && validLiveReceipt ? "ready" : "insufficient";
   return {
     state, fetchedAt, lastCloseTime, ageMs,
