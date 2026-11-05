@@ -31,6 +31,7 @@ import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
 import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
+import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import "./veto-charts-intelligence-panel.css";
 
@@ -444,6 +445,7 @@ export function VetoChartsContextPanel({
         )}
         {space === "memory" && (
           <div className="v10-memory">
+            <VetoChartsProspectiveMemory context={context} ru={ru} />
             <p className="v10-note">
               {ru
                 ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
