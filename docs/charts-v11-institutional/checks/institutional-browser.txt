@@ -1,0 +1,16 @@
+
+> test:charts-institutional-browser
+> node tests/veto-charts-institutional-browser.mjs
+
+PASS institutional 320px
+PASS institutional 360px
+PASS institutional 390px
+PASS institutional 430px
+PASS institutional 768px
+PASS institutional 1024px
+PASS institutional 1440px
+npm notice
+npm notice New major version of npm available! 11.9.0 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice

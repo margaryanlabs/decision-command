@@ -1,0 +1,21 @@
+
+> test:charts-review-browser
+> node tests/veto-charts-review-browser.mjs
+
+PASS review: live React review mounts a genuine BTC/4H chart and source logo
+PASS review: isolated alias /veto-charts loads the same interactive V10 workspace
+PASS review: crosshair moves preserve memoized closed-candle and volume geometry
+PASS review: A/B handles drag to real candles, preview before release, and undo atomically
+PASS review: 390px Android touch can reposition selected manual A without chart panning
+PASS review: unfinished user trendline survives new genuine closed candle
+PASS review: Time Machine playback speed cycles 1x/2x/4x without jumping candles
+PASS review: frozen Replay evidence survives a source correction and live refresh
+PASS review: retrospective BOS study keeps previous export prefix clean of future event
+PASS review: contested exchange price cannot be rendered as a valid chart
+PASS review: 390px Android-style preview avoids document horizontal overflow
+PASS review: 11/11 executed workflows
+npm notice
+npm notice New major version of npm available! 11.9.0 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice

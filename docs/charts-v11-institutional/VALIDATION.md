@@ -65,9 +65,9 @@ GitHub CI is reported separately from these local executions; a provider workflo
 
 - [Seven-width interaction and frame measurements](browser-results.json)
 - [Production React/Nitro result matrix](production-qa/browser-results.json)
-- [149 Charts + 3 audit unit checks](logs/domain-and-security.txt)
-- [Production build evidence](logs/production-build-summary.txt)
-- [11 executed React review workflows](logs/react-review.txt)
+- [149 Charts + 3 audit unit checks](checks/domain-and-security.txt)
+- [Production build evidence](checks/production-build-summary.txt)
+- [11 executed React review workflows](checks/react-review.txt)
 - [Desktop composition](screenshots/institutional-1440.png) · [390px](screenshots/institutional-390.png) · [320px](screenshots/institutional-320.png)
 - [Scenario Lab desktop](screenshots/scenario-lab-1440.png) · [mobile](screenshots/scenario-lab-390.png)
 

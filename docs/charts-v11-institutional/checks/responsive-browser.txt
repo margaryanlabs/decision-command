@@ -1,0 +1,45 @@
+
+> test:charts-v11-browser
+> node tests/veto-charts-v11-browser.mjs
+
+PASS V11 360px: composition, canonical evidence, viewport, Inspector, reduced motion
+PASS V11 390px: composition, canonical evidence, viewport, Inspector, reduced motion
+PASS V11 768px: composition, canonical evidence, viewport, Inspector, reduced motion
+PASS V11 1440px: composition, canonical evidence, viewport, Inspector, reduced motion
+PASS V11 1920px: composition, canonical evidence, viewport, Inspector, reduced motion
+{
+  "browser": "155.0.8059.79",
+  "qaSource": "captured Hyperliquid BTC/4H, pinned capture clock",
+  "metrics": [
+    {
+      "width": 360,
+      "chartTop": 100.25,
+      "chartHeight": 440
+    },
+    {
+      "width": 390,
+      "chartTop": 100.25,
+      "chartHeight": 440
+    },
+    {
+      "width": 768,
+      "chartTop": 76.25,
+      "chartHeight": 480
+    },
+    {
+      "width": 1440,
+      "chartTop": 101,
+      "chartHeight": 539.75
+    },
+    {
+      "width": 1920,
+      "chartTop": 23,
+      "chartHeight": 650
+    }
+  ]
+}
+npm notice
+npm notice New major version of npm available! 11.9.0 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice
