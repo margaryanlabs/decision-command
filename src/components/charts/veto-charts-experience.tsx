@@ -436,7 +436,14 @@ export function VetoChartsExperience() {
         busy = false;
       }
     };
-    setSource((old) => (old.key === key ? old : { ...EMPTY, key }));
+    // A same-market manual retry must enter a visible, non-actionable loading
+    // state. Preserve previously observed bars for context, but do not present
+    // their old receipt as fresh verified evidence until this fetch succeeds.
+    setSource((old) =>
+      old.key === key
+        ? { ...old, pending: true, failed: false }
+        : { ...EMPTY, key },
+    );
     void run();
     const timer = window.setInterval(() => void run(), 60_000);
     return () => {
@@ -473,7 +480,7 @@ export function VetoChartsExperience() {
   // pipeline still works. Expire analysis after three missed refresh windows;
   // Replay deliberately uses its frozen historical receipt instead.
   const liveSourceUntrusted = !replay &&
-    (current.failed || !isChartSourceFetchRecent(current.fetchedAt, clock));
+    (current.failed || current.pending || !isChartSourceFetchRecent(current.fetchedAt, clock));
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
     return liveSourceUntrusted
