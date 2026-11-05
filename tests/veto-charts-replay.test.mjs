@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
+import { readFileSync } from "node:fs";
+import { buildChartReplayWindow, freezeChartReplayCandles } from "../src/domain/auto-chart-replay.ts";
 import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
 
 const SPAN = 3_600_000;
@@ -17,6 +18,41 @@ function bars(length = 160) {
     };
   });
 }
+
+test("replay freezes candle values, not only the array", () => {
+  const liveRows = bars(90);
+  const frozen = freezeChartReplayCandles(liveRows);
+  const fetchedAt = BASE + 90 * SPAN;
+  const before = buildChartReplayWindow(frozen, 65, fetchedAt);
+  const historicalPrice = before.candles[65].close;
+  const historicalHigh = before.candles[65].high;
+
+  assert.notStrictEqual(frozen, liveRows, "historical series needs its own array");
+  assert.notStrictEqual(frozen[65], liveRows[65],
+    "historical candles must not alias live provider/cache objects");
+  liveRows[65].close += 50;
+  liveRows[65].high += 50;
+  liveRows.push({ ...liveRows.at(-1), openTime: fetchedAt,
+    closeTime: fetchedAt + SPAN - 1 });
+
+  const after = buildChartReplayWindow(frozen, 65, fetchedAt);
+  assert.equal(after.candles[65].close, historicalPrice,
+    "later source mutations cannot rewrite a replayed close");
+  assert.equal(after.candles[65].high, historicalHigh,
+    "later source mutations cannot rewrite a replayed high");
+  assert.equal(after.candles.length, 66,
+    "later provider bars cannot extend the frozen historical cursor");
+  assert.equal(after.asOf, before.asOf);
+
+  // Guard the real React entrypoint: a correct helper that is never called
+  // would leave the production Time Machine vulnerable to shallow aliasing.
+  const component = readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  assert.match(component, /rows:\s*old\?\.rows\s*\?\?\s*freezeChartReplayCandles\(rows\)/,
+    "startReplay must capture detached candle values on first entry");
+  assert.match(component, /fetchedAt:\s*old\?\.fetchedAt\s*\?\?\s*current\.fetchedAt/,
+    "replay must keep the original receipt while live polling continues");
+});
 
 test("replay stops at a closed candle and never reads later observations", () => {
   const sample = bars();
