@@ -56,3 +56,46 @@ verified on an actual Render build can a reduction in first-route payload be
 claimed. No precise time-to-interactive or Web Vitals claims without
 measured cold mobile sessions. Legal route deep-link support and unknown-market
 fail-closed behavior remain prerequisites for release.
+
+## Measured native & public Render results (2026-11-06)
+
+V48 preview deploy dep-dbmvimbm8hqs73bhr4cg (source 2d897199)
+reached LIVE. Actual Vite uncompressed JS output:
+
+| Item | Bytes |
+| --- | ---: |
+| V47 original initial monolith | 816,830 |
+| V48 initial index/bootstrap | 279,101 |
+| V48 deferred chart route | 262,595 |
+| V48 shared Supabase chunk | 207,535 |
+| V48 deferred legal route | 34,005 |
+| V48 deferred Radar | 6,897 |
+| V48 deferred prospective Memory | 8,592 |
+| All V48 JS files combined | 820,129 |
+
+The bootstrap is **65.8% smaller** (uncompressed) than the V47
+monolithic entry, but total JS is not materially smaller; first-time
+chart visits must still download extra route/runtime chunks. This is
+not a measured page-load speedup. Legal route avoids chart chunks.
+
+Actual Render gates: native TypeScript PASS, V45 privacy tests 6/6,
+V46 source 7/7, V47 source 5/5, V48 source 4/4, real bundle inspector
+PASS, long Chromium V11 PASS at 360/390/768/1440/1920, V46
+mobile Chromium PASS at 390/1440, and V48 deferred-module browser PASS.
+V48 browser asserted /privacy without chart exchange requests,
+then real pinned BTC candles, Radar/Research/Memory chunk loads on
+tap, preserved candle count, and no React errors.
+
+A second Render diagnostic deploy dep-dbmvljajnfac73bj5f6g
+used headless Chromium against the PUBLIC HTTPS domain (not local Vite):
+HTTP 200, BTC market UI, VETO NOW and Show details rendered, with
+zero JavaScript console/page/network errors. This deploy reached LIVE.
+
+**Independent browser discrepancy:** a separate HTML extraction service
+returned a generic Something went wrong / Show Error screen for the
+same public site, even though direct public Chromium rendered the chart.
+Its interactive debugging mode could not start without a funded wallet.
+Keep this as an unresolved cross-browser/extraction difference, not a
+universal production error nor complete device compatibility proof.
+Production QA, actual user's Android acceptance, security and database
+signoff remain NOT_CERTIFIED.
