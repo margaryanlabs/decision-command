@@ -149,6 +149,34 @@ try {
     await context.close();
     console.log("PASS VETO V43 market explorer " + width + "px");
   }
+
+  // A restored spot identifier cannot become a fictitious USD perpetual
+  // when both exchange metadata endpoints are unavailable.
+  const missingCatalog = await browser.newContext({
+    viewport: { width: 390, height: 920 }, isMobile: true, hasTouch: true,
+  });
+  await missingCatalog.addInitScript(() => {
+    localStorage.setItem("veto-locale", "en");
+    localStorage.setItem("veto-charts-workspace-v10", JSON.stringify({
+      symbol: "@107", interval: "4h", views: {},
+    }));
+  });
+  await missingCatalog.route("https://api.hyperliquid.xyz/info", route =>
+    route.fulfill({ status: 503, body: "Provider metadata unavailable" }));
+  const restoredPage = await missingCatalog.newPage();
+  await restoredPage.goto(url);
+  await restoredPage.waitForFunction(() =>
+    document.querySelector("[data-v43-market-picker] > summary")?.textContent?.includes("@107"));
+  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
+  const restoredSummary = restoredPage.locator("[data-v43-market-picker] > summary");
+  assert.equal(await restoredSummary.getAttribute("data-market-verified"), "false");
+  const unavailableText = await restoredSummary.innerText();
+  assert.match(unavailableText, /@107/);
+  assert.match(unavailableText, /MARKET UNVERIFIED/);
+  assert.doesNotMatch(unavailableText, /USD|PERPETUAL|SPOT/,
+    "Unverified restored spot cannot inherit a fallback perpetual/quote label");
+  await missingCatalog.close();
+  console.log("PASS VETO V44 unverified restored Spot market identity");
 } finally {
   await browser?.close();
   server.kill("SIGTERM");
