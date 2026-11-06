@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "npm ci --no-audit --no-fund",
-  "buildCommand": "npm run build:charts-review && node scripts/prepare-charts-render-preview.mjs",
+  "buildCommand": "npm run build:charts-render",
   "outputDirectory": "dist/charts-review",
   "cleanUrls": false,
   "trailingSlash": false,

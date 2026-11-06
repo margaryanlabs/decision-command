@@ -121,6 +121,7 @@ import "./veto-charts-command-palette.css";
 import "./veto-terminal-source-receipt.css";
 import "./veto-watch-center.css";
 import "./veto-market-explorer.css";
+import "./veto-charts-v46-mobile.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1052,6 +1053,7 @@ export function VetoChartsExperience() {
       className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-workspace-mode={view.mode}
       data-theme={terminalTheme}
+      data-mobile-ux-version="v46"
     >
       <VetoTerminalHeader actions={<>
         <button type="button" className="v26-quick-trigger"
@@ -1591,7 +1593,7 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
-              <div className="v17-lens-overlay" data-veto-lens>
+              <div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
                 <button type="button" className="v17-lens-trigger"
                   aria-expanded={lensOpen}
                   aria-label={ru ? "Открыть объяснение VETO LENS" : "Open VETO LENS explanation"}
@@ -1623,8 +1625,14 @@ export function VetoChartsExperience() {
                           <strong>{chartObjectLabel(selected, ru)}</strong>
                           <b>{fmt(selected.price)}</b>
                         </div>
-                        <p>{selectedExplanation.conclusion}</p>
-                        <small>{selectedExplanation.invalidation}</small>
+                        <div className="v46-lens-summary">
+                          <span>{ru ? "ПОЧЕМУ ЭТОТ УРОВЕНЬ" : "WHY THIS LEVEL"}</span>
+                          <p>{selectedExplanation.conclusion}</p>
+                        </div>
+                        <small className="v46-lens-invalidation">
+                          {ru ? "Условие отмены: " : "Invalidation: "}
+                          {selectedExplanation.invalidation}
+                        </small>
                         <div className="v17-lens-explanation-actions">
                           <span><i aria-hidden="true" />{ru ? "Алгоритмическое доказательство" : "Algorithmic evidence"}</span>
                           <button type="button" onClick={() => openTab("evidence")}>

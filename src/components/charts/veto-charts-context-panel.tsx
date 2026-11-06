@@ -120,6 +120,11 @@ export function VetoChartsContextPanel({
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
+  // Every new panel session starts with the chart still visible, rather
+  // than inheriting a full-screen sheet from an unrelated previous tab.
+  useEffect(() => {
+    if (open) setSheetSize("half");
+  }, [open]);
   const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
   const handleSwipeConsumedClick = useRef(false);
   const stepSheet = (direction: "up" | "down") => {
@@ -513,6 +518,8 @@ export function VetoChartsContextPanel({
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
       data-sheet-size={mobile ? sheetSize : undefined}
+      data-v46-space={space}
+      data-v46-tab={tab}
       aria-label="VETO Intelligence"
       data-context-key={key}
     >
@@ -574,6 +581,15 @@ export function VetoChartsContextPanel({
         >
           <span aria-hidden="true" />
         </button>
+        <button type="button" className="v46-sheet-resize"
+          aria-label={sheetSize === "full"
+            ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
+            : (ru ? "Развернуть панель анализа" : "Expand analysis panel")}
+          aria-pressed={sheetSize === "full"}
+          onClick={() => setSheetSize(current => current === "full" ? "half" : "full")}>
+          {sheetSize === "full" ? (ru ? "Уменьшить" : "Collapse")
+            : (ru ? "Развернуть" : "Expand")}
+        </button>
         <button
           type="button"
           onClick={onClose}
@@ -631,7 +647,7 @@ export function VetoChartsContextPanel({
       <div className="v10-panel-title">
         <div>
           <small>
-            {context.symbol} / USD · {context.interval.toUpperCase()}
+            {context.symbol} · {context.interval.toUpperCase()}
           </small>
           <h2>{heading}</h2>
         </div>
@@ -1095,7 +1111,7 @@ export function VetoChartsContextPanel({
           <>
             <div className="v11-copilot-context" data-copilot-context>
               <strong>
-                {context.symbol} / USD · {context.interval}
+                {context.symbol} · {context.interval}
               </strong>
               <span>
                 {context.visibleWindow?.bars ?? "—"} {ru ? "видимых свечей" : "visible bars"}
@@ -1141,6 +1157,9 @@ export function VetoChartsContextPanel({
                 <ArrowUpRight size={12} />
               </button>
             )}
+            <p className="v46-ask-suggestions-label">
+              {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
+            </p>
             <div className="v10-prompts">
               {(ru
                 ? [
