@@ -1592,6 +1592,7 @@ export function VetoChartsExperience() {
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
+              onWatch={() => openTab("scenarios")}
               onScenario={showScenarioOnChart}
             />}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
