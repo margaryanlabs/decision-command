@@ -18,10 +18,13 @@ test("V50 retries a failed catalog only as unverified until new metadata confirm
 test("Android resume and reconnection wake stale source and catalog without event storms",()=>{
   const src=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(src,/if \(document\.visibilityState === "hidden" \|\| !navigator\.onLine\) return/);
-  assert.match(src,/if \(now - lastResumePollRef\.current < 30_000\) return/);
+  assert.match(src,/shouldPollAfterResume\(now, lastResumePollRef\.current, networkRestored\)/);
   assert.match(src,/lastResumePollRef\.current = now/);
   assert.match(src,/setClock\(now\);\s*setReload\(value => value \+ 1\)/);
-  assert.match(src,/catalogStatus === "degraded" && now - lastCatalogAttemptRef\.current >= 30_000/);
+  assert.match(src,/shouldRecheckCatalogAfterResume\(\s*catalogStatus, now, lastCatalogAttemptRef\.current, networkRestored,/);
+  assert.match(src,/const onOffline = \(\) => \{ connectivityLostRef\.current = true; \}/);
+  assert.match(src,/window\.addEventListener\("offline", onOffline\)/);
+  assert.match(src,/window\.removeEventListener\("offline", onOffline\)/);
   for(const name of ["online","focus","visibilitychange"]){
     assert.ok(src.includes('addEventListener("'+name+'", onResume)'));
     assert.ok(src.includes('removeEventListener("'+name+'", onResume)'));
