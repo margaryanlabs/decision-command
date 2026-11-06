@@ -190,7 +190,7 @@ export function VetoChartsScenarioWatch({
       return;
     }
     setPrefillUnavailable(false);
-    setLevelKey(key(matched));
+    setLevelKey(matched.kind + ":" + matched.price);
     setConfirmations(2);
     watchSetupRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watchPrefill, symbol, interval, replaying, ready, result.status, options]);
