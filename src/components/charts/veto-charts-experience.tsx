@@ -193,6 +193,13 @@ export function VetoChartsExperience() {
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
+  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {
+    setWatchNotice(previous => {
+      const known = new Set(previous.map(watch => watch.id));
+      const fresh = confirmed.filter(watch => !known.has(watch.id));
+      return fresh.length ? [...previous, ...fresh] : previous;
+    });
+  }, []);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
   const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">(() => {
@@ -2077,7 +2084,7 @@ export function VetoChartsExperience() {
             }}
             onAskObject={() => openTab("ask")}
             onScenario={showScenarioOnChart}
-            onWatchEvents={setWatchNotice}
+            onWatchEvents={receiveWatchEvents}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
           />
@@ -2085,7 +2092,7 @@ export function VetoChartsExperience() {
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
               <div className="v29-watch-notice-head">
                 <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
-                <button type="button" onClick={() => setWatchNotice([])}
+                <button type="button" onClick={() => setWatchNotice(previous => previous.slice(1))}
                   aria-label={ru ? "Закрыть уведомление" : "Dismiss watch notice"}>
                   <X size={16}/>
                 </button>
@@ -2105,7 +2112,7 @@ export function VetoChartsExperience() {
                 const active = watchNotice[0]!;
                 chooseMarket(active.symbol, active.interval);
                 openTab("scenarios");
-                setWatchNotice([]);
+                setWatchNotice(previous => previous.slice(1));
               }}>{ru ? "Открыть наблюдение" : "Open watch"} <ArrowUpRight size={14}/></button>
               <small>{ru ? "Локальное уведомление только при открытой странице. Не торговый сигнал." :
                 "In-page notice only; no background delivery. Not a trade signal."}</small>
