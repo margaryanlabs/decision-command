@@ -1,0 +1,75 @@
+import type { Candle } from "@/data/market/market-intelligence";
+import { type AutoChartInterval } from "./auto-chart-analysis.ts";
+import {
+  advanceScenarioWatch,
+  isFreshScenarioWatchAnchor,
+  type ScenarioWatch,
+} from "./veto-charts-scenario-watch.ts";
+
+export type WatchedMarket = Pick<ScenarioWatch, "symbol" | "interval">;
+
+/** One provider query per unique instrument/timeframe, never per watch. */
+export function pendingWatchedMarkets(
+  watches: readonly ScenarioWatch[],
+  currentSymbol: ScenarioWatch["symbol"],
+  currentInterval: AutoChartInterval,
+): WatchedMarket[] {
+  const keys = new Set<string>();
+  const markets: WatchedMarket[] = [];
+  for (const watch of watches) {
+    if (watch.status !== "WATCHING" ||
+        (watch.symbol === currentSymbol && watch.interval === currentInterval)) continue;
+    const key = watch.symbol + ":" + watch.interval;
+    if (keys.has(key)) continue;
+    keys.add(key);
+    markets.push({ symbol: watch.symbol, interval: watch.interval });
+  }
+  return markets;
+}
+
+/** An HTTP success does not mean the returned candle history is up to date.
+ * The most recent fully closed bar must still be the current market anchor.
+ * Fetch start time, not response completion, is the observation boundary. */
+export function canEvaluateWatchedMarket(
+  closedBars: readonly Candle[],
+  interval: AutoChartInterval,
+  requestStartedAt: number,
+): boolean {
+  const last = closedBars.at(-1);
+  return !!last &&
+    isFreshScenarioWatchAnchor(interval, last.closeTime, requestStartedAt);
+}
+
+/** Evaluate a VALIDATED, FRESH exchange slice. Replay and transport failures
+ * are handled by the caller; this function refuses empty/stale slices.
+ * Existing watch continuity rules fail closed on missing bars. */
+export function advanceWatchedMarket(
+  watches: readonly ScenarioWatch[],
+  symbol: ScenarioWatch["symbol"],
+  interval: AutoChartInterval,
+  closedBars: readonly Candle[],
+  requestStartedAt: number,
+): ScenarioWatch[] {
+  if (!canEvaluateWatchedMarket(closedBars, interval, requestStartedAt))
+    return watches as ScenarioWatch[];
+  let changed = false;
+  const next = watches.map(watch => {
+    if (watch.symbol !== symbol || watch.interval !== interval ||
+        watch.status !== "WATCHING") return watch;
+    const advanced = advanceScenarioWatch(watch, closedBars);
+    if (advanced !== watch) changed = true;
+    return advanced;
+  });
+  return changed ? next : watches as ScenarioWatch[];
+}
+
+/** Browser-local events: report a confirmation only once at a WATCHING ->
+ * CONFIRMED transition. Hydrated, already-confirmed records are not news. */
+export function newlyConfirmedWatches(
+  previous: readonly ScenarioWatch[],
+  current: readonly ScenarioWatch[],
+): ScenarioWatch[] {
+  const statuses = new Map(previous.map(w => [w.id, w.status]));
+  return current.filter(w => w.status === "CONFIRMED" &&
+    statuses.get(w.id) === "WATCHING");
+}
