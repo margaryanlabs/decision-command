@@ -298,3 +298,21 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Known limitation:** A previously submitted archive result is intentionally left as an old context-marked answer when no request remains in flight; future product QA may decide to hide stale live turns entirely. Canceling a request does not claim the provider processed no work. The stale draft fix must still be verified on a real device under autoplay and scrubbing.
 
 **Next gate:** QA-02 and QA-03 on an authorized authenticated checkout; then browser/Android regression of cursor movement, Ask submit and mid-flight context changes. Keep PR draft; no production, V23 Render, Supabase, payment, secrets or trading changes. **Release: NOT READY.**
+
+## 2026-11-06 · Interactive continuation — Archive hard deadline
+
+**Scope:** existing draft PR #718 only. No build, deploy, merge or database action.
+
+**Source-backed defect:** the Ask VETO server archive's authenticated `getSession()`, `fetch()` and `response.json()` awaited indefinitely when an upstream promise never settled. The previous context-switch AbortController prevented stale results during navigation, but without a strict timeout the pending transcript row could remain indefinitely in a stable context. AbortSignal alone also cannot guarantee that third-party auth/JSON promises settle.
+
+**Changes committed:**
+- `ceb6cca1bd3176c4ac18875264595ab1497d652e` — real `src/components/charts/veto-charts-context-panel.tsx`: shared 15,000ms deadline, abort on timeout and `Promise.race` for auth, HTTP, JSON; `finally` clears timer and removes controller. Navigation cancellation removes the pending turn; timeout instead produces an explicit RU/EN unavailable result, never a fabricated archive receipt.
+- `16f5f0c293da399759c55b7d47a9c6400576732e` — `tests/veto-charts-replay.test.mjs`: contract assertions for deadline, all three async steps, cleanup, separate timeout/navigation semantics, and a never-resolving promise cancellation test.
+
+**Actual narrow verification:** exact updated GitHub source SHA `774fc0e712611bf44f9697304ddb3d8c9deaccc6` and test SHA `22f0b48bf1449f061543d9976cb72cf7d2ddd4da` fetched through GitHub connector. Executed the selected actual test body in JavaScript V8 with `node:assert`, `fs` and AbortController shims: **1/1 test, 8/8 assertions passed**. This includes a simulated never-resolving operation whose race settles when abort fires. The source assertions link the real component to the tested timeout design.
+
+**NOT verified:** full repository TypeScript, React mount, `node --test`, browser timers/fetch integration, npm security/auto-chart suites, Chromium/Android, exact V28 public preview. A standalone source check is not production certification.
+
+**Remaining risk:** 15s is an explicit UX deadline and may mark slow but otherwise healthy archives unavailable; its cancellation cannot guarantee upstream third-party work stops. Test timed-out/auth/fetch/JSON states in real browsers before release.
+
+**Next:** QA-02 TypeScript and QA-03 full tests in an authenticated checkout, then browser smoke test of timeout versus navigation cancellation. Main, production, Render V23, Supabase, billing, secrets and real trading unchanged. **Release: NOT READY.**
