@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
-  pendingWatchedMarkets, resolveWatchSelectedLevel,
+  pendingWatchedMarkets, resolveWatchSelectedLevel, canEvaluateLocalChartWatch,
 } from "../src/domain/veto-charts-watch-center.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
@@ -166,4 +166,26 @@ test("Watch rejects future, forged and inconsistent pivot evidence", () => {
   assert.equal(pick({ ...valid, source: undefined }), null);
   assert.equal(resolveWatchSelectedLevel([valid], "resistance:104", null), null);
   assert.equal(resolveWatchSelectedLevel([valid], "resistance:104", START - 4 * HOUR), null);
+});
+
+test("active chart Watch refuses cached READY data that have gone stale", () => {
+  const snapshot = {
+    status: "READY", rows: [bar(1, 103), bar(2, 104)],
+    lastCloseTime: START + 2 * HOUR,
+  };
+  assert.equal(canEvaluateLocalChartWatch(snapshot, "1h", START + 2 * HOUR + 100), true);
+  assert.equal(canEvaluateLocalChartWatch(snapshot, "1h", START + 4 * HOUR), false);
+  assert.equal(canEvaluateLocalChartWatch({ ...snapshot, status: "STALE" },
+    "1h", START + 2 * HOUR + 100), false);
+  assert.equal(canEvaluateLocalChartWatch({ ...snapshot, lastCloseTime: START + HOUR },
+    "1h", START + 2 * HOUR + 100), false);
+  assert.equal(canEvaluateLocalChartWatch({ ...snapshot, rows: [] },
+    "1h", START + 2 * HOUR + 100), false);
+});
+test("local Watch waits for tab visibility and uses the verified source guard", () => {
+  const source = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
+  assert.match(source, /canEvaluateLocalChartWatch\(result, interval, Date\.now\(\)\)/);
+  assert.match(source, /document\.visibilityState !== "visible"/);
+  assert.match(source, /visibilityEpoch/);
+  assert.match(source, /document\.addEventListener\("visibilitychange", onVisibility\)/);
 });
