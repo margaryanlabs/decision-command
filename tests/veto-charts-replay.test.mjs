@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { buildChartReplayWindow, freezeChartReplayCandles } from "../src/domain/auto-chart-replay.ts";
-import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
+import { analyzeAutoChart, MIN_AUTO_CHART_READY_BARS } from "../src/domain/auto-chart-analysis.ts";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "../src/domain/chart-replay-history-guard.ts";
 
 const SPAN = 3_600_000;
@@ -19,6 +19,32 @@ function bars(length = 160) {
     };
   });
 }
+
+test("Time Machine controls never navigate into a prefix too short for chart analysis", () => {
+  const experience = readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  assert.equal(MIN_AUTO_CHART_READY_BARS, 60,
+    "the first analyzable point follows 60 observed closed candles");
+  const early = analyzeAutoChart(bars(MIN_AUTO_CHART_READY_BARS - 1), "1h",
+    BASE + (MIN_AUTO_CHART_READY_BARS - 1) * SPAN);
+  const firstReady = analyzeAutoChart(bars(MIN_AUTO_CHART_READY_BARS), "1h",
+    BASE + MIN_AUTO_CHART_READY_BARS * SPAN);
+  assert.equal(early.status, "INSUFFICIENT");
+  assert.equal(firstReady.status, "READY");
+
+  assert.match(experience, /replayMin = MIN_AUTO_CHART_READY_BARS - 1/,
+    "timeline floor must match the analyzer's actual readiness threshold");
+  assert.match(experience, /if \(index < replayMin\) return;/,
+    "explicit historical requests below the minimum must fail rather than jump to another date");
+  assert.match(experience, /disabled=\{!replay \|\| replay\.index <= replayMin\}/,
+    "back button must stop at the earliest analyzable candle");
+  assert.match(experience, /index: Math\.max\(replayMin, old\.index - 1\)/,
+    "back-button update must honor the floor even on a delayed interaction");
+  assert.match(experience, /min=\{replayMin\}/,
+    "scrubber must not expose unanalysable early history");
+  assert.match(experience, /index: Math\.max\(replayMin, Math\.min\(old\.rows\.length - 1, index\)\)/,
+    "scrub updates must clamp to the true frozen replay range");
+});
 
 test("replay freezes candle values, not only the array", () => {
   const liveRows = bars(90);
