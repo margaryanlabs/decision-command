@@ -112,6 +112,8 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   assert.match(terminal, /onFollowScenario\(followable\.scenario\)/);
   assert.match(terminal, /!followable/);
   assert.match(terminal, /data-v40-watch-target/);
+  assert.match(terminal, /data-watch-trigger=\{followable\?\.trigger/);
+  assert.match(terminal, /data-watch-direction=\{followable\?\.direction/);
   assert.match(terminal, /followingAlternative/);
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
   assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
