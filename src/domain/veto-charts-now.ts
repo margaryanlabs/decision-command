@@ -36,6 +36,7 @@ export function buildVetoNow(
   result: AutoChartResult,
   scenarios: readonly ChartScenario[],
   replaying: boolean,
+  expectedSliceKey: string,
 ): VetoNowSnapshot {
   const close = result.latestPrice;
   const time = result.lastCloseTime;
@@ -69,6 +70,7 @@ export function buildVetoNow(
         !scenario.evidenceObjectId || !scenario.direction ||
         !valid(scenario.trigger) || scenario.trigger <= 0 ||
         scenario.source !== "RECONSTRUCTED_CANDLE_SLICE" ||
+        !expectedSliceKey || scenario.contextKey !== expectedSliceKey ||
         !Number.isSafeInteger(scenario.createdAt) ||
         scenario.createdAt > time + 1 ||
         scenario.confirmation !== "TWO_FUTURE_CONSECUTIVE_CLOSES") continue;
@@ -76,15 +78,18 @@ export function buildVetoNow(
     if (seen.has(key)) continue;
     seen.add(key);
     const distance = Math.abs(scenario.trigger - close);
+    const distancePct = distance / close * 100;
+    if (!valid(distancePct)) continue;
+    const normalizedAtr = valid(result.atr14) && result.atr14 > 0
+      ? distance / result.atr14 : null;
     const beyond = scenario.direction === "ABOVE"
       ? close > scenario.trigger : close < scenario.trigger;
     eligible.push({
       id: scenario.id,
       direction: scenario.direction,
       trigger: scenario.trigger,
-      distancePct: distance / close * 100,
-      distanceAtr: valid(result.atr14) && result.atr14 > 0
-        ? distance / result.atr14 : null,
+      distancePct,
+      distanceAtr: valid(normalizedAtr) ? normalizedAtr : null,
       phase: beyond ? "BEYOND_BOUNDARY_UNCONFIRMED" : "APPROACHING",
       sourceObjectId: scenario.evidenceObjectId,
       scenario,
