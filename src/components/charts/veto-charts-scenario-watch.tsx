@@ -54,6 +54,14 @@ export function VetoChartsScenarioWatch({
   const appliedPrefillRef = useRef<number | null>(null);
   const [prefillUnavailable, setPrefillUnavailable] = useState(false);
 
+  // An invalid boundary chosen on ETH must not disable the form after moving
+  // to BTC/SOL. Each instrument/timeframe starts with a clean user selection.
+  useEffect(() => {
+    setPrefillUnavailable(false);
+    setLevelKey("");
+    setAnchorWarning(null);
+  }, [symbol, interval]);
+
   useEffect(() => {
     try {
       const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
