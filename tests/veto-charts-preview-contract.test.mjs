@@ -208,3 +208,25 @@ test("VETO Charts dedicated release workflow launches real Chromium with Linux d
   assert.doesNotMatch(browser, /name: "Workspace modes"/);
   assert.doesNotMatch(browser, /const clean = width/);
 });
+
+test("VETO Charts V43 market explorer and theme are release-gated", () => {
+  const scripts = JSON.parse(text("package.json")).scripts;
+  assert.ok(scripts["test:auto-charts"].includes("veto-market-catalog.test.mjs"));
+  assert.ok(scripts["test:auto-charts"].includes("veto-price-format.test.mjs"));
+  assert.equal(scripts["test:charts-market-browser"],
+    "node tests/veto-charts-market-explorer-browser.mjs");
+  assert.match(scripts["qa:charts:production"], /npm run test:charts-market-browser/);
+  const browser = text("tests/veto-charts-market-explorer-browser.mjs");
+  const experience = text("src/components/charts/veto-charts-experience.tsx");
+  const terminal = text("src/components/charts/veto-terminal-v18.tsx");
+  const style = text("src/components/charts/veto-market-explorer.css");
+  assert.match(browser, /data-v43-market-picker/);
+  assert.match(browser, /data-v43-theme-toggle/);
+  assert.match(browser, /Recorded fixture has no candles for this market/);
+  assert.match(browser, /Time Machine/);
+  assert.match(experience, /fetchChartMarkets\(controller[.]signal\)/);
+  assert.match(terminal, /<VetoMarketPicker/);
+  assert.match(style, /\.v18-tabs \{display:none\}/);
+  assert.doesNotMatch(experience, /data-v19-theme-switch/);
+  assert.doesNotMatch(experience, /const SYMBOLS = \["BTC", "ETH", "SOL"\]/);
+});
