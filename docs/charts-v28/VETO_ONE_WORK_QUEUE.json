@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: five exact replay test bodies run against extracted original and patched GitHub sources in connector V8. Before 4/5, after 5/5 (60 assertions). Earlier package/polling 8/8 (46 assertions). This is not npm/Node TypeScript or browser integration."
+    "isolated_source_reproduction": "2026-11-06: new replay overlap/mixed-duration regression executed on old/new exact GitHub source: before 5/6 selected, after 6/6 (73 assertions) in connector V8 with Node assertion shims. Full TS/Node/Vite/Chromium/Android still not verified."
   },
   "blockers": [
     {
@@ -187,7 +187,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: replay used to accept malformed closed candles as valid history (NaN close, negative volume). Reproduced old exact GitHub source returning 19 candles on bad input. Now atomically reject bad closed OHLCV and unsafe timestamp/trades; preserve legitimate zero-activity and still-forming tail. Five selected exact test bodies before 4/5, after 5/5 (60 assertions) in connector V8. Full Node/TS/React/Chromium not run.",
+      "last_result": "2026-11-06 interactive: replay accepted overlapping 1h bars and a mixed 30m bar as historical evidence, corrupting cursor semantics. Real source now rejects mixed closed-bar durations and overlaps, preserving genuine gaps; original 5/6 selected tests, updated 6/6 (73 assertions) in isolated V8 using exact GitHub source. No full Node/TS/browser run.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -203,9 +203,11 @@
         "ceb6cca1bd3176c4ac18875264595ab1497d652e",
         "16f5f0c293da399759c55b7d47a9c6400576732e",
         "97b7eb7cadd2ca4b79c0a658e254c5dc2ab891b6",
-        "ad535313be33a2da99204d083fc31d239e8c4028"
+        "ad535313be33a2da99204d083fc31d239e8c4028",
+        "e043b71be42c5086875a484f08398de1b3999514",
+        "360eddbf1ef5e267c628d37de3a5f50bc75eb1fc"
       ],
-      "next": "Full authenticated Node/TypeScript/React and browser replay QA, especially invalid closed OHLCV fail-closed and unfinished trailing candle behavior."
+      "next": "Complete authenticated QA-02/03 Node/TS/security suites; investigate historical source gap behavior and browser Time Machine render on exact V28."
     },
     {
       "id": "PERF-01",
@@ -225,8 +227,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01: real Time Machine domain fix for malformed closed OHLCV; exact old code 4/5 selected tests, new code 5/5 (60 assertions) in connector V8. Full QA and public V28 preview still blocked.",
+  "last_recorded_outcome": "REP-01 timeline validation: overlapping and mixed-duration closed candles now invalidate replay instead of shifting its cursor; before 5/6, after 6/6 (73 assertions) selected exact GitHub tests in V8; no release certification.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03: run actual TypeScript, full auto-chart/security suites in authenticated checkout; then exact V28 browser/Android preview QA.",
+  "next_unblocked_task": "QA-02/03 actual TypeScript, Node auto-chart/security suites and exact V28 browser/Android testing when authenticated checkout available.",
   "active_task": "QA-02"
 }
