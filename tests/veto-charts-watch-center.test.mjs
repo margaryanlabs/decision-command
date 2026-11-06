@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
+  pendingWatchedMarkets,
+} from "../src/domain/veto-charts-watch-center.ts";
+import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
+
+const HOUR = 3_600_000;
+const START = 1_780_000_000_000;
+function newWatch(id, symbol = "BTC", interval = "1h", kind = "resistance") {
+  const anchor = START;
+  const watch = createScenarioWatch({
+    id, symbol, interval, confirmationBars: 2,
+    level: { kind, price: 100, touches: 3, firstTime: START - 10 * HOUR,
+      lastTime: START - HOUR, source: "confirmed_pivots" },
+    createdAt: anchor + 200, anchorCloseTime: anchor,
+  });
+  assert.ok(watch);
+  return watch;
+}
+function bar(n, price) {
+  return { openTime: START + (n - 1) * HOUR + 1,
+    closeTime: START + n * HOUR, open: 100,
+    high: Math.max(100, price) + 2, low: Math.min(100, price) - 2,
+    close: price, volume: 200, trades: 20 };
+}
+test("poll a unique remote market once even with multiple watches", () => {
+  const watches = [newWatch("a", "BTC"), newWatch("b", "ETH"),
+    newWatch("c", "ETH"), newWatch("d", "SOL")];
+  assert.deepEqual(pendingWatchedMarkets(watches, "BTC", "1h"), [
+    { symbol: "ETH", interval: "1h" },
+    { symbol: "SOL", interval: "1h" },
+  ]);
+});
+test("never advance watches on stale or missing source candles", () => {
+  const watch = newWatch("a");
+  const stale = [bar(1, 102), bar(2, 104)];
+  assert.equal(canEvaluateWatchedMarket(stale, "1h", START + 4 * HOUR), false);
+  assert.equal(canEvaluateWatchedMarket([], "1h", START + 2 * HOUR + 100), false);
+  assert.equal(advanceWatchedMarket([watch], "BTC", "1h", stale, START + 4 * HOUR)[0], watch);
+  assert.equal(advanceWatchedMarket([watch], "BTC", "1h", [], START + HOUR + 100)[0], watch);
+});
+test("live closed bars confirm only correct market and two future closes", () => {
+  const btc = newWatch("btc");
+  const eth = newWatch("eth", "ETH");
+  const next = advanceWatchedMarket([btc, eth], "ETH", "1h",
+    [bar(1, 102), bar(2, 104)], START + 2 * HOUR + 100);
+  assert.equal(next[0], btc);
+  assert.equal(next[1].status, "CONFIRMED");
+  assert.equal(next[1].confirmedAt, START + 2 * HOUR);
+  assert.deepEqual(newlyConfirmedWatches([btc, eth], next).map(x => x.id), ["eth"]);
+  assert.deepEqual(newlyConfirmedWatches(next, next), []);
+});
+test("newly loaded confirmed record is not a new notification", () => {
+  const watch = newWatch("a");
+  const confirmed = advanceWatchedMarket([watch], "BTC", "1h",
+    [bar(1, 102), bar(2, 104)], START + 2 * HOUR + 100);
+  assert.deepEqual(newlyConfirmedWatches([], confirmed), []);
+  assert.deepEqual(newlyConfirmedWatches(confirmed, confirmed), []);
+});
+test("a missing bar marks DATA_GAP, never a fake breakthrough", () => {
+  const watch = newWatch("gap", "SOL");
+  const next = advanceWatchedMarket([watch], "SOL", "1h",
+    [bar(2, 110)], START + 2 * HOUR + 100);
+  assert.equal(next[0].status, "DATA_GAP");
+  assert.equal(next[0].confirmedAt, null);
+  assert.deepEqual(newlyConfirmedWatches([watch], next), []);
+});
+test("a snapshot crossing candle close uses frozen request clock", () => {
+  const watch = newWatch("a");
+  // Last bar already closed at response time, but not when requested.
+  const future = [bar(1, 102), bar(2, 104)];
+  const requested = START + HOUR + 100;
+  assert.equal(canEvaluateWatchedMarket(future, "1h", requested), false);
+  assert.equal(advanceWatchedMarket([watch], "BTC", "1h", future, requested)[0], watch);
+});
