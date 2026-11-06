@@ -21,7 +21,7 @@ const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
 
 export type WatchPrefill = {
   nonce: number;
-  symbol: "BTC" | "ETH" | "SOL";
+  symbol: string;
   interval: AutoChartInterval;
   kind: AutoChartLevel["kind"];
   price: number;
@@ -30,7 +30,7 @@ export type WatchPrefill = {
 export function VetoChartsScenarioWatch({
   symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill,
 }: {
-  symbol: "BTC" | "ETH" | "SOL";
+  symbol: string;
   interval: AutoChartInterval;
   result: AutoChartResult;
   ready: boolean;
