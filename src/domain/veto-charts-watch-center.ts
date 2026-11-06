@@ -1,4 +1,5 @@
 import type { Candle } from "@/data/market/market-intelligence";
+import type { ChartScenario } from "./chart-scenarios.ts";
 import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "./auto-chart-analysis.ts";
 import {
   advanceScenarioWatch,
@@ -30,6 +31,41 @@ export function resolveWatchSelectedLevel(
   return matches.length === 1 ? matches[0]! : null;
 }
 
+
+/** One authoritative entry point for NOW and Scenario Lab Watch handoffs.
+ * A source-correct price alone is insufficient: the scenario must belong to
+ * the exact current observed candle revision and use a causally confirmed
+ * level. This returns ONLY the level explicitly selected by that scenario. */
+export function resolveChartScenarioWatchPrefill(
+  scenario: ChartScenario,
+  result: Pick<AutoChartResult,
+    "status" | "lastCloseTime" | "rows" | "supports" | "resistances">,
+  expectedSliceKey: string,
+  replaying: boolean,
+): { kind: "support" | "resistance"; price: number } | null {
+  const closeTime = result.lastCloseTime;
+  if (replaying || result.status !== "READY" ||
+      closeTime == null || !Number.isSafeInteger(closeTime) ||
+      !expectedSliceKey || scenario.contextKey !== expectedSliceKey ||
+      scenario.state !== "CONDITIONAL" ||
+      scenario.source !== "RECONSTRUCTED_CANDLE_SLICE" ||
+      scenario.confirmation !== "TWO_FUTURE_CONSECUTIVE_CLOSES" ||
+      !scenario.evidenceObjectId ||
+      (scenario.direction !== "ABOVE" && scenario.direction !== "BELOW") ||
+      scenario.trigger == null || !Number.isFinite(scenario.trigger) ||
+      scenario.trigger <= 0 ||
+      !Number.isSafeInteger(scenario.createdAt) ||
+      scenario.createdAt < 1 || scenario.createdAt > closeTime + 1 ||
+      result.rows.at(-1)?.closeTime !== closeTime)
+    return null;
+  const kind = scenario.direction === "ABOVE" ? "resistance" : "support";
+  const level = resolveWatchSelectedLevel(
+    [...result.supports, ...result.resistances],
+    kind + ":" + scenario.trigger,
+    closeTime,
+  );
+  return level ? { kind, price: level.price } : null;
+}
 
 /** One provider query per unique instrument/timeframe, never per watch. */
 export function pendingWatchedMarkets(
