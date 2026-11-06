@@ -23,7 +23,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: 4/4 selected actual GitHub Ask VETO regression test bodies, 29 assertions, run in V8 with FS/assert/AbortController shims, including execution of real state-updater expression. Prior stale contract 2/3. No full TS/Node/Vite/browser/Android tests."
+    "isolated_source_reproduction": "2026-11-06: all 19 actual test bodies in tests/veto-charts-replay.test.mjs passed with 183 assertions, run on exact GitHub domain sources mechanically TS-stripped into isolated V8 with FS/assert/AbortController shims and extracted real Ask state updater. Does NOT verify native Node, npm, TypeScript, React/browser/Android. Native CI startup_failure."
   },
   "blockers": [
     {
@@ -74,13 +74,13 @@
       "priority": 0,
       "status": "PARTIAL_BLOCKED",
       "goal": "Run auto-chart and security suites; repair critical failures",
-      "last_result": "Found standard release gate skipped 7 polling recovery tests. Registered tests/charts-poll-deadline.test.mjs in test:auto-charts, guarded registration in preview contract test. Source-level exact test bodies 8/8 with 46 assertions in connector V8. Full Node and security suite still blocked by absent authenticated checkout.",
+      "last_result": "The complete 19-test Time Machine/Ask VETO replay test-body file passes in isolated V8 (183 assertions), after repairing stale contracts. Native npm run test:auto-charts and test:charts-security still not run due no checkout/CI runner; release blocked.",
       "code_commits": [
         "3830c5c1a63fd624349773fc742b0f2fcc9b44a3",
         "dca98bfdb8fbe657e160055a5b405da0e5dd7674",
         "f447638fcb59bc3a2a80e468262d944917d4ebca"
       ],
-      "next": "Run full npm run test:auto-charts plus npm run test:charts-security and record exit statuses in authorized full repository checkout."
+      "next": "Run native npm run test:auto-charts, npm run test:charts-security and then V28 browser tests when checkout/runner available."
     },
     {
       "id": "QA-04",
@@ -238,8 +238,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "Ask VETO stale archive timeout/context race fixed; 4/4 selected tests (29 assertions) in isolated V8. Primary Vercel suspended, secondary Vercel daily quota 402; dedicated secondary QA project exists but no V28 deployment. Render full. Full QA still blocked.",
+  "last_recorded_outcome": "All 19 Time Machine and Ask VETO regression test bodies pass in V8 (183 assertions) against exact updated GitHub source. New V28 isolated Vercel QA project exists, but 0 deployments due Hobby API daily quota; primary Vercel suspended, Render 25/25. NOT_RELEASE_READY.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "After authenticated repo checkout or working runner: run npm run build:charts-render, full browser/Android QA. V28 isolated Vercel project created; deployment blocked by secondary 24h API quota. Never alter V23/production.",
-  "active_task": "QA-02"
+  "next_unblocked_task": "Use working CI / authenticated checkout for real Node TypeScript/React QA. Dedicated Vercel V28 QA project configured, but preview API deployment is blocked until free daily limit resets or an authorized alternate account is usable.",
+  "active_task": "QA-03"
 }
