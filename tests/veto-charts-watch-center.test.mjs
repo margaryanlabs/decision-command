@@ -97,3 +97,17 @@ test("chart shell actually wires in-app confirmation notices and scenario prefil
   assert.match(watch, /canEvaluateWatchedMarket\(/);
   assert.match(lab, /data-v29-follow-scenario/);
 });
+
+test("Watch CTA lands on setup and an invalid boundary does not survive market changes", () => {
+  const shell = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const watch = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
+  assert.match(shell, /setWatchFocusNonce\(n => n \+ 1\)/);
+  assert.match(shell, /watchFocusNonce=\{watchFocusNonce\}/);
+  assert.match(panel, /setup\?\.scrollIntoView\(/);
+  assert.match(watch, /setPrefillUnavailable\(false\);/);
+  assert.match(watch, /setLevelKey\(" *"\);/);
+  assert.match(watch, /document\.visibilityState === "hidden"/);
+  assert.match(watch, /activeController\?\.abort\(\)/);
+  assert.match(watch, /"PAUSED"/);
+});
