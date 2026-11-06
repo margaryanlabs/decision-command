@@ -33,6 +33,11 @@ import {
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {
+  nextCatalogCheckDelay,
+  shouldPollAfterResume,
+  shouldRecheckCatalogAfterResume,
+} from "@/domain/veto-market-catalog-freshness";
+import {
   FALLBACK_MARKETS, isChartMarketCoin, searchMarkets,
   type VetoMarket,
 } from "@/domain/veto-market-catalog";
@@ -179,6 +184,9 @@ export function VetoChartsExperience() {
   const [catalogReload, setCatalogReload] = useState(0);
   const lastCatalogAttemptRef = useRef(0);
   const lastResumePollRef = useRef(Date.now());
+  // An actual offline → online transition must be allowed to recover even
+  // shortly after mounting; subsequent focus/online bursts stay throttled.
+  const connectivityLostRef = useRef(false);
   const [perpOk, setPerpOk] = useState(false);
   const [spotOk, setSpotOk] = useState(false);
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
@@ -221,24 +229,42 @@ export function VetoChartsExperience() {
     };
   }, [catalogReload]);
   useEffect(() => {
+    // A "ready" catalog is a bounded exchange observation, not a permanent
+    // assertion of currently listed coins. Retry partial metadata more slowly;
+    // do not poll a hidden/offline browser tab.
+    const delay = nextCatalogCheckDelay(catalogStatus, Date.now(), lastCatalogAttemptRef.current);
+    if (delay === null) return;
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState !== "hidden" && navigator.onLine)
+        setCatalogReload(value => value + 1);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [catalogStatus, catalogReload]);
+  useEffect(() => {
     // A resumed Android tab should revalidate the exchange rather than
     // leaving a failed source on screen until the next 60-second poll.
     // Throttle focus/online/visibility events so one unlock never floods
     // Hyperliquid with repeated market and candle requests.
-    const onResume = () => {
+    const onOffline = () => { connectivityLostRef.current = true; };
+    const onResume = (event: Event) => {
       if (document.visibilityState === "hidden" || !navigator.onLine) return;
       const now = Date.now();
-      if (now - lastResumePollRef.current < 30_000) return;
+      const networkRestored = event.type === "online" && connectivityLostRef.current;
+      if (!shouldPollAfterResume(now, lastResumePollRef.current, networkRestored)) return;
+      connectivityLostRef.current = false;
       lastResumePollRef.current = now;
       setClock(now);
       setReload(value => value + 1);
-      if (catalogStatus === "degraded" && now - lastCatalogAttemptRef.current >= 30_000)
-        setCatalogReload(value => value + 1);
+      if (shouldRecheckCatalogAfterResume(
+        catalogStatus, now, lastCatalogAttemptRef.current, networkRestored,
+      )) setCatalogReload(value => value + 1);
     };
+    window.addEventListener("offline", onOffline);
     window.addEventListener("online", onResume);
     window.addEventListener("focus", onResume);
     document.addEventListener("visibilitychange", onResume);
     return () => {
+      window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onResume);
       window.removeEventListener("focus", onResume);
       document.removeEventListener("visibilitychange", onResume);
