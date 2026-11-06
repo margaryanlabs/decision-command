@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
   BookmarkPlus,
@@ -30,11 +30,17 @@ import {
   MAX_CHART_MEMORY_OBSERVATIONS,
   type ChartMemoryObservation,
 } from "@/domain/chart-memory";
-import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
-import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
+// Research-only panels are split into separate production chunks. The local
+// Scenario Watch is deliberately NOT lazy: its existing timer and pending
+// confirmed-bar checks must remain mounted while this page is open.
+const VetoChartsMarketRadar = lazy(() =>
+  import("./veto-charts-market-radar").then(m => ({default: m.VetoChartsMarketRadar})));
+const VetoChartsDecisionDelta = lazy(() =>
+  import("./veto-charts-decision-delta").then(m => ({default: m.VetoChartsDecisionDelta})));
 import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
-import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
+const VetoChartsProspectiveMemory = lazy(() =>
+  import("./veto-charts-prospective-memory").then(m => ({default: m.VetoChartsProspectiveMemory})));
 import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
@@ -662,12 +668,16 @@ export function VetoChartsContextPanel({
         aria-labelledby={"v10-tab-" + tab}
       >
         {space === "radar" && (
-          <VetoChartsMarketRadar
-            ru={ru}
-            interval={context.interval}
-            activeSymbol={context.symbol}
-            onSelectSymbol={onNavigateSymbol}
-          />
+          <Suspense fallback={<p className="v10-note" role="status">
+            {ru ? "Открываем рыночный радар…" : "Loading market radar…"}
+          </p>}>
+            <VetoChartsMarketRadar
+              ru={ru}
+              interval={context.interval}
+              activeSymbol={context.symbol}
+              onSelectSymbol={onNavigateSymbol}
+            />
+          </Suspense>
         )}
         {space === "research" && (
           <>
@@ -676,18 +686,26 @@ export function VetoChartsContextPanel({
                 ? "Сравнение исторических реконструкций. Сохранённые прогнозы и проверенная доходность здесь не заявляются."
                 : "Compare historical reconstructions. These are not stored forecasts or verified returns."}
             </p>
-            <VetoChartsDecisionDelta
-              ru={ru}
-              result={context.result}
-              interval={context.interval}
-              ready={ready}
-              onSelectLevel={onSelectLevel}
-            />
+            <Suspense fallback={<p className="v10-note" role="status">
+              {ru ? "Открываем исследование…" : "Loading research…"}
+            </p>}>
+              <VetoChartsDecisionDelta
+                ru={ru}
+                result={context.result}
+                interval={context.interval}
+                ready={ready}
+                onSelectLevel={onSelectLevel}
+              />
+            </Suspense>
           </>
         )}
         {space === "memory" && (
           <div className="v10-memory">
-            <VetoChartsProspectiveMemory context={context} ru={ru} />
+            <Suspense fallback={<p className="v10-note" role="status">
+              {ru ? "Открываем Market Memory…" : "Loading Market Memory…"}
+            </p>}>
+              <VetoChartsProspectiveMemory context={context} ru={ru} />
+            </Suspense>
             <p className="v10-note">
               {ru
                 ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
