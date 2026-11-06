@@ -32,7 +32,7 @@ import {
 } from "@/domain/chart-memory";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
-import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
+import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
 import { supabase } from "@/lib/supabase";
@@ -105,6 +105,7 @@ export function VetoChartsContextPanel({
   const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
+  const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
@@ -1008,6 +1009,17 @@ export function VetoChartsContextPanel({
             context={context}
             ru={ru}
             onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              if (!ready || context.replaying || scenario.trigger == null ||
+                  scenario.direction == null) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: scenario.direction === "ABOVE" ? "resistance" : "support",
+                price: scenario.trigger!,
+              }));
+            }}
             onSelect={onSelect}
           />
         )}
@@ -1019,6 +1031,7 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
         >
           <VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
             onWatchEvents={onWatchEvents}
             ru={ru}
             result={context.result}
