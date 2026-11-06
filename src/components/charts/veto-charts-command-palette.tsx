@@ -70,6 +70,7 @@ export function VetoChartsCommandPalette({
       ) ?? []).filter((node) => node.getClientRects().length > 0);
       if (!focusable.length) return;
       const first=focusable[0], last=focusable[focusable.length-1];
+      if (!first || !last) return;
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault(); last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
