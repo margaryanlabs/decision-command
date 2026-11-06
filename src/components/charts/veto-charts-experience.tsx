@@ -35,6 +35,7 @@ import {
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
+import { isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
 import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
@@ -522,6 +523,16 @@ export function VetoChartsExperience() {
     },
     activeScenarioId: null,
   };
+  // The owning workspace retires a Time Capsule Ask seed as soon as its exact
+  // historical candle prefix changes. Without this, scrubbing away and back
+  // could resurrect a question originally meant for a different moment.
+  const activeChartSliceKey = chartSliceKey(context);
+  useEffect(() => {
+    if (historicalAskSeed &&
+        !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeChartSliceKey)) {
+      setHistoricalAskSeed(null);
+    }
+  }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
