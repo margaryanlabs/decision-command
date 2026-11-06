@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { readWatchArchive, writeWatchArchive } from "../src/domain/veto-watch-archive.ts";
+import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive } from "../src/domain/veto-watch-archive.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
 const KEY = "veto-charts-scenario-watches-v1";
@@ -126,7 +126,46 @@ test("the Watch component persists before announcing, suspends conflicting tabs,
   assert.match(source, /if \(!saved\.ok\)/);
   assert.ok(source.indexOf("if (!saved.ok)") < source.indexOf("watchEventsRef.current(confirmed)"));
   assert.match(source, /window\.addEventListener\("storage", onExternalChange\)/);
+  assert.match(source, /classifyWatchArchiveStorageEvent\(/);
   assert.match(source, /setStorageIssue\("CONFLICT"\)/);
   assert.match(source, /setStorageIssue\("UNAVAILABLE"\)/);
   assert.doesNotMatch(source, /localStorage\.getItem\(STORAGE_KEY\) \|\| "\[\]"/);
+});
+
+test("cross-tab storage change classifier ignores irrelevant and unchanged events", () => {
+  const current = store("watch bytes");
+  const getStorage = () => current;
+  const event = (key, newValue, storageArea = current) =>
+    ({ key, newValue, storageArea });
+  assert.equal(classifyWatchArchiveStorageEvent(
+    event(KEY, "watch bytes"), getStorage, KEY, "watch bytes"), "IGNORE");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    event("unrelated-key", "other"), getStorage, KEY, "watch bytes"), "IGNORE");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    event(KEY, "other bytes", {}), getStorage, KEY, "watch bytes"), "IGNORE");
+});
+test("cross-tab storage mutations and clear events stop the stale Watch tab", () => {
+  const current = store("watch bytes");
+  const getStorage = () => current;
+  assert.equal(classifyWatchArchiveStorageEvent(
+    { storageArea: current, key: KEY, newValue: "other bytes" },
+    getStorage, KEY, "watch bytes"), "CONFLICT");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    { storageArea: current, key: null, newValue: null },
+    getStorage, KEY, "watch bytes"), "CONFLICT");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    { storageArea: current, key: KEY, newValue: null },
+    getStorage, KEY, "watch bytes"), "CONFLICT");
+});
+test("revoked or forbidden browser storage becomes UNAVAILABLE without exceptions", () => {
+  const current = store("watch bytes");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    { storageArea: current, key: KEY, newValue: null },
+    () => { throw new Error("SecurityError"); }, KEY, "watch bytes"), "UNAVAILABLE");
+  assert.equal(classifyWatchArchiveStorageEvent(
+    { storageArea: current, key: KEY, newValue: null },
+    () => null, KEY, "watch bytes"), "UNAVAILABLE");
+  const poisoned = { get storageArea() { throw new Error("SecurityError"); }, key: KEY, newValue: "forged" };
+  assert.equal(classifyWatchArchiveStorageEvent(
+    poisoned, () => current, KEY, "watch bytes"), "UNAVAILABLE");
 });
