@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 interactive: earlier selected historical draft+abort tests 3/3 (17 assertions), new archive deadline test 1/1 (8 assertions) on exact GitHub source/test bodies using isolated V8 Node shims. Complete TS/Node/Vite/Chromium/Android not run."
+    "isolated_source_reproduction": "2026-11-06: package/release contract and 7 polling effect tests from exact GitHub source executed in connector V8 with Node shims: 8/8 selected, 46 assertions. Standard npm chart suite has NOT actually run; no complete typecheck, build, browser, Android."
   },
   "blockers": [
     {
@@ -70,8 +70,15 @@
       "id": "QA-03",
       "gate": "A",
       "priority": 0,
-      "status": "QUEUED",
-      "goal": "Run auto-chart and security suites; repair critical failures"
+      "status": "PARTIAL_BLOCKED",
+      "goal": "Run auto-chart and security suites; repair critical failures",
+      "last_result": "Found standard release gate skipped 7 polling recovery tests. Registered tests/charts-poll-deadline.test.mjs in test:auto-charts, guarded registration in preview contract test. Source-level exact test bodies 8/8 with 46 assertions in connector V8. Full Node and security suite still blocked by absent authenticated checkout.",
+      "code_commits": [
+        "3830c5c1a63fd624349773fc742b0f2fcc9b44a3",
+        "dca98bfdb8fbe657e160055a5b405da0e5dd7674",
+        "f447638fcb59bc3a2a80e468262d944917d4ebca"
+      ],
+      "next": "Run full npm run test:auto-charts plus npm run test:charts-security and record exit statuses in authorized full repository checkout."
     },
     {
       "id": "QA-04",
@@ -216,8 +223,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01: 15s archive deadline added for stalled auth/fetch/JSON, explicit timeout instead of endless spinner; source tests 8/8 assertions in V8. Full integration blocked; PR draft.",
+  "last_recorded_outcome": "QA-03: repaired missing standard auto-chart test coverage; charts-poll-deadline now included in test:auto-charts and enforced by the preview contract test. Exact GitHub source + selected V8 tests 8/8, 46 assertions. Full authenticated Node/TS/browser not run.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03 full authenticated TypeScript/Node/React validation; then browser/Android tests for Replay Ask, cancellation, 15s timeout and current source quality.",
-  "active_task": "REP-01"
+  "next_unblocked_task": "QA-02/03: run complete TypeScript and expanded auto-chart/security suites when full authenticated repo checkout is available; then diagnose failures before preview.",
+  "active_task": "QA-03"
 }
