@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { VetoMarketPicker } from "./veto-market-picker";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
@@ -208,6 +208,21 @@ export function VetoTerminalIntelligence({
   onFollowScenario:(s:ChartScenario)=>void;
 }) {
   const ready = result.status === "READY";
+  // A trader's first phone screen should show the observed condition and
+  // actionable evidence, not multiple repetitive metric stacks. Secondary
+  // indicators remain available with one explicit, reversible disclosure.
+  const [compactReview, setCompactReview] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width:900px)").matches,
+  );
+  const [moreContextOpen, setMoreContextOpen] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width:900px)");
+    const update = () => setCompactReview(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const contextVisible = !compactReview || moreContextOpen;
   const now = buildVetoNow(result, scenarios, replaying, sliceKey);
   const nearest = now.nearest;
   const followable = now.followable;
@@ -307,6 +322,19 @@ export function VetoTerminalIntelligence({
         </button>
       </div>
     </div>
+    <button type="button" className="v47-context-toggle"
+      aria-controls="v47-market-context-details"
+      aria-expanded={contextVisible}
+      onClick={() => setMoreContextOpen(open => !open)}>
+      <span>{ru ? "RSI · ATR · структура рынка" : "RSI · ATR · Market structure"}</span>
+      <strong>{moreContextOpen ? (ru ? "Свернуть" : "Collapse") :
+        (ru ? "Показать детали" : "Show details")}</strong>
+      <ChevronDown size={16} aria-hidden="true" />
+    </button>
+    <div className="v47-context-details" id="v47-market-context-details"
+      data-v47-context={contextVisible ? "expanded" : "collapsed"}
+      role="region" aria-label={ru ? "Дополнительные показатели рынка" : "Additional market indicators"}
+      hidden={!contextVisible}>
     <div className="v19-research-brief" data-v19-research-brief>
       <div className="v19-brief-primary">
         <span className="v19-eyebrow"><Activity size={14}/>
@@ -343,6 +371,19 @@ export function VetoTerminalIntelligence({
         </div>
       </div>
     </div>
+    <div className="v18-insight-facts">
+      <div><BarChart3 size={17}/><span>{ru ? "Контекст" : "Context"}</span>
+        <strong>{ready ? String(observedBars) + (ru ? " закрытых свечей" : " closed bars")
+          : (ru ? "Нет достоверного среза" : "Source unavailable")}</strong>
+      </div>
+      <div><Crosshair size={17}/><span>{ru ? "Границы" : "Boundaries"}</span>
+        <strong>{upper && lower ? "R " + number(upper.trigger) + " · S " + number(lower.trigger) : "—"}</strong>
+      </div>
+      <div><Activity size={17}/><span>{ru ? "Объект" : "Selected"}</span>
+        <strong>{selectedObjectLabel || (ru ? "Выберите линию на графике" : "Tap a chart line")}</strong>
+      </div>
+    </div>
+    </div>
     {ready && (upper || lower) ? <div className="v18-conditional-rail"
       data-v13-market-thesis data-v18-conditional-rail>
       <div className="v18-rail-label">{ru ? "УСЛОВИЯ, НЕ ПРОГНОЗ" : "CONDITIONS, NOT FORECAST"}</div>
@@ -360,18 +401,6 @@ export function VetoTerminalIntelligence({
     </div> : <div className="v18-conditional-empty">
       {ru ? "Подтверждённые условия пока недоступны" : "No verified conditions available"}
     </div>}
-    <div className="v18-insight-facts">
-      <div><BarChart3 size={17}/><span>{ru ? "Контекст" : "Context"}</span>
-        <strong>{ready ? String(observedBars) + (ru ? " закрытых свечей" : " closed bars")
-          : (ru ? "Нет достоверного среза" : "Source unavailable")}</strong>
-      </div>
-      <div><Crosshair size={17}/><span>{ru ? "Границы" : "Boundaries"}</span>
-        <strong>{upper && lower ? "R " + number(upper.trigger) + " · S " + number(lower.trigger) : "—"}</strong>
-      </div>
-      <div><Activity size={17}/><span>{ru ? "Объект" : "Selected"}</span>
-        <strong>{selectedObjectLabel || (ru ? "Выберите линию на графике" : "Tap a chart line")}</strong>
-      </div>
-    </div>
     <div className="v18-insight-actions">
       <button className="v18-insight-primary" type="button" onClick={onEvidence}>
         <Sparkles size={17}/>{ru ? "Доказательства" : "View evidence"}<ArrowUpRight size={17}/>
