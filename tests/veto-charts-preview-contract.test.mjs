@@ -79,3 +79,21 @@ test("V10 heavy SVG market geometry is memoized independently of pointer hover",
     "candle elements cannot depend on per-pointer event state",
   );
 });
+
+test("standard chart release gates actually execute polling recovery regressions", () => {
+  const scripts = JSON.parse(text("package.json")).scripts;
+  const suite = scripts["test:auto-charts"];
+  assert.ok(typeof suite === "string", "chart suite must be registered");
+  for (const sourceTest of [
+    "tests/charts-market-source.test.mjs",
+    "tests/charts-poll-deadline.test.mjs",
+    "tests/veto-charts-replay.test.mjs",
+  ]) {
+    assert.ok(suite.split(/\\s+/u).includes(sourceTest),
+      sourceTest + " must run in the standard chart suite");
+  }
+  for (const gate of ["build:charts-render", "qa:charts:production"]) {
+    assert.match(scripts[gate], /npm run test:auto-charts/,
+      gate + " must execute the chart regression suite before releasing");
+  }
+});
