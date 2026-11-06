@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { buildChartReplayWindow, freezeChartReplayCandles } from "../src/domain/auto-chart-replay.ts";
 import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
-import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion } from "../src/domain/chart-replay-history-guard.ts";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "../src/domain/chart-replay-history-guard.ts";
 
 const SPAN = 3_600_000;
 const BASE = 1_780_000_000_000;
@@ -202,6 +202,35 @@ test("Ask VETO rejects future archive before network and hides stale live turns 
     "a late live response must not appear as historical evidence");
   assert.match(source, /visibleTurns\.map\(/,
     "Replay transcript must render the filtered answers, not the full live archive");
+});
+
+
+test("Time Capsule Ask seed belongs only to its exact historical candle prefix", () => {
+  const seed = { nonce: 7, question: "Explain this historical structure", sliceKey: "BTC:4h:historical:101" };
+  assert.equal(isHistoricalAskSeedCurrent(seed, true, seed.sliceKey), true);
+  assert.equal(isHistoricalAskSeedCurrent(seed, true, "BTC:4h:historical:102"), false,
+    "moving the replay cursor invalidates the previous question");
+  assert.equal(isHistoricalAskSeedCurrent(seed, true, "ETH:4h:historical:101"), false,
+    "switching assets cannot carry a question across markets");
+  assert.equal(isHistoricalAskSeedCurrent(seed, false, seed.sliceKey), false,
+    "the historical question must not survive the return to live mode");
+  assert.equal(isHistoricalAskSeedCurrent(null, true, seed.sliceKey), false);
+});
+
+test("Ask draft clears before paint when Replay cursor changes and parent retires stale seed", () => {
+  const panel = readFileSync(
+    new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const experience = readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  assert.match(panel, /const activeSliceKey = chartSliceKey\(context\)/);
+  assert.match(panel, /useLayoutEffect\(\(\) => \{[\s\S]*?isHistoricalAskSeedCurrent\(historicalAskSeed, context\.replaying, activeSliceKey\)/,
+    "a stale historical draft must be invalidated before the next paint");
+  assert.match(panel, /\}, \[historicalAskSeed, context\.replaying, activeSliceKey\]\);/,
+    "cursor changes must actually trigger the draft reconciliation");
+  assert.match(experience, /isHistoricalAskSeedCurrent\(historicalAskSeed, context\.replaying, activeChartSliceKey\)/,
+    "the owning component must retire stale seeds, not revive them when rewinding");
+  assert.match(experience, /setHistoricalAskSeed\(null\);/,
+    "stale parent state must be cleared");
 });
 
 test("replay canvas never displays live transport pending/error as historical status", () => {
