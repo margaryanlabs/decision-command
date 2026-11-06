@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
   pendingWatchedMarkets,
@@ -74,4 +75,25 @@ test("a snapshot crossing candle close uses frozen request clock", () => {
   const requested = START + HOUR + 100;
   assert.equal(canEvaluateWatchedMarket(future, "1h", requested), false);
   assert.equal(advanceWatchedMarket([watch], "BTC", "1h", future, requested)[0], watch);
+});
+
+test("a DATA_GAP transition does not emit a confirmation notice", () => {
+  const watch = newWatch("uncertain", "ETH");
+  const gap = advanceWatchedMarket([watch], "ETH", "1h",
+    [bar(2, 105)], START + 2 * HOUR + 100);
+  assert.deepEqual(newlyConfirmedWatches([watch], gap), []);
+});
+test("chart shell actually wires in-app confirmation notices and scenario prefill", () => {
+  const shell = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const watch = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
+  const lab = readFileSync(new URL("../src/components/charts/veto-charts-scenario-lab.tsx", import.meta.url), "utf8");
+  assert.match(shell, /onWatchEvents=\{receiveWatchEvents\}/);
+  assert.match(shell, /data-v29-watch-notice/);
+  assert.match(panel, /onWatchScenario=\{/);
+  assert.match(panel, /watchPrefill=\{watchPrefill\}/);
+  assert.match(watch, /onWatchEvents\(confirmed\)/);
+  assert.match(watch, /document\.visibilityState === "hidden"/);
+  assert.match(watch, /canEvaluateWatchedMarket\(/);
+  assert.match(lab, /data-v29-follow-scenario/);
 });
