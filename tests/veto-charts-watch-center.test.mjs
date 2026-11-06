@@ -145,7 +145,8 @@ test("Watch UI discloses stale selections and resumes promptly after visibility 
   assert.doesNotMatch(watch, /options\[0\] \?\? null/);
   assert.match(watch, /Выбери проверенный уровень/);
   assert.match(watch, /rerunWhenFree = true/);
-  assert.match(watch, /if \(!stopped && rerunWhenFree && document\.visibilityState === "visible"\)/);
+  assert.match(watch, /const tabIsHidden = \(\) => document\.visibilityState === "hidden"/);
+  assert.match(watch, /if \(!stopped && rerunWhenFree && !tabIsHidden\(\)\)/);
   assert.match(watch, /activeController\?\.abort\(\)/);
 });
 
