@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: nine source contract assertions for Time Machine shared 60-bar floor pass in isolated V8 with analyzer readiness emulated from inspected source. Prior six replay timeline tests 6/6, 73 assertions on extracted real domain in V8. Full TypeScript, Node suites, browser and Android NOT run."
+    "isolated_source_reproduction": "2026-11-06 latest: replay inclusive-candle-close timestamp boundary: original 6/7, patched 7/7 exact GitHub source and tests in V8, 83 assertions; no full Node/TypeScript/Vite/Chromium/Android. Earlier UI replay 60-bar floor source contract 9 assertions with stubbed readiness."
   },
   "blockers": [
     {
@@ -187,7 +187,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: Time Machine UI used to allow rewind to index 0 even though analyzer requires 60 closed bars. Shared threshold MIN_AUTO_CHART_READY_BARS=60, scrub/rewind floor 59, reject explicit earlier timestamps without changing selected date. Selected source-contract V8 9/9 assertions passed with analyzer 59/60 status simulated from inspected real guard; real full test runner NOT executed.",
+      "last_result": "2026-11-06 interactive: reproduced one-millisecond future look-ahead at inclusive candle close T: old replay.asOf = fetchedAt+1, despite receipt being T. Replay now excludes closeTime >= fetchedAt and preserves safe single-tail fallback. Exact GitHub source selected test suite old 6/7 vs new 7/7, 83 assertions passed in isolated V8 with JS shims; full Node/TS/React/browser not run.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -208,9 +208,11 @@
         "360eddbf1ef5e267c628d37de3a5f50bc75eb1fc",
         "203cdb7ff82f210e058c647e4d2cfdc6ab737e5c",
         "e12c8e0258c48adc1bdd4ebeba00aab5d308fb45",
-        "3624c6123650bd3b140005caec770e3d5ecbf1fe"
+        "3624c6123650bd3b140005caec770e3d5ecbf1fe",
+        "3ea8ff9f6d49e8b5305029d09019f5a2ecc66b69",
+        "699d082879444107c00ee1e52872d6b4e9484f5c"
       ],
-      "next": "Full authenticated React/Node/TS browser QA of timeline slider/back buttons, event checkpoints and first 60-bar prefix; verify Android touch behavior."
+      "next": "Authenticated full npm/TypeScript/Node test suites plus browser/Android Time Machine edge validation at the exchange inclusive close boundary."
     },
     {
       "id": "PERF-01",
@@ -230,8 +232,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "Time Machine controls now use analyzer's 60-bar readiness floor; cursor back/scrub can't enter insufficient early prefix and direct early timestamps are rejected. Source contract 9/9 assertions; full npm/React/Android unverified.",
+  "last_recorded_outcome": "REP-01: replay no longer treats an inclusive closeTime T as known at source receipt T; valid only from T+1. Old 6/7 vs fixed 7/7 selected source V8 tests (83 assertions). Full integrated QA pending.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03 actual full TypeScript, Node chart+security tests and V28 browser/Android touch QA with authenticated checkout; release not ready.",
+  "next_unblocked_task": "QA-02/03 actual full TypeScript and Node chart/security suites plus browser/Android Time Machine timestamp boundary validation, then independent V28 preview.",
   "active_task": "QA-02"
 }
