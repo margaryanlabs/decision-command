@@ -46,6 +46,33 @@ test("Time Machine controls never navigate into a prefix too short for chart ana
     "scrub updates must clamp to the true frozen replay range");
 });
 
+test("replay cannot reveal a candle at its inclusive close-time boundary", () => {
+  const source = bars(90);
+  const boundary = source[65].closeTime;
+  const beforeClosing = buildChartReplayWindow(source, 64, boundary);
+  assert.equal(beforeClosing.candles.length, 65,
+    "at candle T the preceding candle may be observed, not the still-forming one");
+  assert.ok(beforeClosing.asOf <= boundary,
+    "replay as-of time must never postdate the source observation receipt");
+  assert.equal(beforeClosing.candles.at(-1).closeTime, source[64].closeTime);
+
+  const singleTail = buildChartReplayWindow(source.slice(0, 66), 65, boundary);
+  assert.equal(singleTail.cursor, 64,
+    "a request targeting only one trailing unfinished bar falls back to the prior closed bar");
+  assert.ok(singleTail.asOf <= boundary);
+  assert.equal(singleTail.candles.at(-1).closeTime, source[64].closeTime);
+
+  const live = buildChartReplayWindow(source, null, boundary);
+  assert.equal(live.total, 65,
+    "full observed replay history must not include the just-closing source candle");
+
+  const afterClosing = buildChartReplayWindow(source, 65, boundary + 1);
+  assert.equal(afterClosing.candles.length, 66,
+    "the same candle becomes available one millisecond after its inclusive end");
+  assert.equal(afterClosing.asOf, boundary + 1);
+  assert.ok(afterClosing.asOf <= boundary + 1);
+});
+
 test("replay freezes candle values, not only the array", () => {
   const liveRows = bars(90);
   const frozen = freezeChartReplayCandles(liveRows);
