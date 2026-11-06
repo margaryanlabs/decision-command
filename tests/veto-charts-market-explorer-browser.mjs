@@ -169,8 +169,11 @@ try {
   await restoredPage.goto(url);
   await restoredPage.waitForFunction(() =>
     document.querySelector("[data-v43-market-picker] > summary")?.textContent?.includes("@107"));
-  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
   const restoredSummary = restoredPage.locator("[data-v43-market-picker] > summary");
+  // Closed native <details> hides the caption; test visible degraded
+  // source text only after opening the user-facing market picker.
+  await restoredSummary.click();
+  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
   assert.equal(await restoredSummary.getAttribute("data-market-verified"), "false");
   const unavailableText = await restoredSummary.innerText();
   assert.match(unavailableText, /@107/);
