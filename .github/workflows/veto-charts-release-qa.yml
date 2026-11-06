@@ -1,0 +1,82 @@
+name: VETO Charts — Isolated Release QA
+
+on:
+  # Stacked PR #719 currently targets the V28 feature branch. Keep this
+  # isolated release gate independent of the monorepo's main VETO Build.
+  pull_request:
+    branches:
+      - main
+      - feature/veto-one-precision-ui-v25-20261105
+    paths:
+      - ".github/workflows/veto-charts-release-qa.yml"
+      - "src/components/charts/**"
+      - "src/domain/**"
+      - "src/data/market/**"
+      - "review/charts/**"
+      - "scripts/charts-*.mjs"
+      - "scripts/prepare-charts-render-preview.mjs"
+      - "tests/veto-charts-*.mjs"
+      - "tests/veto-watch-archive.test.mjs"
+      - "tests/fixtures/charts-hyperliquid-*.json"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.charts-v10.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veto-charts-release-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  charts-production-qa:
+    name: Exact-commit TypeScript + real Chromium browser QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CI: "true"
+      VETO_SCREENSHOT_DIR: docs/charts-v11-institutional/screenshots
+    steps:
+      - name: Checkout exact pull request revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium and Linux system libraries
+        # --with-deps explicitly provides libnspr4.so and related runtime
+        # dependencies missing in the non-blocking Vercel preview probe.
+        run: npx playwright install --with-deps chromium
+      - name: Confirm Chromium actually launches
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({
+            headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"],
+          });
+          console.log("CHROMIUM_LAUNCHED " + browser.version());
+          await browser.close();
+          JS
+      - name: Run mandatory VETO Charts production release gate
+        # This command includes deterministic native Node tests, TS, security,
+        # the real React build, V11, Watch/Now, and institutional Chromium QA.
+        # Unlike the Vercel preview probe, a failure FAILS this job.
+        run: npm run qa:charts:production
+      - name: Preserve screenshots and QA receipts even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: veto-charts-release-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            docs/charts-v11-institutional/screenshots/
+            docs/charts-v11-institutional/browser-results.json
+            dist/charts-review/qa-status.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import {
+  FALLBACK_MARKETS, combineMarkets, isChartMarketCoin,
+  parsePerpMarkets, parseSpotMarkets, searchMarkets,
+} from "../src/domain/veto-market-catalog.ts";
+
+test("exchange-listed perp universe replaces the artificial three-coin selector", () => {
+  const result = parsePerpMarkets({ universe: [
+    { name: "BTC" }, { name: "ETH" }, { name: "SOL" },
+    { name: "DOGE" }, { name: "AVAX" }, { name: "HYPE" },
+    { name: "DOGE" }, { name: "DELISTED", isDelisted: true },
+  ] });
+  assert.equal(result.length, 6);
+  assert.equal(result.find(x => x.coin === "HYPE")?.kind, "perp");
+  assert.equal(result.find(x => x.coin === "BTC")?.label, "Bitcoin");
+  assert.deepEqual(result.map(x => x.coin), ["BTC","ETH","SOL","DOGE","AVAX","HYPE"]);
+});
+
+test("invalid, malformed or injected exchange symbols cannot enter saved chart state", () => {
+  for (const bad of [
+    null, 123, "", "BTC/USDT", "<script>", "../evil", "BTC::X",
+    "BAD VALUE", "x".repeat(80), "@bad", "@123456789", "COIN#1",
+  ]) {
+    assert.equal(isChartMarketCoin(bad), false, String(bad));
+  }
+  for (const good of ["BTC", "PEPE", "xyz:AAA", "@0", "@107", "PURR/USDC"]) {
+    assert.equal(isChartMarketCoin(good), true, good);
+  }
+  assert.deepEqual(parsePerpMarkets({ universe: [
+    { name: "BTC" }, { name: "<img>" }, { name: "BTC/USDT" },
+  ] }).map(x => x.coin), ["BTC"]);
+});
+
+test("HyperCore spot indices map to real API candleSnapshot identifiers", () => {
+  const payload = {
+    tokens: [
+      { index: 0, name: "USDC" }, { index: 1, name: "PURR" },
+      { index: 150, name: "HYPE" }, { index: 90, name: "HFUN" },
+    ],
+    universe: [
+      { index: 0, name: "PURR/USDC", tokens: [1, 0] },
+      { index: 107, name: "@107", tokens: [150, 0] },
+      { index: 108, name: "@108", tokens: [90, 0] },
+    ],
+  };
+  const result = parseSpotMarkets(payload);
+  assert.deepEqual(result.map(x => x.coin), ["PURR/USDC", "@107", "@108"]);
+  assert.deepEqual(result.map(x => x.base), ["PURR", "HYPE", "HFUN"]);
+  assert.ok(result.every(x => x.kind === "spot" && x.quote === "USDC"));
+});
+
+test("spot parser rejects unknown token pairs, invalid indices and duplicates", () => {
+  const pairs = parseSpotMarkets({
+    tokens: [{ index: 0, name: "USDC" }, { index: 15, name: "ABC" }],
+    universe: [
+      { index: 12, tokens: [15, 0] },
+      { index: 12, tokens: [15, 0] },
+      { index: 13, tokens: [999, 0] },
+      { index: -1, tokens: [15, 0] },
+      { index: 14, tokens: [15, 0], isDelisted: true },
+    ],
+  });
+  assert.deepEqual(pairs.map(x => x.coin), ["@12"]);
+  assert.deepEqual(parseSpotMarkets([]), []);
+  assert.deepEqual(parseSpotMarkets({ universe: [] }), []);
+});
+
+test("search supports spot/perp distinctions and exact ticker first", () => {
+  const markets = combineMarkets(
+    parsePerpMarkets({ universe: [{ name: "BTC" }, { name: "ETH" }, { name: "HYPE" }] }),
+    parseSpotMarkets({ tokens: [
+      { index: 0, name: "USDC" }, { index: 150, name: "HYPE" },
+    ], universe: [{ index: 107, tokens: [150,0] }] }),
+  );
+  assert.deepEqual(searchMarkets(markets, "hype").map(x => x.coin), ["HYPE", "@107"]);
+  assert.deepEqual(searchMarkets(markets, "hype", "spot").map(x => x.coin), ["@107"]);
+  assert.deepEqual(searchMarkets(markets, "eth", "perp").map(x => x.coin), ["ETH"]);
+  assert.equal(searchMarkets(markets, "nonexistent").length, 0);
+  assert.equal(searchMarkets(markets, "", "all", 2).length, 2);
+});
+
+test("partial source coverage is explicit: fallback is never presented as the global universe", () => {
+  assert.deepEqual(FALLBACK_MARKETS.map(m => m.coin), ["BTC", "ETH", "SOL"]);
+  const api = readFileSync(new URL("../src/data/market/market-intelligence.ts", import.meta.url), "utf8");
+  const experience = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
+  const terminal = readFileSync(new URL("../src/components/charts/veto-terminal-v18.tsx", import.meta.url), "utf8");
+  assert.match(api, /type: "meta"/);
+  assert.match(api, /type: "spotMeta"/);
+  assert.match(api, /Promise[.]allSettled/);
+  assert.match(experience, /fetchChartMarkets\(controller[.]signal\)/);
+  assert.match(experience, /isChartMarketCoin\(item[.]symbol\)/);
+  assert.match(picker, /data-v43-market-picker/);
+  assert.match(picker, /aria-label=\{ru \? "Поиск по всем доступным рынкам"/);
+  assert.match(terminal, /<VetoMarketPicker/);
+  assert.doesNotMatch(terminal, /const assets = \["BTC", "ETH", "SOL"\]/);
+});

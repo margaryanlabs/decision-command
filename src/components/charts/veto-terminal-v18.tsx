@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
+import { VetoMarketPicker } from "./veto-market-picker";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
-  Activity, ArrowUpRight, BarChart3, ChevronDown, Clock3, Crosshair, MessageSquare,
+  Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
   Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import { buildVetoNow } from "@/domain/veto-charts-now";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 
-const assets = ["BTC", "ETH", "SOL"] as const;
-export type TerminalSymbol = (typeof assets)[number];
+export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
-const number = (value: number | null | undefined) =>
-  value == null || !Number.isFinite(value) ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : 2 }).format(value);
-const marks: Record<TerminalSymbol, string> = { BTC: "₿", ETH: "Ξ", SOL: "◎" };
+const number = formatVetoPrice;
 
 export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
   return <header className="v18-header" data-v18-header>
@@ -29,11 +29,15 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
+  markets, catalogStatus, perpOk, spotOk,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
+  markets: readonly VetoMarket[];
+  catalogStatus: "loading" | "ready" | "degraded";
+  perpOk: boolean; spotOk: boolean;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
   const last = result.rows.at(-1);
@@ -77,21 +81,9 @@ export function VetoTerminalMarket({
   } as const)[receipt.state];
   return <section className="v18-market" data-v18-market>
     <div className="v18-market-hero">
-      <details className="v18-asset-picker">
-        <summary aria-label={ru ? "Выбрать инструмент" : "Select instrument"}>
-          <span className={"v18-asset-icon " + symbol.toLowerCase()} aria-hidden="true">{marks[symbol]}</span>
-          <span className="v18-asset-text"><strong>{symbol} <em>/ USD</em></strong>
-            <small>{symbol === "BTC" ? "Bitcoin" : symbol === "ETH" ? "Ethereum" : "Solana"} · PERPETUAL</small>
-          </span>
-          <ChevronDown size={15} aria-hidden="true"/>
-        </summary>
-        <div className="v18-asset-menu" role="group" aria-label="Market symbols">
-          {assets.map((asset) => <button type="button" key={asset} aria-pressed={symbol === asset}
-            onClick={(event) => {onMarket(asset);event.currentTarget.closest("details")?.removeAttribute("open");}}>
-            <span className={"v18-asset-icon " + asset.toLowerCase()}>{marks[asset]}</span>{asset} / USD
-          </button>)}
-        </div>
-      </details>
+      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
+        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <strong data-v18-last-price>{number(result.latestPrice)}</strong>
         <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
@@ -206,14 +198,23 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  onEvidence, onAnalyze, onAsk, onScenarios, onScenario,
+  replaying, sliceKey, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
 }: {
-  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
+  onWatch:()=>void;
   onScenario:(s:ChartScenario)=>void;
+  onFollowScenario:(s:ChartScenario)=>void;
 }) {
   const ready = result.status === "READY";
+  const now = buildVetoNow(result, scenarios, replaying, sliceKey);
+  const nearest = now.nearest;
+  const followable = now.followable;
+  // Never quietly set a Watch on a different price from the one shown as
+  // the NEAREST CONDITION. Explicitly name any actionable alternative.
+  const followingAlternative = nearest != null && followable != null &&
+    nearest.id !== followable.id;
   const upper = scenarios.find((s) => s.direction === "ABOVE");
   const lower = scenarios.find((s) => s.direction === "BELOW");
   const bias = !ready ? (ru ? "Не подтверждено" : "Withheld")
@@ -234,6 +235,78 @@ export function VetoTerminalIntelligence({
         {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
       </span>
     </header>
+    <div className="v30-now" data-v30-now data-now-state={now.state}
+      aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
+      <div className="v30-now-head">
+        <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
+        <span>{now.state === "LIVE" ? (ru ? "ТЕКУЩИЙ СРЕЗ" : "CURRENT SNAPSHOT")
+          : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
+          : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
+      </div>
+      <div className="v30-now-grid">
+        <div className="v30-now-cell">
+          <small>{ru ? "НАБЛЮДАЕМАЯ СТРУКТУРА" : "OBSERVED STRUCTURE"}</small>
+          <strong>{now.direction === "UP" ? (ru ? "Восходящая" : "Upward")
+            : now.direction === "DOWN" ? (ru ? "Нисходящая" : "Downward")
+            : now.direction === "RANGE" ? (ru ? "Диапазон" : "Range")
+            : (ru ? "Недостаточно данных" : "Not verified")}</strong>
+          <span>{now.lastCloseTime != null
+            ? new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"
+            : ru ? "Нет достоверного времени свечи" : "No verified candle timestamp"}</span>
+        </div>
+        <div className="v30-now-cell">
+          <small>{ru ? "БЛИЖАЙШЕЕ УСЛОВИЕ" : "NEAREST CONDITION"}</small>
+          {nearest ? <>
+            <strong>{nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
+              (ru ? "Ниже " : "Below ")}{number(nearest.trigger)}</strong>
+            <span>{nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
+              ? (ru ? "Граница уже пройдена; нужны будущие подтверждения" :
+                "Boundary already passed; future confirmation required")
+              : (ru ? "Расстояние от закрытия: " : "Distance from close: ") +
+                nearest.distancePct.toFixed(2) + "%" +
+                (nearest.distanceAtr != null ? " · " + nearest.distanceAtr.toFixed(2) + " ATR" : "")}</span>
+          </> : <>
+            <strong>{ru ? "Нет проверенного условия" : "No verified condition"}</strong>
+            <span>{ru ? "VETO не создаёт уровни без доказательств" :
+              "No fabricated levels when evidence is missing"}</span>
+          </>}
+        </div>
+      </div>
+      <div className="v30-now-bottom">
+        <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
+          "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        {nearest && !nearest.watchable && now.state === "LIVE" && (
+          <small role="status" data-v40-watch-target>
+            {followingAlternative && followable ? (
+              ru
+                ? "Ближайший уровень недоступен для Watch. Проверенная альтернатива: "
+                : "Nearest boundary is not watchable. Verified alternative: "
+            ) : (
+              ru
+                ? "Этот сценарий доступен для анализа, но точный подтверждённый уровень Watch недоступен."
+                : "This scenario is inspectable, but its exact verified Watch level is unavailable."
+            )}
+            {followingAlternative && followable &&
+              (followable.direction === "ABOVE"
+                ? (ru ? "выше " : "above ") : (ru ? "ниже " : "below ")) +
+                number(followable.trigger)}
+          </small>
+        )}
+        <button type="button" data-v30-follow-condition
+          data-watch-trigger={followable?.trigger ?? ""}
+          data-watch-direction={followable?.direction ?? ""}
+          disabled={now.state !== "LIVE" || !followable}
+          onClick={() => {
+            if (now.state === "LIVE" && followable)
+              onFollowScenario(followable.scenario);
+          }}>
+          <BellRing size={14} aria-hidden="true"/>
+          {followingAlternative
+            ? (ru ? "Следить за альтернативой" : "Follow verified alternative")
+            : (ru ? "Следить за условием" : "Follow condition")}
+        </button>
+      </div>
+    </div>
     <div className="v19-research-brief" data-v19-research-brief>
       <div className="v19-brief-primary">
         <span className="v19-eyebrow"><Activity size={14}/>
@@ -305,6 +378,8 @@ export function VetoTerminalIntelligence({
       </button>
       <button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>
       <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
+      <button type="button" onClick={onWatch} disabled={!ready || (!upper && !lower)}
+        data-v29-watch-entry><BellRing size={16}/>{ru ? "Следить" : "Watch"}</button>
       <button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>
     </div>
     <p className="v18-insight-note">{ru ?

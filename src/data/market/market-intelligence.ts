@@ -1,3 +1,8 @@
+import {
+  combineMarkets, parsePerpMarkets, parseSpotMarkets,
+  type VetoMarket,
+} from "@/domain/veto-market-catalog";
+
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
 export type Candle = {
@@ -64,6 +69,29 @@ async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   });
   if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
   return response.json() as Promise<T>;
+}
+
+/** Fetches the actual listed Hyperliquid instruments, not a hardcoded
+ * imitation of the global token universe. Both native perpetuals and
+ * HyperCore spot pairs have candleSnapshot support; a newly listed market
+ * can still legitimately return insufficient history for VETO analysis. */
+export async function fetchChartMarkets(
+  signal?: AbortSignal,
+): Promise<{ markets: VetoMarket[]; perpOk: boolean; spotOk: boolean }> {
+  const [perps, spots] = await Promise.allSettled([
+    postInfo<unknown>({ type: "meta" }, signal),
+    postInfo<unknown>({ type: "spotMeta" }, signal),
+  ]);
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
+  const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
+  const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
+  if (!perpMarkets.length && !spotMarkets.length)
+    throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  return {
+    markets: combineMarkets(perpMarkets, spotMarkets),
+    perpOk: perpMarkets.length > 0,
+    spotOk: spotMarkets.length > 0,
+  };
 }
 
 export async function fetchCandles(
@@ -151,7 +179,9 @@ export async function fetchCandles(
   // or reordered bars cannot silently alter chart volume/anchors or make
   // a successful fetch look more trustworthy than the provider evidence.
   for (let index = 1; index < parsed.length; index++) {
-    if (parsed[index].openTime <= parsed[index - 1].openTime)
+    const current = parsed[index]!;
+    const previous = parsed[index - 1]!;
+    if (current.openTime <= previous.openTime)
       throw new Error("INVALID_CANDLE_SOURCE");
   }
   return parsed;

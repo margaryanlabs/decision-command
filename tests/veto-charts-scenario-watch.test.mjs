@@ -192,3 +192,48 @@ test("future confirming candles must have a full provider bar duration", () => {
   const confirmed = advanceScenarioWatch(watch, [original]);
   assert.equal(auditConfirmedScenarioWatch(confirmed, [shortened]), "UNAVAILABLE");
 });
+
+test("Watch creation domain refuses unverified, future and malformed pivot provenance", () => {
+  const original = level();
+  const create = proposed => createScenarioWatch({
+    id: "provenance", symbol: "BTC", interval: "1h",
+    level: proposed, confirmationBars: 2,
+    createdAt: START + 100, anchorCloseTime: START,
+  });
+  assert.ok(create(original), "A verified historical pivot remains usable");
+  for (const forged of [
+    { ...original, source: "user_drawing" },
+    { ...original, source: undefined },
+    { ...original, touches: 0 },
+    { ...original, touches: 1.5 },
+    { ...original, firstTime: START + SPAN },
+    { ...original, firstTime: -100 },
+    { ...original, lastTime: START + SPAN },
+    { ...original, lastTime: original.firstTime - SPAN },
+    { ...original, lastTime: Number.NaN },
+  ]) {
+    assert.equal(create(forged), null,
+      "No source-forged, future-confirmed or malformed Watch may enter the archive");
+  }
+});
+
+test("validated exchange spot and perp symbols survive Watch persistence", () => {
+  for (const coin of ["BTC", "DOGE", "HYPE", "@107", "PURR/USDC"]) {
+    const watch = createScenarioWatch({
+      id: "multi-market-" + coin, symbol: coin,
+      interval: "1h", level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.ok(watch, "Listed market IDs use the same causal Watch guard");
+    assert.equal(watch.symbol, coin);
+    assert.equal(isScenarioWatch(watch), true);
+  }
+  for (const symbol of ["BTC/USDT", "../foo", "<script>", "BAD TOKEN", "@xyz"]) {
+    const watch = createScenarioWatch({
+      id: "unsafe", symbol, interval: "1h",
+      level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.equal(watch, null, "Unsafe IDs must not enter Watch archive");
+  }
+});

@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  BellRing,
   ChartCandlestick,
   ChevronDown,
   Clock3,
@@ -13,6 +14,8 @@ import {
   MessageSquare,
   MoreHorizontal,
   Search,
+  Sun,
+  Moon,
   MousePointer2,
   Pause,
   PanelRightClose,
@@ -27,7 +30,12 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
+import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
+import { formatVetoPrice } from "@/domain/veto-price-format";
+import {
+  FALLBACK_MARKETS, isChartMarketCoin, searchMarkets,
+  type VetoMarket,
+} from "@/domain/veto-market-catalog";
 import {
   analyzeAutoChart,
   closedAutoChartCandles,
@@ -88,6 +96,7 @@ import {
   type ChartScenario,
   type SelectedChartScenario,
 } from "@/domain/chart-scenarios";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
@@ -109,9 +118,11 @@ import "./veto-terminal-v19.css";
 import "./veto-terminal-v25.css";
 import "./veto-charts-command-palette.css";
 import "./veto-terminal-source-receipt.css";
+import "./veto-watch-center.css";
+import "./veto-market-explorer.css";
 
-const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
-type SymbolName = (typeof SYMBOLS)[number];
+const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
+type SymbolName = string;
 const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 type Snapshot = {
   key: string;
@@ -133,10 +144,7 @@ const initialView = (count = 84): View => ({
   mode: "intelligence",
   selectedId: null,
 });
-const fmt = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n)
-    ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : 2 }).format(n);
+const fmt = formatVetoPrice;
 const date = (n: number | null, ru: boolean) =>
   n == null
     ? "—"
@@ -161,6 +169,10 @@ export function VetoChartsExperience() {
   const ru = locale === "ru";
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
+  const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "degraded">("loading");
+  const [perpOk, setPerpOk] = useState(false);
+  const [spotOk, setSpotOk] = useState(false);
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
   const [views, setViews] = useState<Record<string, View>>({});
   const [defaultCount, setDefaultCount] = useState(84);
@@ -170,6 +182,30 @@ export function VetoChartsExperience() {
   const [replay, setReplay] = useState<{ rows: Candle[]; fetchedAt: number; index: number } | null>(
     null,
   );
+  // Exchange metadata is discovered independently of candle polling.
+  // A missing market listing may never be represented as full market coverage.
+  useEffect(() => {
+    const controller = new AbortController();
+    let mounted = true;
+    const deadline = window.setTimeout(() => {
+      controller.abort();
+      if (mounted) setCatalogStatus("degraded");
+    }, 15_000);
+    void fetchChartMarkets(controller.signal).then(result => {
+      if (!mounted || controller.signal.aborted) return;
+      setMarkets(result.markets);
+      setPerpOk(result.perpOk);
+      setSpotOk(result.spotOk);
+      setCatalogStatus(result.perpOk && result.spotOk ? "ready" : "degraded");
+    }).catch(() => {
+      if (mounted) setCatalogStatus("degraded");
+    }).finally(() => window.clearTimeout(deadline));
+    return () => {
+      mounted = false;
+      window.clearTimeout(deadline);
+      controller.abort();
+    };
+  }, []);
   const [eventStudy, setEventStudy] = useState<ChartEventStudy | null>(null);
   // A deliberate, one-shot Ask draft bound to the exact replayed market slice.
   // Drafting a question never sends it and never generates a model forecast.
@@ -189,6 +225,18 @@ export function VetoChartsExperience() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
+  const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
+  const [watchFocusNonce, setWatchFocusNonce] = useState(0);
+  const [watchFollowRequest, setWatchFollowRequest] = useState<{
+    nonce: number; scenario: ChartScenario;
+  } | null>(null);
+  const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {
+    setWatchNotice(previous => {
+      const known = new Set(previous.map(watch => watch.id));
+      const fresh = confirmed.filter(watch => !known.has(watch.id));
+      return fresh.length ? [...previous, ...fresh] : previous;
+    });
+  }, []);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
   const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">(() => {
@@ -319,14 +367,19 @@ export function VetoChartsExperience() {
       const saved: unknown = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? "null");
       if (saved && typeof saved === "object") {
         const item = saved as { symbol?: unknown; interval?: unknown; views?: unknown };
-        if (SYMBOLS.includes(item.symbol as SymbolName)) setSymbol(item.symbol as SymbolName);
+        if (isChartMarketCoin(item.symbol)) setSymbol(item.symbol);
         if (INTERVALS.includes(item.interval as AutoChartInterval))
           setIntervalValue(item.interval as AutoChartInterval);
         if (item.views && typeof item.views === "object") {
           const validated: Record<string, View> = {};
           for (const [name, value] of Object.entries(item.views)) {
             if (
-              !/^(BTC|ETH|SOL):(5m|15m|1h|4h|1d)$/.test(name) ||
+              !(() => {
+                const separator = name.lastIndexOf(":");
+                return separator > 0 &&
+                  isChartMarketCoin(name.slice(0, separator)) &&
+                  INTERVALS.includes(name.slice(separator + 1) as AutoChartInterval);
+              })() ||
               !value ||
               typeof value !== "object"
             )
@@ -650,6 +703,9 @@ export function VetoChartsExperience() {
     inspect(lastKnownStructure.id, false, false);
   };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
+    if (!isChartMarketCoin(s) ||
+        !markets.some(m => m.coin === s) ||
+        !INTERVALS.includes(tf)) return;
     if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
@@ -916,16 +972,20 @@ export function VetoChartsExperience() {
     }
   };
   const paletteActions: VetoPaletteAction[] = [
-    ...SYMBOLS.map((asset) => ({
-      id: "market-" + asset.toLowerCase(),
+    ...markets.map((asset) => ({
+      id: "market-" + asset.coin,
       group: "market" as const,
-      labelRu: asset + " / USD",
-      labelEn: asset + " / USD",
-      keywords: asset === "BTC" ? "bitcoin биткоин" :
-        asset === "ETH" ? "ethereum эфир" : "solana солана",
-      featured: asset === symbol,
-      active: symbol === asset,
-      execute: () => chooseMarket(asset),
+      labelRu: asset.base + " / " + asset.quote + " · " +
+        (asset.kind === "spot" ? "Spot" : "Perpetual"),
+      labelEn: asset.base + " / " + asset.quote + " · " +
+        (asset.kind === "spot" ? "Spot" : "Perpetual"),
+      keywords: [asset.coin, asset.base, asset.quote, asset.label, asset.kind,
+        asset.venue, ...(asset.coin === "BTC" ? ["bitcoin", "биткоин"] :
+          asset.coin === "ETH" ? ["ethereum", "эфир"] :
+          asset.coin === "SOL" ? ["solana", "солана"] : [])].join(" "),
+      featured: asset.coin === symbol || CORE_SYMBOLS.some(x => x === asset.coin),
+      active: symbol === asset.coin,
+      execute: () => chooseMarket(asset.coin),
     })),
     ...INTERVALS.map((tf) => ({
       id: "tf-" + tf,
@@ -999,20 +1059,19 @@ export function VetoChartsExperience() {
           onClick={() => setQuickOpen(true)}>
           <Search size={15}/><span>{ru ? "Поиск" : "Search"}</span><kbd>⌘K</kbd>
         </button>
-        <div className="v19-theme-switch" role="group" aria-label={ru ? "Цветовая тема" : "Color theme"} data-v19-theme-switch>
-          <button type="button" aria-pressed={terminalTheme === "dark"}
-            title={ru ? "Чёрный фон" : "Black background"}
-            onClick={() => setTerminalTheme("dark")}>
-            <span aria-hidden="true" className="v19-mode-swatch dark" />
-            <span>{ru ? "Чёрный" : "Black"}</span>
-          </button>
-          <button type="button" aria-pressed={terminalTheme === "light"}
-            title={ru ? "Белый фон" : "White background"}
-            onClick={() => setTerminalTheme("light")}>
-            <span aria-hidden="true" className="v19-mode-swatch light" />
-            <span>{ru ? "Белый" : "White"}</span>
-          </button>
-        </div>
+        <button type="button" className="v43-theme-toggle" data-v43-theme-toggle={terminalTheme}
+          aria-label={terminalTheme === "dark"
+            ? (ru ? "Включить светлую тему" : "Switch to light theme")
+            : (ru ? "Включить тёмную тему" : "Switch to dark theme")}
+          title={terminalTheme === "dark"
+            ? (ru ? "Светлая тема" : "Light theme")
+            : (ru ? "Тёмная тема" : "Dark theme")}
+          onClick={() => setTerminalTheme(previous => previous === "dark" ? "light" : "dark")}>
+          <span className="v43-theme-orb" aria-hidden="true">
+            <Sun className="v43-theme-sun" size={18}/>
+            <Moon className="v43-theme-moon" size={18}/>
+          </span>
+        </button>
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
@@ -1051,7 +1110,9 @@ export function VetoChartsExperience() {
           ru={ru} symbol={symbol} interval={interval} result={result}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
-          onMarket={chooseMarket} onRefresh={() => setReload((n) => n + 1)}
+          onMarket={chooseMarket} markets={markets}
+          catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+          onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
         <VetoTerminalTabs ru={ru}
@@ -1084,8 +1145,8 @@ export function VetoChartsExperience() {
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <h1>
-                {symbol}
-                <span> / USD · {interval.toUpperCase()}</span>
+                {markets.find(m => m.coin === symbol)?.base ?? symbol}
+                <span> / {markets.find(m => m.coin === symbol)?.quote ?? "USD"} · {interval.toUpperCase()}</span>
               </h1>
               <div
                 className="v10-modes"
@@ -1580,7 +1641,8 @@ export function VetoChartsExperience() {
               </div>
               </div>
             {!focus && <VetoTerminalIntelligence
-              ru={ru} result={result} observedBars={result.rows.length}
+              ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
+              observedBars={result.rows.length}
               evidenceCount={visible.length} scenarios={quickScenarios}
               selectedScenarioId={scenario?.id ?? null}
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
@@ -1588,6 +1650,17 @@ export function VetoChartsExperience() {
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
+              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
+              onFollowScenario={(candidate) => {
+                if (replaying || !ready || candidate.state !== "CONDITIONAL" ||
+                    candidate.contextKey !== chartSliceKey(context)) return;
+                setWatchFollowRequest(previous => ({
+                  nonce: (previous?.nonce ?? 0) + 1,
+                  scenario: candidate,
+                }));
+                openTab("scenarios");
+                setWatchFocusNonce(n => n + 1);
+              }}
               onScenario={showScenarioOnChart}
             />}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
@@ -2072,9 +2145,42 @@ export function VetoChartsExperience() {
             }}
             onAskObject={() => openTab("ask")}
             onScenario={showScenarioOnChart}
+            onWatchEvents={receiveWatchEvents}
+            watchFocusNonce={watchFocusNonce}
+            watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
           />
+          {watchNotice.length > 0 && (
+            <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
+              <div className="v29-watch-notice-head">
+                <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
+                <button type="button" onClick={() => setWatchNotice(previous => previous.slice(1))}
+                  aria-label={ru ? "Закрыть уведомление" : "Dismiss watch notice"}>
+                  <X size={16}/>
+                </button>
+              </div>
+              <p>{ru ? "Условие по закрытым свечам подтверждено" :
+                "Closed-candle condition confirmed"}</p>
+              <strong className="v29-watch-notice-result">
+                {watchNotice[0]!.symbol} · {watchNotice[0]!.interval.toUpperCase()} ·
+                {" "}{watchNotice[0]!.levelKind === "resistance" ? (ru ? "выше" : "above") :
+                  (ru ? "ниже" : "below")} {fmt(watchNotice[0]!.threshold)}
+              </strong>
+              {watchNotice.length > 1 && (
+                <small>{ru ? "Ещё подтверждений: " : "More confirmations: "}
+                  {watchNotice.length - 1}</small>
+              )}
+              <button className="v29-watch-notice-action" type="button" onClick={() => {
+                const active = watchNotice[0]!;
+                chooseMarket(active.symbol, active.interval);
+                openTab("scenarios");
+                setWatchNotice(previous => previous.slice(1));
+              }}>{ru ? "Открыть наблюдение" : "Open watch"} <ArrowUpRight size={14}/></button>
+              <small>{ru ? "Локальное уведомление только при открытой странице. Не торговый сигнал." :
+                "In-page notice only; no background delivery. Not a trade signal."}</small>
+            </aside>
+          )}
         </section>
         <footer className="v10-statusbar">
           <span>
@@ -2094,6 +2200,14 @@ export function VetoChartsExperience() {
       </main>
       {moreOpen && (
         <div className="v10-more-menu">
+          <button type="button" onClick={() => {
+            setMoreOpen(false);
+            setPanelOpen(false);
+            setPlaying(false);
+            setTimelineOpen(true);
+          }}>
+            <Clock3 size={17}/>{ru ? "Машина времени" : "Time Machine"}
+          </button>
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
@@ -2118,15 +2232,15 @@ export function VetoChartsExperience() {
           </button>
           <button type="button" onClick={() => chooseSpace("radar")}>
             <Radar size={17} />
-            Market Radar
+            {ru ? "Радар рынка" : "Market Radar"}
           </button>
           <button type="button" onClick={() => chooseSpace("memory")}>
             <Clock3 size={17} />
-            Market Memory
+            {ru ? "Память рынка" : "Market Memory"}
           </button>
           <button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
-            Research Lab
+            {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>

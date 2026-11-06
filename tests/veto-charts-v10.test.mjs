@@ -1217,7 +1217,14 @@ test("Scenario Watch fails closed on contradictory/invalid future candles, not f
   const createdAt = anchor.closeTime + 1200;
   const makeWatch = (confirmationBars = 1) => createScenarioWatch({
     id: "watch-" + confirmationBars, symbol: "BTC", interval: "4h",
-    level: { kind: "resistance", price: threshold },
+    // This regression tests contradictory FUTURE candles; the anchor
+    // metadata must satisfy the domain's independent confirmed-pivot guard
+    // so we do not accidentally test a rejected/forged level instead.
+    level: {
+      kind: "resistance", price: threshold, source: "confirmed_pivots",
+      touches: 2, firstTime: bars[120].closeTime,
+      lastTime: bars[137].closeTime,
+    },
     confirmationBars, createdAt, anchorCloseTime: anchor.closeTime,
   });
   const confirmedClose = threshold * 1.02;

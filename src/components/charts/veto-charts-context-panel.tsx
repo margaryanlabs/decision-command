@@ -22,6 +22,7 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
@@ -31,11 +32,12 @@ import {
 } from "@/domain/chart-memory";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
-import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
+import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
 import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
+import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
 
 export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
@@ -69,6 +71,9 @@ export function VetoChartsContextPanel({
   onSpace,
   onAskObject,
   onScenario,
+  onWatchEvents,
+  watchFocusNonce,
+  watchFollowRequest,
   onFullscreen,
   fullscreen,
 }: {
@@ -80,13 +85,16 @@ export function VetoChartsContextPanel({
   ru: boolean;
   onSelect: (id: string) => void;
   onAction: (action: ChartUIAction) => void;
-  onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
+  onNavigateSymbol: (symbol: string) => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onClose: () => void;
   open: boolean;
   onSpace: (space: ChartSpace) => void;
   onAskObject: () => void;
   onScenario: (scenario: ChartScenario) => void;
+  onWatchEvents: (confirmed: ScenarioWatch[]) => void;
+  watchFocusNonce: number;
+  watchFollowRequest: { nonce: number; scenario: ChartScenario } | null;
   onFullscreen: () => void;
   fullscreen: boolean;
 }) {
@@ -102,7 +110,13 @@ export function VetoChartsContextPanel({
   const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
+  const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
+  const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // Parent callbacks may be recreated when live market data refreshes. A
+  // stable ref prevents dialog focus/scroll from resetting on each render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
@@ -172,7 +186,7 @@ export function VetoChartsContextPanel({
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
       if (event.key === "Tab") {
         const controls = Array.from(
@@ -197,7 +211,42 @@ export function VetoChartsContextPanel({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [open, mobile, fullscreen, onClose]);
+  }, [open, mobile, fullscreen]);
+  // Run after the dialog's focus trap has focused its close control, so the
+  // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
+  // One-click VETO NOW follow is accepted only for this exact, current,
+  // non-Replay slice. A delayed UI request cannot bind an obsolete scenario
+  // to a different symbol, timeframe, or revised candle history.
+  useEffect(() => {
+    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
+        !open || space !== "charts" || tab !== "scenarios") return;
+    const candidate = watchFollowRequest.scenario;
+    // A shortcut may be received while the analysis sheet is closed. Do not
+    // consume its nonce until the actual Scenarios panel is open.
+    // Once visible, consume invalid stale context only once and abstain.
+    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    const verified = resolveChartScenarioWatchPrefill(
+      candidate, context.result, activeSliceKey, context.replaying,
+    );
+    if (!verified) return;
+    setWatchPrefill(previous => ({
+      nonce: (previous?.nonce ?? 0) + 1,
+      symbol: context.symbol,
+      interval: context.interval,
+      kind: verified.kind,
+      price: verified.price,
+    }));
+  }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
+      context.symbol, context.interval, activeSliceKey]);
+  // The main-market Watch action should land on the actual Watch setup, not
+  // at the top of the much longer Scenario Lab. This fires only for explicit
+  // user requests, and after the panel's ordinary top-of-tab reset.
+  useEffect(() => {
+    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
+    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    setup?.scrollIntoView({ block: "nearest" });
+  }, [open, watchFocusNonce, space, tab]);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -220,14 +269,14 @@ export function VetoChartsContextPanel({
     window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
     const back = () => {
       popped = true;
-      onClose();
+      onCloseRef.current();
     };
     window.addEventListener("popstate", back);
     return () => {
       window.removeEventListener("popstate", back);
       if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
     };
-  }, [open, mobile, onClose]);
+  }, [open, mobile]);
   useEffect(() => {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
@@ -1005,6 +1054,21 @@ export function VetoChartsContextPanel({
             context={context}
             ru={ru}
             onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: verified.kind,
+                price: verified.price,
+              }));
+            }}
             onSelect={onSelect}
           />
         )}
@@ -1016,6 +1080,8 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
         >
           <VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
+            onWatchEvents={onWatchEvents}
             ru={ru}
             result={context.result}
             symbol={context.symbol}
