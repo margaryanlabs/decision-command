@@ -424,3 +424,26 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Remaining blockers:** private repo cannot clone into runtime due DNS, actions startup_failure and separate V28 Render preview quota all remain. Do not mark tests as fully passed; public V28 preview was not built or deployed. Do not alter V23 to work around quota. Release NOT READY.
 
 **Next:** authorized complete checkout to run `npm ci`, `npm run typecheck:charts`, `npm run test:auto-charts`, `npm run test:charts-security`, real browser and Android QA before a distinct V28 preview. Consider explicit separate hosting capacity or approved disposable site only with user authorization.
+
+## 2026-11-06 · Interactive continuation — Ask VETO archive timeout/context race + external preview attempts
+
+**Scope:** draft PR #718 only. Existing V23 Render review, production deployments, main repo, Supabase and trading infrastructure unchanged. No nighttime automation enabled.
+
+### Confirmed source race and regression test repair
+
+The Ask archive request in `src/components/charts/veto-charts-context-panel.tsx` previously distinguished an aborted navigation from a 15-second deadline using only `controller.signal.aborted && !timedOut`. If the 15s timeout fired first and the user switched the chart before `finally` resolved, `timedOut = true` would prevent retiring the old pending row; a timeout answer for the former market could render in the new live transcript, because live mode previously showed `turns` without context-key filtering. Separately, an existing source-contract test in `tests/veto-charts-replay.test.mjs` still asserted pre-timeout `await getSession()` and `await response.json()` source patterns. That test was a concrete pre-existing suite failure unrelated to code compilation.
+
+**Commits:**
+- `295eed76259e295e496372d087cac3493a03338a` — the panel now sets/clears `activeContextKeyRef` in the context-key-bound layout effect; the archive `finally` retires a pending answer if the panel is unmounted, the context changed, or a non-timeout cancel occurred. A genuine timeout in the unchanged context still shows a clearly unverified result. `visibleTurns` now filters turns by exact `contextKey` in both live and replay, not replay only.
+- `a2949c4edfb7d0c6c582cf2cd2b1e72744ba41b3` — updates stale test contracts to current Promise.race auth/fetch/JSON semantics, adds an executable test that extracts the **actual React `setTurns` callback** and verifies timeout+switch, unmount, ordinary navigation abort, genuine timeout and matching-context resolution.
+
+**Narrow verification:** exact prior GitHub code and tests fetched; before fix the selected pre-existing source test for canceled auth failed (selected three: **2/3 pass**). After commit, fetched exact updated code and tests: **4/4 selected test bodies and 29 assertions passed** in isolated V8 with Node assert/fs/AbortController shims, including execution of the actual extracted React state-updater expression. No React mount, full Node test runner, TypeScript or browser integration was executed. Do not claim end-to-end tests passing.
+
+### Verified real hosting attempts and external blockers
+
+- **Vercel primary** team `margaryanlabs`, existing `veto-decision-command` project: attempted a strictly **preview**-targeted Git deployment of PR #718 at then-head `bf5228a91fc1961c683a6450ef9a98626b8ffc3a`; API returned HTTP **402 `resource_creation_blocked`**: account suspended pending payment method update. No deployment was created; production untouched. CLI fallback unavailable because the shell has neither the Vercel CLI nor an authenticated repo checkout.
+- **Vercel secondary** team `labsmargaryan-5386` on Hobby: created **dedicated new** V28 QA project `veto-charts-v28-isolated-qa` (ID `prj_wH6qcAmetYp2kCUgpB6kzGYGgwes`) linked to private `margaryanlabs/decision-command`. Configured Vite, Node `22.x`, `npm ci --no-audit --no-fund`, `npm run build:charts-render` and static output `dist/charts-review`, with Vercel SSO protection retained. Attempted a strictly preview-targeted Git deployment; API returned HTTP **402 `payment_required`**, quota `api-deployments-free-per-day` exceeded (over 100), `retryAfter=86400` seconds. **No deployment and no public V28 preview URL**; project exists but `live=false`, `latestDeployment=null`. This is separate from the primary team's suspension. No auto-retry or automation configured.
+- **Render** connected `My Workspace` has 25 services, including existing older V23 URL; no independent V28 service was found. None was repurposed, deleted or deployed.
+- **GitHub Actions** on PR branch continues to return `startup_failure` and no jobs, not an app/test verdict. Isolated container `git ls-remote` cannot resolve github.com, and no authenticated local checkout is mounted.
+
+**Release state:** `NOT_RELEASE_READY`. Full `npm ci`, `typecheck:charts`, `test:auto-charts`, security tests, Vite bundle and browser/Android QA are **not executed**. A distinct validated V28 preview remains blocked by hosting limits. Keep the separate QA Vercel project without claiming it is deployed. To enable further deployment: account holder must resolve primary billing or wait until the secondary free API deployment quota resets; neither has been changed by the assistant.
