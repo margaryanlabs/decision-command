@@ -98,6 +98,7 @@ import {
 } from "@/domain/chart-scenarios";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
+import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
@@ -2189,6 +2190,7 @@ export function VetoChartsExperience() {
               ? "Наблюдение OHLCV · Без торговых операций"
               : "OHLCV observation · No trade execution"}
           </span>
+          <VetoLegalLinks ru={ru} compact />
           <span>
             {storageError
               ? ru
