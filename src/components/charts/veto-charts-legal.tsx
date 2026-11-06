@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
+import { collectChartBrowserData, removeChartBrowserData } from "@/domain/veto-charts-local-data";
 import {
   clearOptionalAnalyticsHistory,
   readOptionalAnalyticsConsent,
@@ -210,6 +211,64 @@ export function VetoOptionalAnalyticsControls({ru}:{ru:boolean}) {
   </section>;
 }
 
+/** Only this browser's chart storage is affected; server receipts remain untouched. */
+export function VetoChartsBrowserDataControls({ru}:{ru:boolean}) {
+  const [confirmErase, setConfirmErase] = useState(false);
+  const [result, setResult] = useState("");
+  function download() {
+    try {
+      const backup = collectChartBrowserData(window.localStorage, new Date().toISOString());
+      const count = Object.keys(backup.storage).length;
+      if (!count) {
+        setResult(ru ? "В браузере нет сохранённых данных Charts." : "No saved Charts data in this browser.");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "veto-charts-local-backup.json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setResult(ru ? "Экспортированы локальные данные. Храните файл безопасно."
+        : "Browser data exported. Keep your file secure.");
+    } catch {
+      setResult(ru ? "Не удалось прочитать локальное хранилище. Данные не удалены."
+        : "Cannot read browser storage. No data was deleted.");
+    }
+  }
+  function erase() {
+    if (!confirmErase) { setConfirmErase(true); setResult(""); return; }
+    try {
+      removeChartBrowserData(window.localStorage);
+      setResult(ru ? "Локальные данные VETO Charts удалены из этого браузера."
+        : "Local VETO Charts data removed from this browser.");
+      setConfirmErase(false);
+    } catch {
+      setResult(ru ? "Очистка завершилась с ошибкой. Проверьте данные браузера."
+        : "Storage clearing failed. Check your browser's site data.");
+    }
+  }
+  return <section className="v45-consent" aria-label={ru ? "Локальные данные графиков" : "Local chart data"}>
+    <h2>{ru ? "Мои локальные данные Charts" : "My browser-only Charts data"}</h2>
+    <p>{ru
+      ? "Скачайте исходные записи (рисунки, Watch, наблюдения, избранное и настройки) до удаления. Здесь не затрагиваются аккаунт, серверные записи и другие продукты VETO."
+      : "Export raw drawings, Watch conditions, observations, favorites and workspace preferences before erasing them. This does not affect your account, cloud records or other VETO products."}</p>
+    <div className="v45-consent-actions">
+      <button type="button" onClick={download}>{ru ? "Экспортировать JSON" : "Export JSON"}</button>
+      <button type="button" className={confirmErase ? "is-danger" : ""}
+        onClick={erase}>{confirmErase
+          ? (ru ? "Подтвердить удаление всех локальных данных Charts" : "Confirm removal of all browser Charts data")
+          : (ru ? "Удалить локальные данные Charts" : "Erase browser-only Charts data")}</button>
+      {confirmErase && <button type="button" onClick={() => {setConfirmErase(false);setResult("");}}>
+        {ru ? "Отмена" : "Cancel"}</button>}
+    </div>
+    {result && <p className="v45-consent-status" role="status">{result}</p>}
+  </section>;
+}
+
 export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
   const { locale } = useI18n();
   const ru = locale === "ru";
@@ -243,7 +302,10 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
           <h2>{s.heading[l]}</h2>
           {s.text.map((p, i) => <p key={i}>{p[l]}</p>)}
         </section>)}
-        {kind === "privacy" && <VetoOptionalAnalyticsControls ru={ru}/>}
+        {kind === "privacy" && <>
+          <VetoOptionalAnalyticsControls ru={ru}/>
+          <VetoChartsBrowserDataControls ru={ru}/>
+        </>}
         <section className="v45-legal-contact">
           <span>{ru ? "Вопросы и запросы о данных" : "Questions & data requests"}</span>
           <a href="mailto:margaryanlabs@gmail.com">margaryanlabs@gmail.com</a>
