@@ -117,6 +117,7 @@ export function VetoChartsScenarioWatch({
     if (!loaded || storageFailed || replaying) return;
     let stopped = false;
     let busy = false;
+    let rerunWhenFree = false;
     let activeController: AbortController | null = null;
     const run = async () => {
       if (stopped || busy || document.visibilityState === "hidden") return;
@@ -173,12 +174,21 @@ export function VetoChartsScenarioWatch({
         }
       }
       busy = false;
+      // A visibility-change can fire while the previous fetch is aborting.
+      // Recheck promptly after it actually settles, not 90 seconds later.
+      if (!stopped && rerunWhenFree && document.visibilityState === "visible") {
+        rerunWhenFree = false;
+        void run();
+      }
     };
     void run();
     const pollTimer = window.setInterval(() => void run(), 90_000);
     const onVisible = () => {
-      if (document.visibilityState === "visible") void run();
-      else {
+      if (document.visibilityState === "visible") {
+        if (busy) rerunWhenFree = true;
+        else void run();
+      } else {
+        rerunWhenFree = false;
         // Hidden tabs are not guaranteed to execute timers. Abort the active
         // request and explicitly disclose that checking has paused.
         activeController?.abort();
