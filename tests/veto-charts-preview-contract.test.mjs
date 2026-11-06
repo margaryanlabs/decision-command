@@ -89,7 +89,7 @@ test("standard chart release gates actually execute polling recovery regressions
     "tests/charts-poll-deadline.test.mjs",
     "tests/veto-charts-replay.test.mjs",
   ]) {
-    assert.ok(suite.split(/\\s+/u).includes(sourceTest),
+    assert.ok(suite.split(/\s+/u).includes(sourceTest),
       sourceTest + " must run in the standard chart suite");
   }
   for (const gate of ["build:charts-render", "qa:charts:production"]) {
