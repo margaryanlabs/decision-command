@@ -194,6 +194,9 @@ export function VetoChartsExperience() {
   const [lensOpen, setLensOpen] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
   const [watchFocusNonce, setWatchFocusNonce] = useState(0);
+  const [watchFollowRequest, setWatchFollowRequest] = useState<{
+    nonce: number; scenario: ChartScenario;
+  } | null>(null);
   const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {
     setWatchNotice(previous => {
       const known = new Set(previous.map(watch => watch.id));
@@ -1592,7 +1595,7 @@ export function VetoChartsExperience() {
               </div>
               </div>
             {!focus && <VetoTerminalIntelligence
-              ru={ru} result={result} observedBars={result.rows.length}
+              ru={ru} result={result} replaying={replaying} observedBars={result.rows.length}
               evidenceCount={visible.length} scenarios={quickScenarios}
               selectedScenarioId={scenario?.id ?? null}
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
@@ -1601,6 +1604,16 @@ export function VetoChartsExperience() {
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
               onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
+              onFollowScenario={(candidate) => {
+                if (replaying || !ready || candidate.state !== "CONDITIONAL" ||
+                    candidate.contextKey !== chartSliceKey(context)) return;
+                setWatchFollowRequest(previous => ({
+                  nonce: (previous?.nonce ?? 0) + 1,
+                  scenario: candidate,
+                }));
+                openTab("scenarios");
+                setWatchFocusNonce(n => n + 1);
+              }}
               onScenario={showScenarioOnChart}
             />}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
@@ -2087,6 +2100,7 @@ export function VetoChartsExperience() {
             onScenario={showScenarioOnChart}
             onWatchEvents={receiveWatchEvents}
             watchFocusNonce={watchFocusNonce}
+            watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
           />
