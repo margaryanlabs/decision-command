@@ -128,3 +128,29 @@ replay causality, release reliability and retained real user feedback.
 
 DO NOT merge V45 directly into main or treat draft legal pages, a READY
 static preview or source-only tests as production/legal certification.
+
+## V45 cloud build diagnostics (ACTUAL results, not projections)
+
+- Real Vercel commit 76c678f passed TypeScript and 257/258 native AutoCharts tests.
+  The sole failure: tests/charts-market-source.test.mjs cannot resolve the
+  Vite-only @/domain/veto-market-catalog import from market-intelligence.ts.
+  Changed that source import to a relative .ts path and added a regression test.
+- Real Vercel commit 04c3264 then ran 264 native AutoCharts tests: 263 passed.
+  The remaining failure was a V10 preview contract expecting a direct JSX root.
+  V45 intentionally uses the real VetoChartsExperience as the routed page so
+  that legal documents do NOT mount a background chart. Updated the contract
+  to require the actual routed component, VETO legal pages, and no mock feed.
+- Neither correction is proven by a successful exact-current-head cloud build.
+  Github Actions still reports startup_failure before any jobs execute.
+  Vercel builds may be blocked by the account build-rate limit.
+- Isolated V8 source checks confirm repaired relative imports, route references,
+  the consent gate and exactly scoped browser export/deletion. They are not
+  native TypeScript, Chromium or real Android results.
+- Homepage legal/support links and preview Referrer-Policy and Permissions-Policy
+  headers have been added. Optional product analytics now clears pre-consent
+  local history on upgrades where affirmative consent is absent.
+
+Next: obtain a successful exact-HEAD native build; run full Chromium and
+physical Android QA; approve legal operator identity and cloud retention;
+then connect an isolated staging DB, verify Auth, RLS and the server-side
+accepted-Terms version receipts before enabling live customer accounts.
