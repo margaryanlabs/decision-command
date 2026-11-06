@@ -454,7 +454,18 @@ try {
         "leaving Focus mode restores chart layout without changing evidence");
       assert.deepEqual(await viewport(), original);
     }
-    await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+    const openTimeMachine = async () => {
+      if (width < 700) {
+        await page.locator(".v10-mobile-dock")
+          .getByRole("button", { name: "More", exact: true }).click();
+        await page.locator(".v10-more-menu")
+          .getByRole("button", { name: "Time Machine" }).click();
+      } else {
+        const tabs = page.locator("[data-v18-tabs]");
+        await tabs.getByRole("button", { name: "Time Machine" }).click();
+      }
+    };
+    await openTimeMachine();
     assert.equal(await page.locator(".v10-timeline.expanded").count(), 1,
       "Time Machine tab opens the real history panel");
     const eventMarkers = page.locator(".v12-timeline-event-marker");
@@ -508,7 +519,7 @@ try {
         "user-submitted historical question is answered only in current replay context");
       assert.equal(Number(await askContext.getAttribute("data-as-of")), markerTime);
       await page.locator(".v10-panel-close").click();
-      await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+      await openTimeMachine();
       assert.equal(await capsule.count(), 1,
         "reopening history returns to the same selected cursor");
       assert.equal(Number(await capsule.getAttribute("data-cursor-time")), markerTime);
@@ -521,7 +532,7 @@ try {
           "historical last-known event opens authentic VETO LENS source evidence");
         assert.equal(Number(await page.locator(".v10-chart").getAttribute("data-end")), markerTime);
         await page.getByRole("button", { name: "Close explanation" }).click();
-        await page.locator("[data-v18-tabs]").getByRole("button", { name: "Time Machine" }).click();
+        await openTimeMachine();
       }
     }
     await page.locator(".v10-replay-toggle").click();
