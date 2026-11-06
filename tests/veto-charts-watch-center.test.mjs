@@ -119,24 +119,25 @@ test("a Watch level must be explicitly selected; never choose the first availabl
     { kind: "resistance", price: 106, touches: 3, firstTime: START - 2 * HOUR,
       lastTime: START, source: "confirmed_pivots" },
   ];
-  assert.equal(resolveWatchSelectedLevel(levels, ""), null);
-  assert.equal(resolveWatchSelectedLevel(levels, "resistance:106"), levels[1]);
-  assert.equal(resolveWatchSelectedLevel(levels, "resistance:107"), null);
-  assert.equal(resolveWatchSelectedLevel(levels, "support:96"), levels[0]);
+  assert.equal(resolveWatchSelectedLevel(levels, "", START), null);
+  assert.equal(resolveWatchSelectedLevel(levels, "resistance:106", START), levels[1]);
+  assert.equal(resolveWatchSelectedLevel(levels, "resistance:107", START), null);
+  assert.equal(resolveWatchSelectedLevel(levels, "support:96", START), levels[0]);
 });
 test("corrected and ambiguous source levels fail closed instead of changing a saved threshold", () => {
   const selected = "support:95";
-  const original = [{ kind: "support", price: 95 }];
-  const corrected = [{ kind: "support", price: 96 }];
-  assert.equal(resolveWatchSelectedLevel(original, selected), original[0]);
-  assert.equal(resolveWatchSelectedLevel(corrected, selected), null);
-  assert.equal(resolveWatchSelectedLevel([...original, ...original], selected), null);
-  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: NaN }], "support:NaN"), null);
-  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: -1 }], "support:-1"), null);
+  const original = [{ kind: "support", price: 95, touches: 1,
+    firstTime: START - HOUR, lastTime: START, source: "confirmed_pivots" }];
+  const corrected = [{ ...original[0], price: 96 }];
+  assert.equal(resolveWatchSelectedLevel(original, selected, START), original[0]);
+  assert.equal(resolveWatchSelectedLevel(corrected, selected, START), null);
+  assert.equal(resolveWatchSelectedLevel([...original, ...original], selected, START), null);
+  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: NaN }], "support:NaN", START), null);
+  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: -1 }], "support:-1", START), null);
 });
 test("Watch UI discloses stale selections and resumes promptly after visibility races", () => {
   const watch = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
-  assert.match(watch, /resolveWatchSelectedLevel\(options, levelKey\)/);
+  assert.match(watch, /resolveWatchSelectedLevel\(options, levelKey, result\.lastCloseTime\)/);
   // Preselected scenario levels must match exactly, never by price tolerance.
   assert.match(watch, /resolveWatchSelectedLevel\(\s*options, watchPrefill\.kind \+ ":" \+ watchPrefill\.price/);
   assert.doesNotMatch(watch, /Math\.abs\(level\.price - watchPrefill\.price\)/);
@@ -146,4 +147,23 @@ test("Watch UI discloses stale selections and resumes promptly after visibility 
   assert.match(watch, /rerunWhenFree = true/);
   assert.match(watch, /if \(!stopped && rerunWhenFree && document\.visibilityState === "visible"\)/);
   assert.match(watch, /activeController\?\.abort\(\)/);
+});
+
+test("Watch rejects future, forged and inconsistent pivot evidence", () => {
+  const valid = {
+    kind: "resistance", price: 104, touches: 2,
+    firstTime: START - 2 * HOUR, lastTime: START - HOUR,
+    source: "confirmed_pivots",
+  };
+  const pick = candidate =>
+    resolveWatchSelectedLevel([candidate], "resistance:104", START);
+  assert.equal(pick(valid), valid);
+  assert.equal(pick({ ...valid, lastTime: START + HOUR }), null);
+  assert.equal(pick({ ...valid, firstTime: START + HOUR }), null);
+  assert.equal(pick({ ...valid, lastTime: START - 3 * HOUR }), null);
+  assert.equal(pick({ ...valid, touches: 0 }), null);
+  assert.equal(pick({ ...valid, source: "USER_DRAWING" }), null);
+  assert.equal(pick({ ...valid, source: undefined }), null);
+  assert.equal(resolveWatchSelectedLevel([valid], "resistance:104", null), null);
+  assert.equal(resolveWatchSelectedLevel([valid], "resistance:104", START - 4 * HOUR), null);
 });
