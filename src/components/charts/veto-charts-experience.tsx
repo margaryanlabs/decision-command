@@ -1492,8 +1492,10 @@ export function VetoChartsExperience() {
                   setView({ selectedId: null });
                 }}
                 ru={ru}
-                waiting={current.pending}
-                sourceFailed={current.failed}
+                // A frozen historical chart must not inherit the live
+                // transport's pending/error overlay during background polling.
+                waiting={!replay && current.pending}
+                sourceFailed={!replay && current.failed}
                 replaying={!!replay}
                 scenario={view.mode === "clean" ? null : scenario}
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
