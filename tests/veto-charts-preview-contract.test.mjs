@@ -190,3 +190,21 @@ test("VETO Charts static preview carries a machine-readable exact-SHA browser QA
   assert.match(probe, /writeFile\(destination, JSON[.]stringify\(report/);
   assert.match(scripts["qa:charts:production"], /npm run test:charts-watch-browser/);
 });
+
+test("VETO Charts dedicated release workflow launches real Chromium with Linux deps", () => {
+  const workflow = text(".github/workflows/veto-charts-release-qa.yml");
+  assert.match(workflow, /runs-on: ubuntu-24[.]04/);
+  assert.match(workflow, /npm ci --no-audit --no-fund/);
+  assert.match(workflow, /playwright install --with-deps chromium/);
+  assert.match(workflow, /CHROMIUM_LAUNCHED/);
+  assert.match(workflow, /npm run qa:charts:production/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.doesNotMatch(workflow, /continue-on-error:[ ]*true/);
+  const browser = text("tests/veto-charts-institutional-browser.mjs");
+  assert.match(browser, /name: "Tools and indicators"/);
+  assert.match(browser, /name: "Workspace sections"/);
+  assert.match(browser, /name: "Chart mode"/);
+  assert.match(browser, /await modeButton\("Clean"\)[.]click\(\)/);
+  assert.doesNotMatch(browser, /name: "Workspace modes"/);
+  assert.doesNotMatch(browser, /const clean = width/);
+});
