@@ -122,6 +122,40 @@ test("replay cannot clamp to a closed prefix if the requested cursor is not one 
 });
 
 
+test("malformed closed OHLCV invalidates replay instead of silently rewriting historical evidence", () => {
+  const observed = bars(90);
+  const fetchedAt = BASE + 90 * SPAN;
+  const baseline = buildChartReplayWindow(observed, 65, fetchedAt);
+  assert.equal(baseline.candles.length, 66);
+
+  for (const [name, changes] of [
+    ["NaN close", { close: Number.NaN }],
+    ["infinite high", { high: Number.POSITIVE_INFINITY }],
+    ["negative price", { open: -1 }],
+    ["crossed OHLC", { low: observed[30].high + 1 }],
+    ["negative volume", { volume: -100 }],
+    ["invalid volume", { volume: Number.NaN }],
+    ["fractional trades", { trades: 0.5 }],
+    ["fractional open time", { openTime: observed[30].openTime + 0.5 }],
+  ]) {
+    const altered = observed.map((row, i) => i === 30 ? { ...row, ...changes } : row);
+    const replay = buildChartReplayWindow(altered, 65, fetchedAt);
+    assert.deepEqual(replay.candles, [], name + " must not enter a historical snapshot");
+    assert.equal(replay.cursor, -1, name + " must not produce a valid replay cursor");
+    assert.equal(replay.total, 0, name + " must fail the snapshot as a whole");
+  }
+
+  const zeroActivity = observed.map((row, i) =>
+    i === 30 ? { ...row, volume: 0, trades: 0 } : row);
+  assert.equal(buildChartReplayWindow(zeroActivity, 65, fetchedAt).candles.length, 66,
+    "legitimate zero volume/trades must not be rejected");
+
+  const forming = { ...observed.at(-1), openTime: fetchedAt,
+    closeTime: fetchedAt + SPAN - 1, close: Number.NaN };
+  assert.deepEqual(buildChartReplayWindow([...observed, forming], 65, fetchedAt), baseline,
+    "an unfinished trailing candle must remain excluded, not enter the replay snapshot");
+});
+
 test("conflicting duplicates cannot be hidden by replay normalization", () => {
   const sample = bars(90);
   const fetchedAt = BASE + 90 * SPAN;
