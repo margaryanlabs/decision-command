@@ -302,6 +302,8 @@ export function VetoTerminalIntelligence({
           </small>
         )}
         <button type="button" data-v30-follow-condition
+          data-watch-trigger={followable?.trigger ?? ""}
+          data-watch-direction={followable?.direction ?? ""}
           disabled={now.state !== "LIVE" || !followable}
           onClick={() => {
             if (now.state === "LIVE" && followable)
