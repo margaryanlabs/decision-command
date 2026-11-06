@@ -6,8 +6,7 @@ import { fileURLToPath } from "node:url";
 // authenticated VETO app, alter its routes, or require a Nitro service.
 const output = new URL("../dist/charts-review/", import.meta.url);
 const index = new URL("index.html", output);
-const routeDir = new URL("veto-charts/", output);
-const routeIndex = new URL("veto-charts/index.html", output);
+const publicPaths = ["veto-charts", "terms", "privacy", "risk-disclosure", "support"];
 const html = await readFile(index, "utf8");
 assert.match(html, /<div id="root"><\/div>/);
 assert.match(html, /\/assets\/[^" ]+\.js/);
@@ -30,10 +29,13 @@ for (const marker of ["v10-chart", "v10-event-study", "v10-event-comparison", "c
   assert.ok(bundle.includes(marker),
     "V10 interactive bundle is missing required feature: " + marker);
 }
-await mkdir(routeDir, { recursive: true });
-await copyFile(index, routeIndex);
-console.log("VETO Charts V10 Render-ready artifact:");
+for (const path of publicPaths) {
+  const dir = new URL(path + "/", output);
+  await mkdir(dir, { recursive: true });
+  await copyFile(index, new URL("index.html", dir));
+}
+console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
-console.log("  alias: /veto-charts/");
-console.log("  source: V10 React component, real Hyperliquid OHLCV; no app fixtures");
+for (const path of publicPaths) console.log("  route: /" + path + "/");
+console.log("  source: exact React charts plus bilingual legal routes; no mock market feed");
