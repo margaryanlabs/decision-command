@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 interactive: exact latest GitHub helper + three selected current test bodies in connector JS V8 with Node fs/test/assert shims: 3/3, 17 assertions. Earlier replay checks 3/3, 37 assertions. Does NOT establish TypeScript/Node/Vite/Chromium/Android success."
+    "isolated_source_reproduction": "2026-11-06 interactive: earlier selected historical draft+abort tests 3/3 (17 assertions), new archive deadline test 1/1 (8 assertions) on exact GitHub source/test bodies using isolated V8 Node shims. Complete TS/Node/Vite/Chromium/Android not run."
   },
   "blockers": [
     {
@@ -180,7 +180,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive continuation: seeded Time Capsule question now reconciles against the exact replay chartSliceKey before paint and its owning workspace retires it on cursor changes. Outstanding /api/charts-memory fetches use AbortController and are canceled after chart context changes; aborted rows are removed. Exact GitHub source helper and three new selected test bodies executed in connector V8 with Node shims: 3/3 tests, 17 assertions. NOT full TypeScript/Node/React/browser verification.",
+      "last_result": "2026-11-06 interactive: archive auth/fetch/JSON now race with a 15s abort deadline, release pending after timeout vs quiet cancellation after navigation. Source/test commits ceb6cca1 and 16f5f0c2, selected GitHub test body in V8 1/1, 8/8 assertions. Full Node/TypeScript/React/Chromium NOT RUN.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -192,9 +192,11 @@
         "e2b18d30467073cdca929374d9f686f0615e944f",
         "45a24d0d841d37a832c1fa4f82d406c150b9d159",
         "ee7397d0649792fa6a623db698a852a532f8c991",
-        "53c018f10577ac28e1506dcdb1a1580585afd64a"
+        "53c018f10577ac28e1506dcdb1a1580585afd64a",
+        "ceb6cca1bd3176c4ac18875264595ab1497d652e",
+        "16f5f0c293da399759c55b7d47a9c6400576732e"
       ],
-      "next": "QA-02/QA-03 in authenticated checkout; verify React effects under autoplay/scrub, true browser AbortSignal on mid-flight context switch, and full mobile/browser regressions before V28 preview or release."
+      "next": "QA-02/03 authenticated TS/Node test runner; browser lifecycle QA of replay, abort and timed-out archive, then public exact V28 preview without changing V23 or production."
     },
     {
       "id": "PERF-01",
@@ -214,8 +216,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01: stale historical Ask draft retired on exact replay-slice changes; in-flight server archive aborted on chart navigation. Real code and regression test commits on PR #718. Isolated 3/3 tests (17 assertions) in V8; release not ready.",
+  "last_recorded_outcome": "REP-01: 15s archive deadline added for stalled auth/fetch/JSON, explicit timeout instead of endless spinner; source tests 8/8 assertions in V8. Full integration blocked; PR draft.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "REP-01 integration audit on source if checkout remains blocked; then QA-02/03 full Node/TypeScript suite and V28 interactive review when authorized build and hosting are available.",
+  "next_unblocked_task": "QA-02/03 full authenticated TypeScript/Node/React validation; then browser/Android tests for Replay Ask, cancellation, 15s timeout and current source quality.",
   "active_task": "REP-01"
 }
