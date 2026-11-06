@@ -71,6 +71,7 @@ export function VetoChartsContextPanel({
   onAskObject,
   onScenario,
   onWatchEvents,
+  watchFocusNonce,
   onFullscreen,
   fullscreen,
 }: {
@@ -90,6 +91,7 @@ export function VetoChartsContextPanel({
   onAskObject: () => void;
   onScenario: (scenario: ChartScenario) => void;
   onWatchEvents: (confirmed: ScenarioWatch[]) => void;
+  watchFocusNonce: number;
   onFullscreen: () => void;
   fullscreen: boolean;
 }) {
@@ -160,6 +162,14 @@ export function VetoChartsContextPanel({
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
   }, [selected?.id, tab, space]);
+  // The main-market Watch action should land on the actual Watch setup, not
+  // at the top of the much longer Scenario Lab. This fires only for explicit
+  // user requests, and after the panel's ordinary top-of-tab reset.
+  useEffect(() => {
+    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
+    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    setup?.scrollIntoView({ block: "nearest" });
+  }, [open, watchFocusNonce, space, tab]);
   useEffect(() => {
     const media = window.matchMedia("(max-width:900px)");
     const update = () => setMobile(media.matches);
