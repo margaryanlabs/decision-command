@@ -70,22 +70,36 @@ export function VetoChartsScenarioWatch({
   useEffect(() => {
     // Never turn corrupt empty-string or future-version data into an empty
     // archive. Preserve original bytes for explicit user export instead.
-    const read = readWatchArchive(window.localStorage, STORAGE_KEY, LIMIT);
-    if (read.ok) {
-      rawArchiveRef.current = read.raw;
-      setWatches(read.watches);
-    } else {
+    try {
+      const read = readWatchArchive(window.localStorage, STORAGE_KEY, LIMIT);
+      if (read.ok) {
+        rawArchiveRef.current = read.raw;
+        savedWatchesRef.current = read.watches;
+        setWatches(read.watches);
+      } else {
+        setStorageFailed(true);
+        setStorageIssue(read.reason);
+      }
+    } catch {
+      // Accessing window.localStorage itself may throw SecurityError.
       setStorageFailed(true);
-      setStorageIssue(read.reason);
+      setStorageIssue("UNAVAILABLE");
     }
     setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!loaded || storageFailed) return;
-    const saved = writeWatchArchive(
-      window.localStorage, STORAGE_KEY, rawArchiveRef.current, watches, LIMIT,
-    );
+    if (!loaded || storageFailed || watches === savedWatchesRef.current) return;
+    let saved;
+    try {
+      saved = writeWatchArchive(
+        window.localStorage, STORAGE_KEY, rawArchiveRef.current, watches, LIMIT,
+      );
+    } catch {
+      setStorageIssue("UNAVAILABLE");
+      setStorageFailed(true);
+      return;
+    }
     if (!saved.ok) {
       setStorageIssue(saved.reason);
       setStorageFailed(true);
