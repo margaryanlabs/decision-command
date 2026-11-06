@@ -31,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import {
   FALLBACK_MARKETS, isChartMarketCoin, searchMarkets,
   type VetoMarket,
@@ -143,10 +144,7 @@ const initialView = (count = 84): View => ({
   mode: "intelligence",
   selectedId: null,
 });
-const fmt = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n)
-    ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : 2 }).format(n);
+const fmt = formatVetoPrice;
 const date = (n: number | null, ru: boolean) =>
   n == null
     ? "—"
