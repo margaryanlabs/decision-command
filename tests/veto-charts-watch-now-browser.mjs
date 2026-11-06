@@ -114,6 +114,34 @@ try {
     assert.equal(await page.locator("[data-v29-watch-notice]").count(), 0,
       "Hydrating historical local records must not create new toast alerts");
 
+    // Two same-origin tabs share one local archive. A later change in the
+    // first tab must halt the second tab instead of silently overwriting it.
+    const other = await context.newPage();
+    other.on("pageerror", error => errors.push(error.message));
+    await other.goto(host);
+    await other.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
+    const otherModes = width <= 900
+      ? other.getByRole("group", { name: "Chart mode", exact: true })
+      : other.getByRole("navigation", { name: "Workspace modes", exact: true });
+    await otherModes.getByRole("button", { name: "Intelligence", exact: true }).click();
+    await other.locator("[data-v30-follow-condition]").click();
+    await other.locator("[data-v29-watch-setup]").waitFor({ state: "visible" });
+
+    await page.bringToFront();
+    await switchToIntelligence();
+    await follow.click();
+    await create.click();
+    await page.waitForFunction(k => {
+      const rawData = localStorage.getItem(k);
+      return !!rawData && JSON.parse(rawData).length === 2;
+    }, key);
+    await other.locator(".v6-watch-recovery").waitFor({ state: "visible", timeout: 9000 });
+    assert.match(await other.locator(".v6-watch-recovery").innerText(),
+      /Another tab changed the watch archive/i,
+      "A stale tab must visibly suspend writes after a concurrent update");
+    assert.equal(await other.locator(".v6-watch-create").isEnabled(), false,
+      "Storage conflict cannot initiate a new watch");
+
     sourceMode = "error";
     await page.reload();
     await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
@@ -123,9 +151,9 @@ try {
     assert.equal(await follow.isEnabled(), false,
       "A failed live source may not create a new Watch from cached context");
     const afterFailure = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
-    assert.equal(afterFailure.length, 1,
-      "Provider failure must preserve existing research records");
-    assert.equal(afterFailure[0].id, saved[0].id);
+    assert.equal(afterFailure.length, 2,
+      "Provider failure must preserve both persisted research records");
+    assert.ok(afterFailure.some(w => w.id === saved[0].id));
     assert.equal(await page.evaluate(w => document.documentElement.scrollWidth <= w + 1, width),
       true, "Mobile and desktop must not overflow horizontally");
     assert.ok(calls >= 2, "Scenario exercised actual source request/recovery path");
