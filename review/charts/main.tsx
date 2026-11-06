@@ -4,7 +4,11 @@ import {
   createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
-import { VetoChartsExperience } from "@/components/charts/veto-charts-experience";
+// The heavy chart runtime is unnecessary for someone reading Privacy or Terms.
+const VetoChartsExperience = lazy(() =>
+  import("@/components/charts/veto-charts-experience").then(module => ({
+    default: module.VetoChartsExperience,
+  })));
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsLegalPage = lazy(() =>
