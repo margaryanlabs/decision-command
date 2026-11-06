@@ -190,6 +190,10 @@
 .v10-workspace[data-theme] .v43-no-market {
   padding:24px 10px;text-align:center;color:var(--v19-muted);font-size:12px;
 }
+.v10-workspace[data-theme] .v43-market-limit {
+  margin:8px 2px 0;font:600 10px/1.45 var(--v25-sans);
+  color:var(--v19-muted);
+}
 @media(max-width:700px) {
   .v10-workspace[data-theme] .v43-market-picker > summary {gap:8px;min-height:50px;padding:4px}
   .v10-workspace[data-theme] .v43-market-symbol {width:36px;height:36px;border-radius:10px;font-size:17px}
