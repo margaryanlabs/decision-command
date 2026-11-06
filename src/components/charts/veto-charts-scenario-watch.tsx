@@ -53,6 +53,7 @@ export function VetoChartsScenarioWatch({
   const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
   const [remoteMonitor, setRemoteMonitor] = useState<"IDLE" | "CHECKING" | "READY" | "DEGRADED" | "PAUSED">("IDLE");
   const [remoteCheckedAt, setRemoteCheckedAt] = useState<number | null>(null);
+  const [visibilityEpoch, setVisibilityEpoch] = useState(0);
   const watchesRef = useRef(watches);
   watchesRef.current = watches;
   const watchSetupRef = useRef<HTMLDivElement | null>(null);
@@ -142,10 +143,22 @@ export function VetoChartsScenarioWatch({
     if (replaying || storageFailed) setRemoteMonitor("PAUSED");
   }, [replaying, storageFailed]);
 
+  // The browser may retain a READY result while a tab is suspended. Resuming
+  // must re-check source freshness instead of treating cached rows as live.
+  useEffect(() => {
+    const onVisibility = () => setVisibilityEpoch(n => n + 1);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
   // Active chart: use only its independently validated live OHLCV snapshot.
   // Never advance a local watch while replaying, loading, or source-stale.
   useEffect(() => {
-    if (!loaded || storageFailed || !ready || replaying || result.status !== "READY") return;
+    if (!loaded || storageFailed || !ready || replaying ||
+        result.status !== "READY" || document.visibilityState !== "visible" ||
+        result.lastCloseTime == null ||
+        !isFreshScenarioWatchAnchor(interval, result.lastCloseTime, Date.now()) ||
+        result.rows.at(-1)?.closeTime !== result.lastCloseTime) return;
     setWatches(prev => {
       let changed = false;
       const next = prev.map(watch => {
@@ -157,7 +170,7 @@ export function VetoChartsScenarioWatch({
       });
       return changed ? next : prev;
     });
-  }, [loaded, storageFailed, ready, replaying, result, symbol, interval]);
+  }, [loaded, storageFailed, ready, replaying, result, symbol, interval, visibilityEpoch]);
 
   // Watch Center: while this PAGE is open, query other watched markets.
   // Group by instrument/timeframe, freeze request time before fetching, refuse
