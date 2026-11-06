@@ -19,7 +19,7 @@ function safeStoredCoins(key: string, limit: number): string[] {
 }
 
 export function VetoMarketPicker({
-  ru, coin, markets, status, perpOk, spotOk, onSelect,
+  ru, coin, markets, status, perpOk, spotOk, onSelect, onRetry,
 }: {
   ru: boolean;
   coin: string;
@@ -28,6 +28,7 @@ export function VetoMarketPicker({
   perpOk: boolean;
   spotOk: boolean;
   onSelect: (coin: string) => void;
+  onRetry?: () => void;
 }) {
   const root = useRef<HTMLDetailsElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -145,8 +146,12 @@ export function VetoMarketPicker({
         </div>
         {status === "degraded" && <div className="v43-market-warning">
           <WifiOff size={14} aria-hidden="true"/>
-          {ru ? "Показаны только полученные рынки. Недоступные инструменты не добавлены."
-              : "Only retrieved markets are shown. Unavailable markets are not fabricated."}
+          <span>{ru ? "Каталог не подтверждён полностью. Старые рынки могут отсутствовать."
+              : "Catalog not fully verified. Previous listings may be missing."}</span>
+          {onRetry && <button type="button" className="v50-catalog-retry"
+            onClick={onRetry} aria-label={ru ? "Повторить загрузку каталога" : "Retry market catalog"}>
+            {ru ? "Повторить" : "Retry"}
+          </button>}
         </div>}
         <div className="v43-market-results" role="list" data-v43-market-results>
           {results.map(market => (
