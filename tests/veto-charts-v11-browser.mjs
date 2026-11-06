@@ -79,7 +79,10 @@ try {
       const compactRect = await sourceSummary.boundingBox();
       assert.ok(compactRect && compactRect.width <= 64,
         "source control must leave room for five timeframe buttons");
-      await sourceSummary.click();
+      // The first summary click above already expanded this native <details>.
+      // A second click would close it; test the OPEN disclosure before closing.
+      assert.equal(await sourceReceipt.getAttribute("open"), "",
+        "source receipt is expanded by the first click");
       const receiptPopup = sourceReceipt.locator(".v27-source-popover");
       const receiptRect = await receiptPopup.boundingBox();
       assert.ok(receiptRect && receiptRect.x >= -1 &&
@@ -88,6 +91,8 @@ try {
       assert.equal(await receiptPopup.locator("[data-v27-provider]").isVisible(),true,
         "compact control still reveals the full source provenance");
       await sourceSummary.click();
+      assert.equal(await receiptPopup.isVisible(), false,
+        "closing provenance removes the overlay and returns space to the chart");
     }
     // V26 real command palette: one keyboard flow works on mobile and
     // desktop without touching external providers or changing market series.
@@ -152,8 +157,21 @@ try {
     const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
       (nodes) => nodes.map((node) => getComputedStyle(node).fill),
     );
-    assert.ok(lightColors.every((color) => ["rgb(19, 124, 102)", "rgb(192, 76, 94)"].includes(color)),
-      "light chart must use dark-on-white candle inks, not old dark palette");
+    // V46 deliberately strengthens light-mode candle contrast. Assert the
+    // approved visible paints rather than the obsolete V19 light palette.
+    const approvedLightInks = ["rgb(8, 115, 94)", "rgb(173, 54, 75)"];
+    assert.ok(lightColors.length >= 20 && lightColors.every((color) => approvedLightInks.includes(color)),
+      "light chart must use the V46 higher-contrast candle inks, not dark-theme paint");
+    const contrastAgainstWhite = (css) => {
+      const channels = css.match(/\d+/g).map(Number).map(n => {
+        const v = n / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      const relativeLuminance = channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+      return 1.05 / (relativeLuminance + .05);
+    };
+    assert.ok(approvedLightInks.every(color => contrastAgainstWhite(color) >= 4.5),
+      "both light candle paints must retain WCAG-normal-text-level contrast against white");
     assert.equal(await page.locator(".v10-canvas").evaluate((el) => getComputedStyle(el).backgroundColor),
       "rgb(255, 255, 255)", "light chart canvas is truly white");
     assert.equal(await page.locator(".v18-insight").evaluate((el) => getComputedStyle(el).backgroundColor),

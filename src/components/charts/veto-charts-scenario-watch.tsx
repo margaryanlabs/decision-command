@@ -362,6 +362,12 @@ export function VetoChartsScenarioWatch({
     <p>{ru
       ? "Зафиксируй условие на подтверждённом уровне. VETO отметит только новые закрытые свечи, появившиеся после создания наблюдения."
       : "Pin a condition on a confirmed level. Only new closed candles after watch creation can confirm it."}</p>
+    <ol className="v46-watch-guide" data-v46-watch-guide aria-label={
+      ru ? "Как работает наблюдение" : "How scenario monitoring works"}>
+      <li><b>01</b><span>{ru ? "Выбрать подтверждённый уровень" : "Choose a verified level"}</span></li>
+      <li><b>02</b><span>{ru ? "Определить число закрытий" : "Set closed-bar confirmation"}</span></li>
+      <li><b>03</b><span>{ru ? "Запустить проверку в открытой вкладке" : "Start checks while this tab is open"}</span></li>
+    </ol>
     <div className="v29-watch-monitor" data-watch-monitor={remoteMonitor}>
       <strong>{ru ? "Мониторинг других открытых наблюдений" : "Other watched markets"}</strong>
       <span>{storageFailed
