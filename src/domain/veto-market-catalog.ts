@@ -52,7 +52,7 @@ export function parseSpotMarkets(payload: unknown): VetoMarket[] {
   for (const token of data.tokens) {
     if (!token || typeof token !== "object") continue;
     const t = token as { index?: unknown; name?: unknown };
-    if (Number.isSafeInteger(t.index) && typeof t.index === "number" && safeTicker(t.name))
+    if (typeof t.index === "number" && Number.isSafeInteger(t.index) && safeTicker(t.name))
       tokens.set(t.index, t.name);
   }
   const seen = new Set<string>();
