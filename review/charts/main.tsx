@@ -1,15 +1,29 @@
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import { VetoChartsExperience } from "@/components/charts/veto-charts-experience";
-import { VetoChartsLegalPage } from "@/components/charts/veto-charts-legal";
+// Legal prose and optional data-rights tools load only on a legal route,
+ // never before the initial market chart is usable.
+const VetoChartsLegalPage = lazy(() =>
+  import("@/components/charts/veto-charts-legal").then(module => ({
+    default: module.VetoChartsLegalPage,
+  })),
+);
 
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
 const root = createRootRoute({
-  component: () => <I18nProvider><Outlet /></I18nProvider>,
+  component: () => <I18nProvider><Suspense fallback={
+    <main role="status" aria-live="polite"
+      style={{minHeight:"100dvh",background:"#07090b",color:"#d6e0e6",
+        padding:"48px 22px",fontFamily:"system-ui,sans-serif"}}>
+      VETO / {typeof navigator !== "undefined" && navigator.language.startsWith("ru")
+        ? "Загружаем страницу…" : "Loading page…"}
+    </main>
+  }><Outlet /></Suspense></I18nProvider>,
 });
 const index = createRoute({ getParentRoute: () => root, path: "/", component: VetoChartsExperience });
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
