@@ -36,9 +36,28 @@ export function buildChartReplayWindow(
   }
   const byOpenTime = new Map<number, Candle>();
   for (const bar of observed) {
-    if (!bar || !Number.isFinite(bar.openTime) ||
-        !Number.isFinite(bar.closeTime) ||
-        bar.openTime >= bar.closeTime || bar.closeTime > fetchedAt) continue;
+    // A malformed closed observation must reject the *whole* historical
+    // snapshot. Dropping it silently could shift a replay cursor to a later
+    // candle while preserving an apparently verified as-of receipt.
+    if (!bar || !Number.isSafeInteger(bar.openTime) ||
+        !Number.isSafeInteger(bar.closeTime) ||
+        bar.openTime >= bar.closeTime) {
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    }
+    // A still-forming source bar is not historical evidence. Preserve the
+    // existing one-trailing-bar cursor compatibility, but never inspect its
+    // possibly provisional price or volume as if it were closed.
+    if (bar.closeTime > fetchedAt) continue;
+    if (![bar.open, bar.high, bar.low, bar.close].every(
+          (value) => Number.isFinite(value) && value > 0,
+        ) ||
+        bar.high < Math.max(bar.open, bar.close) ||
+        bar.low > Math.min(bar.open, bar.close) ||
+        bar.low > bar.high ||
+        !Number.isFinite(bar.volume) || bar.volume < 0 ||
+        !Number.isSafeInteger(bar.trades) || bar.trades < 0) {
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    }
     const original = byOpenTime.get(bar.openTime);
     if (original) {
       // The automatic analyzer rejects conflicting provider duplicates. Replay
