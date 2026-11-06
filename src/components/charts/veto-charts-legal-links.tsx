@@ -1,0 +1,13 @@
+export type VetoLegalKind = "terms" | "privacy" | "risk" | "support";
+export const VETO_LEGAL_PAGES: {kind: VetoLegalKind; href: string; en: string; ru: string}[] = [
+  {kind:"terms",href:"/terms",en:"Terms",ru:"Условия"},
+  {kind:"privacy",href:"/privacy",en:"Privacy",ru:"Приватность"},
+  {kind:"risk",href:"/risk-disclosure",en:"Risk",ru:"Риски"},
+  {kind:"support",href:"/support",en:"Support",ru:"Поддержка"},
+];
+export function VetoLegalLinks({ ru, compact = false }: {ru:boolean;compact?:boolean}) {
+  return <nav className={"v45-legal-links" + (compact ? " is-compact" : "")}
+    aria-label={ru ? "Юридическая информация VETO Charts" : "VETO Charts legal information"}>
+    {VETO_LEGAL_PAGES.map(p => <a key={p.kind} href={p.href}>{ru ? p.ru : p.en}</a>)}
+  </nav>;
+}
