@@ -10,12 +10,11 @@ import {
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildVetoNow } from "@/domain/veto-charts-now";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 
 export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
-const number = (value: number | null | undefined) =>
-  value == null || !Number.isFinite(value) ? "—"
-    : new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : 2 }).format(value);
+const number = formatVetoPrice;
 
 export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
   return <header className="v18-header" data-v18-header>
