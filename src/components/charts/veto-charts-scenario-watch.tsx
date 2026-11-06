@@ -132,6 +132,12 @@ export function VetoChartsScenarioWatch({
     return () => window.removeEventListener("storage", onExternalChange);
   }, [loaded, storageFailed]);
 
+  // A previously READY monitor must never stay visibly READY after entering
+  // Replay or losing archive access: both states disable remote polling.
+  useEffect(() => {
+    if (replaying || storageFailed) setRemoteMonitor("PAUSED");
+  }, [replaying, storageFailed]);
+
   // Active chart: use only its independently validated live OHLCV snapshot.
   // Never advance a local watch while replaying, loading, or source-stale.
   useEffect(() => {
@@ -339,7 +345,11 @@ export function VetoChartsScenarioWatch({
       : "Pin a condition on a confirmed level. Only new closed candles after watch creation can confirm it."}</p>
     <div className="v29-watch-monitor" data-watch-monitor={remoteMonitor}>
       <strong>{ru ? "Мониторинг других открытых наблюдений" : "Other watched markets"}</strong>
-      <span>{remoteMonitor === "IDLE"
+      <span>{storageFailed
+        ? (ru ? "Мониторинг остановлен: архив недоступен" : "Monitoring stopped: archive unavailable")
+        : replaying
+          ? (ru ? "Исторический режим: мониторинг остановлен" : "Historical replay: monitoring stopped")
+        : remoteMonitor === "IDLE"
         ? (ru ? "Нет наблюдений для других рынков" : "No other markets to monitor")
         : remoteMonitor === "CHECKING"
           ? (ru ? "Проверяем закрытые свечи…" : "Checking closed bars…")
