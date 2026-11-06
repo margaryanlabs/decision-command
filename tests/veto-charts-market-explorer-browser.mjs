@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const request = JSON.parse(readFileSync(root + "tests/fixtures/charts-hyperliquid-request.json", "utf8"));
+const capture = request.req.endTime;
+const btc = readFileSync(root + "tests/fixtures/charts-hyperliquid-btc-4h.json", "utf8");
+const url = "http://127.0.0.1:4334";
+const server = spawn(process.execPath, [root + "node_modules/vite/bin/vite.js", "preview",
+  "--config", "review/charts/vite.config.ts", "--host", "127.0.0.1",
+  "--port", "4334", "--strictPort"], {
+  cwd: root, stdio: ["ignore", "pipe", "pipe"],
+});
+const serverErrors = [];
+server.stderr.on("data", data => serverErrors.push(String(data)));
+let browser;
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try { ready = (await fetch(url)).ok; } catch { /* startup */ }
+    if (ready) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, "Chart review build starts: " + serverErrors.join(""));
+  browser = await chromium.launch({
+    executablePath: process.env.VETO_CHROMIUM_EXECUTABLE || undefined,
+    headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 920 }, isMobile: width < 700,
+      hasTouch: width < 700, reducedMotion: "reduce",
+    });
+    await context.addInitScript(now => {
+      Date.now = () => now;
+      localStorage.setItem("veto-locale", "en");
+      localStorage.setItem("veto-charts-workspace-v10", JSON.stringify({
+        symbol: "BTC", interval: "4h", views: { "BTC:4h": {
+          mode: "intelligence", layers: ["levels", "structure"],
+          viewport: { count: 84, endTime: null, futureBars: 18 },
+          selectedId: null,
+        } },
+      }));
+    }, capture);
+    let unsupportedRequests = 0;
+    let metaRequests = 0;
+    await context.route("https://api.hyperliquid.xyz/info", route => {
+      const body = route.request().postDataJSON();
+      if (body?.type === "meta") {
+        metaRequests++;
+        return route.fulfill({ contentType: "application/json", body: JSON.stringify({
+          universe: ["BTC","ETH","SOL","DOGE","HYPE"].map(name => ({ name })),
+        }) });
+      }
+      if (body?.type === "spotMeta") return route.fulfill({
+        contentType: "application/json", body: JSON.stringify({
+          tokens: [{ index: 0, name: "USDC" }, { index: 150, name: "HYPE" }],
+          universe: [{ index: 107, name: "HYPE/USDC", tokens: [150, 0] }],
+        }),
+      });
+      if (body?.type === "candleSnapshot" && body.req.coin === "BTC" &&
+          body.req.interval === "4h")
+        return route.fulfill({ contentType: "application/json", body: btc });
+      unsupportedRequests++;
+      return route.fulfill({ status: 503, body: "Recorded fixture has no candles for this market" });
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.goto(url);
+    await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
+    const plot = page.locator(".v10-chart");
+    const recordedBars = await plot.getAttribute("data-bars");
+    assert.ok(Number(recordedBars) > 0);
+
+    const toggle = page.locator("[data-v43-theme-toggle]");
+    assert.equal(await toggle.count(), 1);
+    assert.equal(await toggle.getAttribute("data-v43-theme-toggle"), "dark");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("data-v43-theme-toggle"), "light");
+    assert.equal(await plot.getAttribute("data-bars"), recordedBars,
+      "Theme preference may not change verified candle data");
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("data-v43-theme-toggle"), "dark");
+
+    const picker = page.locator("[data-v43-market-picker]");
+    await picker.locator("summary").click();
+    await picker.locator("input").fill("HYPE");
+    await page.waitForFunction(() =>
+      document.querySelectorAll("[data-v43-market-results] .v43-market-row").length === 2);
+    const results = picker.locator(".v43-market-row");
+    assert.match(await results.first().innerText(), /PERP/);
+    assert.match(await results.last().innerText(), /SPOT/);
+    await results.last().locator(".v43-favorite-toggle").click();
+    assert.equal(await results.last().locator(".v43-favorite-toggle")
+      .getAttribute("aria-pressed"), "true");
+    await results.last().locator(".v43-market-select").click();
+    assert.match(await picker.locator(".v43-selected-label").innerText(), /HYPE.*USDC/s);
+    await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
+    assert.ok(unsupportedRequests > 0,
+      "An unavailable market is a source failure, never a fabricated candle series");
+    assert.notEqual(await plot.getAttribute("data-bars"), recordedBars,
+      "Invalid source must not retain BTC's historical source as if it belonged to HYPE");
+
+    await picker.locator("summary").click();
+    await picker.locator("input").fill("BTC");
+    await picker.locator(".v43-market-row .v43-market-select").first().click();
+    await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
+    assert.equal(await plot.getAttribute("data-bars"), recordedBars,
+      "Switching back to BTC restores exactly its real recorded candles");
+    assert.ok(metaRequests >= 1, "Market list came from the exchange metadata endpoint");
+
+    if (width < 700) {
+      assert.equal(await page.locator("[data-v18-tabs]").isVisible(), false,
+        "Mobile only has one primary navigation surface");
+      await page.locator(".v10-mobile-dock")
+        .getByRole("button", { name: "More", exact: true }).click();
+      assert.equal(await page.locator(".v10-more-menu")
+        .getByRole("button", { name: "Time Machine" }).count(), 1);
+    } else {
+      assert.equal(await page.locator("[data-v18-tabs]").isVisible(), true);
+    }
+    assert.deepEqual(errors, [], "React market switch must not throw");
+    await context.close();
+    console.log("PASS VETO V43 market explorer " + width + "px");
+  }
+} finally {
+  await browser?.close();
+  server.kill("SIGTERM");
+}
