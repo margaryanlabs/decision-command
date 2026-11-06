@@ -87,3 +87,36 @@ not from the actual Spot catalog. This is materially misleading.
 
 Do not merge or publish before the exact-head TypeScript/Vite/Node/security
 and real Chromium/Android release gate passes.
+
+## V44 continuation — real cloud TypeScript diagnostics and bounded Radar
+
+Real Vercel builds (NOT hypothetical) exposed additional pre-release
+type mismatches after the broader V43 catalog entered the existing panels:
+
+1. Earlier V44 revisions failed at `veto-charts-context-panel.tsx:652`
+   because Market Radar props required only `BTC | ETH | SOL`. Updated
+   Radar props to receive a general active chart symbol and callback,
+   while leaving the **actual scanned Radar universe explicitly limited
+   to BTC/ETH/SOL**, not pretending Radar now supports all coins.
+2. A subsequent cloud build of commit `f6ec26a` still failed
+   `TS2345` at `veto-charts-intelligence-panel.tsx:205`: its legacy
+   navigation callback also required `BTC | ETH | SOL`. Widened the
+   legacy panel's displayed chart-symbol and callback types to `string`.
+   The underlying chart market admission remains validated elsewhere.
+3. Added source-contract assertions in `tests/veto-charts-radar.test.mjs`
+   for both new Radar and old Intelligence prop boundaries.
+4. Prospective **server** Market Memory still intentionally accepts only
+   BTC/ETH/SOL (separate from multi-market charts and local observations).
+   Exported its existing admission policy and reused it in the UI to
+   disable unsupported capture requests and explain the limitation.
+   Added prospective-memory unit/source-contract checks. Server storage
+   and any existing receipts were left unchanged.
+
+18/18 isolated source assertions/syntax checks on these current GitHub
+files passed. These are *not* native TypeScript, Node/React, Chromium
+or actual mobile-browser certification.
+
+**Release decision remains NOT_RELEASE_READY.** Vercel/CI must compile
+and test the exact new head; older cloud failures show genuine bugs
+but cannot certify that their later fixes are clean. The GitHub Actions
+runner continues to produce `startup_failure` before any QA jobs.
