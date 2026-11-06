@@ -135,19 +135,19 @@ try {
     assert.ok(candleColors.length >= 20 && candleColors.every(
       (color) => ["rgb(58, 203, 158)", "rgb(225, 109, 127)"].includes(color)),
       "closed candles use approved black-mode paints (computed SVG presentation)");
-    const themeGroup = page.locator("[data-v19-theme-switch]");
-    const black = themeGroup.getByRole("button", { name: "Black", exact: true });
-    const white = themeGroup.getByRole("button", { name: "White", exact: true });
+    const themeToggle = page.locator("[data-v43-theme-toggle]");
+    assert.equal(await themeToggle.count(), 1,
+      "one compact accessible theme action replaces the bulky dual-button switch");
     const themeState = async () => page.locator(".v10-workspace").getAttribute("data-theme");
     const marketBeforeTheme = await chart.getAttribute("data-end");
     const candleCountBeforeTheme = await chart.getAttribute("data-bars");
     assert.equal(await themeState(), "dark", "terminal defaults to true black background");
-    assert.equal(await black.getAttribute("aria-pressed"), "true");
-    await white.click();
+    assert.equal(await themeToggle.getAttribute("aria-label"), "Switch to light theme");
+    await themeToggle.click();
     assert.equal(await themeState(), "light", "white theme must actually switch the entire workspace");
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#ffffff",
       "mobile browser chrome must reflect light theme");
-    assert.equal(await white.getAttribute("aria-pressed"), "true");
+    assert.equal(await themeToggle.getAttribute("data-v43-theme-toggle"), "light");
     assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
     const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
       (nodes) => nodes.map((node) => getComputedStyle(node).fill),
@@ -167,7 +167,7 @@ try {
       await chart.waitFor();
       assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
     }
-    await black.click();
+    await themeToggle.click();
     assert.equal(await themeState(), "dark");
     // The premium theme deliberately cross-fades for 160ms; assert only the
     // fully settled frame, not an in-between grey animation sample.
@@ -175,7 +175,7 @@ try {
       getComputedStyle(document.querySelector(".v10-workspace")).backgroundColor === "rgb(0, 0, 0)");
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute("content"), "#000000",
       "mobile browser chrome must return to dark theme");
-    assert.equal(await black.getAttribute("aria-pressed"), "true",
+    assert.equal(await themeToggle.getAttribute("data-v43-theme-toggle"), "dark",
       "returning to black is an explicit reversible user choice");
     assert.equal(await page.locator(".v10-workspace").evaluate(
       (el) => getComputedStyle(el).backgroundColor), "rgb(0, 0, 0)",
