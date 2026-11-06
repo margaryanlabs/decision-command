@@ -23,6 +23,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion } from "@/domain/chart-replay-history-guard";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -117,6 +118,11 @@ export function VetoChartsContextPanel({
     );
   };
   const key = chartContextKey(context);
+  // Never display a live/current answer (including a late server response) as
+  // evidence within a historical cursor. Its context may include future facts.
+  const visibleTurns = context.replaying
+    ? turns.filter((turn) => turn.answer.contextKey === key)
+    : turns;
   const ready = context.result.status === "READY";
   useEffect(() => {
     // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
@@ -250,16 +256,21 @@ export function VetoChartsContextPanel({
     const q = question.trim().slice(0, 350);
     if (!q) return;
     setInput("");
-    // Recorded-history questions use the authenticated, server-issued receipts.
-    // Never reinterpret the current Replay or local notes as a past-issued forecast.
-    if (!/помн|истор.*гипот|раньш|вчера|ошиб|похож|memory|remember|previous|recorded|what did veto|past forecast/iu.test(q)) {
-      setTurns((old) => [
-        ...old.slice(-7),
-        { question: q, answer: askChartEvidence(q, context, ru) },
-      ]);
+    const baseline = askChartEvidence(q, context, ru);
+    // The server archive is queried as of *now*. During Replay its receipts
+    // and retrospective outcomes may postdate the historical candle cursor.
+    // Abstain before any network call, even if symbol/timeframe match.
+    const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
+    if (replayGuard) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
       return;
     }
-    const baseline = askChartEvidence(q, context, ru);
+    // Live recorded-history questions may consult authenticated receipts;
+    // ordinary evidence questions stay entirely within the active chart slice.
+    if (!isRecordedChartHistoryQuestion(q)) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      return;
+    }
     const pending: EvidenceReply = {
       ...baseline,
       conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
@@ -1041,14 +1052,14 @@ export function VetoChartsContextPanel({
               ))}
             </div>
             <div className="v10-transcript" aria-live="polite">
-              {turns.length === 0 && (
+              {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
                     ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Действия применяются только после нажатия."
                     : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
                 </p>
               )}
-              {turns.map((turn, i) => (
+              {visibleTurns.map((turn, i) => (
                 <article key={i}>
                   <div className="v10-question">{turn.question}</div>
                   <strong>{turn.answer.conclusion}</strong>
