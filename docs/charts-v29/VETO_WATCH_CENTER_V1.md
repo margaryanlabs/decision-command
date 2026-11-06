@@ -38,7 +38,7 @@ signal-generating model or invent additional forecasts.
 7. A first-fold **Watch** button opens the existing Scenario Watch workflow.
 8. The watch UI shows checking/degraded status, last attempted check time,
    local-only boundaries and the existing source/data-gap warnings.
-9. Six new domain regression tests cover grouped polling, cross-market
+9. Eight regression tests (seven domain cases and one integration source contract) cover grouped polling, cross-market
    isolation, confirmation chronology, missing bars, stale responses,
    no replay/backfill semantics and no duplicate hydrated notifications.
 
