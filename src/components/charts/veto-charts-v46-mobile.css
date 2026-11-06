@@ -361,3 +361,60 @@
   .v10-workspace[data-theme] .v10-panel,
   .v10-workspace[data-theme] .v17-lens-explanation {transition:none!important;animation:none!important}
 }
+
+/* V46 Watch onboarding: no fabricated alerts or background delivery. */
+.v10-workspace[data-theme] .v46-watch-guide {
+  list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;padding:0 15px 13px;margin:0;
+}
+.v10-workspace[data-theme] .v46-watch-guide li {
+  display:flex;align-items:flex-start;gap:9px;min-width:0;
+  padding:11px 10px;border:1px solid var(--v19-line);
+  border-radius:12px;background:var(--v19-control);
+}
+.v10-workspace[data-theme] .v46-watch-guide b {
+  flex:none;color:var(--v19-text);font:800 11px/1.5 var(--v25-mono,ui-monospace,monospace);
+}
+.v10-workspace[data-theme] .v46-watch-guide span {
+  color:var(--v19-muted);font:650 11px/1.5 var(--v25-sans,system-ui,sans-serif);
+}
+@media(max-width:900px){
+  .v10-workspace[data-theme] .v46-watch-guide {
+    grid-template-columns:1fr;padding:4px 0 14px;gap:6px;
+  }
+  .v10-workspace[data-theme] .v46-watch-guide li {
+    align-items:center;min-height:43px;padding:8px 12px;
+  }
+  .v10-workspace[data-theme] .v46-watch-guide span {font-size:12px}
+  .v10-workspace[data-theme] .v6-watch-setup {
+    padding:16px 11px;gap:11px;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .v10-workspace[data-theme] .v6-watch-setup > label {
+    min-width:0;font-size:12px;color:var(--v19-muted);
+  }
+  .v10-workspace[data-theme] .v6-watch-setup select {
+    min-height:48px;width:100%;padding:0 12px;
+    font-size:16px;border:1px solid var(--v19-line-strong);
+    border-radius:11px;color:var(--v19-text);
+    background:var(--v19-control);
+  }
+  .v10-workspace[data-theme] .v6-watch-create {
+    width:100%;min-height:49px;grid-column:auto;
+    border-radius:11px;font-size:13px;font-weight:750;
+    color:var(--v19-text);background:var(--v19-control-active);
+    border-color:var(--v19-line-strong);
+  }
+  .v10-workspace[data-theme] .v6-watch-caution {
+    grid-column:auto;line-height:1.6;font-size:12px!important;
+  }
+  .v10-workspace[data-theme] .v6-watch-empty {
+    padding:18px 11px;font-size:13px;line-height:1.6;
+  }
+  .v10-workspace[data-theme] .v6-watch-head {
+    padding:17px 11px 0;flex-wrap:wrap;
+  }
+  .v10-workspace[data-theme] .v6-watch > p {
+    padding:0 11px;font-size:12px;line-height:1.65;
+  }
+}
