@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 00:47 UTC: exact GitHub 3 selected replay Ask/transport source tests in connector V8 with Node shims; old 1/3, new 3/3 (37 assertions). NOT full Node/TS/Vite/Chromium."
+    "isolated_source_reproduction": "2026-11-06 interactive: exact latest GitHub helper + three selected current test bodies in connector JS V8 with Node fs/test/assert shims: 3/3, 17 assertions. Earlier replay checks 3/3, 37 assertions. Does NOT establish TypeScript/Node/Vite/Chromium/Android success."
   },
   "blockers": [
     {
@@ -180,15 +180,21 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 04:45–04:47 Tbilisi: historical Ask could fetch present-day /api/charts-memory receipts/outcomes during Replay and show live answers in the historical transcript. Guarded recorded-history queries with explicit abstention before network; filter transcript by exact contextKey in Replay. Also prevented live pending/error canvas overlays from contaminating replay. Exact GitHub selected V8 tests: old 1/3, new 3/3, 37 assertions; full Node/TS/Vite/browser NOT RUN.",
+      "last_result": "2026-11-06 interactive continuation: seeded Time Capsule question now reconciles against the exact replay chartSliceKey before paint and its owning workspace retires it on cursor changes. Outstanding /api/charts-memory fetches use AbortController and are canceled after chart context changes; aborted rows are removed. Exact GitHub source helper and three new selected test bodies executed in connector V8 with Node shims: 3/3 tests, 17 assertions. NOT full TypeScript/Node/React/browser verification.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
         "9a54cbf124d23c6884c0e973e16b3f7306b0e6c4",
         "67b0e745d0389344ecab1b7fa4c21bf9e8017e15",
-        "3bcc6f007fb63939046c2e56255927f401a3e4da"
+        "3bcc6f007fb63939046c2e56255927f401a3e4da",
+        "1b03ac326452ddb36a04d251119aa47d5556244f",
+        "98eab025eb4d8b8c591d7ada90f615aece4671c5",
+        "e2b18d30467073cdca929374d9f686f0615e944f",
+        "45a24d0d841d37a832c1fa4f82d406c150b9d159",
+        "ee7397d0649792fa6a623db698a852a532f8c991",
+        "53c018f10577ac28e1506dcdb1a1580585afd64a"
       ],
-      "next": "Audit historical Ask seed when cursor changes and recorded-history async results after switching symbol; prioritize full authenticated checkout for QA-02/03, no release claims."
+      "next": "QA-02/QA-03 in authenticated checkout; verify React effects under autoplay/scrub, true browser AbortSignal on mid-flight context switch, and full mobile/browser regressions before V28 preview or release."
     },
     {
       "id": "PERF-01",
@@ -208,8 +214,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01: historical Ask now abstains instead of fetching current server receipts during Replay, filters stale/live turns, and hides live transport overlays from replay canvas. 3/3 selected source V8 tests; full QA blocked.",
-  "updated_at_utc": "2026-11-06T00:47:00Z",
-  "next_unblocked_task": "REP-01: check historical Ask draft lifecycle and cursor change, then QA-02/03 full test execution when authorized checkout exists.",
+  "last_recorded_outcome": "REP-01: stale historical Ask draft retired on exact replay-slice changes; in-flight server archive aborted on chart navigation. Real code and regression test commits on PR #718. Isolated 3/3 tests (17 assertions) in V8; release not ready.",
+  "updated_at_utc": "2026-11-06",
+  "next_unblocked_task": "REP-01 integration audit on source if checkout remains blocked; then QA-02/03 full Node/TypeScript suite and V28 interactive review when authorized build and hosting are available.",
   "active_task": "REP-01"
 }
