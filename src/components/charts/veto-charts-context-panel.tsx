@@ -217,10 +217,14 @@ export function VetoChartsContextPanel({
   // non-Replay slice. A delayed UI request cannot bind an obsolete scenario
   // to a different symbol, timeframe, or revised candle history.
   useEffect(() => {
-    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce) return;
-    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
+        !open || space !== "charts" || tab !== "scenarios") return;
     const candidate = watchFollowRequest.scenario;
-    if (!open || context.replaying || context.result.status !== "READY" ||
+    // A shortcut may be received while the analysis sheet is closed. Do not
+    // consume its nonce until the actual Scenarios panel is open.
+    // Once visible, consume invalid stale context only once and abstain.
+    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    if (context.replaying || context.result.status !== "READY" ||
         candidate.state !== "CONDITIONAL" ||
         candidate.contextKey !== activeSliceKey ||
         candidate.trigger == null || !Number.isFinite(candidate.trigger) ||
@@ -232,7 +236,7 @@ export function VetoChartsContextPanel({
       kind: candidate.direction === "ABOVE" ? "resistance" : "support",
       price: candidate.trigger!,
     }));
-  }, [watchFollowRequest, open, context.replaying, context.result.status,
+  }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
       context.symbol, context.interval, activeSliceKey]);
   // The main-market Watch action should land on the actual Watch setup, not
   // at the top of the much longer Scenario Lab. This fires only for explicit
