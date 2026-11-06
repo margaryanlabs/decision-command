@@ -92,7 +92,7 @@ test("chart shell actually wires in-app confirmation notices and scenario prefil
   assert.match(shell, /data-v29-watch-notice/);
   assert.match(panel, /onWatchScenario=\{/);
   assert.match(panel, /watchPrefill=\{watchPrefill\}/);
-  assert.match(watch, /onWatchEvents\(confirmed\)/);
+  assert.match(watch, /watchEventsRef\.current\(confirmed\)/);
   assert.match(watch, /document\.visibilityState === "hidden"/);
   assert.match(watch, /canEvaluateWatchedMarket\(/);
   assert.match(lab, /data-v29-follow-scenario/);
