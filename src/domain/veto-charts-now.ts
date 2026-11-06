@@ -28,6 +28,9 @@ export type VetoNowSnapshot = {
   observedBars: number;
   /** Only scenario-derived candidates, never free-form levels. */
   nearest: VetoNowCondition | null;
+  /** Closest *actually watchable* scenario. Can differ from the nearest
+   * inspectable boundary; UI must explicitly disclose that difference. */
+  followable: VetoNowCondition | null;
   alternatives: VetoNowCondition[];
 };
 
@@ -66,7 +69,7 @@ export function buildVetoNow(
     observedBars: ready ? result.rows.length : 0,
   };
   if (!ready || close == null || time == null) {
-    return { ...basic, nearest: null, alternatives: [] };
+    return { ...basic, nearest: null, followable: null, alternatives: [] };
   }
 
   const eligible: VetoNowCondition[] = [];
@@ -112,5 +115,12 @@ export function buildVetoNow(
     if (a.phase !== b.phase) return a.phase === "APPROACHING" ? -1 : 1;
     return a.distancePct - b.distancePct || a.id.localeCompare(b.id);
   });
-  return { ...basic, nearest: eligible[0] ?? null, alternatives: eligible.slice(1) };
+  return {
+    ...basic,
+    nearest: eligible[0] ?? null,
+    // Keep the market's factual nearest boundary unchanged: never pretend a
+    // more distant but watchable pivot is the closest condition on the chart.
+    followable: eligible.find(condition => condition.watchable) ?? null,
+    alternatives: eligible.slice(1),
+  };
 }
