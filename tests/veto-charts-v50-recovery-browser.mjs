@@ -110,16 +110,19 @@ try {
       ?.textContent?.includes("Каталог частично недоступен"),null,{timeout:12000});
     const beforeMeta=metaRequests,beforeCandles=candleRequests;
     recovered=true;
+    const resumedCandles=page.waitForRequest(req=>{
+      if(!req.url().endsWith("/info")) return false;
+      try {return req.postDataJSON()?.type==="candleSnapshot";}catch{return false;}
+    },{timeout:12000});
     await page.evaluate(()=>{
       window.__v50Clock+=31_000;
       window.dispatchEvent(new Event("online"));
     });
+    await resumedCandles;
     await page.waitForFunction(()=>document.querySelector(".v43-market-caption strong")
       ?.textContent?.trim()==="5 / 5",null,{timeout:12000});
-    await page.waitForFunction(({minimum})=>
-      window.__v50Polls!=null || document.querySelector('[data-v27-source-state="ready"]')!=null,
-      {minimum:beforeCandles},{timeout:12000});
-    await page.waitForTimeout(250);
+    await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:12000});
+    await page.waitForTimeout(200);
     assert.ok(metaRequests>beforeMeta,"Online recovery must refresh failed catalog");
     assert.ok(candleRequests>beforeCandles,"Online recovery must re-fetch genuine candles");
     assert.equal(await chart.getAttribute("data-bars"),recordedBars);
