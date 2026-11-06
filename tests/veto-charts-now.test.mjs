@@ -183,3 +183,13 @@ test("future or unverified pivot evidence cannot enable VETO NOW Follow", () => 
     assert.equal(now.nearest?.watchable, false);
   }
 });
+
+test("VETO NOW Follow request waits for the actual open Scenario sheet", () => {
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const guard = panel.indexOf('!open || space !== "charts" || tab !== "scenarios"');
+  const consume = panel.indexOf('handledFollowNonceRef.current = watchFollowRequest.nonce', guard);
+  const prefill = panel.indexOf('setWatchPrefill(previous => ({', consume);
+  assert.ok(guard > 0 && consume > guard && prefill > consume,
+    "A closed/mobile panel must not lose a queued Follow shortcut");
+  assert.match(panel, /watchFollowRequest, open, space, tab, context\.replaying/);
+});
