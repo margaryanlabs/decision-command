@@ -88,6 +88,7 @@ import {
   type ChartScenario,
   type SelectedChartScenario,
 } from "@/domain/chart-scenarios";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
@@ -109,6 +110,7 @@ import "./veto-terminal-v19.css";
 import "./veto-terminal-v25.css";
 import "./veto-charts-command-palette.css";
 import "./veto-terminal-source-receipt.css";
+import "./veto-watch-center.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -189,6 +191,7 @@ export function VetoChartsExperience() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
+  const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
   const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">(() => {
@@ -2072,9 +2075,40 @@ export function VetoChartsExperience() {
             }}
             onAskObject={() => openTab("ask")}
             onScenario={showScenarioOnChart}
+            onWatchEvents={setWatchNotice}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
           />
+          {watchNotice.length > 0 && (
+            <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
+              <div className="v29-watch-notice-head">
+                <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
+                <button type="button" onClick={() => setWatchNotice([])}
+                  aria-label={ru ? "Закрыть уведомление" : "Dismiss watch notice"}>
+                  <X size={16}/>
+                </button>
+              </div>
+              <p>{ru ? "Условие по закрытым свечам подтверждено" :
+                "Closed-candle condition confirmed"}</p>
+              <strong className="v29-watch-notice-result">
+                {watchNotice[0]!.symbol} · {watchNotice[0]!.interval.toUpperCase()} ·
+                {" "}{watchNotice[0]!.levelKind === "resistance" ? (ru ? "выше" : "above") :
+                  (ru ? "ниже" : "below")} {fmt(watchNotice[0]!.threshold)}
+              </strong>
+              {watchNotice.length > 1 && (
+                <small>{ru ? "Ещё подтверждений: " : "More confirmations: "}
+                  {watchNotice.length - 1}</small>
+              )}
+              <button className="v29-watch-notice-action" type="button" onClick={() => {
+                const active = watchNotice[0]!;
+                chooseMarket(active.symbol, active.interval);
+                openTab("scenarios");
+                setWatchNotice([]);
+              }}>{ru ? "Открыть наблюдение" : "Open watch"} <ArrowUpRight size={14}/></button>
+              <small>{ru ? "Локальное уведомление только при открытой странице. Не торговый сигнал." :
+                "In-page notice only; no background delivery. Not a trade signal."}</small>
+            </aside>
+          )}
         </section>
         <footer className="v10-statusbar">
           <span>
