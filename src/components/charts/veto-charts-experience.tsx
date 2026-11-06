@@ -2232,15 +2232,15 @@ export function VetoChartsExperience() {
           </button>
           <button type="button" onClick={() => chooseSpace("radar")}>
             <Radar size={17} />
-            Market Radar
+            {ru ? "Радар рынка" : "Market Radar"}
           </button>
           <button type="button" onClick={() => chooseSpace("memory")}>
             <Clock3 size={17} />
-            Market Memory
+            {ru ? "Память рынка" : "Market Memory"}
           </button>
           <button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
-            Research Lab
+            {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
