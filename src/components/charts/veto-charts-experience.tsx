@@ -12,6 +12,7 @@ import {
   Layers3,
   MessageSquare,
   MoreHorizontal,
+  Search,
   MousePointer2,
   Pause,
   PanelRightClose,
@@ -30,10 +31,13 @@ import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import {
   analyzeAutoChart,
   closedAutoChartCandles,
+  MIN_AUTO_CHART_READY_BARS,
   type AutoChartInterval,
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
-import { buildChartReplayWindow } from "@/domain/auto-chart-replay";
+import { buildChartReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
+import { isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
+import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
 import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
   buildChartEventStudy,
@@ -86,6 +90,7 @@ import {
 } from "@/domain/chart-scenarios";
 import { useI18n } from "@/lib/i18n";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
   VetoChartsContextPanel,
@@ -101,6 +106,9 @@ import "./veto-charts-v11.css";
 import "./veto-lens.css";
 import "./veto-terminal-v18.css";
 import "./veto-terminal-v19.css";
+import "./veto-terminal-v25.css";
+import "./veto-charts-command-palette.css";
+import "./veto-terminal-source-receipt.css";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = (typeof SYMBOLS)[number];
@@ -178,6 +186,7 @@ export function VetoChartsExperience() {
     [focus, setFocus] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   // A visual preference only. Never coupled to the saved chart workspace,
@@ -215,6 +224,17 @@ export function VetoChartsExperience() {
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const onShortcut = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey &&
+          event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setQuickOpen((value) => !value);
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
   const closePanel = useCallback(() => {
     setAnalysisFullscreen(false);
     setPanelOpen(false);
@@ -368,13 +388,40 @@ export function VetoChartsExperience() {
     const run = async () => {
       if (busy) return;
       busy = true;
-      controller = new AbortController();
-      const timeout = window.setTimeout(() => controller?.abort(), 15_000);
+      // Freeze the source observation boundary BEFORE asking the provider.
+      // A request crossing a candle close must not promote a still-forming
+      // snapshot to a final bar merely because response.json() finished later.
+      const requestStartedAt = Date.now();
+      // Keep the timeout tied to THIS request. A late timer must never
+      // abort the next poll, and a transport that resolves after abort must
+      // not turn an expired request into a successful source receipt.
+      const requestController = new AbortController();
+      controller = requestController;
+      // Abort alone is not a deadline: a transport can ignore AbortSignal
+      // and leave the poll permanently busy. Race it against an explicit
+      // rejection so the UI fails closed and the next refresh can retry.
+      let timeout: number | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timeout = window.setTimeout(() => {
+          requestController.abort();
+          reject(new Error("CHART_SOURCE_TIMEOUT"));
+        }, 15_000);
+      });
       try {
-        const rows = await fetchCandles(symbol, interval, 240, controller.signal);
+        const rows = await Promise.race([
+          fetchCandles(symbol, interval, 240, requestController.signal),
+          deadline,
+        ]);
+        // Some transports or response.json() paths may finish after abort.
+        // Treat that result as a failed poll, not fresh verified market data.
+        if (requestController.signal.aborted) throw new Error("CHART_SOURCE_TIMEOUT");
+        // The provider snapshot was requested at requestStartedAt. Use the
+        // last fully elapsed millisecond, not the later network receipt, to
+        // exclude a partial bar that happened to close while in flight.
+        const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt - 1);
         if (!cancelled) {
           const now = Date.now();
-          setSource({ key, rows, fetchedAt: now, pending: false, failed: false });
+          setSource({ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false });
           setClock(now);
         }
       } catch {
@@ -387,11 +434,18 @@ export function VetoChartsExperience() {
             failed: true,
           }));
       } finally {
-        window.clearTimeout(timeout);
+        if (timeout !== undefined) window.clearTimeout(timeout);
         busy = false;
       }
     };
-    setSource((old) => (old.key === key ? old : { ...EMPTY, key }));
+    // A same-market manual retry must enter a visible, non-actionable loading
+    // state. Preserve previously observed bars for context, but do not present
+    // their old receipt as fresh verified evidence until this fetch succeeds.
+    setSource((old) =>
+      old.key === key
+        ? { ...old, pending: true, failed: false }
+        : { ...EMPTY, key },
+    );
     void run();
     const timer = window.setInterval(() => void run(), 60_000);
     return () => {
@@ -424,13 +478,17 @@ export function VetoChartsExperience() {
       ),
     [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
   );
-  const liveSourceFailed = replay ? false : current.failed;
+  // A healthy-looking old candle is not proof that the 60-second polling
+  // pipeline still works. Expire analysis after three missed refresh windows;
+  // Replay deliberately uses its frozen historical receipt instead.
+  const liveSourceUntrusted = !replay &&
+    (current.failed || current.pending || !isChartSourceFetchRecent(current.fetchedAt, clock));
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
-    return liveSourceFailed
+    return liveSourceUntrusted
       ? { ...analysis, status: analysis.rows.length ? "STALE" : "INSUFFICIENT" }
       : analysis;
-  }, [historical, interval, liveSourceFailed]);
+  }, [historical, interval, liveSourceUntrusted]);
   const structure = useMemo(() => analyzeChartStructure(result), [result]);
   const asOf = result.lastCloseTime == null ? historical.asOf : result.lastCloseTime + 1;
   const objects = useMemo(
@@ -466,6 +524,16 @@ export function VetoChartsExperience() {
     },
     activeScenarioId: null,
   };
+  // The owning workspace retires a Time Capsule Ask seed as soon as its exact
+  // historical candle prefix changes. Without this, scrubbing away and back
+  // could resurrect a question originally meant for a different moment.
+  const activeChartSliceKey = chartSliceKey(context);
+  useEffect(() => {
+    if (historicalAskSeed &&
+        !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeChartSliceKey)) {
+      setHistoricalAskSeed(null);
+    }
+  }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
@@ -490,7 +558,8 @@ export function VetoChartsExperience() {
   );
   const ready = result.status === "READY",
     replayMax = (replay?.rows ?? closed).length - 1,
-    canReplay = replayMax >= 64;
+    replayMin = MIN_AUTO_CHART_READY_BARS - 1,
+    canReplay = replayMax >= Math.max(64, replayMin);
   const replaying = !!replay;
   const lastKnownStructure = replaying && ready
     ? objects.filter((item) =>
@@ -620,15 +689,17 @@ export function VetoChartsExperience() {
     if (!canReplay) return;
     const rows = replay?.rows ?? closed;
     const index =
-      time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
-    if (index < 0) return;
+      time == null ? Math.max(replayMin, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
+    // Never replace an explicitly requested older timestamp with a later one.
+    // A prefix below the analysis minimum cannot produce READY evidence.
+    if (index < replayMin) return;
     if (!keepStudy) setEventStudy(null);
     setHistoricalAskSeed(null);
     // Freeze the original candle series only ONCE. Switching event study
     // checkpoints must reuse that frozen array: it must not recompute both
     // retrospective snapshots or accidentally incorporate a later poll.
     setReplay((old) => ({
-      rows: old?.rows ?? [...rows],
+      rows: old?.rows ?? freezeChartReplayCandles(rows),
       fetchedAt: old?.fetchedAt ?? current.fetchedAt,
       index,
     }));
@@ -844,6 +915,76 @@ export function VetoChartsExperience() {
       setInspectorCollapsed(mode === "clean");
     }
   };
+  const paletteActions: VetoPaletteAction[] = [
+    ...SYMBOLS.map((asset) => ({
+      id: "market-" + asset.toLowerCase(),
+      group: "market" as const,
+      labelRu: asset + " / USD",
+      labelEn: asset + " / USD",
+      keywords: asset === "BTC" ? "bitcoin биткоин" :
+        asset === "ETH" ? "ethereum эфир" : "solana солана",
+      featured: asset === symbol,
+      active: symbol === asset,
+      execute: () => chooseMarket(asset),
+    })),
+    ...INTERVALS.map((tf) => ({
+      id: "tf-" + tf,
+      group: "timeframe" as const,
+      labelRu: "Интервал " + tf.toUpperCase(),
+      labelEn: "Timeframe " + tf.toUpperCase(),
+      keywords: tf + " период timeframe таймфрейм " + tf.toUpperCase(),
+      featured: tf === interval,
+      active: interval === tf,
+      execute: () => chooseMarket(symbol, tf),
+    })),
+    {id:"workspace-chart",group:"workspace",labelRu:"График",labelEn:"Chart",
+      keywords:"main candles terminal основной рынок",featured:true,
+      active:!panelOpen && !timelineOpen,execute:()=> {
+        setPanelOpen(false);setTimelineOpen(false);setMoreOpen(false);
+      }},
+    {id:"workspace-analysis",group:"workspace",labelRu:"Аналитика",
+      labelEn:"Market analysis",keywords:"обзор structure intelligence",
+      featured:true,active:panelOpen && tab==="overview" && space==="charts",
+      execute:()=>openTab("overview")},
+    {id:"workspace-scenarios",group:"workspace",labelRu:"Сценарии",
+      labelEn:"Scenarios",keywords:"условия boundaries scenario",
+      featured:true,active:panelOpen && tab==="scenarios" && space==="charts",
+      execute:()=>openTab("scenarios")},
+    {id:"workspace-ask",group:"workspace",labelRu:"Спросить VETO",
+      labelEn:"Ask VETO",keywords:"question ai вопрос ассистент",
+      featured:true,active:panelOpen && tab==="ask" && space==="charts",
+      execute:()=>openTab("ask")},
+    {id:"research-evidence",group:"research",labelRu:"Инспектор доказательств",
+      labelEn:"Evidence Inspector",keywords:"evidence details evidence доказательства",
+      featured:true,active:panelOpen && tab==="evidence" && space==="charts",
+      execute:()=>openTab("evidence")},
+    {id:"research-history",group:"research",labelRu:"Time Machine",
+      labelEn:"Time Machine",keywords:"replay история время capsule",
+      featured:true,active:timelineOpen,execute:()=> {
+        setTimelineOpen(true);setPanelOpen(false);setMoreOpen(false);
+      }},
+    {id:"research-radar",group:"research",labelRu:"Market Radar",labelEn:"Market Radar",
+      keywords:"радар market opportunities",active:panelOpen && space==="radar",
+      execute:()=>chooseSpace("radar")},
+    {id:"research-memory",group:"research",labelRu:"Market Memory",labelEn:"Market Memory",
+      keywords:"память наблюдения memory",active:panelOpen && space==="memory",
+      execute:()=>chooseSpace("memory")},
+    {id:"research-lab",group:"research",labelRu:"Research Lab",labelEn:"Research Lab",
+      keywords:"лаборатория исследование lab",active:panelOpen && space==="research",
+      execute:()=>chooseSpace("research")},
+    {id:"appearance-black",group:"appearance",labelRu:"Чёрная тема",
+      labelEn:"True Black theme",keywords:"dark noir black цвет фон тёмная",
+      active:terminalTheme==="dark",execute:()=>setTerminalTheme("dark")},
+    {id:"appearance-white",group:"appearance",labelRu:"Белая тема",
+      labelEn:"White theme",keywords:"light белый светлая фон цвет",
+      active:terminalTheme==="light",execute:()=>setTerminalTheme("light")},
+    {id:"workspace-tools",group:"workspace",labelRu:"Инструменты графика",
+      labelEn:"Chart tools",keywords:"drawings рисование индикаторы layers",
+      execute:()=>{setToolsExpanded(true);setPanelOpen(false);}},
+    {id:"workspace-focus",group:"workspace",labelRu:"Полный экран графика",
+      labelEn:"Focus chart",keywords:"fullscreen расширить maximize фокус",
+      execute:()=>{if(!focus)void toggleFocus();}},
+  ];
   return (
     <div
       ref={workspaceRef}
@@ -852,6 +993,12 @@ export function VetoChartsExperience() {
       data-theme={terminalTheme}
     >
       <VetoTerminalHeader actions={<>
+        <button type="button" className="v26-quick-trigger"
+          aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
+          aria-keyshortcuts="Control+K Meta+K"
+          onClick={() => setQuickOpen(true)}>
+          <Search size={15}/><span>{ru ? "Поиск" : "Search"}</span><kbd>⌘K</kbd>
+        </button>
         <div className="v19-theme-switch" role="group" aria-label={ru ? "Цветовая тема" : "Color theme"} data-v19-theme-switch>
           <button type="button" aria-pressed={terminalTheme === "dark"}
             title={ru ? "Чёрный фон" : "Black background"}
@@ -903,6 +1050,7 @@ export function VetoChartsExperience() {
         <VetoTerminalMarket
           ru={ru} symbol={symbol} interval={interval} result={result}
           replaying={!!replay} loading={current.pending} failed={current.failed}
+          fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           onMarket={chooseMarket} onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
@@ -1359,8 +1507,10 @@ export function VetoChartsExperience() {
                   setView({ selectedId: null });
                 }}
                 ru={ru}
-                waiting={current.pending}
-                sourceFailed={current.failed}
+                // A frozen historical chart must not inherit the live
+                // transport's pending/error overlay during background polling.
+                waiting={!replay && current.pending}
+                sourceFailed={!replay && current.failed}
                 replaying={!!replay}
                 scenario={view.mode === "clean" ? null : scenario}
                 scenarios={view.mode === "clean" ? [] : quickScenarios}
@@ -1760,10 +1910,10 @@ export function VetoChartsExperience() {
                   <button
                     type="button"
                     aria-label={ru ? "Шаг назад" : "Step back"}
-                    disabled={!replay || replay.index <= 0}
+                    disabled={!replay || replay.index <= replayMin}
                     onClick={() =>
                       setReplay((old) =>
-                        old ? { ...old, index: Math.max(0, old.index - 1) } : null,
+                        old ? { ...old, index: Math.max(replayMin, old.index - 1) } : null,
                       )
                     }
                   >
@@ -1794,14 +1944,17 @@ export function VetoChartsExperience() {
                   <input
                     type="range"
                     aria-label={ru ? "Исторический курсор" : "Historical cursor"}
-                    min="0"
-                    max={Math.max(0, replayMax)}
+                    min={replayMin}
+                    max={Math.max(replayMin, replayMax)}
                     disabled={!replay}
-                    value={replay?.index ?? Math.max(0, replayMax)}
+                    value={replay?.index ?? Math.max(replayMin, replayMax)}
                     onChange={(e) => {
                       setPlaying(false);
                       const index = Number(e.target.value);
-                      setReplay((old) => (old ? { ...old, index } : null));
+                      if (!Number.isSafeInteger(index)) return;
+                      setReplay((old) => (old ? {
+                        ...old, index: Math.max(replayMin, Math.min(old.rows.length - 1, index)),
+                      } : null));
                     }}
                   />
                   <button
@@ -1975,8 +2128,15 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             Research Lab
           </button>
+          <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
+            data-v26-mobile-quick>
+            <Search size={17}/>
+            {ru ? "Быстрый переход" : "Quick navigation"}
+          </button>
         </div>
       )}
+      <VetoChartsCommandPalette open={quickOpen} ru={ru}
+        actions={paletteActions} onClose={() => setQuickOpen(false)}/>
       <nav
         className="v10-mobile-dock"
         aria-label={ru ? "Навигация VETO Charts" : "VETO Charts navigation"}

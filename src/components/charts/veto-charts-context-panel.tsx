@@ -23,6 +23,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -96,7 +97,9 @@ export function VetoChartsContextPanel({
       : null;
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
+  const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
   const panelRef = useRef<HTMLElement>(null);
@@ -117,21 +120,38 @@ export function VetoChartsContextPanel({
     );
   };
   const key = chartContextKey(context);
+  const activeSliceKey = chartSliceKey(context);
+  // Server archive receipts belong to the context where they were requested.
+  // Abort on market, interval, focus, viewport or Replay transitions.
+  useLayoutEffect(() => {
+    activeContextKeyRef.current = key;
+    return () => {
+      // Distinguish a changed/unmounted workspace from a 15-second timeout
+      // even when both abort the same request before its finally executes.
+      activeContextKeyRef.current = null;
+      for (const controller of pendingArchiveControllers.current) controller.abort();
+      pendingArchiveControllers.current.clear();
+    };
+  }, [key]);
+  // A transcript turn is evidence for one exact chart context: live answers
+  // from an old symbol/timeframe/source must not appear as current evidence
+  // after navigation, just as replay answers must not leak future observations.
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const ready = context.result.status === "READY";
-  useEffect(() => {
-    // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
-    // Returning to live observations clears only a draft seeded by Replay.
-    if (!historicalAskSeed) {
-      if (historicalSeedApplied.current) setInput("");
-      historicalSeedApplied.current = false;
-      return;
-    }
-    if (context.replaying &&
-      historicalAskSeed.sliceKey === chartSliceKey(context)) {
+  useLayoutEffect(() => {
+    // A seeded historical question is valid for one exact candle prefix. Clear
+    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
+    // The parent retires the seed so returning to this candle cannot restore it.
+    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
       setInput(historicalAskSeed.question);
       historicalSeedApplied.current = true;
+      return;
     }
-  }, [historicalAskSeed]);
+    if (historicalSeedApplied.current) {
+      setInput("");
+      historicalSeedApplied.current = false;
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -249,17 +269,25 @@ export function VetoChartsContextPanel({
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
+    // A sent Time Capsule suggestion must not erase a subsequent manually
+    // composed question when the replay cursor moves.
+    historicalSeedApplied.current = false;
     setInput("");
-    // Recorded-history questions use the authenticated, server-issued receipts.
-    // Never reinterpret the current Replay or local notes as a past-issued forecast.
-    if (!/помн|истор.*гипот|раньш|вчера|ошиб|похож|memory|remember|previous|recorded|what did veto|past forecast/iu.test(q)) {
-      setTurns((old) => [
-        ...old.slice(-7),
-        { question: q, answer: askChartEvidence(q, context, ru) },
-      ]);
+    const baseline = askChartEvidence(q, context, ru);
+    // The server archive is queried as of *now*. During Replay its receipts
+    // and retrospective outcomes may postdate the historical candle cursor.
+    // Abstain before any network call, even if symbol/timeframe match.
+    const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
+    if (replayGuard) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
       return;
     }
-    const baseline = askChartEvidence(q, context, ru);
+    // Live recorded-history questions may consult authenticated receipts;
+    // ordinary evidence questions stay entirely within the active chart slice.
+    if (!isRecordedChartHistoryQuestion(q)) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      return;
+    }
     const pending: EvidenceReply = {
       ...baseline,
       conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
@@ -268,6 +296,20 @@ export function VetoChartsContextPanel({
       action: null,
     };
     setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    const controller = new AbortController();
+    pendingArchiveControllers.current.add(controller);
+    let timedOut = false;
+    // AbortSignal is not guaranteed to be honored by auth transports or a
+    // stalled response.json(). Race each asynchronous step against the same
+    // hard deadline so the composer never spins indefinitely.
+    const canceled = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () =>
+        reject(new Error("CHART_ARCHIVE_ABORTED")), { once: true });
+    });
+    const deadline = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
     void (async () => {
       let answer: EvidenceReply = {
         ...pending,
@@ -278,14 +320,17 @@ export function VetoChartsContextPanel({
           : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
       };
       try {
-        const session = await supabase?.auth.getSession();
+        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
+        if (controller.signal.aborted) return;
         const token = session?.data.session?.access_token;
         if (token) {
-          const response = await fetch("/api/charts-memory", {
+          const response = await Promise.race([fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
-          });
-          const raw: unknown = await response.json();
+            signal: controller.signal,
+          }), canceled]);
+          const raw: unknown = await Promise.race([response.json(), canceled]);
+          if (controller.signal.aborted) return;
           if (response.ok && raw && typeof raw === "object" &&
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
@@ -344,10 +389,28 @@ export function VetoChartsContextPanel({
           }
         }
       } catch {
-        // Never fall back to a fabricated history.
+        // Never fall back to fabricated archive evidence.
+        if (timedOut) {
+          answer = {
+            ...answer,
+            conclusion: ru ? "Превышено время ожидания архива." : "Archive request timed out.",
+            limitations: ru
+              ? "Запрос не завершился за 15 секунд. Данные не подтверждены; повторите попытку позже."
+              : "The request did not complete within 15 seconds. No evidence was verified; retry later.",
+          };
+        }
+      } finally {
+        window.clearTimeout(deadline);
+        pendingArchiveControllers.current.delete(controller);
+        // Context navigation/unmount always wins over timeout, including a
+        // race where the deadline fired before the chart was switched.
+        // Never publish an old market's timeout or receipt in the new context.
+        setTurns((old) => activeContextKeyRef.current !== key ||
+            (controller.signal.aborted && !timedOut)
+          ? old.filter((entry) => entry.answer !== pending)
+          : old.map((entry) =>
+            entry.answer === pending ? { ...entry, answer } : entry));
       }
-      setTurns((old) => old.map((entry) =>
-        entry.answer === pending ? { ...entry, answer } : entry));
     })();
   }
   const titles: Record<ContextTab, string> = ru
@@ -1041,14 +1104,14 @@ export function VetoChartsContextPanel({
               ))}
             </div>
             <div className="v10-transcript" aria-live="polite">
-              {turns.length === 0 && (
+              {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
                     ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Действия применяются только после нажатия."
                     : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
                 </p>
               )}
-              {turns.map((turn, i) => (
+              {visibleTurns.map((turn, i) => (
                 <article key={i}>
                   <div className="v10-question">{turn.question}</div>
                   <strong>{turn.answer.conclusion}</strong>

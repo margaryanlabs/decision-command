@@ -51,6 +51,82 @@ try {
     await page.goto("http://127.0.0.1:4323");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
+    // V27: the existing feed is a real disclosure of source provenance.
+    await page.waitForFunction(() =>
+      document.querySelector('[data-v27-source-state="ready"]') !== null,
+      { timeout: 6000 });
+    const sourceReceipt = page.locator("[data-v27-source-receipt]");
+    const sourceSummary = sourceReceipt.locator("summary");
+    const beforeReceipt = await chart.getAttribute("data-end");
+    await sourceSummary.click();
+    assert.equal(await sourceReceipt.locator("[data-v27-provider]").innerText(),
+      "Hyperliquid / candleSnapshot",
+      "receipt identifies the actual OHLCV provider endpoint");
+    assert.match(await sourceReceipt.locator("[data-v27-last-close]").innerText(), /UTC$/,
+      "receipt exposes the last observed closed-bar timestamp in UTC");
+    assert.match(await sourceReceipt.locator("[data-v27-last-fetch]").innerText(), /UTC$/,
+      "receipt distinguishes local successful fetch time from exchange close time");
+    assert.equal(await chart.getAttribute("data-end"), beforeReceipt,
+      "source disclosure does not mutate the market viewport");
+    if (width <= 900) {
+      // V28: a compact status is visible while its disclosure remains
+      // readable and fully in the actual mobile/tablet viewport.
+      assert.ok((await sourceSummary.getAttribute("aria-label"))?.length > 20,
+        "compact provenance retains a descriptive accessible status");
+      const compactTag = sourceSummary.locator(".v28-source-tag");
+      assert.equal(await compactTag.isVisible(),true,
+        "compact status remains visible next to chart timeframes");
+      const compactRect = await sourceSummary.boundingBox();
+      assert.ok(compactRect && compactRect.width <= 64,
+        "source control must leave room for five timeframe buttons");
+      await sourceSummary.click();
+      const receiptPopup = sourceReceipt.locator(".v27-source-popover");
+      const receiptRect = await receiptPopup.boundingBox();
+      assert.ok(receiptRect && receiptRect.x >= -1 &&
+        receiptRect.x + receiptRect.width <= width + 1,
+        "expanded mobile source receipt stays inside the viewport");
+      assert.equal(await receiptPopup.locator("[data-v27-provider]").isVisible(),true,
+        "compact control still reveals the full source provenance");
+      await sourceSummary.click();
+    }
+    // V26 real command palette: one keyboard flow works on mobile and
+    // desktop without touching external providers or changing market series.
+    const beforeQuickOpen = await chart.getAttribute("data-end");
+    await page.keyboard.press("Control+k");
+    const palette = page.locator("[data-v26-palette-overlay]");
+    await palette.waitFor({state:"visible"});
+    const commandSearch = palette.getByRole("combobox", {name:"Find a command"});
+    await commandSearch.fill("интервал 4h");
+    const timeframeAction = palette.locator('[data-v26-action="tf-4h"]');
+    assert.equal(await timeframeAction.count(),1,
+      "Russian alias resolves the current timeframe even in English UI");
+    assert.equal(await commandSearch.getAttribute("aria-activedescendant"),"v26-action-tf-4h");
+    await commandSearch.press("Enter");
+    assert.equal(await palette.count(),0,"Enter activates a whitelisted navigation command");
+    assert.equal(await chart.getAttribute("data-end"),beforeQuickOpen,
+      "palette navigation never fabricates exchange candles");
+    await page.keyboard.press("Control+k");
+    await palette.waitFor({state:"visible"});
+    await palette.getByRole("button", {name:"Close quick search"}).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await palette.count(),0,
+      "Enter on Close must close rather than execute the active command");
+    await page.keyboard.press("Control+k");
+    await palette.waitFor({state:"visible"});
+    await commandSearch.fill("this command does not exist");
+    assert.equal(await palette.locator('[role="option"]').count(),0,
+      "unknown queries never create synthetic actions");
+    await page.keyboard.press("Escape");
+    assert.equal(await palette.count(),0,"Escape closes and restores chart access");
+    if (width < 700) {
+      await page.getByRole("button",{name:"More",exact:true}).click();
+      const mobileQuick=page.locator("[data-v26-mobile-quick]");
+      assert.equal(await mobileQuick.isVisible(),true,
+        "small portrait screens can open quick navigation without a keyboard");
+      await mobileQuick.click();
+      await palette.waitFor({state:"visible"});
+      await palette.getByRole("button",{name:"Close quick search"}).click();
+    }
     assert.equal(await chart.getAttribute("data-v15-chart-ink"), "obsidian",
       "the real chart SVG uses the Obsidian canvas renderer");
     const candleColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
@@ -611,6 +687,15 @@ try {
       await page.reload();
       const errorBanner = page.locator('[data-source-state="error"]');
       await errorBanner.waitFor({ state: "visible" });
+      const failedReceipt = page.locator('[data-v27-source-state="error"]');
+      assert.equal(await failedReceipt.count(),1,
+        "provider failure must never keep the source receipt in READY state");
+      assert.equal(await page.locator(".v18-quote").getAttribute("data-v27-quote-state"),"error",
+        "failed source explicitly marks the retained quote as non-current");
+      await failedReceipt.locator("summary").click();
+      assert.equal(await failedReceipt.locator("[data-v27-last-fetch]").innerText(),"—",
+        "no successful response must not invent a provenance timestamp");
+      await failedReceipt.locator("summary").click();
       assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0,
         "malformed HTTP 200 must not create conditional market scenarios");
       const retry = page.locator('[data-source-retry="true"]');

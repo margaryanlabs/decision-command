@@ -5,6 +5,7 @@ import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-i
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { compareObservedCandles } from "@/domain/chart-candle-comparison";
+import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
   moveManualDrawingAnchor,
   renderableManualDrawings,
@@ -239,10 +240,13 @@ export function VetoChartsCanvas({
   }, []);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
+  // Portrait chart now respects the actual screen; the prior hard 490px
+  // minimum pushed research controls behind the fixed mobile dock.
+  // Focus remains a true expanded chart and never reduces observed bars.
   const height = mobile
     ? focused
-      ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73)))
-      : Math.min(590, Math.max(490, Math.round(focusViewportHeight * 0.55)))
+      ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
+      : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
   useEffect(() => {
     if (!host.current) return;
@@ -1381,8 +1385,8 @@ export function VetoChartsCanvas({
           tabIndex={0}
           aria-label={
             ru
-              ? "Свечной график. Стрелки — сдвиг; плюс и минус — масштаб."
-              : "Candlestick chart. Arrow keys pan; plus and minus zoom."
+              ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
+              : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
@@ -1413,6 +1417,31 @@ export function VetoChartsCanvas({
             if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
+            // Interactive SVG evidence labels have their own keyboard actions.
+            // Never hijack a key that belongs to a focused child control.
+            if (event.currentTarget !== event.target) return;
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (drawingTool === "cursor" && event.key.toLowerCase() === "a") {
+              event.preventDefault();
+              const time = pinnedVisible && candle ? candle.closeTime : result.rows[g.end]?.closeTime;
+              if (time != null)
+                setComparisonAnchorTime((previous) => previous === time ? null : time);
+              return;
+            }
+            if (drawingTool === "cursor" && event.shiftKey &&
+                (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+              event.preventDefault();
+              const nextTime = stepObservedCandleTime(
+                result.rows, g.start, g.end,
+                pinnedVisible ? pinnedCloseTime : null,
+                event.key === "ArrowLeft" ? -1 : 1,
+              );
+              if (nextTime != null) {
+                setPinnedCloseTime(nextTime);
+                setCandleDetailsOpen(false);
+              }
+              return;
+            }
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
               event.preventDefault();
             if (event.key === "ArrowLeft" || event.key === "ArrowRight")
@@ -1426,6 +1455,7 @@ export function VetoChartsCanvas({
               onSelect(null);
               setDraft(null);
               setPinnedCloseTime(null);
+              setComparisonAnchorTime(null);
               setCandleDetailsOpen(false);
             }
           }}
@@ -2152,6 +2182,11 @@ export function VetoChartsCanvas({
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
                 : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
         </span>
+        {g && drawingTool === "cursor" && (
+          <span className="v25-chart-shortcuts" aria-hidden="true">
+            {ru ? "SHIFT + ←/→ · A: ЗАКРЕПИТЬ" : "SHIFT + ←/→ · A: PIN"}
+          </span>
+        )}
         {hiddenTrendlines > 0 && (
           <span
             className="v10-hidden-drawings-note"

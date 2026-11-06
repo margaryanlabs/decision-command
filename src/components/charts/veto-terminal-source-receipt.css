@@ -1,0 +1,146 @@
+/* Source provenance disclosure — opt-in detail, never another chart overlay. */
+.v10-workspace[data-theme] .v27-source-receipt {
+  position:relative;display:block;margin-left:auto;min-width:0;
+  padding-left:15px;border-left:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary {
+  display:flex;align-items:center;gap:9px;min-height:36px;
+  list-style:none;cursor:pointer;padding:4px 7px;
+  border:1px solid transparent;border-radius:7px;
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary::-webkit-details-marker {display:none}
+.v10-workspace[data-theme] .v27-source-receipt > summary:hover,
+.v10-workspace[data-theme] .v27-source-receipt[open] > summary {
+  background:var(--v19-control-active);border-color:var(--v19-line-strong);
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary > i {
+  width:7px;height:7px;flex:none;border-radius:50%;
+  background:var(--v19-subtle);
+}
+.v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="ready"] > summary > i {
+  background:var(--v19-bull);
+}
+.v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="error"] > summary > i,
+.v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="stale"] > summary > i {
+  background:var(--v19-bear);
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary > span {
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary strong {
+  font:700 10px/1.3 var(--v25-mono);letter-spacing:.035em;
+  color:var(--v19-text);white-space:nowrap;
+}
+.v10-workspace[data-theme] .v27-source-receipt > summary small {
+  font:500 10px/1.2 var(--v25-mono);color:var(--v19-subtle);
+  white-space:nowrap;
+}
+.v10-workspace[data-theme] .v27-source-chevron {
+  flex:none;color:var(--v19-subtle);transition:transform .15s ease;
+}
+.v10-workspace[data-theme] .v27-source-receipt[open] .v27-source-chevron {
+  transform:rotate(180deg);
+}
+.v10-workspace[data-theme] .v27-source-popover {
+  position:absolute;right:0;top:calc(100% + 8px);z-index:130;
+  width:min(360px,calc(100vw - 28px));padding:17px;
+  background:var(--v19-panel);border:1px solid var(--v19-line-strong);
+  border-radius:10px;box-shadow:0 18px 55px #000b;
+  color:var(--v19-text);
+}
+.v10-workspace[data-theme="light"] .v27-source-popover {box-shadow:0 18px 55px #17232f2a}
+.v10-workspace[data-theme] .v27-source-popover > strong {
+  display:block;margin:0 0 5px;
+  font:750 13px/1.3 var(--v25-sans);letter-spacing:0;color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v27-source-popover > small {
+  display:block;font:500 11px/1.45 var(--v25-sans);
+  color:var(--v19-muted);white-space:normal;
+}
+.v10-workspace[data-theme] .v27-source-popover dl {display:grid;gap:0;margin:13px 0 0}
+.v10-workspace[data-theme] .v27-source-popover dl > div {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  align-items:baseline;gap:10px;padding:8px 0;
+  border-top:1px solid var(--v19-line);
+}
+.v10-workspace[data-theme] .v27-source-popover dt {
+  color:var(--v19-subtle);font:600 10px/1.4 var(--v25-sans);
+}
+.v10-workspace[data-theme] .v27-source-popover dd {
+  margin:0;text-align:right;overflow-wrap:anywhere;
+  color:var(--v19-text);font:600 10px/1.4 var(--v25-mono);
+}
+.v10-workspace[data-theme] .v27-source-popover .v27-source-note {
+  margin:12px 0 0;padding:10px 11px;
+  border:1px solid var(--v19-line);border-radius:6px;
+  background:var(--v19-elevated);color:var(--v19-muted);
+  font:500 11px/1.5 var(--v25-sans);
+}
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="error"] > strong,
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="stale"] > strong {
+  color:var(--v19-muted);
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v27-source-receipt {padding-left:0;border-left:0}
+  .v10-workspace[data-theme] .v27-source-receipt > summary {
+    gap:6px;padding:3px 4px;min-height:34px;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary strong {font-size:9px}
+  .v10-workspace[data-theme] .v27-source-receipt > summary small {font-size:9px}
+  .v10-workspace[data-theme] .v27-source-popover {right:0;padding:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v27-source-chevron {transition:none}
+}
+
+
+/* V28 compact provenance — retain verified source access without crowding
+   five chart timeframes and the refresh control on phones. */
+.v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+  display:none;
+}
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v18-market-meta {position:relative}
+  .v10-workspace[data-theme] .v27-source-receipt {
+    display:block;position:static;flex:none;margin:0;min-width:0;
+    border-left:0;padding-left:0;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary {
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    min-width:44px;min-height:34px;height:34px;padding:4px 6px;
+    border:1px solid var(--v19-line);border-radius:6px;
+    background:var(--v19-control);
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > span,
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v27-source-chevron {
+    display:none;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+    display:inline;font:750 9px/1.2 var(--v25-mono);
+    letter-spacing:.025em;color:var(--v19-muted);
+  }
+  .v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="error"] > summary > .v28-source-tag,
+  .v10-workspace[data-theme] .v27-source-receipt[data-v27-source-state="stale"] > summary > .v28-source-tag {
+    color:var(--v19-bear);
+  }
+  /* Anchor to the full controls row, not the tiny source button, to
+     prevent the receipt card from rendering outside the viewport. */
+  .v10-workspace[data-theme] .v27-source-receipt .v27-source-popover {
+    position:absolute;left:5px;right:5px;top:calc(100% + 5px);
+    width:auto;max-width:none;max-height:min(64dvh,510px);
+    overflow-y:auto;overscroll-behavior:contain;z-index:140;
+  }
+  .v10-workspace[data-theme] .v18-intervals {flex:1 1 auto;min-width:0}
+  .v10-workspace[data-theme] .v18-market-actions {flex:none;margin-left:0}
+}
+@media(max-width:380px) {
+  .v10-workspace[data-theme] .v27-source-receipt > summary {
+    min-width:37px;gap:3px;padding-inline:4px;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt > summary > .v28-source-tag {
+    font-size:8px;
+  }
+  .v10-workspace[data-theme] .v27-source-receipt .v27-source-popover {
+    left:3px;right:3px;
+  }
+}

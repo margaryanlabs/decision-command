@@ -40,6 +40,8 @@ export type MarketMicrostructure = {
 type RawCandle = {
   t: number;
   T: number;
+  s: string;
+  i: string;
   o: string;
   h: string;
   l: string;
@@ -83,6 +85,10 @@ export async function fetchCandles(
     throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;
+  // A response may include the still-open current candle, but never a
+  // future candle or bars outside the requested lookback. Align the lower
+  // bound to the opening time of the earliest overlapping interval.
+  const earliestOpen = Math.floor(startTime / intervalMs) * intervalMs;
   const rows = await postInfo<RawCandle[]>(
     {
       type: "candleSnapshot",
@@ -95,8 +101,20 @@ export async function fetchCandles(
   // the chart must fail closed and recover on the next valid fetch.
   if (!Array.isArray(rows) || rows.length > limit + 2)
     throw new Error("INVALID_CANDLE_SOURCE");
-  return rows.map((row) => {
+  const parsed = rows.map((row) => {
     if (!row || typeof row !== "object") throw new Error("INVALID_CANDLE_SOURCE");
+    // Hyperliquid echoes both the asset and interval for each candle.
+    // A 200 OK response for ETH/1h must never be labelled BTC/4h, even
+    // when its prices and timestamps are otherwise perfectly plausible.
+    // Missing identity fields are also untrusted: reject the whole snapshot.
+    if (row.s !== symbol || row.i !== interval)
+      throw new Error("INVALID_CANDLE_SOURCE");
+    // The exchange reports base volume as a decimal string. Number(null),
+    // Number("") and Number([]) all become 0, which would silently turn a
+    // missing/corrupt volume observation into a credible zero-volume candle.
+    // Legitimate string "0" is still accepted below.
+    if (typeof row.v !== "string" || row.v.trim() === "")
+      throw new Error("INVALID_CANDLE_SOURCE");
     const candle = {
       openTime: row.t,
       closeTime: row.T,
@@ -108,9 +126,16 @@ export async function fetchCandles(
       trades: row.n,
     };
     if (
-      !Number.isFinite(candle.openTime) ||
-      !Number.isFinite(candle.closeTime) ||
-      candle.closeTime <= candle.openTime ||
+      !Number.isSafeInteger(candle.openTime) ||
+      !Number.isSafeInteger(candle.closeTime) ||
+      // The exchange must not backfill a different history or send a future
+      // opening under the requested source receipt. Current (unclosed) bars
+      // are permitted here and filtered later by closedAutoChartCandles.
+      candle.openTime < earliestOpen || candle.openTime > endTime ||
+      candle.openTime % intervalMs !== 0 ||
+      // A provider row claiming 4h but spanning 1h (or using an inclusive
+      // end timestamp) must fail at ingestion, not be silently dropped later.
+      candle.closeTime !== candle.openTime + intervalMs - 1 ||
       ![candle.open, candle.high, candle.low, candle.close].every(
         (price) => Number.isFinite(price) && price > 0
       ) ||
@@ -122,6 +147,14 @@ export async function fetchCandles(
     ) throw new Error("INVALID_CANDLE_SOURCE");
     return candle;
   });
+  // A source response must be a single strictly ordered history. Duplicated
+  // or reordered bars cannot silently alter chart volume/anchors or make
+  // a successful fetch look more trustworthy than the provider evidence.
+  for (let index = 1; index < parsed.length; index++) {
+    if (parsed[index].openTime <= parsed[index - 1].openTime)
+      throw new Error("INVALID_CANDLE_SOURCE");
+  }
+  return parsed;
 }
 
 export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
