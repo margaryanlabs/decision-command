@@ -78,7 +78,8 @@ export function closedAutoChartCandles(
       !Number.isFinite(c.closeTime) ||
       c.openTime < now - span * 501 ||
       c.openTime > now ||
-      c.closeTime > now
+      // Exchange closeTime is an inclusive end ms; the bar is only final at T + 1.
+      c.closeTime >= now
     )
       continue;
     const previous = versions.get(c.openTime);
@@ -104,7 +105,8 @@ export function closedAutoChartCandles(
       c.openTime > now ||
       c.closeTime - c.openTime < span - 1 ||
       c.closeTime - c.openTime > span ||
-      c.closeTime > now ||
+      // Exchange closeTime is an inclusive end ms; the bar is only final at T + 1.
+      c.closeTime >= now ||
       ![c.open, c.high, c.low, c.close].every(validPrice) ||
       c.low > Math.min(c.open, c.close) ||
       c.high < Math.max(c.open, c.close) ||
