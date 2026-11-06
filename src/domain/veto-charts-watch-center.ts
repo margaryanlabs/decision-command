@@ -14,11 +14,18 @@ export type WatchedMarket = Pick<ScenarioWatch, "symbol" | "interval">;
 export function resolveWatchSelectedLevel(
   levels: readonly AutoChartLevel[],
   selection: string,
+  observedCloseTime: number | null,
 ): AutoChartLevel | null {
-  if (!selection) return null;
+  if (!selection || !Number.isSafeInteger(observedCloseTime) ||
+      observedCloseTime == null || observedCloseTime <= 0) return null;
   const matches = levels.filter(level =>
     (level.kind === "support" || level.kind === "resistance") &&
+    level.source === "confirmed_pivots" &&
     Number.isFinite(level.price) && level.price > 0 &&
+    Number.isSafeInteger(level.touches) && level.touches >= 1 &&
+    Number.isSafeInteger(level.firstTime) && level.firstTime > 0 &&
+    Number.isSafeInteger(level.lastTime) &&
+    level.lastTime >= level.firstTime && level.lastTime <= observedCloseTime &&
     level.kind + ":" + level.price === selection);
   return matches.length === 1 ? matches[0]! : null;
 }
