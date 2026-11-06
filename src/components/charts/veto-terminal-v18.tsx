@@ -207,9 +207,9 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  replaying, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
+  replaying, sliceKey, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
 }: {
-  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
   onWatch:()=>void;
@@ -217,7 +217,7 @@ export function VetoTerminalIntelligence({
   onFollowScenario:(s:ChartScenario)=>void;
 }) {
   const ready = result.status === "READY";
-  const now = buildVetoNow(result, scenarios, replaying);
+  const now = buildVetoNow(result, scenarios, replaying, sliceKey);
   const nearest = now.nearest;
   const upper = scenarios.find((s) => s.direction === "ABOVE");
   const lower = scenarios.find((s) => s.direction === "BELOW");
