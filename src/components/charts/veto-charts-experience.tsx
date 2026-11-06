@@ -174,6 +174,11 @@ export function VetoChartsExperience() {
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "degraded">("loading");
+  // The exchange catalog is an ephemeral verified source, not permanent
+  // proof that every former listing is still available.
+  const [catalogReload, setCatalogReload] = useState(0);
+  const lastCatalogAttemptRef = useRef(0);
+  const lastResumePollRef = useRef(Date.now());
   const [perpOk, setPerpOk] = useState(false);
   const [spotOk, setSpotOk] = useState(false);
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
@@ -190,6 +195,12 @@ export function VetoChartsExperience() {
   useEffect(() => {
     const controller = new AbortController();
     let mounted = true;
+    lastCatalogAttemptRef.current = Date.now();
+    // A cached listing is not a fresh exchange receipt: during each retry
+    // the picker must not label an old Spot/perp identity as VERIFIED.
+    setCatalogStatus("loading");
+    setPerpOk(false);
+    setSpotOk(false);
     const deadline = window.setTimeout(() => {
       controller.abort();
       if (mounted) setCatalogStatus("degraded");
@@ -208,7 +219,31 @@ export function VetoChartsExperience() {
       window.clearTimeout(deadline);
       controller.abort();
     };
-  }, []);
+  }, [catalogReload]);
+  useEffect(() => {
+    // A resumed Android tab should revalidate the exchange rather than
+    // leaving a failed source on screen until the next 60-second poll.
+    // Throttle focus/online/visibility events so one unlock never floods
+    // Hyperliquid with repeated market and candle requests.
+    const onResume = () => {
+      if (document.visibilityState === "hidden" || !navigator.onLine) return;
+      const now = Date.now();
+      if (now - lastResumePollRef.current < 30_000) return;
+      lastResumePollRef.current = now;
+      setClock(now);
+      setReload(value => value + 1);
+      if (catalogStatus === "degraded" && now - lastCatalogAttemptRef.current >= 30_000)
+        setCatalogReload(value => value + 1);
+    };
+    window.addEventListener("online", onResume);
+    window.addEventListener("focus", onResume);
+    document.addEventListener("visibilitychange", onResume);
+    return () => {
+      window.removeEventListener("online", onResume);
+      window.removeEventListener("focus", onResume);
+      document.removeEventListener("visibilitychange", onResume);
+    };
+  }, [catalogStatus]);
   const [eventStudy, setEventStudy] = useState<ChartEventStudy | null>(null);
   // A deliberate, one-shot Ask draft bound to the exact replayed market slice.
   // Drafting a question never sends it and never generates a model forecast.
@@ -1116,6 +1151,7 @@ export function VetoChartsExperience() {
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           onMarket={chooseMarket} markets={markets}
           catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+          onRetryCatalog={() => setCatalogReload(value => value + 1)}
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
