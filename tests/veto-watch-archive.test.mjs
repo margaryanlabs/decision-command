@@ -119,6 +119,9 @@ test("corrupt external change cannot be repaired by an unaware tab", () => {
 test("the Watch component persists before announcing, suspends conflicting tabs, and never saves mere hydration", () => {
   const source = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
   assert.match(source, /watches === savedWatchesRef\.current/);
+  assert.match(source, /if \(savedWatchesRef\.current !== null\) setWatches\(savedWatchesRef\.current\)/);
+  assert.match(source, /if \(replaying \|\| storageFailed\) setRemoteMonitor\("PAUSED"\)/);
+  assert.match(source, /Historical replay: monitoring stopped/);
   assert.match(source, /writeWatchArchive\(/);
   assert.match(source, /if \(!saved\.ok\)/);
   assert.ok(source.indexOf("if (!saved.ok)") < source.indexOf("watchEventsRef.current(confirmed)"));
