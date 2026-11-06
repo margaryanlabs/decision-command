@@ -353,3 +353,21 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk and compatibility:** Strict fail-closed policy for malformed *closed* candles can make replay unavailable if cached data are corrupt; this is intentional. Validate the actual Hyperliquid feed, app source integration and browser behavior in an authorized full checkout. Keep PR draft, no production merge or preview replacement.
 
 **Next:** QA-02/03 full TypeScript/Node suite and targeted replay/browser QA once full private checkout and CI infrastructure are available. Release NOT READY.
+
+## 2026-11-06 · Interactive continuation — REP-01 overlapping timeline and mixed-duration integrity
+
+**Scope:** existing V28 draft PR #718. No merge/deploy or production/provider/database changes.
+
+**Verified defect:** `buildChartReplayWindow` deduplicated only exact `openTime` values, then sorted the remaining rows. An otherwise well-formed closed candle beginning halfway through an existing 1h candle was accepted and shifted the historical cursor. Likewise, a 30m-duration closed candle placed into a 1h source sequence was accepted. The later auto-chart analyzer may filter malformed rows, but the replay `total`, cursor and reconstructed `asOf` must not be based on an inconsistent timeline. This is separate from the prior malformed price and volume fix.
+
+**Before-fix evidence:** exact GitHub `src/domain/auto-chart-replay.ts` blob `0c071a3d383d80692a2440a6fa6ab40261d1473b` passed an overlapping 1h candle and a 30m-duration row as valid history with 66 returned rows and cursor 65.
+
+**Committed changes:**
+- `e043b71be42c5086875a484f08398de1b3999514` — new `tests/veto-charts-replay.test.mjs` regression for overlap at multiple source positions, mixed duration in both historical cursor and full-window mode, and a genuine missing-bar gap as allowed context.
+- `360eddbf1ef5e267c628d37de3a5f50bc75eb1fc` — replay domain now checks that all closed candles share the same positive safe-integer inclusive duration and do not overlap with the prior closed observation; conflicting timeline returns empty history/invalid cursor/zero total. Gaps remain unfilled.
+
+**Executed narrow verification:** fetched exact old/new domain code and exact updated test bodies through GitHub. Extracted the original `buildChartReplayWindow` function, stripping TypeScript syntax and non-null assertions solely for V8 evaluation; bound six actual selected replay test bodies to each implementation using assertion shims. **Old: 5/6 tests** (new overlap/mixed-duration case fails); **new: 6/6, 73 assertions pass**. Other selected tests cover malformed OHLCV, unfinished trailing candle, invalid cursor and conflicting duplicates. This is source-derived JS execution, not an actual `node --test` run, TypeScript compile, React/Chromium test or release QA.
+
+**Limits and risks:** Without a timeframe parameter, the replay domain checks consistency within the closed series, not an exchange-certified interval identity; the Hyperliquid ingestion layer separately enforces the requested interval. In the presence of a genuine historical data gap, replay preserves observations without inventing missing bars, and later indicator analysis applies its own continuity rules. Full authenticated build/browser checks remain mandatory.
+
+**Next:** QA-02/03 full TypeScript/Node/security suite in authenticated checkout; verify browser replay cursors and strict timeline behavior on actual captured exchange data. Existing V23 and production unchanged. **Release NOT READY.**
