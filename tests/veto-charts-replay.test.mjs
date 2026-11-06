@@ -251,6 +251,40 @@ test("an in-flight server archive lookup is aborted when the chart context chang
     "a canceled lookup must retire its old loading row");
 });
 
+
+test("server archive timeout releases loading state without treating a timeout as navigation", async () => {
+  const source = readFileSync(
+    new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  assert.match(source, /const deadline = window\.setTimeout\(\(\) => \{\s*timedOut = true;\s*controller\.abort\(\);\s*\}, 15_000\)/,
+    "server history must have a bounded wait for both auth and network");
+  assert.match(source, /Promise\.race\(\[supabase\?\.auth\.getSession\(\), canceled\]\)/,
+    "stalled authentication must not keep a pending answer forever");
+  assert.match(source, /Promise\.race\(\[fetch\("\/api\/charts-memory", \{[\s\S]*?signal: controller\.signal,[\s\S]*?\}\), canceled\]\)/,
+    "stalled HTTP fetch must finish on deadline even if transport ignores abort");
+  assert.match(source, /Promise\.race\(\[response\.json\(\), canceled\]\)/,
+    "stalled JSON decoding must finish on deadline");
+  assert.match(source, /window\.clearTimeout\(deadline\)/,
+    "a successful or failed archive request must clean up its deadline timer");
+  assert.match(source, /controller\.signal\.aborted && !timedOut\s*\? old\.filter/,
+    "navigation cancellation must retire stale rows; timeout must display a failure");
+  assert.match(source, /"Archive request timed out\."/,
+    "timeout must not be misrepresented as a verified archived observation");
+
+  const controller = new AbortController();
+  const neverSettles = new Promise(() => {});
+  const canceled = new Promise((_, reject) => {
+    controller.signal.addEventListener("abort", () =>
+      reject(new Error("CHART_ARCHIVE_ABORTED")), { once: true });
+  });
+  const result = Promise.race([neverSettles, canceled]).then(
+    () => "UNEXPECTED_SUCCESS",
+    (error) => error.message,
+  );
+  controller.abort();
+  assert.equal(await result, "CHART_ARCHIVE_ABORTED",
+    "a never-settling operation must release when its deadline aborts");
+});
+
 test("replay canvas never displays live transport pending/error as historical status", () => {
   const source = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
   assert.match(source, /waiting=\{!replay && current\.pending\}/,
