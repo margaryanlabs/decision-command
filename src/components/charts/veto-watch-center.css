@@ -135,3 +135,13 @@
   outline: 2px solid #e0f5e7;
   outline-offset: 2px;
 }
+
+/* Five chart intelligence actions need deliberate small-screen wrapping. */
+@media (min-width: 651px) and (max-width: 1160px) {
+  .v18-insight-actions { flex-wrap: wrap; }
+  .v18-insight-actions button { flex: 1 1 155px; }
+}
+@media (max-width: 650px) {
+  .v18-insight-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .v18-insight-actions .v18-insight-primary { grid-column: 1 / -1; }
+}
