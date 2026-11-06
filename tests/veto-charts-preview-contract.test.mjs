@@ -136,4 +136,14 @@ test("V33 production gate requires a real-browser Watch/Now persistence and sour
       "V33 browser coverage missing required scenario: " + marker);
   }
   assert.doesNotMatch(qa, /fakeCandles|mockCandles|generateRandomCandles/);
+  // V18 desktop navigation is "Workspace sections", not "Workspace modes".
+  // The browser gate must use the persisted, validated chart workspace mode
+  // and test the real React path instead of querying nonexistent navigation.
+  assert.match(qa, /veto-charts-workspace-v10/);
+  assert.match(qa, /data-workspace-mode/);
+  assert.match(qa, /expectIntelligence\(page\)/);
+  assert.doesNotMatch(qa, /Workspace modes|switchToIntelligence/);
+  assert.match(qa, /localStorage\.getItem\(k\)/);
+  assert.doesNotMatch(qa, /localStorage\.setItem\("veto-charts-scenario-watches-v1"/);
+
 });
