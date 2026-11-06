@@ -37,6 +37,7 @@ import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
 import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
+import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
 
 export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
@@ -224,17 +225,16 @@ export function VetoChartsContextPanel({
     // consume its nonce until the actual Scenarios panel is open.
     // Once visible, consume invalid stale context only once and abstain.
     handledFollowNonceRef.current = watchFollowRequest.nonce;
-    if (context.replaying || context.result.status !== "READY" ||
-        candidate.state !== "CONDITIONAL" ||
-        candidate.contextKey !== activeSliceKey ||
-        candidate.trigger == null || !Number.isFinite(candidate.trigger) ||
-        candidate.trigger <= 0 || !candidate.direction) return;
+    const verified = resolveChartScenarioWatchPrefill(
+      candidate, context.result, activeSliceKey, context.replaying,
+    );
+    if (!verified) return;
     setWatchPrefill(previous => ({
       nonce: (previous?.nonce ?? 0) + 1,
       symbol: context.symbol,
       interval: context.interval,
-      kind: candidate.direction === "ABOVE" ? "resistance" : "support",
-      price: candidate.trigger!,
+      kind: verified.kind,
+      price: verified.price,
     }));
   }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
       context.symbol, context.interval, activeSliceKey]);
@@ -1055,14 +1055,18 @@ export function VetoChartsContextPanel({
             ru={ru}
             onScenario={onScenario}
             onWatchScenario={(scenario) => {
-              if (!ready || context.replaying || scenario.trigger == null ||
-                  scenario.direction == null) return;
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
               setWatchPrefill(previous => ({
                 nonce: (previous?.nonce ?? 0) + 1,
                 symbol: context.symbol,
                 interval: context.interval,
-                kind: scenario.direction === "ABOVE" ? "resistance" : "support",
-                price: scenario.trigger!,
+                kind: verified.kind,
+                price: verified.price,
               }));
             }}
             onSelect={onSelect}
