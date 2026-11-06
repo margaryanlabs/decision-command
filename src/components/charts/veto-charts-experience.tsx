@@ -193,6 +193,7 @@ export function VetoChartsExperience() {
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
+  const [watchFocusNonce, setWatchFocusNonce] = useState(0);
   const receiveWatchEvents = useCallback((confirmed: ScenarioWatch[]) => {
     setWatchNotice(previous => {
       const known = new Set(previous.map(watch => watch.id));
@@ -1599,7 +1600,7 @@ export function VetoChartsExperience() {
               onAnalyze={() => openTab("overview")}
               onAsk={() => openTab("ask")}
               onScenarios={() => openTab("scenarios")}
-              onWatch={() => openTab("scenarios")}
+              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
               onScenario={showScenarioOnChart}
             />}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
@@ -2085,6 +2086,7 @@ export function VetoChartsExperience() {
             onAskObject={() => openTab("ask")}
             onScenario={showScenarioOnChart}
             onWatchEvents={receiveWatchEvents}
+            watchFocusNonce={watchFocusNonce}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
           />
