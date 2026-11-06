@@ -1595,7 +1595,8 @@ export function VetoChartsExperience() {
               </div>
               </div>
             {!focus && <VetoTerminalIntelligence
-              ru={ru} result={result} replaying={replaying} observedBars={result.rows.length}
+              ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
+              observedBars={result.rows.length}
               evidenceCount={visible.length} scenarios={quickScenarios}
               selectedScenarioId={scenario?.id ?? null}
               selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
