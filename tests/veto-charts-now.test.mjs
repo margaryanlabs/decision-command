@@ -110,6 +110,7 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   assert.match(terminal, /data-v30-now/);
   assert.match(terminal, /now.state !== "LIVE"/);
   assert.match(terminal, /onFollowScenario\(nearest.scenario\)/);
+  assert.match(terminal, /!nearest\?\.watchable/);
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
   assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
   assert.match(shell, /candidate.contextKey !== chartSliceKey\(context\)/);
@@ -145,4 +146,40 @@ test("out-of-range yet safe-integer candle time abstains without crashing the da
   assert.equal(now.state, "WITHHELD");
   assert.equal(now.lastCloseTime, null);
   assert.equal(now.nearest, null);
+});
+
+test("VETO NOW Follow is available only for a source-verified exact pivot", () => {
+  const exact = { kind: "resistance", price: 102, touches: 3,
+    firstTime: LAST - 8 * 3_600_000, lastTime: LAST,
+    source: "confirmed_pivots" };
+  const now = buildVetoNow(market({ resistances: [exact] }),
+    [scenario("ABOVE", 102)], false, "test");
+  assert.equal(now.nearest?.trigger, 102);
+  assert.equal(now.nearest?.watchable, true);
+});
+test("VETO NOW disables Follow for a missing or corrected exact pivot", () => {
+  const level = { kind: "resistance", price: 102.000001, touches: 3,
+    firstTime: LAST - 8 * 3_600_000, lastTime: LAST,
+    source: "confirmed_pivots" };
+  const missing = buildVetoNow(market(),
+    [scenario("ABOVE", 102)], false, "test");
+  const corrected = buildVetoNow(market({ resistances: [level] }),
+    [scenario("ABOVE", 102)], false, "test");
+  assert.equal(missing.nearest?.trigger, 102);
+  assert.equal(missing.nearest?.watchable, false);
+  assert.equal(corrected.nearest?.watchable, false);
+});
+test("future or unverified pivot evidence cannot enable VETO NOW Follow", () => {
+  const base = { kind: "support", price: 99, touches: 2,
+    firstTime: LAST - 4 * 3_600_000, lastTime: LAST,
+    source: "confirmed_pivots" };
+  for (const pivot of [
+    { ...base, lastTime: LAST + 3_600_000 },
+    { ...base, source: "user_annotation" },
+    { ...base, touches: 0 },
+  ]) {
+    const now = buildVetoNow(market({ supports: [pivot] }),
+      [scenario("BELOW", 99)], false, "test");
+    assert.equal(now.nearest?.watchable, false);
+  }
 });
