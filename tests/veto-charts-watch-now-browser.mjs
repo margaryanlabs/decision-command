@@ -89,6 +89,15 @@ try {
     assert.equal(await follow.count(), 1);
     assert.equal(await follow.isEnabled(), true,
       "At least one verifiable market condition is available in captured BTC/4h");
+    // The displayed Follow action is a specific user-visible price and
+    // direction. Never accept a different threshold in the Watch form,
+    // even if the alternative pivot is valid but not the nearest condition.
+    const targetDirection = await follow.getAttribute("data-watch-direction");
+    const targetPrice = Number(await follow.getAttribute("data-watch-trigger"));
+    assert.ok(targetDirection === "ABOVE" || targetDirection === "BELOW");
+    assert.ok(Number.isFinite(targetPrice) && targetPrice > 0);
+    const expectedSelection =
+      (targetDirection === "ABOVE" ? "resistance:" : "support:") + targetPrice;
     const initial = await page.evaluate(k => {
       const rawData = localStorage.getItem(k);
       return rawData ? JSON.parse(rawData) : [];
@@ -101,6 +110,8 @@ try {
     const selection = await setup.locator("select").first().inputValue();
     assert.match(selection, /^(support|resistance):[0-9.]+$/,
       "Follow must resolve the exact verified selected level");
+    assert.equal(selection, expectedSelection,
+      "Watch setup must not silently switch to a different level than the displayed NOW action");
     const create = setup.getByRole("button", { name: "Start watch", exact: true });
     assert.equal(await create.isEnabled(), true,
       "Observed source, frozen capture and exact prefill admit local Watch");
