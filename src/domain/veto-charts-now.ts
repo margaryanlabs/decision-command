@@ -1,6 +1,6 @@
 import type { AutoChartResult } from "./auto-chart-analysis.ts";
 import type { ChartScenario } from "./chart-scenarios.ts";
-import { resolveWatchSelectedLevel } from "./veto-charts-watch-center.ts";
+import { resolveChartScenarioWatchPrefill } from "./veto-charts-watch-center.ts";
 
 /** Point-in-time market briefing for the first VETO Charts product.
  * This is a deterministic projection of already-verified closed candles and
@@ -101,10 +101,10 @@ export function buildVetoNow(
       distanceAtr: valid(normalizedAtr) ? normalizedAtr : null,
       phase: beyond ? "BEYOND_BOUNDARY_UNCONFIRMED" : "APPROACHING",
       sourceObjectId: scenario.evidenceObjectId,
-      watchable: resolveWatchSelectedLevel(
-        [...result.supports, ...result.resistances],
-        (scenario.direction === "ABOVE" ? "resistance:" : "support:") + scenario.trigger,
-        time,
+      // Identical gate to Scenario Lab: a source-correct price is not
+      // sufficient if the scenario was produced by another candle revision.
+      watchable: resolveChartScenarioWatchPrefill(
+        scenario, result, expectedSliceKey, replaying,
       ) !== null,
       scenario,
     });
