@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
 import {
   clearOptionalAnalyticsHistory,
   readOptionalAnalyticsConsent,
@@ -8,7 +9,6 @@ import {
 } from "@/lib/product-analytics";
 import "./veto-charts-legal.css";
 
-export type VetoLegalKind = "terms" | "privacy" | "risk" | "support";
 type Copy = { en: string; ru: string };
 type Section = { heading: Copy; text: Copy[] };
 type LegalDocument = { title: Copy; subtitle: Copy; sections: Section[] };
@@ -180,20 +180,6 @@ const legal: Record<VetoLegalKind, LegalDocument> = {
     ],
   },
 };
-
-const pages: {kind: VetoLegalKind; href: string; en: string; ru: string}[] = [
-  {kind:"terms",href:"/terms",en:"Terms",ru:"Условия"},
-  {kind:"privacy",href:"/privacy",en:"Privacy",ru:"Приватность"},
-  {kind:"risk",href:"/risk-disclosure",en:"Risk",ru:"Риски"},
-  {kind:"support",href:"/support",en:"Support",ru:"Поддержка"},
-];
-
-export function VetoLegalLinks({ ru, compact = false }: {ru:boolean;compact?:boolean}) {
-  return <nav className={"v45-legal-links" + (compact ? " is-compact" : "")}
-    aria-label={ru ? "Юридическая информация VETO Charts" : "VETO Charts legal information"}>
-    {pages.map(p => <a key={p.kind} href={p.href}>{ru ? p.ru : p.en}</a>)}
-  </nav>;
-}
 
 export function VetoOptionalAnalyticsControls({ru}:{ru:boolean}) {
   const [consent, setConsent] = useState<OptionalAnalyticsConsent>("unset");
