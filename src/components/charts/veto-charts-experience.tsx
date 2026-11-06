@@ -33,6 +33,11 @@ import {
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {
+  nextCatalogCheckDelay,
+  shouldPollAfterResume,
+  shouldRecheckCatalogAfterResume,
+} from "@/domain/veto-market-catalog-freshness";
+import {
   FALLBACK_MARKETS, isChartMarketCoin, searchMarkets,
   type VetoMarket,
 } from "@/domain/veto-market-catalog";
@@ -224,16 +229,15 @@ export function VetoChartsExperience() {
     };
   }, [catalogReload]);
   useEffect(() => {
-    if (catalogStatus === "loading") return;
     // A "ready" catalog is a bounded exchange observation, not a permanent
-    // assertion of currently listed coins. Retry incomplete metadata at a
-    // slower cadence; never poll in a hidden/offline browser tab.
-    const intervalMs = catalogStatus === "ready" ? 15 * 60_000 : 2 * 60_000;
-    const elapsed = Math.max(0, Date.now() - lastCatalogAttemptRef.current);
+    // assertion of currently listed coins. Retry partial metadata more slowly;
+    // do not poll a hidden/offline browser tab.
+    const delay = nextCatalogCheckDelay(catalogStatus, Date.now(), lastCatalogAttemptRef.current);
+    if (delay === null) return;
     const timer = window.setTimeout(() => {
       if (document.visibilityState !== "hidden" && navigator.onLine)
         setCatalogReload(value => value + 1);
-    }, Math.max(1_000, intervalMs - elapsed));
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [catalogStatus, catalogReload]);
   useEffect(() => {
@@ -246,15 +250,14 @@ export function VetoChartsExperience() {
       if (document.visibilityState === "hidden" || !navigator.onLine) return;
       const now = Date.now();
       const networkRestored = event.type === "online" && connectivityLostRef.current;
-      if (!networkRestored && now - lastResumePollRef.current < 30_000) return;
+      if (!shouldPollAfterResume(now, lastResumePollRef.current, networkRestored)) return;
       connectivityLostRef.current = false;
       lastResumePollRef.current = now;
       setClock(now);
       setReload(value => value + 1);
-      const elapsed = now - lastCatalogAttemptRef.current;
-      if ((catalogStatus === "degraded" && (networkRestored || elapsed >= 30_000)) ||
-          (catalogStatus === "ready" && elapsed >= 15 * 60_000))
-        setCatalogReload(value => value + 1);
+      if (shouldRecheckCatalogAfterResume(
+        catalogStatus, now, lastCatalogAttemptRef.current, networkRestored,
+      )) setCatalogReload(value => value + 1);
     };
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onResume);
