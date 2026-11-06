@@ -31,6 +31,7 @@ import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
 import {
   analyzeAutoChart,
   closedAutoChartCandles,
+  MIN_AUTO_CHART_READY_BARS,
   type AutoChartInterval,
   type AutoChartResult,
 } from "@/domain/auto-chart-analysis";
@@ -557,7 +558,8 @@ export function VetoChartsExperience() {
   );
   const ready = result.status === "READY",
     replayMax = (replay?.rows ?? closed).length - 1,
-    canReplay = replayMax >= 64;
+    replayMin = MIN_AUTO_CHART_READY_BARS - 1,
+    canReplay = replayMax >= Math.max(64, replayMin);
   const replaying = !!replay;
   const lastKnownStructure = replaying && ready
     ? objects.filter((item) =>
@@ -687,8 +689,10 @@ export function VetoChartsExperience() {
     if (!canReplay) return;
     const rows = replay?.rows ?? closed;
     const index =
-      time == null ? Math.max(59, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
-    if (index < 0) return;
+      time == null ? Math.max(replayMin, rows.length - 49) : rows.findIndex((c) => c.closeTime === time);
+    // Never replace an explicitly requested older timestamp with a later one.
+    // A prefix below the analysis minimum cannot produce READY evidence.
+    if (index < replayMin) return;
     if (!keepStudy) setEventStudy(null);
     setHistoricalAskSeed(null);
     // Freeze the original candle series only ONCE. Switching event study
@@ -1906,10 +1910,10 @@ export function VetoChartsExperience() {
                   <button
                     type="button"
                     aria-label={ru ? "Шаг назад" : "Step back"}
-                    disabled={!replay || replay.index <= 0}
+                    disabled={!replay || replay.index <= replayMin}
                     onClick={() =>
                       setReplay((old) =>
-                        old ? { ...old, index: Math.max(0, old.index - 1) } : null,
+                        old ? { ...old, index: Math.max(replayMin, old.index - 1) } : null,
                       )
                     }
                   >
@@ -1940,14 +1944,17 @@ export function VetoChartsExperience() {
                   <input
                     type="range"
                     aria-label={ru ? "Исторический курсор" : "Historical cursor"}
-                    min="0"
-                    max={Math.max(0, replayMax)}
+                    min={replayMin}
+                    max={Math.max(replayMin, replayMax)}
                     disabled={!replay}
-                    value={replay?.index ?? Math.max(0, replayMax)}
+                    value={replay?.index ?? Math.max(replayMin, replayMax)}
                     onChange={(e) => {
                       setPlaying(false);
                       const index = Number(e.target.value);
-                      setReplay((old) => (old ? { ...old, index } : null));
+                      if (!Number.isSafeInteger(index)) return;
+                      setReplay((old) => (old ? {
+                        ...old, index: Math.max(replayMin, Math.min(old.rows.length - 1, index)),
+                      } : null));
                     }}
                   />
                   <button
