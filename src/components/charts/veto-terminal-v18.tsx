@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
-  Activity, ArrowUpRight, BarChart3, ChevronDown, Clock3, Crosshair, MessageSquare,
+  Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
   Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
@@ -206,11 +206,12 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  onEvidence, onAnalyze, onAsk, onScenarios, onScenario,
+  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario,
 }: {
   ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
+  onWatch:()=>void;
   onScenario:(s:ChartScenario)=>void;
 }) {
   const ready = result.status === "READY";
@@ -305,6 +306,8 @@ export function VetoTerminalIntelligence({
       </button>
       <button type="button" onClick={onAnalyze}><BarChart3 size={16}/>{ru ? "Анализ" : "Analysis"}</button>
       <button type="button" onClick={onScenarios}><TrendingUp size={16}/>{ru ? "Сценарии" : "Scenarios"}</button>
+      <button type="button" onClick={onWatch} disabled={!ready || (!upper && !lower)}
+        data-v29-watch-entry><BellRing size={16}/>{ru ? "Следить" : "Watch"}</button>
       <button type="button" onClick={onAsk}><MessageSquare size={16}/>Ask VETO</button>
     </div>
     <p className="v18-insight-note">{ru ?
