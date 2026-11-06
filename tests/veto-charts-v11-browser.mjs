@@ -79,7 +79,10 @@ try {
       const compactRect = await sourceSummary.boundingBox();
       assert.ok(compactRect && compactRect.width <= 64,
         "source control must leave room for five timeframe buttons");
-      await sourceSummary.click();
+      // The first summary click above already expanded this native <details>.
+      // A second click would close it; test the OPEN disclosure before closing.
+      assert.equal(await sourceReceipt.getAttribute("open"), "",
+        "source receipt is expanded by the first click");
       const receiptPopup = sourceReceipt.locator(".v27-source-popover");
       const receiptRect = await receiptPopup.boundingBox();
       assert.ok(receiptRect && receiptRect.x >= -1 &&
@@ -88,6 +91,8 @@ try {
       assert.equal(await receiptPopup.locator("[data-v27-provider]").isVisible(),true,
         "compact control still reveals the full source provenance");
       await sourceSummary.click();
+      assert.equal(await receiptPopup.isVisible(), false,
+        "closing provenance removes the overlay and returns space to the chart");
     }
     // V26 real command palette: one keyboard flow works on mobile and
     // desktop without touching external providers or changing market series.
