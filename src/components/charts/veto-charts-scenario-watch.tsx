@@ -98,11 +98,15 @@ export function VetoChartsScenarioWatch({
     } catch {
       setStorageIssue("UNAVAILABLE");
       setStorageFailed(true);
+      if (savedWatchesRef.current !== null) setWatches(savedWatchesRef.current);
       return;
     }
     if (!saved.ok) {
       setStorageIssue(saved.reason);
       setStorageFailed(true);
+      // A failed write must not leave an unsaved new watch or a falsely
+      // confirmed status displayed as though it were durable.
+      if (savedWatchesRef.current !== null) setWatches(savedWatchesRef.current);
       return;
     }
     rawArchiveRef.current = saved.raw;
