@@ -97,3 +97,25 @@ test("standard chart release gates actually execute polling recovery regressions
       gate + " must execute the chart regression suite before releasing");
   }
 });
+
+test("V33 production gate requires a real-browser Watch/Now persistence and source-failure journey", () => {
+  const scripts = JSON.parse(text("package.json")).scripts;
+  assert.equal(scripts["test:charts-watch-browser"],
+    "node tests/veto-charts-watch-now-browser.mjs");
+  assert.match(scripts["qa:charts:production"], /npm run test:charts-watch-browser/);
+  const qa = text("tests/veto-charts-watch-now-browser.mjs");
+  for (const marker of [
+    "charts-hyperliquid-btc-4h.json",
+    "data-v30-now",
+    "data-v30-follow-condition",
+    "data-v29-watch-setup",
+    "A reload never silently discards a Watch",
+    "Another tab changed the watch archive",
+    'data-v27-source-state="error"',
+    "qa provider deliberately unavailable",
+  ]) {
+    assert.ok(qa.toLowerCase().includes(marker.toLowerCase()),
+      "V33 browser coverage missing required scenario: " + marker);
+  }
+  assert.doesNotMatch(qa, /fakeCandles|mockCandles|generateRandomCandles/);
+});
