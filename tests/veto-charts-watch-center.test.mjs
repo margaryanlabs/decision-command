@@ -137,6 +137,10 @@ test("corrected and ambiguous source levels fail closed instead of changing a sa
 test("Watch UI discloses stale selections and resumes promptly after visibility races", () => {
   const watch = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
   assert.match(watch, /resolveWatchSelectedLevel\(options, levelKey\)/);
+  // Preselected scenario levels must match exactly, never by price tolerance.
+  assert.match(watch, /resolveWatchSelectedLevel\(\s*options, watchPrefill\.kind \+ ":" \+ watchPrefill\.price/);
+  assert.doesNotMatch(watch, /Math\.abs\(level\.price - watchPrefill\.price\)/);
+  assert.match(watch, /previous\.length >= LIMIT \? previous : \[watch, \.\.\.previous\]/);
   assert.doesNotMatch(watch, /options\[0\] \?\? null/);
   assert.match(watch, /Выбери проверенный уровень/);
   assert.match(watch, /rerunWhenFree = true/);
