@@ -253,5 +253,10 @@ test("NOW and Scenario Lab both route through the same verified handoff gate", (
   assert.equal((panel.match(/resolveChartScenarioWatchPrefill\(/g) ?? []).length, 2);
   assert.match(panel, /onWatchScenario=\{\(scenario\) => \{/);
   assert.match(panel, /if \(!verified\) return;/);
+  const lab = readFileSync(new URL("../src/components/charts/veto-charts-scenario-lab.tsx", import.meta.url), "utf8");
+  assert.match(lab, /resolveChartScenarioWatchPrefill\(/);
+  assert.match(lab, /disabled=\{!watchTarget\}/);
+  assert.match(lab, /data-watch-eligibility=\{watchTarget \? "VERIFIED" : "WITHHELD"\}/);
+  assert.match(lab, /Watch unavailable: the exact verified level or candle-slice revision/);
   assert.doesNotMatch(panel, /kind: scenario\.direction === "ABOVE"/);
 });
