@@ -89,8 +89,15 @@ test("analytics is opt-in and disabling deletes browser history and session ID",
     setGlobal("CustomEvent", class {
       constructor(name, init) { this.type = name; this.detail = init.detail; }
     });
+    // Simulate legacy auto-captured events from the pre-consent version.
+    local.set("veto:analytics-events:v1", '[{"legacy":true}]');
+    session.set("veto:analytics-session:v1", "old-session-id");
     // No analytics endpoint is set in the Node unit runner.
     assert.equal(readOptionalAnalyticsConsent(), "unset");
+    assert.equal(local.has("veto:analytics-events:v1"), false,
+      "Upgrading without consent erases pre-consent event history");
+    assert.equal(session.has("veto:analytics-session:v1"), false,
+      "Upgrading without consent clears legacy session tracking");
     trackProductEvent("page_view");
     assert.equal(local.size, 0, "No consent must neither store data nor emit events");
     assert.equal(dispatched.length, 0);
