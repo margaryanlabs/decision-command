@@ -44,7 +44,7 @@ test("VETO Charts has separate accessible Terms, Privacy, Risk and Support pages
 
 test("isolated review serves the actual legal pages instead of chart on those paths", () => {
   const review = source("review/charts/main.tsx");
-  assert.match(review, /<I18nProvider><Outlet \/><\/I18nProvider>/);
+  assert.match(review, /<I18nProvider><Suspense[\s\S]*<Outlet \/><\/Suspense><\/I18nProvider>/);
   assert.match(review, /component: VetoChartsExperience/);
   for (const path of ["/terms", "/privacy", "/risk-disclosure", "/support"]) {
     assert.ok(review.includes('path: "' + path + '"'), path);
