@@ -190,3 +190,23 @@ test("local Watch waits for tab visibility and uses the verified source guard", 
   assert.match(source, /visibilityEpoch/);
   assert.match(source, /document\.addEventListener\("visibilitychange", onVisibility\)/);
 });
+
+test("Watch Center refuses a hidden future bar even when the last candle looks fresh", () => {
+  const current = bar(2, 104);
+  const earlier = bar(1, 102);
+  const future = bar(3, 106);
+  const observedAt = START + 2 * HOUR + 100;
+  const watch = newWatch("future-in-middle");
+  assert.equal(canEvaluateWatchedMarket([earlier, current], "1h", observedAt), true);
+  for (const unsafe of [
+    [future, earlier, current], // Future content is not necessarily the last entry.
+    [current, earlier, current], // Non-monotonic/duplicated chronology.
+    [{ ...earlier, closeTime: earlier.closeTime + 0.5 }, current],
+  ]) {
+    assert.equal(canEvaluateWatchedMarket(unsafe, "1h", observedAt), false);
+    assert.equal(advanceWatchedMarket([watch], "BTC", "1h", unsafe, observedAt)[0], watch);
+    assert.equal(canEvaluateLocalChartWatch({
+      status: "READY", rows: unsafe, lastCloseTime: current.closeTime,
+    }, "1h", observedAt), false);
+  }
+});
