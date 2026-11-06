@@ -47,3 +47,46 @@ Actual Render logs/Chromium will determine whether Supabase is truly
 deferred and that no desktop/mobile UI regressions occurred. Native
 full `qa:charts:production`, physical Android, operator identity,
 Supabase/Neon staging, RLS and security review are separate prerequisites.
+
+## Measured Render V49 results — 2026-11-06
+
+- First live test deploy: dep-dbmvuru1egvs73do0sa0, source commit
+  aedf6b3b734e42f2b42e200d3dbca2f25c12cbdb, status LIVE.
+- Second audit-verified visual deploy: dep-dbn00jjbc2fs73b33810,
+  source commit 563211732c349a52b458c52285aee66f5dbd769c, LIVE.
+- HTTPS review: https://veto-charts-v10-review.onrender.com/
+- Native TypeScript PASS; V45 legal/privacy 6/6 PASS; V46 UX 7/7 PASS;
+  V47 UX 5/5 PASS; V48 source 4/4 PASS; V49 auth 3/3 PASS.
+- Actual generated Vite JS: initial index 279,069 bytes, real chart
+  route 262,701 bytes, Supabase Auth 207,577 bytes (deferred).
+  All JavaScript output combined 820,252 bytes. These are
+  **uncompressed output bytes**, not mobile timing results.
+- Real Chromium: long V11 suite PASS at 360, 390, 768, 1440 and 1920px;
+  V46 mobile suite PASS at 390/1440px; V48 extended lazy-browser PASS.
+  Extended V48 scenario expressly checks that initial chart, ordinary
+  Ask VETO, Radar and Research do NOT fetch a supabase-* JS file,
+  and that opening prospective Market Memory DOES load that module.
+  Pinned Hyperliquid BTC OHLCV candle count was preserved.
+- Source code maintains a strict 15-second cancelable request deadline
+  for history lookups, with no stale cross-market receipt display.
+
+## Dependency safety evidence
+
+- Npm audit of all dependencies: **7 moderate, 0 high, 0 critical**.
+  All identified packages belong to TypeScript ESLint / minimatch
+  tooling dependency chain, not chart trading execution.
+- Npm audit with --omit=dev: **0 total advisories** reported,
+  including 0 moderate/high/critical in production-only packages.
+- This is an advisory snapshot; zero reported advisories is NOT
+  proof of security or authorization correctness. No dependency
+  upgrades, lockfile edits, force fixes or paid credentials were used.
+
+## Still blocking production
+
+- Full exact-HEAD npm run qa:charts:production has not been certified
+  by this visual preview build.
+- Physical Android usability, cloud auth permissions, server receipts,
+  DSR, Supabase/Neon stage, legal/operator verification remain pending.
+- A previous separate page-extraction browser returned a generic
+  router error for V48 while public Render Chromium succeeded; user
+  Android and diverse browsers need further acceptance checks.
