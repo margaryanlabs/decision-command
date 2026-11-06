@@ -476,6 +476,15 @@ function Landing() {
           </div>
         </section>
       </main>
+      <footer className="mx-auto flex max-w-[1600px] flex-col justify-between gap-4 border-t border-white/[.075] px-5 py-6 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:px-8">
+        <span>© {new Date().getUTCFullYear()} MARGARYAN LABS · VETO / RESEARCH SOFTWARE</span>
+        <nav aria-label={ru ? "Юридическая информация" : "Legal and support information"} className="flex flex-wrap gap-x-5 gap-y-3">
+          <a href="/terms" className="hover:text-foreground">{ru ? "Условия" : "Terms"}</a>
+          <a href="/privacy" className="hover:text-foreground">{ru ? "Приватность" : "Privacy"}</a>
+          <a href="/risk-disclosure" className="hover:text-foreground">{ru ? "Риски" : "Risk Disclosure"}</a>
+          <a href="/support" className="hover:text-foreground">{ru ? "Поддержка" : "Support"}</a>
+        </nav>
+      </footer>
     </div>
   );
 }
