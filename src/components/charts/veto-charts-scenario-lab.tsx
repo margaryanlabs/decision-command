@@ -1,6 +1,7 @@
 import { ArrowUpRight, BellRing } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
-import { chartObjectLabel } from "@/domain/chart-intelligence";
+import { chartObjectLabel, chartSliceKey } from "@/domain/chart-intelligence";
+import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildScenarioResearch } from "@/domain/chart-scenario-research";
 
@@ -35,6 +36,11 @@ export function VetoChartsScenarioLab({
         const s = item.scenario;
         const neutral = item.direction === "neutral";
         const available = item.state === "CONDITIONAL";
+        const watchTarget = s
+          ? resolveChartScenarioWatchPrefill(
+              s, context.result, chartSliceKey(context), context.replaying,
+            )
+          : null;
         return (
           <article
             className="v10-scenario"
@@ -169,11 +175,23 @@ export function VetoChartsScenarioLab({
                 )}
                 {s?.direction && s.trigger != null && context.result.status === "READY" &&
                   !context.replaying && (
-                  <button type="button" className="v29-follow-scenario"
-                    data-v29-follow-scenario onClick={() => onWatchScenario(s)}>
-                    <BellRing size={13} />
-                    {ru ? "Следить за этим условием" : "Watch this condition"}
-                  </button>
+                  <>
+                    <button type="button" className="v29-follow-scenario"
+                      data-v29-follow-scenario
+                      data-watch-eligibility={watchTarget ? "VERIFIED" : "WITHHELD"}
+                      disabled={!watchTarget}
+                      onClick={() => { if (watchTarget) onWatchScenario(s); }}>
+                      <BellRing size={13} />
+                      {ru ? "Следить за этим условием" : "Watch this condition"}
+                    </button>
+                    {!watchTarget && (
+                      <small role="status" className="v6-watch-caution">
+                        {ru
+                          ? "Наблюдение недоступно: точный подтверждённый уровень или версия свечного среза больше не совпадает."
+                          : "Watch unavailable: the exact verified level or candle-slice revision no longer matches."}
+                      </small>
+                    )}
+                  </>
                 )}
               </>
             )}
