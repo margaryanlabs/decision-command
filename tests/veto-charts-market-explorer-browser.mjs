@@ -94,10 +94,13 @@ try {
     const results = picker.locator(".v43-market-row");
     assert.match(await results.first().innerText(), /PERP/);
     assert.match(await results.last().innerText(), /SPOT/);
-    await results.last().locator(".v43-favorite-toggle").click();
-    assert.equal(await results.last().locator(".v43-favorite-toggle")
+    const spotRow = picker.locator(".v43-market-row")
+      .filter({ has: picker.locator(".v43-row-copy small").filter({ hasText: "SPOT" }) });
+    assert.equal(await spotRow.count(), 1);
+    await spotRow.locator(".v43-favorite-toggle").click();
+    assert.equal(await spotRow.locator(".v43-favorite-toggle")
       .getAttribute("aria-pressed"), "true");
-    await results.last().locator(".v43-market-select").click();
+    await spotRow.locator(".v43-market-select").click();
     assert.match(await picker.locator(".v43-selected-label").innerText(), /HYPE.*USDC/s);
     await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
     assert.ok(unsupportedRequests > 0,
