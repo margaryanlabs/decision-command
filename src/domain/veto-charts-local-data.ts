@@ -1,5 +1,5 @@
 /** Explicit, browser-only data rights for VETO Charts.
- * No wildcard localStorage.clear(): that would erase unrelated app/account state.
+ * Never clear the entire browser storage: that would erase unrelated account state.
  * Preserve raw values on export, including unknown forward-version formats.
  */
 export const VETO_CHART_STORAGE_KEYS = [
