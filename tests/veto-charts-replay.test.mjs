@@ -233,6 +233,24 @@ test("Ask draft clears before paint when Replay cursor changes and parent retire
     "stale parent state must be cleared");
 });
 
+
+test("an in-flight server archive lookup is aborted when the chart context changes", () => {
+  const source = readFileSync(
+    new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  assert.match(source, /const pendingArchiveControllers = useRef<Set<AbortController>>\(new Set\(\)\)/);
+  assert.match(source, /useLayoutEffect\(\(\) => \(\) => \{[\s\S]*?controller\.abort\(\)[\s\S]*?pendingArchiveControllers\.current\.clear\(\)[\s\S]*?\}, \[key\]\)/,
+    "outstanding receipts must be canceled on context changes before paint");
+  assert.match(source, /const controller = new AbortController\(\);[\s\S]*?pendingArchiveControllers\.current\.add\(controller\)/);
+  assert.match(source, /signal: controller\.signal/,
+    "browser transport must actually receive the cancellation signal");
+  assert.match(source, /const session = await supabase\?\.auth\.getSession\(\);\s*if \(controller\.signal\.aborted\) return;/,
+    "a canceled auth lookup must not start a new server request");
+  assert.match(source, /const raw: unknown = await response\.json\(\);\s*if \(controller\.signal\.aborted\) return;/,
+    "a canceled response must not be turned into matching market history");
+  assert.match(source, /controller\.signal\.aborted\s*\? old\.filter\(\(entry\) => entry\.answer !== pending\)/,
+    "a canceled lookup must retire its old loading row");
+});
+
 test("replay canvas never displays live transport pending/error as historical status", () => {
   const source = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
   assert.match(source, /waiting=\{!replay && current\.pending\}/,
