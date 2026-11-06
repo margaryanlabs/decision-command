@@ -1147,8 +1147,8 @@ export function VetoChartsExperience() {
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
               <h1>
-                {symbol}
-                <span> / USD · {interval.toUpperCase()}</span>
+                {markets.find(m => m.coin === symbol)?.base ?? symbol}
+                <span> / {markets.find(m => m.coin === symbol)?.quote ?? "USD"} · {interval.toUpperCase()}</span>
               </h1>
               <div
                 className="v10-modes"
@@ -2202,6 +2202,14 @@ export function VetoChartsExperience() {
       </main>
       {moreOpen && (
         <div className="v10-more-menu">
+          <button type="button" onClick={() => {
+            setMoreOpen(false);
+            setPanelOpen(false);
+            setPlaying(false);
+            setTimelineOpen(true);
+          }}>
+            <Clock3 size={17}/>{ru ? "Машина времени" : "Time Machine"}
+          </button>
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
