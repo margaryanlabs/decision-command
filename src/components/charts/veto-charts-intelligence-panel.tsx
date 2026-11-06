@@ -42,7 +42,7 @@ const date = (value: number, ru: boolean) =>
 export function VetoChartsIntelligencePanel({
   ru, result, symbol, interval, ready, selectedId, stories, onSelectLevel, onAction, drawerOpen, onClose, onNavigateSymbol, replaying, structure, selectedLineId, onSelectTrendline, onShowStructure, navigationRequest, onTabChange,
 }: {
-  ru: boolean; result: AutoChartResult; symbol: "BTC" | "ETH" | "SOL"; interval: AutoChartInterval;
+  ru: boolean; result: AutoChartResult; symbol: string; interval: AutoChartInterval;
   ready: boolean; selectedId: string | null; stories: ChartStory[];
   structure: ChartStructure; selectedLineId: string | null;
   onSelectTrendline: (line: EvidenceTrendline) => void;
@@ -53,7 +53,7 @@ export function VetoChartsIntelligencePanel({
   replaying: boolean;
   navigationRequest: { tab:"observations"|"structure"|"scenarios"|"ask"; nonce:number };
   onTabChange: (tab:Tab) => void;
-  onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
+  onNavigateSymbol: (symbol: string) => void;
 }) {
   const [tab, setTab] = useState<Tab>("observations");
   const [input, setInput] = useState("");

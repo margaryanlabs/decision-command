@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   FALLBACK_MARKETS, combineMarkets, isChartMarketCoin,
-  parsePerpMarkets, parseSpotMarkets, searchMarkets,
+  parsePerpMarkets, parseSpotMarkets, resolveVerifiedSelectedMarket, searchMarkets, selectMarketPickerResults,
 } from "../src/domain/veto-market-catalog.ts";
 
 test("exchange-listed perp universe replaces the artificial three-coin selector", () => {
@@ -96,4 +96,56 @@ test("partial source coverage is explicit: fallback is never presented as the gl
   assert.match(picker, /aria-label=\{ru \? "Поиск по всем доступным рынкам"/);
   assert.match(terminal, /<VetoMarketPicker/);
   assert.doesNotMatch(terminal, /const assets = \["BTC", "ETH", "SOL"\]/);
+});
+
+test("picker ranks all exchange rows before limiting the first 100 results", () => {
+  const markets = Array.from({ length: 170 }, (_, i) => {
+    const coin = "T" + String(i).padStart(3, "0");
+    return { coin, base: coin, quote: "USD", kind: "perp", venue: "Hyperliquid", label: coin };
+  });
+  const ranked = selectMarketPickerResults(markets, "", "all", ["T169"], ["T168"], 100);
+  assert.equal(ranked.total, 170);
+  assert.equal(ranked.results.length, 100);
+  assert.deepEqual(ranked.results.slice(0, 3).map(m => m.coin), ["T169", "T168", "T000"]);
+  assert.deepEqual(markets.slice(0, 3).map(m => m.coin), ["T000", "T001", "T002"],
+    "Sorting must not mutate provider data");
+  const searched = selectMarketPickerResults(markets, "t169", "perp", ["T001"], ["T168"], 100);
+  assert.deepEqual(searched.results.map(m => m.coin), ["T169"],
+    "Search relevance takes precedence over unrelated favorites");
+  assert.equal(searched.total, 1);
+  const filtered = selectMarketPickerResults(markets, "", "spot", ["T169"], [], 100);
+  assert.deepEqual(filtered, { results: [], total: 0 });
+});
+
+test("market picker shows a truthful visible/total count for clipped catalogs", () => {
+  const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
+  assert.match(picker, /selectMarketPickerResults\(source, query, kind, favorites, recent, 100\)/);
+  assert.match(picker, /results\.length\}\s*\/\s*\{total/);
+  assert.match(picker, /total > results\.length/);
+  assert.match(picker, /Уточните поиск/);
+});
+
+test("restored market identity is never invented when catalog coverage is unavailable", () => {
+  const perps = parsePerpMarkets({ universe: [{ name: "BTC" }, { name: "ETH" }] });
+  const spots = parseSpotMarkets({
+    tokens: [{ index: 0, name: "USDC" }, { index: 150, name: "HYPE" }],
+    universe: [{ index: 107, tokens: [150, 0] }],
+  });
+  const both = combineMarkets(perps, spots);
+  assert.equal(resolveVerifiedSelectedMarket("@107", both, true, true)?.label, "HYPE / USDC");
+  assert.equal(resolveVerifiedSelectedMarket("BTC", both, true, true)?.kind, "perp");
+  assert.equal(resolveVerifiedSelectedMarket("@107", both, true, false), null,
+    "Failed spotMeta must not assert that @107 is a USD perpetual");
+  assert.equal(resolveVerifiedSelectedMarket("BTC", both, false, true), null,
+    "Failed perp metadata must not certify a fallback BTC label");
+  assert.equal(resolveVerifiedSelectedMarket("@107", perps, true, false), null,
+    "A stale restored market is unverified, not reinterpreted as a perp");
+  assert.equal(resolveVerifiedSelectedMarket("NONLISTED", both, true, true), null);
+  assert.equal(resolveVerifiedSelectedMarket("<script>", both, true, true), null);
+  const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
+  assert.match(picker, /resolveVerifiedSelectedMarket\(coin, markets, perpOk, spotOk\)/);
+  assert.match(picker, /data-market-verified=/);
+  assert.match(picker, /MARKET UNVERIFIED/);
+  assert.doesNotMatch(picker, /const quote = current\?\.quote \?\? "USD"/);
+  assert.doesNotMatch(picker, /const marketKind = current\?\.kind \?\? "perp"/);
 });

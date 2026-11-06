@@ -101,3 +101,46 @@ export function searchMarkets(markets: readonly VetoMarket[], query: string,
     return rank(a) - rank(b) || a.base.localeCompare(b.base);
   }).slice(0, max);
 }
+
+/** Rank the full available set *before* limiting the visible picker rows.
+ * Otherwise a favorite beyond the first 100 exchange symbols disappears
+ * until its name is manually searched. Search relevance takes precedence
+ * when a query is present; favorites do not hide exact ticker matches.
+ */
+export function selectMarketPickerResults(
+  markets: readonly VetoMarket[],
+  query: string,
+  kind: "all" | "perp" | "spot",
+  favorites: readonly string[],
+  recent: readonly string[],
+  max = 100,
+): { results: VetoMarket[]; total: number } {
+  const matched = searchMarkets(markets, query, kind, markets.length);
+  if (!query.trim()) {
+    const rank = (market: VetoMarket): number => {
+      const favorite = favorites.indexOf(market.coin);
+      if (favorite >= 0) return favorite;
+      const previous = recent.indexOf(market.coin);
+      return previous >= 0 ? 100 + previous : 1000;
+    };
+    // Stable JS sorting preserves provider order within the same rank.
+    matched.sort((a, b) => rank(a) - rank(b));
+  }
+  return { results: matched.slice(0, max), total: matched.length };
+}
+
+/** Identify a selected pair only when its actual catalog source succeeded.
+ * A restored @spot-id must never be labeled as a USD perpetual simply
+ * because its metadata request failed or is still loading.
+ */
+export function resolveVerifiedSelectedMarket(
+  coin: string,
+  markets: readonly VetoMarket[],
+  perpOk: boolean,
+  spotOk: boolean,
+): VetoMarket | null {
+  if (!isChartMarketCoin(coin)) return null;
+  const match = markets.find(m => m.coin === coin);
+  if (!match) return null;
+  return (match.kind === "perp" ? perpOk : spotOk) ? match : null;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Star, WifiOff, X } from "lucide-react";
 import {
-  FALLBACK_MARKETS, searchMarkets, type VetoMarket,
+  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
 } from "@/domain/veto-market-catalog";
 
 const FAV_KEY = "veto-chart-market-favorites-v1";
@@ -37,21 +37,19 @@ export function VetoMarketPicker({
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const available = markets.length ? markets : FALLBACK_MARKETS;
-  const current = available.find(m => m.coin === coin) ?? FALLBACK_MARKETS.find(m => m.coin === coin);
+  const current = resolveVerifiedSelectedMarket(coin, markets, perpOk, spotOk);
   const display = current?.base ?? coin;
-  const quote = current?.quote ?? "USD";
-  const marketKind = current?.kind ?? "perp";
+  const quote = current?.quote ?? null;
+  const marketKind = current?.kind ?? null;
+  const identity = current
+    ? `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
+    : status === "loading"
+      ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
+      : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
-  const results = useMemo(() => {
+  const { results, total } = useMemo(() => {
     const source = onlyFavorites ? available.filter(m => favorites.includes(m.coin)) : available;
-    const matched = searchMarkets(source, query, kind, 100);
-    if (query.trim()) return matched;
-    const score = (m: VetoMarket) => {
-      const f = favorites.indexOf(m.coin);
-      const r = recent.indexOf(m.coin);
-      return f >= 0 ? f : r >= 0 ? 50 + r : 200;
-    };
-    return [...matched].sort((a, b) => score(a) - score(b));
+    return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
   }, [available, query, kind, favorites, recent, onlyFavorites]);
 
   useEffect(() => {
@@ -104,12 +102,13 @@ export function VetoMarketPicker({
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}>
+      <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}
+        data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{display.slice(0, 1).toUpperCase()}</span>
         <span className="v43-selected-label">
-          <strong>{display} <em>/ {quote}</em></strong>
-          <small>HYPERLIQUID · {marketKind === "spot" ? "SPOT" : "PERPETUAL"}</small>
+          <strong>{display} {quote && <em>/ {quote}</em>}</strong>
+          <small>{identity}</small>
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
@@ -142,7 +141,7 @@ export function VetoMarketPicker({
           <span>{status === "loading" ? (ru ? "Загрузка биржевого каталога…" : "Loading exchange markets…")
             : status === "degraded" ? (ru ? "Каталог частично недоступен" : "Some market listings unavailable")
             : (ru ? "Доступные рынки биржи" : "Exchange-listed markets")}</span>
-          <strong>{available.length}</strong>
+          <strong>{results.length} / {total}</strong>
         </div>
         {status === "degraded" && <div className="v43-market-warning">
           <WifiOff size={14} aria-hidden="true"/>
@@ -174,6 +173,10 @@ export function VetoMarketPicker({
             {ru ? "Нет доступного инструмента по запросу." : "No available market matches your search."}
           </p>}
         </div>
+        {total > results.length && <p className="v43-market-limit" role="status">
+          {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`
+              : `Showing first ${results.length} of ${total}. Refine search to find more.`}
+        </p>}
         <div className="v43-market-footer">
           <span>{ru ? "Источник: Hyperliquid" : "Source: Hyperliquid"}</span>
           <span>PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}</span>
