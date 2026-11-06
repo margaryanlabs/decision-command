@@ -188,17 +188,22 @@ export function VetoChartsExperience() {
   // A missing market listing may never be represented as full market coverage.
   useEffect(() => {
     const controller = new AbortController();
-    const deadline = window.setTimeout(() => controller.abort(), 15_000);
+    let mounted = true;
+    const deadline = window.setTimeout(() => {
+      controller.abort();
+      if (mounted) setCatalogStatus("degraded");
+    }, 15_000);
     void fetchChartMarkets(controller.signal).then(result => {
-      if (controller.signal.aborted) return;
+      if (!mounted || controller.signal.aborted) return;
       setMarkets(result.markets);
       setPerpOk(result.perpOk);
       setSpotOk(result.spotOk);
       setCatalogStatus(result.perpOk && result.spotOk ? "ready" : "degraded");
     }).catch(() => {
-      if (!controller.signal.aborted) setCatalogStatus("degraded");
+      if (mounted) setCatalogStatus("degraded");
     }).finally(() => window.clearTimeout(deadline));
     return () => {
+      mounted = false;
       window.clearTimeout(deadline);
       controller.abort();
     };
