@@ -22,7 +22,10 @@ test("isolated V10 Vite review does not publish the main application's public tr
 test("V10 static build has the real React experience as its entry point", () => {
   const main = text("review/charts/main.tsx");
   assert.match(main, /import \{ VetoChartsExperience \} from/);
-  assert.match(main, /<VetoChartsExperience\s*\/>/);
+  assert.match(main, /component:\s*VetoChartsExperience/);
+  assert.match(main, /path:\s*"\/veto-charts"/);
+  assert.match(main, /<I18nProvider><Outlet\s*\/><\/I18nProvider>/);
+  assert.match(main, /VetoChartsLegalPage/, "The same review bundle must serve actual legal routes");
   assert.doesNotMatch(main, /fixture|demoChart|mockCandles|screenshot/i);
   const html = text("review/charts/index.html");
   assert.match(html, /src="\/main\.tsx"/);
