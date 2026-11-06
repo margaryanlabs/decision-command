@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -11,9 +12,7 @@ import {
 
 const STORAGE_KEY = "veto-charts-scenario-watches-v1";
 const LIMIT = 10;
-const fmt = (n: number) => new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: n < 10 ? 4 : n < 100 ? 3 : 2,
-}).format(n);
+const fmt = formatVetoPrice;
 const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
   ru ? "ru-RU" : "en-US",
   { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
