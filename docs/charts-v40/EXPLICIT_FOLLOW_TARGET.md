@@ -59,3 +59,23 @@ Vercel account build-rate limits prevent claiming an exact-V40 native
 success. The last confirmed READY Vercel preview is for a prior commit,
 not V40; that builder's nonblocking Chromium probe lacked `libnspr4.so`.
 Full Playwright tests in a suitable environment remain release-blocking.
+
+## Intermediate native Vercel test result
+
+The Vercel builder ran an intermediate **V40 UI-only** commit
+`b6417765db06306525855e7c8f9e42b98bf8a258`, deployment
+`dpl_yJheWfmHcdtphW2aVfMBH8cKMAaj`:
+
+- Native TypeScript typechecking progressed to the Node tests;
+- TAP reported **242 passed / 243 tests**, one failure;
+- **test #53** in `tests/veto-charts-now.test.mjs` used an old
+  *source-code regex* `onFollowScenario(nearest.scenario)` and failed
+  because the new implementation correctly calls
+  `onFollowScenario(followable.scenario)`.
+- That stale source-contract test was updated in subsequent commit
+  `33b800517340585e679e1da21770126adc24ccfd`, and the current
+  18-case VETO NOW suite passed in the isolated V8 harness.
+
+The exact newer V40 head **has not** received a successful native
+Vercel build, so do not extrapolate **243/243** or **246/246** from these
+facts. The browser and Android release gates remain outstanding.
