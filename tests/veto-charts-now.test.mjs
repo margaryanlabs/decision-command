@@ -109,8 +109,10 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   assert.match(terminal, /buildVetoNow\(result, scenarios, replaying, sliceKey\)/);
   assert.match(terminal, /data-v30-now/);
   assert.match(terminal, /now.state !== "LIVE"/);
-  assert.match(terminal, /onFollowScenario\(nearest.scenario\)/);
-  assert.match(terminal, /!nearest\?\.watchable/);
+  assert.match(terminal, /onFollowScenario\(followable\.scenario\)/);
+  assert.match(terminal, /!followable/);
+  assert.match(terminal, /data-v40-watch-target/);
+  assert.match(terminal, /followingAlternative/);
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
   assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
   assert.match(shell, /candidate.contextKey !== chartSliceKey\(context\)/);
@@ -192,4 +194,50 @@ test("VETO NOW Follow request waits for the actual open Scenario sheet", () => {
   assert.ok(guard > 0 && consume > guard && prefill > consume,
     "A closed/mobile panel must not lose a queued Follow shortcut");
   assert.match(panel, /watchFollowRequest, open, space, tab, context\.replaying/);
+});
+
+test("VETO NOW preserves nearest research boundary while identifying the next source-verified watchable one", () => {
+  const verified = { kind: "resistance", price: 105, touches: 3,
+    firstTime: LAST - 8 * 3_600_000, lastTime: LAST,
+    source: "confirmed_pivots" };
+  const now = buildVetoNow(market({ resistances: [verified] }), [
+    scenario("ABOVE", 102), scenario("ABOVE", 105),
+  ], false, "test");
+  assert.equal(now.nearest?.trigger, 102,
+    "The factual nearest condition must not silently be replaced");
+  assert.equal(now.nearest?.watchable, false);
+  assert.equal(now.followable?.trigger, 105,
+    "Alternative must resolve the exact confirmed pivot");
+  assert.equal(now.followable?.scenario.trigger, 105);
+  assert.equal(now.alternatives[0]?.trigger, 105);
+});
+
+test("VETO NOW follows the nearest when verified; does not manufacture an alternative", () => {
+  const verified = { kind: "support", price: 99, touches: 2,
+    firstTime: LAST - 8 * 3_600_000, lastTime: LAST,
+    source: "confirmed_pivots" };
+  const now = buildVetoNow(market({ supports: [verified] }), [
+    scenario("BELOW", 99), scenario("ABOVE", 104),
+  ], false, "test");
+  assert.equal(now.nearest?.trigger, 99);
+  assert.equal(now.followable?.id, now.nearest?.id);
+  const unavailable = buildVetoNow(market(), [
+    scenario("BELOW", 99), scenario("ABOVE", 104),
+  ], false, "test");
+  assert.equal(unavailable.nearest?.trigger, 99);
+  assert.equal(unavailable.followable, null);
+  assert.equal(buildVetoNow(market({ status: "STALE" }), [
+    scenario("BELOW", 99),
+  ], false, "test").followable, null);
+});
+
+test("a forged or future-confirmed alternative cannot enable VETO NOW Follow", () => {
+  const badPivot = { kind: "resistance", price: 105, touches: 2,
+    firstTime: LAST - 8 * 3_600_000, lastTime: LAST + 3_600_000,
+    source: "confirmed_pivots" };
+  const now = buildVetoNow(market({ resistances: [badPivot] }), [
+    scenario("ABOVE", 102), scenario("ABOVE", 105),
+  ], false, "test");
+  assert.equal(now.nearest?.trigger, 102);
+  assert.equal(now.followable, null);
 });
