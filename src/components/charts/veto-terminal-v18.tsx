@@ -219,6 +219,11 @@ export function VetoTerminalIntelligence({
   const ready = result.status === "READY";
   const now = buildVetoNow(result, scenarios, replaying, sliceKey);
   const nearest = now.nearest;
+  const followable = now.followable;
+  // Never quietly set a Watch on a different price from the one shown as
+  // the NEAREST CONDITION. Explicitly name any actionable alternative.
+  const followingAlternative = nearest != null && followable != null &&
+    nearest.id !== followable.id;
   const upper = scenarios.find((s) => s.direction === "ABOVE");
   const lower = scenarios.find((s) => s.direction === "BELOW");
   const bias = !ready ? (ru ? "Не подтверждено" : "Withheld")
@@ -280,15 +285,32 @@ export function VetoTerminalIntelligence({
         <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
           "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
         {nearest && !nearest.watchable && now.state === "LIVE" && (
-          <small role="status">{ru
-            ? "Этот сценарий доступен для анализа, но точный подтверждённый уровень Watch недоступен."
-            : "This scenario is inspectable, but its exact verified Watch level is unavailable."}</small>
+          <small role="status" data-v40-watch-target>
+            {followingAlternative && followable ? (
+              ru
+                ? "Ближайший уровень недоступен для Watch. Проверенная альтернатива: "
+                : "Nearest boundary is not watchable. Verified alternative: "
+            ) : (
+              ru
+                ? "Этот сценарий доступен для анализа, но точный подтверждённый уровень Watch недоступен."
+                : "This scenario is inspectable, but its exact verified Watch level is unavailable."
+            )}
+            {followingAlternative && followable &&
+              (followable.direction === "ABOVE"
+                ? (ru ? "выше " : "above ") : (ru ? "ниже " : "below ")) +
+                number(followable.trigger)}
+          </small>
         )}
         <button type="button" data-v30-follow-condition
-          disabled={now.state !== "LIVE" || !nearest?.watchable}
-          onClick={() => { if (nearest?.watchable && now.state === "LIVE") onFollowScenario(nearest.scenario); }}>
+          disabled={now.state !== "LIVE" || !followable}
+          onClick={() => {
+            if (now.state === "LIVE" && followable)
+              onFollowScenario(followable.scenario);
+          }}>
           <BellRing size={14} aria-hidden="true"/>
-          {ru ? "Следить за условием" : "Follow condition"}
+          {followingAlternative
+            ? (ru ? "Следить за альтернативой" : "Follow verified alternative")
+            : (ru ? "Следить за условием" : "Follow condition")}
         </button>
       </div>
     </div>
