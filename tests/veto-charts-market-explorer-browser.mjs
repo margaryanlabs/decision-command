@@ -126,8 +126,13 @@ try {
     await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
     assert.ok(unsupportedRequests > 0,
       "An unavailable market is a source failure, never a fabricated candle series");
-    assert.notEqual(await plot.getAttribute("data-bars"), recordedBars,
-      "Invalid source must not retain BTC's historical source as if it belonged to HYPE");
+    // A source with no verified bars may correctly UNMOUNT the candle
+    // canvas. Absence of chart is the safe fail-closed outcome; if a
+    // canvas remains, it must never reuse the previous BTC bar count.
+    const spotChartBars = (await plot.count()) > 0
+      ? await plot.getAttribute("data-bars") : null;
+    assert.notEqual(spotChartBars, recordedBars,
+      "Invalid HYPE source must not display previous BTC candles as if they belonged to Spot");
 
     await picker.locator("summary").click();
     await picker.locator("input").fill("BTC");
