@@ -124,12 +124,21 @@ export function VetoChartsScenarioWatch({
   useEffect(() => {
     if (!loaded || storageFailed) return;
     const onExternalChange = (event: StorageEvent) => {
-      if (event.storageArea !== window.localStorage ||
-          (event.key !== STORAGE_KEY && event.key !== null)) return;
-      // The storage event comes from ANOTHER tab. Fail closed instead of
-      // silently overwriting their archive with this tab's stale snapshot.
-      if (event.key === null || event.newValue !== rawArchiveRef.current) {
-        setStorageIssue("CONFLICT");
+      // Storage can be revoked after initial hydration (privacy modes,
+      // sandbox policy, browser permission changes). Even reading the
+      // localStorage getter can throw SecurityError inside an event handler.
+      // Fail closed rather than leaving monitoring active or throwing.
+      try {
+        if (event.storageArea !== window.localStorage ||
+            (event.key !== STORAGE_KEY && event.key !== null)) return;
+        // The storage event comes from ANOTHER tab. Never let this tab write
+        // or advance its stale observation snapshot after a concurrent change.
+        if (event.key === null || event.newValue !== rawArchiveRef.current) {
+          setStorageIssue("CONFLICT");
+          setStorageFailed(true);
+        }
+      } catch {
+        setStorageIssue("UNAVAILABLE");
         setStorageFailed(true);
       }
     };
