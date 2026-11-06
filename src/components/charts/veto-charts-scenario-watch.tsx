@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
-import { readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
+import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
@@ -124,23 +124,15 @@ export function VetoChartsScenarioWatch({
   useEffect(() => {
     if (!loaded || storageFailed) return;
     const onExternalChange = (event: StorageEvent) => {
-      // Storage can be revoked after initial hydration (privacy modes,
-      // sandbox policy, browser permission changes). Even reading the
-      // localStorage getter can throw SecurityError inside an event handler.
-      // Fail closed rather than leaving monitoring active or throwing.
-      try {
-        if (event.storageArea !== window.localStorage ||
-            (event.key !== STORAGE_KEY && event.key !== null)) return;
-        // The storage event comes from ANOTHER tab. Never let this tab write
-        // or advance its stale observation snapshot after a concurrent change.
-        if (event.key === null || event.newValue !== rawArchiveRef.current) {
-          setStorageIssue("CONFLICT");
-          setStorageFailed(true);
-        }
-      } catch {
-        setStorageIssue("UNAVAILABLE");
-        setStorageFailed(true);
-      }
+      const decision = classifyWatchArchiveStorageEvent(
+        event, () => window.localStorage, STORAGE_KEY, rawArchiveRef.current,
+      );
+      if (decision === "IGNORE") return;
+      // Unknown access or a stale tab must suspend both local persistence and
+      // remote polling: never assert that a changed archive is monitored.
+      if (decision === "CONFLICT") setStorageIssue("CONFLICT");
+      else setStorageIssue("UNAVAILABLE");
+      setStorageFailed(true);
     };
     window.addEventListener("storage", onExternalChange);
     return () => window.removeEventListener("storage", onExternalChange);
