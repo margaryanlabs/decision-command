@@ -2244,6 +2244,9 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
+          <a className="v45-more-legal" href="/support">
+            <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
+          </a>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
             <Search size={17}/>
