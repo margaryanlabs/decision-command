@@ -154,3 +154,19 @@ test("VETO NOW preview title identifies the current product without a stale V28 
   assert.match(html, /name="robots" content="noindex,nofollow"/);
   assert.doesNotMatch(html, /Mobile Source Receipt|<title>VETO ONE V28/);
 });
+
+test("VETO NOW real-candle fixture integration is part of the standard production build gate", () => {
+  const scripts = JSON.parse(text("package.json")).scripts;
+  assert.ok(scripts["test:auto-charts"].split(/\s+/u)
+    .includes("tests/veto-charts-now-recorded-market.test.mjs"));
+  const spec = text("tests/veto-charts-now-recorded-market.test.mjs");
+  assert.match(spec, /analyzeAutoChart\(/);
+  assert.match(spec, /analyzeChartStructure\(/);
+  assert.match(spec, /buildChartIntelligence\(/);
+  assert.match(spec, /buildChartScenarios\(/);
+  assert.match(spec, /buildVetoNow\(/);
+  assert.match(spec, /resolveWatchSelectedLevel\(/);
+  assert.match(spec, /createScenarioWatch\(/);
+  assert.match(spec, /charts-hyperliquid-btc-4h\.json/);
+  assert.doesNotMatch(spec, /Math\.random\(|fakeCandles|generateRandomCandles/);
+});
