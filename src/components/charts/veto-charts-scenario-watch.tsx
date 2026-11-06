@@ -3,7 +3,7 @@ import { fetchCandles } from "@/data/market/market-intelligence";
 import { readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
-import { advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
+import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
 import {
   advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
@@ -155,10 +155,8 @@ export function VetoChartsScenarioWatch({
   // Never advance a local watch while replaying, loading, or source-stale.
   useEffect(() => {
     if (!loaded || storageFailed || !ready || replaying ||
-        result.status !== "READY" || document.visibilityState !== "visible" ||
-        result.lastCloseTime == null ||
-        !isFreshScenarioWatchAnchor(interval, result.lastCloseTime, Date.now()) ||
-        result.rows.at(-1)?.closeTime !== result.lastCloseTime) return;
+        document.visibilityState !== "visible" ||
+        !canEvaluateLocalChartWatch(result, interval, Date.now())) return;
     setWatches(prev => {
       let changed = false;
       const next = prev.map(watch => {
