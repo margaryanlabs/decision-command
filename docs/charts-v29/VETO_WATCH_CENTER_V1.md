@@ -35,10 +35,10 @@ signal-generating model or invent additional forecasts.
    preselects an exact matching source-verified level in the existing Watch
    form. If the level is no longer available, watch creation stays disabled
    until the user explicitly selects a valid level.
-7. A first-fold **Watch** button opens the existing Scenario Watch workflow.
-8. The watch UI shows checking/degraded status, last attempted check time,
+7. A first-fold **Watch** button opens the existing Scenario Watch workflow and scrolls directly to its setup (not just the top of Scenario Lab). Dialog focus is stable across quote refreshes.
+8. The watch UI shows checking/degraded/paused status, last attempted check time,
    local-only boundaries and the existing source/data-gap warnings.
-9. Eight regression tests (seven domain cases and one integration source contract) cover grouped polling, cross-market
+9. Nine regression tests (seven domain cases and two integration source contracts) cover grouped polling, cross-market
    isolation, confirmation chronology, missing bars, stale responses,
    no replay/backfill semantics and no duplicate hydrated notifications.
 
@@ -46,7 +46,7 @@ signal-generating model or invent additional forecasts.
 
 - No server monitoring, notifications while the app is closed, Telegram push,
   browser OS push or guaranteed notification delivery in this version.
-- The hidden/inactive tab is **not** promised to continue checking.
+- Hidden/inactive browser tabs explicitly pause cross-market checks and abort their active request; visibility return restarts checking. This is NOT a server-side notification service.
 - The watch list remains in localStorage, is not signed or synced across devices,
   and does not establish immutable historical evidence.
 - No orders, stop-loss execution, price prediction, profitability calculation,
@@ -86,11 +86,24 @@ Interactive QA with the actual branch at 360, 390, 768, 1440 and 1920px:
 
 ## Status of verification
 
-GitHub writes and exact branch file readbacks are verified. The new tests are
-committed and added to the `test:auto-charts` npm script, but **the full
+GitHub writes and exact branch file readbacks are verified. In a V8 isolated
+harness using actual GitHub source with TypeScript annotations mechanically
+removed, **14/14 existing Scenario Watch and 7/7 new Watch Center domain test
+bodies passed**. Two added source-wiring contract checks also passed using
+the actual current GitHub UI source and a mocked file reader. These results
+are stronger than a static review but do **not** certify the native TypeScript
+build, React execution, source HTTP requests or mobile UI.
+
+The new tests are committed and wired into `test:auto-charts`, but **the full
 TypeScript/build/Node/Playwright/physical Android suite has NOT been run here**.
 The upstream GitHub Actions runner has previously reported startup_failure.
 Release stays a draft until executable QA and live source UX checks pass.
+
+### Follow-up UX hardening
+
+- An invalid scenario prefill does not poison another instrument/timeframe.
+- A hidden tab pauses remote polling explicitly. No call is treated as a confirmation when aborted.
+- The dialog close callback is referenced without causing repetitive keyboard-focus resets on market redraws.
 
 ## Next commercial milestone
 
