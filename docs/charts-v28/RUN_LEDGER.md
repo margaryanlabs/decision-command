@@ -272,3 +272,29 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Risk review:** the new guard deliberately refuses present-day recorded-history queries inside replay rather than guessing which records existed at the cursor. Live archive lookup is preserved. Strict transcript filtering may hide previously answered questions after changing replay cursor/focus; this is intentional fail-closed behavior. Historical OHLCV and source fetch receipt are untouched. No external service was called by the new guard.
 
 **Next:** audit stale historical Ask draft when replay cursor moves and the async archive response lifecycle when switching symbol; then run complete Node/TypeScript/Chromium QA on an authorized checkout. Production, main, Render V23, Supabase databases, billing, secrets and live trading unchanged. **Release: NOT READY.**
+
+## 2026-11-06 · Interactive continuation — REP-01 Time Capsule draft + async archive isolation
+
+**Scope:** source-level repair in existing draft PR #718. No deployment or production promotion.
+
+**Defect A — stale Time Capsule Ask draft:** A previously seeded question depended only on `historicalAskSeed` changes. Replay autoplay/scrubbing updates the candle-prefix `chartSliceKey(context)` without updating the seed object, leaving a question from the previous historical moment in the Ask composer. Returning to an old cursor could also reintroduce an unretired seed.
+
+**Real code/test commits:**
+- `1b03ac326452ddb36a04d251119aa47d5556244f` — regression cases for exact-slice seed and real React wiring.
+- `98eab025eb4d8b8c591d7ada90f615aece4671c5` — pure `isHistoricalAskSeedCurrent` guard.
+- `e2b18d30467073cdca929374d9f686f0615e944f` — Ask composer reconciles its historical draft in `useLayoutEffect` when the replay slice changes; sent suggestions stop controlling subsequent user-entered questions.
+- `45a24d0d841d37a832c1fa4f82d406c150b9d159` — owning workspace clears stale seeds when the exact candle-prefix identity changes, preventing resurrection on rewind.
+
+**Defect B — server archive request continues after navigation:** Authenticated `/api/charts-memory` could complete after market, timeframe, focus or Replay transition. Its previous loading row remained, and a late receipt could be attached to a no-longer-current question.
+
+**Real code/test commits:**
+- `ee7397d0649792fa6a623db698a852a532f8c991` — per-request AbortController, cancel all in-flight archive requests on context key changes, check signal after auth and JSON, remove canceled pending turns, and preserve normal current-slice responses.
+- `53c018f10577ac28e1506dcdb1a1580585afd64a` — source-contract regression checks for lifecycle cleanup, AbortSignal wiring, post-auth and post-JSON guards, and pending-row retirement.
+
+**Actually executed, narrow:** Fetched exact new GitHub source and the three new selected test bodies from `tests/veto-charts-replay.test.mjs`. Ran the extracted pure TypeScript guard after type-annotation removal and all three selected test bodies in the connector JavaScript V8 isolate with `node:test`, `node:assert`, and `fs` shims. **3/3 selected tests, 17 assertions passed.** Source wiring was inspected in the actual fetched components. **This was not Node's test runner and not a mounted React app.**
+
+**NOT executed / not proven:** actual repository `node --test`, `npm ci`, `typecheck:charts`, complete `test:auto-charts` and `test:charts-security`, Vite build, Chromium 360–1920px, Android/Telegram WebView, exact interactive V28 deployment. Full runtime timing, request cancellation under real browser fetch, and React effect ordering remain unverified.
+
+**Known limitation:** A previously submitted archive result is intentionally left as an old context-marked answer when no request remains in flight; future product QA may decide to hide stale live turns entirely. Canceling a request does not claim the provider processed no work. The stale draft fix must still be verified on a real device under autoplay and scrubbing.
+
+**Next gate:** QA-02 and QA-03 on an authorized authenticated checkout; then browser/Android regression of cursor movement, Ask submit and mid-flight context changes. Keep PR draft; no production, V23 Render, Supabase, payment, secrets or trading changes. **Release: NOT READY.**
