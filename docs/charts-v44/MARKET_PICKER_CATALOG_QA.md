@@ -37,3 +37,30 @@ At baseline V43, GitHub Actions returned `startup_failure` with no jobs, and Ver
 2. Finish mobile/desktop exploratory UX and keyboard/screen-reader QA, including 320px/390px/1440px layouts and market failure states.
 3. Validate Spot and Perp candles across liquid, illiquid and new markets; preserve fail-closed source integrity.
 4. Freeze one release candidate, collect evidence/screenshots, and open a controlled closed beta.
+
+## Confirmed hosted TypeScript blocker and fix
+
+Two real Vercel preview build attempts on early V44 commits reported `TS2322`
+and `TS2345` at `src/components/charts/veto-charts-context-panel.tsx`
+(lines 652 and 688): the selected chart symbol is now `string`, but
+`ChartMemoryObservation.symbol` was still restricted to `"BTC" | "ETH" | "SOL"`.
+
+- Fixed `src/domain/chart-memory.ts`: retain a `string` market identifier
+  in browser-local memory and validate via the existing bounded
+  `isChartMarketCoin` used by V43 exchange selection. This accepts properly
+  formed Hyperliquid spot `@107` and `PURR/USDC` alongside perps while
+  preserving chronology, price, field and duplicate safeguards.
+- Added local observation regression cases to `tests/veto-charts-v10.test.mjs`
+  covering DOGE/HYPE/spot and malicious/invalid identifiers.
+- Evaluated the exact current GitHub validator and memory code with TS
+  syntax removed in isolated V8: **18/18 assertions passed**, including
+  legacy BTC, valid spot/perp, malformed IDs, duplicate archive and
+  impossible chronology.
+- Independently tested the current market catalog picker functions with
+  TS signature removal in isolated V8: **5/5 assertions passed**.
+
+These isolated V8 executions are **not** native Node/TypeScript, React,
+Chromium or Android QA. **The two hosted failures are pre-fix builds**:
+they are evidence of the bug, not evidence that the newer fix was built.
+The exact latest V44 HEAD remains **NOT_RELEASE_READY** until native builds
+and the mandatory Chromium browser suite execute successfully.
