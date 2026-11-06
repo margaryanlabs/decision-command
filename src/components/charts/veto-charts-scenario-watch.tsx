@@ -180,8 +180,11 @@ export function VetoChartsScenarioWatch({
     let busy = false;
     let rerunWhenFree = false;
     let activeController: AbortController | null = null;
+    // A function call avoids TypeScript wrongly treating tab visibility as
+    // immutable across awaited requests and visibilitychange events.
+    const tabIsHidden = () => document.visibilityState === "hidden";
     const run = async () => {
-      if (stopped || busy || document.visibilityState === "hidden") return;
+      if (stopped || busy || tabIsHidden()) return;
       const markets = pendingWatchedMarkets(watchesRef.current, symbol, interval);
       if (!markets.length) {
         setRemoteMonitor("IDLE");
@@ -192,7 +195,7 @@ export function VetoChartsScenarioWatch({
       let errors = 0;
       let interrupted = false;
       for (const market of markets) {
-        if (stopped || document.visibilityState === "hidden") {
+        if (stopped || tabIsHidden()) {
           interrupted = true;
           break;
         }
@@ -227,7 +230,7 @@ export function VetoChartsScenarioWatch({
         }
       }
       if (!stopped) {
-        if (interrupted || document.visibilityState === "hidden") {
+        if (interrupted || tabIsHidden()) {
           setRemoteMonitor("PAUSED");
         } else {
           setRemoteCheckedAt(Date.now());
@@ -237,7 +240,7 @@ export function VetoChartsScenarioWatch({
       busy = false;
       // A visibility-change can fire while the previous fetch is aborting.
       // Recheck promptly after it actually settles, not 90 seconds later.
-      if (!stopped && rerunWhenFree && document.visibilityState === "visible") {
+      if (!stopped && rerunWhenFree && !tabIsHidden()) {
         rerunWhenFree = false;
         void run();
       }
@@ -245,7 +248,7 @@ export function VetoChartsScenarioWatch({
     void run();
     const pollTimer = window.setInterval(() => void run(), 90_000);
     const onVisible = () => {
-      if (document.visibilityState === "visible") {
+      if (!tabIsHidden()) {
         if (busy) rerunWhenFree = true;
         else void run();
       } else {
