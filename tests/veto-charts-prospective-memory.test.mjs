@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   VETO_MEMORY_INTERVAL_MS,
   prepareProspectiveSnapshot,
   assessProspectiveHypothesis,
+  isSupportedProspectiveCaptureSymbol,
 } from "../src/domain/chart-prospective-memory.ts";
 
 const step = VETO_MEMORY_INTERVAL_MS["5m"];
@@ -133,4 +135,15 @@ test("neutral condition is descriptive and only holds inside both bounds", () =>
   });
   assert.equal(assess(Array(12).fill(100)), "RANGE_HELD");
   assert.equal(assess([100,100,100,100,100,122,100,100,100,100,100,100]), "RANGE_BROKEN");
+});
+
+test("prospective Market Memory advertises BTC/ETH/SOL scope even when charts display more markets", () => {
+  for (const coin of ["BTC", "ETH", "SOL"]) assert.equal(isSupportedProspectiveCaptureSymbol(coin), true);
+  for (const coin of ["DOGE", "HYPE", "@107", "PURR/USDC", "../BTC", null])
+    assert.equal(isSupportedProspectiveCaptureSymbol(coin), false);
+  const ui = readFileSync(new URL("../src/components/charts/veto-charts-prospective-memory.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const captureSupported = isSupportedProspectiveCaptureSymbol\(context\.symbol\)/);
+  assert.match(ui, /if \(!captureSupported \|\| !writeEnabled/);
+  assert.match(ui, /disabled=\{!captureSupported \|\| !writeEnabled/);
+  assert.match(ui, /Серверная фиксация гипотез пока поддерживает только BTC, ETH и SOL/);
 });
