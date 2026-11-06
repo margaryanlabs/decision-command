@@ -78,7 +78,20 @@ try {
     performance.getEntriesByType("resource").map(item=>item.name));
   assert.ok(visibleChunks.some(uri=>uri.includes("veto-charts-experience-")),
     "Chart runtime must be loaded as its own route chunk");
+  assert.ok(!visibleChunks.some(uri=>uri.includes("/supabase-")),
+    "V49: chart alone must not download Supabase Auth before explicit server interaction");
   const dock=page.locator(".v10-mobile-dock");
+  // A normal chart question is local/rule-backed; no server/Auth code required.
+  await dock.getByRole("button",{name:"Ask VETO"}).click();
+  const askPanel=page.locator('.v10-panel.is-open[data-v46-tab="ask"]');
+  await askPanel.waitFor();
+  await page.getByRole("textbox",{name:"Вопрос о графике"}).fill("Почему эта линия?");
+  await askPanel.locator(".v10-composer button").click();
+  await page.waitForTimeout(200);
+  assert.ok(!(await page.evaluate(() => performance.getEntriesByType("resource")
+    .some(item=>item.name.includes("/supabase-")))),
+    "Ordinary Ask VETO must answer without eagerly fetching 200kB Auth SDK");
+  await askPanel.locator(".v10-panel-close").click();
   async function openModule(label,space,chunk) {
     await dock.getByRole("button",{name:"Ещё"}).click();
     await page.locator(".v10-more-menu").getByRole("button",{name:label}).click();
@@ -91,7 +104,13 @@ try {
   }
   await openModule("Радар рынка","radar","veto-charts-market-radar-");
   await openModule("Исследовательская лаборатория","research","veto-charts-decision-delta-");
+  assert.ok(!(await page.evaluate(() => performance.getEntriesByType("resource")
+    .some(item=>item.name.includes("/supabase-")))),
+    "V49: even Radar and Research should not need Auth SDK");
   await openModule("Память рынка","memory","veto-charts-prospective-memory-");
+  assert.ok(await page.evaluate(() => performance.getEntriesByType("resource")
+    .some(item=>item.name.includes("/supabase-"))),
+    "V49: authenticated prospective Memory may load Auth SDK after explicit navigation");
   assert.equal(await chart.getAttribute("data-bars"),barCount,
     "Opening deferred panels must not change the market's closed-bar chart");
   assert.deepEqual(pageErrors,[],"No React exceptions during lazy navigation");
