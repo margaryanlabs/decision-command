@@ -47,7 +47,10 @@ export function buildChartReplayWindow(
     // A still-forming source bar is not historical evidence. Preserve the
     // existing one-trailing-bar cursor compatibility, but never inspect its
     // possibly provisional price or volume as if it were closed.
-    if (bar.closeTime > fetchedAt) continue;
+    // Provider T is an inclusive end millisecond. At exactly T the candle
+    // is not yet fully observable; its first valid as-of instant is T + 1.
+    // Using > here allowed replay.asOf to run one millisecond into the future.
+    if (bar.closeTime >= fetchedAt) continue;
     if (![bar.open, bar.high, bar.low, bar.close].every(
           (value) => Number.isFinite(value) && value > 0,
         ) ||
@@ -103,7 +106,7 @@ export function buildChartReplayWindow(
   const hasOneTrailingUnclosedBar =
     observed.length === closed.length + 1 &&
     trailing != null && Number.isFinite(trailing.closeTime) &&
-    trailing.closeTime > fetchedAt;
+    trailing.closeTime >= fetchedAt;
   const cursor =
     position === closed.length && hasOneTrailingUnclosedBar
       ? closed.length - 1
