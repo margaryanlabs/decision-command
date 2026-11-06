@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06: package/release contract and 7 polling effect tests from exact GitHub source executed in connector V8 with Node shims: 8/8 selected, 46 assertions. Standard npm chart suite has NOT actually run; no complete typecheck, build, browser, Android."
+    "isolated_source_reproduction": "2026-11-06 latest: five exact replay test bodies run against extracted original and patched GitHub sources in connector V8. Before 4/5, after 5/5 (60 assertions). Earlier package/polling 8/8 (46 assertions). This is not npm/Node TypeScript or browser integration."
   },
   "blockers": [
     {
@@ -187,7 +187,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: archive auth/fetch/JSON now race with a 15s abort deadline, release pending after timeout vs quiet cancellation after navigation. Source/test commits ceb6cca1 and 16f5f0c2, selected GitHub test body in V8 1/1, 8/8 assertions. Full Node/TypeScript/React/Chromium NOT RUN.",
+      "last_result": "2026-11-06 interactive: replay used to accept malformed closed candles as valid history (NaN close, negative volume). Reproduced old exact GitHub source returning 19 candles on bad input. Now atomically reject bad closed OHLCV and unsafe timestamp/trades; preserve legitimate zero-activity and still-forming tail. Five selected exact test bodies before 4/5, after 5/5 (60 assertions) in connector V8. Full Node/TS/React/Chromium not run.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -201,9 +201,11 @@
         "ee7397d0649792fa6a623db698a852a532f8c991",
         "53c018f10577ac28e1506dcdb1a1580585afd64a",
         "ceb6cca1bd3176c4ac18875264595ab1497d652e",
-        "16f5f0c293da399759c55b7d47a9c6400576732e"
+        "16f5f0c293da399759c55b7d47a9c6400576732e",
+        "97b7eb7cadd2ca4b79c0a658e254c5dc2ab891b6",
+        "ad535313be33a2da99204d083fc31d239e8c4028"
       ],
-      "next": "QA-02/03 authenticated TS/Node test runner; browser lifecycle QA of replay, abort and timed-out archive, then public exact V28 preview without changing V23 or production."
+      "next": "Full authenticated Node/TypeScript/React and browser replay QA, especially invalid closed OHLCV fail-closed and unfinished trailing candle behavior."
     },
     {
       "id": "PERF-01",
@@ -223,8 +225,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "QA-03: repaired missing standard auto-chart test coverage; charts-poll-deadline now included in test:auto-charts and enforced by the preview contract test. Exact GitHub source + selected V8 tests 8/8, 46 assertions. Full authenticated Node/TS/browser not run.",
+  "last_recorded_outcome": "REP-01: real Time Machine domain fix for malformed closed OHLCV; exact old code 4/5 selected tests, new code 5/5 (60 assertions) in connector V8. Full QA and public V28 preview still blocked.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03: run complete TypeScript and expanded auto-chart/security suites when full authenticated repo checkout is available; then diagnose failures before preview.",
-  "active_task": "QA-03"
+  "next_unblocked_task": "QA-02/03: run actual TypeScript, full auto-chart/security suites in authenticated checkout; then exact V28 browser/Android preview QA.",
+  "active_task": "QA-02"
 }
