@@ -113,8 +113,10 @@ try {
     const results = picker.locator(".v43-market-row");
     assert.match(await results.first().innerText(), /PERP/);
     assert.match(await results.last().innerText(), /SPOT/);
-    const spotRow = picker.locator(".v43-market-row")
-      .filter({ has: picker.locator(".v43-row-copy small").filter({ hasText: "SPOT" }) });
+    // Nested "has" selectors must be relative to the row, not rooted
+    // at the outer picker; otherwise Playwright matches zero despite
+    // the real SPOT result being visible in the preceding assertion.
+    const spotRow = picker.locator(".v43-market-row").filter({hasText: /SPOT/});
     assert.equal(await spotRow.count(), 1);
     await spotRow.locator(".v43-favorite-toggle").click();
     assert.equal(await spotRow.locator(".v43-favorite-toggle")
