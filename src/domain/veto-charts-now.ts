@@ -42,7 +42,10 @@ export function buildVetoNow(
   const time = result.lastCloseTime;
   const ready = result.status === "READY" &&
     valid(close) && close > 0 &&
-    Number.isSafeInteger(time) && (time ?? 0) > 0 &&
+    time != null && Number.isSafeInteger(time) && time > 0 &&
+    // A forged yet safe-integer millisecond timestamp can still be outside
+    // JavaScript Date's representable range and crash the first-fold UI.
+    Number.isFinite(new Date(time).getTime()) &&
     result.rows.length >= 60 &&
     result.rows.at(-1)?.closeTime === time &&
     result.rows.at(-1)?.close === close;
