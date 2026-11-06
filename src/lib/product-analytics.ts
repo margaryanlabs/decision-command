@@ -36,6 +36,10 @@ export function readOptionalAnalyticsConsent(): OptionalAnalyticsConsent {
   if (typeof window === "undefined") return "unset";
   try {
     const choice = window.localStorage.getItem(OPTIONAL_ANALYTICS_CONSENT_KEY);
+    // Upgrade from older VETO builds that collected events before the
+    // optional-analytics preference existed: erase legacy history if no
+    // affirmative consent has been given. Do not silently retain it.
+    if (choice !== "yes") clearOptionalAnalyticsHistory();
     return choice === "yes" || choice === "no" ? choice : "unset";
   } catch { return "unset"; }
 }
