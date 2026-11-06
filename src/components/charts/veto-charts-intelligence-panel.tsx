@@ -283,7 +283,9 @@ export function VetoChartsIntelligencePanel({
           <div className="v3-scenario-note"><ShieldCheck size={16}/>{ru?"Вероятности станут доступны только после независимой проверки исходов.":"Outcome likelihoods require separately validated results."}</div>
         </>}
     </div><VetoChartsScenarioWatch ru={ru} result={result} symbol={symbol} interval={interval}
-      ready={ready} replaying={replaying} onSelectLevel={onSelectLevel}/></>}
+      ready={ready} replaying={replaying} onSelectLevel={onSelectLevel}
+      onWatchEvents={() => { /* Legacy panel: no app-shell notification channel. */ }}
+      watchPrefill={null}/></>}
     {tab==="memory"&&<div className="v3-memory-body">
       <p>{ru ? "Локальные снимки только в этом браузере. Не серверный журнал прогнозов." :
         "Local snapshots in this browser only. Not a server prediction ledger."}</p>
