@@ -56,6 +56,7 @@ test("malformed or wrong-side pivot levels are ignored",()=>{
 test("full-catalog chart can open the intentionally scoped BTC/ETH/SOL radar", () => {
   const panel = readFileSync(new URL("../src/components/charts/veto-charts-market-radar.tsx", import.meta.url), "utf8");
   const context = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const legacy = readFileSync(new URL("../src/components/charts/veto-charts-intelligence-panel.tsx", import.meta.url), "utf8");
   assert.match(panel, /activeSymbol: string;/);
   assert.match(panel, /onSelectSymbol: \(symbol: string\) => void;/);
   assert.match(context, /activeSymbol=\{context\.symbol\}/);
@@ -63,4 +64,7 @@ test("full-catalog chart can open the intentionally scoped BTC/ETH/SOL radar", (
   assert.match(panel, /const SYMBOLS = \["BTC", "ETH", "SOL"\] as const/);
   assert.doesNotMatch(panel, /activeSymbol: SymbolName/);
   assert.doesNotMatch(panel, /market\.symbol as SymbolName/);
+  assert.match(legacy, /symbol: string; interval: AutoChartInterval/);
+  assert.match(legacy, /onNavigateSymbol: \(symbol: string\) => void;/);
+  assert.doesNotMatch(legacy, /symbol: "BTC" \| "ETH" \| "SOL"/);
 });
