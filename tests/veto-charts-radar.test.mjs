@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { summarizeRadarObservation, radarUnavailable, rankRadarObservations } from "../src/domain/veto-charts-radar.ts";
 
 const base = {
@@ -50,4 +51,20 @@ test("malformed or wrong-side pivot levels are ignored",()=>{
   const r=summarizeRadarObservation("BTC",{...base,supports:[{...base.supports[0],price:110}],resistances:[{...base.resistances[0],price:Number.NaN}]});
   assert.equal(r.nearestLevel,null);
   assert.equal(r.proximity,"UNKNOWN");
+});
+
+test("full-catalog chart can open the intentionally scoped BTC/ETH/SOL radar", () => {
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-market-radar.tsx", import.meta.url), "utf8");
+  const context = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const legacy = readFileSync(new URL("../src/components/charts/veto-charts-intelligence-panel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /activeSymbol: string;/);
+  assert.match(panel, /onSelectSymbol: \(symbol: string\) => void;/);
+  assert.match(context, /activeSymbol=\{context\.symbol\}/);
+  assert.match(context, /onSelectSymbol=\{onNavigateSymbol\}/);
+  assert.match(panel, /const SYMBOLS = \["BTC", "ETH", "SOL"\] as const/);
+  assert.doesNotMatch(panel, /activeSymbol: SymbolName/);
+  assert.doesNotMatch(panel, /market\.symbol as SymbolName/);
+  assert.match(legacy, /symbol: string; interval: AutoChartInterval/);
+  assert.match(legacy, /onNavigateSymbol: \(symbol: string\) => void;/);
+  assert.doesNotMatch(legacy, /symbol: "BTC" \| "ETH" \| "SOL"/);
 });

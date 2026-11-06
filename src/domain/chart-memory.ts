@@ -1,9 +1,11 @@
+import { isChartMarketCoin } from "./veto-market-catalog.ts";
+
 /** Browser-local, user-created observations. NOT a signed historical ledger.
  * Treat stored JSON as untrusted, and never silently drop unknown records.
  */
 export type ChartMemoryObservation = {
   id: string;
-  symbol: "BTC" | "ETH" | "SOL";
+  symbol: string;
   interval: "5m" | "15m" | "1h" | "4h" | "1d";
   lastClosedAt: number;
   lastPrice: number | null;
@@ -15,7 +17,6 @@ export type ChartMemoryObservation = {
 };
 
 export const MAX_CHART_MEMORY_OBSERVATIONS = 12;
-const symbols = new Set(["BTC", "ETH", "SOL"]);
 const intervals = new Set(["5m", "15m", "1h", "4h", "1d"]);
 const directions = new Set(["UP", "DOWN", "RANGE"]);
 const fields = new Set([
@@ -41,7 +42,7 @@ export function isChartMemoryObservation(input: unknown): input is ChartMemoryOb
     typeof v["id"] === "string" &&
     v["id"].length > 0 &&
     v["id"].length <= 250 &&
-    symbols.has(String(v["symbol"])) &&
+    isChartMarketCoin(v["symbol"]) &&
     intervals.has(String(v["interval"])) &&
     v["note"] === "LOCAL_ONLY" &&
     finitePositive(v["lastClosedAt"]) &&

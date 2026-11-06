@@ -8,7 +8,6 @@ import {
 } from "@/domain/veto-charts-radar";
 
 const SYMBOLS = ["BTC", "ETH", "SOL"] as const;
-type SymbolName = (typeof SYMBOLS)[number];
 const round = (value: number | null) =>
   value == null || !Number.isFinite(value) ? "—" :
     new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : value < 100 ? 3 : 2 }).format(value);
@@ -25,9 +24,9 @@ export function VetoChartsMarketRadar({
   interval, activeSymbol, ru, onSelectSymbol,
 }: {
   interval: AutoChartInterval;
-  activeSymbol: SymbolName;
+  activeSymbol: string;
   ru: boolean;
-  onSelectSymbol: (symbol: SymbolName) => void;
+  onSelectSymbol: (symbol: string) => void;
 }) {
   const [snapshots, setSnapshots] = useState<RadarObservation[]>(
     SYMBOLS.map((s) => radarUnavailable(s, "LOADING"))
@@ -80,7 +79,7 @@ export function VetoChartsMarketRadar({
     </div>
     <div className="v3-radar-list">
       {ordered.map(market => <button key={market.symbol} type="button" className={"v3-radar-item"+(market.symbol===activeSymbol?" active":"")}
-        onClick={() => { if (market.status === "READY") onSelectSymbol(market.symbol as SymbolName); }}
+        onClick={() => { if (market.status === "READY") onSelectSymbol(market.symbol); }}
         disabled={market.status !== "READY"}
         aria-label={ru ? "Открыть " + market.symbol + " на графике" : "Open " + market.symbol + " in chart"}>
         <div className="v3-radar-market">

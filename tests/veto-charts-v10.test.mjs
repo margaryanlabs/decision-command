@@ -9,6 +9,10 @@ import { chartTimelineMarkers } from "../src/domain/chart-timeline-markers.ts";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "../src/domain/chart-scenario-rail.ts";
 import { createChartGestureFrameScheduler } from "../src/domain/chart-gesture-frames.ts";
 import { compareChartEventStudy } from "../src/domain/chart-event-comparison.ts";
+import { stepObservedCandleTime } from "../src/domain/chart-candle-navigation.ts";
+import { searchChartCommands } from "../src/domain/chart-command-search.ts";
+import { buildChartSourceReceipt, chartReceiptElapsed, chartReceiptUtc, isChartSourceFetchRecent, MAX_CHART_SOURCE_AGE_MS } from "../src/domain/chart-source-receipt.ts";
+import { compareObservedCandles } from "../src/domain/chart-candle-comparison.ts";
 import { buildChartReplayWindow } from "../src/domain/auto-chart-replay.ts";
 import { isChartMemoryArchive, isChartMemoryObservation, MAX_CHART_MEMORY_OBSERVATIONS } from "../src/domain/chart-memory.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
@@ -586,6 +590,30 @@ test("replay sorts and deduplicates observed bars before applying the cursor", (
   const mixed = buildChartReplayWindow([...bars.toReversed(), bars[0]], 99, capture);
   assert.deepEqual(mixed, ordered);
 });
+test("replay rejects invalid cursor positions instead of exposing the last known future bar", () => {
+  const observed = bars.slice(0, 3);
+  const receipt = observed[2].closeTime + 1;
+  const valid = buildChartReplayWindow(observed, 1, receipt);
+  assert.equal(valid.cursor, 1);
+  assert.deepEqual(valid.candles, observed.slice(0, 2));
+  assert.equal(valid.asOf, observed[1].closeTime + 1);
+
+  // An unavailable future cursor used to be silently clamped to the last
+  // candle. That could turn an invalid historical request into a seemingly
+  // valid analysis containing observations beyond the requested checkpoint.
+  for (const position of [-1, observed.length, observed.length + 100, NaN,
+    Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const rejected = buildChartReplayWindow(observed, position, receipt);
+    assert.deepEqual(rejected.candles, [], `cursor ${position} must not expose candles`);
+    assert.equal(rejected.cursor, -1);
+    assert.equal(rejected.total, observed.length);
+  }
+
+  // Null is explicitly the full observed/live window, not a replay request.
+  const live = buildChartReplayWindow(observed, null, receipt);
+  assert.equal(live.candles.length, observed.length);
+  assert.equal(live.cursor, observed.length - 1);
+});
 test("malformed candle duration cannot pass closed-candle validation", () => {
   const altered = bars.slice(0, 80).map((b) => ({ ...b, closeTime: b.openTime + 1 }));
   assert.equal(analyzeAutoChart(altered, "4h", capture).status, "INSUFFICIENT");
@@ -1157,6 +1185,14 @@ test("Market Memory rejects partial or forged local records without silent loss"
     supports: [bars[168].low], resistances: [bars[170].high],
   };
   assert.equal(isChartMemoryObservation(sample), true);
+  for (const symbol of ["DOGE", "HYPE", "@107", "PURR/USDC"]) {
+    assert.equal(isChartMemoryObservation({ ...sample, symbol }), true,
+      "Local archive accepts an exchange-identifier shaped market: " + symbol);
+  }
+  for (const symbol of ["BTC/USDT", "<script>", "../evil", "@x", "", "X".repeat(100)]) {
+    assert.equal(isChartMemoryObservation({ ...sample, symbol }), false,
+      "Unsupported or malformed exchange symbol is rejected: " + symbol);
+  }
   assert.equal(isChartMemoryArchive([sample]), true);
   assert.equal(isChartMemoryArchive([]), true);
   assert.equal(isChartMemoryArchive([sample, { ...sample }]), false,
@@ -1189,7 +1225,14 @@ test("Scenario Watch fails closed on contradictory/invalid future candles, not f
   const createdAt = anchor.closeTime + 1200;
   const makeWatch = (confirmationBars = 1) => createScenarioWatch({
     id: "watch-" + confirmationBars, symbol: "BTC", interval: "4h",
-    level: { kind: "resistance", price: threshold },
+    // This regression tests contradictory FUTURE candles; the anchor
+    // metadata must satisfy the domain's independent confirmed-pivot guard
+    // so we do not accidentally test a rejected/forged level instead.
+    level: {
+      kind: "resistance", price: threshold, source: "confirmed_pivots",
+      touches: 2, firstTime: bars[120].closeTime,
+      lastTime: bars[137].closeTime,
+    },
     confirmationBars, createdAt, anchorCloseTime: anchor.closeTime,
   });
   const confirmedClose = threshold * 1.02;
@@ -1738,4 +1781,205 @@ test("retrospective comparisons abstain when raw source contains conflicting dup
     clean,
     "a byte-identical duplicated event candle is not a second source observation",
   );
+});
+
+
+test("candle A/B comparison reads two observed closed bars and computes signed measurements", () => {
+  const a = {openTime:0,closeTime:10,open:100,high:110,low:90,close:100,volume:200,trades:3};
+  const b = {openTime:11,closeTime:20,open:105,high:120,low:100,close:110,volume:300,trades:5};
+  const c = {openTime:21,closeTime:30,open:109,high:111,low:102,close:105,volume:150,trades:4};
+  const rows = [a,b,c];
+  const comparison = compareObservedCandles(rows,10,30);
+  assert.equal(comparison?.anchorTime,10);
+  assert.equal(comparison?.targetTime,30);
+  assert.equal(comparison?.barsBetween,2);
+  assert.ok(Math.abs(comparison.closeChangePct-5) < 1e-12);
+  assert.equal(comparison.volumeRatio,0.75);
+  assert.equal(comparison.rangeRatio,0.45);
+  assert.deepEqual(rows,[a,b,c],"comparison never mutates market data");
+});
+
+test("candle A/B comparison rejects absent, same, reversed or future-prefix anchors", () => {
+  const a = {openTime:0,closeTime:10,open:100,high:110,low:90,close:100,volume:0,trades:1};
+  const b = {openTime:11,closeTime:20,open:105,high:120,low:100,close:110,volume:300,trades:1};
+  assert.equal(compareObservedCandles([a,b],10,10),null);
+  assert.equal(compareObservedCandles([a,b],20,10),null);
+  assert.equal(compareObservedCandles([a,b],10,30),null);
+  assert.equal(compareObservedCandles([a],10,20),null,"Replay prefix excludes not-yet-observed B");
+  assert.equal(compareObservedCandles([a,b],null,20),null);
+  assert.equal(compareObservedCandles([a,b],Number.NaN,20),null);
+  const result = compareObservedCandles([a,b],10,20);
+  assert.equal(result?.volumeRatio,null,"zero-volume A cannot create an invented volume ratio");
+  assert.equal(result?.closeChangePct,10);
+  assert.equal(compareObservedCandles([a,{...b,close:Number.NaN}],10,20),null);
+});
+
+test("keyboard candle selection follows only actual visible closed bars", () => {
+  const rows = [{closeTime:10},{closeTime:20},{closeTime:30},{closeTime:40},{closeTime:50}];
+  assert.equal(stepObservedCandleTime(rows,1,3,null,-1),30);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,-1),20);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,1),40);
+  assert.equal(stepObservedCandleTime(rows,1,3,40,1),40);
+  assert.equal(stepObservedCandleTime(rows,1,3,20,-1),20);
+  assert.equal(stepObservedCandleTime(rows,1,3,50,-1),30);
+  assert.equal(stepObservedCandleTime(rows,1,3,30,0),null);
+});
+
+test("keyboard navigation rejects out-of-bounds and unavailable future replay bars", () => {
+  const rows = [{closeTime:100},{closeTime:200}];
+  assert.equal(stepObservedCandleTime(rows,0,2,null,-1),null);
+  assert.equal(stepObservedCandleTime(rows,-1,1,null,-1),null);
+  assert.equal(stepObservedCandleTime(rows,1,0,null,-1),null);
+  assert.equal(stepObservedCandleTime([],0,0,null,1),null);
+  assert.equal(stepObservedCandleTime(rows,0,1,100,1),200);
+  assert.equal(stepObservedCandleTime(rows.slice(0,1),0,0,100,1),100);
+  assert.equal(stepObservedCandleTime([{closeTime:Number.NaN}],0,0,null,-1),null);
+});
+
+test("command palette ranks exact and prefixed matches without arbitrary commands", () => {
+  const commands = [
+    {id:"a",group:"market",labelRu:"BTC / USD",labelEn:"BTC / USD",keywords:"bitcoin",featured:true},
+    {id:"b",group:"research",labelRu:"Инспектор доказательств",labelEn:"Evidence Inspector",keywords:"proof"},
+    {id:"c",group:"timeframe",labelRu:"Интервал 4H",labelEn:"Timeframe 4H",keywords:"4h",featured:true},
+  ];
+  assert.deepEqual(searchChartCommands(commands,"",true).map(c=>c.id),["a","c"]);
+  assert.deepEqual(searchChartCommands(commands,"btc",true).map(c=>c.id),["a"]);
+  assert.deepEqual(searchChartCommands(commands,"evidence",true).map(c=>c.id),["b"]);
+  assert.deepEqual(searchChartCommands(commands,"инспектор",true).map(c=>c.id),["b"]);
+  assert.deepEqual(searchChartCommands(commands,"4H",true).map(c=>c.id),["c"]);
+  assert.deepEqual(searchChartCommands(commands,"random missing",true),[]);
+  assert.deepEqual(searchChartCommands(commands,"",true,1).map(c=>c.id),["a"]);
+  assert.deepEqual(searchChartCommands(commands,"",true,0),[]);
+});
+test("command search requires all tokens and keeps deterministic command order", () => {
+  const commands = [
+    {id:"a",group:"research",labelRu:"Доказательства рынка",labelEn:"Evidence market"},
+    {id:"b",group:"research",labelRu:"Исследование рынка",labelEn:"Market research",keywords:"evidence proof"},
+    {id:"c",group:"market",labelRu:"BTC",labelEn:"BTC",keywords:"bitcoin"},
+  ];
+  assert.deepEqual(searchChartCommands(commands,"market evidence",false).map(c=>c.id),["a","b"]);
+  assert.deepEqual(searchChartCommands(commands,"BTC evidence",false),[]);
+  assert.deepEqual(searchChartCommands(commands,"ＢＴＣ",false).map(c=>c.id),["c"]);
+});
+
+test("source receipt prioritizes historical replay and failures without claiming a live tick", () => {
+  const base = {status:"READY",replaying:false,loading:false,failed:false,
+    fetchedAt:1_700_000_000_000,lastCloseTime:1_699_999_900_000,now:1_700_000_060_000};
+  const ready = buildChartSourceReceipt(base);
+  assert.equal(ready.state,"ready");
+  assert.equal(ready.provider,"Hyperliquid / candleSnapshot");
+  assert.equal(ready.ageMs,60_000);
+  assert.equal(buildChartSourceReceipt({...base,failed:true}).state,"error");
+  assert.equal(buildChartSourceReceipt({...base,failed:true,replaying:true}).state,"replay");
+  assert.equal(buildChartSourceReceipt({...base,loading:true}).state,"loading");
+  assert.equal(buildChartSourceReceipt({...base,status:"STALE"}).state,"stale");
+  assert.equal(buildChartSourceReceipt({...base,status:"INSUFFICIENT"}).state,"insufficient");
+});
+test("source receipt rejects missing/future/invalid fetch timestamps", () => {
+  const base = {status:"READY",replaying:false,loading:false,failed:false,
+    fetchedAt:0,lastCloseTime:Number.NaN,now:1_700_000_000_000};
+  const missing = buildChartSourceReceipt(base);
+  assert.equal(missing.fetchedAt,null);
+  assert.equal(missing.lastCloseTime,null);
+  assert.equal(missing.ageMs,null);
+  assert.equal(buildChartSourceReceipt({...base,fetchedAt:1_700_000_000_001}).ageMs,null);
+  assert.equal(buildChartSourceReceipt({...base,fetchedAt:Number.POSITIVE_INFINITY}).fetchedAt,null);
+  assert.equal(chartReceiptUtc(null),null);
+  assert.equal(chartReceiptUtc(Number.NaN),null);
+  assert.equal(chartReceiptUtc(1_700_000_000_000),"2023-11-14 22:13:20 UTC");
+  assert.equal(chartReceiptElapsed(null),null);
+  assert.equal(chartReceiptElapsed(-1),null);
+  assert.equal(chartReceiptElapsed(59_999),"59s");
+  assert.equal(chartReceiptElapsed(60_000),"1m");
+  assert.equal(chartReceiptElapsed(3_600_000),"1h");
+  assert.equal(chartReceiptElapsed(86_400_000),"1d");
+});
+
+test("source receipt never calls an unprovable or future-timestamp snapshot verified", () => {
+  const base = {
+    status: "READY", replaying: false, loading: false, failed: false,
+    fetchedAt: 1_700_000_000_000,
+    lastCloseTime: 1_699_999_999_999,
+    now: 1_700_000_000_500,
+  };
+  assert.equal(buildChartSourceReceipt(base).state, "ready");
+  for (const patch of [
+    { fetchedAt: 0 },
+    { lastCloseTime: null },
+    { lastCloseTime: Number.NaN },
+    { fetchedAt: base.now + 1 },
+    { lastCloseTime: base.fetchedAt + 1 },
+    { now: Number.NaN },
+  ]) {
+    const receipt = buildChartSourceReceipt({ ...base, ...patch });
+    assert.equal(receipt.state, "insufficient",
+      "a missing, reversed or future source receipt must not claim verification");
+  }
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, failed: true }).state, "error");
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, replaying: true }).state, "replay");
+  assert.equal(buildChartSourceReceipt({ ...base, fetchedAt: 0, loading: true }).state, "loading");
+});
+
+test("source receipt expires after missed 60-second polling windows even when candle analysis is READY", () => {
+  const fetchedAt = 1_700_000_000_000;
+  const base = {
+    status: "READY", replaying: false, loading: false, failed: false,
+    fetchedAt, lastCloseTime: fetchedAt - 1,
+    now: fetchedAt + MAX_CHART_SOURCE_AGE_MS,
+  };
+  assert.equal(MAX_CHART_SOURCE_AGE_MS, 180_000);
+  assert.equal(isChartSourceFetchRecent(fetchedAt, base.now), true,
+    "the exact three-minute boundary is still an observed receipt");
+  assert.equal(buildChartSourceReceipt(base).state, "ready");
+  const old = { ...base, now: base.now + 1 };
+  assert.equal(isChartSourceFetchRecent(fetchedAt, old.now), false);
+  assert.equal(buildChartSourceReceipt(old).state, "stale",
+    "a missed polling pipeline must not keep the verified badge for hours");
+  assert.equal(buildChartSourceReceipt({ ...old, failed: true }).state, "error");
+  assert.equal(buildChartSourceReceipt({ ...old, loading: true }).state, "loading");
+  assert.equal(buildChartSourceReceipt({ ...old, replaying: true }).state, "replay");
+  assert.equal(buildChartSourceReceipt({ ...old, status: "INSUFFICIENT" }).state, "insufficient",
+    "an old receipt cannot invent evidence when analysis was never ready");
+  assert.equal(isChartSourceFetchRecent(fetchedAt, fetchedAt - 1), false,
+    "a local clock reversal cannot prove freshness");
+  assert.equal(isChartSourceFetchRecent(0, fetchedAt), false);
+  assert.equal(isChartSourceFetchRecent(fetchedAt, Number.NaN), false);
+});
+
+test("expired source receipts suppress live analysis and cannot show a verified market badge", () => {
+  const experience = fs.readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const terminal = fs.readFileSync(
+    new URL("../src/components/charts/veto-terminal-v18.tsx", import.meta.url), "utf8");
+  assert.match(experience, /!isChartSourceFetchRecent\(current\.fetchedAt, clock\)/,
+    "live analysis must expire when the source polling receipt ages out");
+  assert.match(experience, /liveSourceUntrusted[\s\S]*?status: analysis\.rows\.length \? "STALE" : "INSUFFICIENT"/,
+    "untrusted live candles must not produce READY intelligence");
+  assert.match(terminal, /\}\s+as const\)\[receipt\.state\]/,
+    "the visible verification label must use the receipt's actual verdict");
+  assert.match(terminal, /stale: "STALE DATA"/);
+});
+
+
+test("chart polling must reject a late resolved response after the 15s abort deadline", () => {
+  const experience = fs.readFileSync(
+    new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  const start = experience.indexOf("  useEffect(() => {\n    let cancelled = false,");
+  const end = experience.indexOf("  }, [key, symbol, interval, reload]);", start);
+  assert.ok(start >= 0 && end > start, "the real chart polling effect must be found");
+  const poll = experience.slice(start, end);
+  assert.match(poll, /const requestController = new AbortController\(\)/,
+    "each poll must own a request-local abort controller");
+  assert.match(poll, /timeout = window\.setTimeout\(\(\) => \{[\s\S]*?requestController\.abort\(\);[\s\S]*?reject\(new Error\("CHART_SOURCE_TIMEOUT"\)\);[\s\S]*?\}, 15_000\)/,
+    "the request-local deadline must abort and reject, even when transport ignores abort");
+  assert.match(poll, /const rows = await Promise\.race\(\[/,
+    "an ignored AbortSignal must not leave the poll busy forever");
+  assert.match(poll, /fetchCandles\(symbol, interval, 240, requestController\.signal\),[\s\S]*?deadline,/,
+    "the deadline must race the matching exchange request");
+  assert.match(poll, /fetchCandles\(symbol, interval, 240, requestController\.signal\)/,
+    "the exchange request must receive the matching abort signal");
+  assert.match(poll, /if \(requestController\.signal\.aborted\) throw new Error\("CHART_SOURCE_TIMEOUT"\)/,
+    "a transport that resolves after abort must not publish a fresh verified receipt");
+  assert.match(poll, /catch \{[\s\S]*?failed: true/,
+    "late aborted responses must follow the failed-source state");
 });

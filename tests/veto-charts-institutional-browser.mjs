@@ -43,11 +43,17 @@ try {
     await chart.waitFor();
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
-    const modeButton = (name) => width <= 900
-      ? page.getByRole("group", { name: "Chart mode", exact: true }).getByRole("button", { name, exact: true })
-      : page.getByRole("navigation", { name: "Workspace modes", exact: true }).getByRole("button", { name, exact: true });
-    const clean = width <= 900 ? "Clean" : "Chart";
-    await modeButton(clean).click();
+    // V18 has two distinct controls: the contextual chart-mode group and
+    // the persistent section navigation. Desktop does NOT have a nav named
+    // "Workspace modes", and clicking its "Chart" tab does not select the
+    // Clean chart rendering mode. Open the real advanced toolbar first.
+    await page.getByRole("button", { name: "Tools and indicators", exact: true }).click();
+    const modeButton = (name) => name === "Scenario Lab"
+      ? page.getByRole("navigation", { name: "Workspace sections", exact: true })
+          .getByRole("button", { name: "Scenarios", exact: true })
+      : page.getByRole("group", { name: "Chart mode", exact: true })
+          .getByRole("button", { name, exact: true });
+    await modeButton("Clean").click();
     assert.equal(await page.locator(".v10-workspace").getAttribute("data-workspace-mode"), "clean");
     assert.equal(await chart.locator("[data-v13-scenario-rail]").count(), 0);
     assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0);

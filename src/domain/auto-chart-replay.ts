@@ -13,6 +13,17 @@ export type ChartReplayWindow = {
   total: number;
 };
 
+/**
+ * Capture the exact OHLCV values at replay entry. A new array alone is not
+ * enough: it still aliases the live source's mutable Candle objects, so a
+ * subsequent provider/cache mutation could silently rewrite a past cursor.
+ * Candle contains only numeric scalar fields; per-row copies detach the
+ * historical evidence without adding serialization or Date conversions.
+ */
+export function freezeChartReplayCandles(observed: readonly Candle[]): Candle[] {
+  return observed.map((bar) => ({ ...bar }));
+}
+
 export function buildChartReplayWindow(
   observed: readonly Candle[],
   position: number | null,
@@ -25,9 +36,31 @@ export function buildChartReplayWindow(
   }
   const byOpenTime = new Map<number, Candle>();
   for (const bar of observed) {
-    if (!bar || !Number.isFinite(bar.openTime) ||
-        !Number.isFinite(bar.closeTime) ||
-        bar.openTime >= bar.closeTime || bar.closeTime > fetchedAt) continue;
+    // A malformed closed observation must reject the *whole* historical
+    // snapshot. Dropping it silently could shift a replay cursor to a later
+    // candle while preserving an apparently verified as-of receipt.
+    if (!bar || !Number.isSafeInteger(bar.openTime) ||
+        !Number.isSafeInteger(bar.closeTime) ||
+        bar.openTime >= bar.closeTime) {
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    }
+    // A still-forming source bar is not historical evidence. Preserve the
+    // existing one-trailing-bar cursor compatibility, but never inspect its
+    // possibly provisional price or volume as if it were closed.
+    // Provider T is an inclusive end millisecond. At exactly T the candle
+    // is not yet fully observable; its first valid as-of instant is T + 1.
+    // Using > here allowed replay.asOf to run one millisecond into the future.
+    if (bar.closeTime >= fetchedAt) continue;
+    if (![bar.open, bar.high, bar.low, bar.close].every(
+          (value) => Number.isFinite(value) && value > 0,
+        ) ||
+        bar.high < Math.max(bar.open, bar.close) ||
+        bar.low > Math.min(bar.open, bar.close) ||
+        bar.low > bar.high ||
+        !Number.isFinite(bar.volume) || bar.volume < 0 ||
+        !Number.isSafeInteger(bar.trades) || bar.trades < 0) {
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    }
     const original = byOpenTime.get(bar.openTime);
     if (original) {
       // The automatic analyzer rejects conflicting provider duplicates. Replay
@@ -44,13 +77,43 @@ export function buildChartReplayWindow(
     byOpenTime.set(bar.openTime, bar);
   }
   const closed = [...byOpenTime.values()].sort((a, b) => a.openTime - b.openTime);
+  // A replay index is meaningful only on one consistent candle timeline.
+  // Two differently sized or overlapping *closed* bars would otherwise
+  // shift the cursor or contaminate reconstruction, even if an analyzer
+  // later silently discarded a malformed row. Legitimate missing bars are
+  // allowed; we never invent a replacement for an observed gap.
+  if (closed.length > 0) {
+    const duration = closed[0]!.closeTime - closed[0]!.openTime + 1;
+    if (!Number.isSafeInteger(duration) || duration <= 0)
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    for (let i = 1; i < closed.length; i++) {
+      const prev = closed[i - 1]!;
+      const curr = closed[i]!;
+      if (curr.closeTime - curr.openTime + 1 !== duration ||
+          curr.openTime <= prev.closeTime) {
+        return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+      }
+    }
+  }
   if (position == null) {
     return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
-  if (!Number.isFinite(position) || !Number.isInteger(position) || closed.length === 0) {
+  // An invalid/stale replay index must fail closed rather than silently
+  // clamping to the latest known bar. The one safe compatibility exception is
+  // a cursor aimed at the source's single still-forming trailing candle:
+  // display the preceding *closed* candle, never the unfinished one.
+  const trailing = observed.at(-1);
+  const hasOneTrailingUnclosedBar =
+    observed.length === closed.length + 1 &&
+    trailing != null && Number.isFinite(trailing.closeTime) &&
+    trailing.closeTime >= fetchedAt;
+  const cursor =
+    position === closed.length && hasOneTrailingUnclosedBar
+      ? closed.length - 1
+      : position;
+  if (!Number.isSafeInteger(position) || cursor < 0 || cursor >= closed.length) {
     return { candles: [], asOf: fetchedAt, cursor: -1, total: closed.length };
   }
-  const cursor = Math.max(0, Math.min(closed.length - 1, position));
   const candles = closed.slice(0, cursor + 1);
   const latest = candles.at(-1);
   return {

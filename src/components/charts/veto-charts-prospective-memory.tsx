@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ChartContext } from "@/domain/chart-intelligence";
+import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
 import "./veto-charts-prospective-memory.css";
 
 type RecordItem = {
@@ -42,6 +43,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   const [busy, setBusy] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState(false);
   const [message, setMessage] = useState("");
+  const captureSupported = isSupportedProspectiveCaptureSymbol(context.symbol);
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const token = await getToken();
@@ -69,7 +71,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
     return () => controller.abort();
   }, [load]);
   async function capture() {
-    if (!writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
+    if (!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
     setBusy(true); setMessage("");
     try {
       const token = await getToken();
@@ -166,7 +168,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
           : "Each hypothesis is reconstructed from exchange data on the server and timestamped when issued. Historical Replay is not a past-issued prediction."}
       </p>
       <div className="v11-prospective-actions">
-        <button type="button" disabled={!writeEnabled || busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
+        <button type="button" disabled={!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
           onClick={() => void capture()}>
           {busy ? (ru ? "Проверяем…" : "Verifying…") : (ru ? "Зафиксировать гипотезу" : "Record hypothesis")}
         </button>
@@ -174,6 +176,9 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
           {ru ? "Обновить" : "Refresh"}
         </button>
       </div>
+      {state === "ready" && !captureSupported && <p role="status">{ru
+        ? "Серверная фиксация гипотез пока поддерживает только BTC, ETH и SOL. Другие рынки можно сохранять локально."
+        : "Server hypothesis capture currently supports BTC, ETH and SOL only. Other markets can be saved as local observations."}</p>}
       {state === "ready" && !writeEnabled && <p role="status">{ru
         ? "Серверная история доступна только для чтения. Фиксация и проверка исходов будут включены после технической приёмки."
         : "History is read-only. Capture and outcome verification will be enabled after technical acceptance."}</p>}

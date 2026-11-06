@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "project": "VETO ONE / VETO Charts",
+  "repo": "margaryanlabs/decision-command",
+  "branch": "feature/veto-one-precision-ui-v25-20261105",
+  "draft_pr": 718,
+  "master_plan": "docs/charts-v28/VETO_ONE_MASTER_EXECUTION_PLAN.md",
+  "checkpoint": "docs/charts-v28/RELEASE_CHECKPOINT.md",
+  "initial_app_sha": "488170ab7fd6171aaebc07f025bac9bf23f2ba21",
+  "stage": "P0_VERIFY",
+  "release_status": "NOT_RELEASE_READY",
+  "preview": {
+    "v28_url": "https://veto-charts-v28-isolated-qa.vercel.app/",
+    "older_v23_url": "https://veto-charts-v10-review.onrender.com/veto-charts/index.html?v=veto-one-v23-5ad0a0f5",
+    "notes": "NEW isolated V28 project built READY from PR #718 head at commit 1f76cb0; real remote npm ci (425 packages) and Vite bundle (224 modules) passed; SSO protection requires login. Alias is a V28 QA preview, not existing production. Initial remote build skipped full TypeScript/Node/security gates because vercel.json buildCommand was Vite-only; V28 draft vercel.json later changed to full build:charts-render at a91947d9, not yet deployed or validated. API deploy quota 402 still applies; do not claim full release.",
+    "isolated_vercel_project_id": "prj_wH6qcAmetYp2kCUgpB6kzGYGgwes",
+    "isolated_vercel_project_name": "veto-charts-v28-isolated-qa",
+    "isolated_vercel_deployment_id": "dpl_8tP1YvYNwpJcoNMjnACqrmWiEykE",
+    "verified_ready_commit": "1f76cb01e29e1e4fb3e1bde94d93db8e8b6a6217"
+  },
+  "qa": {
+    "typecheck": "NOT_RUN_OR_UNVERIFIED",
+    "unit": "ISOLATED_V8_19_OF_19_SELECTED_REPLAY_TEST_BODIES_ONLY",
+    "browser": "NOT_RUN_OR_UNVERIFIED",
+    "android": "NOT_RUN",
+    "public_preview": "V28_ISOLATED_QA_READY_BUT_SSO_AND_BROWSER_NOT_VERIFIED",
+    "security": "NOT_RELEASE_VERIFIED",
+    "isolated_source_reproduction": "19/19 actual replay/Ask test bodies passed in V8 with 183 assertions (not Node runner), plus V28 Vercel full-build gate source contract 7/7 assertions. Remote Vite build and npm ci succeeded at 1f76cb0, but no complete TS/Node/security runs."
+  },
+  "blockers": [
+    {
+      "id": "HOST-RENDER",
+      "severity": "BLOCKS_PREVIEW",
+      "status": "OPEN",
+      "detail": "Render Hobby plan limited to 25 services; no new service authorized by platform."
+    },
+    {
+      "id": "HOST-VERCEL",
+      "severity": "BLOCKS_PREVIEW",
+      "status": "OPEN",
+      "detail": "Primary Vercel team preview API POST returned HTTP 402 resource_creation_blocked: subscription suspended until owner updates payment method. Secondary Hobby V28 project exists but preview API returned 402 api-deployments-free-per-day (over 100), retryAfter 86400 seconds. No V28 deployment or URL."
+    },
+    {
+      "id": "CI-STARTUP",
+      "severity": "BLOCKS_QA",
+      "status": "OPEN",
+      "detail": "GitHub Actions startup_failure is not a test result."
+    },
+    {
+      "id": "QA-LOCAL-REPO",
+      "severity": "BLOCKS_LOCAL_TEST_EXECUTION",
+      "status": "OPEN",
+      "detail": "The isolated shell has no checkout of the private repository, cannot resolve github.com and is not connected to GitHub connector file bytes. Must use another authorized execution environment; source-only GitHub audits are not a substitute for a full test run."
+    }
+  ],
+  "work_items": [
+    {
+      "id": "QA-01",
+      "gate": "A",
+      "priority": 0,
+      "status": "PARTIAL_BLOCKED",
+      "goal": "Confirm exact head, available runtime, Node/npm and build prerequisites",
+      "last_result": "Isolated local runtime has Node v22.16.0, npm 10.9.2 and git 2.47.3, but checkout absent; git ls-remote to private GitHub failed: Could not resolve host github.com (exit 128). No npm ci/build/typecheck executed.",
+      "evidence": "2026-11-05 shell checks: node --version; npm --version; git --version; timeout 12s git ls-remote https://github.com/margaryanlabs/decision-command.git HEAD; exit 128 DNS failure."
+    },
+    {
+      "id": "QA-02",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Run chart TypeScript and fix the first reproducible failure"
+    },
+    {
+      "id": "QA-03",
+      "gate": "A",
+      "priority": 0,
+      "status": "PARTIAL_BLOCKED",
+      "goal": "Run auto-chart and security suites; repair critical failures",
+      "last_result": "Full 19 replay-test bodies pass V8 (183 assertions). Real Vercel isolated Git build V28 at commit 1f76cb0: npm ci 425 packages + Vite 224 modules READY. Original vercel.json bypassed full QA; fixed draft branch buildCommand to npm run build:charts-render and added gate contract test (7/7 V8 assertions). Updated remote build not yet available, so TS/Node/security native gates unverified.",
+      "code_commits": [
+        "3830c5c1a63fd624349773fc742b0f2fcc9b44a3",
+        "dca98bfdb8fbe657e160055a5b405da0e5dd7674",
+        "f447638fcb59bc3a2a80e468262d944917d4ebca",
+        "a91947d9e0cb648f57a29710d5865752a1527ba8",
+        "2ac0177cd96b579f711884b9c960f3e44857ff55"
+      ],
+      "next": "Verify next isolated Vercel build at/after a91947d9 actually executes complete Node/TypeScript/security chart QA; inspect logs and fix failures before browser/Android release approval."
+    },
+    {
+      "id": "QA-04",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Build exact review artifact, verify manifest and markers"
+    },
+    {
+      "id": "QA-05",
+      "gate": "A",
+      "priority": 0,
+      "status": "BLOCKED_EXTERNAL",
+      "goal": "Get isolated V28 HTTPS preview without modifying V23 or production"
+    },
+    {
+      "id": "QA-06",
+      "gate": "A",
+      "priority": 0,
+      "status": "QUEUED",
+      "goal": "Run Chromium at 360 390 768 1440 1920 and inspect console/screenshots"
+    },
+    {
+      "id": "UI-01",
+      "gate": "D",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Resolve verified responsive clipping/overlap/dock defects"
+    },
+    {
+      "id": "UI-02",
+      "gate": "D",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Verify V28 source receipt and timeframe toolbar"
+    },
+    {
+      "id": "UI-03",
+      "gate": "B",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Quick Command focus keyboard language and mobile interaction"
+    },
+    {
+      "id": "CHART-01",
+      "gate": "C",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Chart gesture pan zoom and tap correctness with tests"
+    },
+    {
+      "id": "DATA-01",
+      "gate": "B",
+      "priority": 0,
+      "status": "IN_PROGRESS",
+      "goal": "Source stale retry replay and no future leakage",
+      "last_result": "2026-11-06 interactive: live closedAutoChartCandles accepted inclusive source end T as already final (60 bars, potentially READY at T). Now both filtering passes use closeTime >= now to exclude until T+1. Real analyzer and five actual regression test bodies executed from fetched GitHub source in isolated V8: old 4/5 vs fixed 5/5 (21 assertions). Full Node/TS/React/browser not run; GitHub DNS blocked in execution container.",
+      "code_commits": [
+        "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
+        "db981929341051e958b50632278a3f67cfac721a",
+        "52b6ed43dbd19b4705734706c0928c892af52c58",
+        "10721e46aba3f0ae7dc9135ac7cb0e242c361308",
+        "30048bf0427ae14e5fd2f4e166fb846f3cefbb60",
+        "d91b574ff44405f5ea280fbd18ea70c897f69a99",
+        "231bf106f1d488640b53dd8b18d57629ee4bf5a9",
+        "33ef657d6d56a1c7da933b4e8fd45a27eedaeb45",
+        "8cffbc186c300093d0efd6c51bd8007c7b41abe6",
+        "d133eea755a38f875a6392507c4732531c8aa248",
+        "9b1a461ec0ffd0a4490dfae628fc0d473240829a",
+        "9cbda3543072511f8a0196298219f069903004bb",
+        "44aa2d8a7a51a0eb71529c6d31a9a06c2778f57e",
+        "09717cdd1efb8fbd32deee07cbf56bf0f52b6e77",
+        "dd4d4c82863759128d6825ba06c16aa72b2c0d84",
+        "c410a13c7f3b3a34fd497f707a452638091b87b0",
+        "2658bb6e34dede2769692b4efb049176353e40e2",
+        "2bfa9d2d54ebde3b5db23f473185cb8b8444e7b3",
+        "b86ea2f49d2f985b737e792aafcb8dcd2ba3cf1c",
+        "a479a5f06e27a0be75d55edfe0d86fa7cd73b5da",
+        "eba4b7bf9380312c9db0c61f83c2ec253d749a6b",
+        "695decf0b7b4c28bde71e4ed5f4018fab69496e0",
+        "5bcce1e8e8f48de7d3d89a9671a82842149be46b",
+        "2d573489aa73ecd87c5dcb74a35709a14e7933ce",
+        "31fe616c11a0879a0a6b2324bc9893e0890a4902",
+        "6d3de1aeff71df1f244c1ef11af729f62b81fa43",
+        "83c37cb32631d0067f4fc4978671533fcbe86f9a",
+        "97f5f0d1319f9a57c3b48ea454cd6d628a51ea51",
+        "05c3c1f89c73a0b7f2ae281dd46eb4006756092f",
+        "011f09cadb4624ae81290f1124895d5b8ffee420",
+        "f2a1d15b146ff1e97de21158a51af6acefb32d95",
+        "144c1ecacc11ffd6b8b109f6a58e440376c4c5f7",
+        "36d66b9ddb34f96dcda65f6af50591efff14180d",
+        "b19495726c8ebdd39fe639330dcf160fa805f454",
+        "fb336c04e89832a0596a5be695022eb31caf8b53"
+      ],
+      "isolated_verification": "2026-11-05 23:50 UTC: source blob afadfba0f165e5c223116cbc907ad3f5ec6b2b25, test blob 684c3169f50f232b5b067f51d3a97af7708f58e1, React blob ba7d8e4b994e9d43eea1aee4bb98f572401c7d9c. Connector V8 extracted actual helper/replay function and selected test bodies with Node assert/fs shims: old shallow copy 0/1, new 1/1 with 8 assertions; selected replay tests 5/5, 41 assertions. Actual Node/TypeScript/Vite/Chromium NOT RUN.",
+      "next": "Run full npm TypeScript/test:auto-charts/chart-security in authenticated checkout and browser verify live-vs-replay one-ms closing boundary."
+    },
+    {
+      "id": "EVID-01",
+      "gate": "E",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Explain line anchors and rule in the chart with provenance"
+    },
+    {
+      "id": "REP-01",
+      "gate": "G",
+      "priority": 1,
+      "status": "IN_PROGRESS",
+      "goal": "Replay time freeze and historical Ask fidelity",
+      "last_result": "2026-11-06: Ask VETO archive timeout crossing market switch could leak a stale timeout into new live workspace. Fixed exact-context token, always-context-scoped visible turns and cancellation priority; repaired stale test contracts. Before selected sources 2/3, after 4/4 (29 assertions) in V8 with actual updater expression. Full React/TypeScript/Node not run.",
+      "code_commits": [
+        "69b39df4a4d39451f833c611eba7096bf2118ec0",
+        "48529aa2c342c8b8476a961903456be380381ffd",
+        "9a54cbf124d23c6884c0e973e16b3f7306b0e6c4",
+        "67b0e745d0389344ecab1b7fa4c21bf9e8017e15",
+        "3bcc6f007fb63939046c2e56255927f401a3e4da",
+        "1b03ac326452ddb36a04d251119aa47d5556244f",
+        "98eab025eb4d8b8c591d7ada90f615aece4671c5",
+        "e2b18d30467073cdca929374d9f686f0615e944f",
+        "45a24d0d841d37a832c1fa4f82d406c150b9d159",
+        "ee7397d0649792fa6a623db698a852a532f8c991",
+        "53c018f10577ac28e1506dcdb1a1580585afd64a",
+        "ceb6cca1bd3176c4ac18875264595ab1497d652e",
+        "16f5f0c293da399759c55b7d47a9c6400576732e",
+        "97b7eb7cadd2ca4b79c0a658e254c5dc2ab891b6",
+        "ad535313be33a2da99204d083fc31d239e8c4028",
+        "e043b71be42c5086875a484f08398de1b3999514",
+        "360eddbf1ef5e267c628d37de3a5f50bc75eb1fc",
+        "203cdb7ff82f210e058c647e4d2cfdc6ab737e5c",
+        "e12c8e0258c48adc1bdd4ebeba00aab5d308fb45",
+        "3624c6123650bd3b140005caec770e3d5ecbf1fe",
+        "3ea8ff9f6d49e8b5305029d09019f5a2ecc66b69",
+        "699d082879444107c00ee1e52872d6b4e9484f5c",
+        "295eed76259e295e496372d087cac3493a03338a",
+        "a2949c4edfb7d0c6c582cf2cd2b1e72744ba41b3"
+      ],
+      "next": "Full TS/Node/React validation of timeout -> chart change and replay -> live, then verified preview."
+    },
+    {
+      "id": "PERF-01",
+      "gate": "H",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Measure pointer performance and memory under long sessions"
+    },
+    {
+      "id": "RELEASE-01",
+      "gate": "I",
+      "priority": 1,
+      "status": "QUEUED",
+      "goal": "Prepare factual release scorecard and owner go/no-go"
+    }
+  ],
+  "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
+  "current_gate": "A",
+  "score": null,
+  "last_recorded_outcome": "Verified real V28 isolated Vercel READY Git build at 1f76cb0 (npm ci 425 pkgs, Vite 224 modules), team SSO protected link exists. Corrected draft vercel.json to require full build:charts-render; no remote full QA yet. PR remains draft NOT_RELEASE_READY.",
+  "updated_at_utc": "2026-11-06",
+  "next_unblocked_task": "Review next isolated Vercel build logs for new full TypeScript/Node/security gates; then browser/Android QA on SSO-protected V28 preview. API manual deploy 402 quota, Git auto deploy may run separately.",
+  "active_task": "QA-03"
+}

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import { compareObservedCandles } from "@/domain/chart-candle-comparison";
+import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
 import {
   moveManualDrawingAnchor,
   renderableManualDrawings,
@@ -72,14 +75,8 @@ const CHART_INK = Object.freeze({
   hoverText: "var(--v19-ink-hover-text, #E9EEF4)",
 });
 
-// Formatters are stable across hover frames; constructing Intl per tick
-// adds avoidable work to Android pointer and Replay interactions.
-const compactPrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const precisePrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
-const f = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n)
-    ? "—"
-    : (n < 10 ? precisePrice : compactPrice).format(n);
+// This shared cached formatter is accurate for BTC and micro-priced tokens.
+const f = formatVetoPrice;
 const time = (n: number, ru: boolean) =>
   new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
     timeZone: "UTC",
@@ -156,6 +153,8 @@ export function VetoChartsCanvas({
   // Pinned to a verified provider candle timestamp, not a viewport index.
   const [pinnedCloseTime, setPinnedCloseTime] = useState<number | null>(null);
   const [candleDetailsOpen, setCandleDetailsOpen] = useState(false);
+  // Local comparison anchor: only observed, closed candles in this market slice.
+  const [comparisonAnchorTime, setComparisonAnchorTime] = useState<number | null>(null);
   const selectCandle = (closeTime: number) => {
     setPinnedCloseTime((current) => current === closeTime ? null : closeTime);
     setCandleDetailsOpen(false);
@@ -236,10 +235,13 @@ export function VetoChartsCanvas({
   }, []);
   // LENS mobile chart must own the screen, not sit inside a small widget.
   // Height follows the real device viewport (bounded for landscape/desktop).
+  // Portrait chart now respects the actual screen; the prior hard 490px
+  // minimum pushed research controls behind the fixed mobile dock.
+  // Focus remains a true expanded chart and never reduces observed bars.
   const height = mobile
     ? focused
-      ? Math.min(740, Math.max(440, Math.round(focusViewportHeight * 0.73)))
-      : Math.min(590, Math.max(490, Math.round(focusViewportHeight * 0.55)))
+      ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
+      : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
   useEffect(() => {
     if (!host.current) return;
@@ -269,6 +271,14 @@ export function VetoChartsCanvas({
     );
     resetHover();
   }, [result.lastCloseTime, result.rows, resetHover]);
+  // An anchor from a previous historical prefix must never survive a Replay change.
+  // The parent also remounts the canvas on market/interval changes.
+  useEffect(() => { setComparisonAnchorTime(null); }, [replaying]);
+  useEffect(() => {
+    setComparisonAnchorTime((current) =>
+      current != null && !result.rows.some((row) => row.closeTime === current) ? null : current,
+    );
+  }, [result.rows]);
   // After pan/zoom, the previous absolute hover index no longer belongs to
   // the cursor's screen position. Fall back to the last visible candle until
   // a new pointer move supplies a fresh crosshair index.
@@ -438,6 +448,15 @@ export function VetoChartsCanvas({
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
+  const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
+    : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
+  const comparisonAnchor = comparisonAnchorIndex >= 0
+    ? result.rows[comparisonAnchorIndex] : null;
+  // Comparison is deliberately after-the-fact; never present it as a forecast,
+  // and reject an anchor later than the selected B candle.
+  const candleComparison = compareObservedCandles(
+    result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
+  );
   const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
   const bodyFraction = candle && candleRange > 0
     ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
@@ -1361,8 +1380,8 @@ export function VetoChartsCanvas({
           tabIndex={0}
           aria-label={
             ru
-              ? "Свечной график. Стрелки — сдвиг; плюс и минус — масштаб."
-              : "Candlestick chart. Arrow keys pan; plus and minus zoom."
+              ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
+              : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
           }
           data-bars={g.rows.length}
           data-end={g.rows.at(-1)?.closeTime}
@@ -1393,6 +1412,31 @@ export function VetoChartsCanvas({
             if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
+            // Interactive SVG evidence labels have their own keyboard actions.
+            // Never hijack a key that belongs to a focused child control.
+            if (event.currentTarget !== event.target) return;
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (drawingTool === "cursor" && event.key.toLowerCase() === "a") {
+              event.preventDefault();
+              const time = pinnedVisible && candle ? candle.closeTime : result.rows[g.end]?.closeTime;
+              if (time != null)
+                setComparisonAnchorTime((previous) => previous === time ? null : time);
+              return;
+            }
+            if (drawingTool === "cursor" && event.shiftKey &&
+                (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+              event.preventDefault();
+              const nextTime = stepObservedCandleTime(
+                result.rows, g.start, g.end,
+                pinnedVisible ? pinnedCloseTime : null,
+                event.key === "ArrowLeft" ? -1 : 1,
+              );
+              if (nextTime != null) {
+                setPinnedCloseTime(nextTime);
+                setCandleDetailsOpen(false);
+              }
+              return;
+            }
             if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
               event.preventDefault();
             if (event.key === "ArrowLeft" || event.key === "ArrowRight")
@@ -1406,6 +1450,7 @@ export function VetoChartsCanvas({
               onSelect(null);
               setDraft(null);
               setPinnedCloseTime(null);
+              setComparisonAnchorTime(null);
               setCandleDetailsOpen(false);
             }
           }}
@@ -1574,6 +1619,31 @@ export function VetoChartsCanvas({
           )}
           <g clipPath={`url(#${clip})`}>
             <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
+            {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
+              <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
+                data-v24-marker-time={comparisonAnchorTime}>
+                <line x1={g.x(comparisonAnchorIndex)} x2={g.x(comparisonAnchorIndex)}
+                  y1={g.top + 20} y2={g.bottom} stroke={CHART_INK.evidenceOutline}
+                  strokeWidth="1.1" strokeDasharray="2 5" opacity=".58" />
+                <rect x={g.x(comparisonAnchorIndex) - 9} y={g.top + 2} width="18" height="17"
+                  rx="4" fill={CHART_INK.deepBackground} stroke={CHART_INK.evidenceOutline} />
+                <text x={g.x(comparisonAnchorIndex)} y={g.top + 14}
+                  fontSize="10" fontWeight="750" textAnchor="middle" fill={CHART_INK.evidenceText}>A</text>
+              </g>
+            )}
+            {comparisonAnchorTime != null && pinnedVisible &&
+              pinnedIndex !== comparisonAnchorIndex && (
+              <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="B"
+                data-v24-marker-time={candle?.closeTime}>
+                <line x1={g.x(pinnedIndex)} x2={g.x(pinnedIndex)}
+                  y1={g.top + 20} y2={g.bottom} stroke={CHART_INK.confirmed}
+                  strokeWidth="1.1" strokeDasharray="2 5" opacity=".58" />
+                <rect x={g.x(pinnedIndex) - 9} y={g.top + 2} width="18" height="17"
+                  rx="4" fill={CHART_INK.deepBackground} stroke={CHART_INK.confirmed} />
+                <text x={g.x(pinnedIndex)} y={g.top + 14}
+                  fontSize="10" fontWeight="750" textAnchor="middle" fill={CHART_INK.confirmed}>B</text>
+              </g>
+            )}
             {emaMarks}
             {evidenceMarks}
             {renderableDrawings.map((d) => {
@@ -1869,6 +1939,14 @@ export function VetoChartsCanvas({
               <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
             </div>
             <div className="v21-ribbon-actions">
+              <button type="button" className="v24-pin-a" data-v24-pin-a
+                aria-pressed={comparisonAnchorTime != null}
+                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
+                onClick={() => setComparisonAnchorTime((current) =>
+                  current == null ? candle.closeTime : null)}>
+                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
+                  (ru ? "A · Сбросить" : "A · Clear")}
+              </button>
               <button type="button" disabled={pinnedIndex <= g!.start}
                 aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
                 onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
@@ -1890,6 +1968,41 @@ export function VetoChartsCanvas({
                 onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
             </div>
           </div>
+          {comparisonAnchor && (
+            <section className="v24-candle-compare" data-v24-candle-comparison
+              data-v24-compare-state={candleComparison ? "ready" : "choose-b"}
+              data-v24-anchor-time={comparisonAnchor.closeTime}
+              data-v24-target-time={candle.closeTime}
+              aria-label={ru ? "Сравнение закрытых свечей A и B" : "Closed candle A/B comparison"}>
+              <div className="v24-compare-heading">
+                <strong>VETO / CANDLE A:B</strong>
+                <span>A · {time(comparisonAnchor.closeTime,ru)} UTC</span>
+                <span>B · {time(candle.closeTime,ru)} UTC</span>
+              </div>
+              {candleComparison ? (
+                <div className="v24-compare-grid" role="group"
+                  aria-label={ru ? "Измеренные различия A и B" : "Measured A/B differences"}>
+                  <div><small>{ru ? "ЗАКРЫТИЕ B ОТ A" : "CLOSE B VS A"}</small>
+                    <strong data-v24-close-delta>{candleComparison.closeChangePct >= 0 ? "+" : ""}
+                      {candleComparison.closeChangePct.toFixed(2)}%</strong></div>
+                  <div><small>{ru ? "ОБЪЁМ B / A" : "VOLUME B / A"}</small>
+                    <strong data-v24-volume-ratio>{candleComparison.volumeRatio == null ?
+                      "—" : candleComparison.volumeRatio.toFixed(2) + "×"}</strong></div>
+                  <div><small>{ru ? "ДИАПАЗОН B / A" : "RANGE B / A"}</small>
+                    <strong data-v24-range-ratio>{candleComparison.rangeRatio == null ?
+                      "—" : candleComparison.rangeRatio.toFixed(2) + "×"}</strong></div>
+                  <div><small>{ru ? "ШАГОВ МЕЖДУ СВЕЧАМИ" : "BAR STEPS"}</small>
+                    <strong>{candleComparison.barsBetween}</strong></div>
+                </div>
+              ) : (
+                <p>{ru
+                  ? "A закреплена. Выберите другую, более позднюю закрытую свечу B на графике или стрелками."
+                  : "A is pinned. Select a later closed candle B on the chart or with the arrows."}</p>
+              )}
+              <small>{ru ? "Измеренное сравнение закрытых свечей. Не прогноз, не причинное объяснение."
+                : "Observed closed-candle comparison. Not a forecast or causal explanation."}</small>
+            </section>
+          )}
           {candleDetailsOpen && (
         <section id="v21-candle-details" className="v20-candle-inspector" data-v20-candle-inspector
           data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
@@ -2064,6 +2177,11 @@ export function VetoChartsCanvas({
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
                 : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
         </span>
+        {g && drawingTool === "cursor" && (
+          <span className="v25-chart-shortcuts" aria-hidden="true">
+            {ru ? "SHIFT + ←/→ · A: ЗАКРЕПИТЬ" : "SHIFT + ←/→ · A: PIN"}
+          </span>
+        )}
         {hiddenTrendlines > 0 && (
           <span
             className="v10-hidden-drawings-note"

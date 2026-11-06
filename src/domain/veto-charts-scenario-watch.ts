@@ -1,10 +1,11 @@
 import type { Candle } from "@/data/market/market-intelligence";
+import { isChartMarketCoin } from "./veto-market-catalog.ts";
 import { AUTO_CHART_INTERVALS, type AutoChartInterval, type AutoChartLevel } from "./auto-chart-analysis.ts";
 
 export type ScenarioWatchStatus = "WATCHING" | "CONFIRMED" | "DATA_GAP";
 export type ScenarioWatch = {
   id: string;
-  symbol: "BTC" | "ETH" | "SOL";
+  symbol: string;
   interval: AutoChartInterval;
   levelKind: AutoChartLevel["kind"];
   threshold: number;
@@ -40,9 +41,17 @@ export function createScenarioWatch(args: {
 }): ScenarioWatch | null {
   const { id, symbol, interval, level, confirmationBars, createdAt, anchorCloseTime } = args;
   if (typeof id !== "string" || !id || id.length > 250 ||
-      !["BTC", "ETH", "SOL"].includes(symbol) ||
+      !isChartMarketCoin(symbol) ||
       !(interval in AUTO_CHART_INTERVALS) ||
       (level.kind !== "support" && level.kind !== "resistance") ||
+      // Domain consumers must not bypass the UI's current-pivot guard:
+      // neither a user-drawn level nor future/forged pivot chronology
+      // is valid evidence for a new saved Watch.
+      level.source !== "confirmed_pivots" ||
+      !Number.isSafeInteger(level.touches) || level.touches < 1 ||
+      !Number.isSafeInteger(level.firstTime) || level.firstTime <= 0 ||
+      !Number.isSafeInteger(level.lastTime) ||
+      level.lastTime < level.firstTime || level.lastTime > anchorCloseTime ||
       !Number.isFinite(level.price) || level.price <= 0 ||
       ![1, 2].includes(confirmationBars) ||
       !isFreshScenarioWatchAnchor(interval, anchorCloseTime, createdAt)) return null;
@@ -147,7 +156,7 @@ export function isScenarioWatch(value: unknown): value is ScenarioWatch {
   if (!Object.keys(value).every(key => watchFields.has(key))) return false;
   return v.source === "LOCAL_ONLY" &&
     typeof v.id === "string" && v.id.length > 0 && v.id.length <= 250 &&
-    (v.symbol === "BTC" || v.symbol === "ETH" || v.symbol === "SOL") &&
+    isChartMarketCoin(v.symbol) &&
     !!v.interval && v.interval in AUTO_CHART_INTERVALS &&
     (v.levelKind === "support" || v.levelKind === "resistance") &&
     Number.isFinite(v.threshold) && (v.threshold ?? 0) > 0 &&

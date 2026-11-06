@@ -13,6 +13,8 @@ export const AUTO_CHART_INTERVALS = {
   "1d": 86_400_000,
 } as const;
 export type AutoChartInterval = keyof typeof AUTO_CHART_INTERVALS;
+/** Minimum closed-candle prefix needed for READY auto-chart evidence. */
+export const MIN_AUTO_CHART_READY_BARS = 60;
 export type AutoChartStatus = "READY" | "STALE" | "INSUFFICIENT";
 export type AutoChartDirection = "UP" | "DOWN" | "RANGE";
 export type AutoChartLevel = {
@@ -76,7 +78,8 @@ export function closedAutoChartCandles(
       !Number.isFinite(c.closeTime) ||
       c.openTime < now - span * 501 ||
       c.openTime > now ||
-      c.closeTime > now
+      // Exchange closeTime is an inclusive end ms; the bar is only final at T + 1.
+      c.closeTime >= now
     )
       continue;
     const previous = versions.get(c.openTime);
@@ -102,7 +105,8 @@ export function closedAutoChartCandles(
       c.openTime > now ||
       c.closeTime - c.openTime < span - 1 ||
       c.closeTime - c.openTime > span ||
-      c.closeTime > now ||
+      // Exchange closeTime is an inclusive end ms; the bar is only final at T + 1.
+      c.closeTime >= now ||
       ![c.open, c.high, c.low, c.close].every(validPrice) ||
       c.low > Math.min(c.open, c.close) ||
       c.high < Math.max(c.open, c.close) ||
@@ -261,7 +265,7 @@ export function analyzeAutoChart(
     confirmedLows: [],
     swing: null,
   };
-  if (rows.length < 60 || !last) return empty;
+  if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
   const ema20 = movingEma(rows, 20),
     ema50 = movingEma(rows, 50);
   const atr14 = averageTrueRange(rows);

@@ -181,6 +181,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -260,7 +261,7 @@ function AuthPage() {
       typeof window !== "undefined" ? window.location.origin : "",
       import.meta.env.DEV,
     );
-  const clearState = () => { setConfirmationPending(false); setMessage(null); setError(null); };
+  const clearState = () => { setConfirmationPending(false); setMessage(null); setError(null); setAcceptedTerms(false); };
 
   async function resendConfirmation() {
     setMessage(null);
@@ -287,6 +288,12 @@ function AuthPage() {
     event.preventDefault();
     setMessage(null);
     setError(null);
+    if (mode === "signup" && !acceptedTerms) {
+      setError(locale === "ru"
+        ? "Перед созданием аккаунта ознакомьтесь с условиями и подтвердите согласие."
+        : "Read and accept the Terms before creating an account.");
+      return;
+    }
     if (!supabase) {
       setError(locale === "ru" ? "Сервис аккаунтов временно недоступен. VETO Live продолжает работать." : "Account service is temporarily unavailable. VETO Live is still available.");
       return;
@@ -412,7 +419,27 @@ function AuthPage() {
                 {confirmationPending && mode !== "reset" && mode !== "recover" ? <button type="button" disabled={busy || !supabaseConfigured || !email} onClick={resendConfirmation} className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-primary/25 bg-primary/[.05] px-3 text-xs font-semibold text-primary transition hover:bg-primary/[.09] disabled:opacity-40">{locale === "ru" ? "Отправить письмо подтверждения снова" : "Resend confirmation email"}</button> : null}
                 {!supabaseConfigured ? <div className="rounded-2xl border border-warn/20 bg-warn/[.055] p-3.5 text-[11px] leading-5 text-warn">{locale === "ru" ? "Сервис аккаунтов временно недоступен. Публичный VETO Live продолжает работать." : "Account service is temporarily unavailable. Public VETO Live still works."}</div> : null}
 
-                <button disabled={busy || !supabaseConfigured} className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_18px_48px_rgba(255,85,61,.16)] transition hover:-translate-y-px hover:shadow-[0_22px_58px_rgba(255,85,61,.22)] disabled:translate-y-0 disabled:opacity-40">{submitLabel}<ArrowRight className="size-4" /></button>
+                {mode === "signup" ? <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[.08] bg-white/[.025] p-3.5 text-xs leading-6 text-muted-foreground">
+                  <input type="checkbox" required checked={acceptedTerms}
+                    onChange={(event) => setAcceptedTerms(event.target.checked)}
+                    className="mt-1 size-4 shrink-0 accent-primary"
+                    aria-label={locale === "ru" ? "Согласие с условиями VETO" : "Agree to VETO Terms"} />
+                  <span>{locale === "ru" ? "Я прочитал(а) и принимаю " : "I have read and agree to the "}
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      {locale === "ru" ? "условия использования" : "Terms of Use"}
+                    </a>{locale === "ru" ? ", ознакомился(лась) с " : " and have reviewed the "}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      {locale === "ru" ? "политикой конфиденциальности" : "Privacy Policy"}
+                    </a>.
+                    <span className="block text-[10px] opacity-80">
+                      {locale === "ru"
+                        ? "Это не согласие на необязательную аналитику. Её можно отдельно настроить в политике приватности."
+                        : "This does not opt you in to optional analytics, which is controlled separately."}
+                    </span>
+                  </span>
+                </label> : null}
+
+                <button disabled={busy || !supabaseConfigured || (mode === "signup" && !acceptedTerms)} className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_18px_48px_rgba(255,85,61,.16)] transition hover:-translate-y-px hover:shadow-[0_22px_58px_rgba(255,85,61,.22)] disabled:translate-y-0 disabled:opacity-40">{submitLabel}<ArrowRight className="size-4" /></button>
               </form>
 
               <div className="mt-5 flex items-center justify-center gap-2 text-center text-[10px] leading-4 text-muted-foreground"><ShieldCheck className="size-3.5 text-pos" />{copy.privateNote}</div>

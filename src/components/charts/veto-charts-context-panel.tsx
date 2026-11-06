@@ -22,7 +22,9 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -30,11 +32,12 @@ import {
 } from "@/domain/chart-memory";
 import { VetoChartsMarketRadar } from "./veto-charts-market-radar";
 import { VetoChartsDecisionDelta } from "./veto-charts-decision-delta";
-import { VetoChartsScenarioWatch } from "./veto-charts-scenario-watch";
+import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 import { VetoChartsProspectiveMemory } from "./veto-charts-prospective-memory";
 import { supabase } from "@/lib/supabase";
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
+import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
 
 export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
@@ -68,6 +71,9 @@ export function VetoChartsContextPanel({
   onSpace,
   onAskObject,
   onScenario,
+  onWatchEvents,
+  watchFocusNonce,
+  watchFollowRequest,
   onFullscreen,
   fullscreen,
 }: {
@@ -79,13 +85,16 @@ export function VetoChartsContextPanel({
   ru: boolean;
   onSelect: (id: string) => void;
   onAction: (action: ChartUIAction) => void;
-  onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
+  onNavigateSymbol: (symbol: string) => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onClose: () => void;
   open: boolean;
   onSpace: (space: ChartSpace) => void;
   onAskObject: () => void;
   onScenario: (scenario: ChartScenario) => void;
+  onWatchEvents: (confirmed: ScenarioWatch[]) => void;
+  watchFocusNonce: number;
+  watchFollowRequest: { nonce: number; scenario: ChartScenario } | null;
   onFullscreen: () => void;
   fullscreen: boolean;
 }) {
@@ -96,10 +105,18 @@ export function VetoChartsContextPanel({
       : null;
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
+  const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
+  const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
+  const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // Parent callbacks may be recreated when live market data refreshes. A
+  // stable ref prevents dialog focus/scroll from resetting on each render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
@@ -117,21 +134,38 @@ export function VetoChartsContextPanel({
     );
   };
   const key = chartContextKey(context);
+  const activeSliceKey = chartSliceKey(context);
+  // Server archive receipts belong to the context where they were requested.
+  // Abort on market, interval, focus, viewport or Replay transitions.
+  useLayoutEffect(() => {
+    activeContextKeyRef.current = key;
+    return () => {
+      // Distinguish a changed/unmounted workspace from a 15-second timeout
+      // even when both abort the same request before its finally executes.
+      activeContextKeyRef.current = null;
+      for (const controller of pendingArchiveControllers.current) controller.abort();
+      pendingArchiveControllers.current.clear();
+    };
+  }, [key]);
+  // A transcript turn is evidence for one exact chart context: live answers
+  // from an old symbol/timeframe/source must not appear as current evidence
+  // after navigation, just as replay answers must not leak future observations.
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const ready = context.result.status === "READY";
-  useEffect(() => {
-    // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
-    // Returning to live observations clears only a draft seeded by Replay.
-    if (!historicalAskSeed) {
-      if (historicalSeedApplied.current) setInput("");
-      historicalSeedApplied.current = false;
-      return;
-    }
-    if (context.replaying &&
-      historicalAskSeed.sliceKey === chartSliceKey(context)) {
+  useLayoutEffect(() => {
+    // A seeded historical question is valid for one exact candle prefix. Clear
+    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
+    // The parent retires the seed so returning to this candle cannot restore it.
+    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
       setInput(historicalAskSeed.question);
       historicalSeedApplied.current = true;
+      return;
     }
-  }, [historicalAskSeed]);
+    if (historicalSeedApplied.current) {
+      setInput("");
+      historicalSeedApplied.current = false;
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -152,7 +186,7 @@ export function VetoChartsContextPanel({
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
       if (event.key === "Tab") {
         const controls = Array.from(
@@ -177,7 +211,42 @@ export function VetoChartsContextPanel({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [open, mobile, fullscreen, onClose]);
+  }, [open, mobile, fullscreen]);
+  // Run after the dialog's focus trap has focused its close control, so the
+  // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
+  // One-click VETO NOW follow is accepted only for this exact, current,
+  // non-Replay slice. A delayed UI request cannot bind an obsolete scenario
+  // to a different symbol, timeframe, or revised candle history.
+  useEffect(() => {
+    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
+        !open || space !== "charts" || tab !== "scenarios") return;
+    const candidate = watchFollowRequest.scenario;
+    // A shortcut may be received while the analysis sheet is closed. Do not
+    // consume its nonce until the actual Scenarios panel is open.
+    // Once visible, consume invalid stale context only once and abstain.
+    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    const verified = resolveChartScenarioWatchPrefill(
+      candidate, context.result, activeSliceKey, context.replaying,
+    );
+    if (!verified) return;
+    setWatchPrefill(previous => ({
+      nonce: (previous?.nonce ?? 0) + 1,
+      symbol: context.symbol,
+      interval: context.interval,
+      kind: verified.kind,
+      price: verified.price,
+    }));
+  }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
+      context.symbol, context.interval, activeSliceKey]);
+  // The main-market Watch action should land on the actual Watch setup, not
+  // at the top of the much longer Scenario Lab. This fires only for explicit
+  // user requests, and after the panel's ordinary top-of-tab reset.
+  useEffect(() => {
+    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
+    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    setup?.scrollIntoView({ block: "nearest" });
+  }, [open, watchFocusNonce, space, tab]);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -200,14 +269,14 @@ export function VetoChartsContextPanel({
     window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
     const back = () => {
       popped = true;
-      onClose();
+      onCloseRef.current();
     };
     window.addEventListener("popstate", back);
     return () => {
       window.removeEventListener("popstate", back);
       if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
     };
-  }, [open, mobile, onClose]);
+  }, [open, mobile]);
   useEffect(() => {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
@@ -249,17 +318,25 @@ export function VetoChartsContextPanel({
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
+    // A sent Time Capsule suggestion must not erase a subsequent manually
+    // composed question when the replay cursor moves.
+    historicalSeedApplied.current = false;
     setInput("");
-    // Recorded-history questions use the authenticated, server-issued receipts.
-    // Never reinterpret the current Replay or local notes as a past-issued forecast.
-    if (!/помн|истор.*гипот|раньш|вчера|ошиб|похож|memory|remember|previous|recorded|what did veto|past forecast/iu.test(q)) {
-      setTurns((old) => [
-        ...old.slice(-7),
-        { question: q, answer: askChartEvidence(q, context, ru) },
-      ]);
+    const baseline = askChartEvidence(q, context, ru);
+    // The server archive is queried as of *now*. During Replay its receipts
+    // and retrospective outcomes may postdate the historical candle cursor.
+    // Abstain before any network call, even if symbol/timeframe match.
+    const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
+    if (replayGuard) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
       return;
     }
-    const baseline = askChartEvidence(q, context, ru);
+    // Live recorded-history questions may consult authenticated receipts;
+    // ordinary evidence questions stay entirely within the active chart slice.
+    if (!isRecordedChartHistoryQuestion(q)) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      return;
+    }
     const pending: EvidenceReply = {
       ...baseline,
       conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
@@ -268,6 +345,20 @@ export function VetoChartsContextPanel({
       action: null,
     };
     setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    const controller = new AbortController();
+    pendingArchiveControllers.current.add(controller);
+    let timedOut = false;
+    // AbortSignal is not guaranteed to be honored by auth transports or a
+    // stalled response.json(). Race each asynchronous step against the same
+    // hard deadline so the composer never spins indefinitely.
+    const canceled = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () =>
+        reject(new Error("CHART_ARCHIVE_ABORTED")), { once: true });
+    });
+    const deadline = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
     void (async () => {
       let answer: EvidenceReply = {
         ...pending,
@@ -278,14 +369,17 @@ export function VetoChartsContextPanel({
           : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
       };
       try {
-        const session = await supabase?.auth.getSession();
+        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
+        if (controller.signal.aborted) return;
         const token = session?.data.session?.access_token;
         if (token) {
-          const response = await fetch("/api/charts-memory", {
+          const response = await Promise.race([fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
-          });
-          const raw: unknown = await response.json();
+            signal: controller.signal,
+          }), canceled]);
+          const raw: unknown = await Promise.race([response.json(), canceled]);
+          if (controller.signal.aborted) return;
           if (response.ok && raw && typeof raw === "object" &&
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
@@ -344,10 +438,28 @@ export function VetoChartsContextPanel({
           }
         }
       } catch {
-        // Never fall back to a fabricated history.
+        // Never fall back to fabricated archive evidence.
+        if (timedOut) {
+          answer = {
+            ...answer,
+            conclusion: ru ? "Превышено время ожидания архива." : "Archive request timed out.",
+            limitations: ru
+              ? "Запрос не завершился за 15 секунд. Данные не подтверждены; повторите попытку позже."
+              : "The request did not complete within 15 seconds. No evidence was verified; retry later.",
+          };
+        }
+      } finally {
+        window.clearTimeout(deadline);
+        pendingArchiveControllers.current.delete(controller);
+        // Context navigation/unmount always wins over timeout, including a
+        // race where the deadline fired before the chart was switched.
+        // Never publish an old market's timeout or receipt in the new context.
+        setTurns((old) => activeContextKeyRef.current !== key ||
+            (controller.signal.aborted && !timedOut)
+          ? old.filter((entry) => entry.answer !== pending)
+          : old.map((entry) =>
+            entry.answer === pending ? { ...entry, answer } : entry));
       }
-      setTurns((old) => old.map((entry) =>
-        entry.answer === pending ? { ...entry, answer } : entry));
     })();
   }
   const titles: Record<ContextTab, string> = ru
@@ -942,6 +1054,21 @@ export function VetoChartsContextPanel({
             context={context}
             ru={ru}
             onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: verified.kind,
+                price: verified.price,
+              }));
+            }}
             onSelect={onSelect}
           />
         )}
@@ -953,6 +1080,8 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
         >
           <VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
+            onWatchEvents={onWatchEvents}
             ru={ru}
             result={context.result}
             symbol={context.symbol}
@@ -1041,14 +1170,14 @@ export function VetoChartsContextPanel({
               ))}
             </div>
             <div className="v10-transcript" aria-live="polite">
-              {turns.length === 0 && (
+              {visibleTurns.length === 0 && (
                 <p className="v10-note">
                   {ru
                     ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Действия применяются только после нажатия."
                     : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
                 </p>
               )}
-              {turns.map((turn, i) => (
+              {visibleTurns.map((turn, i) => (
                 <article key={i}>
                   <div className="v10-question">{turn.question}</div>
                   <strong>{turn.answer.conclusion}</strong>
