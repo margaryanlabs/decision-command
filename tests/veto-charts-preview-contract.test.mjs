@@ -24,7 +24,7 @@ test("V10 static build has the real React experience as its entry point", () => 
   assert.match(main, /import \{ VetoChartsExperience \} from/);
   assert.match(main, /component:\s*VetoChartsExperience/);
   assert.match(main, /path:\s*"\/veto-charts"/);
-  assert.match(main, /<I18nProvider><Outlet\s*\/><\/I18nProvider>/);
+  assert.match(main, /<I18nProvider><Suspense[\s\S]*<Outlet\s*\/><\/Suspense><\/I18nProvider>/);
   assert.match(main, /VetoChartsLegalPage/, "The same review bundle must serve actual legal routes");
   assert.doesNotMatch(main, /fixture|demoChart|mockCandles|screenshot/i);
   const html = text("review/charts/index.html");
