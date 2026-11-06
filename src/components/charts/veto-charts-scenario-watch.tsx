@@ -214,9 +214,12 @@ export function VetoChartsScenarioWatch({
         watchPrefill.symbol !== symbol || watchPrefill.interval !== interval ||
         replaying || !ready || result.status !== "READY") return;
     appliedPrefillRef.current = watchPrefill.nonce;
-    const matched = options.find(level => level.kind === watchPrefill.kind &&
-      Math.abs(level.price - watchPrefill.price) <=
-        Math.max(0.00000001, Math.abs(watchPrefill.price) * 1e-9));
+    // The selected price is itself part of the research condition. Even a
+    // tiny tolerance-based substitution changes what the user agreed to watch.
+    // The only acceptable auto-prefill is the SAME exact verified threshold.
+    const matched = resolveWatchSelectedLevel(
+      options, watchPrefill.kind + ":" + watchPrefill.price,
+    );
     if (!matched) {
       setPrefillUnavailable(true);
       return;
