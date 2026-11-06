@@ -99,6 +99,7 @@ export function VetoChartsContextPanel({
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const activeContextKeyRef = useRef<string | null>(null);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
   const panelRef = useRef<HTMLElement>(null);
@@ -122,15 +123,20 @@ export function VetoChartsContextPanel({
   const activeSliceKey = chartSliceKey(context);
   // Server archive receipts belong to the context where they were requested.
   // Abort on market, interval, focus, viewport or Replay transitions.
-  useLayoutEffect(() => () => {
-    for (const controller of pendingArchiveControllers.current) controller.abort();
-    pendingArchiveControllers.current.clear();
+  useLayoutEffect(() => {
+    activeContextKeyRef.current = key;
+    return () => {
+      // Distinguish a changed/unmounted workspace from a 15-second timeout
+      // even when both abort the same request before its finally executes.
+      activeContextKeyRef.current = null;
+      for (const controller of pendingArchiveControllers.current) controller.abort();
+      pendingArchiveControllers.current.clear();
+    };
   }, [key]);
-  // Never display a live/current answer (including a late server response) as
-  // evidence within a historical cursor. Its context may include future facts.
-  const visibleTurns = context.replaying
-    ? turns.filter((turn) => turn.answer.contextKey === key)
-    : turns;
+  // A transcript turn is evidence for one exact chart context: live answers
+  // from an old symbol/timeframe/source must not appear as current evidence
+  // after navigation, just as replay answers must not leak future observations.
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
   const ready = context.result.status === "READY";
   useLayoutEffect(() => {
     // A seeded historical question is valid for one exact candle prefix. Clear
@@ -396,9 +402,11 @@ export function VetoChartsContextPanel({
       } finally {
         window.clearTimeout(deadline);
         pendingArchiveControllers.current.delete(controller);
-        // A canceled response cannot update a transcript, even if the user
-        // returns to the same market. Remove the obsolete loading message.
-        setTurns((old) => controller.signal.aborted && !timedOut
+        // Context navigation/unmount always wins over timeout, including a
+        // race where the deadline fired before the chart was switched.
+        // Never publish an old market's timeout or receipt in the new context.
+        setTurns((old) => activeContextKeyRef.current !== key ||
+            (controller.signal.aborted && !timedOut)
           ? old.filter((entry) => entry.answer !== pending)
           : old.map((entry) =>
             entry.answer === pending ? { ...entry, answer } : entry));
