@@ -13,6 +13,8 @@ export const AUTO_CHART_INTERVALS = {
   "1d": 86_400_000,
 } as const;
 export type AutoChartInterval = keyof typeof AUTO_CHART_INTERVALS;
+/** Minimum closed-candle prefix needed for READY auto-chart evidence. */
+export const MIN_AUTO_CHART_READY_BARS = 60;
 export type AutoChartStatus = "READY" | "STALE" | "INSUFFICIENT";
 export type AutoChartDirection = "UP" | "DOWN" | "RANGE";
 export type AutoChartLevel = {
@@ -261,7 +263,7 @@ export function analyzeAutoChart(
     confirmedLows: [],
     swing: null,
   };
-  if (rows.length < 60 || !last) return empty;
+  if (rows.length < MIN_AUTO_CHART_READY_BARS || !last) return empty;
   const ema20 = movingEma(rows, 20),
     ema50 = movingEma(rows, 50);
   const atr14 = averageTrueRange(rows);
