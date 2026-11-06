@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import { buildVetoNow } from "@/domain/veto-charts-now";
 
 const assets = ["BTC", "ETH", "SOL"] as const;
 export type TerminalSymbol = (typeof assets)[number];
@@ -206,15 +207,18 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario,
+  replaying, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
 }: {
-  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;
+  ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
   onWatch:()=>void;
   onScenario:(s:ChartScenario)=>void;
+  onFollowScenario:(s:ChartScenario)=>void;
 }) {
   const ready = result.status === "READY";
+  const now = buildVetoNow(result, scenarios, replaying);
+  const nearest = now.nearest;
   const upper = scenarios.find((s) => s.direction === "ABOVE");
   const lower = scenarios.find((s) => s.direction === "BELOW");
   const bias = !ready ? (ru ? "Не подтверждено" : "Withheld")
@@ -235,6 +239,54 @@ export function VetoTerminalIntelligence({
         {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
       </span>
     </header>
+    <div className="v30-now" data-v30-now data-now-state={now.state}
+      aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
+      <div className="v30-now-head">
+        <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
+        <span>{now.state === "LIVE" ? (ru ? "ТЕКУЩИЙ СРЕЗ" : "CURRENT SNAPSHOT")
+          : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
+          : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
+      </div>
+      <div className="v30-now-grid">
+        <div className="v30-now-cell">
+          <small>{ru ? "НАБЛЮДАЕМАЯ СТРУКТУРА" : "OBSERVED STRUCTURE"}</small>
+          <strong>{now.direction === "UP" ? (ru ? "Восходящая" : "Upward")
+            : now.direction === "DOWN" ? (ru ? "Нисходящая" : "Downward")
+            : now.direction === "RANGE" ? (ru ? "Диапазон" : "Range")
+            : (ru ? "Недостаточно данных" : "Not verified")}</strong>
+          <span>{now.lastCloseTime != null
+            ? new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"
+            : ru ? "Нет достоверного времени свечи" : "No verified candle timestamp"}</span>
+        </div>
+        <div className="v30-now-cell">
+          <small>{ru ? "БЛИЖАЙШЕЕ УСЛОВИЕ" : "NEAREST CONDITION"}</small>
+          {nearest ? <>
+            <strong>{nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
+              (ru ? "Ниже " : "Below ")}{number(nearest.trigger)}</strong>
+            <span>{nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
+              ? (ru ? "Граница уже пройдена; нужны будущие подтверждения" :
+                "Boundary already passed; future confirmation required")
+              : (ru ? "Расстояние от закрытия: " : "Distance from close: ") +
+                nearest.distancePct.toFixed(2) + "%" +
+                (nearest.distanceAtr != null ? " · " + nearest.distanceAtr.toFixed(2) + " ATR" : "")}</span>
+          </> : <>
+            <strong>{ru ? "Нет проверенного условия" : "No verified condition"}</strong>
+            <span>{ru ? "VETO не создаёт уровни без доказательств" :
+              "No fabricated levels when evidence is missing"}</span>
+          </>}
+        </div>
+      </div>
+      <div className="v30-now-bottom">
+        <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
+          "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        <button type="button" data-v30-follow-condition
+          disabled={now.state !== "LIVE" || !nearest}
+          onClick={() => { if (nearest && now.state === "LIVE") onFollowScenario(nearest.scenario); }}>
+          <BellRing size={14} aria-hidden="true"/>
+          {ru ? "Следить за условием" : "Follow condition"}
+        </button>
+      </div>
+    </div>
     <div className="v19-research-brief" data-v19-research-brief>
       <div className="v19-brief-primary">
         <span className="v19-eyebrow"><Activity size={14}/>
