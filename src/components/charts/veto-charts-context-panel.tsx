@@ -292,6 +292,18 @@ export function VetoChartsContextPanel({
     setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
     const controller = new AbortController();
     pendingArchiveControllers.current.add(controller);
+    let timedOut = false;
+    // AbortSignal is not guaranteed to be honored by auth transports or a
+    // stalled response.json(). Race each asynchronous step against the same
+    // hard deadline so the composer never spins indefinitely.
+    const canceled = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () =>
+        reject(new Error("CHART_ARCHIVE_ABORTED")), { once: true });
+    });
+    const deadline = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
     void (async () => {
       let answer: EvidenceReply = {
         ...pending,
@@ -302,16 +314,16 @@ export function VetoChartsContextPanel({
           : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
       };
       try {
-        const session = await supabase?.auth.getSession();
+        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
         if (controller.signal.aborted) return;
         const token = session?.data.session?.access_token;
         if (token) {
-          const response = await fetch("/api/charts-memory", {
+          const response = await Promise.race([fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
             signal: controller.signal,
-          });
-          const raw: unknown = await response.json();
+          }), canceled]);
+          const raw: unknown = await Promise.race([response.json(), canceled]);
           if (controller.signal.aborted) return;
           if (response.ok && raw && typeof raw === "object" &&
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
@@ -371,12 +383,22 @@ export function VetoChartsContextPanel({
           }
         }
       } catch {
-        // Never fall back to a fabricated history.
+        // Never fall back to fabricated archive evidence.
+        if (timedOut) {
+          answer = {
+            ...answer,
+            conclusion: ru ? "Превышено время ожидания архива." : "Archive request timed out.",
+            limitations: ru
+              ? "Запрос не завершился за 15 секунд. Данные не подтверждены; повторите попытку позже."
+              : "The request did not complete within 15 seconds. No evidence was verified; retry later.",
+          };
+        }
       } finally {
+        window.clearTimeout(deadline);
         pendingArchiveControllers.current.delete(controller);
         // A canceled response cannot update a transcript, even if the user
         // returns to the same market. Remove the obsolete loading message.
-        setTurns((old) => controller.signal.aborted
+        setTurns((old) => controller.signal.aborted && !timedOut
           ? old.filter((entry) => entry.answer !== pending)
           : old.map((entry) =>
             entry.answer === pending ? { ...entry, answer } : entry));
