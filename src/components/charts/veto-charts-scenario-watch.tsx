@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
-import { advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets } from "@/domain/veto-charts-watch-center";
+import { advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
 import {
   advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
@@ -216,7 +216,7 @@ export function VetoChartsScenarioWatch({
     setConfirmations(2);
     watchSetupRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watchPrefill, symbol, interval, replaying, ready, result.status, options]);
-  const currentLevel = options.find(l => key(l) === levelKey) ?? options[0] ?? null;
+  const currentLevel = resolveWatchSelectedLevel(options, levelKey);
   const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
   // A warning belongs to the exact observed market/close; a market switch or
   // a new source candle cannot inherit an unrelated stale-anchor warning.
@@ -299,7 +299,9 @@ export function VetoChartsScenarioWatch({
       <label>{ru ? "Уровень" : "Observed level"}
         <select value={currentLevel ? key(currentLevel) : ""} disabled={!ready || replaying}
           onChange={e => { setLevelKey(e.target.value); setPrefillUnavailable(false); }}>
-          {options.length===0 && <option value="">{ru ? "Не найден" : "Unavailable"}</option>}
+          <option value="">{options.length
+            ? (ru ? "Выбери проверенный уровень" : "Choose a verified level")
+            : (ru ? "Проверенных уровней нет" : "No verified levels")}</option>
           {options.map(level => <option key={key(level)} value={key(level)}>
             {level.kind==="resistance" ? (ru ? "Сопротивление " : "Resistance ") :
               (ru ? "Поддержка " : "Support ")}{fmt(level.price)}
@@ -313,6 +315,11 @@ export function VetoChartsScenarioWatch({
           <option value={2}>{ru?"2 закрытия подряд":"2 consecutive closes"}</option>
         </select>
       </label>
+      {!prefillUnavailable && levelKey && !currentLevel && <small className="v6-watch-caution" role="alert">
+        <ShieldAlert size={13}/>{ru
+          ? "Выбранный уровень изменился или недоступен. Выбери текущий подтверждённый уровень."
+          : "Selected level changed or is unavailable. Choose a current verified level."}
+      </small>}
       {prefillUnavailable && <small className="v6-watch-caution" role="alert">
         <ShieldAlert size={13}/>{ru
           ? "Уровень сценария больше не подтверждён в текущем источнике. Выбери новый проверенный уровень."
