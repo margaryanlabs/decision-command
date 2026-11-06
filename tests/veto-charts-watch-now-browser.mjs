@@ -41,9 +41,21 @@ try {
       isMobile: width < 700, hasTouch: width < 700,
       reducedMotion: "reduce",
     });
+    // Seed ONLY the public UI workspace preference. The Watch archive remains
+    // absent so this test must create, persist and restore it through React.
+    // Re-seeding on each document makes reload deterministic even after Follow
+    // changes the workspace from Intelligence to Scenarios.
     await context.addInitScript(now => {
       Date.now = () => now;
       localStorage.setItem("veto-locale", "en");
+      localStorage.setItem("veto-charts-workspace-v10", JSON.stringify({
+        symbol: "BTC", interval: "4h",
+        views: { "BTC:4h": {
+          mode: "intelligence", layers: ["levels", "structure"],
+          viewport: { count: 84, endTime: null, futureBars: 18 },
+          selectedId: null,
+        } },
+      }));
     }, capture);
     let sourceMode = "ok";
     let calls = 0;
@@ -61,13 +73,13 @@ try {
     await page.goto(host);
     await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
 
-    const switchToIntelligence = async () => {
-      const group = width <= 900
-        ? page.getByRole("group", { name: "Chart mode", exact: true })
-        : page.getByRole("navigation", { name: "Workspace modes", exact: true });
-      await group.getByRole("button", { name: "Intelligence", exact: true }).click();
+    const expectIntelligence = async target => {
+      const workspace = target.locator(".v10-workspace");
+      await workspace.waitFor({ state: "visible" });
+      assert.equal(await workspace.getAttribute("data-workspace-mode"),
+        "intelligence", "Real React workspace must load the saved Intelligence mode");
     };
-    await switchToIntelligence();
+    await expectIntelligence(page);
     const brief = page.locator("[data-v30-now]");
     await brief.waitFor({ state: "visible" });
     assert.equal(await brief.getAttribute("data-now-state"), "LIVE",
@@ -120,15 +132,12 @@ try {
     other.on("pageerror", error => errors.push(error.message));
     await other.goto(host);
     await other.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
-    const otherModes = width <= 900
-      ? other.getByRole("group", { name: "Chart mode", exact: true })
-      : other.getByRole("navigation", { name: "Workspace modes", exact: true });
-    await otherModes.getByRole("button", { name: "Intelligence", exact: true }).click();
+    await expectIntelligence(other);
     await other.locator("[data-v30-follow-condition]").click();
     await other.locator("[data-v29-watch-setup]").waitFor({ state: "visible" });
 
     await page.bringToFront();
-    await switchToIntelligence();
+    await expectIntelligence(page);
     await follow.click();
     await create.click();
     await page.waitForFunction(k => {
@@ -145,7 +154,7 @@ try {
     sourceMode = "error";
     await page.reload();
     await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
-    await switchToIntelligence();
+    await expectIntelligence(page);
     await brief.waitFor({ state: "visible" });
     assert.equal(await brief.getAttribute("data-now-state"), "WITHHELD");
     assert.equal(await follow.isEnabled(), false,
