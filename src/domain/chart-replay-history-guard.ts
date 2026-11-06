@@ -36,3 +36,17 @@ export function guardReplayRecordedHistory(
       : "Time Machine uses only candles known by the cursor. Server receipts and outcomes may have been recorded later. Return to the current workspace to inspect the archive; it is not proof of a forecast issued in the past.",
   };
 }
+
+/**
+ * Time Capsule suggestions are not general chat drafts. Their validity ends
+ * when the candle-prefix revision, cursor, market or replay mode changes.
+ */
+export type HistoricalAskSeed = { nonce: number; question: string; sliceKey: string };
+
+export function isHistoricalAskSeedCurrent(
+  seed: HistoricalAskSeed | null,
+  replaying: boolean,
+  activeSliceKey: string,
+): seed is HistoricalAskSeed {
+  return seed !== null && replaying && seed.sliceKey === activeSliceKey;
+}
