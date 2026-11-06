@@ -157,8 +157,21 @@ try {
     const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
       (nodes) => nodes.map((node) => getComputedStyle(node).fill),
     );
-    assert.ok(lightColors.every((color) => ["rgb(19, 124, 102)", "rgb(192, 76, 94)"].includes(color)),
-      "light chart must use dark-on-white candle inks, not old dark palette");
+    // V46 deliberately strengthens light-mode candle contrast. Assert the
+    // approved visible paints rather than the obsolete V19 light palette.
+    const approvedLightInks = ["rgb(8, 115, 94)", "rgb(173, 54, 75)"];
+    assert.ok(lightColors.length >= 20 && lightColors.every((color) => approvedLightInks.includes(color)),
+      "light chart must use the V46 higher-contrast candle inks, not dark-theme paint");
+    const contrastAgainstWhite = (css) => {
+      const channels = css.match(/\d+/g).map(Number).map(n => {
+        const v = n / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      const relativeLuminance = channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+      return 1.05 / (relativeLuminance + .05);
+    };
+    assert.ok(approvedLightInks.every(color => contrastAgainstWhite(color) >= 4.5),
+      "both light candle paints must retain WCAG-normal-text-level contrast against white");
     assert.equal(await page.locator(".v10-canvas").evaluate((el) => getComputedStyle(el).backgroundColor),
       "rgb(255, 255, 255)", "light chart canvas is truly white");
     assert.equal(await page.locator(".v18-insight").evaluate((el) => getComputedStyle(el).backgroundColor),
