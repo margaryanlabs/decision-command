@@ -207,6 +207,22 @@
   .v10-workspace[data-theme] .v43-selected-label strong {max-width:126px}
   .v10-workspace[data-theme] .v43-market-popover {width:calc(100vw - 30px)}
 }
+/* One primary mobile navigation: the bottom dock. Time Machine stays in More. */
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v18-tabs {display:none}
+  .v10-workspace[data-theme] .v18-market {border-bottom-color:var(--v19-line)}
+  .v10-workspace[data-theme] .v18-market-hero {padding-bottom:8px;gap:8px}
+  .v10-workspace[data-theme] .v43-market-picker {z-index:80}
+  .v10-workspace[data-theme] .v17-lens-explanation {
+    width:min(310px,calc(100vw - 92px));
+    max-height:min(34svh,260px);overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .v10-workspace[data-theme] .v17-lens-overlay {
+    max-width:min(325px,calc(100% - 70px));
+  }
+  .v10-workspace[data-theme] .v10-chart-column {min-width:0}
+}
 @media(prefers-reduced-motion:reduce) {
   .v10-workspace[data-theme] .v43-theme-orb > svg,
   .v10-workspace[data-theme] .v43-market-picker > summary > svg {transition:none}
