@@ -10,18 +10,22 @@
   "stage": "P0_VERIFY",
   "release_status": "NOT_RELEASE_READY",
   "preview": {
-    "v28_url": null,
+    "v28_url": "https://veto-charts-v28-isolated-qa.vercel.app/",
     "older_v23_url": "https://veto-charts-v10-review.onrender.com/veto-charts/index.html?v=veto-one-v23-5ad0a0f5",
-    "notes": "Do not present older Render V23 as V28."
+    "notes": "NEW isolated V28 project built READY from PR #718 head at commit 1f76cb0; real remote npm ci (425 packages) and Vite bundle (224 modules) passed; SSO protection requires login. Alias is a V28 QA preview, not existing production. Initial remote build skipped full TypeScript/Node/security gates because vercel.json buildCommand was Vite-only; V28 draft vercel.json later changed to full build:charts-render at a91947d9, not yet deployed or validated. API deploy quota 402 still applies; do not claim full release.",
+    "isolated_vercel_project_id": "prj_wH6qcAmetYp2kCUgpB6kzGYGgwes",
+    "isolated_vercel_project_name": "veto-charts-v28-isolated-qa",
+    "isolated_vercel_deployment_id": "dpl_8tP1YvYNwpJcoNMjnACqrmWiEykE",
+    "verified_ready_commit": "1f76cb01e29e1e4fb3e1bde94d93db8e8b6a6217"
   },
   "qa": {
     "typecheck": "NOT_RUN_OR_UNVERIFIED",
-    "unit": "NOT_RUN_OR_UNVERIFIED",
+    "unit": "ISOLATED_V8_19_OF_19_SELECTED_REPLAY_TEST_BODIES_ONLY",
     "browser": "NOT_RUN_OR_UNVERIFIED",
     "android": "NOT_RUN",
-    "public_preview": "NOT_DEPLOYED",
+    "public_preview": "V28_ISOLATED_QA_READY_BUT_SSO_AND_BROWSER_NOT_VERIFIED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: real full analyzer JS body extracted from GitHub TS, 5/5 selected existing and new analyzer tests (21 assertions) passed in V8, before fix 4/5. NOT actual Node test runner, TypeScript or browser. Separate Render V28 preview not available (25 services present), existing V23 unmodified."
+    "isolated_source_reproduction": "19/19 actual replay/Ask test bodies passed in V8 with 183 assertions (not Node runner), plus V28 Vercel full-build gate source contract 7/7 assertions. Remote Vite build and npm ci succeeded at 1f76cb0, but no complete TS/Node/security runs."
   },
   "blockers": [
     {
@@ -34,7 +38,7 @@
       "id": "HOST-VERCEL",
       "severity": "BLOCKS_PREVIEW",
       "status": "OPEN",
-      "detail": "Vercel account suspended; HTTP 402 resource_creation_blocked."
+      "detail": "Primary Vercel team preview API POST returned HTTP 402 resource_creation_blocked: subscription suspended until owner updates payment method. Secondary Hobby V28 project exists but preview API returned 402 api-deployments-free-per-day (over 100), retryAfter 86400 seconds. No V28 deployment or URL."
     },
     {
       "id": "CI-STARTUP",
@@ -72,13 +76,15 @@
       "priority": 0,
       "status": "PARTIAL_BLOCKED",
       "goal": "Run auto-chart and security suites; repair critical failures",
-      "last_result": "Found standard release gate skipped 7 polling recovery tests. Registered tests/charts-poll-deadline.test.mjs in test:auto-charts, guarded registration in preview contract test. Source-level exact test bodies 8/8 with 46 assertions in connector V8. Full Node and security suite still blocked by absent authenticated checkout.",
+      "last_result": "Full 19 replay-test bodies pass V8 (183 assertions). Real Vercel isolated Git build V28 at commit 1f76cb0: npm ci 425 packages + Vite 224 modules READY. Original vercel.json bypassed full QA; fixed draft branch buildCommand to npm run build:charts-render and added gate contract test (7/7 V8 assertions). Updated remote build not yet available, so TS/Node/security native gates unverified.",
       "code_commits": [
         "3830c5c1a63fd624349773fc742b0f2fcc9b44a3",
         "dca98bfdb8fbe657e160055a5b405da0e5dd7674",
-        "f447638fcb59bc3a2a80e468262d944917d4ebca"
+        "f447638fcb59bc3a2a80e468262d944917d4ebca",
+        "a91947d9e0cb648f57a29710d5865752a1527ba8",
+        "2ac0177cd96b579f711884b9c960f3e44857ff55"
       ],
-      "next": "Run full npm run test:auto-charts plus npm run test:charts-security and record exit statuses in authorized full repository checkout."
+      "next": "Verify next isolated Vercel build at/after a91947d9 actually executes complete Node/TypeScript/security chart QA; inspect logs and fix failures before browser/Android release approval."
     },
     {
       "id": "QA-04",
@@ -189,7 +195,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: reproduced one-millisecond future look-ahead at inclusive candle close T: old replay.asOf = fetchedAt+1, despite receipt being T. Replay now excludes closeTime >= fetchedAt and preserves safe single-tail fallback. Exact GitHub source selected test suite old 6/7 vs new 7/7, 83 assertions passed in isolated V8 with JS shims; full Node/TS/React/browser not run.",
+      "last_result": "2026-11-06: Ask VETO archive timeout crossing market switch could leak a stale timeout into new live workspace. Fixed exact-context token, always-context-scoped visible turns and cancellation priority; repaired stale test contracts. Before selected sources 2/3, after 4/4 (29 assertions) in V8 with actual updater expression. Full React/TypeScript/Node not run.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -212,9 +218,11 @@
         "e12c8e0258c48adc1bdd4ebeba00aab5d308fb45",
         "3624c6123650bd3b140005caec770e3d5ecbf1fe",
         "3ea8ff9f6d49e8b5305029d09019f5a2ecc66b69",
-        "699d082879444107c00ee1e52872d6b4e9484f5c"
+        "699d082879444107c00ee1e52872d6b4e9484f5c",
+        "295eed76259e295e496372d087cac3493a03338a",
+        "a2949c4edfb7d0c6c582cf2cd2b1e72744ba41b3"
       ],
-      "next": "Authenticated full npm/TypeScript/Node test suites plus browser/Android Time Machine edge validation at the exchange inclusive close boundary."
+      "next": "Full TS/Node/React validation of timeout -> chart change and replay -> live, then verified preview."
     },
     {
       "id": "PERF-01",
@@ -234,8 +242,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01: fixed live analysis one-ms premature candle close; fetched full TS analyzer/test source and ran all five test bodies after stripping TS for V8: old 4/5, patched 5/5 (21 assertions). No integrated QA.",
+  "last_recorded_outcome": "Verified real V28 isolated Vercel READY Git build at 1f76cb0 (npm ci 425 pkgs, Vite 224 modules), team SSO protected link exists. Corrected draft vercel.json to require full build:charts-render; no remote full QA yet. PR remains draft NOT_RELEASE_READY.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03: private repo authenticated checkout and genuine npm/TS/Node tests, then distinct V28 preview and browser/Android QA; CI startup_failure and Render workspace quota block current environment.",
-  "active_task": "QA-02"
+  "next_unblocked_task": "Review next isolated Vercel build logs for new full TypeScript/Node/security gates; then browser/Android QA on SSO-protected V28 preview. API manual deploy 402 quota, Git auto deploy may run separately.",
+  "active_task": "QA-03"
 }

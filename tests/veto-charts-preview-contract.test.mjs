@@ -98,6 +98,24 @@ test("standard chart release gates actually execute polling recovery regressions
   }
 });
 
+test("V28 Vercel review build cannot bypass TypeScript, chart and security gates", () => {
+  const config = JSON.parse(text("vercel.json"));
+  const scripts = JSON.parse(text("package.json")).scripts;
+  assert.equal(config.buildCommand, "npm run build:charts-render",
+    "a Vite-only artifact is not a fully checked V28 review build");
+  assert.equal(config.outputDirectory, "dist/charts-review");
+  const gate = scripts["build:charts-render"];
+  for (const command of [
+    "npm run typecheck:charts",
+    "npm run test:auto-charts",
+    "npm run test:charts-security",
+    "npm run typecheck",
+    "npm run build:charts-review",
+  ]) {
+    assert.ok(gate.includes(command), command + " is required for the deployed review");
+  }
+});
+
 test("V33 production gate requires a real-browser Watch/Now persistence and source-failure journey", () => {
   const scripts = JSON.parse(text("package.json")).scripts;
   assert.equal(scripts["test:charts-watch-browser"],
