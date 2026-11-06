@@ -265,3 +265,24 @@
 .v10-workspace[data-theme] .v10-more-menu .v45-more-legal:focus-visible {
   color:var(--v19-text);background:var(--v19-hover);
 }
+
+/* V50: a degraded listing must have an explicit finger-sized recovery,
+ * not just a warning implying that all exchange markets were fetched. */
+.v10-workspace[data-theme] .v43-market-warning > span {
+  flex:1;min-width:0;line-height:1.6;
+}
+.v10-workspace[data-theme] .v43-market-warning .v50-catalog-retry {
+  flex:none;min-height:40px;min-width:78px;padding:8px 10px;
+  border:1px solid var(--v19-line-strong);border-radius:9px;
+  color:var(--v19-text);background:var(--v19-control-active);
+  font:750 11px/1.3 var(--v25-sans,system-ui,sans-serif);
+}
+.v10-workspace[data-theme] .v43-market-warning .v50-catalog-retry:focus-visible {
+  outline:2px solid var(--v19-text);outline-offset:2px;
+}
+@media(max-width:370px) {
+  .v10-workspace[data-theme] .v43-market-warning {flex-wrap:wrap}
+  .v10-workspace[data-theme] .v43-market-warning .v50-catalog-retry {
+    width:100%;font-size:12px;
+  }
+}
