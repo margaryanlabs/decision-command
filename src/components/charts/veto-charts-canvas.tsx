@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
 import type { ChartScenario } from "@/domain/chart-scenarios";
@@ -74,14 +75,8 @@ const CHART_INK = Object.freeze({
   hoverText: "var(--v19-ink-hover-text, #E9EEF4)",
 });
 
-// Formatters are stable across hover frames; constructing Intl per tick
-// adds avoidable work to Android pointer and Replay interactions.
-const compactPrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const precisePrice = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
-const f = (n: number | null | undefined) =>
-  n == null || !Number.isFinite(n)
-    ? "—"
-    : (n < 10 ? precisePrice : compactPrice).format(n);
+// This shared cached formatter is accurate for BTC and micro-priced tokens.
+const f = formatVetoPrice;
 const time = (n: number, ru: boolean) =>
   new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
     timeZone: "UTC",
