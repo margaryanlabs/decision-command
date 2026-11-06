@@ -8,6 +8,9 @@ import {
   setOptionalAnalyticsConsent,
   trackProductEvent,
 } from "../src/lib/product-analytics.ts";
+import {
+  VETO_CHART_STORAGE_KEYS, collectChartBrowserData, removeChartBrowserData,
+} from "../src/domain/veto-charts-local-data.ts";
 
 const source = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
@@ -114,4 +117,56 @@ test("analytics is opt-in and disabling deletes browser history and session ID",
       else delete globalThis[key];
     }
   }
+});
+
+
+test("isolated static preview and Vercel both serve policy deep links", () => {
+  const vercel = JSON.parse(source("vercel.json"));
+  const generator = source("scripts/prepare-charts-render-preview.mjs");
+  for (const slug of ["veto-charts", "terms", "privacy", "risk-disclosure", "support"]) {
+    assert.ok(vercel.rewrites.some(entry =>
+      entry.source === "/" + slug && entry.destination === "/" + slug + "/index.html"),
+      slug + " direct deep-link rewrite missing");
+    assert.ok(vercel.rewrites.some(entry =>
+      entry.source === "/" + slug + "/" && entry.destination === "/" + slug + "/index.html"),
+      slug + " trailing-slash rewrite missing");
+    assert.ok(generator.includes('"' + slug + '"'), slug + " physical static alias missing");
+  }
+  assert.match(generator, /copyFile\(index, new URL\("index\.html", dir\)\)/);
+  assert.ok(vercel.headers.some(header =>
+    header.headers.some(value =>
+      value.key === "X-Robots-Tag" && value.value === "noindex, nofollow")),
+    "Draft review must remain noindexed");
+});
+
+test("browser data export and deletion are exact-key scoped; never clear unrelated app storage", () => {
+  const map = new Map([
+    ["veto-charts-user-drawings-v10", '{"some":"raw future drawing"}'],
+    ["veto-chart-market-favorites-v1", '["@107"]'],
+    ["supabase.auth.token", "UNTOUCHED"],
+    ["veto-locale", "ru"],
+    ["veto:optional-analytics-consent:v1", "yes"],
+  ]);
+  const store = {
+    getItem: key => map.has(key) ? map.get(key) : null,
+    removeItem: key => { map.delete(key); },
+  };
+  const backup = collectChartBrowserData(store, "2026-11-06T00:00:00.000Z");
+  assert.equal(backup.format, "veto-charts-local-export");
+  assert.equal(backup.version, 1);
+  assert.equal(backup.storage["veto-charts-user-drawings-v10"], '{"some":"raw future drawing"}');
+  assert.deepEqual(Object.keys(backup.storage).sort(),
+    ["veto-chart-market-favorites-v1", "veto-charts-user-drawings-v10"].sort());
+  assert.ok(!Object.keys(backup.storage).some(key => key.includes("supabase")));
+  const count = removeChartBrowserData(store);
+  assert.equal(count, VETO_CHART_STORAGE_KEYS.length);
+  assert.equal(map.has("veto-charts-user-drawings-v10"), false);
+  assert.equal(map.has("veto-chart-market-favorites-v1"), false);
+  assert.equal(map.get("supabase.auth.token"), "UNTOUCHED");
+  assert.equal(map.get("veto-locale"), "ru");
+  assert.equal(map.get("veto:optional-analytics-consent:v1"), "yes");
+  const page = source("src/components/charts/veto-charts-legal.tsx");
+  assert.match(page, /<VetoChartsBrowserDataControls ru=\{ru\}\/>/);
+  assert.match(page, /if \(!confirmErase\)/);
+  assert.doesNotMatch(source("src/domain/veto-charts-local-data.ts"), /localStorage\.clear\(/);
 });
