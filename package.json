@@ -28,7 +28,7 @@
     "test:research-forward": "node scripts/test-research-forward.mjs",
     "typecheck:charts": "tsc --noEmit --pretty false -p tsconfig.charts-v10.json",
     "build:charts-review": "vite build --config review/charts/vite.config.ts",
-    "build:charts-render": "npm run typecheck:charts && npm run test:charts-launch && npm run test:charts-mobile-v46 && npm run test:charts-first-fold-v47 && npm run test:charts-performance-v48 && npm run build:charts-review && npm run test:charts-bundle-v48 && node scripts/prepare-charts-render-preview.mjs && node scripts/charts-browser-qa-probe.mjs && npm run test:charts-mobile-browser && npm run test:charts-browser-v48",
+    "build:charts-render": "npm run typecheck:charts && npm run test:charts-launch && npm run test:charts-mobile-v46 && npm run test:charts-first-fold-v47 && npm run test:charts-performance-v48 && npm run build:charts-review && npm run test:charts-bundle-v48 && node scripts/prepare-charts-render-preview.mjs && node scripts/charts-browser-qa-probe.mjs && npm run test:charts-mobile-browser && npm run test:charts-browser-v48 && node tests/veto-charts-v48-public-debug.mjs",
     "test:charts-security": "node --test tests/charts-security-audit.test.mjs",
     "test:charts-launch": "node --experimental-strip-types --test tests/veto-charts-legal-launch.test.mjs",
     "test:charts-mobile-v46": "node --test tests/veto-charts-v46-mobile-ux.test.mjs",
