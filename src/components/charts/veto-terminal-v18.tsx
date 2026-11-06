@@ -29,7 +29,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk,
+  markets, catalogStatus, perpOk, spotOk, onRetryCatalog,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -38,6 +38,7 @@ export function VetoTerminalMarket({
   markets: readonly VetoMarket[];
   catalogStatus: "loading" | "ready" | "degraded";
   perpOk: boolean; spotOk: boolean;
+  onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
   const last = result.rows.at(-1);
@@ -83,6 +84,7 @@ export function VetoTerminalMarket({
     <div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <strong data-v18-last-price>{number(result.latestPrice)}</strong>
