@@ -1,7 +1,7 @@
 import {
   combineMarkets, parsePerpMarkets, parseSpotMarkets,
   type VetoMarket,
-} from "@/domain/veto-market-catalog";
+} from "../../domain/veto-market-catalog.ts";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
