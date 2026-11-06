@@ -1,5 +1,5 @@
 import type { Candle } from "@/data/market/market-intelligence";
-import { type AutoChartInterval } from "./auto-chart-analysis.ts";
+import { type AutoChartInterval, type AutoChartLevel } from "./auto-chart-analysis.ts";
 import {
   advanceScenarioWatch,
   isFreshScenarioWatchAnchor,
@@ -7,6 +7,22 @@ import {
 } from "./veto-charts-scenario-watch.ts";
 
 export type WatchedMarket = Pick<ScenarioWatch, "symbol" | "interval">;
+
+/** Watch creation requires an explicit, currently source-backed level.
+ * Do not silently substitute the first level when a saved selection disappears
+ * after a new candle/source correction. Duplicate same-key levels are ambiguous. */
+export function resolveWatchSelectedLevel(
+  levels: readonly AutoChartLevel[],
+  selection: string,
+): AutoChartLevel | null {
+  if (!selection) return null;
+  const matches = levels.filter(level =>
+    (level.kind === "support" || level.kind === "resistance") &&
+    Number.isFinite(level.price) && level.price > 0 &&
+    level.kind + ":" + level.price === selection);
+  return matches.length === 1 ? matches[0]! : null;
+}
+
 
 /** One provider query per unique instrument/timeframe, never per watch. */
 export function pendingWatchedMarkets(
