@@ -34,6 +34,29 @@ export function readWatchArchive(
   }
 }
 
+/** A storage event only applies to the same localStorage area and key.
+ * Caller injects the storage getter because it may itself throw SecurityError
+ * after browser permissions change mid-session.
+ * This does NOT make cross-tab localStorage writes transactional. */
+export function classifyWatchArchiveStorageEvent(
+  event: Pick<StorageEvent, "storageArea" | "key" | "newValue">,
+  getStorage: () => Storage,
+  key: string,
+  observedRaw: string | null,
+): "IGNORE" | "CONFLICT" | "UNAVAILABLE" {
+  try {
+    const storage = getStorage();
+    if (!storage) return "UNAVAILABLE";
+    if (event.storageArea !== storage ||
+        (event.key !== key && event.key !== null)) return "IGNORE";
+    // A clear() event has a null key and invalidates the observed archive.
+    return event.key === null || event.newValue !== observedRaw
+      ? "CONFLICT" : "IGNORE";
+  } catch {
+    return "UNAVAILABLE";
+  }
+}
+
 /** Optimistic conflict protection for multiple open tabs.
  * All writes must be validated and be based on the last observed raw bytes.
  * This cannot replace a server-side transactional storage system, but it
