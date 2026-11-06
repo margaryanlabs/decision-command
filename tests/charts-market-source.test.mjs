@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { fetchCandles } from "../src/data/market/market-intelligence.ts";
 
 // Keep the fixture inside the real 40-bar request window. A hardcoded
@@ -189,4 +190,11 @@ test("Hyperliquid source rejects future, out-of-window, unaligned and unordered 
   } finally {
     globalThis.fetch = original;
   }
+});
+
+
+test("market candle source remains importable by native Node without Vite alias resolution", () => {
+  const source = readFileSync(new URL("../src/data/market/market-intelligence.ts", import.meta.url), "utf8");
+  assert.match(source, /from "\.\.\/\.\.\/domain\/veto-market-catalog\.ts"/);
+  assert.doesNotMatch(source, /from ["']@\/domain\/veto-market-catalog/);
 });
