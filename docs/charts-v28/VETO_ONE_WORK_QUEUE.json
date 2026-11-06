@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: replay inclusive-candle-close timestamp boundary: original 6/7, patched 7/7 exact GitHub source and tests in V8, 83 assertions; no full Node/TypeScript/Vite/Chromium/Android. Earlier UI replay 60-bar floor source contract 9 assertions with stubbed readiness."
+    "isolated_source_reproduction": "2026-11-06 latest: real full analyzer JS body extracted from GitHub TS, 5/5 selected existing and new analyzer tests (21 assertions) passed in V8, before fix 4/5. NOT actual Node test runner, TypeScript or browser. Separate Render V28 preview not available (25 services present), existing V23 unmodified."
   },
   "blockers": [
     {
@@ -135,7 +135,7 @@
       "priority": 0,
       "status": "IN_PROGRESS",
       "goal": "Source stale retry replay and no future leakage",
-      "last_result": "2026-11-06 03:50 Tbilisi: replay startup previously used [...rows] shallow copy, so later mutation of the original Candle object rewrote a historical close/high. Fixed by freezeChartReplayCandles() per-row value copy in real React startReplay; original fetchedAt remains frozen. Exact V8 selected regression: old 0/1, new 1/1 (8 assertions); 5 selected replay tests passed (41 assertions). Full Node/TS/browser NOT RUN.",
+      "last_result": "2026-11-06 interactive: live closedAutoChartCandles accepted inclusive source end T as already final (60 bars, potentially READY at T). Now both filtering passes use closeTime >= now to exclude until T+1. Real analyzer and five actual regression test bodies executed from fetched GitHub source in isolated V8: old 4/5 vs fixed 5/5 (21 assertions). Full Node/TS/React/browser not run; GitHub DNS blocked in execution container.",
       "code_commits": [
         "0ccfd4505aca7e9069f8a6bb2bf06ffab9257023",
         "db981929341051e958b50632278a3f67cfac721a",
@@ -169,10 +169,12 @@
         "011f09cadb4624ae81290f1124895d5b8ffee420",
         "f2a1d15b146ff1e97de21158a51af6acefb32d95",
         "144c1ecacc11ffd6b8b109f6a58e440376c4c5f7",
-        "36d66b9ddb34f96dcda65f6af50591efff14180d"
+        "36d66b9ddb34f96dcda65f6af50591efff14180d",
+        "b19495726c8ebdd39fe639330dcf160fa805f454",
+        "fb336c04e89832a0596a5be695022eb31caf8b53"
       ],
       "isolated_verification": "2026-11-05 23:50 UTC: source blob afadfba0f165e5c223116cbc907ad3f5ec6b2b25, test blob 684c3169f50f232b5b067f51d3a97af7708f58e1, React blob ba7d8e4b994e9d43eea1aee4bb98f572401c7d9c. Connector V8 extracted actual helper/replay function and selected test bodies with Node assert/fs shims: old shallow copy 0/1, new 1/1 with 8 assertions; selected replay tests 5/5, 41 assertions. Actual Node/TypeScript/Vite/Chromium NOT RUN.",
-      "next": "REP-01: audit replay source integrity under background polling and direct mutation of frozen state; confirm chart snapshot and historical Ask cannot be contaminated. QA-02/03 full TypeScript/Node suite remains blocked until authorized full checkout."
+      "next": "Run full npm TypeScript/test:auto-charts/chart-security in authenticated checkout and browser verify live-vs-replay one-ms closing boundary."
     },
     {
       "id": "EVID-01",
@@ -232,8 +234,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01: replay no longer treats an inclusive closeTime T as known at source receipt T; valid only from T+1. Old 6/7 vs fixed 7/7 selected source V8 tests (83 assertions). Full integrated QA pending.",
+  "last_recorded_outcome": "DATA-01: fixed live analysis one-ms premature candle close; fetched full TS analyzer/test source and ran all five test bodies after stripping TS for V8: old 4/5, patched 5/5 (21 assertions). No integrated QA.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03 actual full TypeScript and Node chart/security suites plus browser/Android Time Machine timestamp boundary validation, then independent V28 preview.",
+  "next_unblocked_task": "QA-02/03: private repo authenticated checkout and genuine npm/TS/Node tests, then distinct V28 preview and browser/Android QA; CI startup_failure and Render workspace quota block current environment.",
   "active_task": "QA-02"
 }
