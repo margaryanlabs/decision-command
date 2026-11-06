@@ -156,6 +156,42 @@ test("malformed closed OHLCV invalidates replay instead of silently rewriting hi
     "an unfinished trailing candle must remain excluded, not enter the replay snapshot");
 });
 
+test("replay rejects mixed candle durations and overlapping observed history", () => {
+  const observed = bars(90);
+  const fetchedAt = BASE + 90 * SPAN;
+  const baseline = buildChartReplayWindow(observed, 65, fetchedAt);
+  assert.equal(baseline.candles.length, 66);
+
+  // A half-hour-shifted 1h candle overlaps two genuine 1h observations.
+  // Sorting must not disguise its overlap as a new historical index.
+  const overlap = {
+    ...observed[30], openTime: observed[30].openTime + SPAN / 2,
+    closeTime: observed[30].closeTime + SPAN / 2,
+  };
+  for (const mutated of [
+    [...observed.slice(0, 32), overlap, ...observed.slice(32)],
+    [overlap, ...observed],
+    [...observed, overlap],
+  ]) {
+    const replay = buildChartReplayWindow(mutated, 65, fetchedAt);
+    assert.deepEqual(replay.candles, [],
+      "overlapping closed bars cannot shift the historical cursor");
+    assert.equal(replay.cursor, -1);
+    assert.equal(replay.total, 0);
+  }
+
+  const wrongDuration = observed.map((row, index) => index === 30
+    ? { ...row, closeTime: row.openTime + SPAN / 2 - 1 } : row);
+  assert.deepEqual(buildChartReplayWindow(wrongDuration, 65, fetchedAt).candles, [],
+    "a 30m bar cannot be treated as an observed 1h candle");
+  assert.deepEqual(buildChartReplayWindow(wrongDuration, null, fetchedAt).candles, [],
+    "the full observed window must enforce the same integrity contract");
+
+  const legitimateGap = observed.filter((_, i) => i !== 30);
+  assert.equal(buildChartReplayWindow(legitimateGap, 65, fetchedAt).candles.length, 66,
+    "a genuine missing candle does not authorize inventing an observation");
+});
+
 test("conflicting duplicates cannot be hidden by replay normalization", () => {
   const sample = bars(90);
   const fetchedAt = BASE + 90 * SPAN;
