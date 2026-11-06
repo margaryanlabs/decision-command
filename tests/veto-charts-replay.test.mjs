@@ -203,3 +203,13 @@ test("Ask VETO rejects future archive before network and hides stale live turns 
   assert.match(source, /visibleTurns\.map\(/,
     "Replay transcript must render the filtered answers, not the full live archive");
 });
+
+test("replay canvas never displays live transport pending/error as historical status", () => {
+  const source = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
+  assert.match(source, /waiting=\{!replay && current\.pending\}/,
+    "historical chart must not show a live refresh spinner");
+  assert.match(source, /sourceFailed=\{!replay && current\.failed\}/,
+    "historical chart must not show a live fetch failure as replay failure");
+  assert.match(source, /replaying=\{!!replay\}/,
+    "the canvas still receives the historical mode explicitly");
+});
