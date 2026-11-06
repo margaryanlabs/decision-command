@@ -59,8 +59,19 @@ export function canEvaluateWatchedMarket(
   requestStartedAt: number,
 ): boolean {
   const last = closedBars.at(-1);
-  return !!last &&
-    isFreshScenarioWatchAnchor(interval, last.closeTime, requestStartedAt);
+  if (!last || !isFreshScenarioWatchAnchor(interval, last.closeTime, requestStartedAt))
+    return false;
+  // Source adapters usually sort and remove future candles, but the shared
+  // Watch domain must not trust a caller that puts a future bar earlier in
+  // the array while keeping its final entry apparently fresh.
+  for (let i = 0; i < closedBars.length; i++) {
+    const bar = closedBars[i]!;
+    if (!Number.isSafeInteger(bar.closeTime) ||
+        bar.closeTime > requestStartedAt ||
+        (i > 0 && bar.closeTime <= closedBars[i - 1]!.closeTime))
+      return false;
+  }
+  return true;
 }
 
 /** Current-chart watches must not advance on an old cached READY snapshot.
