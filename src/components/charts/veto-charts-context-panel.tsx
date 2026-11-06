@@ -23,7 +23,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
-import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion } from "@/domain/chart-replay-history-guard";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
   isChartMemoryArchive,
   MAX_CHART_MEMORY_OBSERVATIONS,
@@ -118,26 +118,27 @@ export function VetoChartsContextPanel({
     );
   };
   const key = chartContextKey(context);
+  const activeSliceKey = chartSliceKey(context);
   // Never display a live/current answer (including a late server response) as
   // evidence within a historical cursor. Its context may include future facts.
   const visibleTurns = context.replaying
     ? turns.filter((turn) => turn.answer.contextKey === key)
     : turns;
   const ready = context.result.status === "READY";
-  useEffect(() => {
-    // A Time Capsule suggestion is one-shot and bound to a fixed candle prefix.
-    // Returning to live observations clears only a draft seeded by Replay.
-    if (!historicalAskSeed) {
-      if (historicalSeedApplied.current) setInput("");
-      historicalSeedApplied.current = false;
-      return;
-    }
-    if (context.replaying &&
-      historicalAskSeed.sliceKey === chartSliceKey(context)) {
+  useLayoutEffect(() => {
+    // A seeded historical question is valid for one exact candle prefix. Clear
+    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
+    // The parent retires the seed so returning to this candle cannot restore it.
+    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
       setInput(historicalAskSeed.question);
       historicalSeedApplied.current = true;
+      return;
     }
-  }, [historicalAskSeed]);
+    if (historicalSeedApplied.current) {
+      setInput("");
+      historicalSeedApplied.current = false;
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey]);
   useLayoutEffect(() => {
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
@@ -255,6 +256,9 @@ export function VetoChartsContextPanel({
   function submit(question: string) {
     const q = question.trim().slice(0, 350);
     if (!q) return;
+    // A sent Time Capsule suggestion must not erase a subsequent manually
+    // composed question when the replay cursor moves.
+    historicalSeedApplied.current = false;
     setInput("");
     const baseline = askChartEvidence(q, context, ru);
     // The server archive is queried as of *now*. During Replay its receipts
