@@ -206,7 +206,7 @@ export function VetoChartsScenarioWatch({
 
   function create() {
     if (!loaded || storageFailed || !ready || replaying ||
-        !currentLevel || result.lastCloseTime == null || watches.length >= LIMIT) return;
+        !currentLevel || prefillUnavailable || result.lastCloseTime == null || watches.length >= LIMIT) return;
     const createdAt = Date.now();
     if (!isFreshScenarioWatchAnchor(interval, result.lastCloseTime, createdAt)) {
       setAnchorWarning(watchContextKey);
@@ -274,7 +274,7 @@ export function VetoChartsScenarioWatch({
     <div ref={watchSetupRef} className="v6-watch-setup" data-v29-watch-setup>
       <label>{ru ? "Уровень" : "Observed level"}
         <select value={currentLevel ? key(currentLevel) : ""} disabled={!ready || replaying}
-          onChange={e => setLevelKey(e.target.value)}>
+          onChange={e => { setLevelKey(e.target.value); setPrefillUnavailable(false); }}>
           {options.length===0 && <option value="">{ru ? "Не найден" : "Unavailable"}</option>}
           {options.map(level => <option key={key(level)} value={key(level)}>
             {level.kind==="resistance" ? (ru ? "Сопротивление " : "Resistance ") :
@@ -296,7 +296,7 @@ export function VetoChartsScenarioWatch({
       </small>}
       <button type="button" className="v6-watch-create" onClick={create}
         disabled={!loaded || storageFailed || !ready || replaying ||
-          !currentLevel || watches.length>=LIMIT}>
+          !currentLevel || prefillUnavailable || watches.length>=LIMIT}>
         <BellRing size={15}/>{ru?"Начать наблюдение":"Start watch"}
       </button>
       {replaying && <small className="v6-watch-caution"><ShieldAlert size={13}/>
