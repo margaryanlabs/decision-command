@@ -97,6 +97,7 @@ export function VetoChartsContextPanel({
       : null;
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
+  const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
   const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
@@ -119,6 +120,12 @@ export function VetoChartsContextPanel({
   };
   const key = chartContextKey(context);
   const activeSliceKey = chartSliceKey(context);
+  // Server archive receipts belong to the context where they were requested.
+  // Abort on market, interval, focus, viewport or Replay transitions.
+  useLayoutEffect(() => () => {
+    for (const controller of pendingArchiveControllers.current) controller.abort();
+    pendingArchiveControllers.current.clear();
+  }, [key]);
   // Never display a live/current answer (including a late server response) as
   // evidence within a historical cursor. Its context may include future facts.
   const visibleTurns = context.replaying
@@ -283,6 +290,8 @@ export function VetoChartsContextPanel({
       action: null,
     };
     setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    const controller = new AbortController();
+    pendingArchiveControllers.current.add(controller);
     void (async () => {
       let answer: EvidenceReply = {
         ...pending,
@@ -294,13 +303,16 @@ export function VetoChartsContextPanel({
       };
       try {
         const session = await supabase?.auth.getSession();
+        if (controller.signal.aborted) return;
         const token = session?.data.session?.access_token;
         if (token) {
           const response = await fetch("/api/charts-memory", {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
+            signal: controller.signal,
           });
           const raw: unknown = await response.json();
+          if (controller.signal.aborted) return;
           if (response.ok && raw && typeof raw === "object" &&
               Array.isArray((raw as {receipts?: unknown}).receipts)) {
             type Past = {symbol: string; timeframe: string; recorded_at: string;
@@ -360,9 +372,15 @@ export function VetoChartsContextPanel({
         }
       } catch {
         // Never fall back to a fabricated history.
+      } finally {
+        pendingArchiveControllers.current.delete(controller);
+        // A canceled response cannot update a transcript, even if the user
+        // returns to the same market. Remove the obsolete loading message.
+        setTurns((old) => controller.signal.aborted
+          ? old.filter((entry) => entry.answer !== pending)
+          : old.map((entry) =>
+            entry.answer === pending ? { ...entry, answer } : entry));
       }
-      setTurns((old) => old.map((entry) =>
-        entry.answer === pending ? { ...entry, answer } : entry));
     })();
   }
   const titles: Record<ContextTab, string> = ru
