@@ -74,6 +74,24 @@ export function buildChartReplayWindow(
     byOpenTime.set(bar.openTime, bar);
   }
   const closed = [...byOpenTime.values()].sort((a, b) => a.openTime - b.openTime);
+  // A replay index is meaningful only on one consistent candle timeline.
+  // Two differently sized or overlapping *closed* bars would otherwise
+  // shift the cursor or contaminate reconstruction, even if an analyzer
+  // later silently discarded a malformed row. Legitimate missing bars are
+  // allowed; we never invent a replacement for an observed gap.
+  if (closed.length > 0) {
+    const duration = closed[0]!.closeTime - closed[0]!.openTime + 1;
+    if (!Number.isSafeInteger(duration) || duration <= 0)
+      return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+    for (let i = 1; i < closed.length; i++) {
+      const prev = closed[i - 1]!;
+      const curr = closed[i]!;
+      if (curr.closeTime - curr.openTime + 1 !== duration ||
+          curr.openTime <= prev.closeTime) {
+        return { candles: [], asOf: fetchedAt, cursor: -1, total: 0 };
+      }
+    }
+  }
   if (position == null) {
     return { candles: closed, asOf: fetchedAt, cursor: closed.length - 1, total: closed.length };
   }
