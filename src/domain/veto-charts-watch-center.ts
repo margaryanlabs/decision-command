@@ -1,5 +1,5 @@
 import type { Candle } from "@/data/market/market-intelligence";
-import { type AutoChartInterval, type AutoChartLevel } from "./auto-chart-analysis.ts";
+import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "./auto-chart-analysis.ts";
 import {
   advanceScenarioWatch,
   isFreshScenarioWatchAnchor,
@@ -61,6 +61,19 @@ export function canEvaluateWatchedMarket(
   const last = closedBars.at(-1);
   return !!last &&
     isFreshScenarioWatchAnchor(interval, last.closeTime, requestStartedAt);
+}
+
+/** Current-chart watches must not advance on an old cached READY snapshot.
+ * This is a live page check, never historical Replay admission. */
+export function canEvaluateLocalChartWatch(
+  result: Pick<AutoChartResult, "status" | "rows" | "lastCloseTime">,
+  interval: AutoChartInterval,
+  observedAt: number,
+): boolean {
+  return result.status === "READY" &&
+    result.lastCloseTime != null &&
+    result.rows.at(-1)?.closeTime === result.lastCloseTime &&
+    canEvaluateWatchedMarket(result.rows, interval, observedAt);
 }
 
 /** Evaluate a VALIDATED, FRESH exchange slice. Replay and transport failures
