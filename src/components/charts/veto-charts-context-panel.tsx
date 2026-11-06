@@ -109,6 +109,10 @@ export function VetoChartsContextPanel({
   const [storage, setStorage] = useState("loading");
   const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // Parent callbacks may be recreated when live market data refreshes. A
+  // stable ref prevents dialog focus/scroll from resetting on each render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
@@ -162,14 +166,6 @@ export function VetoChartsContextPanel({
     const content = panelRef.current?.querySelector(".v10-panel-scroll");
     if (content) content.scrollTop = 0;
   }, [selected?.id, tab, space]);
-  // The main-market Watch action should land on the actual Watch setup, not
-  // at the top of the much longer Scenario Lab. This fires only for explicit
-  // user requests, and after the panel's ordinary top-of-tab reset.
-  useEffect(() => {
-    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
-    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
-    setup?.scrollIntoView({ block: "nearest" });
-  }, [open, watchFocusNonce, space, tab]);
   useEffect(() => {
     const media = window.matchMedia("(max-width:900px)");
     const update = () => setMobile(media.matches);
@@ -186,7 +182,7 @@ export function VetoChartsContextPanel({
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
       if (event.key === "Tab") {
         const controls = Array.from(
@@ -211,7 +207,18 @@ export function VetoChartsContextPanel({
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [open, mobile, fullscreen, onClose]);
+  }, [open, mobile, fullscreen]);
+  // Run after the dialog's focus trap has focused its close control, so the
+  // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
+  // The main-market Watch action should land on the actual Watch setup, not
+  // at the top of the much longer Scenario Lab. This fires only for explicit
+  // user requests, and after the panel's ordinary top-of-tab reset.
+  useEffect(() => {
+    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
+    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    setup?.scrollIntoView({ block: "nearest" });
+  }, [open, watchFocusNonce, space, tab]);
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -234,14 +241,14 @@ export function VetoChartsContextPanel({
     window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
     const back = () => {
       popped = true;
-      onClose();
+      onCloseRef.current();
     };
     window.addEventListener("popstate", back);
     return () => {
       window.removeEventListener("popstate", back);
       if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
     };
-  }, [open, mobile, onClose]);
+  }, [open, mobile]);
   useEffect(() => {
     try {
       const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
