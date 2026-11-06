@@ -113,8 +113,10 @@ try {
     const results = picker.locator(".v43-market-row");
     assert.match(await results.first().innerText(), /PERP/);
     assert.match(await results.last().innerText(), /SPOT/);
-    const spotRow = picker.locator(".v43-market-row")
-      .filter({ has: picker.locator(".v43-row-copy small").filter({ hasText: "SPOT" }) });
+    // Nested "has" selectors must be relative to the row, not rooted
+    // at the outer picker; otherwise Playwright matches zero despite
+    // the real SPOT result being visible in the preceding assertion.
+    const spotRow = picker.locator(".v43-market-row").filter({hasText: /SPOT/});
     assert.equal(await spotRow.count(), 1);
     await spotRow.locator(".v43-favorite-toggle").click();
     assert.equal(await spotRow.locator(".v43-favorite-toggle")
@@ -124,8 +126,13 @@ try {
     await page.locator('[data-v27-source-state="error"]').waitFor({ timeout: 9000 });
     assert.ok(unsupportedRequests > 0,
       "An unavailable market is a source failure, never a fabricated candle series");
-    assert.notEqual(await plot.getAttribute("data-bars"), recordedBars,
-      "Invalid source must not retain BTC's historical source as if it belonged to HYPE");
+    // A source with no verified bars may correctly UNMOUNT the candle
+    // canvas. Absence of chart is the safe fail-closed outcome; if a
+    // canvas remains, it must never reuse the previous BTC bar count.
+    const spotChartBars = (await plot.count()) > 0
+      ? await plot.getAttribute("data-bars") : null;
+    assert.notEqual(spotChartBars, recordedBars,
+      "Invalid HYPE source must not display previous BTC candles as if they belonged to Spot");
 
     await picker.locator("summary").click();
     await picker.locator("input").fill("BTC");
@@ -167,8 +174,11 @@ try {
   await restoredPage.goto(url);
   await restoredPage.waitForFunction(() =>
     document.querySelector("[data-v43-market-picker] > summary")?.textContent?.includes("@107"));
-  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
   const restoredSummary = restoredPage.locator("[data-v43-market-picker] > summary");
+  // Closed native <details> hides the caption; test visible degraded
+  // source text only after opening the user-facing market picker.
+  await restoredSummary.click();
+  await restoredPage.getByText("Some market listings unavailable").waitFor({ timeout: 9000 });
   assert.equal(await restoredSummary.getAttribute("data-market-verified"), "false");
   const unavailableText = await restoredSummary.innerText();
   assert.match(unavailableText, /@107/);
