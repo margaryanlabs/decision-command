@@ -22,6 +22,7 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
 import {
@@ -69,6 +70,7 @@ export function VetoChartsContextPanel({
   onSpace,
   onAskObject,
   onScenario,
+  onWatchEvents,
   onFullscreen,
   fullscreen,
 }: {
@@ -87,6 +89,7 @@ export function VetoChartsContextPanel({
   onSpace: (space: ChartSpace) => void;
   onAskObject: () => void;
   onScenario: (scenario: ChartScenario) => void;
+  onWatchEvents: (confirmed: ScenarioWatch[]) => void;
   onFullscreen: () => void;
   fullscreen: boolean;
 }) {
@@ -1016,6 +1019,7 @@ export function VetoChartsContextPanel({
           style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
         >
           <VetoChartsScenarioWatch
+            onWatchEvents={onWatchEvents}
             ru={ru}
             result={context.result}
             symbol={context.symbol}
