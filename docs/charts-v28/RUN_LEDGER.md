@@ -406,3 +406,21 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Limits:** Source receipt `fetchedAt` is a local receipt timestamp, not exchange-signed proof. Strict exclusive close in Replay does not replace transport validation or the live chart's own request-start snapshot cutoff. Full repository QA and browser scenarios remain required. Keep draft release gate NOT READY.
 
 **Next:** Run the complete authenticated chart TypeScript/Node/browser suite when a repo checkout/CI is available; verify the source-receipt time boundary in live UI. Main, Render V23 and production unchanged.
+
+## 2026-11-06 · Interactive continuation — Live analyzer vs Replay inclusive-close alignment
+
+**Scope:** Existing draft PR #718, no merge/deploy/production or V23 review mutations.
+
+**Build infrastructure checked:** The local container has Node 22.16.0, npm 10.9.2 and git, but `git ls-remote https://github.com/margaryanlabs/decision-command.git HEAD` fails to resolve `github.com`; no mounted authenticated checkout exists. Connected Render workspace `My Workspace` currently returns **25 services**, including one dedicated decision-command `veto-charts-v10-review` service on the older `feat/veto-charts-v10-hybrid-20261103` branch with autoDeploy disabled. No independent V28 service appears in this workspace, and creating a new Render service at a reported full quota is not presently feasible. Did not repurpose, delete or deploy any existing service.
+
+**Reproduced source-level defect:** Although the previous Replay fix requires `closeTime < fetchedAt`, the primary `closedAutoChartCandles` filter still used `c.closeTime > now` in both its provider-version and validation passes, so an inclusive Hyperliquid close time T was treated as final at local as-of T. With 60 1h bars and `now` equal to the 60th `closeTime`, old analyzer returned 60 included bars and potentially READY at T even though the final millisecond of that 60th candle was still under way. This could make live chart's historical result differ from Replay and introduce a one-millisecond look-ahead.
+
+**Committed:**
+- `b19495726c8ebdd39fe639330dcf160fa805f454` — new regression in `tests/auto-chart-analysis.test.mjs` checks exactly 59 closed bars and INSUFFICIENT at T, then 60 bars and READY at T+1, with lastCloseTime matching the source.
+- `fb336c04e89832a0596a5be695022eb31caf8b53` — update both `c.closeTime > now` paths to `c.closeTime >= now` in `src/domain/auto-chart-analysis.ts`; a closed bar is available only after its inclusive end millisecond.
+
+**Verification:** Fetched exact pre-fix and post-fix GitHub analyzer source and the actual test module through the connector. Mechanically stripped TypeScript-only syntax from original production analyzer and evaluated the complete domain body (`closedAutoChartCandles`, `analyzeAutoChart`, EMA, RSI, ATR, structure helpers) in isolated V8 against **all five actual test bodies** from `tests/auto-chart-analysis.test.mjs`. Old: **4/5 passed**, new boundary test fails. Patched: **5/5 tests, 21 assertions passed**, including existing incomplete/current-bar, gap, indicator, stale-data cases. This is stronger than source regex-only checks but still NOT Node's actual test runner, TypeScript compiler, React mount or browser QA.
+
+**Remaining blockers:** private repo cannot clone into runtime due DNS, actions startup_failure and separate V28 Render preview quota all remain. Do not mark tests as fully passed; public V28 preview was not built or deployed. Do not alter V23 to work around quota. Release NOT READY.
+
+**Next:** authorized complete checkout to run `npm ci`, `npm run typecheck:charts`, `npm run test:auto-charts`, `npm run test:charts-security`, real browser and Android QA before a distinct V28 preview. Consider explicit separate hosting capacity or approved disposable site only with user authorization.
