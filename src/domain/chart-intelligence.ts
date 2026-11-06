@@ -46,7 +46,7 @@ export type ChartIntelligenceObject = {
   };
 };
 export type ChartContext = {
-  symbol: "BTC" | "ETH" | "SOL";
+  symbol: string;
   interval: AutoChartInterval;
   asOf: number;
   result: AutoChartResult;
