@@ -112,3 +112,26 @@
 @media (prefers-reduced-motion: reduce) {
   .v29-watch-notice, .v29-watch-notice button { transition: none; }
 }
+
+/* A separate deliberate action: follow a particular causal scenario. */
+.v11-scenario-lab .v29-follow-scenario {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0 0;
+  padding: 9px 12px;
+  min-height: 38px;
+  border: 1px solid #709c84;
+  border-radius: 6px;
+  background: #223c31;
+  color: #d9f7e6;
+  font-size: 11px;
+  font-weight: 740;
+  cursor: pointer;
+}
+.v11-scenario-lab .v29-follow-scenario:hover { background: #2e503f; }
+.v11-scenario-lab .v29-follow-scenario:focus-visible {
+  outline: 2px solid #e0f5e7;
+  outline-offset: 2px;
+}
