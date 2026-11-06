@@ -43,6 +43,14 @@ export function createScenarioWatch(args: {
       !["BTC", "ETH", "SOL"].includes(symbol) ||
       !(interval in AUTO_CHART_INTERVALS) ||
       (level.kind !== "support" && level.kind !== "resistance") ||
+      // Domain consumers must not bypass the UI's current-pivot guard:
+      // neither a user-drawn level nor future/forged pivot chronology
+      // is valid evidence for a new saved Watch.
+      level.source !== "confirmed_pivots" ||
+      !Number.isSafeInteger(level.touches) || level.touches < 1 ||
+      !Number.isSafeInteger(level.firstTime) || level.firstTime <= 0 ||
+      !Number.isSafeInteger(level.lastTime) ||
+      level.lastTime < level.firstTime || level.lastTime > anchorCloseTime ||
       !Number.isFinite(level.price) || level.price <= 0 ||
       ![1, 2].includes(confirmationBars) ||
       !isFreshScenarioWatchAnchor(interval, anchorCloseTime, createdAt)) return null;
