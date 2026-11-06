@@ -135,3 +135,14 @@ test("non-finite overflow distances never become a displayed level", () => {
   assert.equal(snapshot.state, "LIVE");
   assert.equal(snapshot.nearest, null);
 });
+
+test("out-of-range yet safe-integer candle time abstains without crashing the date formatter", () => {
+  const unrenderable = 9_000_000_000_000_000;
+  const now = buildVetoNow(market({
+    lastCloseTime: unrenderable,
+    rows: [...bars.slice(0, -1), { ...bars.at(-1), closeTime: unrenderable }],
+  }), [scenario()], false, "test");
+  assert.equal(now.state, "WITHHELD");
+  assert.equal(now.lastCloseTime, null);
+  assert.equal(now.nearest, null);
+});
