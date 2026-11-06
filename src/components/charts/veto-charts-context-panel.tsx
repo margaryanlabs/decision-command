@@ -72,6 +72,7 @@ export function VetoChartsContextPanel({
   onScenario,
   onWatchEvents,
   watchFocusNonce,
+  watchFollowRequest,
   onFullscreen,
   fullscreen,
 }: {
@@ -92,6 +93,7 @@ export function VetoChartsContextPanel({
   onScenario: (scenario: ChartScenario) => void;
   onWatchEvents: (confirmed: ScenarioWatch[]) => void;
   watchFocusNonce: number;
+  watchFollowRequest: { nonce: number; scenario: ChartScenario } | null;
   onFullscreen: () => void;
   fullscreen: boolean;
 }) {
@@ -108,6 +110,7 @@ export function VetoChartsContextPanel({
   const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
   const [storage, setStorage] = useState("loading");
   const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
+  const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
   // Parent callbacks may be recreated when live market data refreshes. A
   // stable ref prevents dialog focus/scroll from resetting on each render.
@@ -210,6 +213,27 @@ export function VetoChartsContextPanel({
   }, [open, mobile, fullscreen]);
   // Run after the dialog's focus trap has focused its close control, so the
   // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
+  // One-click VETO NOW follow is accepted only for this exact, current,
+  // non-Replay slice. A delayed UI request cannot bind an obsolete scenario
+  // to a different symbol, timeframe, or revised candle history.
+  useEffect(() => {
+    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce) return;
+    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    const candidate = watchFollowRequest.scenario;
+    if (!open || context.replaying || context.result.status !== "READY" ||
+        candidate.state !== "CONDITIONAL" ||
+        candidate.contextKey !== activeSliceKey ||
+        candidate.trigger == null || !Number.isFinite(candidate.trigger) ||
+        candidate.trigger <= 0 || !candidate.direction) return;
+    setWatchPrefill(previous => ({
+      nonce: (previous?.nonce ?? 0) + 1,
+      symbol: context.symbol,
+      interval: context.interval,
+      kind: candidate.direction === "ABOVE" ? "resistance" : "support",
+      price: candidate.trigger!,
+    }));
+  }, [watchFollowRequest, open, context.replaying, context.result.status,
+      context.symbol, context.interval, activeSliceKey]);
   // The main-market Watch action should land on the actual Watch setup, not
   // at the top of the much longer Scenario Lab. This fires only for explicit
   // user requests, and after the panel's ordinary top-of-tab reset.
