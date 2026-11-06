@@ -26,7 +26,32 @@ export type ProductEvent = {
 const SESSION_KEY = "veto:analytics-session:v1";
 const DEBUG_KEY = "veto:analytics-debug:v1";
 const LOCAL_EVENTS_KEY = "veto:analytics-events:v1";
+const OPTIONAL_ANALYTICS_CONSENT_KEY = "veto:optional-analytics-consent:v1";
 const LOCAL_EVENT_LIMIT = 500;
+
+export type OptionalAnalyticsConsent = "yes" | "no" | "unset";
+
+/** Fail closed if storage is blocked. Silence is NOT consent. */
+export function readOptionalAnalyticsConsent(): OptionalAnalyticsConsent {
+  if (typeof window === "undefined") return "unset";
+  try {
+    const choice = window.localStorage.getItem(OPTIONAL_ANALYTICS_CONSENT_KEY);
+    return choice === "yes" || choice === "no" ? choice : "unset";
+  } catch { return "unset"; }
+}
+
+export function clearOptionalAnalyticsHistory(): void {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.removeItem(LOCAL_EVENTS_KEY); } catch { /* optional */ }
+  try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* optional */ }
+}
+
+export function setOptionalAnalyticsConsent(choice: "yes" | "no"): void {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(OPTIONAL_ANALYTICS_CONSENT_KEY, choice); }
+  catch { /* No persisted permission means no tracking. */ }
+  if (choice === "no") clearOptionalAnalyticsHistory();
+}
 
 function sessionId() {
   if (typeof window === "undefined") return "server";
@@ -79,7 +104,7 @@ export function productAnalyticsEndpointConfigured() {
 }
 
 export function trackProductEvent(name: ProductEventName, properties: ProductEventProperties = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || readOptionalAnalyticsConsent() !== "yes") return;
   const event: ProductEvent = {
     name,
     properties,
