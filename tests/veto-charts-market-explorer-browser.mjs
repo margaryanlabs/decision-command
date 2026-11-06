@@ -52,7 +52,11 @@ try {
       if (body?.type === "meta") {
         metaRequests++;
         return route.fulfill({ contentType: "application/json", body: JSON.stringify({
-          universe: ["BTC","ETH","SOL","DOGE","HYPE"].map(name => ({ name })),
+          universe: [
+            ...["BTC","ETH","SOL","DOGE","HYPE"].map(name => ({ name })),
+            ...Array.from({ length: 160 }, (_, i) =>
+              ({ name: "T" + String(i).padStart(3, "0") })),
+          ],
         }) });
       }
       if (body?.type === "spotMeta") return route.fulfill({
@@ -87,7 +91,22 @@ try {
     assert.equal(await toggle.getAttribute("data-v43-theme-toggle"), "dark");
 
     const picker = page.locator("[data-v43-market-picker]");
+    await page.waitForFunction(() =>
+      document.querySelector(".v43-market-caption strong")?.textContent?.includes("/ 166"),
+      null, { timeout: 9000 });
     await picker.locator("summary").click();
+    await picker.locator("input").fill("T159");
+    assert.equal(await picker.locator(".v43-market-row").count(), 1);
+    await picker.locator(".v43-favorite-toggle").click();
+    await picker.locator("input").fill("");
+    await page.waitForFunction(() =>
+      document.querySelector("[data-v43-market-results] .v43-market-row")?.textContent?.includes("T159"),
+      null, { timeout: 9000 });
+    assert.match(await picker.locator(".v43-market-row").first().innerText(), /T159/);
+    assert.match(await picker.locator(".v43-market-limit").innerText(), /100 of 166/);
+    await picker.locator(".v43-favorites-only").click();
+    assert.equal(await picker.locator(".v43-market-row").count(), 1);
+    await picker.locator(".v43-favorites-only").click();
     await picker.locator("input").fill("HYPE");
     await page.waitForFunction(() =>
       document.querySelectorAll("[data-v43-market-results] .v43-market-row").length === 2);
