@@ -170,3 +170,23 @@ test("VETO NOW real-candle fixture integration is part of the standard productio
   assert.match(spec, /charts-hyperliquid-btc-4h\.json/);
   assert.doesNotMatch(spec, /Math\.random\(|fakeCandles|generateRandomCandles/);
 });
+
+test("VETO Charts static preview carries a machine-readable exact-SHA browser QA receipt", () => {
+  const scripts = JSON.parse(text("package.json")).scripts;
+  const probe = text("scripts/charts-browser-qa-probe.mjs");
+  assert.match(scripts["build:charts-render"], /charts-browser-qa-probe[.]mjs/);
+  for (const required of [
+    "qa-status.json",
+    "VERCEL_GIT_COMMIT_SHA",
+    "STATIC_PREVIEW_BUILT",
+    "NOT_CERTIFIED",
+    "@@CHARTS_BROWSER_VERDICT",
+    "CHROMIUM_SYSTEM_LIBRARY_MISSING",
+    "libnspr4[.]so",
+  ]) {
+    assert.ok(probe.includes(required),
+      "The deployed browser QA receipt is missing: " + required);
+  }
+  assert.match(probe, /writeFile\(destination, JSON[.]stringify\(report/);
+  assert.match(scripts["qa:charts:production"], /npm run test:charts-watch-browser/);
+});
