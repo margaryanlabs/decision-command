@@ -118,7 +118,10 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
   assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
   assert.match(shell, /candidate.contextKey !== chartSliceKey\(context\)/);
-  assert.match(panel, /candidate.contextKey !== activeSliceKey/);
+  // Shared resolver owns candle-revision and exact-pivot checks for both
+  // entry points; inline duplicated context guard is intentionally retired.
+  assert.match(panel, /resolveChartScenarioWatchPrefill\(/);
+  assert.equal((panel.match(/resolveChartScenarioWatchPrefill\(/g) ?? []).length, 2);
   assert.match(panel, /watchPrefill/);
   assert.match(styles, /data-theme/);
 });
