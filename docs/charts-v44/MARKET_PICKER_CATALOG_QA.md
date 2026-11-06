@@ -64,3 +64,26 @@ Chromium or Android QA. **The two hosted failures are pre-fix builds**:
 they are evidence of the bug, not evidence that the newer fix was built.
 The exact latest V44 HEAD remains **NOT_RELEASE_READY** until native builds
 and the mandatory Chromium browser suite execute successfully.
+
+## Additional V44 provenance correction: restored market identity
+
+A saved Spot instrument such as `@107` could previously be shown as
+`@107 / USD · PERPETUAL` when its exchange metadata was missing. The
+visual quote and market kind came from unconditional fallback values,
+not from the actual Spot catalog. This is materially misleading.
+
+- `resolveVerifiedSelectedMarket` in
+  `src/domain/veto-market-catalog.ts` only returns a pair after its matching
+  perp/spot metadata request succeeded.
+- `VetoMarketPicker` now shows a neutral unverified/pending label when
+  the selected market is unavailable, without inventing quote or type.
+- Added catalog unit cases for partial provider failure, unknown/rejected
+  symbols and legitimate `HYPE / USDC` Spot.
+- Added a Playwright scenario restoring `@107` during HTTP 503 metadata
+  failure and asserting no misleading `USD`, `SPOT` or `PERPETUAL` label.
+- Isolated V8 current-source identity cases: 6/6 passed; updated market
+  browser script and unit test syntax parsed in isolated JS checks. This
+  is not a native Playwright run.
+
+Do not merge or publish before the exact-head TypeScript/Vite/Node/security
+and real Chromium/Android release gate passes.
