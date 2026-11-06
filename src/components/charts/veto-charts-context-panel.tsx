@@ -85,7 +85,7 @@ export function VetoChartsContextPanel({
   ru: boolean;
   onSelect: (id: string) => void;
   onAction: (action: ChartUIAction) => void;
-  onNavigateSymbol: (symbol: "BTC" | "ETH" | "SOL") => void;
+  onNavigateSymbol: (symbol: string) => void;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onClose: () => void;
   open: boolean;
