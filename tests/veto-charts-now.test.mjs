@@ -37,7 +37,7 @@ function scenario(direction = "ABOVE", trigger = 102, patch = {}) {
 test("VETO NOW uses only observed closed-candle evidence and the nearest approaching condition", () => {
   const now = buildVetoNow(market(), [
     scenario("ABOVE", 105), scenario("BELOW", 99), scenario("ABOVE", 102),
-  ], false);
+  ], false, "test");
   assert.equal(now.state, "LIVE");
   assert.equal(now.reason, "READY");
   assert.equal(now.nearest?.trigger, 99);
@@ -52,18 +52,18 @@ test("VETO NOW uses only observed closed-candle evidence and the nearest approac
 test("already crossed boundaries are NOT presented as a pending breakout", () => {
   const now = buildVetoNow(market(), [
     scenario("ABOVE", 99), scenario("BELOW", 98),
-  ], false);
+  ], false, "test");
   assert.equal(now.nearest?.direction, "BELOW");
   assert.equal(now.alternatives[0]?.phase, "BEYOND_BOUNDARY_UNCONFIRMED");
 });
 test("historical replay stays explicitly historical, never a live follow action", () => {
-  const now = buildVetoNow(market(), [scenario()], true);
+  const now = buildVetoNow(market(), [scenario()], true, "test");
   assert.equal(now.state, "HISTORICAL");
   assert.equal(now.nearest?.trigger, 102); // historical observation, not prediction
 });
 test("stale/insufficient data must withhold both conclusions and condition", () => {
   for (const status of ["STALE", "INSUFFICIENT"]) {
-    const now = buildVetoNow(market({ status }), [scenario()], false);
+    const now = buildVetoNow(market({ status }), [scenario()], false, "test");
     assert.equal(now.state, "WITHHELD");
     assert.equal(now.reason, status);
     assert.equal(now.nearest, null);
@@ -77,7 +77,7 @@ test("invalid price, missing or inconsistent last candle cannot produce VETO NOW
     { lastCloseTime: LAST - 1 }, { rows: bars.slice(0, 58) },
     { rows: [...bars.slice(0,-1), {...bars.at(-1), close: 101}] },
   ]) {
-    const now = buildVetoNow(market(invalid), [scenario()], false);
+    const now = buildVetoNow(market(invalid), [scenario()], false, "test");
     assert.equal(now.state, "WITHHELD");
     assert.equal(now.nearest, null);
   }
@@ -90,14 +90,14 @@ test("abstains from unverified, future-created, invalid-price and fabricated con
     scenario("BELOW", 99, { source: "USER_TEXT" }),
     scenario("ABOVE", 104, { state: "ABSTAIN" }),
     scenario("ABOVE", 106, { confirmation: "UNAVAILABLE" }),
-  ], false);
+  ], false, "test");
   assert.equal(now.nearest, null);
   assert.deepEqual(now.alternatives, []);
 });
 test("deduplicates equal evidence thresholds and works when ATR is unavailable", () => {
   const now = buildVetoNow(market({ atr14: null }), [
     scenario("ABOVE", 102), scenario("ABOVE", 102, { id: "duplicated" }),
-  ], false);
+  ], false, "test");
   assert.equal(now.nearest?.distanceAtr, null);
   assert.equal(now.alternatives.length, 0);
 });
@@ -106,13 +106,32 @@ test("VETO NOW is wired to live source, contextual prefill and history guard", (
   const shell = readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
   const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../src/components/charts/veto-watch-center.css", import.meta.url), "utf8");
-  assert.match(terminal, /buildVetoNow\(result, scenarios, replaying\)/);
+  assert.match(terminal, /buildVetoNow\(result, scenarios, replaying, sliceKey\)/);
   assert.match(terminal, /data-v30-now/);
   assert.match(terminal, /now.state !== "LIVE"/);
   assert.match(terminal, /onFollowScenario\(nearest.scenario\)/);
   assert.match(shell, /watchFollowRequest=\{watchFollowRequest\}/);
+  assert.match(shell, /sliceKey=\{activeChartSliceKey\}/);
   assert.match(shell, /candidate.contextKey !== chartSliceKey\(context\)/);
   assert.match(panel, /candidate.contextKey !== activeSliceKey/);
   assert.match(panel, /watchPrefill/);
   assert.match(styles, /data-theme/);
+});
+
+test("foreign and revised candle slices cannot surface an apparently current condition", () => {
+  const result = buildVetoNow(market(), [
+    scenario("ABOVE", 103, { contextKey: "different-candle-revision" }),
+  ], false, "test");
+  assert.equal(result.state, "LIVE");
+  assert.equal(result.nearest, null);
+  assert.equal(result.alternatives.length, 0);
+});
+test("non-finite overflow distances never become a displayed level", () => {
+  const hugeBars = bars.map((bar) => ({ ...bar, close: 1e-300 }));
+  const snapshot = buildVetoNow(market({
+    rows: hugeBars,
+    latestPrice: 1e-300,
+  }), [scenario("ABOVE", 1e308)], false, "test");
+  assert.equal(snapshot.state, "LIVE");
+  assert.equal(snapshot.nearest, null);
 });
