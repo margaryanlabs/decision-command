@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  BellRing,
   ChartCandlestick,
   ChevronDown,
   Clock3,
