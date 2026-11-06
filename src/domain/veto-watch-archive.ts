@@ -1,0 +1,60 @@
+import {
+  isScenarioWatchArchive,
+  type ScenarioWatch,
+} from "./veto-charts-scenario-watch.ts";
+
+/** Only the tiny storage interface is needed: deterministic test doubles and
+ * browsers use the same validation rules. This is not a signed server ledger. */
+export type WatchArchiveStore = Pick<Storage, "getItem" | "setItem">;
+export type WatchArchiveFailure = "UNAVAILABLE" | "CORRUPT" | "CONFLICT" | "INVALID";
+export type WatchArchiveRead =
+  | { ok: true; raw: string | null; watches: ScenarioWatch[] }
+  | { ok: false; reason: WatchArchiveFailure };
+export type WatchArchiveWrite =
+  | { ok: true; raw: string }
+  | { ok: false; reason: WatchArchiveFailure };
+
+/** Null is a genuinely absent archive; empty-string is corrupt user data.
+ * Never repair or overwrite an unknown future storage schema automatically. */
+export function readWatchArchive(
+  store: WatchArchiveStore,
+  key: string,
+  limit: number,
+): WatchArchiveRead {
+  try {
+    const raw = store.getItem(key);
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+    if (!isScenarioWatchArchive(parsed, limit)) return { ok: false, reason: "CORRUPT" };
+    return { ok: true, raw, watches: parsed };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: error instanceof SyntaxError ? "CORRUPT" : "UNAVAILABLE",
+    };
+  }
+}
+
+/** Optimistic conflict protection for multiple open tabs.
+ * All writes must be validated and be based on the last observed raw bytes.
+ * This cannot replace a server-side transactional storage system, but it
+ * prevents ordinary stale tabs from silently overwriting another tab. */
+export function writeWatchArchive(
+  store: WatchArchiveStore,
+  key: string,
+  expectedRaw: string | null,
+  next: readonly ScenarioWatch[],
+  limit: number,
+): WatchArchiveWrite {
+  if (!isScenarioWatchArchive(next, limit)) return { ok: false, reason: "INVALID" };
+  let raw: string;
+  try {
+    if (store.getItem(key) !== expectedRaw) return { ok: false, reason: "CONFLICT" };
+    raw = JSON.stringify(next);
+    store.setItem(key, raw);
+    // Verify the acknowledged bytes, not just the absence of exceptions.
+    if (store.getItem(key) !== raw) return { ok: false, reason: "UNAVAILABLE" };
+    return { ok: true, raw };
+  } catch {
+    return { ok: false, reason: "UNAVAILABLE" };
+  }
+}
