@@ -32,7 +32,6 @@ try {
     });
     await context.addInitScript(() => {
       localStorage.setItem("veto-locale", "en");
-      localStorage.removeItem("veto:optional-analytics-consent:v1");
     });
     let marketFetches = 0;
     await context.route("https://api.hyperliquid.xyz/info", route => {
@@ -62,6 +61,26 @@ try {
     await page.getByText("Current: disabled").waitFor();
     assert.equal(await page.evaluate(() =>
       localStorage.getItem("veto:analytics-events:v1")), null);
+
+    await page.evaluate(() => {
+      localStorage.setItem("veto-charts-user-drawings-v10", '{"version":"raw-user-data"}');
+      localStorage.setItem("unrelated-veto-data", "keep-me");
+    });
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", {name: "Export JSON"}).click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), "veto-charts-local-backup.json");
+    await page.getByRole("button", {name: "Erase browser-only Charts data"}).click();
+    assert.ok(await page.getByRole("button", {name: /Confirm removal of all browser Charts data/}).count());
+    assert.equal(await page.evaluate(() =>
+      localStorage.getItem("veto-charts-user-drawings-v10")), '{"version":"raw-user-data"}',
+      "First click must request confirmation, not delete anything");
+    await page.getByRole("button", {name: /Confirm removal of all browser Charts data/}).click();
+    assert.equal(await page.evaluate(() =>
+      localStorage.getItem("veto-charts-user-drawings-v10")), null);
+    assert.equal(await page.evaluate(() =>
+      localStorage.getItem("unrelated-veto-data")), "keep-me",
+      "Chart deletion must not clear other app/site storage");
 
     await page.goto(url + "/risk-disclosure");
     await page.getByRole("heading", {name: "Financial risk disclosure"}).waitFor();
