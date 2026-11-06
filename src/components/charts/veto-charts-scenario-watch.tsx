@@ -254,7 +254,9 @@ export function VetoChartsScenarioWatch({
     });
     if (watch) {
       setAnchorWarning(null);
-      setWatches(previous => [watch, ...previous].slice(0, LIMIT));
+      // Prevent rapid successive clicks from silently evicting an existing
+      // watch; the state updater rechecks the limit against its CURRENT value.
+      setWatches(previous => previous.length >= LIMIT ? previous : [watch, ...previous]);
     }
   }
   function remove(id: string) {
