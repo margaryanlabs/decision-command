@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Star, WifiOff, X } from "lucide-react";
 import {
-  FALLBACK_MARKETS, selectMarketPickerResults, type VetoMarket,
+  FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
 } from "@/domain/veto-market-catalog";
 
 const FAV_KEY = "veto-chart-market-favorites-v1";
@@ -37,10 +37,15 @@ export function VetoMarketPicker({
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const available = markets.length ? markets : FALLBACK_MARKETS;
-  const current = available.find(m => m.coin === coin) ?? FALLBACK_MARKETS.find(m => m.coin === coin);
+  const current = resolveVerifiedSelectedMarket(coin, markets, perpOk, spotOk);
   const display = current?.base ?? coin;
-  const quote = current?.quote ?? "USD";
-  const marketKind = current?.kind ?? "perp";
+  const quote = current?.quote ?? null;
+  const marketKind = current?.kind ?? null;
+  const identity = current
+    ? `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
+    : status === "loading"
+      ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
+      : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
   const { results, total } = useMemo(() => {
     const source = onlyFavorites ? available.filter(m => favorites.includes(m.coin)) : available;
@@ -97,12 +102,13 @@ export function VetoMarketPicker({
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}>
+      <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}
+        data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
           aria-hidden="true">{display.slice(0, 1).toUpperCase()}</span>
         <span className="v43-selected-label">
-          <strong>{display} <em>/ {quote}</em></strong>
-          <small>HYPERLIQUID · {marketKind === "spot" ? "SPOT" : "PERPETUAL"}</small>
+          <strong>{display} {quote && <em>/ {quote}</em>}</strong>
+          <small>{identity}</small>
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
