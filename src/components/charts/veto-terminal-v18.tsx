@@ -279,9 +279,14 @@ export function VetoTerminalIntelligence({
       <div className="v30-now-bottom">
         <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
           "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        {nearest && !nearest.watchable && now.state === "LIVE" && (
+          <small role="status">{ru
+            ? "Этот сценарий доступен для анализа, но точный подтверждённый уровень Watch недоступен."
+            : "This scenario is inspectable, but its exact verified Watch level is unavailable."}</small>
+        )}
         <button type="button" data-v30-follow-condition
-          disabled={now.state !== "LIVE" || !nearest}
-          onClick={() => { if (nearest && now.state === "LIVE") onFollowScenario(nearest.scenario); }}>
+          disabled={now.state !== "LIVE" || !nearest?.watchable}
+          onClick={() => { if (nearest?.watchable && now.state === "LIVE") onFollowScenario(nearest.scenario); }}>
           <BellRing size={14} aria-hidden="true"/>
           {ru ? "Следить за условием" : "Follow condition"}
         </button>
