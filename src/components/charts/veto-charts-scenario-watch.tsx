@@ -45,7 +45,7 @@ export function VetoChartsScenarioWatch({
   const [levelKey, setLevelKey] = useState("");
   const [confirmations, setConfirmations] = useState<1 | 2>(2);
   const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
-  const [remoteMonitor, setRemoteMonitor] = useState<"IDLE" | "CHECKING" | "READY" | "DEGRADED">("IDLE");
+  const [remoteMonitor, setRemoteMonitor] = useState<"IDLE" | "CHECKING" | "READY" | "DEGRADED" | "PAUSED">("IDLE");
   const [remoteCheckedAt, setRemoteCheckedAt] = useState<number | null>(null);
   const watchesRef = useRef(watches);
   watchesRef.current = watches;
@@ -128,8 +128,12 @@ export function VetoChartsScenarioWatch({
       busy = true;
       setRemoteMonitor("CHECKING");
       let errors = 0;
+      let interrupted = false;
       for (const market of markets) {
-        if (stopped) break;
+        if (stopped || document.visibilityState === "hidden") {
+          interrupted = true;
+          break;
+        }
         const requestedAt = Date.now();
         const controller = new AbortController();
         activeController = controller;
@@ -161,8 +165,12 @@ export function VetoChartsScenarioWatch({
         }
       }
       if (!stopped) {
-        setRemoteCheckedAt(Date.now());
-        setRemoteMonitor(errors ? "DEGRADED" : "READY");
+        if (interrupted || document.visibilityState === "hidden") {
+          setRemoteMonitor("PAUSED");
+        } else {
+          setRemoteCheckedAt(Date.now());
+          setRemoteMonitor(errors ? "DEGRADED" : "READY");
+        }
       }
       busy = false;
     };
@@ -170,6 +178,12 @@ export function VetoChartsScenarioWatch({
     const pollTimer = window.setInterval(() => void run(), 90_000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void run();
+      else {
+        // Hidden tabs are not guaranteed to execute timers. Abort the active
+        // request and explicitly disclose that checking has paused.
+        activeController?.abort();
+        setRemoteMonitor("PAUSED");
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -271,7 +285,9 @@ export function VetoChartsScenarioWatch({
         ? (ru ? "Нет наблюдений для других рынков" : "No other markets to monitor")
         : remoteMonitor === "CHECKING"
           ? (ru ? "Проверяем закрытые свечи…" : "Checking closed bars…")
-          : remoteMonitor === "DEGRADED"
+          : remoteMonitor === "PAUSED"
+            ? (ru ? "Пауза: вкладка скрыта" : "Paused while the tab is hidden")
+        : remoteMonitor === "DEGRADED"
             ? (ru ? "Часть источников недоступна — подтверждение отложено" :
               "Some sources unavailable — confirmation withheld")
             : (ru ? "Последняя проверка завершена" : "Last check completed")}</span>
