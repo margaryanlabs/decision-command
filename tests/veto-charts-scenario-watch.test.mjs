@@ -216,3 +216,24 @@ test("Watch creation domain refuses unverified, future and malformed pivot prove
       "No source-forged, future-confirmed or malformed Watch may enter the archive");
   }
 });
+
+test("validated exchange spot and perp symbols survive Watch persistence", () => {
+  for (const coin of ["BTC", "DOGE", "HYPE", "@107", "PURR/USDC"]) {
+    const watch = createScenarioWatch({
+      id: "multi-market-" + coin, symbol: coin,
+      interval: "1h", level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.ok(watch, "Listed market IDs use the same causal Watch guard");
+    assert.equal(watch.symbol, coin);
+    assert.equal(isScenarioWatch(watch), true);
+  }
+  for (const symbol of ["BTC/USDT", "../foo", "<script>", "BAD TOKEN", "@xyz"]) {
+    const watch = createScenarioWatch({
+      id: "unsafe", symbol, interval: "1h",
+      level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.equal(watch, null, "Unsafe IDs must not enter Watch archive");
+  }
+});
