@@ -48,8 +48,10 @@ export function VetoChartsScenarioLab({
             data-research-direction={item.direction}
             data-research-state={item.state}
           >
-            <span className="v12-scenario-kicker">
-              {String(index + 1).padStart(2, "0")} · {item.state}
+            <span className="v12-scenario-kicker" data-v47-scenario-status={item.state}>
+              {String(index + 1).padStart(2, "0")} · {available
+                ? (ru ? "УСЛОВНЫЙ СЦЕНАРИЙ" : "CONDITIONAL SCENARIO")
+                : (ru ? "ДАННЫХ НЕДОСТАТОЧНО" : "INSUFFICIENT EVIDENCE")}
             </span>
             <h3>
               {item.direction === "bullish"

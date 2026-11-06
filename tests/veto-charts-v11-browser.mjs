@@ -271,11 +271,32 @@ try {
     await ribbon.getByRole("button", { name: "Unpin candle" }).click();
     assert.equal(await ribbon.count(), 0, "explicit unpin restores uncluttered market chart");
     await page.locator("[data-v18-insight]").waitFor();
+    const marketContext = page.locator("#v47-market-context-details");
+    if (width <= 900) {
+      const contextToggle = page.locator(".v47-context-toggle");
+      assert.equal(await contextToggle.isVisible(), true,
+        "V47 phone/tablet shows market conditions before detailed metrics");
+      assert.equal(await contextToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await marketContext.isVisible(), false,
+        "RSI/ATR are not forced into the first fold on narrow screens");
+      await contextToggle.click();
+      assert.equal(await contextToggle.getAttribute("aria-expanded"), "true");
+      assert.equal(await marketContext.isVisible(), true,
+        "the complete analysis must be available with one reversible action");
+    } else {
+      assert.equal(await marketContext.isVisible(), true,
+        "desktop institutional research remains fully readable");
+    }
     assert.equal(await page.locator("[data-v19-research-brief]").count(), 1,
-      "V19 must replace duplicated kpis with real evidence-backed research brief");
+      "V19 evidence-backed research content must remain preserved");
     assert.equal(await page.locator("[data-v19-research-brief]").innerText().then(t =>
       t.includes("RSI") && t.includes("ATR")), true,
-      "executive brief must show observed indicator values, not placeholder forecasts");
+      "verified observed indicators remain available, not fake forecasts");
+    if (width <= 900) {
+      await page.locator(".v47-context-toggle").click();
+      assert.equal(await marketContext.isVisible(), false,
+        "collapsed secondary facts give priority to chart conditions again");
+    }
     assert.equal(await page.locator("[data-v18-header]").count(), 1,
       "V18 must replace the legacy header with its own branded shell");
     assert.equal(await page.locator("[data-v18-market]").count(), 1,
