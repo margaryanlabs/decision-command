@@ -38,7 +38,7 @@ const installed = call("INSTALL",
 const test = installed.success
   ? call("TEST", process.execPath, ["tests/veto-charts-v11-browser.mjs"], 150_000)
   : null;
-const missingLibrary = /error while loading shared libraries|libnspr4\\.so|libnss3\\.so|libatk-1\\.0/i
+const missingLibrary = /error while loading shared libraries|libnspr4[.]so|libnss3[.]so|libatk-1[.]0/i
   .test(test?.record.outputTail ?? "");
 const verdict = !installed.success ? "UNAVAILABLE"
   : test?.success ? "PASS" : missingLibrary ? "UNAVAILABLE" : "FAIL";
@@ -65,5 +65,5 @@ const report = {
 };
 const destination = new URL("../dist/charts-review/qa-status.json", import.meta.url);
 await mkdir(new URL("../dist/charts-review/", import.meta.url), { recursive: true });
-await writeFile(destination, JSON.stringify(report, null, 2) + "\\n", "utf8");
+await writeFile(destination, JSON.stringify(report, null, 2) + "\n", "utf8");
 console.log("@@CHARTS_QA_RECEIPT " + JSON.stringify(report));
