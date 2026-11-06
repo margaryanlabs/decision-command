@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
-  pendingWatchedMarkets,
+  pendingWatchedMarkets, resolveWatchSelectedLevel,
 } from "../src/domain/veto-charts-watch-center.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
@@ -110,4 +110,36 @@ test("Watch CTA lands on setup and an invalid boundary does not survive market c
   assert.match(watch, /document\.visibilityState === "hidden"/);
   assert.match(watch, /activeController\?\.abort\(\)/);
   assert.match(watch, /"PAUSED"/);
+});
+
+test("a Watch level must be explicitly selected; never choose the first available", () => {
+  const levels = [
+    { kind: "support", price: 96, touches: 2, firstTime: START - HOUR,
+      lastTime: START, source: "confirmed_pivots" },
+    { kind: "resistance", price: 106, touches: 3, firstTime: START - 2 * HOUR,
+      lastTime: START, source: "confirmed_pivots" },
+  ];
+  assert.equal(resolveWatchSelectedLevel(levels, ""), null);
+  assert.equal(resolveWatchSelectedLevel(levels, "resistance:106"), levels[1]);
+  assert.equal(resolveWatchSelectedLevel(levels, "resistance:107"), null);
+  assert.equal(resolveWatchSelectedLevel(levels, "support:96"), levels[0]);
+});
+test("corrected and ambiguous source levels fail closed instead of changing a saved threshold", () => {
+  const selected = "support:95";
+  const original = [{ kind: "support", price: 95 }];
+  const corrected = [{ kind: "support", price: 96 }];
+  assert.equal(resolveWatchSelectedLevel(original, selected), original[0]);
+  assert.equal(resolveWatchSelectedLevel(corrected, selected), null);
+  assert.equal(resolveWatchSelectedLevel([...original, ...original], selected), null);
+  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: NaN }], "support:NaN"), null);
+  assert.equal(resolveWatchSelectedLevel([{ kind: "support", price: -1 }], "support:-1"), null);
+});
+test("Watch UI discloses stale selections and resumes promptly after visibility races", () => {
+  const watch = readFileSync(new URL("../src/components/charts/veto-charts-scenario-watch.tsx", import.meta.url), "utf8");
+  assert.match(watch, /resolveWatchSelectedLevel\(options, levelKey\)/);
+  assert.doesNotMatch(watch, /options\[0\] \?\? null/);
+  assert.match(watch, /Выбери проверенный уровень/);
+  assert.match(watch, /rerunWhenFree = true/);
+  assert.match(watch, /if \(!stopped && rerunWhenFree && document\.visibilityState === "visible"\)/);
+  assert.match(watch, /activeController\?\.abort\(\)/);
 });
