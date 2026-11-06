@@ -36,6 +36,7 @@
 .v45-consent-actions button{min-height:43px;background:#161e24;border:1px solid #ffffff2d;border-radius:10px;color:#e2e9ee;padding:9px 13px;font-size:12px;font-weight:650}
 .v45-consent-actions button[aria-pressed="true"]{border-color:#e6786b;color:#ff9b8b;background:#2a1717}
 .v45-consent-actions button:hover{border-color:#f68a7a}
+.v45-consent-actions button.is-danger{background:#3d171a;border-color:#f68a7a;color:#ffe2e0}
 .v45-legal-contact{margin:30px 0 40px;padding:20px 22px;border:1px solid #ffffff2b;border-radius:15px;background:#ffffff07;display:grid;gap:8px}
 .v45-legal-contact span{font-size:12px;color:#9ea8b1}
 .v45-legal-contact a{color:#ff8e83!important;font-size:15px;font-weight:700;overflow-wrap:anywhere}
