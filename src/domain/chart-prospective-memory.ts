@@ -48,8 +48,11 @@ const positive = (x: unknown): x is number =>
   typeof x === "number" && Number.isFinite(x) && x > 0;
 const integer = (x: unknown): x is number =>
   typeof x === "number" && Number.isSafeInteger(x) && x > 0;
-const supportedSymbol = (x: unknown): x is MemorySymbol =>
+/** Server prospective capture remains limited to these audited markets.
+ * Live chart selection and browser-local observations have broader coverage. */
+export const isSupportedProspectiveCaptureSymbol = (x: unknown): x is MemorySymbol =>
   x === "BTC" || x === "ETH" || x === "SOL";
+const supportedSymbol = isSupportedProspectiveCaptureSymbol;
 const supportedInterval = (x: unknown): x is MemoryInterval =>
   x === "5m" || x === "15m" || x === "1h" || x === "4h" || x === "1d";
 
