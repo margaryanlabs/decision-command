@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-05 22:44 UTC: exact selected replay test bodies with V8 shims old 1/4 new 4/4; NOT full Node/TS/Vite/Chromium."
+    "isolated_source_reproduction": "2026-11-06 00:47 UTC: exact GitHub 3 selected replay Ask/transport source tests in connector V8 with Node shims; old 1/3, new 3/3 (37 assertions). NOT full Node/TS/Vite/Chromium."
   },
   "blockers": [
     {
@@ -178,8 +178,17 @@
       "id": "REP-01",
       "gate": "G",
       "priority": 1,
-      "status": "QUEUED",
-      "goal": "Replay time freeze and historical Ask fidelity"
+      "status": "IN_PROGRESS",
+      "goal": "Replay time freeze and historical Ask fidelity",
+      "last_result": "2026-11-06 04:45–04:47 Tbilisi: historical Ask could fetch present-day /api/charts-memory receipts/outcomes during Replay and show live answers in the historical transcript. Guarded recorded-history queries with explicit abstention before network; filter transcript by exact contextKey in Replay. Also prevented live pending/error canvas overlays from contaminating replay. Exact GitHub selected V8 tests: old 1/3, new 3/3, 37 assertions; full Node/TS/Vite/browser NOT RUN.",
+      "code_commits": [
+        "69b39df4a4d39451f833c611eba7096bf2118ec0",
+        "48529aa2c342c8b8476a961903456be380381ffd",
+        "9a54cbf124d23c6884c0e973e16b3f7306b0e6c4",
+        "67b0e745d0389344ecab1b7fa4c21bf9e8017e15",
+        "3bcc6f007fb63939046c2e56255927f401a3e4da"
+      ],
+      "next": "Audit historical Ask seed when cursor changes and recorded-history async results after switching symbol; prioritize full authenticated checkout for QA-02/03, no release claims."
     },
     {
       "id": "PERF-01",
@@ -199,8 +208,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01/REP-01: real code fix to detach frozen replay Candle objects from mutable live source, regression committed; 5 selected V8 tests passed, full QA unverified.",
-  "updated_at_utc": "2026-11-05T22:44:42.691Z",
-  "next_unblocked_task": "DATA-01: audit cross-market response cleanup and replay as-of boundary; QA-02/03 still blocked by unavailable authenticated full checkout.",
-  "active_task": "DATA-01"
+  "last_recorded_outcome": "REP-01: historical Ask now abstains instead of fetching current server receipts during Replay, filters stale/live turns, and hides live transport overlays from replay canvas. 3/3 selected source V8 tests; full QA blocked.",
+  "updated_at_utc": "2026-11-06T00:47:00Z",
+  "next_unblocked_task": "REP-01: check historical Ask draft lifecycle and cursor change, then QA-02/03 full test execution when authorized checkout exists.",
+  "active_task": "REP-01"
 }
