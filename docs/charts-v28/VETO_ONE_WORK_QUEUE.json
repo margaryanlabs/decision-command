@@ -12,7 +12,9 @@
   "preview": {
     "v28_url": null,
     "older_v23_url": "https://veto-charts-v10-review.onrender.com/veto-charts/index.html?v=veto-one-v23-5ad0a0f5",
-    "notes": "Do not present older Render V23 as V28."
+    "notes": "New isolated V28 Vercel Hobby project created and Git-connected with Node 22, V28 build:charts-render. Preview deployment request rejected HTTP 402 api-deployments-free-per-day (more than 100, retryAfter 86400). Primary Vercel preview rejected 402 resource_creation_blocked. No live V28 URL. Do not call V23 V28.",
+    "isolated_vercel_project_id": "prj_wH6qcAmetYp2kCUgpB6kzGYGgwes",
+    "isolated_vercel_project_name": "veto-charts-v28-isolated-qa"
   },
   "qa": {
     "typecheck": "NOT_RUN_OR_UNVERIFIED",
@@ -21,7 +23,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06 latest: real full analyzer JS body extracted from GitHub TS, 5/5 selected existing and new analyzer tests (21 assertions) passed in V8, before fix 4/5. NOT actual Node test runner, TypeScript or browser. Separate Render V28 preview not available (25 services present), existing V23 unmodified."
+    "isolated_source_reproduction": "2026-11-06 latest: 4/4 selected actual GitHub Ask VETO regression test bodies, 29 assertions, run in V8 with FS/assert/AbortController shims, including execution of real state-updater expression. Prior stale contract 2/3. No full TS/Node/Vite/browser/Android tests."
   },
   "blockers": [
     {
@@ -34,7 +36,7 @@
       "id": "HOST-VERCEL",
       "severity": "BLOCKS_PREVIEW",
       "status": "OPEN",
-      "detail": "Vercel account suspended; HTTP 402 resource_creation_blocked."
+      "detail": "Primary Vercel team preview API POST returned HTTP 402 resource_creation_blocked: subscription suspended until owner updates payment method. Secondary Hobby V28 project exists but preview API returned 402 api-deployments-free-per-day (over 100), retryAfter 86400 seconds. No V28 deployment or URL."
     },
     {
       "id": "CI-STARTUP",
@@ -189,7 +191,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: reproduced one-millisecond future look-ahead at inclusive candle close T: old replay.asOf = fetchedAt+1, despite receipt being T. Replay now excludes closeTime >= fetchedAt and preserves safe single-tail fallback. Exact GitHub source selected test suite old 6/7 vs new 7/7, 83 assertions passed in isolated V8 with JS shims; full Node/TS/React/browser not run.",
+      "last_result": "2026-11-06: Ask VETO archive timeout crossing market switch could leak a stale timeout into new live workspace. Fixed exact-context token, always-context-scoped visible turns and cancellation priority; repaired stale test contracts. Before selected sources 2/3, after 4/4 (29 assertions) in V8 with actual updater expression. Full React/TypeScript/Node not run.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -212,9 +214,11 @@
         "e12c8e0258c48adc1bdd4ebeba00aab5d308fb45",
         "3624c6123650bd3b140005caec770e3d5ecbf1fe",
         "3ea8ff9f6d49e8b5305029d09019f5a2ecc66b69",
-        "699d082879444107c00ee1e52872d6b4e9484f5c"
+        "699d082879444107c00ee1e52872d6b4e9484f5c",
+        "295eed76259e295e496372d087cac3493a03338a",
+        "a2949c4edfb7d0c6c582cf2cd2b1e72744ba41b3"
       ],
-      "next": "Authenticated full npm/TypeScript/Node test suites plus browser/Android Time Machine edge validation at the exchange inclusive close boundary."
+      "next": "Full TS/Node/React validation of timeout -> chart change and replay -> live, then verified preview."
     },
     {
       "id": "PERF-01",
@@ -234,8 +238,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "DATA-01: fixed live analysis one-ms premature candle close; fetched full TS analyzer/test source and ran all five test bodies after stripping TS for V8: old 4/5, patched 5/5 (21 assertions). No integrated QA.",
+  "last_recorded_outcome": "Ask VETO stale archive timeout/context race fixed; 4/4 selected tests (29 assertions) in isolated V8. Primary Vercel suspended, secondary Vercel daily quota 402; dedicated secondary QA project exists but no V28 deployment. Render full. Full QA still blocked.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03: private repo authenticated checkout and genuine npm/TS/Node tests, then distinct V28 preview and browser/Android QA; CI startup_failure and Render workspace quota block current environment.",
+  "next_unblocked_task": "After authenticated repo checkout or working runner: run npm run build:charts-render, full browser/Android QA. V28 isolated Vercel project created; deployment blocked by secondary 24h API quota. Never alter V23/production.",
   "active_task": "QA-02"
 }
