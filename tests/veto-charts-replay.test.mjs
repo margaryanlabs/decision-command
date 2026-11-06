@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { buildChartReplayWindow, freezeChartReplayCandles } from "../src/domain/auto-chart-replay.ts";
 import { analyzeAutoChart } from "../src/domain/auto-chart-analysis.ts";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion } from "../src/domain/chart-replay-history-guard.ts";
 
 const SPAN = 3_600_000;
 const BASE = 1_780_000_000_000;
@@ -154,4 +155,51 @@ test("conflicting duplicates cannot be hidden by replay normalization", () => {
     original, "unclosed future bar cannot rewrite the historical prefix");
   assert.equal(buildChartReplayWindow(sample, 70, Number.NaN).candles.length, 0,
     "invalid fetch timestamp must not produce retrospective evidence");
+});
+
+test("recorded-history archive is not historical replay evidence", () => {
+  const baseline = {
+    conclusion: "Previous rule answer",
+    evidence: ["not relevant"],
+    evidenceIds: ["current-object"],
+    action: { type: "replay", time: BASE, contextKey: "old" },
+    contextKey: "BTC:4h:replay:old",
+    tool: "get_market_slice",
+    snapshot: { symbol: "BTC", interval: "4h", asOf: BASE, status: "READY" },
+    limitations: "old",
+  };
+  for (const [question, ru] of [
+    ["Что VETO говорил раньше?", true],
+    ["Что было вчера?", true],
+    ["What did VETO record before?", false],
+    ["Previous forecasts", false],
+  ]) {
+    assert.equal(isRecordedChartHistoryQuestion(question), true);
+    const blocked = guardReplayRecordedHistory(question, true, ru, baseline);
+    assert.ok(blocked, "replay must block a present-day archive lookup");
+    assert.deepEqual(blocked.evidence, [], "future receipts must not be included");
+    assert.deepEqual(blocked.evidenceIds, []);
+    assert.equal(blocked.action, null);
+    assert.deepEqual(blocked.snapshot, baseline.snapshot,
+      "abstention must still identify the historical market/time slice");
+    assert.match(blocked.limitations, ru ? /позже/iu : /later/iu);
+  }
+  assert.equal(guardReplayRecordedHistory("Where is BOS?", true, false, baseline), null,
+    "ordinary historical chart evidence questions remain available");
+  assert.equal(guardReplayRecordedHistory("What did VETO record before?", false, false, baseline), null,
+    "the live workspace may still consult the server archive");
+});
+
+test("Ask VETO rejects future archive before network and hides stale live turns in Replay", () => {
+  const source = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  const guard = source.indexOf("const replayGuard = guardReplayRecordedHistory(");
+  const fetch = source.indexOf('fetch("/api/charts-memory"');
+  assert.ok(guard > 0 && fetch > guard,
+    "historical guard must run before the authenticated archive fetch");
+  assert.match(source, /if \(replayGuard\) \{[\s\S]*?return;\s*\}/,
+    "guarded replay question must return before any server request");
+  assert.match(source, /const visibleTurns = context\.replaying\s*\? turns\.filter\(\(turn\) => turn\.answer\.contextKey === key\)/,
+    "a late live response must not appear as historical evidence");
+  assert.match(source, /visibleTurns\.map\(/,
+    "Replay transcript must render the filtered answers, not the full live archive");
 });
