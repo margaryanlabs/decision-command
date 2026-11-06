@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   FALLBACK_MARKETS, combineMarkets, isChartMarketCoin,
-  parsePerpMarkets, parseSpotMarkets, searchMarkets, selectMarketPickerResults,
+  parsePerpMarkets, parseSpotMarkets, resolveVerifiedSelectedMarket, searchMarkets, selectMarketPickerResults,
 } from "../src/domain/veto-market-catalog.ts";
 
 test("exchange-listed perp universe replaces the artificial three-coin selector", () => {
@@ -123,4 +123,29 @@ test("market picker shows a truthful visible/total count for clipped catalogs", 
   assert.match(picker, /results\.length\}\s*\/\s*\{total/);
   assert.match(picker, /total > results\.length/);
   assert.match(picker, /Уточните поиск/);
+});
+
+test("restored market identity is never invented when catalog coverage is unavailable", () => {
+  const perps = parsePerpMarkets({ universe: [{ name: "BTC" }, { name: "ETH" }] });
+  const spots = parseSpotMarkets({
+    tokens: [{ index: 0, name: "USDC" }, { index: 150, name: "HYPE" }],
+    universe: [{ index: 107, tokens: [150, 0] }],
+  });
+  const both = combineMarkets(perps, spots);
+  assert.equal(resolveVerifiedSelectedMarket("@107", both, true, true)?.label, "HYPE / USDC");
+  assert.equal(resolveVerifiedSelectedMarket("BTC", both, true, true)?.kind, "perp");
+  assert.equal(resolveVerifiedSelectedMarket("@107", both, true, false), null,
+    "Failed spotMeta must not assert that @107 is a USD perpetual");
+  assert.equal(resolveVerifiedSelectedMarket("BTC", both, false, true), null,
+    "Failed perp metadata must not certify a fallback BTC label");
+  assert.equal(resolveVerifiedSelectedMarket("@107", perps, true, false), null,
+    "A stale restored market is unverified, not reinterpreted as a perp");
+  assert.equal(resolveVerifiedSelectedMarket("NONLISTED", both, true, true), null);
+  assert.equal(resolveVerifiedSelectedMarket("<script>", both, true, true), null);
+  const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
+  assert.match(picker, /resolveVerifiedSelectedMarket\(coin, markets, perpOk, spotOk\)/);
+  assert.match(picker, /data-market-verified=/);
+  assert.match(picker, /MARKET UNVERIFIED/);
+  assert.doesNotMatch(picker, /const quote = current\?\.quote \?\? "USD"/);
+  assert.doesNotMatch(picker, /const marketKind = current\?\.kind \?\? "perp"/);
 });
