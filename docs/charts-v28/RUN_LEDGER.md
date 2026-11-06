@@ -333,3 +333,23 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **NOT verified:** `npm ci`, `npm run typecheck:charts`, `npm run test:auto-charts` in a full authenticated checkout, `test:charts-security`, bundle, browser, Android, V28 public HTTPS preview. They remain blocked by the missing full repo execution environment and earlier hosting restrictions.
 
 **Next:** run the newly expanded full Node/TypeScript chart QA when the checkout is available; examine failing tests or integration at exact head. Preserve V23 review and production. Release is NOT READY.
+
+## 2026-11-06 · Interactive continuation — REP-01 malformed closed OHLCV fail-closed
+
+**Scope:** Existing draft PR #718 only. Production, V23 public review, provider, Supabase, billing and trading unchanged.
+
+**Source-backed defect:** `buildChartReplayWindow` in `src/domain/auto-chart-replay.ts` silently discarded invalid timestamps but **accepted malformed OHLCV for an otherwise closed historical candle**, including `close: NaN` and negative `volume`. The returned replay snapshot retained the invalid candle and a valid-looking replay cursor. An upstream Hyperliquid parser is strict, but the replay domain must not depend on that alone: replay can be passed copied cached/provider values or direct input.
+
+**Before-fix reproduction:** Fetched exact old GitHub blob `afadfba0f165e5c223116cbc907ad3f5ec6b2b25`. Extracted actual `buildChartReplayWindow` function and stripped only TypeScript annotations/Map generics for connector V8. With 30 otherwise valid closed hourly candles, a NaN close or negative volume at index 12 still yielded **19 replay candles and cursor 18**.
+
+**Committed code/test:**
+- `97b7eb7cadd2ca4b79c0a658e254c5dc2ab891b6` — new regression in `tests/veto-charts-replay.test.mjs` for NaN/Infinity and negative/crossed OHLC, negative/NaN volume, noninteger trades/timestamps. Positive controls preserve legitimate zero activity and excluded still-forming future candles.
+- `ad535313be33a2da99204d083fc31d239e8c4028` — `src/domain/auto-chart-replay.ts` now rejects a malformed closed candle atomically with empty history and invalid cursor. The still-forming source tail is excluded before considering its provisional OHLCV; existing single-tail cursor fallback remains unchanged.
+
+**Actual narrow verification:** Fetched exact new GitHub replay blob `0c071a3d383d80692a2440a6fa6ab40261d1473b`, old blob above and exact modified GitHub test module. Executed five selected *actual test bodies* in connector V8, binding the extracted old/new domain implementation and JS `assert` shims. **Before: 4/5 tests (new malformed-source case failed); after: 5/5 tests, 60 assertions passed**. Existing cursor, unfinished-tail and conflicting-duplicate cases remained green.
+
+**NOT executed:** Full Node test runner, `npm ci`, `typecheck:charts`, `test:auto-charts`, `test:charts-security`, React/Vite build, Playwright, Android, exact V28 preview. Source-derived V8 verification is not release certification.
+
+**Risk and compatibility:** Strict fail-closed policy for malformed *closed* candles can make replay unavailable if cached data are corrupt; this is intentional. Validate the actual Hyperliquid feed, app source integration and browser behavior in an authorized full checkout. Keep PR draft, no production merge or preview replacement.
+
+**Next:** QA-02/03 full TypeScript/Node suite and targeted replay/browser QA once full private checkout and CI infrastructure are available. Release NOT READY.
