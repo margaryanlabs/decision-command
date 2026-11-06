@@ -41,7 +41,9 @@ import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenar
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 const VetoChartsProspectiveMemory = lazy(() =>
   import("./veto-charts-prospective-memory").then(m => ({default: m.VetoChartsProspectiveMemory})));
-import { supabase } from "@/lib/supabase";
+// Supabase Auth is deliberately not eagerly imported by the chart.
+// Only a user asking about authenticated *recorded* history needs it;
+// ordinary Ask VETO answers remain fully local and source-backed.
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
@@ -380,6 +382,14 @@ export function VetoChartsContextPanel({
           : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
       };
       try {
+        // The 200-kB+ Supabase runtime must not block initial chart painting.
+        // Import Auth only after the user explicitly asks for server receipts.
+        // Race the dynamic import against the SAME abort used for stale
+        // market changes and the strict 15-second deadline.
+        const { supabase } = await Promise.race([
+          import("@/lib/supabase"), canceled,
+        ]);
+        if (controller.signal.aborted) return;
         const session = await Promise.race([supabase?.auth.getSession(), canceled]);
         if (controller.signal.aborted) return;
         const token = session?.data.session?.access_token;
