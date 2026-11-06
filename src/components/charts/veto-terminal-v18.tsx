@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { VetoMarketPicker } from "./veto-market-picker";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
@@ -9,13 +11,11 @@ import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-ana
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 
-const assets = ["BTC", "ETH", "SOL"] as const;
-export type TerminalSymbol = (typeof assets)[number];
+export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 const number = (value: number | null | undefined) =>
   value == null || !Number.isFinite(value) ? "—"
     : new Intl.NumberFormat("en-US", { maximumFractionDigits: value < 10 ? 4 : 2 }).format(value);
-const marks: Record<TerminalSymbol, string> = { BTC: "₿", ETH: "Ξ", SOL: "◎" };
 
 export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
   return <header className="v18-header" data-v18-header>
@@ -30,11 +30,15 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
+  markets, catalogStatus, perpOk, spotOk,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
   fetchedAt: number; now: number;
   onMarket: (s: TerminalSymbol, tf?: AutoChartInterval) => void;
+  markets: readonly VetoMarket[];
+  catalogStatus: "loading" | "ready" | "degraded";
+  perpOk: boolean; spotOk: boolean;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
   const last = result.rows.at(-1);
@@ -78,21 +82,9 @@ export function VetoTerminalMarket({
   } as const)[receipt.state];
   return <section className="v18-market" data-v18-market>
     <div className="v18-market-hero">
-      <details className="v18-asset-picker">
-        <summary aria-label={ru ? "Выбрать инструмент" : "Select instrument"}>
-          <span className={"v18-asset-icon " + symbol.toLowerCase()} aria-hidden="true">{marks[symbol]}</span>
-          <span className="v18-asset-text"><strong>{symbol} <em>/ USD</em></strong>
-            <small>{symbol === "BTC" ? "Bitcoin" : symbol === "ETH" ? "Ethereum" : "Solana"} · PERPETUAL</small>
-          </span>
-          <ChevronDown size={15} aria-hidden="true"/>
-        </summary>
-        <div className="v18-asset-menu" role="group" aria-label="Market symbols">
-          {assets.map((asset) => <button type="button" key={asset} aria-pressed={symbol === asset}
-            onClick={(event) => {onMarket(asset);event.currentTarget.closest("details")?.removeAttribute("open");}}>
-            <span className={"v18-asset-icon " + asset.toLowerCase()}>{marks[asset]}</span>{asset} / USD
-          </button>)}
-        </div>
-      </details>
+      <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
+        status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <strong data-v18-last-price>{number(result.latestPrice)}</strong>
         <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
