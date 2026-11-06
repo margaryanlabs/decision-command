@@ -388,3 +388,21 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **NOT verified:** full `npm ci`, TypeScript, `npm run test:auto-charts`, security tests, React component mount, Chromium/Android gestures, public V28 deployment. CI startup_failure remains a build-infrastructure issue rather than evidence of a successful test run.
 
 **Next:** actual Node/TS chart QA and browser interactions, especially Time Machine slider min, first meaningful replay candle, event checkpoint before floor, and Android touch behavior; then verified isolated preview. **Release NOT READY.**
+
+## 2026-11-06 · Interactive continuation — Inclusive candle-close boundary look-ahead
+
+**Scope:** Existing draft VETO ONE V28 PR #718. No production, V23 review, market API, secrets, billing, merge or live trading changes.
+
+**Defect reproduced from the actual GitHub domain implementation:** Hyperliquid candle `closeTime=T` is the inclusive last millisecond of that bar. `buildChartReplayWindow` considered a candle closed when `closeTime <= fetchedAt` (the source condition was `bar.closeTime > fetchedAt`), then returned `asOf = T+1` even when `fetchedAt === T`. Thus the historical as-of timestamp could exceed the observation receipt by one millisecond, exposing a not-yet-closed candle. The same `>` at the single trailing bar fallback prevented the documented backward-safe behavior at that boundary.
+
+**Precise old-code reproduction:** With a 90-bar hourly source and observation time exactly at candle 65's `closeTime`, the original function returned a selected replay containing 66 bars and `asOf = fetchedAt+1` (future). Its full observed window also counted that bar as closed.
+
+**Commits:**
+- `3ea8ff9f6d49e8b5305029d09019f5a2ecc66b69` — added `replay cannot reveal a candle at its inclusive close-time boundary` in `tests/veto-charts-replay.test.mjs`, requiring that the preceding closed candle alone is available at T, that single-trailing-candle fallback targets that prior candle, and that at T+1 the newly closed candle becomes available.
+- `699d082879444107c00ee1e52872d6b4e9484f5c` — domain `src/domain/auto-chart-replay.ts` now excludes bars with `bar.closeTime >= fetchedAt` and treats `trailing.closeTime >= fetchedAt` as unfinished for single-tail compatibility. Thus selected reconstruction never advances `asOf` past its source receipt.
+
+**Narrow test execution:** Read exact old and updated GitHub source and test bodies, stripping only TypeScript syntax to run them in connector V8 with JS assertion shims. Seven selected replay tests cover the new boundary, invalid cursor, unfinished tail, malformed OHLCV, overlaps/mixed durations and conflicting duplicates. **Before: 6/7 tests** (new boundary failed); **after: 7/7, 83 assertions passed**. The new positive case verifies that at `T+1` the candle is available. This is not native Node `--test`, npm, TypeScript compiler, a mounted React app, Chromium or Android.
+
+**Limits:** Source receipt `fetchedAt` is a local receipt timestamp, not exchange-signed proof. Strict exclusive close in Replay does not replace transport validation or the live chart's own request-start snapshot cutoff. Full repository QA and browser scenarios remain required. Keep draft release gate NOT READY.
+
+**Next:** Run the complete authenticated chart TypeScript/Node/browser suite when a repo checkout/CI is available; verify the source-receipt time boundary in live UI. Main, Render V23 and production unchanged.
