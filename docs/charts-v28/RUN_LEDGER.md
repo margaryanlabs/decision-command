@@ -316,3 +316,20 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Remaining risk:** 15s is an explicit UX deadline and may mark slow but otherwise healthy archives unavailable; its cancellation cannot guarantee upstream third-party work stops. Test timed-out/auth/fetch/JSON states in real browsers before release.
 
 **Next:** QA-02 TypeScript and QA-03 full tests in an authenticated checkout, then browser smoke test of timeout versus navigation cancellation. Main, production, Render V23, Supabase, billing, secrets and real trading unchanged. **Release: NOT READY.**
+
+## 2026-11-06 · Interactive continuation — QA suite coverage gap
+
+**Scope:** draft PR #718 on `feature/veto-one-precision-ui-v25-20261105`. No merge, production, preview or database change.
+
+**Verified release-gate defect:** `tests/charts-poll-deadline.test.mjs` contained seven real source-effect regression cases for stalled polling, late responses, timeout recovery, request-time closed-candle boundary, retry and cross-market cleanup. But `npm run test:auto-charts`, which both `build:charts-render` and `qa:charts:production` invoke, omitted that test file. Therefore successful standard CI would have skipped this safety-critical suite.
+
+**Code committed:**
+- `3830c5c1a63fd624349773fc742b0f2fcc9b44a3` — add `tests/charts-poll-deadline.test.mjs` to the existing `test:auto-charts` script in `package.json`.
+- `dca98bfdb8fbe657e160055a5b405da0e5dd7674` — append release gate contract in `tests/veto-charts-preview-contract.test.mjs`, which is itself in the main chart suite.
+- `f447638fcb59bc3a2a80e468262d944917d4ebca` — correct whitespace splitting in the new script contract regression.
+
+**Narrow verification executed:** GitHub connector fetched exact latest `package.json`, preview contract, polling regression module and React polling source. Executed the new release gate contract test and all seven source-derived polling test bodies in connector V8 with Node test/assert/fs and setImmediate shims, preserving each original test body and using the exact actual React effect text. **8/8 selected tests, 46 assertions passed.** The polling harness simulates abort-ignoring and late-resolving transports. This is **not actual Node's test runner**, a React mount, or a complete TypeScript/Vite/Chromium test run.
+
+**NOT verified:** `npm ci`, `npm run typecheck:charts`, `npm run test:auto-charts` in a full authenticated checkout, `test:charts-security`, bundle, browser, Android, V28 public HTTPS preview. They remain blocked by the missing full repo execution environment and earlier hosting restrictions.
+
+**Next:** run the newly expanded full Node/TypeScript chart QA when the checkout is available; examine failing tests or integration at exact head. Preserve V23 review and production. Release is NOT READY.
