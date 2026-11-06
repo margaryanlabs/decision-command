@@ -1,0 +1,272 @@
+import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import {
+  clearOptionalAnalyticsHistory,
+  readOptionalAnalyticsConsent,
+  setOptionalAnalyticsConsent,
+  type OptionalAnalyticsConsent,
+} from "@/lib/product-analytics";
+import "./veto-charts-legal.css";
+
+export type VetoLegalKind = "terms" | "privacy" | "risk" | "support";
+type Copy = { en: string; ru: string };
+type Section = { heading: Copy; text: Copy[] };
+type LegalDocument = { title: Copy; subtitle: Copy; sections: Section[] };
+
+const c = (en: string, ru: string): Copy => ({ en, ru });
+const legal: Record<VetoLegalKind, LegalDocument> = {
+  terms: {
+    title: c("Terms of use", "Условия использования"),
+    subtitle: c(
+      "These terms concern the VETO Charts research terminal and related public VETO web features, not the separately operated ChatGPT plugin.",
+      "Эти условия относятся к исследовательскому терминалу VETO Charts и связанным публичным функциям сайта VETO, но не к отдельному ChatGPT-плагину."
+    ),
+    sections: [
+      { heading: c("1. Service and eligibility", "1. Сервис и доступ"),
+        text: [c(
+          "VETO Charts, presented under the Margaryan Labs name, is software for reviewing market information, technical structures and research hypotheses. Some features require an account, a working market-data provider or a separately enabled server. Availability may differ by region and may be interrupted.",
+          "VETO Charts под названием Margaryan Labs — программное обеспечение для изучения рыночных данных, технических структур и исследовательских гипотез. Для некоторых функций необходим аккаунт, работающий источник котировок или отдельно включённый сервер. Доступность зависит от региона и может прерываться."
+        ), c(
+          "Use the service only where you are legally permitted to do so. You are responsible for the accuracy of the information you supply and for keeping your account credentials private.",
+          "Используйте сервис только там, где это разрешено законом. Вы отвечаете за достоверность предоставленных данных и сохранность учётных данных."
+        )] },
+      { heading: c("2. Research, not investment advice", "2. Исследования, а не инвестиционный совет"),
+        text: [c(
+          "Charts, signals, conditional scenarios, drawn levels, historical replay and AI-assisted descriptions are research outputs, not personalized investment, legal or tax advice. They do not constitute an offer to buy or sell an asset, an instruction to trade, or an assurance of future performance.",
+          "Графики, сигналы, условные сценарии, уровни, историческое воспроизведение и AI-объяснения являются исследовательскими материалами, а не персональными инвестиционными, юридическими или налоговыми рекомендациями. Они не являются предложением купить или продать актив, приказом совершить сделку или гарантией результата."
+        ), c(
+          "The Charts research terminal does not itself execute trades or custody customer funds. Any separate portfolio, paper-trading or future execution service must disclose its own permissions before activation.",
+          "Исследовательский терминал Charts сам не исполняет сделки и не хранит средства клиентов. Любые отдельные функции портфеля, paper trading или будущего исполнения должны раскрывать свои разрешения перед включением."
+        )] },
+      { heading: c("3. Market data and evidence", "3. Рыночные данные и доказательства"),
+        text: [c(
+          "Market metadata and candles may come from third-party exchanges, including Hyperliquid. Coverage is limited to the sources actually connected; an instrument in a listing is not a guarantee that adequate history is available. Data can be delayed, stale, inaccurate, partial or unavailable.",
+          "Информация об инструментах и свечах может поступать от сторонних бирж, в том числе Hyperliquid. Покрытие ограничено реально подключёнными источниками; наличие инструмента в списке не гарантирует достаточной истории. Данные могут быть задержанными, устаревшими, неточными, неполными или недоступными."
+        ), c(
+          "Backtests, replays, simulated outcomes and research scores are not actual trade results. Verify exchange data independently before relying on it.",
+          "Бэктесты, воспроизведение истории, моделируемые исходы и исследовательские оценки не являются реальными результатами торговли. Перед использованием проверяйте биржевые данные самостоятельно."
+        )] },
+      { heading: c("4. Your content and acceptable use", "4. Ваши данные и правила использования"),
+        text: [c(
+          "You retain responsibility for drawings, notes and information you create. Do not upload another person's confidential data, exchange API secrets, passwords, wallet recovery phrases, illegal material or malicious code. Do not interfere with the service, bypass access controls or misuse provider data.",
+          "Вы отвечаете за созданные рисунки, заметки и другие сведения. Не загружайте чужие конфиденциальные данные, биржевые API-ключи, пароли, seed-фразы, запрещённые материалы или вредоносный код. Не нарушайте работу сервиса, ограничения доступа и правила поставщиков данных."
+        )] },
+      { heading: c("5. Local and cloud functionality", "5. Локальные и облачные функции"),
+        text: [c(
+          "Certain preferences, drawings and observations are stored in your browser. Browser clearing, private mode, quota errors or device loss may remove them. Cloud Market Memory and background notifications are distinct features and are not assumed to be available merely because a control is visible.",
+          "Часть настроек, рисунков и наблюдений хранится в браузере. Очистка браузера, приватный режим, нехватка памяти или потеря устройства могут удалить их. Облачная Market Memory и фоновые уведомления — отдельные функции; наличие элемента интерфейса не означает, что они доступны."
+        )] },
+      { heading: c("6. Service changes and responsibility", "6. Изменения сервиса и ответственность"),
+        text: [c(
+          "Features and data sources may change. The service may be interrupted or withdrawn. No uptime, price accuracy, execution outcome or financial return is guaranteed. To the extent allowed by applicable law, you are responsible for decisions based on your own independent assessment. Nothing in these terms removes rights that cannot lawfully be excluded.",
+          "Функции и поставщики данных могут меняться; доступ может прерываться или прекращаться. Безотказность, точность котировок, исполнение и доходность не гарантируются. В пределах применимого закона вы отвечаете за решения, принятые на основе собственной оценки. Эти условия не ограничивают права, которые нельзя исключить по закону."
+        )] },
+      { heading: c("7. Questions and updates", "7. Вопросы и изменения"),
+        text: [c(
+          "Questions, legal requests and issue reports: margaryanlabs@gmail.com. A legally binding final version must identify the responsible operating entity and applicable jurisdiction before public commercial launch. Material updates will be dated here.",
+          "Вопросы, юридические обращения и сообщения об ошибках: margaryanlabs@gmail.com. До коммерческого запуска окончательная юридически обязательная редакция должна указывать ответственное юридическое лицо и применимую юрисдикцию. Существенные изменения будут датироваться на этой странице."
+        )] },
+    ],
+  },
+  privacy: {
+    title: c("Privacy policy", "Политика конфиденциальности"),
+    subtitle: c(
+      "A description of how VETO Charts currently processes browser preferences, market requests and optional connected services.",
+      "Описание того, как VETO Charts обрабатывает настройки браузера, запросы к рынку и необязательные подключённые сервисы."
+    ),
+    sections: [
+      { heading: c("1. Data you provide", "1. Данные, которые вы предоставляете"),
+        text: [c(
+          "You can use public chart functionality without providing a portfolio or exchange credentials. Browser-local data can include selected instruments, display language and theme, favorites, recently opened markets, manual drawings, saved observations, research watch conditions and workspace choices.",
+          "Вы можете пользоваться публичными графиками без предоставления портфеля или биржевых ключей. Локальные данные браузера могут включать выбранные инструменты, язык и тему, избранное, недавние рынки, рисунки, сохранённые наблюдения, условия Watch и настройки рабочего пространства."
+        ), c(
+          "If you separately create an account or enable cloud features, your login details and any data you intentionally send to that service may be handled by the configured authentication and hosting providers. Server Market Memory is feature-gated and is not equivalent to browser-local observations.",
+          "Если вы отдельно создадите аккаунт или включите облачные функции, данные входа и отправленные вами сведения могут обрабатываться настроенными провайдерами авторизации и хостинга. Серверная Market Memory включается отдельно и не равнозначна локальным наблюдениям."
+        )] },
+      { heading: c("2. Sources, requests and infrastructure", "2. Источники, запросы и инфраструктура"),
+        text: [c(
+          "Fetching market data can contact third-party services, including Hyperliquid. Those providers and site hosting/security infrastructure may receive network details such as your IP address, request time and user agent according to their own policies. We do not control their independent retention.",
+          "При получении рыночных данных браузер может обращаться к сторонним сервисам, включая Hyperliquid. Эти сервисы, а также хостинг и средства безопасности сайта могут получать сетевые сведения (IP-адрес, время запроса, user-agent) по своим правилам. Мы не контролируем сроки их независимого хранения."
+        )] },
+      { heading: c("3. Optional product analytics", "3. Необязательная продуктовая аналитика"),
+        text: [c(
+          "Optional VETO product event collection is disabled until you explicitly enable it below. If enabled and an analytics destination is configured, event names, public route paths, event properties, a random session identifier, timestamp and the browser-provided referrer may be kept locally and sent to the configured endpoint. You may withdraw consent at any time. Withdrawal stops future optional events and clears this browser's stored optional event history; it does not automatically erase copies already received by a server.",
+          "Необязательный сбор продуктовых событий VETO отключён до вашего явного согласия ниже. Если вы включите его и задан адрес аналитики, названия событий, публичные пути страниц, параметры событий, случайный идентификатор сессии, время и referrer могут сохраняться локально и отправляться на настроенный сервер. Согласие можно отозвать в любой момент. Отзыв прекращает будущие необязательные события и очищает их локальную историю, но не удаляет автоматически ранее отправленные серверные копии."
+        ), c(
+          "Essential hosting, authentication and security request logs are separate from this optional analytics preference; where applicable they are handled by infrastructure providers.",
+          "Необходимые журналы хостинга, авторизации и безопасности не относятся к этой необязательной настройке аналитики; при наличии они обрабатываются инфраструктурными провайдерами."
+        )] },
+      { heading: c("4. Retention and protection", "4. Хранение и защита"),
+        text: [c(
+          "Browser-local chart settings and observations remain until you delete them in the product, clear site storage or lose access to that browser profile. We cannot recover browser-only data after it is deleted. Cloud record retention depends on the specific enabled service and must be confirmed before it is launched; no fixed server retention period is asserted here.",
+          "Локальные настройки и наблюдения остаются до удаления в продукте, очистки хранилища сайта или утраты доступа к профилю браузера. Мы не можем восстановить удалённые данные, хранившиеся только в браузере. Сроки хранения облачных записей зависят от включённого сервиса и должны быть утверждены до его запуска; здесь не заявлен вымышленный серверный срок."
+        ), c(
+          "Do not store credentials or wallet recovery phrases in chart notes. No website can guarantee absolute protection from failure or unauthorized access.",
+          "Не храните пароли, API-ключи и seed-фразы в заметках графика. Ни один сайт не может гарантировать абсолютную защиту от сбоев и несанкционированного доступа."
+        )] },
+      { heading: c("5. Your choices and requests", "5. Ваш выбор и обращения"),
+        text: [c(
+          "You may disable optional analytics below, remove browser-stored charts/watch data using available product controls or clear your browser's site data. For access, correction, export or deletion questions involving any account or server data, contact margaryanlabs@gmail.com. We may need to verify that the request relates to your account. Rights and response deadlines depend on applicable law.",
+          "Вы можете отключить аналитику ниже, удалить данные графиков и Watch через функции продукта или очистить данные сайта в браузере. По вопросам доступа, исправления, экспорта или удаления серверных и учётных данных обращайтесь на margaryanlabs@gmail.com. Для обращения может потребоваться подтверждение принадлежности аккаунта. Права и сроки ответа зависят от применимого закона."
+        )] },
+      { heading: c("6. Children and changes", "6. Дети и изменения"),
+        text: [c(
+          "VETO Charts concerns speculative financial markets and is not designed for children. This policy will be revised when new data-processing, payment or cloud services are enabled and when the responsible legal entity and jurisdiction are finalized.",
+          "VETO Charts посвящён спекулятивным финансовым рынкам и не предназначен для детей. Политика будет пересматриваться при включении новых способов обработки данных, платежей или облачных сервисов, а также после подтверждения юридического лица и юрисдикции."
+        )] },
+    ],
+  },
+  risk: {
+    title: c("Financial risk disclosure", "Предупреждение о финансовых рисках"),
+    subtitle: c(
+      "Understand the difference between research evidence and a decision to place capital at risk.",
+      "Различайте исследовательские данные и решение рисковать собственным капиталом."
+    ),
+    sections: [
+      { heading: c("1. Substantial risk of loss", "1. Существенный риск потерь"),
+        text: [c(
+          "Cryptoassets and derivatives can be extremely volatile, illiquid and exposed to exchange, custody, cybersecurity and regulatory risks. Trading, particularly with leverage, can cause the loss of your entire committed capital and, in some arrangements, losses beyond it.",
+          "Криптоактивы и деривативы могут быть крайне волатильными и неликвидными, подвергаться биржевым, кастодиальным, кибернетическим и регуляторным рискам. Торговля, особенно с кредитным плечом, может привести к потере всего вложенного капитала, а в некоторых случаях — к убыткам сверх него."
+        )] },
+      { heading: c("2. No prediction or guarantee", "2. Без прогнозных гарантий"),
+        text: [c(
+          "Support, resistance, trendlines, Fibonacci levels, structural events, VETO NOW summaries and conditional scenarios are interpretations of observed market data. They are not proven predictions, calibrated probabilities, guaranteed alerts or trade instructions. A level may be invalidated immediately.",
+          "Поддержка, сопротивление, трендовые линии, уровни Фибоначчи, структурные события, сводки VETO NOW и условные сценарии — интерпретации наблюдаемых данных. Это не доказанные прогнозы, калиброванные вероятности, гарантированные уведомления или торговые команды. Уровень может потерять актуальность мгновенно."
+        )] },
+      { heading: c("3. Historical replay and paper results", "3. История и paper-результаты"),
+        text: [c(
+          "Historical reconstruction has hindsight and sampling limitations. A replay screenshot does not prove that a prediction was issued at that earlier time. Paper results omit real liquidity, fees, latency, slippage, funding, liquidations, outages and operational mistakes unless expressly accounted for.",
+          "Историческое воспроизведение ограничено ретроспективностью и выборкой. Скриншот Replay не доказывает, что прогноз был сделан в прошлом. Paper-результаты не отражают реальную ликвидность, комиссии, задержки, проскальзывание, финансирование, ликвидации, сбои и ошибки исполнения, если это не указано отдельно."
+        )] },
+      { heading: c("4. Data and availability", "4. Данные и доступность"),
+        text: [c(
+          "Sources may be late, incomplete, wrong or temporarily inaccessible. In-page Watch checks are not 24/7 server monitoring or a guaranteed push notification service. An exchange listing does not guarantee reliable historical candles or real-time market coverage.",
+          "Источники могут задерживаться, ошибаться или быть временно недоступны. Watch внутри открытой страницы не равен круглосуточному серверному мониторингу и не гарантирует push-уведомления. Наличие монеты в биржевом каталоге не гарантирует качественную историю свечей и покрытие в реальном времени."
+        )] },
+      { heading: c("5. Independent judgment", "5. Самостоятельная оценка"),
+        text: [c(
+          "Never risk funds needed for essential living expenses. Assess your financial situation, jurisdiction and relevant professional advice before taking any financial action. VETO Charts is intended to support inspection and questioning, not replace your judgment.",
+          "Не рискуйте средствами, необходимыми для основных жизненных расходов. Оцените своё финансовое положение, законодательство и необходимость профессиональной консультации до любых финансовых действий. VETO Charts помогает исследовать и проверять, но не заменяет ваше суждение."
+        )] },
+    ],
+  },
+  support: {
+    title: c("Help and contact", "Помощь и контакты"),
+    subtitle: c(
+      "Report an issue, request privacy help or understand what to prepare before using cloud features.",
+      "Сообщите об ошибке, задайте вопрос о приватности или подготовьтесь к подключению облачных функций."
+    ),
+    sections: [
+      { heading: c("1. Technical support", "1. Техническая поддержка"),
+        text: [c(
+          "For chart errors, stale candles, incorrect instrument labels, broken controls or inaccessible data, send the affected market, timeframe, approximate UTC time, browser/device and a description of the issue to margaryanlabs@gmail.com. Do not include account passwords, exchange API keys, wallet seeds or other secrets.",
+          "При ошибках графика, устаревших свечах, неверных названиях инструментов, сбоях интерфейса или источников сообщите рынок, таймфрейм, примерное время UTC, браузер/устройство и описание проблемы на margaryanlabs@gmail.com. Не отправляйте пароли, API-ключи, seed-фразы или другие секреты."
+        )] },
+      { heading: c("2. Market-source limitations", "2. Ограничения рыночных источников"),
+        text: [c(
+          "If data is missing, verify the exchange directly. Some Hyperliquid Spot and Perpetual instruments may have insufficient historical candles for advanced drawings. No level should be inferred from missing data.",
+          "При отсутствии данных проверьте инструмент непосредственно на бирже. Для некоторых Spot- и Perpetual-инструментов Hyperliquid может не хватать свечей для сложного анализа. При нехватке данных уровни не должны выдумываться."
+        )] },
+      { heading: c("3. Accounts, privacy and rights", "3. Аккаунты, приватность и права"),
+        text: [c(
+          "The Charts public research experience and the separately authenticated VETO product have different capabilities. For an account data request, describe the desired action without sending confidential information and identify your account only through a safe support process.",
+          "Публичная исследовательская версия Charts и отдельные авторизованные функции VETO имеют разный набор возможностей. Для обращения по данным аккаунта опишите нужное действие без конфиденциальных сведений и подтверждайте личность только через безопасную процедуру поддержки."
+        )] },
+      { heading: c("4. No emergency trading assistance", "4. Не экстренная торговая помощь"),
+        text: [c(
+          "Support cannot execute, reverse or guarantee exchange trades, recover lost funds or provide emergency investment advice. For exchange account or transaction issues contact your exchange through its official support channels.",
+          "Поддержка не исполняет и не отменяет биржевые сделки, не гарантирует возврат средств и не оказывает срочных инвестиционных консультаций. По вопросам биржевого счёта или транзакций обращайтесь в официальную поддержку своей биржи."
+        )] },
+    ],
+  },
+};
+
+const pages: {kind: VetoLegalKind; href: string; en: string; ru: string}[] = [
+  {kind:"terms",href:"/terms",en:"Terms",ru:"Условия"},
+  {kind:"privacy",href:"/privacy",en:"Privacy",ru:"Приватность"},
+  {kind:"risk",href:"/risk-disclosure",en:"Risk",ru:"Риски"},
+  {kind:"support",href:"/support",en:"Support",ru:"Поддержка"},
+];
+
+export function VetoLegalLinks({ ru, compact = false }: {ru:boolean;compact?:boolean}) {
+  return <nav className={"v45-legal-links" + (compact ? " is-compact" : "")}
+    aria-label={ru ? "Юридическая информация VETO Charts" : "VETO Charts legal information"}>
+    {pages.map(p => <a key={p.kind} href={p.href}>{ru ? p.ru : p.en}</a>)}
+  </nav>;
+}
+
+export function VetoOptionalAnalyticsControls({ru}:{ru:boolean}) {
+  const [consent, setConsent] = useState<OptionalAnalyticsConsent>("unset");
+  useEffect(() => { setConsent(readOptionalAnalyticsConsent()); }, []);
+  function change(next: "yes" | "no") {
+    setOptionalAnalyticsConsent(next);
+    if (next === "no") clearOptionalAnalyticsHistory();
+    setConsent(readOptionalAnalyticsConsent());
+  }
+  return <section className="v45-consent" aria-label={ru ? "Настройки аналитики" : "Optional analytics settings"}>
+    <h2>{ru ? "Настройки необязательной аналитики" : "Optional analytics settings"}</h2>
+    <p>{ru
+      ? "Отказ — вариант по умолчанию. Согласие касается только необязательных продуктовых событий, не технических журналов хостинга."
+      : "Disabled by default. Consent covers optional product events, not essential hosting logs."}</p>
+    <p className="v45-consent-status" role="status">{
+      consent === "yes" ? (ru ? "Сейчас: включена" : "Current: enabled")
+      : consent === "no" ? (ru ? "Сейчас: отключена" : "Current: disabled")
+      : (ru ? "Сейчас: согласие не дано" : "Current: no consent given")
+    }</p>
+    <div className="v45-consent-actions">
+      <button type="button" aria-pressed={consent === "no"} onClick={() => change("no")}>
+        {ru ? "Отключить и очистить локальную историю" : "Disable & clear local history"}
+      </button>
+      <button type="button" aria-pressed={consent === "yes"} onClick={() => change("yes")}>
+        {ru ? "Разрешить необязательную аналитику" : "Allow optional analytics"}
+      </button>
+    </div>
+  </section>;
+}
+
+export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
+  const { locale } = useI18n();
+  const ru = locale === "ru";
+  const l = ru ? "ru" : "en";
+  const doc = legal[kind];
+  return <div className="v45-legal">
+    <a className="v45-legal-skip" href="#veto-legal-document">{ru ? "К содержанию" : "Skip to document"}</a>
+    <header className="v45-legal-header">
+      <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
+        <span className="v45-legal-mark" aria-hidden="true">V</span>
+        <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
+      </a>
+      <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>
+    </header>
+    <main className="v45-legal-layout" id="veto-legal-document">
+      <aside className="v45-legal-side">
+        <span className="v45-legal-eyebrow">TRUST / 01—04</span>
+        <VetoLegalLinks ru={ru}/>
+        <p>{ru ? "Документы для VETO Charts. Не заменяют отдельные условия ChatGPT-плагина." :
+          "Documents for VETO Charts. Separate from the ChatGPT plugin policies."}</p>
+      </aside>
+      <article className="v45-legal-article">
+        <div className="v45-legal-tag">VETO / TRUST & TRANSPARENCY</div>
+        <h1>{doc.title[l]}</h1>
+        <p className="v45-legal-subtitle">{doc.subtitle[l]}</p>
+        <p className="v45-legal-date">
+          {ru ? "Редакция от 6 ноября 2026" : "Revised 6 November 2026"}
+          <span>{ru ? "Предпусковая редакция — юридическая проверка обязательна" : "Pre-launch edition — legal review required"}</span>
+        </p>
+        {doc.sections.map(s => <section className="v45-legal-section" key={s.heading.en}>
+          <h2>{s.heading[l]}</h2>
+          {s.text.map((p, i) => <p key={i}>{p[l]}</p>)}
+        </section>)}
+        {kind === "privacy" && <VetoOptionalAnalyticsControls ru={ru}/>}
+        <section className="v45-legal-contact">
+          <span>{ru ? "Вопросы и запросы о данных" : "Questions & data requests"}</span>
+          <a href="mailto:margaryanlabs@gmail.com">margaryanlabs@gmail.com</a>
+        </section>
+        <footer className="v45-legal-footer">
+          <VetoLegalLinks ru={ru} compact/>
+          <small>© {new Date().getUTCFullYear()} MARGARYAN LABS · VETO CHARTS</small>
+        </footer>
+      </article>
+    </main>
+  </div>;
+}
