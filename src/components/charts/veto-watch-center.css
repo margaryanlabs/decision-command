@@ -1,0 +1,114 @@
+/* VETO Watch Center v1. These styles are scoped to its compact activity
+   surface and never change chart geometry or the existing evidence canvas. */
+.v29-watch-monitor {
+  display: grid;
+  gap: 6px;
+  margin: 0 13px 12px;
+  padding: 12px 13px;
+  background: #171a1e;
+  border: 1px solid #373c42;
+  border-radius: 8px;
+  color: #dce2e6;
+}
+.v29-watch-monitor strong {
+  font-size: 11px;
+  font-weight: 720;
+  letter-spacing: .01em;
+}
+.v29-watch-monitor span,
+.v29-watch-monitor small {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #a5afb9;
+}
+.v29-watch-monitor[data-watch-monitor="DEGRADED"] {
+  border-color: #9b6954;
+}
+.v29-watch-monitor[data-watch-monitor="DEGRADED"] span {
+  color: #f4bc9f;
+}
+.v29-watch-notice {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  width: min(380px, calc(100vw - 32px));
+  z-index: 108;
+  display: grid;
+  gap: 11px;
+  padding: 15px 16px;
+  background: #12161a;
+  color: #f5f7f8;
+  border: 1px solid #738b83;
+  border-radius: 11px;
+  box-shadow: 0 16px 56px #000b;
+}
+.v29-watch-notice-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.v29-watch-notice-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: .09em;
+  color: #bbdfd1;
+}
+.v29-watch-notice button {
+  cursor: pointer;
+  border-radius: 5px;
+}
+.v29-watch-notice-head button {
+  border: 0;
+  background: transparent;
+  color: #c7cfce;
+  min-width: 33px;
+  min-height: 33px;
+  display: grid;
+  place-items: center;
+}
+.v29-watch-notice p {
+  margin: 0;
+  font-size: 12px;
+  color: #d6dcdd;
+}
+.v29-watch-notice-result {
+  font-size: 15px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.v29-watch-notice > small {
+  font-size: 10px;
+  color: #a8b2b3;
+  line-height: 1.5;
+}
+.v29-watch-notice-action {
+  background: #28463b;
+  border: 1px solid #689986;
+  color: #e2fff0;
+  min-height: 39px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 730;
+}
+.v29-watch-notice button:focus-visible {
+  outline: 2px solid #d7eddd;
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  .v29-watch-notice {
+    right: 12px;
+    bottom: calc(77px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    padding: 13px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v29-watch-notice, .v29-watch-notice button { transition: none; }
+}
