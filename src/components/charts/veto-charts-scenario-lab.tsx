@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BellRing } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import { chartObjectLabel } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
@@ -11,11 +11,13 @@ export function VetoChartsScenarioLab({
   context,
   ru,
   onScenario,
+  onWatchScenario,
   onSelect,
 }: {
   context: ChartContext;
   ru: boolean;
   onScenario: (scenario: ChartScenario) => void;
+  onWatchScenario: (scenario: ChartScenario) => void;
   onSelect: (id: string) => void;
 }) {
   return (
@@ -163,6 +165,14 @@ export function VetoChartsScenarioLab({
                   <button type="button" onClick={() => onScenario(s)}>
                     {ru ? "Показать условие на графике" : "Show chart condition"}
                     <ArrowUpRight size={13} />
+                  </button>
+                )}
+                {s?.direction && s.trigger != null && context.result.status === "READY" &&
+                  !context.replaying && (
+                  <button type="button" className="v29-follow-scenario"
+                    data-v29-follow-scenario onClick={() => onWatchScenario(s)}>
+                    <BellRing size={13} />
+                    {ru ? "Следить за этим условием" : "Watch this condition"}
                   </button>
                 )}
               </>
