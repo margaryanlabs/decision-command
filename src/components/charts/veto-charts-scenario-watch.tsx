@@ -237,7 +237,10 @@ export function VetoChartsScenarioWatch({
   const warningApplies = anchorWarning === watchContextKey &&
     result.lastCloseTime != null &&
     !isFreshScenarioWatchAnchor(interval, result.lastCloseTime, Date.now());
-  const otherCount = replaying ? 0 : watches.length - active.length;
+  const elsewhere = replaying ? [] : watches.filter(w =>
+    w.symbol !== symbol || w.interval !== interval);
+  const otherActiveCount = elsewhere.filter(w => w.status === "WATCHING").length;
+  const otherFinishedCount = elsewhere.length - otherActiveCount;
 
   function create() {
     if (!loaded || storageFailed || !ready || replaying ||
@@ -425,10 +428,14 @@ export function VetoChartsScenarioWatch({
           onClick={() => onSelectLevel(matched)}>{ru?"Показать уровень":"Show level"} <ArrowUpRight size={12}/></button>}
       </div>;
     })}
-    {otherCount > 0 && <p className="v6-watch-other">
-      <Eye size={13}/>{ru ? "Другие инструменты: " : "Other markets: "}{otherCount}.
-      {ru ? " Их проверка идёт, пока эта страница открыта и доступны свежие данные." :
-        " They are checked while this page is open and fresh data is available."}
+    {(otherActiveCount > 0 || otherFinishedCount > 0) && <p className="v6-watch-other">
+      <Eye size={13}/>
+      {ru ? "Наблюдения других рынков: " : "Other markets: "}
+      {otherActiveCount} {ru ? "активных" : "active"} · {otherFinishedCount} {ru ? "завершённых/с разрывом" : "finished/data-gap"}.
+      {otherActiveCount > 0
+        ? (ru ? " Активные проверяются только при открытой и видимой вкладке и доступных данных." :
+          " Active watches are checked only while this tab is open, visible and data is available.")
+        : (ru ? " Новых проверок для других рынков нет." : " No other market checks are pending.")}
     </p>}
     <div className="v6-watch-disclaimer"><ShieldCheck size={15}/>
       <span>{ru ? "Проверка работает только при открытой странице и наличии свежих данных. Никаких фоновых уведомлений, ордеров или серверной гарантии доставки. Выполнение условия — не прибыльная сделка." :
