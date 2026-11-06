@@ -128,3 +128,19 @@ export function selectMarketPickerResults(
   }
   return { results: matched.slice(0, max), total: matched.length };
 }
+
+/** Identify a selected pair only when its actual catalog source succeeded.
+ * A restored @spot-id must never be labeled as a USD perpetual simply
+ * because its metadata request failed or is still loading.
+ */
+export function resolveVerifiedSelectedMarket(
+  coin: string,
+  markets: readonly VetoMarket[],
+  perpOk: boolean,
+  spotOk: boolean,
+): VetoMarket | null {
+  if (!isChartMarketCoin(coin)) return null;
+  const match = markets.find(m => m.coin === coin);
+  if (!match) return null;
+  return (match.kind === "perp" ? perpOk : spotOk) ? match : null;
+}
