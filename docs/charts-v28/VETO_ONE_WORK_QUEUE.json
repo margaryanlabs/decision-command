@@ -21,7 +21,7 @@
     "android": "NOT_RUN",
     "public_preview": "NOT_DEPLOYED",
     "security": "NOT_RELEASE_VERIFIED",
-    "isolated_source_reproduction": "2026-11-06: new replay overlap/mixed-duration regression executed on old/new exact GitHub source: before 5/6 selected, after 6/6 (73 assertions) in connector V8 with Node assertion shims. Full TS/Node/Vite/Chromium/Android still not verified."
+    "isolated_source_reproduction": "2026-11-06 latest: nine source contract assertions for Time Machine shared 60-bar floor pass in isolated V8 with analyzer readiness emulated from inspected source. Prior six replay timeline tests 6/6, 73 assertions on extracted real domain in V8. Full TypeScript, Node suites, browser and Android NOT run."
   },
   "blockers": [
     {
@@ -187,7 +187,7 @@
       "priority": 1,
       "status": "IN_PROGRESS",
       "goal": "Replay time freeze and historical Ask fidelity",
-      "last_result": "2026-11-06 interactive: replay accepted overlapping 1h bars and a mixed 30m bar as historical evidence, corrupting cursor semantics. Real source now rejects mixed closed-bar durations and overlaps, preserving genuine gaps; original 5/6 selected tests, updated 6/6 (73 assertions) in isolated V8 using exact GitHub source. No full Node/TS/browser run.",
+      "last_result": "2026-11-06 interactive: Time Machine UI used to allow rewind to index 0 even though analyzer requires 60 closed bars. Shared threshold MIN_AUTO_CHART_READY_BARS=60, scrub/rewind floor 59, reject explicit earlier timestamps without changing selected date. Selected source-contract V8 9/9 assertions passed with analyzer 59/60 status simulated from inspected real guard; real full test runner NOT executed.",
       "code_commits": [
         "69b39df4a4d39451f833c611eba7096bf2118ec0",
         "48529aa2c342c8b8476a961903456be380381ffd",
@@ -205,9 +205,12 @@
         "97b7eb7cadd2ca4b79c0a658e254c5dc2ab891b6",
         "ad535313be33a2da99204d083fc31d239e8c4028",
         "e043b71be42c5086875a484f08398de1b3999514",
-        "360eddbf1ef5e267c628d37de3a5f50bc75eb1fc"
+        "360eddbf1ef5e267c628d37de3a5f50bc75eb1fc",
+        "203cdb7ff82f210e058c647e4d2cfdc6ab737e5c",
+        "e12c8e0258c48adc1bdd4ebeba00aab5d308fb45",
+        "3624c6123650bd3b140005caec770e3d5ecbf1fe"
       ],
-      "next": "Complete authenticated QA-02/03 Node/TS/security suites; investigate historical source gap behavior and browser Time Machine render on exact V28."
+      "next": "Full authenticated React/Node/TS browser QA of timeline slider/back buttons, event checkpoints and first 60-bar prefix; verify Android touch behavior."
     },
     {
       "id": "PERF-01",
@@ -227,8 +230,8 @@
   "run_protocol": "Read current branch/PR + master plan; pick highest-priority unblocked task; implement/verify/commit; update this queue and RUN_LEDGER.md if an actual change or blocker; never claim tests ran without tool evidence.",
   "current_gate": "A",
   "score": null,
-  "last_recorded_outcome": "REP-01 timeline validation: overlapping and mixed-duration closed candles now invalidate replay instead of shifting its cursor; before 5/6, after 6/6 (73 assertions) selected exact GitHub tests in V8; no release certification.",
+  "last_recorded_outcome": "Time Machine controls now use analyzer's 60-bar readiness floor; cursor back/scrub can't enter insufficient early prefix and direct early timestamps are rejected. Source contract 9/9 assertions; full npm/React/Android unverified.",
   "updated_at_utc": "2026-11-06",
-  "next_unblocked_task": "QA-02/03 actual TypeScript, Node auto-chart/security suites and exact V28 browser/Android testing when authenticated checkout available.",
+  "next_unblocked_task": "QA-02/03 actual full TypeScript, Node chart+security tests and V28 browser/Android touch QA with authenticated checkout; release not ready.",
   "active_task": "QA-02"
 }
