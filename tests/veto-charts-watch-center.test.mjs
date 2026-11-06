@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches,
-  pendingWatchedMarkets, resolveWatchSelectedLevel, canEvaluateLocalChartWatch,
+  pendingWatchedMarkets, resolveWatchSelectedLevel, resolveChartScenarioWatchPrefill, canEvaluateLocalChartWatch,
 } from "../src/domain/veto-charts-watch-center.ts";
 import { createScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
 
@@ -209,4 +209,49 @@ test("Watch Center refuses a hidden future bar even when the last candle looks f
       status: "READY", rows: unsafe, lastCloseTime: current.closeTime,
     }, "1h", observedAt), false);
   }
+});
+
+test("scenario-to-Watch handoff requires the same exact current candle slice", () => {
+  const closeTime = START + 2 * HOUR;
+  const pivot = { kind: "resistance", price: 104, touches: 3,
+    firstTime: START, lastTime: START + HOUR, source: "confirmed_pivots" };
+  const current = { status: "READY", lastCloseTime: closeTime,
+    rows: [bar(1, 102), bar(2, 103)],
+    supports: [], resistances: [pivot] };
+  const scenario = {
+    direction: "ABOVE", trigger: 104, state: "CONDITIONAL",
+    source: "RECONSTRUCTED_CANDLE_SLICE",
+    confirmation: "TWO_FUTURE_CONSECUTIVE_CLOSES",
+    evidenceObjectId: "source-level-receipt",
+    contextKey: "BTC:4h:one-exact-revision",
+    createdAt: closeTime + 1,
+  };
+  const accept = (candidate = scenario, observed = current, replay = false) =>
+    resolveChartScenarioWatchPrefill(candidate, observed,
+      "BTC:4h:one-exact-revision", replay);
+  assert.deepEqual(accept(), { kind: "resistance", price: 104 });
+  assert.equal(accept({ ...scenario, contextKey: "other-source-revision" }), null);
+  assert.equal(accept({ ...scenario, direction: "SIDEWAYS" }), null);
+  assert.equal(accept({ ...scenario, source: "USER_TEXT" }), null);
+  assert.equal(accept({ ...scenario, confirmation: "UNAVAILABLE" }), null);
+  assert.equal(accept({ ...scenario, state: "ABSTAIN" }), null);
+  assert.equal(accept({ ...scenario, evidenceObjectId: null }), null);
+  assert.equal(accept({ ...scenario, createdAt: closeTime + HOUR }), null);
+  assert.equal(accept({ ...scenario, createdAt: -1 }), null);
+  assert.equal(accept({ ...scenario, trigger: 104.000001 }), null);
+  assert.equal(accept(scenario, { ...current, status: "STALE" }), null);
+  assert.equal(accept(scenario, { ...current, rows: [] }), null);
+  assert.equal(accept(scenario, { ...current, lastCloseTime: START + HOUR }), null);
+  assert.equal(accept(scenario, { ...current, resistances: [pivot, { ...pivot }] }), null);
+  assert.equal(accept(scenario, current, true), null);
+});
+
+test("NOW and Scenario Lab both route through the same verified handoff gate", () => {
+  const now = readFileSync(new URL("../src/domain/veto-charts-now.ts", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../src/components/charts/veto-charts-context-panel.tsx", import.meta.url), "utf8");
+  assert.match(now, /watchable: resolveChartScenarioWatchPrefill\(/);
+  assert.equal((panel.match(/resolveChartScenarioWatchPrefill\(/g) ?? []).length, 2);
+  assert.match(panel, /onWatchScenario=\{\(scenario\) => \{/);
+  assert.match(panel, /if \(!verified\) return;/);
+  assert.doesNotMatch(panel, /kind: scenario\.direction === "ABOVE"/);
 });
