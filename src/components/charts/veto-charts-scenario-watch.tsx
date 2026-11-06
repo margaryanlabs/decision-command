@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchCandles } from "@/data/market/market-intelligence";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
-import { type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
+import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
+import { advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets } from "@/domain/veto-charts-watch-center";
 import {
   advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
@@ -17,7 +19,7 @@ const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
 ) + " UTC";
 
 export function VetoChartsScenarioWatch({
-  symbol, interval, result, ready, replaying, ru, onSelectLevel,
+  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents,
 }: {
   symbol: "BTC" | "ETH" | "SOL";
   interval: AutoChartInterval;
@@ -26,6 +28,7 @@ export function VetoChartsScenarioWatch({
   replaying: boolean;
   ru: boolean;
   onSelectLevel: (level: AutoChartLevel | null) => void;
+  onWatchEvents: (confirmed: ScenarioWatch[]) => void;
 }) {
   const [watches, setWatches] = useState<ScenarioWatch[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -33,6 +36,11 @@ export function VetoChartsScenarioWatch({
   const [levelKey, setLevelKey] = useState("");
   const [confirmations, setConfirmations] = useState<1 | 2>(2);
   const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
+  const [remoteMonitor, setRemoteMonitor] = useState<"IDLE" | "CHECKING" | "READY" | "DEGRADED">("IDLE");
+  const [remoteCheckedAt, setRemoteCheckedAt] = useState<number | null>(null);
+  const watchesRef = useRef(watches);
+  watchesRef.current = watches;
+  const previousWatchesRef = useRef<ScenarioWatch[] | null>(null);
 
   useEffect(() => {
     try {
@@ -53,8 +61,19 @@ export function VetoChartsScenarioWatch({
     } catch { setStorageFailed(true); }
   }, [loaded, storageFailed, watches]);
 
-  // Only check watches for the currently observed live instrument. This
-  // component deliberately never watches in the background or during replay.
+  // Announce only changes observed in this tab, never a previously stored
+  // confirmation on hydration. In-app notice; not a push/OS notification.
+  useEffect(() => {
+    if (!loaded || storageFailed) return;
+    const before = previousWatchesRef.current;
+    previousWatchesRef.current = watches;
+    if (before == null) return;
+    const confirmed = newlyConfirmedWatches(before, watches);
+    if (confirmed.length) onWatchEvents(confirmed);
+  }, [loaded, storageFailed, watches, onWatchEvents]);
+
+  // Active chart: use only its independently validated live OHLCV snapshot.
+  // Never advance a local watch while replaying, loading, or source-stale.
   useEffect(() => {
     if (!loaded || storageFailed || !ready || replaying || result.status !== "READY") return;
     setWatches(prev => {
@@ -69,6 +88,77 @@ export function VetoChartsScenarioWatch({
       return changed ? next : prev;
     });
   }, [loaded, storageFailed, ready, replaying, result, symbol, interval]);
+
+  // Watch Center: while this PAGE is open, query other watched markets.
+  // Group by instrument/timeframe, freeze request time before fetching, refuse
+  // failed/stale responses and never backfill missing confirmation candles.
+  // Deliberately no server jobs, service workers or background delivery claims.
+  useEffect(() => {
+    if (!loaded || storageFailed || replaying) return;
+    let stopped = false;
+    let busy = false;
+    let activeController: AbortController | null = null;
+    const run = async () => {
+      if (stopped || busy || document.visibilityState === "hidden") return;
+      const markets = pendingWatchedMarkets(watchesRef.current, symbol, interval);
+      if (!markets.length) {
+        setRemoteMonitor("IDLE");
+        return;
+      }
+      busy = true;
+      setRemoteMonitor("CHECKING");
+      let errors = 0;
+      for (const market of markets) {
+        if (stopped) break;
+        const requestedAt = Date.now();
+        const controller = new AbortController();
+        activeController = controller;
+        let timeout: number | undefined;
+        const deadline = new Promise<never>((_, reject) => {
+          timeout = window.setTimeout(() => {
+            controller.abort();
+            reject(new Error("WATCH_SOURCE_TIMEOUT"));
+          }, 15_000);
+        });
+        try {
+          const raw = await Promise.race([
+            fetchCandles(market.symbol, market.interval, 240, controller.signal),
+            deadline,
+          ]);
+          if (stopped || controller.signal.aborted) continue;
+          const closed = closedAutoChartCandles(raw, market.interval, requestedAt - 1);
+          if (!canEvaluateWatchedMarket(closed, market.interval, requestedAt)) {
+            errors++;
+            continue;
+          }
+          setWatches(before =>
+            advanceWatchedMarket(before, market.symbol, market.interval, closed, requestedAt));
+        } catch {
+          if (!stopped) errors++;
+        } finally {
+          if (timeout !== undefined) window.clearTimeout(timeout);
+          activeController = null;
+        }
+      }
+      if (!stopped) {
+        setRemoteCheckedAt(Date.now());
+        setRemoteMonitor(errors ? "DEGRADED" : "READY");
+      }
+      busy = false;
+    };
+    void run();
+    const pollTimer = window.setInterval(() => void run(), 90_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      activeController?.abort();
+      window.clearInterval(pollTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [loaded, storageFailed, replaying, symbol, interval]);
 
   const options = useMemo(() =>
     [...result.supports.slice(0, 3), ...result.resistances.slice(0, 3)],
@@ -133,11 +223,25 @@ export function VetoChartsScenarioWatch({
   return <section className="v6-watch" aria-label={ru ? "Наблюдение за сценарием" : "Scenario Watch"}>
     <header className="v6-watch-head">
       <div className="v6-watch-title"><BellRing size={16}/><strong>VETO Scenario Watch</strong></div>
-      <span>LOCAL / CLOSED BARS</span>
+      <span>OPEN PAGE / CLOSED BARS</span>
     </header>
     <p>{ru
       ? "Зафиксируй условие на подтверждённом уровне. VETO отметит только новые закрытые свечи, появившиеся после создания наблюдения."
       : "Pin a condition on a confirmed level. Only new closed candles after watch creation can confirm it."}</p>
+    <div className="v29-watch-monitor" data-watch-monitor={remoteMonitor}>
+      <strong>{ru ? "Мониторинг других открытых наблюдений" : "Other watched markets"}</strong>
+      <span>{remoteMonitor === "IDLE"
+        ? (ru ? "Нет наблюдений для других рынков" : "No other markets to monitor")
+        : remoteMonitor === "CHECKING"
+          ? (ru ? "Проверяем закрытые свечи…" : "Checking closed bars…")
+          : remoteMonitor === "DEGRADED"
+            ? (ru ? "Часть источников недоступна — подтверждение отложено" :
+              "Some sources unavailable — confirmation withheld")
+            : (ru ? "Последняя проверка завершена" : "Last check completed")}</span>
+      {remoteCheckedAt != null && remoteMonitor !== "IDLE" && <small>
+        {ru ? "Попытка проверки: " : "Last attempt: "}{stamp(remoteCheckedAt, ru)}
+      </small>}
+    </div>
     <div className="v6-watch-setup">
       <label>{ru ? "Уровень" : "Observed level"}
         <select value={currentLevel ? key(currentLevel) : ""} disabled={!ready || replaying}
@@ -243,8 +347,8 @@ export function VetoChartsScenarioWatch({
     })}
     {otherCount > 0 && <p className="v6-watch-other">
       <Eye size={13}/>{ru ? "Другие инструменты: " : "Other markets: "}{otherCount}.
-      {ru ? " Их проверка продолжится, когда откроешь соответствующий график." :
-        " They resume checking only when you open their charts."}
+      {ru ? " Их проверка идёт, пока эта страница открыта и доступны свежие данные." :
+        " They are checked while this page is open and fresh data is available."}
     </p>}
     <div className="v6-watch-disclaimer"><ShieldCheck size={15}/>
       <span>{ru ? "Проверка работает только при открытой странице и наличии свежих данных. Никаких фоновых уведомлений, ордеров или серверной гарантии доставки. Выполнение условия — не прибыльная сделка." :
