@@ -269,6 +269,7 @@ export function VetoChartsScenarioWatch({
     // The only acceptable auto-prefill is the SAME exact verified threshold.
     const matched = resolveWatchSelectedLevel(
       options, watchPrefill.kind + ":" + watchPrefill.price,
+      result.lastCloseTime,
     );
     if (!matched) {
       setPrefillUnavailable(true);
@@ -279,7 +280,7 @@ export function VetoChartsScenarioWatch({
     setConfirmations(2);
     watchSetupRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [watchPrefill, symbol, interval, replaying, ready, result.status, options]);
-  const currentLevel = resolveWatchSelectedLevel(options, levelKey);
+  const currentLevel = resolveWatchSelectedLevel(options, levelKey, result.lastCloseTime);
   const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
   // A warning belongs to the exact observed market/close; a market switch or
   // a new source candle cannot inherit an unrelated stale-anchor warning.
