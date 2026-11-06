@@ -1185,6 +1185,14 @@ test("Market Memory rejects partial or forged local records without silent loss"
     supports: [bars[168].low], resistances: [bars[170].high],
   };
   assert.equal(isChartMemoryObservation(sample), true);
+  for (const symbol of ["DOGE", "HYPE", "@107", "PURR/USDC"]) {
+    assert.equal(isChartMemoryObservation({ ...sample, symbol }), true,
+      "Local archive accepts an exchange-identifier shaped market: " + symbol);
+  }
+  for (const symbol of ["BTC/USDT", "<script>", "../evil", "@x", "", "X".repeat(100)]) {
+    assert.equal(isChartMemoryObservation({ ...sample, symbol }), false,
+      "Unsupported or malformed exchange symbol is rejected: " + symbol);
+  }
   assert.equal(isChartMemoryArchive([sample]), true);
   assert.equal(isChartMemoryArchive([]), true);
   assert.equal(isChartMemoryArchive([sample, { ...sample }]), false,
