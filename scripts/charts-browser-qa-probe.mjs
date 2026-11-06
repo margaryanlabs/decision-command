@@ -8,6 +8,7 @@
  * This does NOT imply physical Android QA or production certification.
  */
 import { spawnSync } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -23,21 +24,46 @@ function call(label, cmd, args, limit) {
   });
   const outputs = [run.stdout ?? "", run.stderr ?? ""].join("\n");
   const maxTail = 4200;
-  console.log("@@CHARTS_BROWSER_" + label + " " + JSON.stringify({
-    status: run.status,
-    error: run.error?.message ?? null,
+  const record = {
+    status: run.status, error: run.error?.message ?? null,
     elapsedSeconds: Math.round((Date.now() - start) / 1000),
     outputTail: outputs.slice(-maxTail),
-  }));
-  return run.status === 0;
+  };
+  console.log("@@CHARTS_BROWSER_" + label + " " + JSON.stringify(record));
+  return { success: run.status === 0, record };
 }
 const installed = call("INSTALL",
   process.execPath, ["node_modules/playwright/cli.js", "install", "chromium"],
   160_000);
-if (installed) {
-  const success = call("TEST",
-    process.execPath, ["tests/veto-charts-v11-browser.mjs"], 150_000);
-  console.log("@@CHARTS_BROWSER_VERDICT " + (success ? "PASS" : "FAIL"));
-} else {
-  console.log("@@CHARTS_BROWSER_VERDICT UNAVAILABLE");
-}
+const test = installed.success
+  ? call("TEST", process.execPath, ["tests/veto-charts-v11-browser.mjs"], 150_000)
+  : null;
+const missingLibrary = /error while loading shared libraries|libnspr4\\.so|libnss3\\.so|libatk-1\\.0/i
+  .test(test?.record.outputTail ?? "");
+const verdict = !installed.success ? "UNAVAILABLE"
+  : test?.success ? "PASS" : missingLibrary ? "UNAVAILABLE" : "FAIL";
+const reason = !installed.success ? "CHROMIUM_INSTALL_FAILED"
+  : missingLibrary ? "CHROMIUM_SYSTEM_LIBRARY_MISSING"
+    : test?.success ? null : "BROWSER_TEST_FAILED";
+console.log("@@CHARTS_BROWSER_VERDICT " + verdict);
+if (reason) console.log("@@CHARTS_BROWSER_REASON " + reason);
+
+// Vercel READY means the preview bundle was built, NOT that it passed the
+// production browser gate. Publish this exact-commit receipt alongside the
+// static preview so a later deployment can be audited without guessing from
+// its HTTP status. This non-blocking probe must never say production READY.
+const report = {
+  schemaVersion: 1,
+  artifact: "veto-charts-review",
+  sourceSha: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? null,
+  builtAt: new Date().toISOString(),
+  buildStage: "STATIC_PREVIEW_BUILT",
+  browserProbe: { verdict, reason },
+  productionQa: "NOT_CERTIFIED",
+  // The mandatory qa:charts:production command remains the release gate.
+  qaCommand: "npm run qa:charts:production",
+};
+const destination = new URL("../dist/charts-review/qa-status.json", import.meta.url);
+await mkdir(new URL("../dist/charts-review/", import.meta.url), { recursive: true });
+await writeFile(destination, JSON.stringify(report, null, 2) + "\\n", "utf8");
+console.log("@@CHARTS_QA_RECEIPT " + JSON.stringify(report));
