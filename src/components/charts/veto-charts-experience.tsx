@@ -179,6 +179,9 @@ export function VetoChartsExperience() {
   const [catalogReload, setCatalogReload] = useState(0);
   const lastCatalogAttemptRef = useRef(0);
   const lastResumePollRef = useRef(Date.now());
+  // An actual offline → online transition must be allowed to recover even
+  // shortly after mounting; subsequent focus/online bursts stay throttled.
+  const connectivityLostRef = useRef(false);
   const [perpOk, setPerpOk] = useState(false);
   const [spotOk, setSpotOk] = useState(false);
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
@@ -221,24 +224,44 @@ export function VetoChartsExperience() {
     };
   }, [catalogReload]);
   useEffect(() => {
+    if (catalogStatus === "loading") return;
+    // A "ready" catalog is a bounded exchange observation, not a permanent
+    // assertion of currently listed coins. Retry incomplete metadata at a
+    // slower cadence; never poll in a hidden/offline browser tab.
+    const intervalMs = catalogStatus === "ready" ? 15 * 60_000 : 2 * 60_000;
+    const elapsed = Math.max(0, Date.now() - lastCatalogAttemptRef.current);
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState !== "hidden" && navigator.onLine)
+        setCatalogReload(value => value + 1);
+    }, Math.max(1_000, intervalMs - elapsed));
+    return () => window.clearTimeout(timer);
+  }, [catalogStatus, catalogReload]);
+  useEffect(() => {
     // A resumed Android tab should revalidate the exchange rather than
     // leaving a failed source on screen until the next 60-second poll.
     // Throttle focus/online/visibility events so one unlock never floods
     // Hyperliquid with repeated market and candle requests.
-    const onResume = () => {
+    const onOffline = () => { connectivityLostRef.current = true; };
+    const onResume = (event: Event) => {
       if (document.visibilityState === "hidden" || !navigator.onLine) return;
       const now = Date.now();
-      if (now - lastResumePollRef.current < 30_000) return;
+      const networkRestored = event.type === "online" && connectivityLostRef.current;
+      if (!networkRestored && now - lastResumePollRef.current < 30_000) return;
+      connectivityLostRef.current = false;
       lastResumePollRef.current = now;
       setClock(now);
       setReload(value => value + 1);
-      if (catalogStatus === "degraded" && now - lastCatalogAttemptRef.current >= 30_000)
+      const elapsed = now - lastCatalogAttemptRef.current;
+      if ((catalogStatus === "degraded" && (networkRestored || elapsed >= 30_000)) ||
+          (catalogStatus === "ready" && elapsed >= 15 * 60_000))
         setCatalogReload(value => value + 1);
     };
+    window.addEventListener("offline", onOffline);
     window.addEventListener("online", onResume);
     window.addEventListener("focus", onResume);
     document.addEventListener("visibilitychange", onResume);
     return () => {
+      window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onResume);
       window.removeEventListener("focus", onResume);
       document.removeEventListener("visibilitychange", onResume);
