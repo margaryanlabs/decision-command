@@ -32,3 +32,20 @@ try {
     exitCode:result.status,
   }));
 }
+
+const production = spawnSync("npm", [
+  "audit", "--json", "--omit=dev", "--audit-level=moderate",
+], {encoding:"utf8", timeout:25_000, maxBuffer:8_000_000});
+try {
+  const summary=JSON.parse(production.stdout).metadata?.vulnerabilities;
+  console.log("@@V49_PRODUCTION_AUDIT",JSON.stringify({
+    status:summary?"INSPECTED":"UNAVAILABLE",
+    summary:summary??null,
+    note:"Production-only dependency advisory snapshot. Not a penetration test.",
+  }));
+} catch {
+  console.log("@@V49_PRODUCTION_AUDIT",JSON.stringify({
+    status:"UNAVAILABLE",
+    reason:production.error?.message?.slice(0,150)??"audit JSON absent",
+  }));
+}
