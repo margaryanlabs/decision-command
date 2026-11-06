@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, readdir, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 // An isolated V10 React/Vite artifact. This command does not build/deploy the
@@ -34,6 +34,16 @@ for (const path of publicPaths) {
   await mkdir(dir, { recursive: true });
   await copyFile(index, new URL("index.html", dir));
 }
+// Isolated Market Remembers V29 review under /market-remembers-v29/.
+// No changes to VETO Charts root, its bundles, legal routes or market feeds.
+const v29Source = new URL("../market-remembers-v29/", import.meta.url);
+const v29Target = new URL("market-remembers-v29/", output);
+await cp(v29Source, v29Target, { recursive: true });
+const v29Manifest = JSON.parse(await readFile(new URL("release.json", v29Target), "utf8"));
+assert.equal(v29Manifest.version, "29.0.0");
+const v29Entry = await readFile(new URL("worlds/index.html", v29Target), "utf8");
+assert.match(v29Entry, /v29-universe-experience\.css\?v=29\.0/);
+console.log("  separate preview route: /market-remembers-v29/");
 console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
