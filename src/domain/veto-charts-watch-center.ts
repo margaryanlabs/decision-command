@@ -16,8 +16,8 @@ export function resolveWatchSelectedLevel(
   selection: string,
   observedCloseTime: number | null,
 ): AutoChartLevel | null {
-  if (!selection || !Number.isSafeInteger(observedCloseTime) ||
-      observedCloseTime == null || observedCloseTime <= 0) return null;
+  if (!selection || observedCloseTime == null ||
+      !Number.isSafeInteger(observedCloseTime) || observedCloseTime <= 0) return null;
   const matches = levels.filter(level =>
     (level.kind === "support" || level.kind === "resistance") &&
     level.source === "confirmed_pivots" &&
