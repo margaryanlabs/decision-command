@@ -371,3 +371,20 @@ If the action was only a docs/planning commit, explicitly label it accordingly.
 **Limits and risks:** Without a timeframe parameter, the replay domain checks consistency within the closed series, not an exchange-certified interval identity; the Hyperliquid ingestion layer separately enforces the requested interval. In the presence of a genuine historical data gap, replay preserves observations without inventing missing bars, and later indicator analysis applies its own continuity rules. Full authenticated build/browser checks remain mandatory.
 
 **Next:** QA-02/03 full TypeScript/Node/security suite in authenticated checkout; verify browser replay cursors and strict timeline behavior on actual captured exchange data. Existing V23 and production unchanged. **Release NOT READY.**
+
+## 2026-11-06 · Interactive continuation — Time Machine analytic navigation floor
+
+**Scope:** Existing V28 draft PR #718 only. No merge, hosted deployment, production, live data or secrets modified.
+
+**User-visible defect:** Time Machine required at least 65 available closed candles before enabling Replay but its timeline range explicitly began at candle index 0, and the back button could navigate to index 0. `analyzeAutoChart` requires at least **60 closed candles** before it can return READY. Users could drag the cursor into an early insufficient-data prefix, resulting in a non-analyzable or blank research view without a useful historical explanation.
+
+**Commits:**
+- `203cdb7ff82f210e058c647e4d2cfdc6ab737e5c` — exports `MIN_AUTO_CHART_READY_BARS = 60` from the real analyzer and replaces its literal readiness threshold with this constant.
+- `e12c8e0258c48adc1bdd4ebeba00aab5d308fb45` — chart experience imports the shared minimum, uses index `MIN_AUTO_CHART_READY_BARS - 1` for the Replay floor and default start, disables/clamps the backward step, starts the scrubber at that floor, protects direct scrub values, and **rejects** explicit historical requests before the readiness floor instead of clamping to another date. The existing minimum history required to *enable* Replay remains at 65 total bars to preserve the prior launch threshold.
+- `3624c6123650bd3b140005caec770e3d5ecbf1fe` — source/behavior regression added to `tests/veto-charts-replay.test.mjs` for 59 versus 60 bars and linkage of every Time Machine navigation control to the shared floor.
+
+**Actually verified (narrow):** exact GitHub analyzer, experience and test files fetched back after commits. Executed the selected source-contract test body in connector V8 with assertion/FS shims: **9/9 assertions passed**, including the exact code patterns for minimum, direct timestamp rejection, backward control and range clamping. The analyzer readiness result for 59 versus 60 bars was **simulated from its inspected `rows.length < MIN_AUTO_CHART_READY_BARS` guard**; **the real analyzer function was not executed**, so this was not a complete Node test pass. The actual `tests/veto-charts-replay.test.mjs` contains a real analyzer test for full execution once checkout exists.
+
+**NOT verified:** full `npm ci`, TypeScript, `npm run test:auto-charts`, security tests, React component mount, Chromium/Android gestures, public V28 deployment. CI startup_failure remains a build-infrastructure issue rather than evidence of a successful test run.
+
+**Next:** actual Node/TS chart QA and browser interactions, especially Time Machine slider min, first meaningful replay candle, event checkpoint before floor, and Android touch behavior; then verified isolated preview. **Release NOT READY.**
