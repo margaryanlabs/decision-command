@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
+import { readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import { advanceWatchedMarket, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
 import {
-  advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isScenarioWatchArchive, isFreshScenarioWatchAnchor,
+  advanceScenarioWatch, auditConfirmedScenarioWatch, createScenarioWatch, isFreshScenarioWatchAnchor,
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
@@ -42,6 +43,11 @@ export function VetoChartsScenarioWatch({
   const [watches, setWatches] = useState<ScenarioWatch[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
+  const [storageIssue, setStorageIssue] = useState<WatchArchiveFailure | null>(null);
+  const rawArchiveRef = useRef<string | null>(null);
+  const savedWatchesRef = useRef<ScenarioWatch[] | null>(null);
+  const watchEventsRef = useRef(onWatchEvents);
+  watchEventsRef.current = onWatchEvents;
   const [levelKey, setLevelKey] = useState("");
   const [confirmations, setConfirmations] = useState<1 | 2>(2);
   const [anchorWarning, setAnchorWarning] = useState<string | null>(null);
@@ -49,7 +55,6 @@ export function VetoChartsScenarioWatch({
   const [remoteCheckedAt, setRemoteCheckedAt] = useState<number | null>(null);
   const watchesRef = useRef(watches);
   watchesRef.current = watches;
-  const previousWatchesRef = useRef<ScenarioWatch[] | null>(null);
   const watchSetupRef = useRef<HTMLDivElement | null>(null);
   const appliedPrefillRef = useRef<number | null>(null);
   const [prefillUnavailable, setPrefillUnavailable] = useState(false);
@@ -63,34 +68,55 @@ export function VetoChartsScenarioWatch({
   }, [symbol, interval]);
 
   useEffect(() => {
-    try {
-      const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      // A non-array or unreadable store is a recovery case, never an empty
-      // watch list that may silently overwrite the previous user's data.
-      if (!isScenarioWatchArchive(parsed, LIMIT))
-        throw new Error("INVALID_SCENARIO_WATCH_STORE");
-      setWatches(parsed);
-    } catch { setStorageFailed(true); }
+    // Never turn corrupt empty-string or future-version data into an empty
+    // archive. Preserve original bytes for explicit user export instead.
+    const read = readWatchArchive(window.localStorage, STORAGE_KEY, LIMIT);
+    if (read.ok) {
+      rawArchiveRef.current = read.raw;
+      setWatches(read.watches);
+    } else {
+      setStorageFailed(true);
+      setStorageIssue(read.reason);
+    }
     setLoaded(true);
   }, []);
 
   useEffect(() => {
     if (!loaded || storageFailed) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(watches));
-    } catch { setStorageFailed(true); }
+    const saved = writeWatchArchive(
+      window.localStorage, STORAGE_KEY, rawArchiveRef.current, watches, LIMIT,
+    );
+    if (!saved.ok) {
+      setStorageIssue(saved.reason);
+      setStorageFailed(true);
+      return;
+    }
+    rawArchiveRef.current = saved.raw;
+    const before = savedWatchesRef.current;
+    savedWatchesRef.current = watches;
+    // Confirmation notices must follow a successful archive write, never
+    // a failed quota/security/conflict write. Hydration sets the baseline.
+    if (before !== null) {
+      const confirmed = newlyConfirmedWatches(before, watches);
+      if (confirmed.length) watchEventsRef.current(confirmed);
+    }
   }, [loaded, storageFailed, watches]);
 
-  // Announce only changes observed in this tab, never a previously stored
-  // confirmation on hydration. In-app notice; not a push/OS notification.
   useEffect(() => {
     if (!loaded || storageFailed) return;
-    const before = previousWatchesRef.current;
-    previousWatchesRef.current = watches;
-    if (before == null) return;
-    const confirmed = newlyConfirmedWatches(before, watches);
-    if (confirmed.length) onWatchEvents(confirmed);
-  }, [loaded, storageFailed, watches, onWatchEvents]);
+    const onExternalChange = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage ||
+          (event.key !== STORAGE_KEY && event.key !== null)) return;
+      // The storage event comes from ANOTHER tab. Fail closed instead of
+      // silently overwriting their archive with this tab's stale snapshot.
+      if (event.key === null || event.newValue !== rawArchiveRef.current) {
+        setStorageIssue("CONFLICT");
+        setStorageFailed(true);
+      }
+    };
+    window.addEventListener("storage", onExternalChange);
+    return () => window.removeEventListener("storage", onExternalChange);
+  }, [loaded, storageFailed]);
 
   // Active chart: use only its independently validated live OHLCV snapshot.
   // Never advance a local watch while replaying, loading, or source-stale.
@@ -360,9 +386,17 @@ export function VetoChartsScenarioWatch({
       </small>}
       {storageFailed && <div className="v6-watch-recovery">
         <small className="v6-watch-caution" role="alert"><ShieldAlert size={13}/>
-          {ru
-            ? "Архив наблюдений повреждён или несовместим. Автоматические изменения отключены."
-            : "Watch archive corrupted or incompatible. Automatic changes are disabled."}
+          {storageIssue === "CONFLICT"
+            ? (ru
+              ? "Архив изменён в другой вкладке. Сохранение и проверка отключены, чтобы не потерять данные. Обнови страницу после сохранения резервной копии."
+              : "Another tab changed the watch archive. Writes and checks are suspended to prevent data loss. Back up the archive before reloading.")
+            : storageIssue === "UNAVAILABLE"
+              ? (ru
+                ? "Браузер заблокировал сохранение наблюдений. Проверка отключена до восстановления доступа."
+                : "The browser blocked watch storage. Checks are suspended until storage is available.")
+              : (ru
+                ? "Архив наблюдений повреждён или несовместим. Автоматические изменения отключены."
+                : "Watch archive corrupted or incompatible. Automatic changes are disabled.")}
         </small>
         <button type="button" onClick={backupOriginalWatches}>
           {ru ? "Скачать исходные наблюдения" : "Download original watches"}
