@@ -151,7 +151,9 @@ export async function fetchCandles(
   // or reordered bars cannot silently alter chart volume/anchors or make
   // a successful fetch look more trustworthy than the provider evidence.
   for (let index = 1; index < parsed.length; index++) {
-    if (parsed[index].openTime <= parsed[index - 1].openTime)
+    const current = parsed[index]!;
+    const previous = parsed[index - 1]!;
+    if (current.openTime <= previous.openTime)
       throw new Error("INVALID_CANDLE_SOURCE");
   }
   return parsed;
