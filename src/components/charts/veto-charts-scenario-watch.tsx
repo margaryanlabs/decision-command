@@ -18,8 +18,16 @@ const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
   { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
 ) + " UTC";
 
+export type WatchPrefill = {
+  nonce: number;
+  symbol: "BTC" | "ETH" | "SOL";
+  interval: AutoChartInterval;
+  kind: AutoChartLevel["kind"];
+  price: number;
+};
+
 export function VetoChartsScenarioWatch({
-  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents,
+  symbol, interval, result, ready, replaying, ru, onSelectLevel, onWatchEvents, watchPrefill,
 }: {
   symbol: "BTC" | "ETH" | "SOL";
   interval: AutoChartInterval;
@@ -29,6 +37,7 @@ export function VetoChartsScenarioWatch({
   ru: boolean;
   onSelectLevel: (level: AutoChartLevel | null) => void;
   onWatchEvents: (confirmed: ScenarioWatch[]) => void;
+  watchPrefill: WatchPrefill | null;
 }) {
   const [watches, setWatches] = useState<ScenarioWatch[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -41,6 +50,9 @@ export function VetoChartsScenarioWatch({
   const watchesRef = useRef(watches);
   watchesRef.current = watches;
   const previousWatchesRef = useRef<ScenarioWatch[] | null>(null);
+  const watchSetupRef = useRef<HTMLDivElement | null>(null);
+  const appliedPrefillRef = useRef<number | null>(null);
+  const [prefillUnavailable, setPrefillUnavailable] = useState(false);
 
   useEffect(() => {
     try {
@@ -161,10 +173,27 @@ export function VetoChartsScenarioWatch({
   }, [loaded, storageFailed, replaying, symbol, interval]);
 
   const options = useMemo(() =>
-    [...result.supports.slice(0, 3), ...result.resistances.slice(0, 3)],
+    [...result.supports, ...result.resistances],
     [result.supports, result.resistances]
   );
   const key = (level: AutoChartLevel) => level.kind + ":" + level.price;
+  useEffect(() => {
+    if (!watchPrefill || appliedPrefillRef.current === watchPrefill.nonce ||
+        watchPrefill.symbol !== symbol || watchPrefill.interval !== interval ||
+        replaying || !ready || result.status !== "READY") return;
+    appliedPrefillRef.current = watchPrefill.nonce;
+    const matched = options.find(level => level.kind === watchPrefill.kind &&
+      Math.abs(level.price - watchPrefill.price) <=
+        Math.max(0.00000001, Math.abs(watchPrefill.price) * 1e-9));
+    if (!matched) {
+      setPrefillUnavailable(true);
+      return;
+    }
+    setPrefillUnavailable(false);
+    setLevelKey(key(matched));
+    setConfirmations(2);
+    watchSetupRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [watchPrefill, symbol, interval, replaying, ready, result.status, options]);
   const currentLevel = options.find(l => key(l) === levelKey) ?? options[0] ?? null;
   const active = scenarioWatchesForDisplay(watches, symbol, interval, replaying);
   // A warning belongs to the exact observed market/close; a market switch or
@@ -242,7 +271,7 @@ export function VetoChartsScenarioWatch({
         {ru ? "Попытка проверки: " : "Last attempt: "}{stamp(remoteCheckedAt, ru)}
       </small>}
     </div>
-    <div className="v6-watch-setup">
+    <div ref={watchSetupRef} className="v6-watch-setup" data-v29-watch-setup>
       <label>{ru ? "Уровень" : "Observed level"}
         <select value={currentLevel ? key(currentLevel) : ""} disabled={!ready || replaying}
           onChange={e => setLevelKey(e.target.value)}>
@@ -260,6 +289,11 @@ export function VetoChartsScenarioWatch({
           <option value={2}>{ru?"2 закрытия подряд":"2 consecutive closes"}</option>
         </select>
       </label>
+      {prefillUnavailable && <small className="v6-watch-caution" role="alert">
+        <ShieldAlert size={13}/>{ru
+          ? "Уровень сценария больше не подтверждён в текущем источнике. Выбери новый проверенный уровень."
+          : "Scenario boundary is no longer confirmed in this source. Choose a currently verified level."}
+      </small>}
       <button type="button" className="v6-watch-create" onClick={create}
         disabled={!loaded || storageFailed || !ready || replaying ||
           !currentLevel || watches.length>=LIMIT}>
