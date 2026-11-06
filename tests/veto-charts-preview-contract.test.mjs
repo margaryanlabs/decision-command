@@ -21,7 +21,9 @@ test("isolated V10 Vite review does not publish the main application's public tr
 
 test("V10 static build has the real React experience as its entry point", () => {
   const main = text("review/charts/main.tsx");
-  assert.match(main, /import \{ VetoChartsExperience \} from/);
+  assert.match(main,
+    /const VetoChartsExperience = lazy\(\(\) =>\s*import\("@\/components\/charts\/veto-charts-experience"\)\.then\(module => \(\{\s*default: module\.VetoChartsExperience,/s,
+    "A deferred route must still import the real VETO Charts experience, not a fake visual");
   assert.match(main, /component:\s*VetoChartsExperience/);
   assert.match(main, /path:\s*"\/veto-charts"/);
   assert.match(main, /<I18nProvider><Suspense[\s\S]*<Outlet\s*\/><\/Suspense><\/I18nProvider>/);
