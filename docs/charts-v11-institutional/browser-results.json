@@ -1,0 +1,90 @@
+{
+  "browser": "155.0.8059.79",
+  "source": "captured Hyperliquid BTC/4h at its capture clock",
+  "metrics": [
+    {
+      "width": 320,
+      "chartHeight": 440,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": null
+    },
+    {
+      "width": 360,
+      "chartHeight": 440,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": null
+    },
+    {
+      "width": 390,
+      "chartHeight": 440,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": {
+        "samples": 89,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 16.799999999999727,
+        "maxMs": 16.800000000000182,
+        "scope": "headless Chromium hover frames, no physical-device FPS claim"
+      },
+      "landscape": "PASS 844x390"
+    },
+    {
+      "width": 430,
+      "chartHeight": 440,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": null
+    },
+    {
+      "width": 768,
+      "chartHeight": 480,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": null
+    },
+    {
+      "width": 1024,
+      "chartHeight": 510.625,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": null
+    },
+    {
+      "width": 1440,
+      "chartHeight": 650,
+      "horizontalOverflow": false,
+      "modes": "PASS",
+      "scenarios": "PASS",
+      "copilot": "PASS",
+      "unavailableRecovery": "PASS",
+      "hoverFrames": {
+        "samples": 89,
+        "medianMs": 16.699999999999818,
+        "p95Ms": 16.799999999999727,
+        "maxMs": 16.800000000000182,
+        "scope": "headless Chromium hover frames, no physical-device FPS claim"
+      }
+    }
+  ],
+  "errors": []
+}

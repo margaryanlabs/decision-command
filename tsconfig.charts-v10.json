@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/components/charts/**/*.tsx",
+    "src/domain/chart-*.ts",
+    "src/domain/auto-chart-*.ts",
+    "src/domain/veto-charts-*.ts",
+    "src/lib/chart-ai.server.ts",
+    "src/env.d.ts"
+  ]
+}

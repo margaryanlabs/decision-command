@@ -18,10 +18,30 @@ function series(n = 150) {
 }
 const now = BASE + 150 * SPAN + 1500;
 
+
+test("inclusive exchange candle end must not be counted as closed until T plus 1ms", () => {
+  const source = series(60);
+  const closeT = source.at(-1).closeTime;
+  const exactlyAtT = closedAutoChartCandles(source, "1h", closeT);
+  assert.equal(exactlyAtT.length, 59,
+    "T is the inclusive final millisecond, not proof the candle is closed");
+  assert.ok(exactlyAtT.every((bar) => bar.closeTime < closeT),
+    "no analyzer candle may have an as-of time later than its source receipt");
+  assert.equal(analyzeAutoChart(source, "1h", closeT).status, "INSUFFICIENT",
+    "premature 60th bar must not manufacture a READY analysis");
+
+  const immediatelyAfter = closedAutoChartCandles(source, "1h", closeT + 1);
+  assert.equal(immediatelyAfter.length, 60);
+  const ready = analyzeAutoChart(source, "1h", closeT + 1);
+  assert.equal(ready.status, "READY",
+    "closed 60th candle becomes available one millisecond after inclusive end");
+  assert.equal(ready.lastCloseTime, closeT);
+});
+
 test("rejects an incomplete current bar, malformed prices and future candles", () => {
   const rows = series();
   const future = { ...rows.at(-1), openTime: now + SPAN, closeTime: now + 2 * SPAN };
-  const malformed = { ...rows.at(-1), low: 1000 };
+  const malformed = { ...rows[0], openTime: BASE - SPAN, closeTime: BASE - 1, low: 1000 };
   const accepted = closedAutoChartCandles([...rows, future, malformed], "1h", now);
   assert.equal(accepted.length, 150);
   assert.equal(accepted.at(-1).close, rows.at(-1).close);

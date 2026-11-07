@@ -1,0 +1,38 @@
+PASS BTC 4H closed source and bounded intelligence
+PASS crosshair OHLCV and zoom/pan keep finite overlays
+PASS crosshair follows latest pointer frame and clears on leave
+PASS desktop Ctrl-wheel zoom retains the candle under the mouse
+PASS manual drawing create/edit/delete/undo/redo is separate
+PASS Fibonacci toggles without clearing other layers
+PASS on-chart object selection retains view and shows a grounded why-this-line lens
+PASS trendline selection exposes exact anchors and contextual answer citations
+PASS conditional chart overlay and local watch remain separate from observed data
+PASS switching BTC to ETH and back resets drawing draft and old scenario without losing BTC data
+PASS BOS inspector opens confirmation candle and excludes future event one bar before
+PASS tab changes preserve point-in-time context and stale AI actions remain disabled
+PASS Replay changes invalidate previously selected current-slice scenario
+PASS same-closeTime OHLCV correction retires selected scenario without fake new candles
+PASS BOS event study compares only its before/confirmation reconstructed prefixes
+PASS responsive 360px no horizontal overflow
+PASS responsive 390px no horizontal overflow
+PASS Android emulation pinch/pan and context sheet keyboard return
+PASS Android pinch preserves candle beneath moving midpoint
+PASS Android pinch cannot turn remaining finger into an unintended pan
+PASS Android rapid pan commits final frame and cancellation does not replay stale viewport
+PASS mobile tap selects evidence inline without covering the chart
+PASS responsive 768px no horizontal overflow
+PASS responsive 1440px no horizontal overflow
+PASS responsive 1920px no horizontal overflow
+PASS stale source abstains without synthetic objects
+PASS insufficient source abstains without synthetic objects
+PASS error source abstains without synthetic objects
+PASS malformed drawing storage is preserved for recovery rather than overwritten
+PASS malformed watch storage is not overwritten or accepted as empty
+PASS schema-invalid drawing array is preserved for explicit recovery
+PASS schema-invalid watch array is preserved instead of silently filtered
+PASS out-of-range historical viewport abstains and Reset recovers chart
+PASS mobile user drawing recovery preserves old horizontal level and manages hidden trendline
+PASS duplicate stored drawing IDs preserve raw archive and block unsafe editor
+PASS incompatible Market Memory archive is preserved and editing fails closed
+PASS valid local observation records real save time and survives reload
+PASS duplicate Scenario Watch IDs fail closed without destroying original archive

@@ -1,0 +1,101 @@
+Command: npm run build
+Observed exit code: 0
+Runtime source: 7bb5e103
+
+> prebuild
+> node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts
+> typecheck
+> tsc --noEmit --pretty false
+> test:research-forward
+> node scripts/test-research-forward.mjs
+Ran 9 tests in 0.001s
+OK
+Ran 12 tests in 0.002s
+OK
+Ran 10 tests in 0.016s
+OK
+Ran 14 tests in 0.022s
+OK
+Ran 9 tests in 0.011s
+OK
+> test:firewall
+> node --experimental-strip-types --test tests/decision-firewall.test.mjs
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+> test:decision-experience
+> node --experimental-strip-types --test tests/decision-presentation.test.mjs tests/decision-memory.test.mjs tests/decision-memory-analogues.test.mjs tests/product-intelligence.test.mjs tests/decision-command-first-fold.test.mjs tests/command-premium-first-fold.test.mjs tests/live-opportunity-radar.test.mjs tests/live-public-intelligence-contract.test.mjs tests/live-market-discovery.test.mjs tests/live-discovery-prospective.test.mjs tests/live-discovery-server-contract.test.mjs tests/discovery-peer-matched-research.test.mjs tests/discovery-forward-friction.test.mjs tests/discovery-research-integrity.test.mjs tests/discovery-safe-archive.test.mjs tests/discovery-model-quality.test.mjs tests/live-entry-forensics.test.mjs tests/live-shadow-watch-v2.test.mjs tests/live-editorial-experience.test.mjs
+ℹ tests 134
+ℹ pass 134
+ℹ fail 0
+> test:paper-session
+> node --experimental-strip-types --test tests/paper-session.test.mjs tests/paper-agent.test.mjs tests/paper-strategy-comparison.test.mjs tests/paper-execution-reality.test.mjs tests/paper-autonomous-l2-gate.test.mjs tests/paper-agent-intelligence.test.mjs tests/paper-appearance.test.mjs tests/paper-terminal-focus.test.mjs tests/paper-position-view.test.mjs tests/paper-position-controls.test.mjs tests/paper-trade-replay.test.mjs tests/paper-strategy-simulator.test.mjs tests/paper-research-lab.test.mjs tests/paper-peer-receipt.test.mjs tests/paper-controlled-trials.test.mjs tests/paper-evidence-integrity.test.mjs tests/paper-validation-verdict.test.mjs tests/paper-forward-observation.test.mjs tests/paper-runner-health.test.mjs tests/governed-paper-evidence.test.mjs tests/governed-paper-blockers.test.mjs tests/paper-epoch-safe-handoff.test.mjs
+ℹ tests 156
+ℹ pass 156
+ℹ fail 0
+> test:server-paper
+> node --experimental-strip-types --test tests/server-paper-portfolio.test.mjs
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+> test:server-paper-activity
+> node --experimental-strip-types --test tests/server-paper-activity.test.mjs
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+> test:paper-automation-trace
+> node --experimental-strip-types --test tests/paper-automation-trace.test.mjs
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+> test:institutional
+> node --experimental-strip-types --test tests/institutional-controls.test.mjs tests/capital-authority.test.mjs tests/dependency-diagnostics.test.mjs tests/release-readiness.test.mjs tests/cex-vault-policy.test.mjs
+ℹ tests 32
+ℹ pass 32
+ℹ fail 0
+> test:academy
+> node --experimental-strip-types --test tests/academy-risk-math.test.mjs tests/academy-money-math.test.mjs tests/academy-bond-math.test.mjs tests/academy-crypto-math.test.mjs tests/academy-execution-math.test.mjs tests/academy-strategy-math.test.mjs tests/academy-manuscripts.test.mjs tests/academy-monte-carlo-math.test.mjs tests/academy-behavior-math.test.mjs tests/academy-research-lab.test.mjs tests/academy-public-history.test.mjs tests/academy-binance-history.test.mjs tests/academy-research-capsule.test.mjs tests/academy-reading-progress.test.mjs tests/academy-foundation-path.test.mjs tests/academy-professional-casebook.test.mjs tests/academy-quant-volatility.test.mjs tests/academy-frontier-evidence-packet.test.mjs tests/academy-discovery-bench.test.mjs tests/academy-discovery-capsule.test.mjs tests/academy-hypothesis-registry.test.mjs tests/academy-replication-gate.test.mjs tests/academy-evidence-review-014.test.mjs tests/academy-research-vault-015.test.mjs tests/academy-review-governance-016.test.mjs tests/academy-server-source-replay-017.test.mjs tests/academy-forward-public.test.mjs tests/academy-h017-public.test.mjs tests/academy-research-monitor-020.test.mjs tests/academy-research-peer-review-021.test.mjs tests/academy-research-replication-022.test.mjs tests/academy-falsification-023.test.mjs tests/academy-h023-capture-status.test.mjs
+ℹ tests 209
+ℹ pass 209
+ℹ fail 0
+> test:design-system
+> node --experimental-strip-types --test tests/design-system-contract.test.mjs tests/evidence-presentation.test.mjs tests/world-events.test.mjs tests/eye-event-research.test.mjs tests/world-satellite-visual.test.mjs tests/world-smooth-interaction.test.mjs tests/world-policy.test.mjs tests/sparkline-geometry.test.mjs tests/financial-frontier-contract.test.mjs tests/public-dataset-proof.test.mjs tests/public-proof-of-intelligence.test.mjs tests/historical-decision-stability.test.mjs tests/evidence-atlas.test.mjs tests/market-rest-fallback.test.mjs tests/market-state-visual.test.mjs tests/market-state-timeline.test.mjs tests/research-transition-protocol.test.mjs tests/alpha-factory-af01.test.mjs tests/alpha-factory-runner.test.mjs tests/research-mr02-cross-asset.test.mjs tests/research-mr03-synchrony.test.mjs tests/research-h018-point-in-time.test.mjs tests/historical-transition-attribution.test.mjs tests/research-mr04-hypotheses.test.mjs tests/research-h019-costed-veto.test.mjs tests/research-mr05-prospective.test.mjs tests/research-h020-event-minute.test.mjs tests/research-h021-prospective-ledger.test.mjs tests/research-h024-public-l2.test.mjs tests/research-terminal-contract.test.mjs tests/product-unification-contract.test.mjs tests/veto-chatgpt-bridge.test.mjs tests/veto-public-mcp.test.mjs tests/veto-public-source-health.test.mjs tests/veto-public-risk-desk.test.mjs tests/veto-public-journal-perp.test.mjs tests/veto-mcp-self-test.test.mjs tests/veto-mcp-readout-assessment.test.mjs tests/veto-mcp-public-projection.test.mjs tests/veto-pipeline-reliability.test.mjs tests/veto-public-pipeline-mcp.test.mjs tests/veto-read-backpressure.test.mjs tests/veto-pipeline-incidents-contract.test.mjs tests/veto-mcp-origin.test.mjs tests/veto-public-readout.test.mjs tests/veto-public-mcp-evidence-ui.test.mjs tests/veto-publication-ready.test.mjs tests/veto-public-risk-desk-ui.test.mjs tests/veto-assistant-evidence.test.mjs tests/public-read-pressure.test.mjs tests/veto-product-unification-contract.test.mjs tests/public-access-gateway.test.mjs tests/auth-session-recovery.test.mjs tests/auth-email-redirect.test.mjs tests/veto-appearance.test.mjs tests/payment-identity-safety.test.mjs tests/onboarding-risk-model.test.mjs tests/experience-lab-contract.test.mjs tests/experience-public-observation.test.mjs
+ℹ tests 387
+ℹ pass 387
+ℹ fail 0
+> test:worker-syntax
+> node scripts/check-veto-worker-python-syntax.mjs
+> test:worker-ingestion
+> node scripts/test-veto-ingestion-python.mjs
+Ran 14 tests in 0.093s
+OK
+Ran 2 tests in 0.046s
+OK
+Ran 5 tests in 0.010s
+OK
+Ran 2 tests in 0.068s
+OK
+Ran 9 tests in 0.000s
+OK
+Ran 8 tests in 0.007s
+OK
+Ran 2 tests in 0.000s
+OK
+Ran 7 tests in 0.003s
+OK
+Ran 4 tests in 0.003s
+OK
+Ran 12 tests in 0.003s
+OK
+> test:auto-charts
+> node --experimental-strip-types --test tests/auto-chart-analysis.test.mjs tests/veto-charts-replay.test.mjs tests/veto-charts-assistant.test.mjs tests/veto-charts-radar.test.mjs tests/veto-charts-decision-delta.test.mjs tests/veto-charts-scenario-watch.test.mjs tests/veto-charts-structure.test.mjs tests/veto-charts-structure-chat.test.mjs tests/veto-charts-v10.test.mjs tests/veto-charts-preview-contract.test.mjs tests/charts-market-source.test.mjs tests/veto-charts-institutional.test.mjs
+ℹ tests 149
+ℹ pass 149
+ℹ fail 0
+> build
+> vite build
+✓ built in 6.21s
+✓ built in 5.63s
+✓ built in 1.24s
+ℹ Generated .output/nitro.json
+[nitro] ✔ You can preview this build using npx vite preview

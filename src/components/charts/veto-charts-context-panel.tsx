@@ -1,0 +1,1322 @@
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  ArrowUpRight,
+  BookmarkPlus,
+  ChevronRight,
+  Clock3,
+  MessageSquare,
+  Search,
+  X,
+} from "lucide-react";
+import {
+  askChartEvidence,
+  describeChartObject,
+  type EvidenceReply,
+} from "@/domain/chart-analyst-tools";
+import {
+  chartContextKey,
+  chartSliceKey,
+  chartObjectLabel,
+  type ChartContext,
+  type ChartIntelligenceObject,
+  type ChartUIAction,
+} from "@/domain/chart-intelligence";
+import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
+import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
+import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
+import { buildChartEventStudy } from "@/domain/chart-event-study";
+import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
+import {
+  isChartMemoryArchive,
+  MAX_CHART_MEMORY_OBSERVATIONS,
+  type ChartMemoryObservation,
+} from "@/domain/chart-memory";
+// Research-only panels are split into separate production chunks. The local
+// Scenario Watch is deliberately NOT lazy: its existing timer and pending
+// confirmed-bar checks must remain mounted while this page is open.
+const VetoChartsMarketRadar = lazy(() =>
+  import("./veto-charts-market-radar").then(m => ({default: m.VetoChartsMarketRadar})));
+const VetoChartsDecisionDelta = lazy(() =>
+  import("./veto-charts-decision-delta").then(m => ({default: m.VetoChartsDecisionDelta})));
+import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
+import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
+const VetoChartsProspectiveMemory = lazy(() =>
+  import("./veto-charts-prospective-memory").then(m => ({default: m.VetoChartsProspectiveMemory})));
+// Supabase Auth is deliberately not eagerly imported by the chart.
+// Only a user asking about authenticated *recorded* history needs it;
+// ordinary Ask VETO answers remain fully local and source-backed.
+import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
+import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
+import "./veto-charts-intelligence-panel.css";
+
+export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
+export type ChartSpace = "charts" | "radar" | "memory" | "research";
+const fmt = (n: number | null | undefined) =>
+  n == null || !Number.isFinite(n)
+    ? "—"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: n < 10 ? 4 : 2 }).format(n);
+const date = (n: number, ru: boolean) =>
+  new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " UTC";
+const MEMORY_KEY = "veto-charts-local-observations-v1";
+export function VetoChartsContextPanel({
+  context,
+  tradeNow,
+  historicalAskSeed,
+  tab,
+  space,
+  setTab,
+  ru,
+  onSelect,
+  onAction,
+  onNavigateSymbol,
+  onSelectLevel,
+  onClose,
+  open,
+  onSpace,
+  onAskObject,
+  onScenario,
+  onWatchEvents,
+  watchFocusNonce,
+  watchFollowRequest,
+  onFullscreen,
+  fullscreen,
+}: {
+  context: ChartContext;
+  tradeNow: VetoNowSnapshot;
+  historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
+  tab: ContextTab;
+  space: ChartSpace;
+  setTab: (tab: ContextTab) => void;
+  ru: boolean;
+  onSelect: (id: string) => void;
+  onAction: (action: ChartUIAction) => void;
+  onNavigateSymbol: (symbol: string) => void;
+  onSelectLevel: (level: AutoChartLevel | null) => void;
+  onClose: () => void;
+  open: boolean;
+  onSpace: (space: ChartSpace) => void;
+  onAskObject: () => void;
+  onScenario: (scenario: ChartScenario) => void;
+  onWatchEvents: (confirmed: ScenarioWatch[]) => void;
+  watchFocusNonce: number;
+  watchFollowRequest: { nonce: number; scenario: ChartScenario } | null;
+  onFullscreen: () => void;
+  fullscreen: boolean;
+}) {
+  const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  const eventStudy =
+    selected && context.result.status === "READY"
+      ? buildChartEventStudy(selected, context.result.rows)
+      : null;
+  const [input, setInput] = useState("");
+  const historicalSeedApplied = useRef(false);
+  const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
+  const [turns, setTurns] = useState<Array<{ question: string; answer: EvidenceReply }>>([]);
+  const activeContextKeyRef = useRef<string | null>(null);
+  const [saved, setSaved] = useState<ChartMemoryObservation[]>([]);
+  const [storage, setStorage] = useState("loading");
+  const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
+  const handledFollowNonceRef = useRef<number | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  // Parent callbacks may be recreated when live market data refreshes. A
+  // stable ref prevents dialog focus/scroll from resetting on each render.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const [mobile, setMobile] = useState(false);
+  // V12: three user-controlled mobile sheet stops. Never mutate chart context.
+  const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
+  // Every new panel session starts with the chart still visible, rather
+  // than inheriting a full-screen sheet from an unrelated previous tab.
+  useEffect(() => {
+    if (open) setSheetSize("half");
+  }, [open]);
+  const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
+  const handleSwipeConsumedClick = useRef(false);
+  const stepSheet = (direction: "up" | "down") => {
+    setSheetSize((current) =>
+      direction === "up"
+        ? current === "peek"
+          ? "half"
+          : "full"
+        : current === "full"
+          ? "half"
+          : "peek",
+    );
+  };
+  const key = chartContextKey(context);
+  const activeSliceKey = chartSliceKey(context);
+  // Server archive receipts belong to the context where they were requested.
+  // Abort on market, interval, focus, viewport or Replay transitions.
+  useLayoutEffect(() => {
+    activeContextKeyRef.current = key;
+    return () => {
+      // Distinguish a changed/unmounted workspace from a 15-second timeout
+      // even when both abort the same request before its finally executes.
+      activeContextKeyRef.current = null;
+      for (const controller of pendingArchiveControllers.current) controller.abort();
+      pendingArchiveControllers.current.clear();
+    };
+  }, [key]);
+  // A transcript turn is evidence for one exact chart context: live answers
+  // from an old symbol/timeframe/source must not appear as current evidence
+  // after navigation, just as replay answers must not leak future observations.
+  const visibleTurns = turns.filter((turn) => turn.answer.contextKey === key);
+  const ready = context.result.status === "READY";
+  useLayoutEffect(() => {
+    // A seeded historical question is valid for one exact candle prefix. Clear
+    // it BEFORE paint if autoplay, scrubbing, or navigation moves the cursor.
+    // The parent retires the seed so returning to this candle cannot restore it.
+    if (isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeSliceKey)) {
+      setInput(historicalAskSeed.question);
+      historicalSeedApplied.current = true;
+      return;
+    }
+    if (historicalSeedApplied.current) {
+      setInput("");
+      historicalSeedApplied.current = false;
+    }
+  }, [historicalAskSeed, context.replaying, activeSliceKey]);
+  useLayoutEffect(() => {
+    const content = panelRef.current?.querySelector(".v10-panel-scroll");
+    if (content) content.scrollTop = 0;
+  }, [selected?.id, tab, space]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width:900px)");
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!open || (!mobile && !fullscreen)) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panelRef.current?.querySelector<HTMLButtonElement>(".v10-panel-close")?.focus();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+      if (event.key === "Tab") {
+        const controls = Array.from(
+          panelRef.current?.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input:not(:disabled), summary, a[href], [tabindex="0"]',
+          ) ?? [],
+        ).filter((element) => element.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [open, mobile, fullscreen]);
+  // Run after the dialog's focus trap has focused its close control, so the
+  // first-fold Watch shortcut cannot be scrolled back to Scenario Lab.
+  // One-click VETO NOW follow is accepted only for this exact, current,
+  // non-Replay slice. A delayed UI request cannot bind an obsolete scenario
+  // to a different symbol, timeframe, or revised candle history.
+  useEffect(() => {
+    if (!watchFollowRequest || handledFollowNonceRef.current === watchFollowRequest.nonce ||
+        !open || space !== "charts" || tab !== "scenarios") return;
+    const candidate = watchFollowRequest.scenario;
+    // A shortcut may be received while the analysis sheet is closed. Do not
+    // consume its nonce until the actual Scenarios panel is open.
+    // Once visible, consume invalid stale context only once and abstain.
+    handledFollowNonceRef.current = watchFollowRequest.nonce;
+    const verified = resolveChartScenarioWatchPrefill(
+      candidate, context.result, activeSliceKey, context.replaying,
+    );
+    if (!verified) return;
+    setWatchPrefill(previous => ({
+      nonce: (previous?.nonce ?? 0) + 1,
+      symbol: context.symbol,
+      interval: context.interval,
+      kind: verified.kind,
+      price: verified.price,
+    }));
+  }, [watchFollowRequest, open, space, tab, context.replaying, context.result.status,
+      context.symbol, context.interval, activeSliceKey]);
+  // The main-market Watch action should land on the actual Watch setup, not
+  // at the top of the much longer Scenario Lab. This fires only for explicit
+  // user requests, and after the panel's ordinary top-of-tab reset.
+  useEffect(() => {
+    if (!open || !watchFocusNonce || space !== "charts" || tab !== "scenarios") return;
+    const setup = panelRef.current?.querySelector<HTMLElement>("[data-v29-watch-setup]");
+    setup?.scrollIntoView({ block: "nearest" });
+  }, [open, watchFocusNonce, space, tab]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      panel.style.setProperty("--v11-visual-height", `${viewport.height}px`);
+      panel.style.setProperty("--v11-keyboard-inset", `${inset}px`);
+      panel.dataset["keyboardOpen"] = String(inset > 120);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    return () => viewport.removeEventListener("resize", update);
+  }, []);
+  useEffect(() => {
+    if (!open || !mobile) return;
+    const marker = "veto-chart-analysis";
+    let popped = false;
+    window.history.pushState({ ...window.history.state, vetoSheet: marker }, "");
+    const back = () => {
+      popped = true;
+      onCloseRef.current();
+    };
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+      if (!popped && window.history.state?.vetoSheet === marker) window.history.back();
+    };
+  }, [open, mobile]);
+  useEffect(() => {
+    try {
+      const data: unknown = JSON.parse(localStorage.getItem(MEMORY_KEY) ?? "[]");
+      if (!isChartMemoryArchive(data)) throw new Error("INCOMPATIBLE_CHART_MEMORY");
+      setSaved(data);
+      setStorage("ready");
+    } catch {
+      setStorage("failed");
+    }
+  }, []);
+  function save(next: ChartMemoryObservation[]) {
+    if (storage !== "ready" || !isChartMemoryArchive(next)) {
+      setStorage("failed");
+      return;
+    }
+    try {
+      localStorage.setItem(MEMORY_KEY, JSON.stringify(next));
+      setSaved(next);
+    } catch {
+      setStorage("failed");
+    }
+  }
+  function exportRawMemoryBackup() {
+    try {
+      // A backup must use the unchanged raw string, NOT the filtered in-memory
+      // model, so even unsupported future schemas can be recovered by the user.
+      const raw = localStorage.getItem(MEMORY_KEY);
+      if (raw === null) return;
+      const url = URL.createObjectURL(new Blob([raw], { type: "text/plain;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "veto-market-memory-original-" + Date.now() + ".txt";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setStorage("failed");
+    }
+  }
+  function submit(question: string) {
+    const q = question.trim().slice(0, 350);
+    if (!q) return;
+    // A sent Time Capsule suggestion must not erase a subsequent manually
+    // composed question when the replay cursor moves.
+    historicalSeedApplied.current = false;
+    setInput("");
+    const baseline = askChartEvidence(q, context, ru);
+    // The server archive is queried as of *now*. During Replay its receipts
+    // and retrospective outcomes may postdate the historical candle cursor.
+    // Abstain before any network call, even if symbol/timeframe match.
+    const replayGuard = guardReplayRecordedHistory(q, context.replaying, ru, baseline);
+    if (replayGuard) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: replayGuard }]);
+      return;
+    }
+    // Live recorded-history questions may consult authenticated receipts;
+    // ordinary evidence questions stay entirely within the active chart slice.
+    if (!isRecordedChartHistoryQuestion(q)) {
+      setTurns((old) => [...old.slice(-7), { question: q, answer: baseline }]);
+      return;
+    }
+    const pending: EvidenceReply = {
+      ...baseline,
+      conclusion: ru ? "Проверяю серверный журнал…" : "Checking server receipts…",
+      evidence: [],
+      evidenceIds: [],
+      action: null,
+    };
+    setTurns((old) => [...old.slice(-7), { question: q, answer: pending }]);
+    const controller = new AbortController();
+    pendingArchiveControllers.current.add(controller);
+    let timedOut = false;
+    // AbortSignal is not guaranteed to be honored by auth transports or a
+    // stalled response.json(). Race each asynchronous step against the same
+    // hard deadline so the composer never spins indefinitely.
+    const canceled = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () =>
+        reject(new Error("CHART_ARCHIVE_ABORTED")), { once: true });
+    });
+    const deadline = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15_000);
+    void (async () => {
+      let answer: EvidenceReply = {
+        ...pending,
+        conclusion: ru ? "Исторические записи недоступны." : "Recorded history is unavailable.",
+        evidence: [],
+        limitations: ru
+          ? "Серверный журнал или авторизация недоступны. Локальный Replay не является доказательством ранее сделанных прогнозов."
+          : "Server receipts or authorization unavailable. Local Replay is not proof of previously issued predictions.",
+      };
+      try {
+        // The 200-kB+ Supabase runtime must not block initial chart painting.
+        // Import Auth only after the user explicitly asks for server receipts.
+        // Race the dynamic import against the SAME abort used for stale
+        // market changes and the strict 15-second deadline.
+        const { supabase } = await Promise.race([
+          import("@/lib/supabase"), canceled,
+        ]);
+        if (controller.signal.aborted) return;
+        const session = await Promise.race([supabase?.auth.getSession(), canceled]);
+        if (controller.signal.aborted) return;
+        const token = session?.data.session?.access_token;
+        if (token) {
+          const response = await Promise.race([fetch("/api/charts-memory", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+            signal: controller.signal,
+          }), canceled]);
+          const raw: unknown = await Promise.race([response.json(), canceled]);
+          if (controller.signal.aborted) return;
+          if (response.ok && raw && typeof raw === "object" &&
+              Array.isArray((raw as {receipts?: unknown}).receipts)) {
+            type Past = {symbol: string; timeframe: string; recorded_at: string;
+              observed_price: number; receipt_sha256: string;
+              hypotheses: Array<{direction: string; trigger: number | null}>;
+              outcomes?: Array<{direction: string; result: string}>};
+            const yesterday = /вчера|yesterday/iu.test(q);
+            const similarity = /похож|аналог|similar|analogue/iu.test(q);
+            const accuracy = /ошиб|точност|успеш|прибыл|accuracy|win.rate|wrong|profit/iu.test(q);
+            const yesterdayStart = new Date();
+            yesterdayStart.setHours(0, 0, 0, 0);
+            yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            const historical = ((raw as {receipts: Past[]}).receipts)
+              .filter((r) =>
+                r && r.symbol === context.symbol && r.timeframe === context.interval &&
+                Array.isArray(r.hypotheses) && typeof r.recorded_at === "string" &&
+                Number.isFinite(r.observed_price))
+              .filter((r) =>
+                !yesterday ||
+                (Date.parse(r.recorded_at) >= yesterdayStart.getTime() &&
+                 Date.parse(r.recorded_at) < todayStart.getTime()))
+              .slice(0, 10);
+            const observedOutcomes = historical.flatMap((r) =>
+              Array.isArray(r.outcomes) ? r.outcomes : []);
+            answer = {
+              ...pending,
+              conclusion: similarity
+                ? (ru ? "Проверенное сравнение похожих рынков ещё недоступно."
+                  : "Validated similar-market matching is not yet available.")
+                : accuracy
+                  ? (ru ? "Надёжную частоту ошибок пока нельзя рассчитать."
+                    : "Reliable historical error frequency is not yet measurable.")
+                  : historical.length
+                    ? (ru
+                        ? `В последних 20 записях архива найдено ${historical.length} для ${context.symbol}/${context.interval}${yesterday ? " за вчера" : ""}.`
+                        : `Found ${historical.length} records for ${context.symbol}/${context.interval}${yesterday ? " yesterday" : ""} within the latest 20 receipts.`)
+                    : (ru
+                        ? "В последних 20 записях не найдено подходящих гипотез."
+                        : "No matching hypotheses in the latest 20 receipts."),
+              evidence: similarity ? [] : [
+                ...historical.map((r) =>
+                  `${r.recorded_at} · ${r.symbol}/${r.timeframe} · ${r.observed_price} · ` +
+                  r.hypotheses.map((h) => `${h.direction}${h.trigger == null ? "" : " @" + h.trigger}`).join(", ") +
+                  ` · sha256:${r.receipt_sha256?.slice(0, 12) ?? "—"}`),
+                ...(accuracy ? observedOutcomes.map((o) =>
+                  `${o.direction}: ${o.result} · ${ru ? "условный исход, не прибыль" : "conditional outcome, not profit"}`) : []),
+              ],
+              evidenceIds: [],
+              action: null,
+              limitations: ru
+                ? "Показаны только последние 20 серверных записей, а не полный архив. Сопоставление режимов, торговая доходность и калибровка не валидированы. Исходы означают выполнение условий, не прибыль. LLM не подключена."
+                : "Only the 20 latest server records were searched, not the full archive. Regime similarity, returns and calibration are unvalidated. Outcomes are rule conditions, not profits. LLM is not connected.",
+            };
+          }
+        }
+      } catch {
+        // Never fall back to fabricated archive evidence.
+        if (timedOut) {
+          answer = {
+            ...answer,
+            conclusion: ru ? "Превышено время ожидания архива." : "Archive request timed out.",
+            limitations: ru
+              ? "Запрос не завершился за 15 секунд. Данные не подтверждены; повторите попытку позже."
+              : "The request did not complete within 15 seconds. No evidence was verified; retry later.",
+          };
+        }
+      } finally {
+        window.clearTimeout(deadline);
+        pendingArchiveControllers.current.delete(controller);
+        // Context navigation/unmount always wins over timeout, including a
+        // race where the deadline fired before the chart was switched.
+        // Never publish an old market's timeout or receipt in the new context.
+        setTurns((old) => activeContextKeyRef.current !== key ||
+            (controller.signal.aborted && !timedOut)
+          ? old.filter((entry) => entry.answer !== pending)
+          : old.map((entry) =>
+            entry.answer === pending ? { ...entry, answer } : entry));
+      }
+    })();
+  }
+  const titles: Record<ContextTab, string> = ru
+    ? {
+        overview: "Обзор",
+        structure: "Структура",
+        scenarios: "Сценарии",
+        evidence: "Доказательства",
+        ask: "Ask VETO",
+      }
+    : {
+        overview: "Overview",
+        structure: "Structure",
+        scenarios: "Scenarios",
+        evidence: "Evidence",
+        ask: "Ask VETO",
+      };
+  const heading =
+    space === "charts"
+      ? titles[tab]
+      : space === "radar"
+        ? "Market Radar"
+        : space === "memory"
+          ? "Market Memory"
+          : "Research Lab";
+  const row = (object: ChartIntelligenceObject) => (
+    <button
+      type="button"
+      className="v10-object-row"
+      key={object.id}
+      onClick={() => onSelect(object.id)}
+      aria-pressed={selected?.id === object.id}
+      data-evidence-row={object.kind}
+    >
+      <span className={"v10-side-dot " + object.side} />
+      <span>
+        <strong>{chartObjectLabel(object, ru)}</strong>
+        <small>
+          {object.state} · {date(object.confirmedAt, ru)}
+        </small>
+      </span>
+      <b>{fmt(object.price)}</b>
+      <ChevronRight size={13} />
+    </button>
+  );
+  return (
+    <aside
+      id="v11-intelligence-inspector"
+      role={(mobile || fullscreen) && open ? "dialog" : undefined}
+      aria-modal={(mobile || fullscreen) && open ? true : undefined}
+      ref={panelRef}
+      className={"v10-panel" + (open ? " is-open" : "")}
+      data-sheet-size={mobile ? sheetSize : undefined}
+      data-v46-space={space}
+      data-v46-tab={tab}
+      aria-label="VETO Intelligence"
+      data-context-key={key}
+    >
+      <header
+        className="v10-panel-header"
+        onPointerDown={(event) => {
+          if (!mobile || (event.target as HTMLElement).closest("button")) return;
+          sheetGesture.current = { pointerId: event.pointerId, startY: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerUp={(event) => {
+          const gesture = sheetGesture.current;
+          sheetGesture.current = null;
+          if (!mobile || !gesture || event.pointerId !== gesture.pointerId) return;
+          const delta = event.clientY - gesture.startY;
+          if (delta < -42) stepSheet("up");
+          if (delta > 42) stepSheet("down");
+        }}
+        onPointerCancel={() => {
+          sheetGesture.current = null;
+        }}
+      >
+        <span>
+          <i /> {ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL INTELLIGENCE"}
+        </span>
+        <button
+          type="button"
+          className="v12-sheet-handle"
+          onPointerDown={(event) => {
+            if (!mobile) return;
+            handleSwipeConsumedClick.current = false;
+            sheetGesture.current = { pointerId: event.pointerId, startY: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={(event) => {
+            const gesture = sheetGesture.current;
+            sheetGesture.current = null;
+            if (!mobile || !gesture || gesture.pointerId !== event.pointerId) return;
+            const delta = event.clientY - gesture.startY;
+            if (Math.abs(delta) < 42) return;
+            handleSwipeConsumedClick.current = true;
+            stepSheet(delta < 0 ? "up" : "down");
+          }}
+          onPointerCancel={() => {
+            sheetGesture.current = null;
+            handleSwipeConsumedClick.current = false;
+          }}
+          onClick={() => {
+            if (handleSwipeConsumedClick.current) {
+              handleSwipeConsumedClick.current = false;
+              return;
+            }
+            setSheetSize((current) =>
+              current === "peek" ? "half" : current === "half" ? "full" : "peek",
+            );
+          }}
+          aria-label={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
+          title={ru ? "Изменить высоту панели" : "Resize analysis sheet"}
+        >
+          <span aria-hidden="true" />
+        </button>
+        <button type="button" className="v46-sheet-resize"
+          aria-label={sheetSize === "full"
+            ? (ru ? "Уменьшить панель анализа" : "Reduce analysis panel")
+            : (ru ? "Развернуть панель анализа" : "Expand analysis panel")}
+          aria-pressed={sheetSize === "full"}
+          onClick={() => setSheetSize(current => current === "full" ? "half" : "full")}>
+          {sheetSize === "full" ? (ru ? "Уменьшить" : "Collapse")
+            : (ru ? "Развернуть" : "Expand")}
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          onPointerDown={(event) => {
+            // Keep the composer focused until click commits the close. A blur
+            // changes the keyboard inset and can move this target mid-press.
+            if (mobile) event.preventDefault();
+          }}
+          className="v10-panel-close"
+          aria-label={ru ? "Вернуться к графику" : "Return to chart"}
+        >
+          <X size={18} />
+        </button>
+      </header>
+      <div
+        className="v10-tabs"
+        role="tablist"
+        aria-label={ru ? "Анализ графика" : "Chart analysis"}
+      >
+        {(Object.keys(titles) as ContextTab[]).map((name) => (
+          <button
+            type="button"
+            key={name}
+            role="tab"
+            id={"v10-tab-" + name}
+            aria-controls="v10-context-content"
+            tabIndex={name === tab ? 0 : -1}
+            aria-selected={space === "charts" && tab === name}
+            onClick={() => {
+              onSpace("charts");
+              setTab(name);
+            }}
+            onKeyDown={(event) => {
+              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+              event.preventDefault();
+              const names = Object.keys(titles) as ContextTab[];
+              const index =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? names.length - 1
+                    : (names.indexOf(name) + (event.key === "ArrowRight" ? 1 : names.length - 1)) %
+                      names.length;
+              onSpace("charts");
+              setTab(names[index]!);
+              panelRef.current
+                ?.querySelector<HTMLButtonElement>("#v10-tab-" + names[index])
+                ?.focus();
+            }}
+          >
+            {titles[name]}
+          </button>
+        ))}
+      </div>
+      <div className="v10-panel-title">
+        <div>
+          <small>
+            {context.symbol} · {context.interval.toUpperCase()}
+          </small>
+          <h2>{heading}</h2>
+        </div>
+        <span className={"v10-status " + context.result.status.toLowerCase()}>
+          {context.result.status}
+        </span>
+      </div>
+      <div
+        className="v10-panel-scroll"
+        id="v10-context-content"
+        role={space === "charts" ? "tabpanel" : "region"}
+        aria-labelledby={"v10-tab-" + tab}
+      >
+        {space === "radar" && (
+          <Suspense fallback={<p className="v10-note" role="status">
+            {ru ? "Открываем рыночный радар…" : "Loading market radar…"}
+          </p>}>
+            <VetoChartsMarketRadar
+              ru={ru}
+              interval={context.interval}
+              activeSymbol={context.symbol}
+              onSelectSymbol={onNavigateSymbol}
+            />
+          </Suspense>
+        )}
+        {space === "research" && (
+          <>
+            <p className="v10-note">
+              {ru
+                ? "Сравнение исторических реконструкций. Сохранённые прогнозы и проверенная доходность здесь не заявляются."
+                : "Compare historical reconstructions. These are not stored forecasts or verified returns."}
+            </p>
+            <Suspense fallback={<p className="v10-note" role="status">
+              {ru ? "Открываем исследование…" : "Loading research…"}
+            </p>}>
+              <VetoChartsDecisionDelta
+                ru={ru}
+                result={context.result}
+                interval={context.interval}
+                ready={ready}
+                onSelectLevel={onSelectLevel}
+              />
+            </Suspense>
+          </>
+        )}
+        {space === "memory" && (
+          <div className="v10-memory">
+            <Suspense fallback={<p className="v10-note" role="status">
+              {ru ? "Открываем Market Memory…" : "Loading Market Memory…"}
+            </p>}>
+              <VetoChartsProspectiveMemory context={context} ru={ru} />
+            </Suspense>
+            <p className="v10-note">
+              {ru
+                ? "Локальные наблюдения этого браузера. Это не серверный журнал гипотез. Снимок Replay — историческая реконструкция."
+                : "Browser-local observations, not a server hypothesis ledger. A replay snapshot is a historical reconstruction."}
+            </p>
+            <button
+              type="button"
+              className="v10-action"
+              disabled={!ready || storage !== "ready" || context.replaying}
+              onClick={() => {
+                if (context.replaying || !ready || storage !== "ready") return;
+                const capturedAt = Date.now();
+                save(
+                  [
+                    {
+                      id: key + ":" + capturedAt + ":" + crypto.randomUUID(),
+                      symbol: context.symbol,
+                      interval: context.interval,
+                      lastClosedAt: context.result.lastCloseTime!,
+                      lastPrice: context.result.latestPrice,
+                      capturedAt,
+                      note: "LOCAL_ONLY" as const,
+                      direction: context.result.direction,
+                      supports: context.result.supports.map((l) => l.price),
+                      resistances: context.result.resistances.map((l) => l.price),
+                    },
+                    ...saved,
+                  ].slice(0, MAX_CHART_MEMORY_OBSERVATIONS),
+                );
+              }}
+            >
+              <BookmarkPlus size={15} />
+              {ru ? "Сохранить наблюдение" : "Save observation"}
+            </button>
+            {context.replaying && (
+              <p className="v10-note" role="status">
+                {ru
+                  ? "Replay — реконструкция прошлого, а не наблюдение, записанное тогда. Вернитесь к текущему срезу, чтобы сохранить новое наблюдение."
+                  : "Replay reconstructs the past; it was not recorded then. Return to the current slice to save a new observation."}
+              </p>
+            )}
+            {storage === "failed" && (
+              <div className="v10-memory-recovery">
+                <p role="alert">
+                  {ru
+                    ? "Локальный архив недоступен или содержит несовместимые записи. Автоматическое изменение отключено; имеющиеся записи не перезаписываются."
+                    : "Browser archive is unavailable or contains incompatible records. Automatic changes are disabled; existing records will not be overwritten."}
+                </p>
+                <button type="button" className="v10-action" onClick={exportRawMemoryBackup}>
+                  {ru ? "Скачать исходный архив" : "Download original archive"}
+                </button>
+              </div>
+            )}
+            {saved.length === 0 && (
+              <p className="v10-note">
+                {ru ? "Сохранённых наблюдений пока нет." : "No saved observations yet."}
+              </p>
+            )}
+            {saved.map((s) => (
+              <article key={s.id}>
+                <header>
+                  <b>
+                    {s.symbol} · {s.interval.toUpperCase()}
+                  </b>
+                  <button
+                    type="button"
+                    aria-label={ru ? "Удалить наблюдение" : "Remove observation"}
+                    disabled={storage !== "ready"}
+                    onClick={() => save(saved.filter((x) => x.id !== s.id))}
+                  >
+                    <X size={14} />
+                  </button>
+                </header>
+                <strong>{fmt(s.lastPrice)}</strong>
+                <small>
+                  {ru ? "Свеча: " : "Market candle: "}
+                  {date(s.lastClosedAt, ru)}
+                </small>
+                <small>
+                  {ru ? "Сохранено: " : "Saved: "}
+                  {date(s.capturedAt, ru)}
+                </small>
+              </article>
+            ))}
+          </div>
+        )}
+        {space === "charts" && tab === "overview" && (
+          <>
+            <VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/>
+            <div className="v10-thesis">
+              <span>{ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT"}</span>
+              <h3>
+                {!ready
+                  ? ru
+                    ? "Ожидаем данные"
+                    : "Awaiting data"
+                  : context.result.direction === "UP"
+                    ? ru
+                      ? "Восходящий уклон"
+                      : "Upward bias"
+                    : context.result.direction === "DOWN"
+                      ? ru
+                        ? "Нисходящий уклон"
+                        : "Downward bias"
+                      : ru
+                        ? "Диапазон · неопределённость"
+                        : "Range · unresolved"}
+              </h3>
+              <p>
+                {!ready
+                  ? ru
+                    ? "Свежего непрерывного среза недостаточно для аналитики."
+                    : "A fresh contiguous slice is required for analysis."
+                  : context.result.direction === "RANGE"
+                    ? ru
+                      ? "Средние и движение за 20 свечей не подтверждают единое направление."
+                      : "Moving averages and the 20-bar move do not confirm one direction."
+                    : ru
+                      ? "Направление EMA20 / EMA50 согласуется с движением за 20 закрытых свечей. Это описание наблюдений."
+                      : "EMA20 / EMA50 agrees with the 20-closed-bar move. This describes observations."}
+              </p>
+            </div>
+            <dl className="v10-context-metrics">
+              <div>
+                <dt>RSI 14</dt>
+                <dd>{ready ? fmt(context.result.rsi14) : "—"}</dd>
+              </div>
+              <div>
+                <dt>ATR 14</dt>
+                <dd>{ready ? fmt(context.result.atr14) : "—"}</dd>
+              </div>
+              <div>
+                <dt>{ru ? "Свечи" : "Bars"}</dt>
+                <dd>{context.result.rows.length}</dd>
+              </div>
+            </dl>
+            <div className="v10-section-label">
+              {ru ? "БЛИЖАЙШИЕ ГРАНИЦЫ" : "NEAREST BOUNDARIES"}
+            </div>
+            {(["resistance_zone", "support_zone"] as const).map((kind) => {
+              const obj = context.objects
+                .filter((o) => o.kind === kind)
+                .sort(
+                  (a, b) =>
+                    Math.abs(a.price - context.result.latestPrice!) -
+                    Math.abs(b.price - context.result.latestPrice!),
+                )[0];
+              return obj ? row(obj) : null;
+            })}
+            <div className="v10-section-label">{ru ? "ПОСЛЕДНЕЕ СОБЫТИЕ" : "LATEST EVENT"}</div>
+            {context.objects
+              .filter((o) => o.kind === "structure_event")
+              .sort((a, b) => b.confirmedAt - a.confirmedAt)
+              .slice(0, 1)
+              .map(row)}
+            {!context.objects.some((o) => o.kind === "structure_event") && (
+              <p className="v10-note">
+                {ru
+                  ? "Подтверждённый BOS в доступном срезе не найден."
+                  : "No confirmed BOS found in this slice."}
+              </p>
+            )}
+            <button type="button" className="v10-action" onClick={() => setTab("ask")}>
+              <MessageSquare size={15} />
+              {ru ? "Исследовать с VETO" : "Explore with VETO"}
+              <ArrowUpRight size={14} />
+            </button>
+          </>
+        )}
+        {space === "charts" && tab === "structure" && (
+          <>
+            <p className="v10-note">
+              {ru
+                ? "Нажмите на построение: график и Inspector используют один объект и одни опоры."
+                : "Select a construction: the canvas and Inspector share the same object and anchors."}
+            </p>
+            <div className="v10-section-label">{ru ? "ТРЕНДОВЫЕ" : "TRENDLINES"}</div>
+            {context.objects.filter((o) => o.kind === "trendline").map(row)}
+            <div className="v10-section-label">BOS / SHIFT?</div>
+            {context.objects
+              .filter((o) => o.kind === "structure_event")
+              .sort((a, b) => b.confirmedAt - a.confirmedAt)
+              .map(row)}
+            <div className="v10-section-label">HH / HL / LH / LL</div>
+            {context.objects
+              .filter((o) => o.kind === "swing")
+              .sort((a, b) => b.confirmedAt - a.confirmedAt)
+              .slice(0, 12)
+              .map(row)}
+            {!context.objects.length && (
+              <p className="v10-note">
+                {ru ? "Подтверждённые объекты отсутствуют." : "No confirmed objects available."}
+              </p>
+            )}
+          </>
+        )}
+        {space === "charts" &&
+          tab === "evidence" &&
+          (selected ? (
+            <>
+              <div className="v10-evidence-hero" data-evidence-passport={selected.id}>
+                <span>{selected.kind.toUpperCase()}</span>
+                <h3>{chartObjectLabel(selected, ru)}</h3>
+                <strong>{fmt(selected.price)}</strong>
+                <small>{selected.state}</small>
+              </div>
+              <dl className="v11-passport-summary">
+                <div>
+                  <dt>{ru ? "ПОДТВЕРЖДЕНИЕ" : "CONFIRMATION"}</dt>
+                  <dd>{date(selected.confirmedAt, ru)}</dd>
+                </div>
+                <div>
+                  <dt>{ru ? "ИСТОЧНИК" : "SOURCE"}</dt>
+                  <dd>{selected.source}</dd>
+                </div>
+              </dl>
+              <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
+              {selected.kind === "structure_event" && selected.anchors.length === 2 && (
+                <section
+                  className="v10-structure-proof"
+                  data-structure-proof={selected.state}
+                  aria-label={ru ? "Доказательство события структуры" : "Structure-event evidence"}
+                >
+                  <div className="v10-structure-proof-step">
+                    <span>01 · {ru ? "ПОДТВЕРЖДЁННЫЙ SWING" : "CONFIRMED SWING"}</span>
+                    <strong>{fmt(selected.anchors[0]!.price)}</strong>
+                    <small>
+                      {ru ? "Опора известна с " : "Pivot known since "}
+                      {date(selected.anchors[0]!.confirmedAt, ru)}
+                    </small>
+                  </div>
+                  <div className="v10-structure-proof-step">
+                    <span>02 · {ru ? "ЗАКРЫТИЕ ЗА ГРАНИЦЕЙ" : "CLOSE BEYOND BOUNDARY"}</span>
+                    <strong>{fmt(selected.anchors[1]!.price)}</strong>
+                    <small>{date(selected.confirmedAt, ru)}</small>
+                  </div>
+                  <p>
+                    {selected.state === "CANDIDATE"
+                      ? ru
+                        ? "SHIFT? означает кандидата на изменение структуры, а не подтверждённый разворот."
+                        : "SHIFT? is a candidate structure change, not a confirmed reversal."
+                      : ru
+                        ? "BOS — наблюдаемое закрытие за ранее подтверждённым swing, а не прогноз продолжения."
+                        : "BOS is an observed close beyond a previously confirmed swing, not a continuation forecast."}
+                  </p>
+                  {eventStudy && (
+                    <div
+                      className="v10-structure-study-actions"
+                      role="group"
+                      aria-label={
+                        ru ? "Исследовать BOS/SHIFT исторически" : "Examine BOS/SHIFT in replay"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAction({
+                            type: "event_study",
+                            objectId: selected.id,
+                            phase: "before",
+                            contextKey: key,
+                          })
+                        }
+                      >
+                        <Clock3 size={13} />
+                        {ru ? "До события" : "Before event"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAction({
+                            type: "event_study",
+                            objectId: selected.id,
+                            phase: "at",
+                            contextKey: key,
+                          })
+                        }
+                      >
+                        <Clock3 size={13} />
+                        {ru ? "На подтверждении" : "At confirmation"}
+                      </button>
+                    </div>
+                  )}
+                  {!eventStudy && (
+                    <small
+                      className="v10-structure-study-unavailable"
+                      data-event-study-status="UNAVAILABLE"
+                    >
+                      {ru
+                        ? "Историческое сравнение недоступно: подтверждение опоры, непрерывность свечей или достаточная история не проверены. VETO не подставляет отсутствующие данные."
+                        : "Historical comparison unavailable: pivot confirmation, adjacent bars or sufficient history are unverified. VETO does not fill missing evidence."}
+                    </small>
+                  )}
+                </section>
+              )}
+              <div className="v10-section-label">{ru ? "РЕАЛЬНЫЕ ОПОРЫ" : "OBSERVED ANCHORS"}</div>
+              {selected.anchors.map((a, i) => (
+                <button
+                  type="button"
+                  className="v10-anchor-row"
+                  key={a.time}
+                  onClick={() => onAction({ type: "replay", time: a.confirmedAt, contextKey: key })}
+                >
+                  <b>{String.fromCharCode(65 + i)}</b>
+                  <span>
+                    <strong>{fmt(a.price)}</strong>
+                    <small>{date(a.time, ru)}</small>
+                    <small>
+                      {ru ? "Подтверждена: " : "Confirmed: "}
+                      {date(a.confirmedAt, ru)}
+                    </small>
+                  </span>
+                  <Clock3 size={14} />
+                </button>
+              ))}
+              <div className="v10-section-label">
+                {ru ? "ПРАВИЛО НАРУШЕНИЯ" : "INVALIDATION RULE"}
+              </div>
+              <p className="v10-note">{describeChartObject(selected, ru).invalidation}</p>
+              <div className="v10-evidence-actions">
+                <button
+                  type="button"
+                  className="v10-action"
+                  onClick={() =>
+                    onAction({ type: "replay", time: selected.confirmedAt, contextKey: key })
+                  }
+                >
+                  <Clock3 size={14} />
+                  {ru ? "К моменту формирования" : "Replay formation"}
+                </button>
+                <button type="button" className="v10-action" onClick={onAskObject}>
+                  <MessageSquare size={14} />
+                  {ru ? "Спросить об объекте" : "Ask about object"}
+                </button>
+              </div>
+              <details className="v10-provenance">
+                <summary>{ru ? "Источник и метод расчёта" : "Source & calculation"}</summary>
+                <dl>
+                  <dt>ID</dt>
+                  <dd>{selected.id}</dd>
+                  <dt>{ru ? "Источник" : "Source"}</dt>
+                  <dd>{selected.source}</dd>
+                  <dt>{ru ? "Временной срез" : "As of"}</dt>
+                  <dd>{date(selected.asOf, ru)}</dd>
+                  <dt>{ru ? "Алгоритм" : "Algorithm"}</dt>
+                  <dd>
+                    {selected.algorithm}
+                    <br />
+                    {selected.algorithmVersion}
+                    <br />
+                    {Object.entries(selected.parameters).map(([name, value]) => (
+                      <span key={name}>
+                        {name}: {typeof value === "number" ? fmt(value) : value}
+                        <br />
+                      </span>
+                    ))}
+                  </dd>
+                  <dt>{ru ? "Выбор для отображения" : "Display salience"}</dt>
+                  <dd>
+                    {ru
+                      ? "Актуальность, число опор, структура, близость к цене, качество. Это не вероятность исхода."
+                      : "Recency, anchor count, structure, proximity and quality. Not an outcome probability."}
+                  </dd>
+                </dl>
+              </details>
+              <p className="v10-note">{describeChartObject(selected, ru).limitation}</p>
+            </>
+          ) : (
+            <div className="v10-panel-empty">
+              <Search size={25} />
+              <h3>{ru ? "Выберите линию или зону" : "Select a line or zone"}</h3>
+              <p>
+                {ru
+                  ? "Нажмите на объект графика или выберите его в разделе «Структура»."
+                  : "Click a chart object or choose one under Structure."}
+              </p>
+            </div>
+          ))}
+        {space === "charts" && tab === "scenarios" && (
+          <VetoChartsScenarioLab
+            context={context}
+            ru={ru}
+            onScenario={onScenario}
+            onWatchScenario={(scenario) => {
+              // Scenario Lab and NOW must have the SAME exact-revision gate:
+              // old cards cannot prefill a Watch on a coincidentally equal price.
+              const verified = resolveChartScenarioWatchPrefill(
+                scenario, context.result, activeSliceKey, context.replaying,
+              );
+              if (!verified) return;
+              setWatchPrefill(previous => ({
+                nonce: (previous?.nonce ?? 0) + 1,
+                symbol: context.symbol,
+                interval: context.interval,
+                kind: verified.kind,
+                price: verified.price,
+              }));
+            }}
+            onSelect={onSelect}
+          />
+        )}
+        {/* Watches stay mounted while the workspace is open so new verified
+            closed bars can be evaluated even when the user reads Evidence,
+            Overview or Ask VETO. Do not claim background/server monitoring. */}
+        <div
+          hidden={space !== "charts" || tab !== "scenarios"}
+          style={{ display: space === "charts" && tab === "scenarios" ? undefined : "none" }}
+        >
+          <VetoChartsScenarioWatch
+            watchPrefill={watchPrefill}
+            onWatchEvents={onWatchEvents}
+            ru={ru}
+            result={context.result}
+            symbol={context.symbol}
+            interval={context.interval}
+            ready={ready}
+            replaying={context.replaying}
+            onSelectLevel={onSelectLevel}
+          />
+        </div>
+        {space === "charts" && tab === "ask" && (
+          <>
+            <div className="v11-copilot-context" data-copilot-context>
+              <strong>
+                {context.symbol} · {context.interval}
+              </strong>
+              <span>
+                {context.visibleWindow?.bars ?? "—"} {ru ? "видимых свечей" : "visible bars"}
+                {context.activeScenarioId
+                  ? ru
+                    ? " · сценарий выбран"
+                    : " · scenario selected"
+                  : ""}
+              </span>
+              <button type="button" onClick={onFullscreen}>
+                {ru ? "Развернуть анализ" : "Expand analysis"}
+              </button>
+            </div>
+            {context.replaying && (
+              <div className="v23-ask-historical-context" data-v23-ask-historical-context
+                data-as-of={context.result.lastCloseTime ?? ""}
+                data-closed-bars={context.result.rows.length}>
+                <Clock3 size={16} aria-hidden="true"/>
+                <div>
+                  <strong>{ru ? "ВОПРОС ПО ИСТОРИЧЕСКОМУ СРЕЗУ" : "HISTORICAL SNAPSHOT QUESTION"}</strong>
+                  <span>{context.result.lastCloseTime != null
+                    ? date(context.result.lastCloseTime,ru)
+                    : "—"} · {context.result.rows.length} {ru ? "закрытых свечей" : "closed candles"}</span>
+                  <small>{ru ? "Ответ только по доступным данным к курсору; это не сохранённый прошлый прогноз." :
+                    "Answers use evidence available by this cursor, not a past-issued forecast."}</small>
+                </div>
+              </div>
+            )}
+            <div className="v10-assistant-mode">
+              <span /> Evidence Assistant{" "}
+              <small>
+                {ru ? "Режим правил · LLM не подключена" : "Rule-based mode · LLM not connected"}
+              </small>
+            </div>
+            {selected && (
+              <button
+                type="button"
+                className="v10-selected-context"
+                onClick={() => setTab("evidence")}
+              >
+                {ru ? "Контекст: " : "Context: "}
+                {chartObjectLabel(selected, ru)}
+                <ArrowUpRight size={12} />
+              </button>
+            )}
+            <p className="v46-ask-suggestions-label">
+              {ru ? "Быстрые вопросы к текущему срезу" : "Quick questions for this chart snapshot"}
+            </p>
+            <div className="v10-prompts">
+              {(ru
+                ? [
+                    "Почему это построение?",
+                    "Где BOS?",
+                    "Что может опровергнуть анализ?",
+                    "Включи Fibonacci",
+                    "Открой Replay",
+                    "Какие есть альтернативные сценарии?",
+                    "Что видно в текущем окне?",
+                    "Что VETO говорил раньше?",
+                  ]
+                : [
+                    "Why this construction?",
+                    "Show BOS",
+                    "What contradicts the analysis?",
+                    "Enable Fibonacci",
+                    "Open replay",
+                    "What are the alternative scenarios?",
+                    "What is in the visible window?",
+                    "What did VETO record before?",
+                  ]
+              ).map((q) => (
+                <button type="button" key={q} onClick={() => submit(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="v10-transcript" aria-live="polite">
+              {visibleTurns.length === 0 && (
+                <p className="v10-note">
+                  {ru
+                    ? "Ответ использует текущий актив, таймфрейм, срез и выбранный объект. Действия применяются только после нажатия."
+                    : "Answers use this asset, timeframe, slice and selected object. Actions require a click."}
+                </p>
+              )}
+              {visibleTurns.map((turn, i) => (
+                <article key={i}>
+                  <div className="v10-question">{turn.question}</div>
+                  <strong>{turn.answer.conclusion}</strong>
+                  <h4>{ru ? "Доказательства" : "Evidence"}</h4>
+                  {turn.answer.evidence.map((line, j) => (
+                    <p key={j}>{line}</p>
+                  ))}
+                  <h4>{ru ? "Ограничения" : "Limitations"}</h4>
+                  <p>{turn.answer.limitations}</p>
+                  {turn.answer.evidenceIds.map((id) => (
+                    <button
+                      type="button"
+                      className="v10-citation"
+                      disabled={turn.answer.contextKey !== key || !ready}
+                      key={id}
+                      onClick={() => onSelect(id)}
+                    >
+                      {ru ? "Источник: " : "Evidence: "}
+                      {context.objects.find((o) => o.id === id)
+                        ? chartObjectLabel(
+                            context.objects.find((o) => o.id === id)!,
+                            ru,
+                          )
+                        : id}
+                      <ArrowUpRight size={11} />
+                    </button>
+                  ))}
+                  {turn.answer.contextKey !== key || !ready ? (
+                    <small className="v10-stale-answer">
+                      {ru
+                        ? "Предыдущий срез; действия отключены."
+                        : "Previous slice; actions disabled."}
+                    </small>
+                  ) : (
+                    turn.answer.action && (
+                      <button
+                        type="button"
+                        className="v10-action"
+                        onClick={() => onAction(turn.answer.action!)}
+                      >
+                        {ru ? "Выполнить действие на графике" : "Apply chart action"}
+                        <ArrowUpRight size={12} />
+                      </button>
+                    )
+                  )}
+                  <small>
+                    {turn.answer.snapshot.symbol} · {turn.answer.snapshot.interval} ·{" "}
+                    {date(turn.answer.snapshot.asOf, ru)} · {turn.answer.tool}
+                  </small>
+                </article>
+              ))}
+            </div>
+            <form
+              className="v10-composer"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                submit(input);
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={350}
+                aria-label={ru ? "Вопрос о графике" : "Question about chart"}
+                placeholder={ru ? "Спросить о графике…" : "Ask about the chart…"}
+              />
+              <button type="submit" disabled={!input.trim()} aria-label={ru ? "Отправить" : "Send"}
+                onPointerDown={(event) => event.preventDefault()}>
+                <ArrowUpRight size={19} />
+              </button>
+            </form>
+          </>
+        )}
+      </div>
+      <footer className="v10-panel-footer">
+        <span>
+          {context.replaying
+            ? ru
+              ? "ИСТОРИЧЕСКАЯ РЕКОНСТРУКЦИЯ"
+              : "HISTORICAL RECONSTRUCTION"
+            : ru
+              ? "ПОСЛЕДНЯЯ ЗАКРЫТАЯ СВЕЧА"
+              : "LAST CLOSED CANDLE"}
+        </span>
+        <small>{context.result.lastCloseTime ? date(context.result.lastCloseTime, ru) : "—"}</small>
+      </footer>
+    </aside>
+  );
+}

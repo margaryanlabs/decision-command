@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import type { ChartContext } from "@/domain/chart-intelligence";
+import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
+import "./veto-charts-prospective-memory.css";
+
+type RecordItem = {
+  receipt_id: string;
+  recorded_at: string;
+  observed_close_at: string;
+  symbol: string;
+  timeframe: string;
+  observed_price: number;
+  receipt_sha256: string;
+  hypotheses: Array<{direction: string; trigger: number | null; lower: number | null; upper: number | null}>;
+  outcomes?: Array<{direction: string; result: string; evaluated_through: string}>;
+};
+type MemoryState = "loading" | "ready" | "auth" | "unavailable";
+const displayTime = (s: string) =>
+  new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+const getToken = async () => {
+  const session = await supabase?.auth.getSession();
+  return session?.data.session?.access_token ?? null;
+};
+
+const outcomeLabels: Record<string, [string, string]> = {
+  TRIGGERED: ["Условие подтверждено", "Trigger confirmed"],
+  TRIGGERED_THEN_INVALIDATED: ["Подтверждено, затем отменено", "Triggered, then invalidated"],
+  INVALIDATED_BEFORE_TRIGGER: ["Отменено до подтверждения", "Invalidated before trigger"],
+  NOT_TRIGGERED: ["Условие не наступило", "Condition not triggered"],
+  RANGE_HELD: ["Диапазон сохранился", "Range held"],
+  RANGE_BROKEN: ["Диапазон нарушен", "Range broken"],
+  CENSORED: ["Данных недостаточно", "Insufficient evidence"],
+};
+const explainOutcome = (result: string, ru: boolean) =>
+  outcomeLabels[result]?.[ru ? 0 : 1] ?? result;
+
+export function VetoChartsProspectiveMemory({ context, ru }: {
+  context: ChartContext; ru: boolean;
+}) {
+  const [records, setRecords] = useState<RecordItem[]>([]);
+  const [state, setState] = useState<MemoryState>("loading");
+  const [busy, setBusy] = useState(false);
+  const [writeEnabled, setWriteEnabled] = useState(false);
+  const [message, setMessage] = useState("");
+  const captureSupported = isSupportedProspectiveCaptureSymbol(context.symbol);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const token = await getToken();
+      if (!token) { if (!signal?.aborted) setState("auth"); return; }
+      const response = await fetch("/api/charts-memory", {
+        headers: { Authorization: `Bearer ${token}` },
+        ...(signal ? { signal } : {}),
+        cache: "no-store",
+      });
+      const data: unknown = await response.json();
+      if (!response.ok || !data || typeof data !== "object" ||
+          !Array.isArray((data as {receipts?: unknown}).receipts))
+        throw Error("MEMORY_UNAVAILABLE");
+      if (signal?.aborted) return;
+      setRecords((data as {receipts: RecordItem[]}).receipts);
+      setWriteEnabled((data as {writeEnabled?: unknown}).writeEnabled === true);
+      setState("ready");
+    } catch {
+      if (!signal?.aborted) setState("unavailable");
+    }
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+  async function capture() {
+    if (!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
+    setBusy(true); setMessage("");
+    try {
+      const token = await getToken();
+      if (!token) { setState("auth"); return; }
+      const response = await fetch("/api/charts-memory", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({symbol: context.symbol, interval: context.interval}),
+      });
+      const data: unknown = await response.json();
+      const code = data && typeof data === "object"
+        ? String((data as {code?: string;status?: string}).code ??
+                 (data as {code?: string;status?: string}).status ?? "")
+        : "";
+      if (response.status === 201) {
+        setMessage(ru ? "Гипотеза зафиксирована на сервере. Это ещё не проверенный прогноз."
+          : "Server receipt recorded. This is not a validated forecast.");
+        await load();
+      } else if (response.status === 409) {
+        setMessage(ru ? "Этот рыночный срез уже сохранён. Повторная запись не нужна."
+          : "This source snapshot has already been recorded.");
+        await load();
+      } else if (response.status === 429 && code === "TOO_SOON") {
+        setMessage(ru ? "Повторная фиксация этого рынка доступна через минуту."
+          : "Capture for this market is limited to one request per minute.");
+      } else if (code === "NO_CAPTUREABLE_SCENARIO") {
+        setMessage(ru ? "Нет подтверждённой гипотезы для фиксации."
+          : "No evidence-backed hypothesis is currently available.");
+      } else {
+        setMessage(ru ? "Серверный журнал пока недоступен. Локальная запись не выдаётся за серверную."
+          : "Server ledger unavailable. No local entry was substituted.");
+      }
+    } catch {
+      setMessage(ru ? "Не удалось подтвердить запись на сервере." : "Server confirmation failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function assess(receiptId: string) {
+    if (!writeEnabled || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const token = await getToken();
+      if (!token) { setState("auth"); return; }
+      const response = await fetch("/api/charts-memory-assess", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({receiptId}),
+      });
+      const raw: unknown = await response.json();
+      const code = raw && typeof raw === "object"
+        ? String((raw as {status?: string; code?: string}).status ??
+                 (raw as {status?: string; code?: string}).code ?? "")
+        : "";
+      if (response.ok && response.status === 200) {
+        setMessage(ru ? "Результат записан по закрытым свечам." : "Outcome recorded from closed bars.");
+        await load();
+      } else if (response.status === 202 && code === "HORIZON_PENDING") {
+        setMessage(ru ? "Горизонт ещё не завершён. Оценка преждевременна."
+          : "The evaluation horizon has not finished.");
+      } else {
+        setMessage(ru
+          ? "Исход не удалось надёжно подтвердить. Данные не засчитаны."
+          : "Outcome could not be verified; no result was scored.");
+      }
+    } catch {
+      setMessage(ru ? "Проверка источника сейчас недоступна." : "Source verification unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="v11-prospective-memory" aria-label="Prospective Market Memory">
+      <header className="v11-prospective-memory-head">
+        <div>
+          <span className="v11-prospective-eyebrow">PROSPECTIVE MEMORY</span>
+          <h3>{ru ? "Рыночная память VETO" : "VETO Market Memory"}</h3>
+        </div>
+        <span className="v11-prospective-state" data-state={state}>
+          {state === "ready" ? (ru ? "Сервер" : "Server")
+            : state === "auth" ? (ru ? "Нужен вход" : "Sign in")
+            : state === "loading" ? "…" : (ru ? "Недоступно" : "Unavailable")}
+        </span>
+      </header>
+      <p>
+        {ru
+          ? "Новая гипотеза пересчитывается на сервере и получает фактическое время записи. Исторический Replay нельзя выдать за сделанный тогда прогноз."
+          : "Each hypothesis is reconstructed from exchange data on the server and timestamped when issued. Historical Replay is not a past-issued prediction."}
+      </p>
+      <div className="v11-prospective-actions">
+        <button type="button" disabled={!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY" || state !== "ready"}
+          onClick={() => void capture()}>
+          {busy ? (ru ? "Проверяем…" : "Verifying…") : (ru ? "Зафиксировать гипотезу" : "Record hypothesis")}
+        </button>
+        <button type="button" disabled={busy} onClick={() => { setState("loading"); void load(); }}>
+          {ru ? "Обновить" : "Refresh"}
+        </button>
+      </div>
+      {state === "ready" && !captureSupported && <p role="status">{ru
+        ? "Серверная фиксация гипотез пока поддерживает только BTC, ETH и SOL. Другие рынки можно сохранять локально."
+        : "Server hypothesis capture currently supports BTC, ETH and SOL only. Other markets can be saved as local observations."}</p>}
+      {state === "ready" && !writeEnabled && <p role="status">{ru
+        ? "Серверная история доступна только для чтения. Фиксация и проверка исходов будут включены после технической приёмки."
+        : "History is read-only. Capture and outcome verification will be enabled after technical acceptance."}</p>}
+      {state === "auth" && <p role="status">{ru ? "Войдите в VETO для серверной памяти." : "Sign in to VETO to use server memory."}</p>}
+      {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
+      {context.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
+      {message && <p role="status">{message}</p>}
+      {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
+      {state === "ready" && records.map((r) => (
+        <article className="v11-prospective-receipt" key={r.receipt_id}>
+          <div className="v11-prospective-receipt-head">
+            <strong>{r.symbol} · {r.timeframe}</strong>
+            <time dateTime={r.recorded_at}>{displayTime(r.recorded_at)}</time>
+          </div>
+          <p>{ru ? "Наблюдаемая цена" : "Observed close"}: {r.observed_price}</p>
+          <p>{ru ? "Условные гипотезы" : "Conditional hypotheses"}: {
+            Array.isArray(r.hypotheses)
+              ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
+          }</p>
+          <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
+          {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
+            <div className="v11-prospective-assessed">
+              {r.outcomes.map((o) => (
+                <p key={o.direction}>
+                  {o.direction}: <strong>{explainOutcome(o.result, ru)}</strong>
+                </p>
+              ))}
+              <small>{ru ? "Проверены условия, не доходность и не точность модели."
+                : "Conditional outcomes, not returns or calibrated accuracy."}</small>
+            </div>
+          ) : (
+            <>
+              <small>{ru ? "Итог не оценён. Статистика точности недоступна."
+                : "Outcome not assessed. No performance statistics."}</small>
+              <button type="button" disabled={!writeEnabled || busy} onClick={() => void assess(r.receipt_id)}>
+                {ru ? "Проверить исход" : "Check outcome"}
+              </button>
+            </>
+          )}
+        </article>
+      ))}
+    </section>
+  );
+}

@@ -1,0 +1,8 @@
+
+> audit:charts:gate
+> node scripts/charts-security-audit.mjs --strict
+
+VETO Charts dependency security audit (npm registry / installed lockfile):
+  all-installed-dependencies: 7 advisories; 0 HIGH/CRITICAL
+  runtime-dependencies: 0 advisories; 0 HIGH/CRITICAL
+  verdict: PASS

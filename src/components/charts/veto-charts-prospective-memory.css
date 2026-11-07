@@ -1,0 +1,123 @@
+/* Server-backed prospective memory: deliberately distinct from browser-local notes. */
+.v11-prospective-memory {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-block: 8px 16px;
+  border: 1px solid var(--veto-border, #263244);
+  border-radius: 14px;
+  background: var(--veto-surface-raised, #131b28);
+  color: var(--veto-text, #f2f5fa);
+}
+.v11-prospective-memory-head,
+.v11-prospective-receipt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v11-prospective-memory h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.v11-prospective-memory p {
+  margin: 0;
+  color: var(--veto-text-secondary, #a7b2c3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.v11-prospective-eyebrow {
+  font-size: 10px;
+  letter-spacing: .12em;
+  font-weight: 750;
+  color: var(--veto-primary, #8aa7ff);
+}
+.v11-prospective-state {
+  font-size: 10px;
+  border: 1px solid var(--veto-border, #263244);
+  border-radius: 8px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  color: var(--veto-text-secondary, #a7b2c3);
+}
+.v11-prospective-state[data-state="ready"] {
+  color: var(--veto-bullish, #2bc7a4);
+}
+.v11-prospective-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v11-prospective-actions button {
+  cursor: pointer;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--veto-border, #263244);
+  color: var(--veto-text, #f2f5fa);
+  background: #222f42;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 38px;
+}
+.v11-prospective-actions button:first-child {
+  background: #384d84;
+  border-color: #536bb3;
+}
+.v11-prospective-actions button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.v11-prospective-receipt {
+  display: grid;
+  gap: 6px;
+  background: #0b111b;
+  border: 1px solid var(--veto-border, #263244);
+  border-radius: 9px;
+  padding: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.v11-prospective-receipt-head strong {
+  font-size: 13px;
+}
+.v11-prospective-receipt-head time,
+.v11-prospective-receipt small {
+  font-size: 10px;
+  color: var(--veto-text-muted, #8b99ae);
+}
+.v11-prospective-receipt small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .v11-prospective-memory { padding: 10px; }
+  .v11-prospective-receipt-head { flex-direction: column; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v11-prospective-memory * { animation: none !important; transition: none !important; }
+}
+
+.v11-prospective-receipt button {
+  justify-self: start;
+  border-radius: 8px;
+  border: 1px solid var(--veto-border, #263244);
+  background: #1b2941;
+  color: var(--veto-text, #f2f5fa);
+  min-height: 36px;
+  padding: 7px 11px;
+  font-size: 12px;
+}
+.v11-prospective-receipt button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.v11-prospective-assessed {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--veto-border, #263244);
+  padding-top: 8px;
+}
+.v11-prospective-assessed strong {
+  color: var(--veto-primary, #8aa7ff);
+  font-size: 11px;
+}

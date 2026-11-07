@@ -1,0 +1,88 @@
+/* MARKET REMEMBERS V38 — live planet interiors.
+ * The actual V26 satellite WebGL canvas is moved (not copied) into the selected
+ * chamber. All four procedural worlds retain ONE GPU context and continuous
+ * positional tween between map and research floor. Native PEOPLE/EVENT scenes
+ * remain their authentic independent renderers, never replaced with screenshots.
+ */
+#app.v37-worlds .v26-chamber{
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse 67% 74% at 76% 38%,rgba(78,16,34,.12),transparent 80%),
+  radial-gradient(ellipse 70% 70% at 94% 52%,rgba(23,8,17,.20),transparent 76%),
+  linear-gradient(112deg,#070409 2%,#030305 57%,#070409 100%)!important;
+}
+#app.v37-worlds .v26-chamber::after{
+ content:"";position:fixed;inset:0;z-index:0;
+ background:
+  radial-gradient(1px 1px at 12% 12%,rgba(248,220,230,.30) 80%,transparent 100%),
+  radial-gradient(1.4px 1.4px at 69% 36%,rgba(233,153,179,.32) 70%,transparent 100%),
+  radial-gradient(1px 1px at 83% 64%,rgba(214,168,196,.30) 80%,transparent 100%),
+  radial-gradient(1px 1px at 49% 88%,rgba(248,209,214,.24) 80%,transparent 100%),
+  radial-gradient(ellipse 45% 32% at 82% 52%,rgba(152,39,64,.10),transparent 84%);
+ background-size:177px 213px,281px 313px,331px 207px,403px 351px,100% 100%;
+ opacity:.72;pointer-events:none!important;
+}
+#app.v37-worlds .v26-chamber>.v26-satellite-field.v38-live-planet{
+ position:fixed!important;inset:0!important;left:0!important;top:0!important;
+ z-index:1!important;opacity:1!important;display:block!important;
+ width:100%!important;height:100%!important;
+ pointer-events:none!important;touch-action:none!important;
+ mix-blend-mode:normal!important;filter:saturate(1.12) contrast(1.08);
+}
+#app.v37-worlds .v26-chamber-header,
+#app.v37-worlds .v29-room-nav{
+ position:sticky!important;
+ z-index:15!important;
+}
+#app.v37-worlds .v26-chamber-content{
+ position:relative!important;z-index:3!important;
+ width:min(720px,54vw)!important;
+ max-width:720px!important;
+}
+#app.v37-worlds .v26-sheet{
+ position:relative;
+ background:linear-gradient(143deg,rgba(27,12,22,.91),rgba(7,5,10,.93))!important;
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+#app.v37-worlds .v26-chamber-content h2{
+ text-shadow:0 6px 30px rgba(0,0,0,.8);
+}
+#app.v37-worlds .v26-chamber[data-world="decisions"]{--v38-world-glow:rgba(228,79,65,.18)}
+#app.v37-worlds .v26-chamber[data-world="agora"]{--v38-world-glow:rgba(179,94,225,.15)}
+#app.v37-worlds .v26-chamber[data-world="mirror"]{--v38-world-glow:rgba(130,201,226,.15)}
+#app.v37-worlds .v26-chamber[data-world="guilds"]{--v38-world-glow:rgba(83,206,165,.15)}
+#app.v37-worlds .v26-chamber[data-world]::after{
+ box-shadow:inset -11vw 0 17vw var(--v38-world-glow);
+}
+#app.v37-worlds .v26-chamber:not([hidden]) .v26-chamber-content{
+ animation:v38-arrival .53s cubic-bezier(.21,.68,.24,1) both;
+}
+@keyframes v38-arrival{
+ from{opacity:.54;transform:translateY(10px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:820px){
+ #app.v37-worlds .v26-chamber-content{
+  width:auto!important;max-width:none!important;
+  margin:clamp(202px,28vh,245px) 14px 60px!important;
+ }
+ #app.v37-worlds .v26-chamber>.v26-satellite-field.v38-live-planet{
+  filter:saturate(1.08) contrast(1.06);
+ }
+ #app.v37-worlds .v26-chamber::after{opacity:.52}
+ #app.v37-worlds .v26-chamber-header{z-index:15!important}
+ #app.v37-worlds .v29-room-nav{z-index:14!important}
+ #app.v37-worlds .v26-sheet{
+  background:linear-gradient(145deg,rgba(26,11,22,.96),rgba(7,5,11,.985))!important;
+ }
+}
+@media(max-width:819px) and (orientation:landscape) and (max-height:650px){
+ #app.v37-worlds .v26-chamber-content{
+  width:min(440px,52vw)!important;
+  margin:22px 0 45px 14px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #app.v37-worlds .v26-chamber-content{animation:none!important}
+ #app.v37-worlds .v26-chamber>.v26-satellite-field{transition:none!important}
+}

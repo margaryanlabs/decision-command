@@ -1,0 +1,2281 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
+import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
+import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
+import { VetoChartsV62EffortResult } from "./veto-charts-v62-effort-result";
+import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
+import { formatVetoPrice } from "@/domain/veto-price-format";
+import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
+import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
+import type { ChartScenario } from "@/domain/chart-scenarios";
+import { compareObservedCandles } from "@/domain/chart-candle-comparison";
+import { stepObservedCandleTime } from "@/domain/chart-candle-navigation";
+import {
+  moveManualDrawingAnchor,
+  renderableManualDrawings,
+  type DrawingPoint,
+  type ManualChartDrawing,
+} from "@/domain/chart-drawings";
+import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
+import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
+import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
+import {
+  chartCandleInspection,
+  chartWindow,
+  chartFutureBars,
+  panChartViewport,
+  zoomChartViewport,
+  zoomChartViewportAt,
+  chartEvidenceVisibleAt,
+  type ChartViewport,
+} from "@/domain/chart-viewport";
+
+// The chart renderer shares the Obsidian palette with the surrounding VETO
+// workspace. These are presentation colors only: no derived data, thresholds,
+// scenario state or provenance is changed by the chart theme.
+const CHART_INK = Object.freeze({
+  bull: "var(--v19-ink-bull, #61BDA9)",
+  bear: "var(--v19-ink-bear, #D4828B)",
+  resistance: "var(--v19-ink-resistance, #D4828B)",
+  emaSlow: "var(--v19-ink-ema-slow, #8D9DAB)",
+  emaFast: "var(--v19-ink-ema-fast, #B9C8D7)",
+  neutralEvidence: "var(--v19-ink-neutral-evidence, #A7B6C5)",
+  candidate: "var(--v19-ink-candidate, #91A4B5)",
+  confirmed: "var(--v19-ink-confirmed, #C8D7E4)",
+  candidateBorder: "var(--v19-ink-candidate-border, #657685)",
+  confirmedBorder: "var(--v19-ink-confirmed-border, #798C9F)",
+  candidateText: "var(--v19-ink-candidate-text, #B6C3D0)",
+  confirmedText: "var(--v19-ink-confirmed-text, #E0E8EF)",
+  futureText: "var(--v19-ink-future-text, #A9B7C5)",
+  futureMuted: "var(--v19-ink-future-muted, #8292A1)",
+  conditionalSelected: "var(--v19-ink-conditional-selected, #E6EFF5)",
+  conditional: "var(--v19-ink-conditional, #AEBDCB)",
+  conditionalSelectedBg: "var(--v19-ink-conditional-selected-bg, #2B3640)",
+  conditionalBg: "var(--v19-ink-conditional-bg, #1B252E)",
+  textBright: "var(--v19-ink-text-bright, #F0F4F8)",
+  textSecondary: "var(--v19-ink-text-secondary, #C2CFDA)",
+  manual: "var(--v19-ink-manual, #B8C6D8)",
+  anchorBg: "var(--v19-ink-anchor-bg, #19232D)",
+  anchorStroke: "var(--v19-ink-anchor-stroke, #DCE7F0)",
+  anchorLabel: "var(--v19-ink-anchor-label, #DDE7EF)",
+  anchorPrice: "var(--v19-ink-anchor-price, #E2EAF0)",
+  scenarioBg: "var(--v19-ink-scenario-bg, #202B35)",
+  scenarioBorder: "var(--v19-ink-scenario-border, #657788)",
+  scenarioText: "var(--v19-ink-scenario-text, #E0E8EF)",
+  crosshair: "var(--v19-ink-crosshair, #9AABBA)",
+  lastCloseLine: "var(--v19-ink-last-close-line, #9CAEBE)",
+  lastCloseBadge: "var(--v19-ink-last-close-badge, #C6D1DC)",
+  labelBg: "var(--v19-ink-label-bg, #172029)",
+  plotDetail: "var(--v19-ink-plot-detail, #111820)",
+  plotBackground: "var(--v19-ink-plot-background, #0B1117)",
+  structureBg: "var(--v19-ink-structure-bg, #1B252E)",
+  deepBackground: "var(--v19-ink-deep-background, #090D12)",
+  evidenceOutline: "var(--v19-ink-evidence-outline, #B6C6D5)",
+  evidenceText: "var(--v19-ink-evidence-text, #DAE3EB)",
+  darkText: "var(--v19-ink-dark-text, #101820)",
+  hoverBg: "var(--v19-ink-hover-bg, #26323E)",
+  volumeRule: "var(--v19-ink-volume-rule, #26313B)",
+  hoverText: "var(--v19-ink-hover-text, #E9EEF4)",
+});
+
+// This shared cached formatter is accurate for BTC and micro-priced tokens.
+const f = formatVetoPrice;
+const time = (n: number, ru: boolean) =>
+  new Date(n).toLocaleString(ru ? "ru-RU" : "en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+export function VetoChartsCanvas({
+  result,
+  interval,
+  objects,
+  selectedId,
+  onSelect,
+  viewport,
+  onViewport,
+  ema,
+  drawings,
+  drawingTool,
+  onCreateDrawing,
+  onMoveDrawingAnchor,
+  canEditDrawings,
+  selectedDrawingId,
+  onSelectDrawing,
+  ru,
+  waiting,
+  sourceFailed,
+  replaying,
+  scenario,
+  scenarios,
+  scenarioEvidenceObject,
+  onScenarioSelect,
+  onScenarioEvidence,
+  onScenarioDismiss,
+  onCandleReplay,
+  replayAvailable,
+  focused,
+  theme,
+}: {
+  result: AutoChartResult;
+  interval: AutoChartInterval;
+  objects: ChartIntelligenceObject[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  viewport: ChartViewport;
+  onViewport: (next: ChartViewport) => void;
+  ema: boolean;
+  drawings: ManualChartDrawing[];
+  drawingTool: "cursor" | "horizontal" | "trendline";
+  onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
+  onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
+  canEditDrawings: boolean;
+  selectedDrawingId: string | null;
+  onSelectDrawing: (id: string) => void;
+  ru: boolean;
+  waiting: boolean;
+  sourceFailed: boolean;
+  replaying: boolean;
+  scenario: ChartScenario | null;
+  /** Currently observed conditional boundaries. Never predicted prices. */
+  scenarios: ChartScenario[];
+  /** Source object from the full verified registry, regardless of plot layer visibility. */
+  scenarioEvidenceObject: ChartIntelligenceObject | null;
+  onScenarioSelect: (id: string) => void;
+  onScenarioEvidence: (evidenceId: string) => void;
+  onScenarioDismiss: () => void;
+  onCandleReplay: (closeTime: number) => void;
+  replayAvailable: boolean;
+  focused: boolean;
+  theme: "dark" | "light";
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(1000);
+  const [hover, setHover] = useState<{ index: number; price: number } | null>(null);
+  // Pinned to a verified provider candle timestamp, not a viewport index.
+  const [pinnedCloseTime, setPinnedCloseTime] = useState<number | null>(null);
+  const [candleDetailsOpen, setCandleDetailsOpen] = useState(false);
+  // Local comparison anchor: only observed, closed candles in this market slice.
+  const [comparisonAnchorTime, setComparisonAnchorTime] = useState<number | null>(null);
+  const selectCandle = (closeTime: number) => {
+    setPinnedCloseTime((current) => current === closeTime ? null : closeTime);
+    setCandleDetailsOpen(false);
+  };
+  // Coalesce high-frequency pointer events into a single React render / frame.
+  // Pending hover must be cancelled when a chart snapshot or viewport changes.
+  const hoverFrame = useRef<number | null>(null);
+  const pendingHover = useRef<{ index: number; price: number } | null>(null);
+  const resetHover = useCallback(() => {
+    if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
+    hoverFrame.current = null;
+    pendingHover.current = null;
+    setHover(null);
+  }, []);
+  const queueHover = useCallback((value: { index: number; price: number }) => {
+    pendingHover.current = value;
+    if (hoverFrame.current != null) return;
+    hoverFrame.current = window.requestAnimationFrame(() => {
+      hoverFrame.current = null;
+      setHover(pendingHover.current);
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (hoverFrame.current != null) window.cancelAnimationFrame(hoverFrame.current);
+    },
+    [],
+  );
+  const [draft, setDraft] = useState<DrawingPoint | null>(null);
+  const [anchorPreview, setAnchorPreview] = useState<{
+    drawingId: string;
+    anchorIndex: number;
+    point: DrawingPoint;
+  } | null>(null);
+  const activeAnchor = useRef<{
+    pointerId: number;
+    drawingId: string;
+    anchorIndex: number;
+    original: DrawingPoint;
+    current: DrawingPoint;
+  } | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const suppressClick = useRef(false);
+  const gesture = useRef<{
+    x: number;
+    y: number;
+    view: ChartViewport;
+    distance: number;
+    pinchStartFraction: number;
+    moved: boolean;
+    multiTouch: boolean;
+    pointerId: number;
+  } | null>(null);
+  // Stable current callback, with a deterministic frame scheduler that also
+  // has unit tests for fast swipes, cancellation and pointer-up flushing.
+  const onViewportRef = useRef(onViewport);
+  onViewportRef.current = onViewport;
+  const gestureFrameRef = useRef<ReturnType<typeof createChartGestureFrameScheduler> | null>(null);
+  if (!gestureFrameRef.current)
+    gestureFrameRef.current = createChartGestureFrameScheduler({
+      request: (callback) => window.requestAnimationFrame(callback),
+      cancel: (id) => window.cancelAnimationFrame(id),
+      commit: (next) => onViewportRef.current(next),
+    });
+  const gestureFrames = gestureFrameRef.current;
+  useEffect(() => () => gestureFrames.cancel(), [gestureFrames]);
+  const clip = useId().replace(/:/g, "");
+  const mobile = width < 700;
+  // Focus is a real expanded chart, not merely a hidden navigation dock.
+  // Normal portrait mode stays stable, so the scenario ribbon remains easy to
+  // reach; focused mode spends more viewport height on observed candles.
+  const [focusViewportHeight, setFocusViewportHeight] = useState(800);
+  useEffect(() => {
+    const resize = () => setFocusViewportHeight(window.innerHeight);
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  // LENS mobile chart must own the screen, not sit inside a small widget.
+  // Height follows the real device viewport (bounded for landscape/desktop).
+  // Portrait chart now respects the actual screen; the prior hard 490px
+  // minimum pushed research controls behind the fixed mobile dock.
+  // Focus remains a true expanded chart and never reduces observed bars.
+  const height = mobile
+    ? focused
+      ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
+      : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
+    : Math.min(650, Math.max(480, width * 0.52));
+  useEffect(() => {
+    if (!host.current) return;
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setWidth(w);
+    });
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, []);
+  // A new closed candle should not destroy an unfinished user trendline.
+  // Changing drawing tool or entering Replay still cancels the draft, and the
+  // parent remounts this chart on market/timeframe changes (key={marketKey}).
+  useEffect(() => {
+    setDraft(null);
+    activeAnchor.current = null;
+    setAnchorPreview(null);
+    resetHover();
+  }, [drawingTool, replaying, resetHover]);
+  useEffect(() => {
+    activeAnchor.current = null;
+    setAnchorPreview(null);
+  }, [selectedDrawingId, result.lastCloseTime]);
+  useEffect(() => {
+    setDraft((previous) =>
+      previous && !result.rows.some((row) => row.closeTime === previous.time) ? null : previous,
+    );
+    resetHover();
+  }, [result.lastCloseTime, result.rows, resetHover]);
+  // An anchor from a previous historical prefix must never survive a Replay change.
+  // The parent also remounts the canvas on market/interval changes.
+  useEffect(() => { setComparisonAnchorTime(null); }, [replaying]);
+  useEffect(() => {
+    setComparisonAnchorTime((current) =>
+      current != null && !result.rows.some((row) => row.closeTime === current) ? null : current,
+    );
+  }, [result.rows]);
+  // After pan/zoom, the previous absolute hover index no longer belongs to
+  // the cursor's screen position. Fall back to the last visible candle until
+  // a new pointer move supplies a fresh crosshair index.
+  useEffect(() => {
+    resetHover();
+  }, [viewport.count, viewport.endTime, viewport.futureBars, resetHover]);
+  const g = useMemo(() => {
+    const window = chartWindow(result.rows, viewport);
+    if (window.rows.length < 2) return null;
+    const left = mobile ? 10 : 24,
+      right = width - (mobile ? 76 : 92),
+      top = 30,
+      bottom = height - 112;
+    const lo = Math.min(...window.rows.map((c) => c.low)),
+      hi = Math.max(...window.rows.map((c) => c.high));
+    const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
+    const low = (lo + hi - spread) / 2,
+      high = low + spread;
+    const futureBars = window.end === result.rows.length - 1
+      ? chartFutureBars(viewport, result.rows) : 0;
+    const span = window.rows.length + futureBars;
+    const x = (index: number) =>
+      left + ((index - window.start + 0.5) * (right - left)) / span;
+    const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
+    const price = (pixel: number) => high - ((pixel - top) / (bottom - top)) * spread;
+    const index = (pixel: number) =>
+      Math.min(
+        window.end,
+        Math.max(
+          window.start,
+          window.start + Math.floor(((pixel - left) / (right - left)) * span),
+        ),
+      );
+    const timeIndices = new Map(result.rows.map((row, i) => [row.closeTime, i]));
+    const atTime = (stamp: number) => timeIndices.get(stamp) ?? -1;
+    return {
+      ...window,
+      left,
+      right,
+      top,
+      bottom,
+      low,
+      high,
+      futureBars,
+      span,
+      x,
+      y,
+      price,
+      index,
+      atTime,
+      bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
+      maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
+    };
+  }, [result.rows, viewport, width, height, mobile]);
+  // SVG candle bodies and volume bars are pure derivatives of the closed
+  // market window. Keep their React elements stable while a 60fps crosshair
+  // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
+  const candleMarks = useMemo(
+    () =>
+      g?.rows.map((c, i) => {
+        const x = g.x(g.start + i);
+        const color = c.close >= c.open ? CHART_INK.bull : CHART_INK.bear;
+        return (
+          <g key={c.openTime}>
+            <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
+            <rect
+              x={x - g.bar / 2}
+              y={g.y(Math.max(c.open, c.close))}
+              width={g.bar}
+              height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
+              rx=".45"
+              fill={color}
+            />
+          </g>
+        );
+      }) ?? [],
+    [g],
+  );
+  const volumeMarks = useMemo(
+    () =>
+      g?.rows.map((c, i) => (
+        <rect
+          key={c.openTime}
+          x={g.x(g.start + i) - g.bar / 2}
+          width={g.bar}
+          y={height - 30 - (c.volume / g.maxVolume) * 40}
+          height={(c.volume / g.maxVolume) * 40}
+          fill={c.close >= c.open ? CHART_INK.bull : CHART_INK.bear}
+          opacity=".35"
+        />
+      )) ?? [],
+    [g, height],
+  );
+  // EMA polylines contain up to hundreds of segments. Keep stable between
+  // hover frames while preserving the exact closed-bar prefix at Replay.
+  const emaMarks = useMemo(
+    () =>
+      g && ema
+        ? [result.ema20, result.ema50].map((values, index) => (
+            <path
+              key={index}
+              fill="none"
+              stroke={index ? CHART_INK.emaSlow : CHART_INK.emaFast}
+              strokeWidth="1.25"
+              opacity=".7"
+              d={values
+                .slice(g.start, g.end + 1)
+                .map((p, i) =>
+                  p == null
+                    ? ""
+                    : `${i === 0 || values[g.start + i - 1] == null ? "M" : "L"}${g.x(g.start + i)},${g.y(p)}`,
+                )
+                .join(" ")}
+            />
+          ))
+        : [],
+    [g, ema, result.ema20, result.ema50],
+  );
+  // Static grid labels and date formatting do not change with the crosshair.
+  // Recalculate only for an actual viewport, language, or source change.
+  const priceGridMarks = useMemo(
+    () => g
+      ? Array.from({ length: 6 }, (_, i) =>
+          g.high - ((g.high - g.low) * i) / 5).map((price) => (
+          <g key={price}>
+            <line x1={g.left} x2={g.right}
+              y1={g.y(price)} y2={g.y(price)} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".18" : ".085"} />
+            <text x={g.right + 9} y={g.y(price) + 4} className="v10-axis">
+              {f(price)}
+            </text>
+          </g>
+        ))
+      : [],
+    [g, theme],
+  );
+  const timeGridMarks = useMemo(
+    () => g
+      ? Array.from({ length: mobile ? 3 : 6 }, (_, i) =>
+          g.start + Math.floor((i * (g.rows.length - 1)) / (mobile ? 2 : 5))
+        ).map((index) => (
+          <g key={index}>
+            <line x1={g.x(index)} x2={g.x(index)}
+              y1={g.top} y2={height - 30} stroke="var(--v19-grid, #FFFFFF)" opacity={theme === "light" ? ".14" : ".055"} />
+            <text x={g.x(index)} y={height - 10}
+              textAnchor="middle" className="v10-axis">
+              {new Date(result.rows[index]!.openTime).toLocaleDateString(ru ? "ru-RU" : "en-US", {
+                month: "short", day: "numeric", timeZone: "UTC",
+              })}
+            </text>
+          </g>
+        ))
+      : [],
+    [g, mobile, height, result.rows, ru, theme],
+  );
+  // Without a crosshair, inspection follows the last VISIBLE candle during pan.
+  // RVOL must use candles available before the inspected candle, not future volume.
+  const inspection = chartCandleInspection(
+    result.rows,
+    g?.end ?? -1,
+    hover?.index ?? null,
+    g?.start ?? 0,
+  );
+  const hovered = inspection.candle;
+  const pinnedIndex = pinnedCloseTime == null ? -1
+    : result.rows.findIndex((row) => row.closeTime === pinnedCloseTime);
+  const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
+  const pinned = pinnedVisible
+    ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
+  const candle = pinned?.candle ?? null;
+  // Source-stamped history strictly preceding this selected closed bar.
+  const moveContext = candle && result.status==="READY"
+    ? readV61CandleContext(result.rows,candle.closeTime,interval):null;
+  const effortContext = moveContext && candle && result.status==="READY"
+    ? readV62EffortResult(result.rows,candle.closeTime,interval):null;
+  const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
+    : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
+  const comparisonAnchor = comparisonAnchorIndex >= 0
+    ? result.rows[comparisonAnchorIndex] : null;
+  // Comparison is deliberately after-the-fact; never present it as a forecast,
+  // and reject an anchor later than the selected B candle.
+  const candleComparison = compareObservedCandles(
+    result.rows, comparisonAnchorTime, candle?.closeTime ?? null,
+  );
+  const candleRange = candle ? Math.max(0, candle.high - candle.low) : 0;
+  const bodyFraction = candle && candleRange > 0
+    ? Math.round(Math.abs(candle.close - candle.open) / candleRange * 100) : null;
+  const closeLocation = candle && candleRange > 0
+    ? Math.round((candle.close - candle.low) / candleRange * 100) : null;
+  const changePct = candle && candle.open > 0
+    ? (candle.close / candle.open - 1) * 100 : null;
+  const confirmedHere = candle
+    ? objects.filter((o) => o.kind === "structure_event" && o.confirmedAt === candle.closeTime)
+    : [];
+  // The closest level must have existed when this candle closed. Its CURRENT
+  // state is deliberately not implied by a historical selection.
+  const priorLevel = candle
+    ? objects.filter((o) => o.kind.endsWith("zone") &&
+        o.confirmedAt <= candle.closeTime &&
+        o.anchors.every((anchor) => anchor.time <= candle.closeTime) &&
+        Number.isFinite(o.price) && o.price > 0)
+      .sort((a,b) => Math.abs(a.price - candle.close) - Math.abs(b.price - candle.close)
+        || a.confirmedAt - b.confirmedAt)[0]
+    : undefined;
+  const levelDistancePct = candle && priorLevel
+    ? (candle.close / priorLevel.price - 1) * 100 : null;
+  const upperWickFraction = candle && candleRange > 0
+    ? Math.round((candle.high - Math.max(candle.open,candle.close)) / candleRange * 100)
+    : null;
+  const lowerWickFraction = candle && candleRange > 0
+    ? Math.round((Math.min(candle.open,candle.close) - candle.low) / candleRange * 100)
+    : null;
+  const candleShape = bodyFraction == null
+    ? (ru ? "Диапазон равен нулю" : "Zero range")
+    : bodyFraction >= 68
+      ? (ru ? "Тело занимает большую часть диапазона" : "Body occupies most of the range")
+      : upperWickFraction != null && upperWickFraction >= 46
+        ? (ru ? "Преобладает верхняя тень" : "Upper wick dominates")
+        : lowerWickFraction != null && lowerWickFraction >= 46
+          ? (ru ? "Преобладает нижняя тень" : "Lower wick dominates")
+          : (ru ? "Смешанная геометрия" : "Mixed geometry");
+  // The current snapshot can contain objects that did not yet exist at the
+  // candle visible after pan. Do not draw those objects back in time.
+  const visibleObjects = useMemo(
+    () => chartEvidenceVisibleAt(objects, g?.rows.at(-1)?.closeTime ?? null),
+    [objects, g],
+  );
+  // An observed BOS or SHIFT? belongs at its actual confirmation candle.
+  // Do not show a "floating" marker for an event outside the current window.
+  const structureVisuals = useMemo(
+    () => new Map(
+      g
+        ? visibleObjects
+            .filter((o) => o.kind === "structure_event")
+            .map((o) => [o.id, chartStructureBreakVisual(o, result.rows, g.start, g.end)] as const)
+            .filter((pair) => pair[1] != null)
+        : [],
+    ),
+    [g, visibleObjects, result.rows],
+  );
+  const plottedObjects = useMemo(
+    () => visibleObjects.filter(
+      (o) => o.kind !== "structure_event" || structureVisuals.has(o.id),
+    ),
+    [visibleObjects, structureVisuals],
+  );
+  // In Forensic a dense cluster of historical events is possible. Show the
+  // latest observed event badge (plus any explicitly selected older one);
+  // the remaining dated event marks stay accessible without text collisions.
+  const latestStructureId = useMemo(
+    () => plottedObjects
+      .filter((o) => o.kind === "structure_event")
+      .sort((a, b) => b.confirmedAt - a.confirmedAt || a.id.localeCompare(b.id))[0]?.id,
+    [plottedObjects],
+  );
+  // A single collision domain for right-aligned S/R and Fibonacci badges.
+  // Their true observed price lines and the source prices never move.
+  // A selected Fibonacci object retains its central ratio label, while ordinary
+  // zone tags win over decorative ratio labels if vertical space runs out.
+  const priceLabelPositions = useMemo(() => new Map(
+    g
+      ? layoutChartPriceLabels(
+          [
+            // Protect the last visible CLOSED candle's price badge against S/R.
+            ...(g.rows.at(-1) ? [{
+              id: "__v58_last_closed_price__",
+              idealY: g.y(g.rows.at(-1)!.close) - 6,
+              selected: true, priority: Number.MAX_SAFE_INTEGER,
+            }] : []),
+            ...visibleObjects.flatMap((item) =>
+            item.kind.endsWith("zone")
+              ? [{
+                  id: item.id,
+                  idealY: g.y(item.price) - 6,
+                  selected: selectedId === item.id,
+                  priority: item.priority.score,
+                }]
+              : item.kind === "fibonacci"
+                ? result.fibonacci.map((fib, index) => ({
+                    id: item.id + ":fib:" + fib.ratio,
+                    idealY: g.y(fib.price) - 4,
+                    selected: selectedId === item.id &&
+                      index === Math.floor(result.fibonacci.length / 2),
+                    priority: item.priority.score - 100,
+                  }))
+                : [],
+          ),
+           ],
+          g.top,
+          g.bottom,
+          mobile ? 20 : 19,
+        ).map((item) => [item.id, item] as const)
+      : [],
+  ), [g, visibleObjects, selectedId, result.fibonacci, mobile]);
+  // Structure event badges share screen space with the already allocated
+  // right-edge S/R and Fibonacci price tags. Do not move the event geometry,
+  // alter actual prices or hide its selectable marker when labels are crowded.
+  const structureBadgePositions = useMemo(() => new Map(
+    g
+      ? layoutChartStructureBadges(
+          plottedObjects
+            .filter((object) =>
+              object.kind === "structure_event" &&
+              (selectedId === object.id || object.id === latestStructureId))
+            .flatMap((object) => {
+              const event = structureVisuals.get(object.id);
+              if (!event) return [];
+              const badgeWidth = event.candidate ? 78 : 65;
+              const markerX = g.x(event.eventIndex);
+              const markerY = g.y(event.closePrice);
+              return [{
+                id: object.id,
+                x: Math.max(g.left + 2, Math.min(
+                  g.right - badgeWidth - 2,
+                  markerX - (markerX > g.right - 110 ? 90 : 0),
+                )),
+                y: Math.max(g.top + 2, Math.min(g.bottom - 24, markerY - 32)),
+                width: badgeWidth,
+                height: 22,
+                selected: object.id === selectedId,
+                priority: object.priority.score,
+              }];
+            }),
+          [...priceLabelPositions].map(([id, label]) => {
+            const isFib = id.includes(":fib:");
+            const badgeWidth = isFib ? 55 : mobile ? 104 : 116;
+            return {
+              x: g.right - badgeWidth,
+              y: label.y - (isFib ? 12 : 13),
+              width: badgeWidth,
+              height: isFib ? 17 : 18,
+            };
+          }),
+          {
+            x: g.left + 2,
+            y: g.top + 2,
+            width: g.right - g.left - 4,
+            height: g.bottom - g.top - 4,
+          },
+        ).map((item) => [item.id, item] as const)
+      : [],
+  ), [g, plottedObjects, selectedId, latestStructureId, structureVisuals,
+      priceLabelPositions, mobile]);
+  // Conditional scenarios are generated from the analysis snapshot as a whole.
+  // Do not project their conditions onto a panned earlier viewport.
+  const visibleScenario = g && g.end === result.rows.length - 1 ? scenario : null;
+  const focusedScenarioEvidence = visibleScenario?.evidenceObjectId &&
+    scenarioEvidenceObject?.id === visibleScenario.evidenceObjectId
+    ? scenarioEvidenceObject : null;
+  const scenarioTriggerGap = visibleScenario?.trigger != null && g?.rows.at(-1)?.close
+    ? ((visibleScenario.trigger / g.rows.at(-1)!.close) - 1) * 100
+    : null;
+  // Scenario labels reserve a separate rail in empty future time. Their
+  // real trigger prices and historical market geometry are not relocated.
+  const scenarioRail = useMemo(
+    () =>
+      g && !replaying && !waiting && !sourceFailed &&
+      g.end === result.rows.length - 1
+        ? chartScenarioRailMarkers(
+            scenarios, scenario?.id ?? null, g.top, g.bottom,
+            g.futureBars, g.y,
+          )
+        : [],
+    [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length],
+  );
+  const loadedCloseTimes = useMemo(
+    () => new Set(result.rows.map((bar) => bar.closeTime)),
+    [result.rows],
+  );
+  const renderableDrawings = useMemo(
+    () => renderableManualDrawings(drawings, replaying, loadedCloseTimes),
+    [drawings, replaying, loadedCloseTimes],
+  );
+  const hiddenTrendlines = replaying ? 0 : drawings.length - renderableDrawings.length;
+  const outsideAvailableRange =
+    !waiting &&
+    !sourceFailed &&
+    result.rows.length > 0 &&
+    viewport.endTime != null &&
+    viewport.endTime < result.rows[0]!.closeTime;
+  const position = useCallback(
+    (event: { clientX: number; clientY: number }) => {
+      const rect = svg.current?.getBoundingClientRect();
+      return rect
+        ? {
+            x: ((event.clientX - rect.left) * width) / rect.width,
+            y: ((event.clientY - rect.top) * height) / rect.height,
+          }
+        : null;
+    },
+    [width, height],
+  );
+  function beginAnchorDrag(
+    event: PointerEvent<SVGCircleElement>,
+    drawing: ManualChartDrawing,
+    anchorIndex: number,
+  ) {
+    if (
+      !g ||
+      !canEditDrawings ||
+      replaying ||
+      drawingTool !== "cursor" ||
+      selectedDrawingId !== drawing.id ||
+      event.button > 0
+    )
+      return;
+    const original = drawing.points[anchorIndex];
+    if (!original || !loadedCloseTimes.has(original.time)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    suppressClick.current = true;
+    resetHover();
+    activeAnchor.current = {
+      pointerId: event.pointerId,
+      drawingId: drawing.id,
+      anchorIndex,
+      original: { ...original },
+      current: { ...original },
+    };
+    setAnchorPreview({ drawingId: drawing.id, anchorIndex, point: { ...original } });
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Some Android WebViews cancel gestures before pointer capture starts.
+    }
+  }
+  function moveAnchorDrag(event: PointerEvent<SVGCircleElement>, drawing: ManualChartDrawing) {
+    const active = activeAnchor.current;
+    if (!g || !active || active.pointerId !== event.pointerId || active.drawingId !== drawing.id)
+      return;
+    event.stopPropagation();
+    event.preventDefault();
+    const point = position(event);
+    if (!point) return;
+    const candle = result.rows[g.index(point.x)];
+    const price = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
+    if (!candle) return;
+    const candidate = { time: candle.closeTime, price };
+    if (!moveManualDrawingAnchor(drawing, active.anchorIndex, candidate, loadedCloseTimes)) return;
+    if (candidate.time === active.current.time && candidate.price === active.current.price) return;
+    active.current = candidate;
+    setAnchorPreview({
+      drawingId: drawing.id,
+      anchorIndex: active.anchorIndex,
+      point: candidate,
+    });
+  }
+  function finishAnchorDrag(event: PointerEvent<SVGCircleElement>, commit: boolean) {
+    const active = activeAnchor.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    event.preventDefault();
+    activeAnchor.current = null;
+    setAnchorPreview(null);
+    suppressClick.current = true;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId))
+        event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* Pointer may already have been cancelled by the browser. */
+    }
+    if (
+      commit &&
+      (active.current.time !== active.original.time ||
+        active.current.price !== active.original.price)
+    )
+      onMoveDrawingAnchor(active.drawingId, active.anchorIndex, active.current);
+  }
+  function nudgeAnchor(
+    event: React.KeyboardEvent<SVGCircleElement>,
+    drawing: ManualChartDrawing,
+    anchorIndex: number,
+    current: DrawingPoint,
+  ) {
+    if (
+      !canEditDrawings ||
+      replaying ||
+      drawingTool !== "cursor" ||
+      !g ||
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    let time = current.time,
+      price = current.price;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const index = g.atTime(current.time);
+      const nextIndex = index + (event.key === "ArrowLeft" ? -1 : 1);
+      if (nextIndex < g.start || nextIndex > g.end) return;
+      const candidate = result.rows[nextIndex];
+      if (!candidate) return;
+      time = candidate.closeTime;
+    } else {
+      // Descriptive manual annotation, not an exchange trade tick or order.
+      const step = Math.max((result.atr14 ?? 0) / 10, price * 0.0005);
+      price = event.key === "ArrowUp" ? price + step : price - step;
+      price = Math.max(g.low, Math.min(g.high, price));
+    }
+    const next = { time, price };
+    if (moveManualDrawingAnchor(drawing, anchorIndex, next, loadedCloseTimes))
+      onMoveDrawingAnchor(drawing.id, anchorIndex, next);
+  }
+  function down(event: PointerEvent<SVGSVGElement>) {
+    if (!g || event.button > 0) return;
+    if (activeAnchor.current) return; // Extra touch cannot pan during an A/B drag.
+    // Selected manual anchors own their pointer stream and MUST NOT start
+    // the chart's pinch/pan or begin a new drawing while being repositioned.
+    if ((event.target as Element).closest("[data-manual-anchor]")) {
+      suppressClick.current = true;
+      return;
+    }
+    // Interactive scenario badges belong to the evidence UI, not to the
+    // drag/pinch or user drawing surface.
+    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
+    if (!touches.current.size) {
+      suppressClick.current = false;
+      gestureFrames.reset(viewport);
+    }
+    // Distinguish touch from hardware-keyboard focus: Android WebView can
+    // apply :focus-visible to the whole SVG after an ordinary finger tap.
+    // A keyboard focus ring remains visible when arrow/A commands are used.
+    event.currentTarget.dataset["v52PointerInput"] =
+      event.pointerType === "touch" ? "touch" : "pointer";
+    // Capture gesture starts even on evidence lines. A stationary tap still
+    // selects the object; a drag must pan the chart instead of being blocked.
+    if (!(event.target as Element).closest("[data-object-id],[data-drawing-id]"))
+      event.currentTarget.setPointerCapture(event.pointerId);
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...touches.current.values()];
+    const multiTouch = points.length > 1;
+    // Once a pinch has started, the remaining finger must never become a
+    // single-finger pan or a drawing tap until ALL pointers are released.
+    if (multiTouch) {
+      suppressClick.current = true;
+      for (const pointerId of touches.current.keys()) {
+        try {
+          event.currentTarget.setPointerCapture(pointerId);
+        } catch {
+          // Some Android WebViews may have already cancelled the pointer.
+        }
+      }
+    }
+    const midpoint =
+      points.length === 2
+        ? position({
+            clientX: (points[0]!.x + points[1]!.x) / 2,
+            clientY: (points[0]!.y + points[1]!.y) / 2,
+          })
+        : null;
+    gesture.current = {
+      x: event.clientX,
+      y: event.clientY,
+      view: viewport,
+      moved: multiTouch,
+      multiTouch,
+      pointerId: event.pointerId,
+      pinchStartFraction:
+        midpoint && g.right > g.left
+          ? Math.max(0, Math.min(1, (midpoint.x - g.left) / (g.right - g.left)))
+          : 0.5,
+      distance:
+        points.length === 2
+          ? Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
+          : 0,
+    };
+  }
+  function move(event: PointerEvent<SVGSVGElement>) {
+    if (!g || activeAnchor.current) return;
+    const p = position(event);
+    // Touch gestures should not leave a ghost mouse crosshair on the chart.
+    // Pen and mouse hover retain precise candle inspection.
+    if (event.pointerType !== "touch" && p && p.x >= g.left && p.x <= g.right && p.y <= g.bottom)
+      queueHover({ index: g.index(p.x), price: g.price(p.y) });
+    const drag = gesture.current;
+    if (!drag || !touches.current.has(event.pointerId)) return;
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const points = [...touches.current.values()];
+    const dx = event.clientX - drag.x,
+      dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) {
+      drag.moved = true;
+      suppressClick.current = true;
+      try {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId))
+          event.currentTarget.setPointerCapture(event.pointerId);
+      } catch { /* Android WebView may cancel a pointer during a pinch. */ }
+    }
+    if (drag.multiTouch && points.length === 2 && drag.distance > 0) {
+      drag.moved = true;
+      suppressClick.current = true;
+      const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
+      if (distance > 0) {
+        const midpoint = position({
+          clientX: (points[0]!.x + points[1]!.x) / 2,
+          clientY: (points[0]!.y + points[1]!.y) / 2,
+        });
+        if (midpoint && g.right > g.left) {
+          const targetFraction = Math.max(
+            0,
+            Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
+          );
+          const factor = drag.distance / distance;
+          // Ignore pointer sensor jitter; otherwise Android can trigger React
+          // work with no actual visible change while both fingers are resting.
+          if (
+            Math.abs(factor - 1) > 0.01 ||
+            Math.abs(targetFraction - drag.pinchStartFraction) > 0.01
+          )
+            gestureFrames.schedule(
+              zoomChartViewportAt(
+                result.rows,
+                drag.view,
+                factor,
+                drag.pinchStartFraction,
+                targetFraction,
+              ),
+            );
+        }
+      }
+    } else if (
+      !drag.multiTouch &&
+      points.length === 1 &&
+      drag.moved &&
+      event.pointerId === drag.pointerId &&
+      drawingTool === "cursor" &&
+      Math.abs(dx) >= 3
+    ) {
+      // Pan follows horizontal motion even when a natural thumb swipe is
+      // diagonal. The old dx > dy gate felt like a frozen chart on phones.
+      gestureFrames.schedule(
+        panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
+      );
+    }
+  }
+  function up(event: PointerEvent<SVGSVGElement>) {
+    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
+    const drag = gesture.current;
+    touches.current.delete(event.pointerId);
+    if (!touches.current.size) {
+      gestureFrames.flush(); // commit the final position on touch end
+      gesture.current = null;
+      if (event.pointerType === "touch") resetHover();
+    } else if (drag) drag.moved = true;
+    if (!g || !drag || drag.moved) return;
+    const p = position(event);
+    if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
+    if (drawingTool === "cursor") {
+      // Android WebView retargets synthetic click when pointer capture was on
+      // the SVG, so handle a stationary tap at pointer-up, not only onClick.
+      // Evidence objects keep their higher-priority tap action.
+      if ((event.target as Element).closest(
+        "[data-object-id],[data-drawing-id],[data-manual-anchor],[data-v13-scenario-hit]"
+      )) return;
+      if (p.x > g.x(g.end) + g.bar / 2) return;
+      const selectedCandle = result.rows[g.index(p.x)];
+      if (selectedCandle) {
+        selectCandle(selectedCandle.closeTime);
+        suppressClick.current = true; // ignore follow-up synthetic click
+      }
+      return;
+    }
+    const point = { time: result.rows[g.index(p.x)]!.closeTime, price: g.price(p.y) };
+    if (point.price <= 0) return;
+    if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
+    else if (!draft) setDraft(point);
+    else if (draft.time !== point.time) {
+      onCreateDrawing("trendline", [draft, point]);
+      setDraft(null);
+    }
+  }
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.altKey) return;
+      event.preventDefault();
+      if (!g || g.right <= g.left) return;
+      const mouse = position(event);
+      const fraction = mouse
+        ? Math.max(0, Math.min(1, (mouse.x - g.left) / (g.right - g.left)))
+        : 0.5;
+      onViewport(
+        zoomChartViewportAt(result.rows, viewport, event.deltaY > 0 ? 1.12 : 0.88, fraction),
+      );
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [result.rows, viewport, onViewport, g, position]);
+  const choose = useCallback(
+    (object: ChartIntelligenceObject) =>
+      onSelect(selectedId === object.id ? null : object.id),
+    [onSelect, selectedId],
+  );
+  // The evidence layer contains dense interactive SVG geometry. Pointer hover
+  // should update only the crosshair and OHLCV, not rebuild every level,
+  // trendline, Fibonacci path, BOS marker, and their React event handlers.
+  // React still invalidates this cache whenever the plot, evidence, selection,
+  // tool mode or language really changes.
+  const evidenceMarks = useMemo(() => {
+    if (!g) return [];
+    return plottedObjects.map((object) => {
+              const structure = structureVisuals.get(object.id);
+              const structureBadge = structureBadgePositions.get(object.id);
+              const active = selectedId === object.id,
+                dim = selectedId != null && !active;
+              const color =
+                object.side === "support"
+                  ? CHART_INK.bull
+                  : object.side === "resistance"
+                    ? CHART_INK.resistance
+                    : CHART_INK.neutralEvidence;
+              const labelPosition = priceLabelPositions.get(object.id);
+              const a = object.anchors[0]!,
+                b = object.anchors.at(-1)!;
+              const x1 = g.x(g.atTime(a.time)),
+                x2 = g.x(g.atTime(object.endTime));
+              const props = {
+                pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
+                role: "button",
+                tabIndex: 0,
+                "aria-label": chartObjectLabel(object, ru) +
+                   (object.kind.endsWith("zone") ? " · " + f(object.price) +
+                     (ru ? " · нажать для объяснения" : " · tap to explain") : ""),
+                "aria-pressed": active,
+                "data-object-id": object.id,
+                "data-kind": object.kind,
+                "data-confirmed-at": object.confirmedAt,
+                // Allow pointerdown capture to reach the parent SVG: any
+                // plotted evidence line can be the starting point for pan.
+                // Stationary taps still select the original object.
+                onClick: () => {
+                  if (!suppressClick.current) choose(object);
+                },
+                onKeyDown: (e: React.KeyboardEvent<SVGGElement>) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    choose(object);
+                  }
+                },
+              };
+              return (
+                <g key={object.id} {...props} opacity={dim ? 0.22 : 1} className="v10-auto-object">
+                  {object.kind.endsWith("zone") ? (
+                    <>
+                      {object.band && (
+                        <rect
+                          x={g.left}
+                          width={g.right - g.left}
+                          y={g.y(object.band[1])}
+                          height={Math.max(2, g.y(object.band[0]) - g.y(object.band[1]))}
+                          fill={color}
+                          opacity=".08"
+                        />
+                      )}
+                      <line
+                        x1={g.left}
+                        x2={g.right}
+                        y1={g.y(object.price)}
+                        y2={g.y(object.price)}
+                        stroke="transparent"
+                        strokeWidth="18"
+                      />
+                      <line
+                        x1={g.left}
+                        x2={g.right}
+                        y1={g.y(object.price)}
+                        y2={g.y(object.price)}
+                        stroke={color}
+                        opacity={active ? 1 : 0.65}
+                        strokeWidth={active ? 2 : 1}
+                        strokeDasharray="5 4"
+                      />
+                      {labelPosition && (
+                        <g
+                          aria-hidden="true"
+                          data-price-label-id={object.id}
+                          data-price-label-y={labelPosition.y}
+                          data-real-price-y={g.y(object.price)}
+                        >
+                          {labelPosition.shifted && (
+                            <path
+                              d={`M ${g.right - 2} ${g.y(object.price)} L ${g.right - 9} ${labelPosition.y - 4}`}
+                              stroke={color}
+                              strokeWidth="1"
+                              opacity=".75"
+                              fill="none"
+                            />
+                          )}
+                          <rect
+                            x={g.right - (mobile ? 104 : 116)}
+                            y={labelPosition.y - 13}
+                            width={mobile ? 104 : 116}
+                            height="18"
+                            rx="3"
+                            fill={CHART_INK.labelBg}
+                            stroke={color}
+                            strokeOpacity={active ? ".75" : ".4"}
+                            strokeWidth=".75"
+                          />
+                          <text
+                            x={g.right - 5}
+                            y={labelPosition.y}
+                            textAnchor="end"
+                            fill={color}
+                            fontSize="10"
+                          >
+                            {object.side === "support" ? "S" : "R"} · {f(object.price)}
+                          </text>
+                        </g>
+                      )}
+                    </>
+                  ) : object.kind === "trendline" ? (
+                    <>
+                      <line
+                        x1={x1}
+                        y1={g.y(a.price)}
+                        x2={x2}
+                        y2={g.y(object.endPrice)}
+                        stroke="transparent"
+                        strokeWidth="20"
+                      />
+                      <line
+                        x1={x1}
+                        y1={g.y(a.price)}
+                        x2={x2}
+                        y2={g.y(object.endPrice)}
+                        stroke={color}
+                        strokeWidth={active ? 2.2 : 1.5}
+                        strokeDasharray={object.state === "BROKEN" ? "5 5" : undefined}
+                      />
+                      <text
+                        x={g.x(g.atTime(b.time)) + 5}
+                        y={g.y(b.price) - 9}
+                        fill={color}
+                        fontSize="10"
+                      >
+                        TL
+                      </text>
+                    </>
+                  ) : object.kind === "structure_event" && structure ? (
+                    <g
+                      className="v10-structure-break"
+                      data-structure-kind={structure.candidate ? "SHIFT_CANDIDATE" : "BOS"}
+                      data-structure-event-time={structure.eventTime}
+                      data-structure-boundary={structure.boundaryPrice}
+                      data-structure-close={structure.closePrice}
+                    >
+                      <line
+                        x1={g.x(structure.pivotIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        x2={g.x(structure.eventIndex)}
+                        y2={g.y(structure.boundaryPrice)}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
+                        strokeWidth={active ? 1.8 : 1.2}
+                        strokeDasharray={structure.candidate ? "3 5" : "6 4"}
+                        opacity={active ? 1 : 0.78}
+                      />
+                      <circle
+                        cx={g.x(structure.pivotIndex)}
+                        cy={g.y(structure.boundaryPrice)}
+                        r={active ? 4 : 2.5}
+                        fill={CHART_INK.plotDetail}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
+                        strokeWidth="1.5"
+                      />
+                      <line
+                        x1={g.x(structure.eventIndex)}
+                        x2={g.x(structure.eventIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        y2={g.y(structure.closePrice)}
+                        stroke="transparent"
+                        strokeWidth="21"
+                      />
+                      <line
+                        x1={g.x(structure.eventIndex)}
+                        x2={g.x(structure.eventIndex)}
+                        y1={g.y(structure.boundaryPrice)}
+                        y2={g.y(structure.closePrice)}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
+                        strokeWidth={active ? 2.6 : 1.8}
+                        strokeDasharray={structure.candidate ? "3 3" : undefined}
+                      />
+                      <circle
+                        cx={g.x(structure.eventIndex)}
+                        cy={g.y(structure.closePrice)}
+                        r={active ? 6 : 4}
+                        fill={CHART_INK.plotBackground}
+                        stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
+                        strokeWidth="2"
+                      />
+                      {structureBadge && (
+                        <>
+                          {structureBadge.shifted && (
+                            <path
+                              data-structure-label-leader={object.id}
+                              d={`M ${g.x(structure.eventIndex)} ${g.y(structure.closePrice)} L ${structureBadge.x + 7} ${structureBadge.y + 18}`}
+                              fill="none"
+                              stroke={structure.candidate ? CHART_INK.candidate : CHART_INK.confirmed}
+                              strokeWidth="1"
+                              strokeDasharray="2 4"
+                              opacity=".65"
+                              pointerEvents="none"
+                            />
+                          )}
+                          <rect
+                            data-structure-label={structure.label}
+                            data-structure-label-id={object.id}
+                            data-structure-badge-x={structureBadge.x}
+                            data-structure-badge-y={structureBadge.y}
+                            x={structureBadge.x}
+                            y={structureBadge.y}
+                            width={structure.candidate ? 78 : 65}
+                            height="22"
+                            rx="4"
+                            fill={CHART_INK.structureBg}
+                            stroke={structure.candidate ? CHART_INK.candidateBorder : CHART_INK.confirmedBorder}
+                          />
+                          <text
+                            x={structureBadge.x + 5}
+                            y={structureBadge.y + 15}
+                            fill={structure.candidate ? CHART_INK.candidateText : CHART_INK.confirmedText}
+                            fontSize="10"
+                            fontWeight="650"
+                          >
+                            {structure.label}
+                          </text>
+                        </>
+                      )}
+                    </g>
+                  ) : object.kind === "fibonacci" ? (
+                    result.fibonacci.map((fib) => {
+                      const ratioLabel = priceLabelPositions.get(object.id + ":fib:" + fib.ratio);
+                      return (
+                        <g key={fib.ratio}>
+                          <line
+                            x1={x1}
+                            x2={g.right}
+                            y1={g.y(fib.price)}
+                            y2={g.y(fib.price)}
+                            stroke="transparent"
+                            strokeWidth="12"
+                          />
+                          <line
+                            x1={x1}
+                            x2={g.right}
+                            y1={g.y(fib.price)}
+                            y2={g.y(fib.price)}
+                            stroke={color}
+                            strokeDasharray="2 6"
+                            opacity=".6"
+                          />
+                          {ratioLabel && (
+                            <g
+                              aria-hidden="true"
+                              data-fib-price-label={fib.ratio}
+                              data-price-label-id={ratioLabel.id}
+                              data-price-label-y={ratioLabel.y}
+                              data-real-price-y={g.y(fib.price)}
+                            >
+                              {ratioLabel.shifted && (
+                                <path
+                                  d={`M ${g.right - 2} ${g.y(fib.price)} L ${g.right - 7} ${ratioLabel.y - 4}`}
+                                  stroke={color}
+                                  strokeWidth="1"
+                                  opacity=".6"
+                                  fill="none"
+                                />
+                              )}
+                              <rect
+                                x={g.right - 55}
+                                y={ratioLabel.y - 12}
+                                width="55"
+                                height="17"
+                                rx="3"
+                                fill={CHART_INK.labelBg}
+                                stroke={color}
+                                strokeOpacity={active ? ".6" : ".32"}
+                                strokeWidth=".7"
+                              />
+                              <text
+                                x={g.right - 5}
+                                y={ratioLabel.y}
+                                fill={color}
+                                textAnchor="end"
+                                fontSize="9"
+                              >
+                                F · {fib.ratio}
+                              </text>
+                            </g>
+                          )}
+                        </g>
+                      );
+                    })
+                  ) : (
+                    <>
+                      <circle
+                        cx={g.x(g.atTime(b.time))}
+                        cy={g.y(b.price)}
+                        r={active ? 7 : 5}
+                        fill={CHART_INK.deepBackground}
+                        stroke={color}
+                      />
+                      <text
+                        x={
+                          g.x(g.atTime(b.time)) > g.right - 85
+                            ? g.x(g.atTime(b.time)) - 7
+                            : g.x(g.atTime(b.time)) + 7
+                        }
+                        textAnchor={g.x(g.atTime(b.time)) > g.right - 85 ? "end" : "start"}
+                        y={g.y(b.price) - 10}
+                        fill={color}
+                        fontSize="10"
+                      >
+                        {object.label}
+                      </text>
+                    </>
+                  )}
+                  {active &&
+                    object.anchors
+                      .filter((_, index, anchors) =>
+                        anchors.length <= 2 || index === 0 || index === anchors.length - 1)
+                      .map((p, index) => (
+                      <g
+                        key={p.time + ":" + index}
+                        pointerEvents="none"
+                        className="v11-evidence-anchor"
+                      >
+                        <circle
+                          cx={g.x(g.atTime(p.time))}
+                          cy={g.y(p.price)}
+                          r="4.5"
+                          fill={CHART_INK.deepBackground}
+                          stroke={CHART_INK.evidenceOutline}
+                          strokeWidth="1.6"
+                        />
+                        <text
+                          x={g.x(g.atTime(p.time)) + 8}
+                          y={g.y(p.price) + 15}
+                          fill={CHART_INK.evidenceText}
+                          fontSize="9.5"
+                        >
+                          {String.fromCharCode(65 + index)}
+                        </text>
+                      </g>
+                    ))}
+                </g>
+              );
+            });
+  }, [
+    g, plottedObjects, structureVisuals, structureBadgePositions,
+    priceLabelPositions, selectedId, drawingTool, mobile, ru,
+    result.fibonacci, choose,
+  ]);
+  return (
+    <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
+      data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
+      <div className="v10-ohlcv" aria-live="off">
+        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+        {hovered && (
+          <>
+            <span>
+              O <b>{f(hovered.open)}</b>
+            </span>
+            <span>
+              H <b>{f(hovered.high)}</b>
+            </span>
+            <span>
+              L <b>{f(hovered.low)}</b>
+            </span>
+            <span>
+              C <b>{f(hovered.close)}</b>
+            </span>
+            <span>
+              V <b>{f(hovered.volume)}</b>
+            </span>
+            <span>
+              RVOL20{" "}
+              <b>
+                {inspection.relativeVolume20 == null
+                  ? "—"
+                  : inspection.relativeVolume20.toFixed(2) + "×"}
+              </b>
+            </span>
+          </>
+        )}
+      </div>
+      {!g ? (
+        <div className="v10-feed-empty" role="status">
+          <Crosshair size={28} />
+          <strong>
+            {waiting
+              ? ru
+                ? "Загружаем закрытые свечи"
+                : "Loading closed candles"
+              : sourceFailed
+                ? ru
+                  ? "Источник недоступен"
+                  : "Source unavailable"
+                : outsideAvailableRange
+                  ? ru
+                    ? "Дата раньше доступных свечей"
+                    : "Selected date precedes available candles"
+                  : ru
+                    ? "Недостаточно истории"
+                    : "Insufficient history"}
+          </strong>
+          <p>
+            {outsideAvailableRange
+              ? ru
+                ? "Выбранная дата вне загруженной истории. Используйте «Сбросить положение»."
+                : "The selected date is outside the loaded history. Use Reset viewport."
+              : ru
+                ? "Проверьте подключение или обновите источник. Котировки не подставляются."
+                : "Check the connection or refresh the source. Prices are never substituted."}
+          </p>
+        </div>
+      ) : (
+        <svg
+          ref={svg}
+          viewBox={`0 0 ${width} ${height}`}
+          className="v10-chart"
+          data-v15-chart-ink="obsidian"
+          data-v19-chart-theme={theme}
+          role="group"
+          tabIndex={0}
+          aria-label={
+            ru
+              ? "Свечной график. Стрелки — сдвиг, Shift+стрелки — выбор свечи, A — закрепить для сравнения, плюс и минус — масштаб."
+              : "Candlestick chart. Arrow keys pan; Shift+arrows select candles; A pins comparison anchor; plus and minus zoom."
+          }
+          data-bars={g.rows.length}
+          data-end={g.rows.at(-1)?.closeTime}
+          data-object-count={plottedObjects.length}
+          onClick={(event) => {
+            if (!g || drawingTool !== "cursor" || suppressClick.current) return;
+            if ((event.target as Element).closest(
+              "[data-object-id],[data-drawing-id],[data-manual-anchor],[data-v13-scenario-hit]"
+            )) return;
+            const p = position(event);
+            if (!p || p.x < g.left || p.x > g.x(g.end) + g.bar / 2 ||
+                p.y < g.top || p.y > g.bottom) return;
+            const next = result.rows[g.index(p.x)];
+            if (!next) return;
+            selectCandle(next.closeTime);
+          }}
+          onPointerDownCapture={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            gestureFrames.cancel();
+                  touches.current.clear();
+            gesture.current = null;
+            suppressClick.current = true;
+            resetHover();
+          }}
+          onPointerLeave={() => {
+            if (!gesture.current) resetHover();
+          }}
+          onKeyDown={(event) => {
+            if (event.currentTarget === event.target)
+              event.currentTarget.dataset["v52PointerInput"] = "keyboard";
+            // Interactive SVG evidence labels have their own keyboard actions.
+            // Never hijack a key that belongs to a focused child control.
+            if (event.currentTarget !== event.target) return;
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (drawingTool === "cursor" && event.key.toLowerCase() === "a") {
+              event.preventDefault();
+              const time = pinnedVisible && candle ? candle.closeTime : result.rows[g.end]?.closeTime;
+              if (time != null)
+                setComparisonAnchorTime((previous) => previous === time ? null : time);
+              return;
+            }
+            if (drawingTool === "cursor" && event.shiftKey &&
+                (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+              event.preventDefault();
+              const nextTime = stepObservedCandleTime(
+                result.rows, g.start, g.end,
+                pinnedVisible ? pinnedCloseTime : null,
+                event.key === "ArrowLeft" ? -1 : 1,
+              );
+              if (nextTime != null) {
+                setPinnedCloseTime(nextTime);
+                setCandleDetailsOpen(false);
+              }
+              return;
+            }
+            if (["ArrowLeft", "ArrowRight", "+", "=", "-", "Escape"].includes(event.key))
+              event.preventDefault();
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight")
+              onViewport(
+                panChartViewport(result.rows, viewport, event.key === "ArrowLeft" ? -10 : 10),
+              );
+            if (event.key === "+" || event.key === "=")
+              onViewport(zoomChartViewport(result.rows, viewport, 0.8));
+            if (event.key === "-") onViewport(zoomChartViewport(result.rows, viewport, 1.25));
+            if (event.key === "Escape") {
+              onSelect(null);
+              setDraft(null);
+              setPinnedCloseTime(null);
+              setComparisonAnchorTime(null);
+              setCandleDetailsOpen(false);
+            }
+          }}
+        >
+          <defs>
+            <clipPath id={clip}>
+              <rect x={g.left} y={g.top} width={g.right - g.left} height={g.bottom - g.top} />
+            </clipPath>
+          </defs>
+          {priceGridMarks}
+          {timeGridMarks}
+          {pinnedVisible && pinnedIndex >= 0 && (
+            <g pointerEvents="none" data-v20-selected-candle={pinnedCloseTime}>
+              <line x1={g.x(pinnedIndex)} x2={g.x(pinnedIndex)}
+                y1={g.top} y2={g.bottom} stroke="var(--v20-pin-guide, #B9C8D5)"
+                strokeWidth="1" strokeDasharray="3 5" opacity=".85"/>
+              <circle cx={g.x(pinnedIndex)} cy={g.y(result.rows[pinnedIndex]!.close)}
+                r={Math.max(5, g.bar/2+3)} fill="none"
+                stroke="var(--v20-pin-guide, #B9C8D5)" strokeWidth="1.5"/>
+            </g>
+          )}
+          {g.futureBars > 0 && (
+            <g
+              data-v13-future-space="true"
+              data-future-bars={g.futureBars}
+              data-observed-last-x={g.x(g.end)}
+              aria-label={ru
+                ? "Пустые будущие интервалы, не рыночные свечи"
+                : "Empty future intervals, not market candles"}
+              pointerEvents="none"
+            >
+              <rect
+                x={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                y={g.top}
+                width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
+                height={g.bottom - g.top}
+                fill="var(--v19-future, #B8C6D8)"
+                fillOpacity=".065"
+              />
+              <line
+                x1={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                y1={g.top}
+                y2={g.bottom}
+                stroke="var(--v19-future, #B8C6D8)"
+                strokeWidth="1"
+                strokeDasharray="3 5"
+                opacity=".58"
+              />
+              {g.futureBars >= 5 &&
+                g.right - g.x(g.end) - (g.right - g.left) / g.span / 2 > 134 && (
+                <text
+                  x={g.right - 7}
+                  y={g.top + 17}
+                  textAnchor="end"
+                  fontSize="9"
+                  fill={CHART_INK.futureText}
+                >
+                  {ru ? "БУДУЩИЕ ИНТЕРВАЛЫ" : "FUTURE TIME"}
+                </text>
+              )}
+              <text
+                x={g.right - 6}
+                y={g.bottom - 8}
+                textAnchor="end"
+                fontSize="9"
+                fill={CHART_INK.futureMuted}
+              >
+                +{g.futureBars} {ru ? "свеч." : "bars"}
+              </text>
+            </g>
+          )}
+          {scenarioRail.length > 0 && g.futureBars > 0 && (
+            <g
+              data-v13-scenario-rail="true"
+              pointerEvents="none"
+              aria-label={ru
+                ? "Условные границы в будущей временной области, не прогноз"
+                : "Conditional boundaries in future time, not forecasts"}
+            >
+              {scenarioRail.map((label) => {
+                const step = (g.right - g.left) / g.span;
+                const startX = g.x(g.end) + step / 2 + 2;
+                const railWidth = g.right - startX;
+                const lineY = g.y(label.trigger);
+                const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
+                const selected = label.selected;
+                const hitBox = chartScenarioHitBox(
+                  startX, g.right, label.y, g.top, g.bottom,
+                );
+                const priceLabel = chartScenarioRailPrice(label.trigger);
+                const textLabel = hitBox && hitBox.width > 55
+                  ? (label.direction === "ABOVE" ? "↑ " : "↓ ") + priceLabel
+                  : priceLabel;
+                return (
+                  <g
+                    key={label.id}
+                    data-v13-scenario-condition={label.direction}
+                    data-v13-scenario-source={label.evidenceId ?? ""}
+                    data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"
+                    data-condition-price={label.trigger}
+                    data-condition-selected={selected}
+                  >
+                    <line
+                      x1={startX} x2={g.right}
+                      y1={lineY} y2={lineY}
+                      stroke={color}
+                      strokeWidth={selected ? 2 : 1.25}
+                      strokeDasharray={selected ? "5 3" : "3 5"}
+                      opacity={selected ? ".98" : ".58"}
+                    />
+                    {label.shifted && (
+                      <path
+                        d={`M ${g.right - 7} ${lineY} L ${g.right - 7} ${label.y - 3}`}
+                        stroke={color} strokeWidth="1" fill="none"
+                        opacity=".55"
+                      />
+                    )}
+                    {hitBox && (
+                      <g>
+                        <rect
+                          data-v13-scenario-hit={label.direction}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={selected}
+                          aria-label={ru
+                            ? `Показать условие ${label.direction === "ABOVE" ? "выше" : "ниже"} ${f(label.trigger)}; два будущих закрытия`
+                            : `Show conditional ${label.direction === "ABOVE" ? "above" : "below"} ${f(label.trigger)}; two future closes`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onScenarioSelect(label.id);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              onScenarioSelect(label.id);
+                            }
+                          }}
+                          x={hitBox.x} y={hitBox.y}
+                          width={hitBox.width} height={hitBox.height}
+                          rx="5"
+                          fill={selected ? CHART_INK.conditionalSelectedBg : CHART_INK.conditionalBg}
+                          stroke={color}
+                          strokeWidth={selected ? "1.5" : "1"}
+                          strokeOpacity={selected ? ".95" : ".55"}
+                          pointerEvents="all"
+                        />
+                        <text
+                          pointerEvents="none"
+                          x={hitBox.x + hitBox.width / 2}
+                          y={hitBox.y + 19}
+                          textAnchor="middle"
+                          fontSize={hitBox.width < 48 ? "8.5" : "9.5"}
+                          fontWeight={selected ? "650" : "500"}
+                          fill={selected ? CHART_INK.textBright : CHART_INK.textSecondary}
+                        >
+                          {textLabel}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          )}
+          <g clipPath={`url(#${clip})`}>
+            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
+            {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
+              <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
+                data-v24-marker-time={comparisonAnchorTime}>
+                <line x1={g.x(comparisonAnchorIndex)} x2={g.x(comparisonAnchorIndex)}
+                  y1={g.top + 20} y2={g.bottom} stroke={CHART_INK.evidenceOutline}
+                  strokeWidth="1.1" strokeDasharray="2 5" opacity=".58" />
+                <rect x={g.x(comparisonAnchorIndex) - 9} y={g.top + 2} width="18" height="17"
+                  rx="4" fill={CHART_INK.deepBackground} stroke={CHART_INK.evidenceOutline} />
+                <text x={g.x(comparisonAnchorIndex)} y={g.top + 14}
+                  fontSize="10" fontWeight="750" textAnchor="middle" fill={CHART_INK.evidenceText}>A</text>
+              </g>
+            )}
+            {comparisonAnchorTime != null && pinnedVisible &&
+              pinnedIndex !== comparisonAnchorIndex && (
+              <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="B"
+                data-v24-marker-time={candle?.closeTime}>
+                <line x1={g.x(pinnedIndex)} x2={g.x(pinnedIndex)}
+                  y1={g.top + 20} y2={g.bottom} stroke={CHART_INK.confirmed}
+                  strokeWidth="1.1" strokeDasharray="2 5" opacity=".58" />
+                <rect x={g.x(pinnedIndex) - 9} y={g.top + 2} width="18" height="17"
+                  rx="4" fill={CHART_INK.deepBackground} stroke={CHART_INK.confirmed} />
+                <text x={g.x(pinnedIndex)} y={g.top + 14}
+                  fontSize="10" fontWeight="750" textAnchor="middle" fill={CHART_INK.confirmed}>B</text>
+              </g>
+            )}
+            {emaMarks}
+            {evidenceMarks}
+            {renderableDrawings.map((d) => {
+              const activePreview = anchorPreview?.drawingId === d.id ? anchorPreview : null;
+              const points = activePreview
+                ? d.points.map((p, i) =>
+                    i === activePreview.anchorIndex ? activePreview.point : p,
+                  )
+                : d.points;
+              const a = points[0]!,
+                b = points[1];
+              const x1 = d.kind === "horizontal" ? g.left : g.x(g.atTime(a.time));
+              const x2 = d.kind === "horizontal" ? g.right : g.x(g.atTime(b!.time));
+              const showHandles =
+                selectedDrawingId === d.id &&
+                canEditDrawings &&
+                drawingTool === "cursor" &&
+                !replaying;
+              return (
+                <g
+                  key={d.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={ru ? "Ручной рисунок" : "Manual drawing"}
+                  aria-pressed={selectedDrawingId === d.id}
+                  data-drawing-id={d.id}
+                  data-manual-line={d.kind}
+                  data-anchor-time-a={a.time}
+                  data-anchor-time-b={b?.time}
+                  pointerEvents={drawingTool === "cursor" ? undefined : "none"}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => {
+                    if (!suppressClick.current) onSelectDrawing(d.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelectDrawing(d.id);
+                    }
+                  }}
+                >
+                  {activePreview && (
+                    <line
+                      pointerEvents="none"
+                      data-manual-original-line="true"
+                      x1={d.kind === "horizontal" ? g.left : g.x(g.atTime(d.points[0]!.time))}
+                      x2={d.kind === "horizontal" ? g.right : g.x(g.atTime(d.points[1]!.time))}
+                      y1={g.y(d.points[0]!.price)}
+                      y2={g.y(d.points[1]?.price ?? d.points[0]!.price)}
+                      stroke={CHART_INK.manual}
+                      strokeWidth="1.2"
+                      strokeDasharray="3 6"
+                      opacity=".45"
+                    />
+                  )}
+                  <line
+                    data-manual-hit-line="true"
+                    x1={x1}
+                    x2={x2}
+                    y1={g.y(a.price)}
+                    y2={g.y(b?.price ?? a.price)}
+                    stroke="transparent"
+                    strokeWidth={mobile ? 24 : 18}
+                  />
+                  <line
+                    data-manual-visible-line="true"
+                    x1={x1}
+                    x2={x2}
+                    y1={g.y(a.price)}
+                    y2={g.y(b?.price ?? a.price)}
+                    stroke={CHART_INK.manual}
+                    strokeWidth={selectedDrawingId === d.id ? 2.5 : 1.5}
+                  />
+                  <text
+                    x={Math.max(g.left, x1) + 5}
+                    y={g.y(a.price) - 5}
+                    fill={CHART_INK.manual}
+                    fontSize="9"
+                    pointerEvents="none"
+                  >
+                    {ru ? "РУЧНОЙ" : "USER"}
+                  </text>
+                  {showHandles &&
+                    points.map(
+                      (point, index) =>
+                        loadedCloseTimes.has(point.time) && (
+                          <g
+                            key={index}
+                            data-manual-anchor={index}
+                            data-anchor-preview={
+                              activePreview?.anchorIndex === index ? "true" : "false"
+                            }
+                          >
+                            <circle
+                              data-manual-anchor-control={index}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={
+                                ru
+                                  ? `Опора ${index === 0 ? "A" : "B"} · перетаскивание или стрелки`
+                                  : `Anchor ${index === 0 ? "A" : "B"} · drag or arrow keys`
+                              }
+                              className="v10-manual-anchor-hit"
+                              cx={g.x(g.atTime(point.time))}
+                              cy={g.y(point.price)}
+                              r={mobile ? 17 : 13}
+                              fill={CHART_INK.manual}
+                              fillOpacity=".001"
+                              stroke="transparent"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                              onPointerDown={(e) => beginAnchorDrag(e, d, index)}
+                              onPointerMove={(e) => moveAnchorDrag(e, d)}
+                              onPointerUp={(e) => finishAnchorDrag(e, true)}
+                              onPointerCancel={(e) => finishAnchorDrag(e, false)}
+                              onLostPointerCapture={(e) => finishAnchorDrag(e, false)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                } else nudgeAnchor(e, d, index, point);
+                              }}
+                            />
+                            <circle
+                              pointerEvents="none"
+                              cx={g.x(g.atTime(point.time))}
+                              cy={g.y(point.price)}
+                              r="6"
+                              fill={CHART_INK.anchorBg}
+                              stroke={CHART_INK.anchorStroke}
+                              strokeWidth="2"
+                            />
+                            <text
+                              pointerEvents="none"
+                              x={g.x(g.atTime(point.time)) + 10}
+                              y={g.y(point.price) - 9}
+                              fill={CHART_INK.anchorLabel}
+                              fontSize="11"
+                              fontWeight="700"
+                            >
+                              {index === 0 ? "A" : "B"}
+                            </text>
+                            {activePreview?.anchorIndex === index && (
+                              <text
+                                pointerEvents="none"
+                                data-manual-anchor-price="true"
+                                x={Math.min(g.right - 45, g.x(g.atTime(point.time)) + 12)}
+                                y={g.y(point.price) + 22}
+                                fontSize="10"
+                                fill={CHART_INK.anchorPrice}
+                              >
+                                {f(point.price)}
+                              </text>
+                            )}
+                          </g>
+                        ),
+                    )}
+                </g>
+              );
+            })}
+            {draft && (
+              <circle
+                data-draft-anchor="true"
+                cx={g.x(g.atTime(draft.time))}
+                cy={g.y(draft.price)}
+                r="5"
+                fill={CHART_INK.manual}
+              />
+            )}
+            {visibleScenario?.trigger != null && (
+              <g
+                pointerEvents="none"
+                data-conditional-scenario={visibleScenario.id}
+                data-scenario-overlay="true"
+              >
+                <line
+                  x1={g.futureBars > 0 ? g.x(g.end) + (g.right - g.left) / g.span / 2 : g.left}
+                  x2={g.right}
+                  y1={g.y(visibleScenario.trigger)}
+                  y2={g.y(visibleScenario.trigger)}
+                  stroke={CHART_INK.candidate}
+                  strokeDasharray="8 5"
+                  strokeWidth={g.futureBars > 0 ? ".8" : "1.6"}
+                  opacity={g.futureBars > 0 ? ".45" : "1"}
+                />
+                {g.futureBars === 0 && <rect
+                  x={g.left + 6}
+                  y={Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25))}
+                  width={Math.min(320, g.right - g.left - 12)}
+                  height="22"
+                  rx="3"
+                  fill={CHART_INK.scenarioBg}
+                  stroke={CHART_INK.scenarioBorder}
+                />}
+                {g.futureBars === 0 && <text
+                  x={g.left + 12}
+                  y={
+                    Math.max(g.top, Math.min(g.bottom - 25, g.y(visibleScenario.trigger) - 25)) + 14
+                  }
+                  fill={CHART_INK.scenarioText}
+                  fontSize="9"
+                >
+                  IF · 2 {ru ? "закрытия" : "closes"}{" "}
+                  {visibleScenario.direction === "ABOVE" ? ">" : "<"} {f(visibleScenario.trigger)} ·{" "}
+                  {visibleScenario.horizonBars} {ru ? "свечей" : "bars"}
+                </text>}
+              </g>
+            )}
+            {hover && (
+              <g pointerEvents="none" opacity=".6">
+                <line
+                  x1={g.x(hover.index)}
+                  x2={g.x(hover.index)}
+                  y1={g.top}
+                  y2={g.bottom}
+                  stroke={CHART_INK.crosshair}
+                  strokeDasharray="3 4"
+                />
+                <line
+                  x1={g.left}
+                  x2={g.right}
+                  y1={g.y(hover.price)}
+                  y2={g.y(hover.price)}
+                  stroke={CHART_INK.crosshair}
+                  strokeDasharray="3 4"
+                />
+              </g>
+            )}
+          </g>
+          {!hover && g.rows.at(-1) && (
+            <g
+              pointerEvents="none"
+              aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
+            >
+              <line
+                data-v58-visible-candle-close="true"
+                x1={g.left}
+                x2={g.right}
+                y1={g.y(g.rows.at(-1)!.close)}
+                y2={g.y(g.rows.at(-1)!.close)}
+                stroke={CHART_INK.lastCloseLine}
+                strokeDasharray="2 5"
+                opacity=".45"
+              />
+              <rect
+                x={g.right + 1}
+                width={width - g.right - 2}
+                y={g.y(g.rows.at(-1)!.close) - 10}
+                height="20"
+                fill={CHART_INK.lastCloseBadge}
+              />
+              <text x={g.right + 6} y={g.y(g.rows.at(-1)!.close) + 4} fill={CHART_INK.darkText} fontSize="10">
+                {f(g.rows.at(-1)!.close)}
+              </text>
+            </g>
+          )}
+          {hover && (
+            <g pointerEvents="none">
+              <rect
+                x={g.right + 1}
+                width={width - g.right - 2}
+                y={g.y(hover.price) - 10}
+                height="20"
+                fill={CHART_INK.hoverBg}
+              />
+              <text x={g.right + 6} y={g.y(hover.price) + 4} fill={CHART_INK.hoverText} fontSize="10">
+                {f(hover.price)}
+              </text>
+            </g>
+          )}
+          <line x1={g.left} x2={g.right} y1={height - 91} y2={height - 91} stroke={CHART_INK.volumeRule} />
+          <text x={g.left} y={height - 77} className="v10-axis">
+            {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
+          </text>
+          <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
+        </svg>
+      )}
+      {pinnedVisible && candle && pinned && (
+        <>
+          <div className="v21-candle-ribbon" data-v21-candle-ribbon data-close-time={candle.closeTime}
+            aria-label={ru ? "Краткий обзор выбранной свечи" : "Selected candle quick readout"}>
+            <div className="v21-ribbon-identity">
+              <Crosshair size={14} aria-hidden="true"/>
+              <span>{time(candle.closeTime,ru)} UTC</span>
+              <strong className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+                {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+              </strong>
+            </div>
+            <div className="v21-ribbon-metrics">
+              <span>VOL <b>{f(candle.volume)}</b></span>
+              <span>RVOL <b>{pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}</b></span>
+            </div>
+            <div className="v21-ribbon-actions">
+              <button type="button" className="v24-pin-a" data-v24-pin-a
+                aria-pressed={comparisonAnchorTime != null}
+                title={ru ? "Сравнить две закрытые свечи" : "Compare two closed candles"}
+                onClick={() => setComparisonAnchorTime((current) =>
+                  current == null ? candle.closeTime : null)}>
+                {comparisonAnchorTime == null ? (ru ? "A · Закрепить" : "A · Pin") :
+                  (ru ? "A · Сбросить" : "A · Clear")}
+              </button>
+              <button type="button" disabled={pinnedIndex <= g!.start}
+                aria-label={ru ? "Предыдущая свеча" : "Previous candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex-1]!.closeTime)}>
+                <ChevronLeft size={16}/>
+              </button>
+              <button type="button" disabled={pinnedIndex >= g!.end}
+                aria-label={ru ? "Следующая свеча" : "Next candle"}
+                onClick={() => setPinnedCloseTime(result.rows[pinnedIndex+1]!.closeTime)}>
+                <ChevronRight size={16}/>
+              </button>
+              <button type="button" className="v21-ribbon-expand"
+                aria-expanded={candleDetailsOpen} aria-controls="v21-candle-details"
+                onClick={() => setCandleDetailsOpen((value) => !value)}>
+                {candleDetailsOpen ? (ru ? "Свернуть" : "Collapse") : (ru ? "Разобрать" : "Inspect")}
+                <ChevronDown size={15} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v21-ribbon-dismiss"
+                aria-label={ru ? "Снять выделение свечи" : "Unpin candle"}
+                onClick={() => {setPinnedCloseTime(null);setCandleDetailsOpen(false);}}>×</button>
+            </div>
+          </div>
+          {comparisonAnchor && (
+            <section className="v24-candle-compare" data-v24-candle-comparison
+              data-v24-compare-state={candleComparison ? "ready" : "choose-b"}
+              data-v24-anchor-time={comparisonAnchor.closeTime}
+              data-v24-target-time={candle.closeTime}
+              aria-label={ru ? "Сравнение закрытых свечей A и B" : "Closed candle A/B comparison"}>
+              <div className="v24-compare-heading">
+                <strong>VETO / CANDLE A:B</strong>
+                <span>A · {time(comparisonAnchor.closeTime,ru)} UTC</span>
+                <span>B · {time(candle.closeTime,ru)} UTC</span>
+              </div>
+              {candleComparison ? (
+                <div className="v24-compare-grid" role="group"
+                  aria-label={ru ? "Измеренные различия A и B" : "Measured A/B differences"}>
+                  <div><small>{ru ? "ЗАКРЫТИЕ B ОТ A" : "CLOSE B VS A"}</small>
+                    <strong data-v24-close-delta>{candleComparison.closeChangePct >= 0 ? "+" : ""}
+                      {candleComparison.closeChangePct.toFixed(2)}%</strong></div>
+                  <div><small>{ru ? "ОБЪЁМ B / A" : "VOLUME B / A"}</small>
+                    <strong data-v24-volume-ratio>{candleComparison.volumeRatio == null ?
+                      "—" : candleComparison.volumeRatio.toFixed(2) + "×"}</strong></div>
+                  <div><small>{ru ? "ДИАПАЗОН B / A" : "RANGE B / A"}</small>
+                    <strong data-v24-range-ratio>{candleComparison.rangeRatio == null ?
+                      "—" : candleComparison.rangeRatio.toFixed(2) + "×"}</strong></div>
+                  <div><small>{ru ? "ШАГОВ МЕЖДУ СВЕЧАМИ" : "BAR STEPS"}</small>
+                    <strong>{candleComparison.barsBetween}</strong></div>
+                </div>
+              ) : (
+                <p>{ru
+                  ? "A закреплена. Выберите другую, более позднюю закрытую свечу B на графике или стрелками."
+                  : "A is pinned. Select a later closed candle B on the chart or with the arrows."}</p>
+              )}
+              <small>{ru ? "Измеренное сравнение закрытых свечей. Не прогноз, не причинное объяснение."
+                : "Observed closed-candle comparison. Not a forecast or causal explanation."}</small>
+            </section>
+          )}
+          {candleDetailsOpen && (
+        <section id="v21-candle-details" className="v20-candle-inspector" data-v20-candle-inspector
+          data-close-time={candle.closeTime} aria-label={ru ? "Паспорт выбранной свечи" : "Selected candle passport"}>
+          <div className="v20-candle-heading">
+            <span><Crosshair size={15} aria-hidden="true" /> VETO <b>CANDLE X-RAY</b></span>
+            <button type="button" onClick={() => setCandleDetailsOpen(false)}
+              aria-label={ru ? "Закрыть паспорт свечи" : "Close candle passport"}>×</button>
+          </div>
+          <div className="v20-candle-time">
+            <strong>{time(candle.closeTime,ru)} UTC</strong>
+            <span className={candle.close >= candle.open ? "v20-candle-bull" : "v20-candle-bear"}>
+              {changePct == null ? "—" : (changePct >= 0 ? "+" : "")+changePct.toFixed(2)+"%"}
+            </span>
+          </div>
+          <div className="v20-candle-stats">
+            <div><small>OPEN</small><b>{f(candle.open)}</b></div>
+            <div><small>HIGH</small><b>{f(candle.high)}</b></div>
+            <div><small>LOW</small><b>{f(candle.low)}</b></div>
+            <div><small>CLOSE</small><b>{f(candle.close)}</b></div>
+          </div>
+          <div className="v20-candle-volume">
+            <div><small>{ru ? "ОБЪЁМ · БАЗОВЫЕ ЕД." : "VOLUME · BASE UNITS"}</small>
+              <strong>{f(candle.volume)}</strong></div>
+            <div><small>RVOL · 20</small><strong data-v20-rvol>
+              {pinned.relativeVolume20 == null ? "—" : pinned.relativeVolume20.toFixed(2)+"×"}
+            </strong></div>
+            <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
+              <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
+          </div>
+           <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
+           <VetoChartsV62EffortResult data={effortContext} ru={ru} replaying={replaying}/>
+          <div className="v21-candle-pattern" data-v21-candle-pattern>
+            <span>{ru ? "ГЕОМЕТРИЯ СВЕЧИ" : "CANDLE GEOMETRY"}</span>
+            <strong>{candleShape}</strong>
+            <small>{ru ? "Верхняя тень" : "Upper wick"}: {upperWickFraction ?? "—"}% · {ru ? "нижняя" : "lower"}: {lowerWickFraction ?? "—"}%</small>
+          </div>
+          {priorLevel && levelDistancePct != null && (
+            <div className="v21-candle-nearest" data-v21-nearest-level>
+              <span>{ru ? "БЛИЖАЙШИЙ РАНЕЕ ОБНАРУЖЕННЫЙ УРОВЕНЬ" : "NEAREST PREVIOUSLY DETECTED LEVEL"}</span>
+              <strong>{priorLevel.side === "support" ? "S" : "R"} · {f(priorLevel.price)}
+                <em>{levelDistancePct >= 0 ? "+" : ""}{levelDistancePct.toFixed(2)}%</em>
+              </strong>
+              <small>{ru ? "Был известен к этой свече; актуальность сейчас не утверждается." :
+                "Known by this candle; current validity is not asserted."}</small>
+              <button type="button" className="v21-open-level-evidence"
+                onClick={() => {
+                  setCandleDetailsOpen(false);
+                  onSelect(priorLevel.id);
+                }}>
+                {ru ? "Почему этот уровень?" : "Why this level?"}
+                <ArrowRight size={13} aria-hidden="true"/>
+              </button>
+            </div>
+          )}
+          <div className="v20-candle-evidence">
+            <span>{ru ? "ТЕЛО / ДИАПАЗОН" : "BODY / RANGE"} <strong>{bodyFraction == null ? "—" : bodyFraction+"%"}</strong></span>
+            <span>{ru ? "ЗАКРЫТИЕ В ДИАПАЗОНЕ" : "CLOSE LOCATION"} <strong>{closeLocation == null ? "—" : closeLocation+"%"}</strong></span>
+          </div>
+          <p data-v20-insight>
+            {pinned.relativeVolume20 == null
+              ? (ru ? "Для RVOL нужна история 20 предыдущих свечей." : "RVOL needs 20 previous observed candles.")
+              : pinned.relativeVolume20 >= 1.5
+                ? (ru ? "Объём выше среднего предыдущих 20 свечей минимум в 1,5 раза." :
+                  "Volume is at least 1.5× the preceding 20-candle average.")
+                : pinned.relativeVolume20 <= .7
+                  ? (ru ? "Объём ниже 70% среднего предыдущих 20 свечей." :
+                    "Volume below 70% of the preceding 20-candle average.")
+                  : (ru ? "Объём составляет 70–150% среднего предыдущих 20 свечей." :
+                    "Volume is 70–150% of the preceding 20-candle average.")}
+          </p>
+          {confirmedHere.length > 0 && (
+            <p className="v20-candle-event">{ru ? "Подтверждено на свече: " : "Confirmed on this bar: "}
+              {confirmedHere.map((o) => chartObjectLabel(o,ru)).join(" · ")}
+            </p>
+          )}
+          <div className="v20-candle-footer">
+            <span>{ru ? "Закрытые свечи · без прогнозов" : "Closed bars · no forecasts"}</span>
+            <button type="button" disabled={!replayAvailable} onClick={() => {
+              onCandleReplay(candle.closeTime);
+              setPinnedCloseTime(null);
+            }}>{ru ? "В Time Machine" : "Replay to candle"} <ArrowRight size={13}/></button>
+          </div>
+        </section>
+          )}
+        </>
+      )}
+      {visibleScenario && visibleScenario.trigger != null && (
+        <section className="v22-scenario-focus" data-v22-scenario-focus
+          data-scenario-id={visibleScenario.id}
+          data-direction={visibleScenario.direction}
+          data-trigger={visibleScenario.trigger}
+          data-context-key={visibleScenario.contextKey}
+          aria-label={ru ? "Исследование выбранного сценария" : "Selected scenario research"}>
+          <header className="v22-scenario-header">
+            <span className="v22-scenario-kicker">
+              <Crosshair size={15} aria-hidden="true"/>
+              VETO / SCENARIO FOCUS
+            </span>
+            <span className="v22-scenario-type">{ru ? "УСЛОВИЕ, НЕ ПРОГНОЗ" : "CONDITION, NOT FORECAST"}</span>
+            <button type="button" className="v22-scenario-close"
+              aria-label={ru ? "Снять выделение сценария" : "Clear scenario focus"}
+              onClick={onScenarioDismiss}>×</button>
+          </header>
+          <div className="v22-scenario-main">
+            <div className="v22-scenario-direction">
+              <small>{visibleScenario.direction === "ABOVE"
+                ? (ru ? "ЕСЛИ ЦЕНА ВЫШЕ" : "IF PRICE CLOSES ABOVE")
+                : (ru ? "ЕСЛИ ЦЕНА НИЖЕ" : "IF PRICE CLOSES BELOW")}</small>
+              <strong data-v22-trigger>{f(visibleScenario.trigger)}</strong>
+              <span data-v22-distance>{scenarioTriggerGap == null ? "—" :
+                (scenarioTriggerGap >= 0 ? "+" : "") + scenarioTriggerGap.toFixed(2) + "%"}{" "}
+                {ru ? "от последнего закрытия" : "from last observed close"}</span>
+            </div>
+            <div className="v22-scenario-confirm">
+              <small>{ru ? "ПОДТВЕРЖДЕНИЕ" : "CONFIRMATION"}</small>
+              <strong data-v22-confirmation="2">
+                {ru ? "2 последовательных закрытия" : "2 consecutive closed bars"}
+              </strong>
+              <span>{ru
+                ? "После текущего среза, по выбранную сторону уровня"
+                : "After this snapshot, on the specified side of the level"}</span>
+            </div>
+            <div className="v22-scenario-invalidation">
+              <small>{ru ? "ПРОТИВОПОЛОЖНАЯ ГРАНИЦА" : "OPPOSING OBSERVED BOUNDARY"}</small>
+              <strong data-v22-invalidation={visibleScenario.invalidation ?? ""}>
+                {visibleScenario.invalidation == null ? "—" : f(visibleScenario.invalidation)}
+              </strong>
+              <span>{visibleScenario.invalidation == null
+                ? (ru ? "Не определена по текущим данным" : "Not established from observed evidence")
+                : (ru ? "Контекст противоположного уровня; не стоп-лосс"
+                  : "Context from opposite evidence; not a stop loss")}</span>
+            </div>
+          </div>
+          <div className="v22-scenario-footer">
+            <span className="v22-scenario-provenance">
+              {ru ? "Источник" : "Source"}: {focusedScenarioEvidence
+                ? chartObjectLabel(focusedScenarioEvidence, ru)
+                : (ru ? "Подтверждённая структура" : "Confirmed observed structure")}
+              {" · "}{visibleScenario.horizonBars} {ru ? "баров наблюдения" : "bars research horizon"}
+            </span>
+            <div className="v22-scenario-actions">
+              <button type="button" className="v22-scenario-evidence"
+                disabled={!focusedScenarioEvidence}
+                onClick={() => {
+                  if (focusedScenarioEvidence) onScenarioEvidence(focusedScenarioEvidence.id);
+                }}>
+                {ru ? "Почему этот уровень?" : "Why this boundary?"}
+                <ArrowRight size={14} aria-hidden="true"/>
+              </button>
+              <button type="button" className="v22-scenario-reset"
+                onClick={onScenarioDismiss}>{ru ? "Сбросить" : "Clear"}</button>
+            </div>
+          </div>
+        </section>
+      )}
+      <div
+        className="v10-canvas-foot"
+        title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
+      >
+        <span>
+          {drawingTool === "trendline"
+            ? draft
+              ? ru
+                ? "Выберите вторую опору"
+                : "Choose second anchor"
+              : ru
+                ? "Выберите первую опору"
+                : "Choose first anchor"
+            : drawingTool === "horizontal"
+              ? ru
+                ? "Коснитесь цены для ручного уровня"
+                : "Tap a price for a manual level"
+              : hovered
+                ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
+                : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
+        </span>
+        {g && drawingTool === "cursor" && (
+          <span className="v25-chart-shortcuts" aria-hidden="true">
+            {ru ? "SHIFT + ←/→ · A: ЗАКРЕПИТЬ" : "SHIFT + ←/→ · A: PIN"}
+          </span>
+        )}
+        {hiddenTrendlines > 0 && (
+          <span
+            className="v10-hidden-drawings-note"
+            role="status"
+            title={
+              ru
+                ? "Сохранённые трендовые линии не удалены. Их исходные свечи вышли за пределы доступной истории."
+                : "Saved trendlines are not deleted. Their anchor candles are outside the available history."
+            }
+          >
+            {ru
+              ? `${hiddenTrendlines} трендовых вне истории`
+              : `${hiddenTrendlines} trendlines outside history`}
+          </span>
+        )}
+        <div>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Увеличить масштаб" : "Zoom in"}
+            onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 0.8))}
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Уменьшить масштаб" : "Zoom out"}
+            onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 1.25))}
+          >
+            <Minus size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!g}
+            aria-label={ru ? "Больше времени справа" : "More future time on the right"}
+            title={ru ? "Дополнительные пустые интервалы, не прогноз" : "Extra empty time, not a prediction"}
+            onClick={() => onViewport(
+              panChartViewport(result.rows, viewport, Math.max(4, Math.round(viewport.count * 0.2))),
+            )}
+          >
+            <ArrowRight size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={!result.rows.length}
+            aria-label={ru ? "Сбросить положение" : "Reset viewport"}
+            onClick={() => {
+              const count = mobile ? 40 : 120;
+              onViewport({ count, endTime: null, futureBars: Math.round(count * 0.22) });
+            }}
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

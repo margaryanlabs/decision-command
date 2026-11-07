@@ -1,0 +1,81 @@
+{
+  "target": "built React/Nitro /veto-charts",
+  "source": "recorded real Hyperliquid BTC/4h fixture, clock pinned to capture; no product fallback",
+  "capturedAt": 1793671350801,
+  "android": "Chromium Android emulation, not physical hardware",
+  "results": [
+    {
+      "name": "BTC 4H closed source and bounded intelligence",
+      "status": "PASS"
+    },
+    {
+      "name": "crosshair OHLCV and zoom/pan keep finite overlays",
+      "status": "PASS"
+    },
+    {
+      "name": "manual drawing create/edit/delete/undo/redo is separate",
+      "status": "PASS"
+    },
+    {
+      "name": "Fibonacci toggles without clearing other layers",
+      "status": "PASS"
+    },
+    {
+      "name": "trendline selection exposes exact anchors and contextual answer citations",
+      "status": "PASS"
+    },
+    {
+      "name": "conditional chart overlay and local watch remain separate from observed data",
+      "status": "PASS"
+    },
+    {
+      "name": "BOS inspector opens confirmation candle and excludes future event one bar before",
+      "status": "PASS"
+    },
+    {
+      "name": "tab changes preserve point-in-time context and stale AI actions remain disabled",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 360px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 390px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "Android emulation pinch/pan and context sheet keyboard return",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 768px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 1440px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "responsive 1920px no horizontal overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "stale source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "error source abstains without synthetic objects",
+      "status": "PASS"
+    },
+    {
+      "name": "no browser runtime errors",
+      "status": "PASS"
+    }
+  ],
+  "errors": []
+}

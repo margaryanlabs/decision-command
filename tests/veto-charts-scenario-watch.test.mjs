@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { advanceScenarioWatch, createScenarioWatch, isScenarioWatch } from "../src/domain/veto-charts-scenario-watch.ts";
+import {
+  advanceScenarioWatch, createScenarioWatch, isScenarioWatch, isFreshScenarioWatchAnchor,
+  auditConfirmedScenarioWatch,
+} from "../src/domain/veto-charts-scenario-watch.ts";
 const SPAN = 3_600_000, START = 1_780_000_000_000;
 const level = (kind = "resistance") => ({
   kind, price: 100, touches: 3, firstTime: START - 10 * SPAN,
@@ -91,4 +94,146 @@ test("creation and storage validation reject invalid thresholds and forged recor
   assert.equal(isScenarioWatch({...watch,source:"REMOTE_SIGNED"}),false);
   assert.equal(isScenarioWatch({...watch,confirmingBars:[START-SPAN]}),false);
   assert.equal(isScenarioWatch({...watch,consecutiveCloses:-1}),false);
+});
+
+test("a watch never counts a candle already closed before the user's creation time", () => {
+  // An older saved watch may predate the new creation guard.
+  // Advance must still refuse to reinterpret a pre-creation bar as evidence.
+  const delayedWatch = {
+    ...make("resistance", 1),
+    createdAt: START + SPAN + 100,
+  };
+  assert.equal(createScenarioWatch({
+    id: "freshness-rejected",
+    symbol: "BTC",
+    interval: "1h",
+    level: level("resistance"),
+    confirmationBars: 1,
+    createdAt: delayedWatch.createdAt,
+    anchorCloseTime: START,
+  }), null);
+  const old = advanceScenarioWatch(delayedWatch, [bar(1, 120)]);
+  assert.equal(old.status, "WATCHING");
+  assert.equal(old.confirmedAt, null);
+  assert.equal(old.lastEvaluatedAt, START);
+  // A later bar cannot bridge the unverified period back to stale anchor.
+  const later = advanceScenarioWatch(old, [bar(1, 120), bar(2, 122)]);
+  assert.equal(later.status, "DATA_GAP");
+  assert.equal(later.confirmedAt, null);
+});
+
+test("stored watch validation rejects forged confirmations and inconsistent chronology", () => {
+  const watch = make("resistance", 2);
+  const confirmed = advanceScenarioWatch(watch, [bar(1, 102), bar(2, 104)]);
+  const pending = advanceScenarioWatch(watch, [bar(1, 102)]);
+  const gap = advanceScenarioWatch(watch, [bar(3, 104)]);
+  assert.equal(isScenarioWatch(watch), true);
+  assert.equal(isScenarioWatch(pending), true);
+  assert.equal(isScenarioWatch(confirmed), true);
+  assert.equal(isScenarioWatch(gap), true);
+  assert.equal(isScenarioWatch({ ...watch, status: "CONFIRMED" }), false);
+  assert.equal(isScenarioWatch({ ...watch, confirmedAt: START + SPAN }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmedAt: null }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmingBars: [] }), false);
+  assert.equal(isScenarioWatch({ ...confirmed, confirmedAt: START + SPAN }), false);
+  assert.equal(isScenarioWatch({ ...pending, consecutiveCloses: 0 }), false);
+  assert.equal(isScenarioWatch({ ...gap, consecutiveCloses: 1 }), false);
+  assert.equal(isScenarioWatch({ ...watch, createdAt: START - 1 }), false);
+  assert.equal(isScenarioWatch({
+    ...confirmed,
+    confirmingBars: [confirmed.confirmingBars[1], confirmed.confirmingBars[0]],
+  }), false);
+});
+
+test("watch creation requires a latest-close anchor that predates no already-due candle", () => {
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + 100), true);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN - 1), true);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + SPAN + 1), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START - 1), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", NaN, START), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, Infinity), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START + 0.5, START + 100), false);
+  assert.equal(isFreshScenarioWatchAnchor("1h", START, START + 100.5), false);
+});
+
+test("local watch archive rejects foreign fields, unsafe clocks and off-grid evidence", () => {
+  const base = make("resistance", 2);
+  const pending = advanceScenarioWatch(base, [bar(1, 102)]);
+  assert.equal(isScenarioWatch(base), true);
+  assert.equal(isScenarioWatch(pending), true);
+  for (const corrupt of [
+    { ...base, id: "x".repeat(251) },
+    { ...base, createdAt: START + 0.25 },
+    { ...base, createdAt: START + SPAN },
+    { ...base, lastEvaluatedAt: START + 1000 },
+    { ...base, metadata: { source: "SERVER" } },
+    { ...pending, confirmingBars: [START + SPAN - 1] },
+    { ...pending, lastEvaluatedAt: START + 2 * SPAN },
+  ]) assert.equal(isScenarioWatch(corrupt), false);
+  assert.equal(createScenarioWatch({
+    id: "x".repeat(251), symbol: "BTC", interval: "1h",
+    level: level(), confirmationBars: 2,
+    createdAt: START + 100, anchorCloseTime: START,
+  }), null);
+});
+
+test("future confirming candles must have a full provider bar duration", () => {
+  const watch = make("resistance", 1);
+  const original = bar(1, 102);
+  const shortened = { ...original, openTime: original.closeTime - 60_000 };
+  const fractional = { ...original, trades: 1.5 };
+  assert.equal(advanceScenarioWatch(watch, [original]).status, "CONFIRMED");
+  for (const invalid of [shortened, fractional]) {
+    const result = advanceScenarioWatch(watch, [invalid]);
+    assert.equal(result.status, "DATA_GAP");
+    assert.equal(result.confirmedAt, null);
+  }
+  const confirmed = advanceScenarioWatch(watch, [original]);
+  assert.equal(auditConfirmedScenarioWatch(confirmed, [shortened]), "UNAVAILABLE");
+});
+
+test("Watch creation domain refuses unverified, future and malformed pivot provenance", () => {
+  const original = level();
+  const create = proposed => createScenarioWatch({
+    id: "provenance", symbol: "BTC", interval: "1h",
+    level: proposed, confirmationBars: 2,
+    createdAt: START + 100, anchorCloseTime: START,
+  });
+  assert.ok(create(original), "A verified historical pivot remains usable");
+  for (const forged of [
+    { ...original, source: "user_drawing" },
+    { ...original, source: undefined },
+    { ...original, touches: 0 },
+    { ...original, touches: 1.5 },
+    { ...original, firstTime: START + SPAN },
+    { ...original, firstTime: -100 },
+    { ...original, lastTime: START + SPAN },
+    { ...original, lastTime: original.firstTime - SPAN },
+    { ...original, lastTime: Number.NaN },
+  ]) {
+    assert.equal(create(forged), null,
+      "No source-forged, future-confirmed or malformed Watch may enter the archive");
+  }
+});
+
+test("validated exchange spot and perp symbols survive Watch persistence", () => {
+  for (const coin of ["BTC", "DOGE", "HYPE", "@107", "PURR/USDC"]) {
+    const watch = createScenarioWatch({
+      id: "multi-market-" + coin, symbol: coin,
+      interval: "1h", level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.ok(watch, "Listed market IDs use the same causal Watch guard");
+    assert.equal(watch.symbol, coin);
+    assert.equal(isScenarioWatch(watch), true);
+  }
+  for (const symbol of ["BTC/USDT", "../foo", "<script>", "BAD TOKEN", "@xyz"]) {
+    const watch = createScenarioWatch({
+      id: "unsafe", symbol, interval: "1h",
+      level: level(), confirmationBars: 2,
+      createdAt: START + 100, anchorCloseTime: START,
+    });
+    assert.equal(watch, null, "Unsafe IDs must not enter Watch archive");
+  }
 });

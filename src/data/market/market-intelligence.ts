@@ -1,3 +1,8 @@
+import {
+  combineMarkets, parsePerpMarkets, parseSpotMarkets,
+  type VetoMarket,
+} from "../../domain/veto-market-catalog.ts";
+
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
 export type Candle = {
@@ -37,48 +42,159 @@ export type MarketMicrostructure = {
   opportunityScore: number;
 };
 
-type RawCandle = { t: number; T: number; o: string; h: string; l: string; c: string; v: string; n: number };
-type RawBook = { coin: string; time: number; levels: Array<Array<{ px: string; sz: string; n: number }>> };
+type RawCandle = {
+  t: number;
+  T: number;
+  s: string;
+  i: string;
+  o: string;
+  h: string;
+  l: string;
+  c: string;
+  v: string;
+  n: number;
+};
+type RawBook = {
+  coin: string;
+  time: number;
+  levels: Array<Array<{ px: string; sz: string; n: number }>>;
+};
 
-async function postInfo<T>(body: unknown): Promise<T> {
+async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(INFO_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   });
   if (!response.ok) throw new Error(`Hyperliquid info ${response.status}`);
   return response.json() as Promise<T>;
 }
 
-export async function fetchCandles(symbol: string, interval = "15m", limit = 96): Promise<Candle[]> {
-  const intervals: Record<string, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+/** Fetches the actual listed Hyperliquid instruments, not a hardcoded
+ * imitation of the global token universe. Both native perpetuals and
+ * HyperCore spot pairs have candleSnapshot support; a newly listed market
+ * can still legitimately return insufficient history for VETO analysis. */
+export async function fetchChartMarkets(
+  signal?: AbortSignal,
+): Promise<{ markets: VetoMarket[]; perpOk: boolean; spotOk: boolean }> {
+  const [perps, spots] = await Promise.allSettled([
+    postInfo<unknown>({ type: "meta" }, signal),
+    postInfo<unknown>({ type: "spotMeta" }, signal),
+  ]);
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
+  const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
+  const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
+  if (!perpMarkets.length && !spotMarkets.length)
+    throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  return {
+    markets: combineMarkets(perpMarkets, spotMarkets),
+    perpOk: perpMarkets.length > 0,
+    spotOk: spotMarkets.length > 0,
+  };
+}
+
+export async function fetchCandles(
+  symbol: string,
+  interval = "15m",
+  limit = 96,
+  signal?: AbortSignal,
+): Promise<Candle[]> {
+  const intervals: Record<string, number> = {
+    "1m": 60_000,
+    "5m": 300_000,
+    "15m": 900_000,
+    "1h": 3_600_000,
+    "4h": 14_400_000,
+    "1d": 86_400_000,
+  };
   const intervalMs = intervals[interval];
-  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500) throw new Error("UNSUPPORTED_CANDLE_REQUEST");
+  if (!intervalMs || !Number.isInteger(limit) || limit < 2 || limit > 500)
+    throw new Error("UNSUPPORTED_CANDLE_REQUEST");
   const endTime = Date.now();
   const startTime = endTime - intervalMs * limit;
-  const rows = await postInfo<RawCandle[]>({
-    type: "candleSnapshot",
-    req: { coin: symbol, interval, startTime, endTime },
+  // A response may include the still-open current candle, but never a
+  // future candle or bars outside the requested lookback. Align the lower
+  // bound to the opening time of the earliest overlapping interval.
+  const earliestOpen = Math.floor(startTime / intervalMs) * intervalMs;
+  const rows = await postInfo<RawCandle[]>(
+    {
+      type: "candleSnapshot",
+      req: { coin: symbol, interval, startTime, endTime },
+    },
+    signal,
+  );
+  // HTTP 200 can still carry a malformed or partial exchange response.
+  // Do not silently accept an object, non-finite price or fabricated candle;
+  // the chart must fail closed and recover on the next valid fetch.
+  if (!Array.isArray(rows) || rows.length > limit + 2)
+    throw new Error("INVALID_CANDLE_SOURCE");
+  const parsed = rows.map((row) => {
+    if (!row || typeof row !== "object") throw new Error("INVALID_CANDLE_SOURCE");
+    // Hyperliquid echoes both the asset and interval for each candle.
+    // A 200 OK response for ETH/1h must never be labelled BTC/4h, even
+    // when its prices and timestamps are otherwise perfectly plausible.
+    // Missing identity fields are also untrusted: reject the whole snapshot.
+    if (row.s !== symbol || row.i !== interval)
+      throw new Error("INVALID_CANDLE_SOURCE");
+    // The exchange reports base volume as a decimal string. Number(null),
+    // Number("") and Number([]) all become 0, which would silently turn a
+    // missing/corrupt volume observation into a credible zero-volume candle.
+    // Legitimate string "0" is still accepted below.
+    if (typeof row.v !== "string" || row.v.trim() === "")
+      throw new Error("INVALID_CANDLE_SOURCE");
+    const candle = {
+      openTime: row.t,
+      closeTime: row.T,
+      open: Number(row.o),
+      high: Number(row.h),
+      low: Number(row.l),
+      close: Number(row.c),
+      volume: Number(row.v),
+      trades: row.n,
+    };
+    if (
+      !Number.isSafeInteger(candle.openTime) ||
+      !Number.isSafeInteger(candle.closeTime) ||
+      // The exchange must not backfill a different history or send a future
+      // opening under the requested source receipt. Current (unclosed) bars
+      // are permitted here and filtered later by closedAutoChartCandles.
+      candle.openTime < earliestOpen || candle.openTime > endTime ||
+      candle.openTime % intervalMs !== 0 ||
+      // A provider row claiming 4h but spanning 1h (or using an inclusive
+      // end timestamp) must fail at ingestion, not be silently dropped later.
+      candle.closeTime !== candle.openTime + intervalMs - 1 ||
+      ![candle.open, candle.high, candle.low, candle.close].every(
+        (price) => Number.isFinite(price) && price > 0
+      ) ||
+      candle.high < Math.max(candle.open, candle.close) ||
+      candle.low > Math.min(candle.open, candle.close) ||
+      candle.low > candle.high ||
+      !Number.isFinite(candle.volume) || candle.volume < 0 ||
+      !Number.isInteger(candle.trades) || candle.trades < 0
+    ) throw new Error("INVALID_CANDLE_SOURCE");
+    return candle;
   });
-  return rows.map((row) => ({
-    openTime: row.t,
-    closeTime: row.T,
-    open: Number(row.o),
-    high: Number(row.h),
-    low: Number(row.l),
-    close: Number(row.c),
-    volume: Number(row.v),
-    trades: row.n,
-  }));
+  // A source response must be a single strictly ordered history. Duplicated
+  // or reordered bars cannot silently alter chart volume/anchors or make
+  // a successful fetch look more trustworthy than the provider evidence.
+  for (let index = 1; index < parsed.length; index++) {
+    const current = parsed[index]!;
+    const previous = parsed[index - 1]!;
+    if (current.openTime <= previous.openTime)
+      throw new Error("INVALID_CANDLE_SOURCE");
+  }
+  return parsed;
 }
 
 export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
   const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
-  const parse = (levels: RawBook["levels"][number]) => levels.map((level) => ({
-    price: Number(level.px),
-    size: Number(level.sz),
-    orders: level.n,
-  }));
+  const parse = (levels: RawBook["levels"][number]) =>
+    levels.map((level) => ({
+      price: Number(level.px),
+      size: Number(level.sz),
+      orders: level.n,
+    }));
   return {
     symbol: book.coin,
     time: book.time,
@@ -95,7 +211,12 @@ function pctChange(from: number, to: number) {
   return from > 0 ? ((to - from) / from) * 100 : 0;
 }
 
-export function computeMicrostructure(symbol: string, candles: Candle[], book: OrderBookSnapshot, fundingRate: number): MarketMicrostructure {
+export function computeMicrostructure(
+  symbol: string,
+  candles: Candle[],
+  book: OrderBookSnapshot,
+  fundingRate: number,
+): MarketMicrostructure {
   const closes = candles.map((c) => c.close).filter(Number.isFinite);
   const last = closes.at(-1) ?? 0;
   const anchor = closes[Math.max(0, closes.length - 16)] ?? last;
@@ -103,7 +224,9 @@ export function computeMicrostructure(symbol: string, candles: Candle[], book: O
 
   const returns = closes.slice(1).map((close, index) => pctChange(closes[index] ?? close, close));
   const mean = returns.length ? returns.reduce((sum, r) => sum + r, 0) / returns.length : 0;
-  const variance = returns.length ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / returns.length : 0;
+  const variance = returns.length
+    ? returns.reduce((sum, r) => sum + (r - mean) ** 2, 0) / returns.length
+    : 0;
   const realizedVolPct = Math.sqrt(variance) * Math.sqrt(Math.max(1, returns.length));
 
   const bestBid = book.bids[0]?.price ?? last;
@@ -118,15 +241,21 @@ export function computeMicrostructure(symbol: string, candles: Candle[], book: O
 
   const momentumScore = Math.round(clamp(50 + trendPct * 7 + orderBookImbalance * 18));
   const volatilityScore = Math.round(clamp(realizedVolPct * 14));
-  const liquidityScore = Math.round(clamp(100 - spreadBps * 6 + Math.log10(Math.max(1, totalDepth)) * 5));
-  const crowdingScore = Math.round(clamp(Math.abs(fundingRate) * 100_000 + Math.max(0, Math.abs(trendPct) - 2) * 4));
-  const opportunityScore = Math.round(clamp(
-    momentumScore * 0.33 +
-      liquidityScore * 0.25 +
-      (100 - volatilityScore) * 0.17 +
-      (100 - crowdingScore) * 0.15 +
-      (50 + orderBookImbalance * 50) * 0.1,
-  ));
+  const liquidityScore = Math.round(
+    clamp(100 - spreadBps * 6 + Math.log10(Math.max(1, totalDepth)) * 5),
+  );
+  const crowdingScore = Math.round(
+    clamp(Math.abs(fundingRate) * 100_000 + Math.max(0, Math.abs(trendPct) - 2) * 4),
+  );
+  const opportunityScore = Math.round(
+    clamp(
+      momentumScore * 0.33 +
+        liquidityScore * 0.25 +
+        (100 - volatilityScore) * 0.17 +
+        (100 - crowdingScore) * 0.15 +
+        (50 + orderBookImbalance * 50) * 0.1,
+    ),
+  );
 
   return {
     symbol,
@@ -147,5 +276,34 @@ export async function loadMarketIntelligence(symbol: string, fundingRate: number
     fetchCandles(symbol, "15m", 96),
     fetchOrderBook(symbol),
   ]);
-  return { candles, orderBook, metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate) };
+  return {
+    candles,
+    orderBook,
+    metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate),
+  };
+}
+
+
+/** Public Hyperliquid mid quote. This is an indicative book midpoint, NOT
+ * the last completed OHLCV candle, a trade, nor a guaranteed executable fill.
+ * Spot instrument identity must come from verified spotMeta (@index).
+ * Never substitute an unrelated perp's price for a missing Spot symbol. */
+export async function fetchChartMidQuote(
+  symbol: string, signal?: AbortSignal,
+): Promise<number> {
+  if (typeof symbol !== "string" ||
+      !/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(symbol))
+    throw new Error("INVALID_MID_SYMBOL");
+  const response = await postInfo<unknown>({ type: "allMids" }, signal);
+  if (signal?.aborted) throw new Error("MID_REQUEST_ABORTED");
+  if (!response || typeof response !== "object" || Array.isArray(response) ||
+      !Object.prototype.hasOwnProperty.call(response, symbol))
+    throw new Error("MID_NOT_LISTED");
+  const raw = (response as Record<string, unknown>)[symbol];
+  if (typeof raw !== "string" || !/^(?:[0-9]+)(?:\.[0-9]+)?$/.test(raw))
+    throw new Error("INVALID_MID_QUOTE");
+  const mid = Number(raw);
+  if (!Number.isFinite(mid) || mid <= 0)
+    throw new Error("INVALID_MID_QUOTE");
+  return mid;
 }
