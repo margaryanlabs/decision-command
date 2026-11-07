@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Clock3, ShieldCheck } from "lucide-react";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
@@ -8,7 +8,11 @@ import {
   type VetoPublicChainEvidence,
 } from "@/domain/veto-decision-evidence-chain";
 import "./veto-decision-evidence-chain.css";
-import { VetoSentinelJournal } from "./veto-sentinel-journal";
+// The journal reads Supabase; never load its transport or vendor SDK until
+// the user opens the contextual panel. Chart bootstrap stays independent.
+const VetoSentinelJournal = lazy(() => import("./veto-sentinel-journal").then(
+  module => ({default:module.VetoSentinelJournal})
+));
 
 function usePublicPipelineReceipt(symbol:string,eligible:boolean){
   const [receipt,setReceipt]=useState<VetoPublicChainEvidence|null>(null);
@@ -140,7 +144,9 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,enabled,
         {fmt(chain.boundary.price)}</strong>
       <small>{ru?"Требует будущего подтверждения; не вход":"Requires future confirmation; not an entry"}</small>
     </div>}
-    <VetoSentinelJournal symbol={symbol} ru={ru} enabled={eligible}/>
+    <Suspense fallback={<p className="v56-chain-desc">{ru?"Загружаю журнал Sentinel…":"Loading Sentinel journal…"}</p>}>
+      <VetoSentinelJournal symbol={symbol} ru={ru} enabled={eligible}/>
+    </Suspense>
     <div className="v56-chain-footer">
       <span>{chain.sourceCount}/3 {ru?"независимых наблюдения":"independent receipts"}</span>
       <button type="button" onClick={refresh} disabled={!eligible||loading}
