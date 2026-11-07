@@ -5,6 +5,9 @@ import {
   type VetoLiveMarketState,
 } from "@/data/market/veto-live-market-stream";
 import type { VetoLiveEvent } from "@/domain/veto-live-market";
+import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
+import type { VetoMarket } from "@/domain/veto-market-catalog";
+import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import "./veto-live-market-strip.css";
 
@@ -46,12 +49,13 @@ function playChime(ctx: AudioContext) {
  * An isolated, compact market surface below the actual chart.
  * It does NOT modify OHLCV, Replay, VETO NOW, Decision or Watch.
  */
-export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
-  symbol:string;quote:string;enabled:boolean;ru:boolean;onAsk:()=>void;
+export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}:{
+  symbol:string;quote:string;market:VetoMarket|null;chart:VetoNowSnapshot|null;
+  enabled:boolean;ru:boolean;onAsk:()=>void;
 }) {
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
-  const [view,setView]=useState<"flow"|"trades"|"book">("flow");
+  const [view,setView]=useState<"flow"|"trades"|"book"|"decision">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
   const audioRef=useRef<AudioContext|null>(null);
@@ -112,6 +116,7 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
           {([
             ["flow",ru?"Поток":"Flow"],["trades",ru?"Сделки":"Trades"],
             ["book",ru?"Стакан":"Book"],
+            ["decision",ru?"Контекст":"Context"],
           ] as const).map(([id,label])=>
             <button type="button" key={id} aria-pressed={view===id}
               onClick={()=>setView(id)}>{label}</button>)}
@@ -175,6 +180,9 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
         <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
       </div>}
+      {view==="decision" && <VetoDecisionEvidenceChain
+        symbol={symbol} market={market} chart={chart} pulse={pulse}
+        enabled={enabled} ru={ru} onAsk={onAsk}/>}
       {view==="trades" && <div className="v54-table" data-v54-trades>
         <div className="v54-table-head"><span>{ru?"Время UTC":"UTC time"}</span>
           <span>{ru?"Цена":"Price"}</span><span>{ru?"Количество":"Size"}</span></div>
