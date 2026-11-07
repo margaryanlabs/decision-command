@@ -9,13 +9,13 @@ export type VetoLiveMarketState = {
   tradesCurrent: boolean; bookCurrent: boolean;
   tradesAt: number | null; bookAt: number | null;
   trades: VetoLiveTrade[]; book: VetoLiveBook | null;
-  buyQuote: number; sellQuote: number; quote: string;
+  buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
   latestEvent: VetoLiveEvent | null; history: VetoLiveEvent[];
 };
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
   tradesAt:null,bookAt:null,trades:[],book:null,buyQuote:0,sellQuote:0,
-  quote,latestEvent:null,history:[],
+  quote,tradeCount:0,latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
 
@@ -30,7 +30,7 @@ export function connectVetoLiveMarket(
   let stopped=false, socket:WebSocket|null=null, reconnect:number|null=null;
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
   let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
-  let buckets:Array<{second:number;buy:number;sell:number}>=[]; // bounded 60s observed trade aggregates
+  let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let lastPrintAlert=0, lastBookAlert=0, bookSide:"A"|"B"|null=null, bookStreak=0;
   const seen=new Set<string>(), seenQueue:string[]=[];
@@ -52,6 +52,7 @@ export function connectVetoLiveMarket(
     buckets=buckets.filter(b=>b.second*1_000>=now-60_000 && b.second*1_000<=now+5_000);
     const buyQuote=buckets.reduce((n,b)=>n+b.buy,0);
     const sellQuote=buckets.reduce((n,b)=>n+b.sell,0);
+    const tradeCount=buckets.reduce((n,b)=>n+b.count,0);
     const visible=document.visibilityState!=="hidden" && navigator.onLine;
     const tradesCurrent=visible && connected && tradesAt!==null && now-tradesAt<=15_000;
     const bookCurrent=visible && connected && bookAt!==null && now-bookAt<=15_000;
@@ -60,29 +61,34 @@ export function connectVetoLiveMarket(
       bookCurrent || tradesCurrent?"DEGRADED":"CONNECTING";
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:[...newest],book:bookCurrent?book:null,
-      buyQuote,sellQuote,quote,latestEvent:lastEvent,history:[...history]});
+      buyQuote,sellQuote,tradeCount,quote,latestEvent:lastEvent,history:[...history]});
   };
   const onMessage=(event:MessageEvent)=>{
     try{
-      const payload:unknown=JSON.parse(String(event.data));
+      if(typeof event.data!=="string" || event.data.length>512_000)return;
+      const payload:unknown=JSON.parse(event.data);
       const now=Date.now();
       const incoming=parseVetoLiveTrades(payload,symbol,now);
       for(const trade of incoming){
         if(seen.has(trade.id))continue;
         seen.add(trade.id);seenQueue.push(trade.id);
         if(seenQueue.length>2_000)seen.delete(seenQueue.shift()!);
-        tradesAt=now;newest=[trade,...newest].slice(0,12);
+        // SOURCE event time, not receipt time: delayed frames cannot renew freshness.
+        tradesAt=Math.max(tradesAt??0,trade.time);
+        newest=[trade,...newest].sort((a,b)=>b.time-a.time||a.id.localeCompare(b.id)).slice(0,12);
         const second=Math.floor(trade.time/1_000);
         let bucket=buckets.find(b=>b.second===second);
-        if(!bucket){bucket={second,buy:0,sell:0};buckets.push(bucket);}
+        if(!bucket){bucket={second,buy:0,sell:0,count:0};buckets.push(bucket);}
+        bucket.count++;
         if(trade.side==="B")bucket.buy+=trade.quoteNotional;
         else bucket.sell+=trade.quoteNotional;
         const candidate=vetoLiveEventForTrade(trade,quote);
         if(candidate)pushEvent(candidate,now);
       }
       const nextBook=parseVetoLiveBook(payload,symbol,now);
-      if(nextBook){
-        book=nextBook;bookAt=now;
+      if(nextBook && (bookAt===null || nextBook.observedAt>bookAt)){
+        // Out-of-order or repeated L2 snapshots never advance a three-snapshot alert.
+        book=nextBook;bookAt=nextBook.observedAt;
         const ratio=vetoBookImbalance(nextBook).buyShare;
         const side=ratio>.7?"B":ratio<.3?"A":null;
         bookStreak=side && side===bookSide?bookStreak+1:side?1:0;

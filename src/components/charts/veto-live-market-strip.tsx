@@ -5,6 +5,7 @@ import {
   type VetoLiveMarketState,
 } from "@/data/market/veto-live-market-stream";
 import type { VetoLiveEvent } from "@/domain/veto-live-market";
+import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import "./veto-live-market-strip.css";
 
 const number = (n: number, digits=2) =>
@@ -12,6 +13,13 @@ const number = (n: number, digits=2) =>
 const amount = (n:number,quote:string) =>
   number(n>=1_000_000?n/1_000_000:n>=1_000?n/1_000:n,1) +
   (n>=1_000_000?"m":n>=1_000?"k":"") + " " + quote;
+const pulseLabel=(kind:VetoLivePulse["kind"],ru:boolean):string=>({
+  UNAVAILABLE:ru?"Ожидаю подтверждённый поток и стакан":"Awaiting verified trades and book",
+  BUY_ALIGNED:ru?"Покупки и bid-ликвидность совпадают":"Buys and bid depth align",
+  SELL_ALIGNED:ru?"Продажи и ask-ликвидность совпадают":"Sells and ask depth align",
+  DIVERGENT:ru?"Сделки и заявки расходятся":"Executions and resting orders diverge",
+  MIXED:ru?"Нет однозначного согласия источников":"No clear agreement between sources",
+} as const)[kind];
 const eventLabel = (e:VetoLiveEvent,ru:boolean,quote:string) =>
   e.kind==="LARGE_PRINT"
     ? (ru ? "Крупная исполненная " : "Large executed ") +
@@ -69,6 +77,9 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
   const bidDepth=currentBook?.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const askDepth=currentBook?.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const ratio=currentBook && bidDepth+askDepth>0 ? bidDepth/(bidDepth+askDepth) : null;
+  const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
+    tradeCount:state.tradeCount,tradesAt:state.tradesCurrent?state.tradesAt:null,
+    bookAt:state.bookCurrent?state.bookAt:null,book:currentBook,now:Date.now()});
   return <section className="v54-live" data-v54-live-market
     data-v54-feed-state={enabled?state.status:"DISABLED"}>
     <div className="v54-topline">
@@ -121,6 +132,20 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
           <span>{ru?(sound?"Звук включён":"Без звука"):(sound?"Sound on":"Muted")}</span>
         </button>
       </div>
+      <div className="v55-source-strip" role="group"
+        aria-label={ru?"Проверка актуальности независимых источников":"Independent feed freshness"}>
+        <span data-v55-current={state.tradesCurrent?"true":"false"}>
+          <i aria-hidden="true"/>{ru?"Сделки":"Trades"}
+          {state.tradesCurrent && state.tradesAt!==null ?
+            " · "+Math.max(0,Math.floor((Date.now()-state.tradesAt)/1000))+"s" : " · —"}
+        </span>
+        <span data-v55-current={state.bookCurrent?"true":"false"}>
+          <i aria-hidden="true"/>L2
+          {state.bookCurrent && state.bookAt!==null ?
+            " · "+Math.max(0,Math.floor((Date.now()-state.bookAt)/1000))+"s" : " · —"}
+        </span>
+        <span className="v55-source-venue">Hyperliquid</span>
+      </div>
       {view==="flow" && <div className="v54-flow">
         <div className="v54-flow-head"><span>{ru?"Исполненные сделки · 60 с":"Executed trades · 60s"}</span>
           <b>{total>0?amount(total,quote):"—"}</b></div>
@@ -132,7 +157,22 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
           <span>{ru?"Покупки":"Buys"} · {total>0?number(buyShare*100,0)+"%":"—"}</span>
           <span>{ru?"Продажи":"Sells"} · {total>0?number((1-buyShare)*100,0)+"%":"—"}</span>
         </div>
-        <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Не общий биржевой CVD и не сигнал.":
+        <div className="v55-pulse" data-v55-pulse={pulse.kind}
+          role="status" aria-live="off">
+          <div className="v55-pulse-head">
+            <Activity size={13} aria-hidden="true"/><strong>VETO PULSE</strong>
+            <span>{pulse.kind==="UNAVAILABLE"?"—":
+              pulse.kind==="DIVERGENT"?(ru?"РАСХОЖДЕНИЕ":"DIVERGENCE"):
+              pulse.kind==="MIXED"?(ru?"СМЕШАННО":"MIXED"):
+              (ru?"СОГЛАСИЕ":"ALIGNED")}</span>
+          </div>
+          <p>{pulseLabel(pulse.kind,ru)}</p>
+          {pulse.kind!=="UNAVAILABLE" &&
+            <small>{ru?"Исполнения":"Trades"} {number(pulse.tradeShare*100,0)}% ·
+              L2 bid {number(pulse.bookShare*100,0)}% · {state.tradeCount}
+              {ru?" наблюд. сделок":" observed prints"}</small>}
+        </div>
+        <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
       </div>}
       {view==="trades" && <div className="v54-table" data-v54-trades>
