@@ -19,6 +19,7 @@ import {
 } from "@/domain/chart-drawings";
 import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/chart-label-layout";
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
+import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {
   chartCandleInspection,
@@ -649,6 +650,35 @@ export function VetoChartsCanvas({
         : [],
     [g, scenarios, scenario?.id, replaying, waiting, sourceFailed, result.rows.length],
   );
+  // V63: evidence tags and conditional badges share the same right-rail
+  // obstacle list. Only the screen-space tag moves, never its trigger line.
+  const scenarioBadgePositions = useMemo(() => {
+    if (!g || !scenarioRail.length || !g.futureBars) return new Map<string, number>();
+    const step = (g.right - g.left) / g.span;
+    const railStart = g.x(g.end) + step / 2 + 2;
+    return layoutChartScenarioOverlayLabels(
+      scenarioRail,
+      [
+        ...[...priceLabelPositions].map(([id, label]) => {
+          const isFib = id.includes(":fib:");
+          const badgeWidth = isFib ? 55 : mobile ? 104 : 116;
+          return {
+            x: g.right - badgeWidth,
+            y: label.y - (isFib ? 12 : 13),
+            width: badgeWidth,
+            height: isFib ? 17 : 18,
+          };
+        }),
+        ...[...structureBadgePositions].map(([id, label]) => ({
+          x: label.x, y: label.y,
+          width: structureVisuals.get(id)?.candidate ? 78 : 65,
+          height: 22,
+        })),
+      ],
+      { railStart, railRight: g.right, top: g.top, bottom: g.bottom },
+    );
+  }, [g, scenarioRail, priceLabelPositions, structureBadgePositions,
+      structureVisuals, mobile]);
   const loadedCloseTimes = useMemo(
     () => new Set(result.rows.map((bar) => bar.closeTime)),
     [result.rows],
@@ -1573,8 +1603,9 @@ export function VetoChartsCanvas({
                 const lineY = g.y(label.trigger);
                 const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
                 const selected = label.selected;
-                const hitBox = chartScenarioHitBox(
-                  startX, g.right, label.y, g.top, g.bottom,
+                const badgeY = scenarioBadgePositions.get(label.id);
+                const hitBox = badgeY == null ? null : chartScenarioHitBox(
+                  startX, g.right, badgeY, g.top, g.bottom,
                 );
                 const priceLabel = chartScenarioRailPrice(label.trigger);
                 const textLabel = hitBox && hitBox.width > 55
@@ -1588,6 +1619,7 @@ export function VetoChartsCanvas({
                     data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"
                     data-condition-price={label.trigger}
                     data-condition-selected={selected}
+                    data-v63-scenario-badge={hitBox ? "visible" : "withheld"}
                   >
                     <line
                       x1={startX} x2={g.right}
@@ -1597,9 +1629,9 @@ export function VetoChartsCanvas({
                       strokeDasharray={selected ? "5 3" : "3 5"}
                       opacity={selected ? ".98" : ".58"}
                     />
-                    {label.shifted && (
+                    {hitBox && badgeY != null && Math.abs(badgeY - lineY) > 2 && (
                       <path
-                        d={`M ${g.right - 7} ${lineY} L ${g.right - 7} ${label.y - 3}`}
+                        d={`M ${g.right - 7} ${lineY} L ${g.right - 7} ${badgeY - 3}`}
                         stroke={color} strokeWidth="1" fill="none"
                         opacity=".55"
                       />
