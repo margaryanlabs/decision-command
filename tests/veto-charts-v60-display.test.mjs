@@ -43,7 +43,8 @@ test("V60 does not mutate candle source, replay or drawing histories when changi
  for(const token of ["setView(v60VisualPreset(choice))","setLensOpen(false)","setSelectedScenario(null)"])
    assert.ok(action.includes(token),token);
  for(const token of ["setReplay(","setSource(","setHistories(","setSymbol(","setIntervalValue(",
-   "setViewport(","setDrawingTool(","setStorageError("])
+   "setViewport(","setDrawingTool(","setStorageError(",
+   "setInspectorCollapsed(","setPanelOpen(","setAnalysisFullscreen("])
    assert.ok(!action.includes(token),"visual choice must not call "+token);
  assert.match(sourceText,/mode: "intelligence"/);
 });
