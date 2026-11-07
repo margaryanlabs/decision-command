@@ -40,6 +40,7 @@ export function buildV58ChartClarity(
   const safe=objects.filter(o=>
     o.symbol===symbol&&o.interval===interval&&
     o.source==="Hyperliquid/candleSnapshot"&&
+    o.asOf===empty.lastCloseTime!+1&&
     (o.kind==="support_zone"||o.kind==="resistance_zone")&&
     (o.state==="ACTIVE"||o.state==="CONFIRMED")&&
     Number.isFinite(o.price)&&o.price>0&&
