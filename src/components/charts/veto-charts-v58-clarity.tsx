@@ -47,6 +47,14 @@ export function VetoChartsV58Clarity({clarity,ru,onExplainLevel,onCondition}:{
             "BOS: close beyond a confirmed swing; SHIFT? is a candidate, not a confirmed reversal."}</p>
           <p>{ru?"Пунктир справа — условный уровень. Не прогноз цены. Для подтверждения нужны две будущие закрытые свечи.":
             "Future dashed boundaries are conditional, not targets. Two subsequent closed candles are required."}</p>
+          {clarity.nextCondition&&<button type="button" className="v58-condition-guide"
+            data-v58-guide-condition
+            onClick={()=>onCondition(clarity.nextCondition!.id)}>
+            {ru?"Открыть условие: ":"Inspect condition: "}
+            {clarity.nextCondition.direction==="ABOVE"?"↑ > ":"↓ < "}
+            {formatVetoPrice(clarity.nextCondition.price)}
+            {ru?" · 2 будущих закрытия":" · two future closes"}
+          </button>}
           {clarity.state==="HISTORICAL_RECONSTRUCTION"&&<p>
             {ru?"Историческая реконструкция — не ранее выданный торговый сигнал.":
               "Historical reconstruction is not a previously issued trade signal."}</p>}
