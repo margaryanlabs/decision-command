@@ -1,10 +1,12 @@
+# Isolated Market Remembers V36 review branch only.
+# Production 'decision-command' main branch keeps its original Railway config.
 [build]
 builder = "RAILPACK"
-buildCommand = "npm install && npm run build"
+buildCommand = "node --check market-remembers-v36-review/server.mjs && test -f market-remembers-v36-review/worlds/index.html && test -f market-remembers-v36-review/release.json"
 
 [deploy]
-startCommand = "node .output/server/index.mjs"
-healthcheckPath = "/"
-healthcheckTimeout = 120
+startCommand = "node market-remembers-v36-review/server.mjs"
+healthcheckPath = "/release.json"
+healthcheckTimeout = 30
 restartPolicyType = "ON_FAILURE"
-restartPolicyMaxRetries = 5
+restartPolicyMaxRetries = 2
