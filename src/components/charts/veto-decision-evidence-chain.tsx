@@ -81,14 +81,14 @@ const fmt=(p:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:p<10?
  * Context-only Decision Chain. This is NOT the VETO Decision Engine verdict:
  * a pipeline receipt proves operational freshness, not a BUY/SELL or order.
  */
-export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,onAsk}:{
+export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,enabled,onAsk}:{
   symbol:string;market:VetoMarket|null;chart:VetoNowSnapshot|null;
-  pulse:VetoLivePulse;ru:boolean;onAsk:()=>void;
+  pulse:VetoLivePulse;ru:boolean;enabled:boolean;onAsk:()=>void;
 }){
-  const eligible=!!market&&market.kind==="perp"&&market.coin===symbol&&
+  const eligible=enabled&&!!market&&market.kind==="perp"&&market.coin===symbol&&
     ["BTC","ETH","SOL","BNB","XRP","DOGE","AVAX","LINK","SUI","AAVE"].includes(symbol);
   const {evidence,loading,refresh}=usePublicPipelineReceipt(symbol,eligible);
-  const chain=deriveVetoDecisionChain({market,chart,pulse,pipeline:evidence,replaying:false});
+  const chain=deriveVetoDecisionChain({market,chart,pulse,pipeline:evidence,replaying:!enabled});
   const flow=pulse.kind==="UNAVAILABLE"?(ru?"Недостаточно сделок или L2":"Insufficient trades or L2"):
     pulse.kind==="DIVERGENT"?(ru?"Сделки и заявки расходятся":"Trades and orders diverge"):
     pulse.kind==="MIXED"?(ru?"Однозначного согласия нет":"No clear agreement"):
