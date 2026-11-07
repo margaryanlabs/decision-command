@@ -34,6 +34,7 @@ import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/mark
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
+import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -672,6 +673,10 @@ export function VetoChartsExperience() {
   const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
   // Same immutable candle revision; no MID price or arbitrary projection.
   const marketClarity = buildV58ChartClarity(marketRead, objects, symbol, interval);
+  const marketMap = buildV59MarketMap({
+    clarity: marketClarity, structure, scenarios: quickScenarios,
+    objects, rows: result.rows, symbol, interval, sliceKey: activeChartSliceKey,
+  });
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
@@ -1663,7 +1668,7 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
-            <VetoChartsV58Clarity clarity={marketClarity} ru={ru}
+            <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{
                 const candidate=quickScenarios.find(item=>item.id===id);
