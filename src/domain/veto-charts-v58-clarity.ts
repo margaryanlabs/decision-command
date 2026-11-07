@@ -36,7 +36,7 @@ export function buildV58ChartClarity(
     lastCloseTime:Number.isSafeInteger(lastCloseTime)?lastCloseTime:null,
     nextCondition:null};
   if(state==="WITHHELD"||!empty.close||!empty.lastCloseTime||
-    !Array.isArray(objects)||objects.length>10_000)return empty;
+    objects.length>10_000)return empty;
   const safe=objects.filter(o=>
     o.symbol===symbol&&o.interval===interval&&
     o.source==="Hyperliquid/candleSnapshot"&&
