@@ -1626,11 +1626,17 @@ export function VetoChartsExperience() {
                     : marketRead.direction === "DOWN"
                       ? (ru ? "Структура: снижение" : "Structure: falling")
                       : (ru ? "Структура: диапазон" : "Structure: range")}</strong>
-                <small>{marketRead.state === "WITHHELD"
-                  ? (ru ? "Не использовать как текущую котировку" : "Not a current price")
-                  : marketRead.state === "HISTORICAL"
-                    ? (ru ? "Историческая реконструкция" : "Historical reconstruction")
-                    : (ru ? "По закрытым свечам" : "From closed candles")}</small>
+                <small title={marketRead.lastCloseTime != null
+                  ? date(marketRead.lastCloseTime, ru) : undefined}>
+                  {marketRead.state === "WITHHELD"
+                    ? (ru ? "Не использовать как текущую котировку" : "Not a current price")
+                    : marketRead.latestClose != null
+                      ? (ru ? "Закр. " : "Close ") + fmt(marketRead.latestClose) +
+                        (marketRead.changePct != null
+                          ? " · " + (marketRead.changePct > 0 ? "+" : "") +
+                              marketRead.changePct.toFixed(2) + "%" : "")
+                      : (ru ? "Нет закрытой свечи" : "No closed candle")}
+                </small>
               </div>
               <div className="v52-market-read-condition">
                 <span>{ru ? "БЛИЖАЙШАЯ ГРАНИЦА" : "NEAREST BOUNDARY"}</span>
