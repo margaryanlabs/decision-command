@@ -11,6 +11,8 @@ import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-ana
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
+import { VetoLiveMidQuote } from "./veto-live-mid-quote";
 
 export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
@@ -87,12 +89,10 @@ export function VetoTerminalMarket({
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
-        <strong data-v18-last-price>{number(result.latestPrice)}</strong>
-        <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
-          {result.lastCloseTime != null && Number.isFinite(result.lastCloseTime)
-            ? new Date(result.lastCloseTime).toISOString().slice(5, 16).replace("T", " · ") + " UTC"
-            : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
-        </small>
+        <VetoLiveMidQuote symbol={symbol}
+          enabled={!replaying && receipt.state === "ready" &&
+            !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
+          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
           <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>

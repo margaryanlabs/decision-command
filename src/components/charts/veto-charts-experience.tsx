@@ -130,6 +130,7 @@ import "./veto-market-explorer.css";
 import "./veto-charts-v46-mobile.css";
 import "./veto-charts-v47-first-fold.css";
 import "./veto-charts-v52-mobile-trading.css";
+import "./veto-charts-v53-mid-guide.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -2243,6 +2244,7 @@ export function VetoChartsExperience() {
           )}
           <VetoChartsContextPanel
             context={context}
+            tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
             space={space}
