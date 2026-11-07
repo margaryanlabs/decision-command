@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { VetoMarketPicker } from "./veto-market-picker";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
@@ -13,6 +13,8 @@ import { buildVetoNow } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
 import { VetoLiveMidQuote } from "./veto-live-mid-quote";
+import { V60_VISUAL_DESCRIPTIONS, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import "./veto-charts-v60-display.css";
 
 export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
@@ -172,19 +174,54 @@ export function VetoTerminalTabs({ru, active, onChange}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, onTools, onLayer, onEvidence, onHistory, onFocus,
+  ru, expanded, mode, onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;onTools:()=>void;onLayer:()=>void;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;
+  onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
+  const [menuOpen,setMenuOpen]=useState(false);
+  const menuRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!menuOpen)return;
+    const outside=(event:PointerEvent)=>{
+      if(menuRef.current&&!menuRef.current.contains(event.target as Node))setMenuOpen(false);
+    };
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenuOpen(false);};
+    document.addEventListener("pointerdown",outside);
+    document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("pointerdown",outside);
+      document.removeEventListener("keydown",escape);};
+  },[menuOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
     <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>HYPERLIQUID / OHLCV</small>
     </span>
     <div className="v18-chart-buttons">
-      <button type="button" onClick={onLayer} aria-label={ru ? "Слои интеллекта" : "Intelligence layers"}>
-        <Layers3 size={18}/>
-      </button>
+      <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
+        <button type="button" data-v60-mode-trigger data-v60-active-mode={mode}
+          title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
+          aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
+          aria-expanded={menuOpen} aria-controls="v60-mode-options"
+          onClick={()=>setMenuOpen(open=>!open)}>
+          <Layers3 size={18}/>
+        </button>
+        <div id="v60-mode-options" className="v60-mode-menu" role="group"
+          aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
+          hidden={!menuOpen} data-v60-mode-menu>
+          <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+          {(["clean","smart","pro"] as V60VisualMode[]).map(choice=>(
+            <button key={choice} type="button" data-v60-option={choice}
+              aria-pressed={mode===choice}
+              onClick={()=>{onMode(choice);setMenuOpen(false)}}>
+              <span>{choice==="clean"?(ru?"Чистый":"Clean"):
+                choice==="smart"?"Smart":"Pro"}</span>
+              <small>{V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}</small>
+            </button>
+          ))}
+          <p>{ru?"Режим меняет только отображение, не рыночные данные.":"Display only; source prices never change."}</p>
+        </div>
+      </div>
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
       <button type="button" onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>

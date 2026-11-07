@@ -35,6 +35,7 @@ import { formatVetoPrice } from "@/domain/veto-price-format";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
+import { v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
@@ -1041,6 +1042,17 @@ export function VetoChartsExperience() {
     else if (name === "more") setMoreOpen((old) => !old);
     else openTab(name);
   };
+  const selectV60Mode = (choice: V60VisualMode) => {
+    // Presentation preference only: never modify OHLCV, market identity,
+    // viewport, history, drawings or replay cursor.
+    const currentChoice=v60VisualMode(view.mode);
+    if(currentChoice===choice && view.mode!=="scenarios")return;
+    setView(v60VisualPreset(choice));
+    setSelectedScenario(null);
+    setLensOpen(false);
+    // Leave inspector, panel layout and fullscreen geometry untouched.
+    // Display mode is not a layout navigation action.
+  };
   const switchMode = (mode: ChartMode) => {
     setView({ mode });
     setAnalysisFullscreen(false);
@@ -1130,6 +1142,7 @@ export function VetoChartsExperience() {
       ref={workspaceRef}
       className={`v10-workspace layout-${layout}${focus ? " is-focused" : ""}${inspectorCollapsed ? " inspector-collapsed" : ""}${analysisFullscreen ? " analysis-fullscreen" : ""}`}
       data-workspace-mode={view.mode}
+      data-v60-display-mode={v60VisualMode(view.mode)}
       data-theme={terminalTheme}
       data-mobile-ux-version="v46"
     >
@@ -1218,8 +1231,9 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
+              mode={v60VisualMode(view.mode)}
+              onMode={selectV60Mode}
               onTools={() => setToolsExpanded((old) => !old)}
-              onLayer={() => switchMode(view.mode === "clean" ? "intelligence" : "clean")}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
               onHistory={() => { setTimelineOpen((old) => !old); setPanelOpen(false); }}
               onFocus={() => void toggleFocus()}
@@ -1235,26 +1249,16 @@ export function VetoChartsExperience() {
                 role="group"
                 aria-label={ru ? "Режим графика" : "Chart mode"}
               >
-                {(["clean", "intelligence", "scenarios"] as ChartMode[]).map((mode) => (
+                {(["clean", "smart", "pro"] as V60VisualMode[]).map((mode) => (
                   <button
                     type="button"
                     key={mode}
-                    aria-pressed={
-                      view.mode === mode || (mode === "intelligence" && view.mode === "forensic")
-                    }
-                    onClick={() => switchMode(mode)}
+                    data-v60-advanced-mode={mode}
+                    aria-pressed={view.mode!=="scenarios"&&v60VisualMode(view.mode)===mode}
+                    onClick={() => selectV60Mode(mode)}
                   >
-                    {mode === "clean"
-                      ? ru
-                        ? "Чистый"
-                        : "Clean"
-                      : mode === "intelligence"
-                        ? ru
-                          ? "Аналитика"
-                          : "Intelligence"
-                        : ru
-                          ? "Сценарии"
-                          : "Scenario Lab"}
+                    {mode === "clean" ? (ru ? "Чистый" : "Clean") :
+                      mode === "smart" ? "Smart" : "Pro"}
                   </button>
                 ))}
               </div>
