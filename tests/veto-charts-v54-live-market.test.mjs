@@ -30,6 +30,8 @@ test("live trades accept only matching venue symbol, fresh positive source obser
     trade({sz:"Infinity"}),trade({tid:12345,px:"1e309"}),
   ])assert.equal(parseVetoLiveTrades({channel:"trades",data:[bad]},"BTC",now).length,0);
   assert.equal(parseVetoLiveTrades({channel:"trades",data:[trade(),trade()]},"BTC",now).length,1);
+  assert.equal(parseVetoLiveTrades({channel:"trades",isSnapshot:true,data:[trade()]},"BTC",now).length,0,
+    "subscription history must not trigger a new market event");
   assert.equal(parseVetoLiveTrades({channel:"trades",data:[trade()]},"ETH",now).length,0);
 });
 test("genuine spot @index remains independent of similarly named perpetual",()=>{
