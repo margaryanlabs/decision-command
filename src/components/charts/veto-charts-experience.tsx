@@ -33,6 +33,8 @@ import {
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { buildVetoNow } from "@/domain/veto-charts-now";
+import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
+import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
   nextCatalogCheckDelay,
   shouldPollAfterResume,
@@ -668,6 +670,8 @@ export function VetoChartsExperience() {
   // Source-backed briefing stays visible above the mobile chart. It is a
   // projection of verified CLOSED candles, not an order or prediction.
   const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
+  // Same immutable candle revision; no MID price or arbitrary projection.
+  const marketClarity = buildV58ChartClarity(marketRead, objects, symbol, interval);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
@@ -1659,6 +1663,12 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
+            <VetoChartsV58Clarity clarity={marketClarity} ru={ru}
+              onExplainLevel={(id)=>inspect(id,false,false)}
+              onCondition={(id)=>{
+                const candidate=quickScenarios.find(item=>item.id===id);
+                if(candidate)showScenarioOnChart(candidate);
+              }}/>
             <div className="v17-lens-stage" data-veto-lens-stage>
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
