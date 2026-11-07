@@ -40,6 +40,9 @@
   background:var(--v19-bull,#35c99b);
 }
 .v10-workspace[data-theme] .v53-trade-guide {
+  /* Native mobile sheets have a fixed title and bottom dock. Keep the
+     summary inside the free scroll viewport rather than under overlays. */
+  scroll-margin-block:110px 95px;
   border:1px solid var(--v19-line,#2b353f);border-radius:12px;
   background:var(--v19-panel,#11151b);margin:12px 0;
   color:var(--v19-text,#ecf0f3);
