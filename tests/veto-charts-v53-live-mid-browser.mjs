@@ -90,14 +90,11 @@ try {
       "mid updates must never move the closed candle feed");
 
     await page.locator(".v52-market-read-action").click();
-    const guide=page.locator("[data-v53-trade-guide]");
+    // The plan must be INSIDE the actual mobile Overview dialog, not a
+    // readable-but-untappable card behind its backdrop.
+    const guide=page.locator(".v10-panel-scroll [data-v53-trade-guide]");
     await guide.waitFor({state:"visible"});
-    // Real mobile analyst panel is a half-height scrolling dialog with a
-    // sticky title and a fixed dock. Scroll the actual element to the center
-    // and use an ordinary, non-forced pointer click.
-    const guideSummary=guide.locator("summary");
-    await guideSummary.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
-    await guideSummary.click({timeout:8000});
+    await guide.locator("summary").click({timeout:8000});
     await guide.getByText("РАСЧИТАТЬ РИСК ДО ВХОДА").waitFor({state:"visible"});
     const guideText=await guide.innerText();
     assert.match(guideText,/два будущих последовательных закрытия|Подтверждение недоступно/);
