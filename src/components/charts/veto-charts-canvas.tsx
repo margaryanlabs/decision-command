@@ -787,7 +787,7 @@ export function VetoChartsCanvas({
     // Distinguish touch from hardware-keyboard focus: Android WebView can
     // apply :focus-visible to the whole SVG after an ordinary finger tap.
     // A keyboard focus ring remains visible when arrow/A commands are used.
-    event.currentTarget.dataset.v52PointerInput =
+    event.currentTarget.dataset["v52PointerInput"] =
       event.pointerType === "touch" ? "touch" : "pointer";
     // Capture gesture starts even on evidence lines. A stationary tap still
     // selects the object; a drag must pan the chart instead of being blocked.
@@ -1425,7 +1425,7 @@ export function VetoChartsCanvas({
           }}
           onKeyDown={(event) => {
             if (event.currentTarget === event.target)
-              event.currentTarget.dataset.v52PointerInput = "keyboard";
+              event.currentTarget.dataset["v52PointerInput"] = "keyboard";
             // Interactive SVG evidence labels have their own keyboard actions.
             // Never hijack a key that belongs to a focused child control.
             if (event.currentTarget !== event.target) return;
