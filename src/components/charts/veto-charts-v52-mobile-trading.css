@@ -129,3 +129,10 @@
     grid-column:auto;width:auto;min-height:36px;
   }
 }
+
+/* On mid-size tablets V47 already presents the full research panel and the
+ * extra first-glance strip costs too much vertical space. Keep the large
+ * candle viewport within the tested first fold; phones retain the strip. */
+@media(min-width:591px) and (max-width:900px) {
+  .v10-workspace[data-theme] .v52-market-read {display:none}
+}
