@@ -112,7 +112,7 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
       {view==="flow" && <div className="v54-flow">
         <div className="v54-flow-head"><span>{ru?"Исполненные сделки · 60 с":"Executed trades · 60s"}</span>
           <b>{total>0?amount(total,quote):"—"}</b></div>
-        <div className="v54-balance" role="img"
+        <div className="v54-balance" data-empty={total===0?"true":"false"} role="img"
           aria-label={ru?"Доля агрессивных покупок среди наблюдаемых сделок":"Observed aggressive buy share"}>
           <span style={{width:(buyShare*100)+"%"}}/>
         </div>
