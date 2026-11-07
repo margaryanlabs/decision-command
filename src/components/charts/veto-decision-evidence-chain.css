@@ -41,3 +41,10 @@
   .v56-chain-footer>span{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){.v56-chain,.v56-chain *{transition:none!important}}
+
+
+.v56-sentinel-trigger{width:100%;min-height:38px;border:1px solid #343c46;border-radius:7px;
+  background:#171c23;color:#cbd5e2;text-align:center;cursor:pointer;
+  padding:8px 12px;font-size:11px;font-weight:620}
+.v56-sentinel-trigger:hover{background:#232a34;border-color:#68788a}
+.v56-sentinel-trigger:focus-visible{outline:2px solid #94b5d7;outline-offset:2px}
