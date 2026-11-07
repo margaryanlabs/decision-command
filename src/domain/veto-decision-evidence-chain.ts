@@ -48,34 +48,34 @@ export const DECISION_CHAIN_MAX_AGE_MS=15_000;
 export function parseVetoPublicChainEvidence(
   input:unknown,symbol:string,now:number
 ):VetoPublicChainEvidence|null{
-  if(!supported.has(symbol)||!isObj(input)||input.kind!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
-    input.source!=="PUBLIC_VETO_DATA_HEALTH_LATEST"||
-    input.authorizesTrade!==false||input.liveExchangeQuoteVerified!==false||
-    !Number.isFinite(now)||typeof input.checkedAt!=="string")return null;
-  const checkedAt=Date.parse(input.checkedAt);
+  if(!supported.has(symbol)||!isObj(input)||input["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
+    input["source"]!=="PUBLIC_VETO_DATA_HEALTH_LATEST"||
+    input["authorizesTrade"]!==false||input["liveExchangeQuoteVerified"]!==false||
+    !Number.isFinite(now)||typeof input["checkedAt"]!=="string")return null;
+  const checkedAt=Date.parse(input["checkedAt"]);
   if(!Number.isFinite(checkedAt)||checkedAt>now+1_000||
     now-checkedAt>DECISION_CHAIN_MAX_AGE_MS)return null;
-  if(!Array.isArray(input.assets)||input.assets.length!==1)return null;
-  const asset=input.assets[0];
-  if(!isObj(asset)||asset.symbol!==symbol||asset.authorizesTrade!==false||
-    !isObj(asset.stages)||typeof asset.diagnosis!=="string")return null;
+  if(!Array.isArray(input["assets"])||input["assets"].length!==1)return null;
+  const asset=input["assets"][0];
+  if(!isObj(asset)||asset["symbol"]!==symbol||asset["authorizesTrade"]!==false||
+    !isObj(asset["stages"])||typeof asset["diagnosis"]!=="string")return null;
   let observedStages=0,allCurrent=true;
   for(const stage of stages){
-    const cell=asset.stages[stage];
-    if(!isObj(cell)||typeof cell.status!=="string"||
-      !["LIVE","PENDING","DEGRADED","UNAVAILABLE","MISSING"].includes(cell.status))return null;
-    if(cell.status==="LIVE"){
-      if(!finiteAge(cell.projectionAgeMs,DECISION_CHAIN_MAX_AGE_MS)||
-         !finiteAge(cell.evidenceAgeMs,3_600_000))return null;
+    const cell=asset["stages"][stage];
+    if(!isObj(cell)||typeof cell["status"]!=="string"||
+      !["LIVE","PENDING","DEGRADED","UNAVAILABLE","MISSING"].includes(cell["status"]))return null;
+    if(cell["status"]==="LIVE"){
+      if(!finiteAge(cell["projectionAgeMs"],DECISION_CHAIN_MAX_AGE_MS)||
+         !finiteAge(cell["evidenceAgeMs"],3_600_000))return null;
       observedStages++;
     }else allCurrent=false;
   }
-  const isCurrent=input.status==="CURRENT"&&asset.diagnosis==="CURRENT"&&allCurrent;
+  const isCurrent=input["status"]==="CURRENT"&&asset["diagnosis"]==="CURRENT"&&allCurrent;
   // Source inconsistencies cannot appear as healthy; never promote PARTIAL.
-  if(input.status==="CURRENT"&&!isCurrent)return null;
+  if(input["status"]==="CURRENT"&&!isCurrent)return null;
   return {
     status:isCurrent?"CURRENT":"PARTIAL",symbol,checkedAt,
-    reason:isCurrent?"ALL_STAGES_CURRENT":asset.diagnosis.slice(0,70),
+    reason:isCurrent?"ALL_STAGES_CURRENT":asset["diagnosis"].slice(0,70),
     observedStages,
   };
 }
