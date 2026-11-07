@@ -76,7 +76,7 @@ try{
     const currentLogo=picker.locator("> summary [data-v52-coin-logo]");
     assert.equal(await currentLogo.getAttribute("data-v52-coin-logo"),"BTC");
     assert.match(await currentLogo.locator("img").getAttribute("src"),/cryptocurrency-color\/btc\.svg$/);
-    await picker.locator("> summary").click();
+    await picker.locator(":scope > summary").click();
     await picker.getByRole("textbox",{name:"Поиск по всем доступным рынкам"}).fill("DOGE");
     const doge=picker.locator(".v43-market-row").filter({hasText:"DOGE"});
     await doge.waitFor({state:"visible"});
@@ -88,7 +88,7 @@ try{
     assert.equal(await dogeLogo.locator("img").count(),0,
       "a missing logo never becomes another token's fake emblem");
     assert.equal((await dogeLogo.innerText()).trim(),"D");
-    await picker.locator("> summary").click();
+    await picker.locator(":scope > summary").click();
 
     const before=await plot.getAttribute("data-end");
     assert.ok(before,"closed-bar timestamp is required before touch pan");
