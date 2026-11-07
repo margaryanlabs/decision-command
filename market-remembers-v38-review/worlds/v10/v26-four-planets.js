@@ -217,7 +217,13 @@ function draw(t){
  // Never drop a requested state change behind the old 400ms throttle.
  if(reduced&&last&&t-last<400&&!zoomTarget)return;
  last=t;
- if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);}
+ if(gl){
+  // Clear the full framebuffer before per-planet clipping; retaining the
+  // previous scissor during clear would leave ghost pixels between worlds.
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);
+  gl.enable(gl.SCISSOR_TEST);
+ }
  else if(ctx){ctx.clearRect(0,0,width,height);}
  for(let i=0;i<4;i++){
   const box=planetBox(i,t);if(!box||box.radius<1||box.opacity<=0)continue;
@@ -234,8 +240,21 @@ function draw(t){
   gl.uniform1f(uniforms.u_time,reduced?0:t*.001);
   gl.uniform1f(uniforms.u_pixel,1/Math.max(1,c.radius));
   gl.uniform1f(uniforms.u_opacity,c.opacity===undefined?1:c.opacity);
-  gl.drawArrays(gl.TRIANGLES,0,6);
+  // The shader draws a screen-wide quad, but each planet occupies only a
+  // local disk. Clip GPU fragment work to its actual glow bounds, especially
+  // for software WebGL / integrated GPUs on desktop. Same shader, same
+  // framebuffer, no flattened screenshots or replacement renderers.
+  const pad=r*1.65;
+  const left=Math.max(0,Math.floor((c.x-pad)*dpr));
+  const right=Math.min(field.width,Math.ceil((c.x+pad)*dpr));
+  const top=Math.max(0,Math.floor((c.y-pad)*dpr));
+  const bottom=Math.min(field.height,Math.ceil((c.y+pad)*dpr));
+  if(right>left&&bottom>top){
+   gl.scissor(left,field.height-bottom,right-left,bottom-top);
+   gl.drawArrays(gl.TRIANGLES,0,6);
+  }
  }
+ if(gl)gl.disable(gl.SCISSOR_TEST);
  // Reduced-motion users get a stable final frame, not a perpetual GPU loop.
  if(!reduced)schedule();
 }
