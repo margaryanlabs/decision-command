@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from "react";
+import { Activity, Bell, BellOff, ChevronDown, ChevronUp, MessageCircle, Radio, Waves } from "lucide-react";
+import {
+  connectVetoLiveMarket, emptyVetoLiveMarket,
+  type VetoLiveMarketState,
+} from "@/data/market/veto-live-market-stream";
+import type { VetoLiveEvent } from "@/domain/veto-live-market";
+import "./veto-live-market-strip.css";
+
+const number = (n: number, digits=2) =>
+  Number.isFinite(n) ? new Intl.NumberFormat("en-US",{maximumFractionDigits:digits}).format(n) : "—";
+const amount = (n:number,quote:string) =>
+  number(n>=1_000_000?n/1_000_000:n>=1_000?n/1_000:n,1) +
+  (n>=1_000_000?"m":n>=1_000?"k":"") + " " + quote;
+const eventLabel = (e:VetoLiveEvent,ru:boolean,quote:string) =>
+  e.kind==="LARGE_PRINT"
+    ? (ru ? "Крупная исполненная " : "Large executed ") +
+      (e.side==="B"?(ru?"покупка":"buy"):(ru?"продажа":"sell")) +
+      " · "+amount(e.quoteNotional,quote)
+    : (ru?"Перекос заявок в стакане":"One-sided resting book depth")+
+      " · "+(e.side==="B"?(ru?"больше bid":"bid-heavy"):(ru?"больше ask":"ask-heavy"));
+
+function playChime() {
+  try {
+    const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type="sine";osc.frequency.value=660;
+    gain.gain.setValueAtTime(.0001,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.18);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start();osc.stop(ctx.currentTime+.2);
+    osc.onended=()=>{void ctx.close();};
+  }catch{/* Audio is optional and never blocks evidence. */}
+}
+
+/**
+ * An isolated, compact market surface below the actual chart.
+ * It does NOT modify OHLCV, Replay, VETO NOW, Decision or Watch.
+ */
+export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
+  symbol:string;quote:string;enabled:boolean;ru:boolean;onAsk:()=>void;
+}) {
+  const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
+  const [expanded,setExpanded]=useState(false);
+  const [view,setView]=useState<"flow"|"trades"|"book">("flow");
+  const [sound,setSound]=useState(false);
+  const played=useRef<string|null>(null);
+  useEffect(()=>{
+    setState(emptyVetoLiveMarket(quote));
+    if(!enabled)return;
+    return connectVetoLiveMarket(symbol,quote,setState);
+  },[symbol,quote,enabled]);
+  useEffect(()=>{
+    const e=state.latestEvent;
+    if(!e || !enabled || !sound || played.current===e.id)return;
+    played.current=e.id;
+    playChime();
+  },[enabled,sound,state.latestEvent]);
+  const current=enabled && state.status!=="PAUSED";
+  const live=enabled && state.status==="LIVE";
+  const seenEvent=enabled && state.latestEvent &&
+    Date.now()-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
+  const total=state.buyQuote+state.sellQuote;
+  const buyShare=total>0?state.buyQuote/total:0;
+  const ratio=state.bookCurrent && state.book
+    ? state.book.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0)/
+      (state.book.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0)+
+       state.book.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0))
+    : null;
+  return <section className="v54-live" data-v54-live-market
+    data-v54-feed-state={enabled?state.status:"DISABLED"}>
+    <div className="v54-topline">
+      <span className={"v54-mark"+(seenEvent?" is-event":"")} aria-hidden="true">
+        <img src="/veto-mark.svg" width={20} height={20} alt=""/>
+      </span>
+      <div className="v54-summary">
+        <strong>VETO <em>LIVE</em></strong>
+        <small aria-live="polite" aria-atomic="true">
+          {!enabled ? (ru?"Replay / рынок не подтверждён · поток отключён":"Replay / unverified market · feed disabled")
+            : seenEvent ? eventLabel(seenEvent,ru,quote)
+            : !current ? (ru?"Поток приостановлен":"Feed paused")
+            : live ? (ru?"Наблюдаю сделки и стакан · Hyperliquid":"Observing trades and book · Hyperliquid")
+            : state.status==="DEGRADED" ? (ru?"Часть источников ещё не подтверждена":"Some sources not yet current")
+            : (ru?"Подключение к бирже…":"Connecting to exchange…")}
+        </small>
+      </div>
+      <span className={"v54-indicator"+(live?" is-live":"")} title={ru?"Статус подтверждения потока":"Live feed verification status"}>
+        <Radio size={12} aria-hidden="true"/>{live?"LIVE":enabled?state.status:"OFF"}
+      </span>
+      <button type="button" className="v54-expand" aria-expanded={expanded}
+        onClick={()=>setExpanded(v=>!v)}
+        aria-label={expanded?(ru?"Свернуть поток рынка":"Collapse market flow"):(ru?"Открыть поток рынка":"Expand market flow")}>
+        {expanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
+      </button>
+    </div>
+    {expanded && <div className="v54-details">
+      <div className="v54-details-head">
+        <div className="v54-choices" role="group" aria-label={ru?"Представление потока":"Market flow view"}>
+          {([
+            ["flow",ru?"Поток":"Flow"],["trades",ru?"Сделки":"Trades"],
+            ["book",ru?"Стакан":"Book"],
+          ] as const).map(([id,label])=>
+            <button type="button" key={id} aria-pressed={view===id}
+              onClick={()=>setView(id)}>{label}</button>)}
+        </div>
+        <button className="v54-sound" type="button" aria-pressed={sound}
+          onClick={()=>{played.current=state.latestEvent?.id??null;setSound(v=>!v);}}
+          title={ru?"Звук только для новых значимых событий":"Sound for new significant events only"}>
+          {sound?<Bell size={14}/>:<BellOff size={14}/>}
+          <span>{ru?(sound?"Звук включён":"Без звука"):(sound?"Sound on":"Muted")}</span>
+        </button>
+      </div>
+      {view==="flow" && <div className="v54-flow">
+        <div className="v54-flow-head"><span>{ru?"Исполненные сделки · 60 с":"Executed trades · 60s"}</span>
+          <b>{total>0?amount(total,quote):"—"}</b></div>
+        <div className="v54-balance" role="img"
+          aria-label={ru?"Доля агрессивных покупок среди наблюдаемых сделок":"Observed aggressive buy share"}>
+          <span style={{width:(buyShare*100)+"%"}}/>
+        </div>
+        <div className="v54-flow-foot">
+          <span>{ru?"Покупки":"Buys"} · {total>0?number(buyShare*100,0)+"%":"—"}</span>
+          <span>{ru?"Продажи":"Sells"} · {total>0?number((1-buyShare)*100,0)+"%":"—"}</span>
+        </div>
+        <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Не общий биржевой CVD и не сигнал.":
+          "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
+      </div>}
+      {view==="trades" && <div className="v54-table" data-v54-trades>
+        <div className="v54-table-head"><span>{ru?"Время UTC":"UTC time"}</span>
+          <span>{ru?"Цена":"Price"}</span><span>{ru?"Количество":"Size"}</span></div>
+        {state.tradesCurrent && state.trades.length ? state.trades.slice(0,8).map(t=>
+          <div className="v54-table-row" key={t.id}>
+            <time dateTime={new Date(t.time).toISOString()}>{new Date(t.time).toISOString().slice(11,19)}</time>
+            <strong className={t.side==="B"?"is-buy":"is-sell"}>{number(t.price,t.price<1?6:2)}</strong>
+            <span>{number(t.size,4)}</span>
+          </div>) : <p className="v54-empty">{ru?"Нет подтверждённых свежих сделок.":"No verified recent trades."}</p>}
+      </div>}
+      {view==="book" && <div className="v54-book" data-v54-book>
+        {!state.bookCurrent || !state.book ? <p className="v54-empty">
+          {ru?"Нет актуального снимка L2-стакана.":"No current L2 book snapshot."}
+        </p> : <>
+          <div className="v54-book-grid">
+            {([["A",state.book.asks.slice(0,5)],["B",state.book.bids.slice(0,5)]] as const).map(([side,levels])=>
+              <div className="v54-book-side" key={side}>
+                <strong>{side==="B"?"BIDS":"ASKS"}</strong>
+                {levels.map(l=><div key={l.price} className="v54-book-row">
+                  <span className={side==="B"?"is-buy":"is-sell"}>{number(l.price,l.price<1?6:2)}</span>
+                  <span>{number(l.size,3)}</span>
+                </div>)}
+              </div>)}
+          </div>
+          <p>{ru?"L2-заявки могут быть отменены. Перекос не доказывает намерение участников.":
+            "Resting L2 orders can be cancelled. Depth imbalance does not prove trader intent."}
+            {ratio!==null && Number.isFinite(ratio)?" · Bid "+number(ratio*100,0)+"%":""}</p>
+        </>}
+      </div>}
+      <div className="v54-footer">
+        <span><Waves size={13} aria-hidden="true"/> Hyperliquid · {ru?"Только чтение":"Read only"}</span>
+        <button type="button" onClick={onAsk}><MessageCircle size={14} aria-hidden="true"/>
+          {ru?"Спросить VETO":"Ask VETO"}</button>
+      </div>
+      {state.history.length>0 && <details className="v54-history">
+        <summary><Activity size={13} aria-hidden="true"/>
+          {ru?"Журнал событий":"Event history"} · {state.history.length}</summary>
+        <ol>{state.history.map(e=><li key={e.id}>
+          <time dateTime={new Date(e.observedAt).toISOString()}>
+            {new Date(e.observedAt).toISOString().slice(11,19)} UTC
+          </time> · {eventLabel(e,ru,quote)}
+        </li>)}</ol>
+      </details>}
+    </div>}
+  </section>;
+}
