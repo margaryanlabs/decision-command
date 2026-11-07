@@ -1,0 +1,141 @@
+import {
+  parseVetoLiveBook, parseVetoLiveTrades, vetoLiveEventForTrade,
+  vetoLiveEventForBook, vetoBookImbalance,
+  type VetoLiveTrade, type VetoLiveBook, type VetoLiveEvent,
+} from "@/domain/veto-live-market";
+
+export type VetoLiveMarketState = {
+  status: "CONNECTING" | "LIVE" | "DEGRADED" | "PAUSED";
+  tradesCurrent: boolean; bookCurrent: boolean;
+  tradesAt: number | null; bookAt: number | null;
+  trades: VetoLiveTrade[]; book: VetoLiveBook | null;
+  buyQuote: number; sellQuote: number; quote: string;
+  latestEvent: VetoLiveEvent | null; history: VetoLiveEvent[];
+};
+const EMPTY = (quote: string): VetoLiveMarketState => ({
+  status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
+  tradesAt:null,bookAt:null,trades:[],book:null,buyQuote:0,sellQuote:0,
+  quote,latestEvent:null,history:[],
+});
+const WS_URL = "wss://api.hyperliquid.xyz/ws";
+
+/**
+ * V54 scoped feed. One public WebSocket for the verified, visible selected venue market.
+ * The chart's OHLCV, scenarios, Watch and Decision Engine are never mutated.
+ */
+export function connectVetoLiveMarket(
+  symbol: string, quote: string, listener: (value: VetoLiveMarketState) => void,
+): () => void {
+  if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
+  let stopped=false, socket:WebSocket|null=null, reconnect:ReturnType<typeof setTimeout>|null=null;
+  let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
+  let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
+  let rolling:VetoLiveTrade[]=[]; // only recent observed public trades, not historical exchange CVD
+  let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
+  let lastPrintAlert=0, lastBookAlert=0, bookSide:"A"|"B"|null=null, bookStreak=0;
+  const seen=new Set<string>(), seenQueue:string[]=[];
+  const clearConnection=()=>{if(socket){const old=socket;socket=null;
+    old.onclose=null;old.onmessage=null;old.onerror=null;old.close();}connected=false;};
+  const pushEvent=(candidate:VetoLiveEvent,now:number)=>{
+    if(candidate.kind==="LARGE_PRINT"){
+      if(now-lastPrintAlert<30_000)return;
+      lastPrintAlert=now;
+    } else {
+      if(now-lastBookAlert<90_000)return;
+      lastBookAlert=now;
+    }
+    lastEvent=candidate;
+    history=[candidate,...history].slice(0,8);
+  };
+  const publish=()=>{
+    const now=Date.now();
+    rolling=rolling.filter(t=>now-t.time<=60_000 && t.time<=now+5_000);
+    const buyQuote=rolling.filter(t=>t.side==="B").reduce((n,t)=>n+t.quoteNotional,0);
+    const sellQuote=rolling.filter(t=>t.side==="A").reduce((n,t)=>n+t.quoteNotional,0);
+    const visible=document.visibilityState!=="hidden" && navigator.onLine;
+    const tradesCurrent=visible && connected && tradesAt!==null && now-tradesAt<=15_000;
+    const bookCurrent=visible && connected && bookAt!==null && now-bookAt<=15_000;
+    const status:VetoLiveMarketState["status"]= !visible?"PAUSED":
+      !connected?"CONNECTING":bookCurrent && tradesCurrent?"LIVE":
+      bookCurrent || tradesCurrent?"DEGRADED":"CONNECTING";
+    listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
+      trades:[...newest],book:bookCurrent?book:null,
+      buyQuote,sellQuote,quote,latestEvent:lastEvent,history:[...history]});
+  };
+  const onMessage=(event:MessageEvent)=>{
+    try{
+      const payload:unknown=JSON.parse(String(event.data));
+      const now=Date.now();
+      const incoming=parseVetoLiveTrades(payload,symbol,now);
+      for(const trade of incoming){
+        if(seen.has(trade.id))continue;
+        seen.add(trade.id);seenQueue.push(trade.id);
+        if(seenQueue.length>2_000)seen.delete(seenQueue.shift()!);
+        tradesAt=now;newest=[trade,...newest].slice(0,12);
+        rolling.push(trade);
+        const candidate=vetoLiveEventForTrade(trade,quote);
+        if(candidate)pushEvent(candidate,now);
+      }
+      const nextBook=parseVetoLiveBook(payload,symbol,now);
+      if(nextBook){
+        book=nextBook;bookAt=now;
+        const ratio=vetoBookImbalance(nextBook).buyShare;
+        const side=ratio>.7?"B":ratio<.3?"A":null;
+        bookStreak=side && side===bookSide?bookStreak+1:side?1:0;
+        bookSide=side;
+        if(bookStreak===3){
+          const candidate=vetoLiveEventForBook(nextBook,quote);
+          if(candidate)pushEvent(candidate,now);
+        }
+      }
+      // Updates are coalesced to a 1s React tick, not one render per execution.
+    }catch{/* Ignore malformed provider messages. No synthetic fallback. */}
+  };
+  const open=()=>{
+    if(stopped || socket || document.visibilityState==="hidden" || !navigator.onLine)return;
+    try{
+      socket=new WebSocket(WS_URL);
+      socket.onopen=()=>{
+        if(stopped)return;
+        connected=true;attempts=0;
+        // One venue/market. Exact Spot @index is preserved.
+        socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"trades",coin:symbol}}));
+        socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"l2Book",coin:symbol}}));
+        publish();
+      };
+      socket.onmessage=onMessage;
+      socket.onerror=()=>{socket?.close();};
+      socket.onclose=()=>{
+        socket=null;connected=false;publish();
+        if(stopped || document.visibilityState==="hidden" || !navigator.onLine)return;
+        attempts++;
+        const ms=Math.min(20_000,1_000*2**Math.min(attempts,4));
+        reconnect=window.setTimeout(()=>{reconnect=null;open();},ms);
+      };
+    }catch{socket=null;connected=false;}
+  };
+  const visibility=()=>{
+    if(document.visibilityState==="hidden" || !navigator.onLine){
+      if(reconnect){clearTimeout(reconnect);reconnect=null;}
+      clearConnection();
+      // Old observations are retained only in history, never marked current.
+      book=null;bookAt=null;tradesAt=null;rolling=[];newest=[];bookSide=null;bookStreak=0;
+      publish();
+    }else{open();publish();}
+  };
+  const timer=window.setInterval(publish,1_000);
+  document.addEventListener("visibilitychange",visibility);
+  window.addEventListener("online",visibility);
+  window.addEventListener("offline",visibility);
+  publish();open();
+  return ()=>{
+    stopped=true;window.clearInterval(timer);
+    document.removeEventListener("visibilitychange",visibility);
+    window.removeEventListener("online",visibility);
+    window.removeEventListener("offline",visibility);
+    if(reconnect)clearTimeout(reconnect);
+    clearConnection();
+  };
+}
+
+export function emptyVetoLiveMarket(quote:string):VetoLiveMarketState { return EMPTY(quote); }
