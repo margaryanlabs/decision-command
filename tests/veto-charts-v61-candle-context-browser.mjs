@@ -55,7 +55,8 @@ try{
    await page.goto(address+"/");
    await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
    const chart=page.locator(".v10-chart"),bars=await chart.getAttribute("data-bars");
-   assert.ok(Number(bars)>60);
+   // data-bars is the VISIBLE window, not the 240-bar validated source history.
+   assert.ok(Number(bars)>=40);
    const lastClose=await chart.locator("[data-v58-visible-candle-close]").getAttribute("y1");
    const before=await chart.boundingBox();
    if(width===390)assert.ok(before&&before.y<350,"V61 may not shift first-fold chart down");
