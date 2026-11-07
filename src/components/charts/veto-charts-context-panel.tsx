@@ -22,6 +22,8 @@ import {
   type ChartUIAction,
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
+import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
+import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
@@ -65,6 +67,7 @@ const date = (n: number, ru: boolean) =>
 const MEMORY_KEY = "veto-charts-local-observations-v1";
 export function VetoChartsContextPanel({
   context,
+  tradeNow,
   historicalAskSeed,
   tab,
   space,
@@ -86,6 +89,7 @@ export function VetoChartsContextPanel({
   fullscreen,
 }: {
   context: ChartContext;
+  tradeNow: VetoNowSnapshot;
   historicalAskSeed: {nonce:number;question:string;sliceKey:string} | null;
   tab: ContextTab;
   space: ChartSpace;
@@ -804,6 +808,8 @@ export function VetoChartsContextPanel({
         )}
         {space === "charts" && tab === "overview" && (
           <>
+            <VetoChartsTradeGuide ru={ru} now={tradeNow}
+              onScenarios={() => setTab("scenarios")}/>
             <div className="v10-thesis">
               <span>{ru ? "ПОДТВЕРЖДЁННЫЙ КОНТЕКСТ" : "CONFIRMED CONTEXT"}</span>
               <h3>
