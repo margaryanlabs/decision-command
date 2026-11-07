@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
-import type { AutoChartResult } from "@/domain/auto-chart-analysis";
+import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
+import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
+import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
 import { chartStructureBreakVisual } from "@/domain/chart-structure-visual";
@@ -87,6 +89,7 @@ const time = (n: number, ru: boolean) =>
   });
 export function VetoChartsCanvas({
   result,
+  interval,
   objects,
   selectedId,
   onSelect,
@@ -116,6 +119,7 @@ export function VetoChartsCanvas({
   theme,
 }: {
   result: AutoChartResult;
+  interval: AutoChartInterval;
   objects: ChartIntelligenceObject[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -448,6 +452,9 @@ export function VetoChartsCanvas({
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
+  // Source-stamped history strictly preceding this selected closed bar.
+  const moveContext = candle && result.status==="READY"
+    ? readV61CandleContext(result.rows,candle.closeTime,interval):null;
   const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
     : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
   const comparisonAnchor = comparisonAnchorIndex >= 0
@@ -2057,6 +2064,7 @@ export function VetoChartsCanvas({
             <div><small>{ru ? "СДЕЛКИ" : "TRADES"}</small>
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
+           <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
           <div className="v21-candle-pattern" data-v21-candle-pattern>
             <span>{ru ? "ГЕОМЕТРИЯ СВЕЧИ" : "CANDLE GEOMETRY"}</span>
             <strong>{candleShape}</strong>
