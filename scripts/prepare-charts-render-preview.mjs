@@ -42,7 +42,7 @@ assert.equal(marketVersion.sourceCommit,"e5e21667b74f61d7abf9e1436bccf7b4fdf6230
 for(const asset of ["index.html","universe.html","cosmos/universe-hub.js","worlds/index.html",
  "worlds/v10/v26-four-planets.js","worlds/v10/v32-unified-world-shell.js","worlds/v10/v35-camera-director.js",
  "worlds/v10/fonts/inter-latin-wght-normal.woff2"]){
- assert.ok((await stat(new URL(asset,marketSource)).isFile()),"Market V36 missing "+asset);
+ assert.ok((await stat(new URL(asset,marketSource))).isFile(),"Market V36 missing "+asset);
 }
 await cp(marketSource,new URL("market-remembers-v36/",output),{recursive:true,force:true});
 const copiedVersion=JSON.parse(await readFile(new URL("market-remembers-v36/release.json",output),"utf8"));
