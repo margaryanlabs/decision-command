@@ -12,6 +12,7 @@ const MAX_TRADE_DELAY_MS=5_000;
 const MAX_BOOK_DELAY_MS=8_000;
 const MAX_FUTURE_SKEW_MS=1_000;
 const PRINT_WINDOW_MS=30_000;
+const PRINT_COOLDOWN_MS=60_000;
 const BOOK_COOLDOWN_MS=90_000;
 const number=(v)=>typeof v==="number"||typeof v==="string"&&v.length>0?
   Number(v):NaN;
@@ -71,7 +72,7 @@ export function parseSentinelBook(raw,symbol,now){
 }
 export class SentinelEngine {
  constructor({now=()=>Date.now()}={}){
-  this.now=now;this.seen=new Map();this.books=new Map();this.cooldown=new Map();
+  this.now=now;this.seen=new Map();this.books=new Map();this.cooldown=new Map();this.printCooldown=new Map();
  }
  resetVenue(symbol){
   this.books.delete(symbol);
@@ -84,6 +85,9 @@ export class SentinelEngine {
    const event=parseSentinelTrade(raw,symbol,now);
    if(!event||this.seen.has(event.event_id))continue;
    this.seen.set(event.event_id,now);
+   const gate=symbol+":"+event.side;
+   if(now-(this.printCooldown.get(gate)??-Infinity)<PRINT_COOLDOWN_MS)continue;
+   this.printCooldown.set(gate,now);
    result.push(event);
   }
   for(const [key,at] of this.seen)if(now-at>PRINT_WINDOW_MS)this.seen.delete(key);
