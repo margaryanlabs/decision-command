@@ -136,3 +136,12 @@
 @media(min-width:591px) and (max-width:900px) {
   .v10-workspace[data-theme] .v52-market-read {display:none}
 }
+
+/* Keep the last verified CLOSED price visible on a real phone. This
+ * one compact line preserves source context without a second CTA row. */
+@media(max-width:590px) {
+  .v10-workspace[data-theme] .v52-market-read .v52-market-read-lead > small {
+    display:block;min-width:0;font-size:9px;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+}
