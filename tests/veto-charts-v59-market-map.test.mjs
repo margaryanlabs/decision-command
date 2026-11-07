@@ -101,7 +101,8 @@ test("V59 UI is opt-in and never adds chart overlay or trade execution",()=>{
  const outer=readFileSync(path,"utf8");
  const inner=readFileSync(new URL("../src/components/charts/veto-charts-v59-market-map.tsx",import.meta.url),"utf8");
  const source=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
- assert.match(outer,/<details className="v58-clarity-guide">/);
+ assert.match(outer,/<details[^>]*className="v58-clarity-guide">/);
+ assert.match(outer,/onScenario=\{\(id\)=>\{closeHelp\(\);onCondition\(id\)\}\}/);
  assert.match(outer,/<VetoChartsV59MarketMap/);
  assert.match(source,/buildV59MarketMap\(/);
  assert.match(inner,/data-v59-condition/);
