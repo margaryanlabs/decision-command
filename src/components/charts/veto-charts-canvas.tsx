@@ -535,7 +535,14 @@ export function VetoChartsCanvas({
   const priceLabelPositions = useMemo(() => new Map(
     g
       ? layoutChartPriceLabels(
-          visibleObjects.flatMap((item) =>
+          [
+            // Protect the last visible CLOSED candle's price badge against S/R.
+            ...(g.rows.at(-1) ? [{
+              id: "__v58_last_closed_price__",
+              idealY: g.y(g.rows.at(-1)!.close) - 6,
+              selected: true, priority: Number.MAX_SAFE_INTEGER,
+            }] : []),
+            ...visibleObjects.flatMap((item) =>
             item.kind.endsWith("zone")
               ? [{
                   id: item.id,
@@ -553,6 +560,7 @@ export function VetoChartsCanvas({
                   }))
                 : [],
           ),
+           ],
           g.top,
           g.bottom,
           mobile ? 20 : 19,
@@ -986,7 +994,9 @@ export function VetoChartsCanvas({
                 pointerEvents: drawingTool === "cursor" ? undefined : ("none" as const),
                 role: "button",
                 tabIndex: 0,
-                "aria-label": chartObjectLabel(object, ru),
+                "aria-label": chartObjectLabel(object, ru) +
+                   (object.kind.endsWith("zone") ? " · " + f(object.price) +
+                     (ru ? " · нажать для объяснения" : " · tap to explain") : ""),
                 "aria-pressed": active,
                 "data-object-id": object.id,
                 "data-kind": object.kind,
@@ -1896,6 +1906,7 @@ export function VetoChartsCanvas({
               aria-label={ru ? "Закрытие последней видимой свечи" : "Last visible candle close"}
             >
               <line
+                data-v58-visible-candle-close="true"
                 x1={g.left}
                 x2={g.right}
                 y1={g.y(g.rows.at(-1)!.close)}
