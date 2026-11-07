@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import { buildVetoNow } from "@/domain/veto-charts-now";
 import {
   nextCatalogCheckDelay,
   shouldPollAfterResume,
@@ -128,6 +129,7 @@ import "./veto-watch-center.css";
 import "./veto-market-explorer.css";
 import "./veto-charts-v46-mobile.css";
 import "./veto-charts-v47-first-fold.css";
+import "./veto-charts-v52-mobile-trading.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -661,6 +663,9 @@ export function VetoChartsExperience() {
   const scenario = resolveChartScenarioSelection(context, selectedScenario);
   context.activeScenarioId = scenario?.id ?? null;
   const quickScenarios = readyScenarioCandidates(context);
+  // Source-backed briefing stays visible above the mobile chart. It is a
+  // projection of verified CLOSED candles, not an order or prediction.
+  const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
   const drawings = history.present,
     selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
   // Undo/Redo and canvas drag can replace a selected drawing's canonical
@@ -1609,6 +1614,43 @@ export function VetoChartsExperience() {
                   </button>
                 </div>
               )}
+            <section className="v52-market-read" data-v52-market-read
+              data-market-state={marketRead.state}
+              aria-label={ru ? "Что происходит на рынке" : "What's happening in the market"}>
+              <div className="v52-market-read-lead">
+                <span className="v52-market-read-kicker">VETO / {ru ? "СЕЙЧАС" : "NOW"}</span>
+                <strong>{marketRead.state === "WITHHELD"
+                  ? (ru ? "Данные не подтверждены" : "Source unverified")
+                  : marketRead.direction === "UP"
+                    ? (ru ? "Структура: рост" : "Structure: rising")
+                    : marketRead.direction === "DOWN"
+                      ? (ru ? "Структура: снижение" : "Structure: falling")
+                      : (ru ? "Структура: диапазон" : "Structure: range")}</strong>
+                <small>{marketRead.state === "WITHHELD"
+                  ? (ru ? "Не использовать как текущую котировку" : "Not a current price")
+                  : marketRead.state === "HISTORICAL"
+                    ? (ru ? "Историческая реконструкция" : "Historical reconstruction")
+                    : (ru ? "По закрытым свечам" : "From closed candles")}</small>
+              </div>
+              <div className="v52-market-read-condition">
+                <span>{ru ? "БЛИЖАЙШАЯ ГРАНИЦА" : "NEAREST BOUNDARY"}</span>
+                <strong>{marketRead.nearest
+                  ? (marketRead.nearest.direction === "ABOVE"
+                      ? (ru ? "Выше " : "Above ") : (ru ? "Ниже " : "Below ")) +
+                    fmt(marketRead.nearest.trigger)
+                  : (ru ? "Нет подтверждённого уровня" : "No verified level")}</strong>
+                <small>{marketRead.nearest
+                  ? marketRead.nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
+                    ? (ru ? "Пробой не подтверждён" : "Break not yet confirmed")
+                    : (ru ? "От закрытия " : "From close ") +
+                      marketRead.nearest.distancePct.toFixed(2) + "%"
+                  : (ru ? "Не строим прогноз без данных" : "No forecast without evidence")}</small>
+              </div>
+              <button type="button" className="v52-market-read-action"
+                onClick={() => openTab("overview")}>
+                {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
+              </button>
+            </section>
             <div className="v17-lens-stage" data-veto-lens-stage>
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
