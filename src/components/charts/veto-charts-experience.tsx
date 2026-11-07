@@ -1050,10 +1050,8 @@ export function VetoChartsExperience() {
     setView(v60VisualPreset(choice));
     setSelectedScenario(null);
     setLensOpen(false);
-    setAnalysisFullscreen(false);
-    setSpace("charts");
-    setPanelOpen(false);
-    setInspectorCollapsed(choice==="clean");
+    // Leave inspector, panel layout and fullscreen geometry untouched.
+    // Display mode is not a layout navigation action.
   };
   const switchMode = (mode: ChartMode) => {
     setView({ mode });
