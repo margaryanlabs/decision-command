@@ -1684,6 +1684,7 @@ export function VetoChartsExperience() {
               <VetoChartsCanvas
                 key={key}
                 result={result}
+                interval={interval}
                 objects={visible}
                 selectedId={selected?.id ?? null}
                 onSelect={(id) => (id ? inspect(id, false, false) : (setView({ selectedId: null }), setLensOpen(false)))}
