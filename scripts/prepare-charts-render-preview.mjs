@@ -44,6 +44,19 @@ assert.equal(v29Manifest.version, "29.0.0");
 const v29Entry = await readFile(new URL("worlds/index.html", v29Target), "utf8");
 assert.match(v29Entry, /v29-universe-experience\.css\?v=29\.0/);
 console.log("  separate preview route: /market-remembers-v29/");
+
+// V30 is a separate cinematic successor, not a replacement for V29.
+const v30Source = new URL("../market-remembers-v30/", import.meta.url);
+const v30Target = new URL("market-remembers-v30/", output);
+await cp(v30Source, v30Target, { recursive: true });
+const v30Manifest = JSON.parse(await readFile(new URL("release.json", v30Target), "utf8"));
+assert.equal(v30Manifest.version, "30.0.0");
+const v30Entry = await readFile(new URL("worlds/index.html", v30Target), "utf8");
+assert.match(v30Entry, /v30-cosmic-atmosphere\.js\?v=30\.0/);
+assert.match(v30Entry, /v30-cosmic-atmosphere\.css\?v=30\.0/);
+assert.ok((await stat(new URL("worlds/v10/v30-cosmic-atmosphere.js", v30Target))).size > 8000);
+console.log("  separate cinematic preview route: /market-remembers-v30/");
+
 console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");

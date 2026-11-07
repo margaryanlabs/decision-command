@@ -1,0 +1,336 @@
+/*
+ * MARKET REMEMBERS V29 — COHERENT UNIVERSE EXPERIENCE
+ * Genuine V20 PEOPLE + V24 EVENT CORE renderers stay untouched.
+ * Keeps the pointer-transparent solar HUD; does not fabricate communities.
+ * Fixes: occluded flight title, cramped planet captions, disconnected rooms,
+ * unreadable mobile lab surfaces, phone safe areas and focus navigation.
+ */
+#app{--v29-ink:#000;--v29-white:#f6f6f6;--v29-red:#ff553d;--v29-line:rgba(255,255,255,.14)}
+/* The inherited 540px minimum clips the real viewport on short Android
+   webviews, rotated phones and Fold cover windows. Respect actual 100dvh. */
+html,body{min-height:0!important;height:100%!important}
+#app.app{height:100dvh!important;min-height:0!important;max-height:100dvh!important}
+#app .v23-cosmos,#app .v26-chamber{min-height:0!important}
+#app .v23-cosmos{
+ background:radial-gradient(ellipse 67% 58% at 57% 46%,transparent 20%,rgba(0,0,0,.10) 64%,rgba(0,0,0,.52) 100%)!important;
+}
+#app .v23-sky{opacity:.66!important}
+#app .v23-orbit{border-color:rgba(221,223,237,.13)!important}
+#app .v23-orbit-b{border-color:rgba(221,223,237,.09)!important}
+#app .v23-world.v23-future .v23-word{
+ border-radius:5px!important;
+ border-color:rgba(255,255,255,.17)!important;
+ background:rgba(0,0,0,.83)!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.56)!important;
+}
+#app .v23-world.v23-future .v23-word strong{
+ font-weight:660!important;letter-spacing:.115em!important;
+ color:#f8f7f7!important;
+}
+#app .v23-world[data-v23-world="people"]{
+ border-radius:6px!important;
+ box-shadow:0 10px 34px rgba(0,0,0,.60)!important;
+}
+#app .v24-planet-caption strong{
+ text-shadow:0 2px 12px #000,0 0 9px #000;
+ letter-spacing:.10em!important;
+}
+#app .v23-world:focus-visible,#app .v24-event-orbit:focus-visible{
+ outline:2px solid var(--v29-red)!important;outline-offset:3px!important;
+}
+#app .v23-world.v23-future:focus-visible .v23-word{
+ border-color:var(--v29-red)!important;
+}
+/* The original V26 EVENT CORE satellite must stay above the galaxy but
+   below this pointer-transparent flight caption. Never allow its scaled
+   globe to cover a huge title in the centre of the screen. */
+#app .v23-flight{
+ z-index:55!important;
+ justify-content:flex-end!important;
+ gap:8px!important;
+ padding:0 18px max(72px,calc(env(safe-area-inset-bottom,0px) + 70px))!important;
+ background:radial-gradient(ellipse at 50% 50%,transparent 24%,rgba(0,0,0,.11) 65%,rgba(0,0,0,.66) 100%)!important;
+ text-align:center!important;
+}
+#app .v23-flight small{
+ font:600 10px/1.4 Inter,system-ui,sans-serif!important;
+ letter-spacing:.19em!important;color:rgba(255,255,255,.66)!important;
+}
+#app .v23-flight strong{
+ font:680 clamp(22px,3.4vw,36px)/1.08 Inter,system-ui,sans-serif!important;
+ letter-spacing:.06em!important;color:var(--v29-white)!important;
+ text-shadow:0 3px 22px #000!important;
+}
+#app .v23-cosmos.v26-to-events .v24-event-orbit{
+ transform-origin:center center!important;
+ transition:transform .9s cubic-bezier(.2,.74,.22,1),filter .9s,opacity .3s!important;
+}
+/* Give all four world interiors the same navigation and legible research UI. */
+#app .v26-chamber{
+ --v29-room-accent:#ff553d;
+ --v29-room-soft:rgba(255,85,61,.11);
+ background:linear-gradient(105deg,rgba(0,0,0,.98),rgba(2,2,3,.96) 56%,rgba(0,0,0,.58))!important;
+ overscroll-behavior-y:contain;
+ scroll-padding-top:130px;
+}
+#app .v26-chamber[data-world="agora"]{
+ --v29-room-accent:#bf9af0;--v29-room-soft:rgba(174,129,232,.10);
+}
+#app .v26-chamber[data-world="mirror"]{
+ --v29-room-accent:#99c5d6;--v29-room-soft:rgba(126,181,207,.10);
+}
+#app .v26-chamber[data-world="guilds"]{
+ --v29-room-accent:#8edbbd;--v29-room-soft:rgba(88,174,143,.10);
+}
+#app .v26-chamber:after{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse 65% 45% at 82% 42%,var(--v29-room-soft),transparent 76%);
+}
+#app .v26-chamber:before{
+ background:linear-gradient(90deg,transparent,var(--v29-room-accent),transparent)!important;
+ box-shadow:0 0 13px var(--v29-room-soft)!important;
+}
+#app .v26-chamber-header{
+ position:sticky!important;top:0;z-index:13!important;
+ min-height:72px;box-sizing:border-box;
+ padding:12px clamp(16px,4vw,56px)!important;
+ border-bottom:1px solid rgba(255,255,255,.09)!important;
+ background:rgba(0,0,0,.91)!important;
+ backdrop-filter:blur(18px);
+}
+#app .v26-chamber-brand small{font-size:8px!important;letter-spacing:.08em!important}
+#app .v26-close{min-height:42px;cursor:pointer;font-size:10px!important}
+#app .v29-room-nav{
+ position:sticky;top:72px;z-index:12;
+ display:flex;align-items:center;gap:8px;
+ padding:10px clamp(16px,4vw,56px);
+ overflow-x:auto;scrollbar-width:none;
+ border-bottom:1px solid rgba(255,255,255,.065);
+ background:rgba(1,1,1,.90);
+ backdrop-filter:blur(16px);
+}
+#app .v29-room-nav::-webkit-scrollbar{display:none}
+#app .v29-room-nav button{
+ min-height:37px;flex:none;cursor:pointer;
+ padding:9px 15px;border:1px solid rgba(255,255,255,.15);
+ border-radius:6px;background:rgba(8,8,8,.96);
+ font:650 10px/1.2 Inter,system-ui,sans-serif;
+ color:rgba(255,255,255,.69);letter-spacing:.105em;
+ transition:color .16s,border-color .16s,background .16s;
+}
+#app .v29-room-nav button[aria-current="page"]{
+ color:#fff;border-color:var(--v29-room-accent);
+ background:var(--v29-room-soft);
+}
+#app .v29-room-nav button:focus-visible{
+ outline:2px solid var(--v29-room-accent);outline-offset:2px;
+}
+#app .v29-room-nav button:is(:hover,:active){color:#fff;border-color:rgba(255,255,255,.42)}
+#app .v26-chamber-content{
+ z-index:1;box-sizing:border-box;
+ width:min(720px,calc(100% - 2 * clamp(16px,4vw,56px)))!important;
+ max-width:720px!important;
+ margin:clamp(28px,5vh,66px) 0 64px clamp(16px,4vw,56px)!important;
+ padding-bottom:clamp(20px,4vh,48px)!important;
+}
+#app .v26-chamber-eyebrow{
+ color:var(--v29-room-accent)!important;
+ font-size:10px!important;letter-spacing:.17em!important;
+}
+#app .v26-chamber-content h2{
+ font:720 clamp(38px,5.8vw,76px)/1.02 Inter,system-ui,sans-serif!important;
+ letter-spacing:-.055em!important;margin:10px 0 14px!important;
+ color:var(--v29-white)!important;
+}
+#app .v26-chamber-description{
+ max-width:600px!important;font-size:clamp(12px,1.1vw,14px)!important;
+ line-height:1.72!important;color:rgba(255,255,255,.69)!important;
+}
+#app .v26-sheet{
+ border:1px solid rgba(255,255,255,.18)!important;
+ border-top:2px solid var(--v29-room-accent)!important;
+ background:linear-gradient(155deg,rgba(11,11,12,.99),rgba(4,4,5,.96))!important;
+ border-radius:10px!important;
+ box-shadow:0 20px 60px rgba(0,0,0,.42)!important;
+ padding:clamp(17px,3vw,29px)!important;
+}
+#app .v26-sheet h3{font-size:clamp(17px,2.1vw,23px)!important;color:#fff!important}
+#app .v26-sheet p{color:rgba(255,255,255,.68)!important}
+#app .v26-choice button,#app .v26-secondary{
+ border-radius:6px!important;
+ min-height:39px!important;cursor:pointer;
+}
+#app .v26-form input,#app .v26-form textarea,#app .v26-form select{
+ min-height:44px;border-color:rgba(255,255,255,.17)!important;
+ border-radius:6px!important;background:#080809!important;
+ font-size:16px!important;
+}
+#app .v26-action{
+ min-height:45px;border-radius:6px!important;
+ background:#b8382b!important;border-color:rgba(255,255,255,.11)!important;
+}
+#app .v26-action:hover{background:#dc4837!important}
+#app .v26-record{border-color:var(--v29-room-accent)!important}
+#app .v26-note{color:rgba(255,255,255,.50)!important}
+/* Decision Passport: full hypothesis and invalidation conditions remain
+   inspectable in the browser instead of collapsing into one headline. */
+#app .v29-records-heading{
+ margin:12px 0 4px;color:rgba(255,255,255,.76);
+ font:650 10px/1.5 Inter,system-ui,sans-serif;
+ letter-spacing:.12em;
+}
+#app .v29-passport{
+ border:1px solid rgba(255,255,255,.14);
+ border-left:2px solid var(--v29-room-accent);
+ border-radius:7px;
+ background:rgba(12,12,13,.92);
+ overflow:hidden;
+}
+#app .v29-passport summary{
+ position:relative;list-style:none;cursor:pointer;
+ min-height:48px;padding:15px 42px 12px 14px;
+ font:640 13px/1.45 Inter,system-ui,sans-serif;
+ color:#fff;overflow-wrap:anywhere;
+}
+#app .v29-passport summary::-webkit-details-marker{display:none}
+#app .v29-passport summary::after{
+ content:"+";position:absolute;right:15px;top:13px;
+ color:var(--v29-room-accent);font-size:18px;
+}
+#app .v29-passport[open] summary::after{content:"−"}
+#app .v29-passport summary:focus-visible{outline:2px solid var(--v29-room-accent);outline-offset:-3px}
+#app .v29-passport-meta{
+ display:block;padding:0 14px 14px;
+ font:550 10px/1.5 Inter,system-ui,sans-serif;color:rgba(255,255,255,.52);
+}
+#app .v29-passport p{
+ padding:12px 14px!important;margin:0!important;
+ border-top:1px solid rgba(255,255,255,.10);
+ font-size:12px!important;line-height:1.65!important;
+ overflow-wrap:anywhere;white-space:pre-wrap;
+}
+
+/* EVENT CORE keeps its real chronology; brighten labels rather than
+   replacing original records or creating fake market metrics. */
+#app:not(.v23-open)[data-mh-mode="events"] .mh-chrono-overline,
+#app:not(.v23-open)[data-mh-mode="connections"] .mh-chrono-overline{
+ color:rgba(255,255,255,.72)!important;
+}
+#app:not(.v23-open)[data-mh-mode="events"] .mh-history-panel,
+#app:not(.v23-open)[data-mh-mode="connections"] .mh-history-panel{
+ border-color:rgba(255,255,255,.18)!important;
+}
+#app:not(.v23-open)[data-mh-mode="events"] .mh-v19-preview{
+ color:rgba(255,255,255,.75)!important;
+}
+@media(max-width:820px){
+ #app .v23-intro{
+  top:calc(71px + env(safe-area-inset-top,0px))!important;
+  left:16px!important;
+  width:calc(100% - 32px)!important;
+  max-width:calc(100% - 32px)!important;
+ }
+ #app .v23-intro h1{
+  max-width:225px!important;
+  font-size:clamp(22px,6.1vw,29px)!important;
+  line-height:1.08!important;
+ }
+ #app .v23-kicker{font-size:8px!important;letter-spacing:.105em!important}
+ #app .v24-event-orbit{
+  right:4%!important;top:26%!important;
+  width:112px!important;height:140px!important;
+ }
+ #app .v24-planet-frame{width:108px!important;height:108px!important}
+ #app .v23-world.v23-future{
+  width:clamp(83px,26vw,102px)!important;
+  height:clamp(93px,29vw,112px)!important;
+ }
+ #app .v23-world.v23-future .v23-word{
+  top:calc(50% + 21px)!important;
+  padding:7px 9px!important;
+  max-width:calc(100vw - 20px);
+ }
+ #app .v23-world.v23-future .v23-word strong{
+  font-size:clamp(8px,2.25vw,10px)!important;
+  letter-spacing:.08em!important;
+ }
+ #app .v23-world[data-v23-world="decisions"]{left:20%!important;top:29%!important}
+ #app .v23-world[data-v23-world="agora"]{left:84%!important;top:61%!important}
+ #app .v23-world[data-v23-world="mirror"]{left:19%!important;top:78%!important}
+ #app .v23-world[data-v23-world="guilds"]{left:82%!important;top:81%!important}
+ #app .v23-world[data-v23-world="people"]{
+  left:52%!important;top:73%!important;
+  width:110px!important;height:42px!important;
+ }
+ #app .v23-foot{
+  padding:0 12px!important;
+  height:calc(30px + env(safe-area-inset-bottom,0px))!important;
+ }
+ #app .v23-foot span:first-child{font-size:7px!important;letter-spacing:.055em!important}
+ #app .v28-flight-guide{display:none!important}
+ #app .v23-flight{padding-bottom:max(55px,calc(env(safe-area-inset-bottom,0px) + 54px))!important}
+ #app .v26-chamber-header{min-height:66px;padding:10px 15px!important}
+ #app .v26-chamber-brand small{display:none!important}
+ #app .v26-close{font-size:9px!important;padding:10px 11px!important}
+ #app .v29-room-nav{
+  top:66px;gap:6px;padding:8px 15px;
+ }
+ #app .v29-room-nav button{padding:8px 10px;font-size:9px;min-height:35px}
+ #app .v26-chamber-content{
+  width:calc(100% - 30px)!important;
+  max-width:none!important;
+  margin:clamp(20px,4vh,34px) 15px 32px!important;
+  padding-bottom:40px!important;
+ }
+ #app .v26-chamber-content h2{font-size:clamp(33px,9vw,47px)!important}
+ #app .v26-chamber-description{font-size:13px!important}
+ #app .v26-sheet{padding:16px!important}
+ #app .v26-form label{font-size:12px!important}
+}
+@media(max-width:420px) and (max-height:760px){
+ #app .v23-world[data-v23-world="decisions"]{top:31%!important}
+ #app .v23-world[data-v23-world="agora"]{top:59%!important}
+ #app .v23-world[data-v23-world="mirror"]{top:75%!important}
+ #app .v23-world[data-v23-world="guilds"]{top:80%!important}
+ #app .v23-world[data-v23-world="people"]{top:72%!important}
+ #app .v24-event-orbit{top:24%!important}
+}
+@media(max-width:820px) and (max-height:590px){
+ #app .v23-intro h1{display:none!important}
+ #app .v23-kicker{font-size:8px!important}
+ #app .v23-world.v23-future{width:82px!important;height:90px!important}
+ #app .v23-world.v23-future .v23-word{top:calc(50% + 18px)!important;padding:5px 8px!important}
+ #app .v23-world[data-v23-world="decisions"]{left:20%!important;top:30%!important}
+ #app .v23-world[data-v23-world="agora"]{left:84%!important;top:56%!important}
+ #app .v23-world[data-v23-world="mirror"]{left:19%!important;top:76%!important}
+ #app .v23-world[data-v23-world="guilds"]{left:81%!important;top:79%!important}
+ #app .v23-world[data-v23-world="people"]{left:53%!important;top:77%!important}
+ #app .v24-event-orbit{right:3%!important;top:20%!important}
+ #app .v23-foot{display:none!important}
+ #app .v26-chamber-content{margin-top:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .v23-flight,#app .v23-flight *,#app .v24-event-orbit,
+ #app .v29-room-nav button{animation:none!important;transition:none!important}
+}
+
+/* Fold/landscape landscape-height acceptance: cards stay scrollable even
+   when the visible browser space is below the legacy 540px minimum. */
+@media(max-height:540px){
+ #app .v23-head{height:56px!important;--v27-head-h:56px!important}
+ #app .v23-brand .v27-veto-mark{width:29px!important;height:29px!important}
+ #app .v23-brand strong{font-size:9px!important}
+ #app .v23-brand small{display:none!important}
+ #app .v23-intro{top:60px!important}
+ #app .v23-intro h1{display:none!important}
+ #app .v23-foot{display:none!important}
+ #app .v24-event-orbit{top:13%!important}
+ #app .v23-world[data-v23-world="decisions"]{top:30%!important}
+ #app .v23-world[data-v23-world="agora"]{top:53%!important}
+ #app .v23-world[data-v23-world="mirror"]{top:75%!important}
+ #app .v23-world[data-v23-world="guilds"]{top:76%!important}
+ #app .v23-world[data-v23-world="people"]{top:79%!important}
+ #app .v26-chamber-header{min-height:58px!important}
+ #app .v29-room-nav{top:58px!important}
+ #app .v26-chamber-content{margin-top:14px!important}
+}
