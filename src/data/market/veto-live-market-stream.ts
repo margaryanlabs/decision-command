@@ -110,13 +110,26 @@ export function connectVetoLiveMarket(
       socket.onmessage=onMessage;
       socket.onerror=()=>{socket?.close();};
       socket.onclose=()=>{
-        socket=null;connected=false;publish();
+        socket=null;connected=false;
+        // A reconnect starts a new continuous observation window. Never carry
+        // old book/trade health or partial flow across an unobserved gap.
+        tradesAt=null;bookAt=null;book=null;newest=[];buckets=[];
+        bookSide=null;bookStreak=0;
+        publish();
         if(stopped || document.visibilityState==="hidden" || !navigator.onLine)return;
         attempts++;
         const ms=Math.min(20_000,1_000*2**Math.min(attempts,4));
         reconnect=window.setTimeout(()=>{reconnect=null;open();},ms);
       };
-    }catch{socket=null;connected=false;}
+    }catch{
+      socket=null;connected=false;
+      if(!stopped && document.visibilityState!=="hidden" && navigator.onLine){
+        attempts++;
+        reconnect=window.setTimeout(()=>{reconnect=null;open();},
+          Math.min(20_000,1_000*2**Math.min(attempts,4)));
+      }
+      publish();
+    }
   };
   const visibility=()=>{
     if(document.visibilityState==="hidden" || !navigator.onLine){
