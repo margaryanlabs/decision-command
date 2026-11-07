@@ -20,16 +20,17 @@ const eventLabel = (e:VetoLiveEvent,ru:boolean,quote:string) =>
     : (ru?"Перекос заявок в стакане":"One-sided resting book depth")+
       " · "+(e.side==="B"?(ru?"больше bid":"bid-heavy"):(ru?"больше ask":"ask-heavy"));
 
-function playChime() {
+function playChime(ctx: AudioContext) {
+  if (ctx.state !== "running" || document.visibilityState === "hidden") return;
   try {
-    const ctx=new AudioContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
     osc.type="sine";osc.frequency.value=660;
     gain.gain.setValueAtTime(.0001,ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.025);
+    gain.gain.exponentialRampToValueAtTime(.025,ctx.currentTime+.025);
     gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.18);
     osc.connect(gain);gain.connect(ctx.destination);
     osc.start();osc.stop(ctx.currentTime+.2);
-    osc.onended=()=>{void ctx.close();};
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
   }catch{/* Audio is optional and never blocks evidence. */}
 }
 
@@ -45,6 +46,8 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
   const [view,setView]=useState<"flow"|"trades"|"book">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
+  const audioRef=useRef<AudioContext|null>(null);
+  useEffect(()=>()=>{if(audioRef.current)void audioRef.current.close();},[]);
   useEffect(()=>{
     setState(emptyVetoLiveMarket(quote));
     if(!enabled)return;
@@ -54,7 +57,7 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
     const e=state.latestEvent;
     if(!e || !enabled || !sound || played.current===e.id)return;
     played.current=e.id;
-    playChime();
+    if(audioRef.current)playChime(audioRef.current);
   },[enabled,sound,state.latestEvent]);
   const current=enabled && state.status!=="PAUSED";
   const live=enabled && state.status==="LIVE";
@@ -103,7 +106,16 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
               onClick={()=>setView(id)}>{label}</button>)}
         </div>
         <button className="v54-sound" type="button" aria-pressed={sound}
-          onClick={()=>{played.current=state.latestEvent?.id??null;setSound(v=>!v);}}
+          onClick={()=>{
+            played.current=state.latestEvent?.id??null;
+            if(!sound && typeof AudioContext!=="undefined"){
+              try{
+                audioRef.current??=new AudioContext();
+                void audioRef.current.resume();
+              }catch{/* Blocked audio never affects market observation. */}
+            }
+            setSound(v=>!v);
+          }}
           title={ru?"Звук только для новых значимых событий":"Sound for new significant events only"}>
           {sound?<Bell size={14}/>:<BellOff size={14}/>}
           <span>{ru?(sound?"Звук включён":"Без звука"):(sound?"Sound on":"Muted")}</span>
