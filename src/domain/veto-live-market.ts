@@ -30,7 +30,7 @@ const validTime = (v: unknown, now: number, maxAgeMs = 30_000): v is number =>
   Number.isSafeInteger(v) && (v as number) <= now + 5_000 &&
   (v as number) >= now - maxAgeMs;
 const validSymbol = (v: string): boolean =>
-  /^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(v);
+  v === "PURR/USDC" || /^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(v);
 
 /** Strict venue identity and plausible exchange timestamps; no fabricated backfill. */
 export function parseVetoLiveTrades(payload: unknown, symbol: string, now: number): VetoLiveTrade[] {
