@@ -71,7 +71,7 @@ test("V54 surface only mounts outside chart SVG and disables itself on Replay",(
   assert.match(stream,/subscription:\{type:"trades",coin:symbol\}/);
   assert.match(stream,/subscription:\{type:"l2Book",coin:symbol\}/);
   assert.match(stream,/document\.addEventListener\("visibilitychange",visibility\)/);
-  assert.match(stream,/buckets:Array<\{second:number;buy:number;sell:number\}>/);
+  assert.match(stream,/buckets:Array<\{second:number;buy:number;sell:number;count:number\}>/);
   assert.match(surface,/data-v54-live-market/);
   assert.match(surface,/aria-pressed=\{sound\}/);
   assert.doesNotMatch(surface,/placeOrder|executeTrade|submitOrder/);
