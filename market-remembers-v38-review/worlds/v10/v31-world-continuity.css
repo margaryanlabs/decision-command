@@ -1,0 +1,108 @@
+/* MARKET REMEMBERS V31 — native handoff + phone-first EVENT CORE.
+   Preserve the genuine V20 PEOPLE and EVENT CORE renderers and all four
+   documented event records. No fake planets or duplicated timeline UI. */
+
+/* The native renderer has committed its mode. Dissolve the overlay while the
+   original world is already mounted beneath it instead of hiding it abruptly.
+   This remains a dual-renderer transition, NOT a claim of one 3D camera. */
+#app .v23-cosmos.v31-native-ready{
+ opacity:0!important;
+ pointer-events:none!important;
+ transition:opacity .20s cubic-bezier(.23,.65,.37,1)!important;
+}
+#app .v23-cosmos.v31-native-ready .v23-flight,
+#app .v23-cosmos.v31-native-ready .v24-event-orbit{
+ opacity:0!important;
+}
+#app .v23-cosmos.v23-entering:not(.v31-native-ready){
+ opacity:1!important;
+}
+@media(max-width:819px){
+ /* The chronology is the canonical year selector. Do not render three separate
+    year labels (beacons, timeline buttons, navigator) over a tiny 3D globe. */
+ #app.mh-v16[data-mh-mode="events"] .mh-v16-hud,
+ #app.mh-v16[data-mh-mode="connections"] .mh-v16-hud,
+ #app.mh-v16[data-mh-mode="events"] .mh-v16-signal-readout,
+ #app.mh-v16[data-mh-mode="connections"] .mh-v16-signal-readout{
+  display:none!important;
+ }
+ #app.mh-v16[data-mh-mode="events"] .mh-event-layer .mh-beacon-year,
+ #app.mh-v16[data-mh-mode="connections"] .mh-event-layer .mh-beacon-year{
+  opacity:0!important;
+ }
+ /* Keep genuine historical beacons visible as atmospheric points, but avoid
+    invisible button hitboxes stealing globe gestures below the time bar. */
+ #app.mh-v16[data-mh-mode="events"] .mh-event-layer .mh-beacon,
+ #app.mh-v16[data-mh-mode="connections"] .mh-event-layer .mh-beacon{
+  pointer-events:none!important;
+ }
+ #app.mh-v16[data-mh-mode="events"] .mh-chrono-nav,
+ #app.mh-v16[data-mh-mode="connections"] .mh-chrono-nav{
+  top:146px!important;left:12px!important;right:12px!important;
+  width:auto!important;gap:0!important;padding:7px 8px!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(5,8,15,.93),rgba(10,12,22,.82))!important;
+  border-color:rgba(215,176,220,.22)!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.36)!important;
+ }
+ #app.mh-v16[data-mh-mode="events"] .mh-chrono-head,
+ #app.mh-v16[data-mh-mode="connections"] .mh-chrono-head,
+ #app.mh-v16[data-mh-mode="events"] .mh-chrono-focus,
+ #app.mh-v16[data-mh-mode="connections"] .mh-chrono-focus,
+ #app.mh-v16[data-mh-mode="events"] .mh-chrono-note,
+ #app.mh-v16[data-mh-mode="connections"] .mh-chrono-note{display:none!important}
+ #app .mh-chrono-entries{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:5px!important;
+ }
+ #app .mh-chrono-entries button{
+  min-height:46px!important;min-width:0!important;padding:5px 3px!important;
+  border-radius:8px!important;touch-action:manipulation;
+ }
+ #app .mh-chrono-year{font-size:13px!important;font-variant-numeric:tabular-nums}
+ /* A compact factual dossier, not another half-screen chronology. Expanding
+    the real research sheet still exposes all the original sources and replay. */
+ #app.mh-v16[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+ #app.mh-v16[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){
+  left:12px!important;right:12px!important;
+  bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important;
+  border-radius:14px!important;
+  background:linear-gradient(135deg,rgba(8,10,20,.96),rgba(13,12,24,.93))!important;
+  box-shadow:0 16px 48px rgba(0,0,0,.49)!important;
+ }
+ #app.mh-v16[data-mh-mode="events"] .mh-history-panel[data-mh-sheet-state="compact"],
+ #app.mh-v16[data-mh-mode="connections"] .mh-history-panel[data-mh-sheet-state="compact"]{
+  max-height:min(24dvh,184px)!important;
+ }
+ /* Fullscreen reader keeps its timeline because the top chronology is disabled
+    in the full-sheet mode. All other states have the top year rail. */
+ #app.mh-v16[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen)>.mh-timeline,
+ #app.mh-v16[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen)>.mh-timeline{
+  display:none!important;
+ }
+ #app .mh-history-panel .mh-panel-grip{min-height:48px!important}
+ #app .mh-history-panel .mh-panel-grip em{min-height:40px!important}
+ #app.mh-v16[data-mh-mode="events"] .mh-mode-switch,
+ #app.mh-v16[data-mh-mode="connections"] .mh-mode-switch{
+  top:101px!important;
+ }
+}
+@media(max-width:819px) and (orientation:landscape) and (max-height:650px){
+ /* In landscape, reuse V20's left hand rail and right side document; never
+    stretch a horizontal bar across the planet and the research pane. */
+ #app.mh-v16[data-mh-mode="events"] .mh-chrono-nav,
+ #app.mh-v16[data-mh-mode="connections"] .mh-chrono-nav{
+  top:76px!important;left:10px!important;right:auto!important;
+  width:min(218px,44vw)!important;
+ }
+ #app.mh-v16[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+ #app.mh-v16[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){
+  left:auto!important;right:10px!important;
+  bottom:10px!important;width:min(330px,49vw)!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #app .v23-cosmos.v31-native-ready{transition:none!important}
+ #app .mh-chrono-entries button{transition:none!important}
+}

@@ -65,6 +65,23 @@ const published37=JSON.parse(await readFile(new URL("market-remembers-v37/releas
 assert.equal(published37.sourceCommit,market37.sourceCommit);
 console.log("Market Remembers V37: /market-remembers-v37/worlds/?cosmos=1");
 
+// Additive Market Remembers V38 physical WebGL continuity: preserve V36,
+// V37 and all VETO Charts features/routes unchanged.
+const market38Source=new URL("../market-remembers-v38-review/",import.meta.url);
+const market38=JSON.parse(await readFile(new URL("release.json",market38Source),"utf8"));
+assert.equal(market38.version,"38.0.0");
+assert.equal(market38.sourceCommit,"52c170232af21f1b8954f970488c391ce8f9ee31");
+for(const asset of ["index.html","universe.html","cosmos/universe-hub.js","worlds/index.html",
+ "worlds/v10/v26-four-planets.js","worlds/v10/v26-world-chambers.js",
+ "worlds/v10/v37-one-universe.js","worlds/v10/v38-living-planet-interiors.css",
+ "worlds/v10/fonts/inter-cyrillic-wght-normal.woff2"]){
+ assert.ok((await stat(new URL(asset,market38Source))).isFile(),"Market V38 missing "+asset);
+}
+await cp(market38Source,new URL("market-remembers-v38/",output),{recursive:true,force:true});
+const published38=JSON.parse(await readFile(new URL("market-remembers-v38/release.json",output),"utf8"));
+assert.equal(published38.sourceCommit,market38.sourceCommit);
+console.log("Market Remembers V38: /market-remembers-v38/worlds/?cosmos=1");
+
 console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");

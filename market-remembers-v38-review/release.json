@@ -1,0 +1,18 @@
+{
+  "product": "Market Remembers",
+  "version": "38.0.0",
+  "sourceRepo": "margaryanlabs/Marketremember",
+  "sourceCommit": "52c170232af21f1b8954f970488c391ce8f9ee31",
+  "stage": "isolated-public-review",
+  "worlds": [
+    "people",
+    "events",
+    "decisions",
+    "agora",
+    "mirror",
+    "guilds"
+  ],
+  "copiedStaticFiles": 76,
+  "renderer": "one persistent WebGL context for the 4 satellite rooms; original native PEOPLE/EVENT retained",
+  "updatedAt": "2026-11-07"
+}
