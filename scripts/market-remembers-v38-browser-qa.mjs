@@ -88,7 +88,16 @@ try{
    window.MarketWorldChambers?.world==='agora',{timeout:12000});
   assert.equal(await page.evaluate(()=>window.MarketFourPlanets.canvas===window.__v38InitialCanvas),true);
   assert.equal((await page.locator('#v26Title').innerText()).trim(),'ДИСКУССИИ');
-  await page.locator('[data-v29-world="mirror"]').click({timeout:11000});
+  // The mobile pointer journey is covered above. On desktop, independently
+  // exercise real keyboard access: Chromium SwiftShader can stall synthetic
+  // pointer dispatch while continuously repainting the docked WebGL canvas.
+  // This still dispatches a trusted user Enter input, not HTMLElement.click().
+  const mirrorReturn=page.locator('[data-v29-world="mirror"]');
+  if(width<700)await mirrorReturn.click({timeout:11000});
+  else {
+   await mirrorReturn.focus({timeout:11000});
+   await mirrorReturn.press('Enter',{timeout:11000});
+  }
   await page.waitForFunction(()=>window.MarketFourPlanets?.dockedWorld==='mirror',{timeout:12000});
   await page.locator('#v26Back').click({timeout:10000});
   await page.waitForFunction(()=>!window.MarketWorldChambers?.active &&
