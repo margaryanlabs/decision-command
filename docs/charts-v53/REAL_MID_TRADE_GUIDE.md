@@ -56,3 +56,17 @@ their entire trading capital especially with leverage. Production QA,
 live-account and phone acceptance remain separately required.
 
 API reference: https://hyperliquid.gitbook.io/Hyperliquid-docs/for-developers/api/info-endpoint
+
+## Final isolated Render acceptance — 2026-11-07
+
+- Preview: https://veto-charts-v10-review.onrender.com/?v=53
+- Deploy `dep-dbnapubl550s73ema140`, commit `cbb0261afe34bfe74eee15ec3c733d39a6b8fcc2`: **LIVE** at 2026-11-07 04:47:44 UTC.
+- The shared review source preserves concurrent Market Remembers V36 assets and its isolated `/market-remembers-v36/worlds/?cosmos=1` path; production is untouched.
+- Native/whole-app TypeScript, 265 existing AutoCharts tests, security, privacy, V46–V53 source contracts, and built JS asset inspector PASS.
+- Real Chromium multi-viewport V11: 360, 390, 768, 1440, 1920px PASS; separate mobile V46 and V52 touch PASS.
+- New V53 Chromium 390px/1440px: actual mock exchange mid sequences **2500 neutral → 2512.5 GREEN ↗ → 2488 RED ↘**, HTTP 503 falls back to a distinctly labeled closed bar, original verified candlesticks unaffected, and the three-step risk guide opens through the ordinary pointer interaction inside `.v10-panel-scroll` in the real Overview sheet: **PASS**.
+- Prior V50–V51 offline/reconnect and catalog identity browser regressions PASS.
+- The original implementation placed the risk guide in the canvas column *behind* the mobile Overview dialog. Two visual builds correctly rejected it. The fix extracts `VetoChartsTradeGuide` into the scrollable real Overview dialog and passes precisely the existing `buildVetoNow` evidence snapshot. Tests now explicitly assert accessible placement.
+- Browser probe `@@CHARTS_BROWSER_VERDICT PASS`; Render status LIVE. The separate full production gate remains **NOT_CERTIFIED**.
+
+**What is not proven:** physical Samsung frame timing, permanent streaming mid quote, actual executable orders, or full production security/account rights. Indicative mid polling only refreshes when visible and online and is best-effort every 8 seconds.
