@@ -22,7 +22,7 @@ const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const positive = (v: unknown): number | null => {
   if (typeof v !== "string" && typeof v !== "number") return null;
-  if (typeof v === "string" && (!v.trim() || !/^(?:[0-9]+)(?:\\.[0-9]+)?$/.test(v))) return null;
+  if (typeof v === "string" && (!v.trim() || !/^(?:[0-9]+)(?:\.[0-9]+)?$/.test(v))) return null;
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
 };
