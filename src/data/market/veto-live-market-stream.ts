@@ -30,7 +30,7 @@ export function connectVetoLiveMarket(
   let stopped=false, socket:WebSocket|null=null, reconnect:ReturnType<typeof setTimeout>|null=null;
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
   let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
-  let rolling:VetoLiveTrade[]=[]; // only recent observed public trades, not historical exchange CVD
+  let buckets:Array<{second:number;buy:number;sell:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let lastPrintAlert=0, lastBookAlert=0, bookSide:"A"|"B"|null=null, bookStreak=0;
   const seen=new Set<string>(), seenQueue:string[]=[];
@@ -49,9 +49,9 @@ export function connectVetoLiveMarket(
   };
   const publish=()=>{
     const now=Date.now();
-    rolling=rolling.filter(t=>now-t.time<=60_000 && t.time<=now+5_000);
-    const buyQuote=rolling.filter(t=>t.side==="B").reduce((n,t)=>n+t.quoteNotional,0);
-    const sellQuote=rolling.filter(t=>t.side==="A").reduce((n,t)=>n+t.quoteNotional,0);
+    buckets=buckets.filter(b=>b.second*1_000>=now-60_000 && b.second*1_000<=now+5_000);
+    const buyQuote=buckets.reduce((n,b)=>n+b.buy,0);
+    const sellQuote=buckets.reduce((n,b)=>n+b.sell,0);
     const visible=document.visibilityState!=="hidden" && navigator.onLine;
     const tradesCurrent=visible && connected && tradesAt!==null && now-tradesAt<=15_000;
     const bookCurrent=visible && connected && bookAt!==null && now-bookAt<=15_000;
@@ -72,7 +72,11 @@ export function connectVetoLiveMarket(
         seen.add(trade.id);seenQueue.push(trade.id);
         if(seenQueue.length>2_000)seen.delete(seenQueue.shift()!);
         tradesAt=now;newest=[trade,...newest].slice(0,12);
-        rolling.push(trade);
+        const second=Math.floor(trade.time/1_000);
+        let bucket=buckets.find(b=>b.second===second);
+        if(!bucket){bucket={second,buy:0,sell:0};buckets.push(bucket);}
+        if(trade.side==="B")bucket.buy+=trade.quoteNotional;
+        else bucket.sell+=trade.quoteNotional;
         const candidate=vetoLiveEventForTrade(trade,quote);
         if(candidate)pushEvent(candidate,now);
       }
@@ -119,7 +123,7 @@ export function connectVetoLiveMarket(
       if(reconnect){clearTimeout(reconnect);reconnect=null;}
       clearConnection();
       // Old observations are retained only in history, never marked current.
-      book=null;bookAt=null;tradesAt=null;rolling=[];newest=[];bookSide=null;bookStreak=0;
+      book=null;bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
       publish();
     }else{open();publish();}
   };
