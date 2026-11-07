@@ -1,0 +1,60 @@
+/* V35 camera trajectory in the original screen coordinate system.
+   Transparent lens draws no substitute planets; pointer events pass through
+   to the actual PEOPLE, EVENT CORE and shared satellite WebGL canvases. */
+#app .v35-camera-lens{
+ position:fixed;inset:0;z-index:181;pointer-events:none!important;
+ opacity:0;visibility:hidden;overflow:hidden;isolation:isolate;
+ transition:opacity .18s ease,visibility .18s ease;
+ contain:layout paint;
+}
+#app[data-v35-camera-state="approach"] .v35-camera-lens,
+#app[data-v35-camera-state="committed"] .v35-camera-lens{
+ visibility:visible;opacity:1;
+}
+#app .v35-camera-lens i{
+ position:absolute;left:var(--v35-camera-x,50%);top:var(--v35-camera-y,50%);
+ width:72px;height:72px;border-radius:50%;display:block;
+ pointer-events:none!important;
+ transform:translate(-50%,-50%) scale(.48);
+ will-change:transform,opacity;
+}
+#app .v35-lens-ring{
+ border:1px solid rgba(177,218,245,.46);
+ box-shadow:0 0 0 1px rgba(143,186,211,.06),0 0 46px rgba(89,149,190,.13);
+ opacity:.75;
+}
+#app .v35-lens-glow{
+ background:radial-gradient(circle,transparent 33%,rgba(158,197,255,.11) 48%,transparent 74%);
+ filter:blur(7px);opacity:.58;
+}
+#app[data-v35-camera-world="events"] .v35-lens-ring{
+ border-color:rgba(227,166,191,.65);
+ box-shadow:0 0 40px rgba(206,102,147,.20);
+}
+#app[data-v35-camera-world="decisions"] .v35-lens-ring{border-color:rgba(244,178,100,.67)}
+#app[data-v35-camera-world="agora"] .v35-lens-ring{border-color:rgba(200,158,250,.67)}
+#app[data-v35-camera-world="mirror"] .v35-lens-ring{border-color:rgba(168,230,244,.67)}
+#app[data-v35-camera-world="guilds"] .v35-lens-ring{border-color:rgba(130,236,191,.67)}
+#app .v35-camera-lens.is-approaching .v35-lens-ring{
+ transform:translate(-50%,-50%) scale(1.8);opacity:.55;
+ transition:transform .66s cubic-bezier(.20,.73,.29,1),opacity .66s ease;
+}
+#app .v35-camera-lens.is-approaching .v35-lens-glow{
+ transform:translate(-50%,-50%) scale(4.4);opacity:.34;
+ transition:transform .66s cubic-bezier(.20,.73,.29,1),opacity .66s ease;
+}
+#app .v35-camera-lens.is-committed .v35-lens-ring{
+ transform:translate(-50%,-50%) scale(7);opacity:0;
+ transition:transform .25s ease-out,opacity .25s;
+}
+#app .v35-camera-lens.is-committed .v35-lens-glow{
+ transform:translate(-50%,-50%) scale(8);opacity:0;
+ transition:transform .25s ease-out,opacity .25s;
+}
+/* No lens flashes over fullscreen evidence, modal dialogs, or readers. */
+#app[data-mh-sheet-state="full"] .v35-camera-lens,
+#app:has(#drawer:not([hidden])) .v35-camera-lens{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){
+ #app .v35-camera-lens{display:none!important}
+ #app .v35-camera-lens i{transition:none!important;animation:none!important;will-change:auto}
+}

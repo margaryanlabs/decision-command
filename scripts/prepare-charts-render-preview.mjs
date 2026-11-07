@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, readdir, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 // An isolated V10 React/Vite artifact. This command does not build/deploy the
@@ -34,6 +34,21 @@ for (const path of publicPaths) {
   await mkdir(dir, { recursive: true });
   await copyFile(index, new URL("index.html", dir));
 }
+// Additive Market Remembers V36 review. Charts assets/entrypoints remain untouched.
+const marketSource = new URL("../market-remembers-v36-review/", import.meta.url);
+const marketVersion = JSON.parse(await readFile(new URL("release.json",marketSource),"utf8"));
+assert.equal(marketVersion.version,"36.0.0");
+assert.equal(marketVersion.sourceCommit,"e5e21667b74f61d7abf9e1436bccf7b4fdf6230f");
+for(const asset of ["index.html","universe.html","cosmos/universe-hub.js","worlds/index.html",
+ "worlds/v10/v26-four-planets.js","worlds/v10/v32-unified-world-shell.js","worlds/v10/v35-camera-director.js",
+ "worlds/v10/fonts/inter-latin-wght-normal.woff2"]){
+ assert.ok((await stat(new URL(asset,marketSource)).isFile()),"Market V36 missing "+asset);
+}
+await cp(marketSource,new URL("market-remembers-v36/",output),{recursive:true,force:true});
+const copiedVersion=JSON.parse(await readFile(new URL("market-remembers-v36/release.json",output),"utf8"));
+assert.equal(copiedVersion.sourceCommit,marketVersion.sourceCommit);
+console.log("Market Remembers V36: /market-remembers-v36/worlds/?cosmos=1");
+
 console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
