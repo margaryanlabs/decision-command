@@ -3,7 +3,7 @@
  * All evidence is tied to exactly the same closed-candle snapshot and
  * chartSliceKey already used by the parent workspace.
  */
-import type { AutoChartCandle, AutoChartInterval } from "./auto-chart-analysis.ts";
+import type { AutoChartInterval } from "./auto-chart-analysis.ts";
 import type { ChartIntelligenceObject } from "./chart-intelligence.ts";
 import type { ChartScenario } from "./chart-scenarios.ts";
 import type { ChartStructure, SwingLabel } from "./veto-charts-structure.ts";
@@ -28,7 +28,7 @@ export type V59MarketMap = {
   /** Product is a deterministic market research aid, never an entry/exit order. */
   reason: "READY" | "SOURCE_UNVERIFIED" | "INSUFFICIENT_STRUCTURE";
 };
-type Bar = Pick<AutoChartCandle, "closeTime">;
+type Bar = {closeTime: number};
 const finitePositive = (n: number): boolean => Number.isFinite(n) && n > 0;
 export function buildV59MarketMap(input: {
   clarity: V58ChartClarity; structure: ChartStructure;
@@ -66,25 +66,28 @@ export function buildV59MarketMap(input: {
       confirmedTime:rows[p.confirmedAtIndex]!.closeTime,
     }:null;
   };
-  const consistent=(o:ChartIntelligenceObject):boolean =>
+  const closeTimes=new Set(rows.map(r=>r.closeTime));
+  const consistent=(o:ChartIntelligenceObject,allowCandidate=false):boolean =>
     o.symbol===symbol && o.interval===interval &&
     o.source==="Hyperliquid/candleSnapshot" &&
     o.asOf===clarity.lastCloseTime!+1 &&
-    (o.state==="ACTIVE"||o.state==="CONFIRMED") &&
+    (o.state==="ACTIVE"||o.state==="CONFIRMED"||
+      (allowCandidate&&o.state==="CANDIDATE")) &&
     Number.isSafeInteger(o.confirmedAt) &&
     o.confirmedAt<=clarity.lastCloseTime!+1 &&
     finitePositive(o.price) &&
     o.anchors.length>0 &&
-    o.anchors.every(a=>rows.some(r=>r.closeTime===a.time)&&
+    o.anchors.every(a=>closeTimes.has(a.time)&&
       a.confirmedAt<=clarity.lastCloseTime!+1) &&
-    o.candleRefs.every(t=>rows.some(r=>r.closeTime===t));
+    o.candleRefs.every(t=>closeTimes.has(t));
 
   const observedEvents=[...structure.events].reverse().flatMap(event=>{
     if (!Number.isSafeInteger(event.index)||event.index<0||
       event.index>=rows.length||rows[event.index]?.closeTime!==event.time||
       !finitePositive(event.close) || event.time>clarity.lastCloseTime!)return [];
     const object=objects.find(o=>o.kind==="structure_event"&&
-      o.confirmedAt===event.time&&o.price===event.close&&consistent(o));
+      o.confirmedAt===event.time&&o.price===event.close&&
+      consistent(o,event.kind.startsWith("SHIFT_CANDIDATE_")));
     if(!object)return [];
     const direction=event.kind.endsWith("_UP")?"UP":"DOWN";
     return [{
