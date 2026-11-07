@@ -1659,13 +1659,8 @@ export function VetoChartsExperience() {
                   : (ru ? "Не строим прогноз без данных" : "No forecast without evidence")}</small>
               </div>
               <button type="button" className="v52-market-read-action"
-                data-v58-why-now
-                onClick={() => {
-                  const source=marketRead.nearest?.sourceObjectId;
-                  if(source && objects.some(object=>object.id===source)) inspect(source,false,false);
-                  else openTab("overview");
-                }}>
-                {ru ? "Почему?" : "Why?"} <ArrowUpRight size={14} aria-hidden="true"/>
+                onClick={() => openTab("overview")}>
+                {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
             <VetoChartsV58Clarity clarity={marketClarity} ru={ru}
