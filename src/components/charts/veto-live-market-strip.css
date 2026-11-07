@@ -19,7 +19,8 @@
 .v54-expand:hover,.v54-sound:hover,.v54-footer button:hover{background:#262a31}
 .v54-details{border-top:1px solid #282a30;padding:12px;display:grid;gap:12px}
 .v54-details-head,.v54-flow-head,.v54-flow-foot,.v54-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.v54-choices{display:flex;gap:4px;background:#15171b;border:1px solid #24272b;border-radius:8px;padding:3px}
+.v54-choices{display:flex;gap:4px;background:#15171b;border:1px solid #24272b;border-radius:8px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.v54-choices::-webkit-scrollbar{display:none}
 .v54-choices button{border:0;border-radius:6px;background:transparent;color:#989da6;
   min-height:30px;padding:6px 11px;font-size:11px;font-weight:620;white-space:nowrap}
 .v54-choices button[aria-pressed="true"]{background:#30323a;color:#f0f1f3}
