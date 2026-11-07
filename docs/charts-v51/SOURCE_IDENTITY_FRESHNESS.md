@@ -58,3 +58,36 @@ The 15-minute metadata policy is a refresh cadence, **not** a guarantee
 that all global cryptocurrencies are listed or that every tick is real-time.
 The app remains bound to actual Hyperliquid venue listings. Catalog source
 success is separate from candle-source readiness.
+
+## Exact isolated Render acceptance — 2026-11-06
+
+- Preview URL: https://veto-charts-v10-review.onrender.com/
+- Release-candidate source: `preview/veto-charts-v51-freshness-20261106`,
+  original preview SHA `d2680bb07df328bbb43a3ca0f4917fc974418ef8`.
+  Render review branch points to identical source tree at
+  `649326a59b256c96c2377978907b21f591e74248`.
+- Render deployment `dep-dbn1ho0u01pc73dca94g` completed with
+  **LIVE** status at **2026-11-06 18:15:44 UTC**.
+- Native Charts and full-app TypeScript checks passed.
+- AutoCharts and security/privacy source gates passed; V50 source contracts
+  passed, V51 native timing contracts **5/5 PASS**.
+- Vite built true Charts route with separated legal/Radar/Research/Memory
+  chunks and genuine market source code.
+- Actual pinned-fixture Chromium:
+  - V51 first-five-second offline→online recovery + 16-minute TTL expiry,
+    390px and 1440px: **PASS**.
+  - V50 degraded→manual Retry→online recovery, 390px and 1440px: **PASS**.
+  - V43 Spot/Perpetual market picker, 390px and 1440px: **PASS**.
+  - Existing V11 multi-viewport chart and V46 mobile/regression suites passed.
+- V50 visual source preserved in Git branch
+  `archive/veto-charts-v50-review-pre-v51-20261106`.
+  No merge to main, production database mutation, Supabase/Neon payment
+  or live trading action.
+
+**Limitations:** the browser checks use captured BTC/4h candles and mocked
+exchange responses to deterministically simulate outages; they do not
+establish live market completeness or broker execution. Production release
+still requires entire exact-HEAD `npm run qa:charts:production`, real
+Android device acceptance, review of auth/RLS/cloud receipts, and legal
+operator signoff. The separate Render visual QA says `productionQa:
+NOT_CERTIFIED` by design.
