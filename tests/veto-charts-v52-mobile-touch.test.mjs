@@ -7,8 +7,8 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 test("a touch tap no longer triggers the full-chart keyboard focus rectangle", () => {
   const canvas = read("src/components/charts/veto-charts-canvas.tsx");
   const css = read("src/components/charts/veto-charts-v52-mobile-trading.css");
-  assert.match(canvas, /event\\.currentTarget\\.dataset\\\["v52PointerInput"\\\]\s*=\s*\n\s*event\.pointerType === "touch" \? "touch" : "pointer"/);
-  assert.match(canvas, /event\\.currentTarget\\.dataset\\\["v52PointerInput"\\\] = "keyboard"/);
+  assert.match(canvas, /event\.currentTarget\.dataset\["v52PointerInput"\]\s*=\s*\n\s*event\.pointerType === "touch" \? "touch" : "pointer"/);
+  assert.match(canvas, /event\.currentTarget\.dataset\["v52PointerInput"\] = "keyboard"/);
   assert.match(css, /\.v10-chart\[data-v52-pointer-input="touch"\]:focus-visible\s*\{[^}]*outline:none!important/s);
   assert.match(canvas, /tabIndex=\{0\}/);
   assert.match(css, /\.v10-chart\s*\{[^}]*touch-action:none/s);
