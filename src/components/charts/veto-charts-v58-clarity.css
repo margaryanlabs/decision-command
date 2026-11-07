@@ -50,3 +50,20 @@
  .v58-clarity-condition{gap:5px;padding:0 8px 5px}
 }
 @media(prefers-reduced-motion:reduce){.v58-clarity *{transition:none!important;animation:none!important}}
+
+
+/* V58 first-fold contract: the compact mobile rail must fit the pre-existing
+ * V11 chart-top budget. Detailed scenario guidance stays on demand. */
+@media(max-width:900px){
+  .v58-clarity-row{height:23px;min-height:23px;padding:1px 5px;gap:3px}
+  .v58-clarity-row>button{padding:1px 5px;border-radius:4px;min-height:21px}
+  .v58-clarity-row>button strong{font-size:10px;line-height:1.1}
+  .v58-clarity-row>button small{font-size:9px;line-height:1}
+  .v58-clarity-guide summary{min-height:21px;padding:2px 5px;border-radius:4px}
+  .v58-clarity-condition{display:none}
+  .v58-clarity-guide-content{z-index:40}
+}
+.v58-condition-guide{border:1px solid var(--v19-line-strong,#455562);border-radius:6px;
+  background:var(--v19-control,#202832);color:var(--v19-text,#eef3f7);
+  padding:8px 10px;min-height:36px;font-size:11px;cursor:pointer}
+.v58-condition-guide:focus-visible{outline:2px solid #91b2d5;outline-offset:2px}
