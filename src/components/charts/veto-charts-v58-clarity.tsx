@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { ChevronDown, Info, Crosshair } from "lucide-react";
 import type { V58ChartClarity,V58Level } from "@/domain/veto-charts-v58-clarity";
 import { formatVetoPrice } from "@/domain/veto-price-format";
@@ -9,6 +10,8 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
   clarity:V58ChartClarity;marketMap:V59MarketMap;ru:boolean;
   onExplainLevel:(id:string)=>void;onCondition:(id:string)=>void;
 }){
+  const helpRef=useRef<HTMLDetailsElement>(null);
+  const closeHelp=()=>{if(helpRef.current)helpRef.current.open=false;};
   const level=(item:V58Level|null,side:"support"|"resistance")=>{
     const tag=side==="support"?"S":"R";
     const name=side==="support"?(ru?"Поддержка":"Support"):(ru?"Сопротивление":"Resistance");
@@ -28,7 +31,7 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
     <div className="v58-clarity-row">
       {level(clarity.support,"support")}
       {level(clarity.resistance,"resistance")}
-      <details className="v58-clarity-guide">
+      <details ref={helpRef} className="v58-clarity-guide">
         <summary aria-label={ru?"Как понимать линии, сценарии и точки A/B":"How to read chart labels"}>
           <Info size={13} aria-hidden="true"/>
           <span>{ru?"Пояснения":"Guide"}</span>
@@ -36,7 +39,8 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
         </summary>
         <div className="v58-clarity-guide-content" data-v58-clarity-guide>
           <VetoChartsV59MarketMap data={marketMap} ru={ru}
-            onInspectEvidence={onExplainLevel} onScenario={onCondition}/>
+            onInspectEvidence={(id)=>{closeHelp();onExplainLevel(id)}}
+            onScenario={(id)=>{closeHelp();onCondition(id)}}/>
           <p><b>S / R</b> — {ru?
             "подтверждённые зоны поддержки и сопротивления из закрытых свечей. Нажми на цену, чтобы увидеть доказательство.":
             "confirmed support/resistance from closed candles. Tap a price for evidence."}</p>
@@ -53,7 +57,7 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
             "Future dashed boundaries are conditional, not targets. Two subsequent closed candles are required."}</p>
           {clarity.nextCondition&&<button type="button" className="v58-condition-guide"
             data-v58-guide-condition
-            onClick={()=>onCondition(clarity.nextCondition!.id)}>
+            onClick={()=>{closeHelp();onCondition(clarity.nextCondition!.id)}}>
             {ru?"Открыть условие: ":"Inspect condition: "}
             {clarity.nextCondition.direction==="ABOVE"?"↑ > ":"↓ < "}
             {formatVetoPrice(clarity.nextCondition.price)}
