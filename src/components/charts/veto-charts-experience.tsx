@@ -1331,7 +1331,7 @@ export function VetoChartsExperience() {
                 </summary>
                 <div className="v10-user-drawings-list">
                   {drawings.length === 0 ? (
-                    <p>{ru ? "Для этого рынка рисунков нет" : "No drawings for this market"}</p>
+                    <p>{ru ? "На этом активе пока нет ваших линий. Выберите инструмент рисования, чтобы отметить свой уровень." : "No saved drawings on this market. Select a drawing tool to mark your own level."}</p>
                   ) : (
                     drawings.map((drawing) => {
                       const available = displayableDrawingIds.has(drawing.id);
@@ -1759,8 +1759,17 @@ export function VetoChartsExperience() {
                           <b>{fmt(selected.price)}</b>
                         </div>
                         <div className="v46-lens-summary">
-                          <span>{ru ? "ПОЧЕМУ ЭТОТ УРОВЕНЬ" : "WHY THIS LEVEL"}</span>
+                          <span>{selected.kind === "structure_event"
+                            ? (ru ? "ПОЧЕМУ ЭТО СОБЫТИЕ?" : "WHY THIS EVENT?")
+                            : (ru ? "ПОЧЕМУ ЭТОТ УРОВЕНЬ" : "WHY THIS LEVEL")}</span>
                           <p>{selectedExplanation.conclusion}</p>
+                          {selected.kind === "structure_event" && (
+                            <p className="v63-lens-safety" data-v63-structure-explanation>
+                              {ru
+                                ? "Это наблюдение по закрытым свечам. SHIFT? означает лишь кандидата изменения структуры — не подтверждённый разворот и не сигнал сделки. Проверь время подтверждения и исходные свечи во вкладке «Все доказательства»."
+                                : "This is an observed closed-bar event. SHIFT? denotes a candidate change, not a confirmed reversal or trade signal. Inspect confirmation time and original bars under Full evidence."}
+                            </p>
+                          )}
                         </div>
                         <small className="v46-lens-invalidation">
                           {ru ? "Условие отмены: " : "Invalidation: "}
