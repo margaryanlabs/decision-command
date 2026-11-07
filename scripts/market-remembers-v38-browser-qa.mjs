@@ -47,7 +47,7 @@ try{
   await page.locator('#v24EventOrbit').click({timeout:13000});
   await page.waitForFunction(()=>document.getElementById('app').dataset.mhMode==='events' &&
     !window.MarketNativeUniverse.active && window.MarketWorldIdentity.world==='events',{timeout:16000});
-  assert.equal((await page.locator('#v38WorldTitle').innerText()).trim(),'СОБЫТИЯ');
+  assert.equal((await page.locator('#v37WorldTitle').innerText()).trim(),'СОБЫТИЯ');
   assert.equal(await page.locator('#mhChronosphere [data-mh-chrono-event]').count(),4);
   assert.equal(await page.locator('#mhHistoryPanel').isVisible(),true);
   assert.equal(await page.locator('.hero').isVisible(),false);
@@ -57,7 +57,7 @@ try{
   await page.locator('[data-v32-world="people"]').click({timeout:12000});
   await page.waitForFunction(()=>document.getElementById('app').dataset.mhMode==='people' &&
     window.MarketWorldIdentity.world==='people',{timeout:12000});
-  assert.equal((await page.locator('#v38WorldTitle').innerText()).trim(),'ЛЮДИ');
+  assert.equal((await page.locator('#v37WorldTitle').innerText()).trim(),'ЛЮДИ');
   assert.equal(await page.locator('.hero').isVisible(),false);
   if(width<700)await page.screenshot({path:path.join(qaDir,width+'-people.png')});
   const initial=await page.evaluate(()=>{
