@@ -78,9 +78,12 @@ try{
      await valid.first().click();
      const focused=page.locator("[data-v22-scenario-focus='active']");
      await focused.waitFor({timeout:8000});
+     assert.equal(await clarity.locator(".v58-clarity-guide").getAttribute("open"),null,
+       "V59 help must close when a scenario becomes focused on the chart");
      assert.equal(await chart.getAttribute("data-bars"),bars);
    }
-   await clarity.locator(".v58-clarity-guide > summary").click();
+   if(await clarity.locator(".v58-clarity-guide").getAttribute("open")!==null)
+     await clarity.locator(".v58-clarity-guide > summary").click();
    assert.equal(await chart.getAttribute("data-bars"),bars);
    assert.equal(await chart.locator("[data-v58-visible-candle-close]").getAttribute("y1"),close,
      "V59 never modifies candle close or geometry");
