@@ -1,0 +1,22 @@
+/* V63: evidence-first explanation remains behind the existing opt-in guide.
+ * No extra first-fold chart row, no intrusive chart overlay. */
+.v10-workspace[data-theme] .v58-clarity-guide-content [data-v63-reading-path] {
+  margin:0 0 9px;padding:10px 11px;border-left:2px solid var(--v19-accent,#a8bdcf);
+  border-radius:0 5px 5px 0;background:var(--v19-control,#15202a);
+  color:var(--v19-text,#e1e8ee);font:500 11px/1.55 var(--v25-sans,system-ui,sans-serif);
+}
+.v10-workspace[data-theme] .v58-clarity-guide-content [data-v63-reading-path] b {
+  font-weight:750;color:var(--v19-text,#f0f4f7);
+}
+.v10-workspace[data-theme] .v46-lens-summary .v63-lens-safety {
+  margin-top:9px;padding-top:9px;border-top:1px solid var(--v19-line,#32404c);
+  color:var(--v19-muted,#adbac5);font-size:11px;line-height:1.55;
+}
+@media(max-width:540px){
+  .v10-workspace[data-theme] .v58-clarity-guide-content [data-v63-reading-path] {
+    padding:8px 9px;font-size:10px;line-height:1.5;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v63-lens-safety {animation:none!important;transition:none!important}
+}
