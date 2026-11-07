@@ -140,7 +140,8 @@ try{
     await chain.waitFor();
     await page.waitForFunction(()=>document.querySelector("[data-v56-decision-chain]")
       ?.getAttribute("data-v56-pipeline")==="CURRENT",null,{timeout:8000});
-    assert.equal(await chain.getAttribute("data-v56-chain-state"),"OBSERVED");
+    assert.equal(await chain.getAttribute("data-v56-chain-state"),"CONFLICT",
+      "Fresh pipeline health cannot erase an observed trades-vs-L2 divergence");
     assert.match(await chain.innerText(),/VETO \/ DECISION CHAIN/);
     assert.match(await chain.innerText(),/3\/3/);
     assert.equal(await chain.locator("[data-v56-chart]").getAttribute("data-v56-chart"),"VERIFIED");
