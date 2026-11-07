@@ -57,7 +57,8 @@ test("price polling does not mutate closed-candle analysis, replay or selected a
 });
 
 test("trade guide shows causal scenario conditions and no fake stop-loss or BUY orders",()=>{
-  const header=read("src/components/charts/veto-terminal-v18.tsx");
+  const header=read("src/components/charts/veto-charts-trade-guide.tsx");
+  const panel=read("src/components/charts/veto-charts-context-panel.tsx");
   const experience=read("src/components/charts/veto-charts-experience.tsx");
   const css=read("src/components/charts/veto-charts-v53-mid-guide.css");
   assert.match(header,/data-v53-trade-guide/);
@@ -66,9 +67,11 @@ test("trade guide shows causal scenario conditions and no fake stop-loss or BUY 
   assert.match(header,/Размер позиции = риск в деньгах/);
   assert.match(header,/Учтите комиссии, проскальзывание и плечо/);
   assert.match(header,/onClick=\{onScenarios\}/);
+  assert.match(panel, /<VetoChartsTradeGuide ru=\{ru\} now=\{tradeNow\}/);
+  assert.match(experience, /tradeNow=\{marketRead\}/);
+  assert.doesNotMatch(read("src/components/charts/veto-terminal-v18.tsx"),/data-v53-trade-guide/,
+    "Trade plan must not hide underneath the opened mobile Overview dialog");
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(experience,/import "\.\/veto-charts-v53-mid-guide\.css"/);
-  assert.doesNotMatch(header.slice(header.indexOf('className="v53-trade-guide"'),
-    header.indexOf('className="v47-context-toggle"')),
-    /onClick=\{.*(placeOrder|tradeMarket)|guaranteedProfit|autoTrade/);
+  assert.doesNotMatch(header, /onClick=\{.*(placeOrder|tradeMarket)|guaranteedProfit|autoTrade/);
 });
