@@ -11,6 +11,8 @@ import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-ana
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
+import { VetoLiveMidQuote } from "./veto-live-mid-quote";
 
 export type TerminalSymbol = string;
 const timeframes: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
@@ -87,12 +89,10 @@ export function VetoTerminalMarket({
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
-        <strong data-v18-last-price>{number(result.latestPrice)}</strong>
-        <small className="v25-quote-clock" title={observed} data-v25-source-state={state}>
-          {result.lastCloseTime != null && Number.isFinite(result.lastCloseTime)
-            ? new Date(result.lastCloseTime).toISOString().slice(5, 16).replace("T", " · ") + " UTC"
-            : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
-        </small>
+        <VetoLiveMidQuote symbol={symbol}
+          enabled={!replaying && receipt.state === "ready" &&
+            !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
+          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
           <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
@@ -324,6 +324,52 @@ export function VetoTerminalIntelligence({
         </button>
       </div>
     </div>
+    <details className="v53-trade-guide" data-v53-trade-guide>
+      <summary>
+        <span>{ru ? "КАК ПОЛЬЗОВАТЬСЯ УСЛОВИЯМИ" : "HOW TO USE THESE CONDITIONS"}</span>
+        <strong>{ru ? "План · подтверждение · риск" : "Plan · confirmation · risk"}</strong>
+        <ChevronDown size={14} aria-hidden="true"/>
+      </summary>
+      <div className="v53-trade-guide-body">
+        <div>
+          <small>01 / {ru ? "НЕ СПЕШИТЬ СО ВХОДОМ" : "WAIT FOR A SETUP"}</small>
+          <p>{now.state !== "LIVE" || !nearest
+            ? (ru ? "Нет проверенного текущего сценария. Не открывайте позицию по одному цвету или неполным данным."
+              : "No verified current scenario. Do not act on a color or incomplete data.")
+            : (nearest.direction === "ABOVE"
+              ? (ru ? "Возможная бычья идея только при выходе выше " : "Possible bullish thesis only above ")
+              : (ru ? "Возможная медвежья идея только при выходе ниже " : "Possible bearish thesis only below ")) +
+              number(nearest.trigger) + (ru ? ". Это уровень наблюдения, не команда открыть сделку."
+                : ". This is a watch boundary, not an order.")}</p>
+        </div>
+        <div>
+          <small>02 / {ru ? "ДОЖДАТЬСЯ ПОДТВЕРЖДЕНИЯ" : "REQUIRE CONFIRMATION"}</small>
+          <p>{now.state === "LIVE" && nearest
+            ? (ru ? "Правило этого сценария: два будущих последовательных закрытия свечей "
+                : "Scenario rule: two consecutive future candle closes ") +
+              (nearest.direction === "ABOVE"
+                ? (ru ? "выше " : "above ") : (ru ? "ниже " : "below ")) +
+              number(nearest.trigger) +
+              (ru ? ". До этого пробой может оказаться ложным."
+                : ". Before that, a breakout may be false.")
+            : (ru ? "Подтверждение недоступно, пока источник не восстановлен."
+              : "Confirmation is unavailable until the source recovers.")}</p>
+        </div>
+        <div>
+          <small>03 / {ru ? "РАСЧИТАТЬ РИСК ДО ВХОДА" : "CALCULATE RISK FIRST"}</small>
+          <p>{ru
+            ? "Сначала выберите точку отмены идеи и допустимый денежный убыток. Размер позиции = риск в деньгах ÷ расстояние от входа до стопа. Учтите комиссии, проскальзывание и плечо. Без этих значений VETO не предлагает вход."
+            : "Choose an invalidation level and maximum cash loss before entry. Position size = cash risk ÷ distance from entry to stop. Account for fees, slippage and leverage. Without these inputs VETO does not suggest an entry."}</p>
+        </div>
+      </div>
+      <div className="v53-trade-guide-foot">
+        <span>{ru ? "Исследовательский план · не персональная рекомендация" :
+          "Research plan · not personalized financial advice"}</span>
+        <button type="button" onClick={onScenarios}>
+          {ru ? "Открыть сценарии" : "Open scenarios"} <ArrowUpRight size={13} aria-hidden="true"/>
+        </button>
+      </div>
+    </details>
     <button type="button" className="v47-context-toggle"
       aria-controls="v47-market-context-details"
       aria-expanded={contextVisible}

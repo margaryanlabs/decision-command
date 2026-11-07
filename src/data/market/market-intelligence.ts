@@ -282,3 +282,28 @@ export async function loadMarketIntelligence(symbol: string, fundingRate: number
     metrics: computeMicrostructure(symbol, candles, orderBook, fundingRate),
   };
 }
+
+
+/** Public Hyperliquid mid quote. This is an indicative book midpoint, NOT
+ * the last completed OHLCV candle, a trade, nor a guaranteed executable fill.
+ * Spot instrument identity must come from verified spotMeta (@index).
+ * Never substitute an unrelated perp's price for a missing Spot symbol. */
+export async function fetchChartMidQuote(
+  symbol: string, signal?: AbortSignal,
+): Promise<number> {
+  if (typeof symbol !== "string" ||
+      !/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(symbol))
+    throw new Error("INVALID_MID_SYMBOL");
+  const response = await postInfo<unknown>({ type: "allMids" }, signal);
+  if (signal?.aborted) throw new Error("MID_REQUEST_ABORTED");
+  if (!response || typeof response !== "object" || Array.isArray(response) ||
+      !Object.prototype.hasOwnProperty.call(response, symbol))
+    throw new Error("MID_NOT_LISTED");
+  const raw = (response as Record<string, unknown>)[symbol];
+  if (typeof raw !== "string" || !/^(?:[0-9]+)(?:\.[0-9]+)?$/.test(raw))
+    throw new Error("INVALID_MID_QUOTE");
+  const mid = Number(raw);
+  if (!Number.isFinite(mid) || mid <= 0)
+    throw new Error("INVALID_MID_QUOTE");
+  return mid;
+}

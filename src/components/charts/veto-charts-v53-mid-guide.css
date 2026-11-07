@@ -1,0 +1,99 @@
+/* V53: live indicative MID, never animated between observations. */
+.v10-workspace[data-theme] .v18-quote .v53-price-digits {
+  display:inline-flex;align-items:baseline;gap:5px;
+  color:var(--v19-text,#f5f6f7);
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="ready"] [data-v53-movement="up"] .v53-price-digits {
+  color:var(--v19-bull,#35c99b);
+}
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="ready"] [data-v53-movement="down"] .v53-price-digits {
+  color:var(--v19-bear,#ed7486);
+}
+.v10-workspace[data-theme] .v18-quote .v53-price-arrow {
+  font-size:.62em;font-weight:800;letter-spacing:0;
+}
+.v10-workspace[data-theme] .v18-quote .v53-price-digits.is-up {
+  animation:v53-mid-up 650ms cubic-bezier(.16,.9,.3,1) both;
+}
+.v10-workspace[data-theme] .v18-quote .v53-price-digits.is-down {
+  animation:v53-mid-down 650ms cubic-bezier(.16,.9,.3,1) both;
+}
+@keyframes v53-mid-up {
+  0% {transform:translateY(5px);opacity:.62;text-shadow:0 0 18px #35c99b66}
+  100% {transform:translateY(0);opacity:1;text-shadow:none}
+}
+@keyframes v53-mid-down {
+  0% {transform:translateY(-5px);opacity:.62;text-shadow:0 0 18px #ed748666}
+  100% {transform:translateY(0);opacity:1;text-shadow:none}
+}
+.v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+  display:flex;align-items:center;justify-content:flex-end;gap:5px;
+  color:var(--v19-muted,#9cabb7);font:650 9px/1.3 var(--v25-mono,monospace);
+  white-space:nowrap;max-width:100%;
+}
+.v10-workspace[data-theme] .v53-price-origin i {
+  width:5px;height:5px;flex:none;border-radius:50%;
+  background:var(--v19-subtle,#667480);
+}
+.v10-workspace[data-theme] .v53-price-origin[data-v53-quote-kind="MID"] i {
+  background:var(--v19-bull,#35c99b);
+}
+.v10-workspace[data-theme] .v53-trade-guide {
+  border:1px solid var(--v19-line,#2b353f);border-radius:12px;
+  background:var(--v19-panel,#11151b);margin:12px 0;
+  color:var(--v19-text,#ecf0f3);
+}
+.v10-workspace[data-theme] .v53-trade-guide > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  list-style:none;cursor:pointer;min-height:45px;padding:10px 12px;
+}
+.v10-workspace[data-theme] .v53-trade-guide > summary::-webkit-details-marker {display:none}
+.v10-workspace[data-theme] .v53-trade-guide > summary span {
+  color:var(--v19-subtle,#9aacb5);font:750 10px/1.3 var(--v25-mono,monospace);
+}
+.v10-workspace[data-theme] .v53-trade-guide > summary strong {
+  font:700 12px/1.3 var(--v25-sans,system-ui);margin-inline-start:auto;
+}
+.v10-workspace[data-theme] .v53-trade-guide-body {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;padding:10px 12px;border-top:1px solid var(--v19-line,#2b353f);
+}
+.v10-workspace[data-theme] .v53-trade-guide-body > div {
+  min-width:0;padding-inline-end:8px;
+}
+.v10-workspace[data-theme] .v53-trade-guide-body small {
+  display:block;color:var(--v19-subtle,#9aacb5);
+  font:750 10px/1.35 var(--v25-mono,monospace);
+}
+.v10-workspace[data-theme] .v53-trade-guide-body p {
+  margin:6px 0 0;color:var(--v19-text,#e7e9ec);
+  font:500 12px/1.55 var(--v25-sans,system-ui);
+}
+.v10-workspace[data-theme] .v53-trade-guide-foot {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 12px;border-top:1px solid var(--v19-line,#2b353f);
+  color:var(--v19-subtle,#9aacb5);font-size:10px;
+}
+.v10-workspace[data-theme] .v53-trade-guide-foot button {
+  min-height:38px;padding:7px 11px;display:flex;align-items:center;gap:5px;
+  border:1px solid var(--v19-line-strong,#45515b);
+  border-radius:8px;background:var(--v19-control,#242b32);
+  color:var(--v19-text,#e7e9ec);font-weight:700;
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+    font-size:8px;line-height:1.1;
+  }
+  .v10-workspace[data-theme] .v53-trade-guide-body {
+    grid-template-columns:1fr;gap:10px;
+  }
+  .v10-workspace[data-theme] .v53-trade-guide-body > div {
+    padding-bottom:9px;border-bottom:1px solid var(--v19-line,#2b353f);
+  }
+  .v10-workspace[data-theme] .v53-trade-guide-foot {flex-wrap:wrap}
+  .v10-workspace[data-theme] .v53-trade-guide-foot button {width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v53-price-digits {animation:none!important}
+}
