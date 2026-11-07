@@ -2244,6 +2244,7 @@ export function VetoChartsExperience() {
           )}
           <VetoChartsContextPanel
             context={context}
+            tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
             tab={tab}
             space={space}
