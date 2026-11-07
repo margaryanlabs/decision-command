@@ -27,7 +27,7 @@ export function connectVetoLiveMarket(
   symbol: string, quote: string, listener: (value: VetoLiveMarketState) => void,
 ): () => void {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
-  let stopped=false, socket:WebSocket|null=null, reconnect:ReturnType<typeof setTimeout>|null=null;
+  let stopped=false, socket:WebSocket|null=null, reconnect:number|null=null;
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
   let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
   let buckets:Array<{second:number;buy:number;sell:number}>=[]; // bounded 60s observed trade aggregates
@@ -134,7 +134,7 @@ export function connectVetoLiveMarket(
   };
   const visibility=()=>{
     if(document.visibilityState==="hidden" || !navigator.onLine){
-      if(reconnect){clearTimeout(reconnect);reconnect=null;}
+      if(reconnect){window.clearTimeout(reconnect);reconnect=null;}
       clearConnection();
       // Old observations are retained only in history, never marked current.
       book=null;bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
@@ -151,7 +151,7 @@ export function connectVetoLiveMarket(
     document.removeEventListener("visibilitychange",visibility);
     window.removeEventListener("online",visibility);
     window.removeEventListener("offline",visibility);
-    if(reconnect)clearTimeout(reconnect);
+    if(reconnect)window.clearTimeout(reconnect);
     clearConnection();
   };
 }
