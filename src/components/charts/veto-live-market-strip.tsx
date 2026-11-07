@@ -62,11 +62,10 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
     Date.now()-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
   const total=state.buyQuote+state.sellQuote;
   const buyShare=total>0?state.buyQuote/total:0;
-  const ratio=state.bookCurrent && state.book
-    ? state.book.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0)/
-      (state.book.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0)+
-       state.book.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0))
-    : null;
+  const currentBook=state.bookCurrent ? state.book : null;
+  const bidDepth=currentBook?.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
+  const askDepth=currentBook?.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
+  const ratio=currentBook && bidDepth+askDepth>0 ? bidDepth/(bidDepth+askDepth) : null;
   return <section className="v54-live" data-v54-live-market
     data-v54-feed-state={enabled?state.status:"DISABLED"}>
     <div className="v54-topline">
@@ -135,11 +134,11 @@ export function VetoLiveMarketStrip({symbol,quote,enabled,ru,onAsk}:{
           </div>) : <p className="v54-empty">{ru?"Нет подтверждённых свежих сделок.":"No verified recent trades."}</p>}
       </div>}
       {view==="book" && <div className="v54-book" data-v54-book>
-        {!state.bookCurrent || !state.book ? <p className="v54-empty">
+        {!currentBook ? <p className="v54-empty">
           {ru?"Нет актуального снимка L2-стакана.":"No current L2 book snapshot."}
         </p> : <>
           <div className="v54-book-grid">
-            {([["A",state.book.asks.slice(0,5)],["B",state.book.bids.slice(0,5)]] as const).map(([side,levels])=>
+            {([["A",currentBook.asks.slice(0,5)],["B",currentBook.bids.slice(0,5)]] as const).map(([side,levels])=>
               <div className="v54-book-side" key={side}>
                 <strong>{side==="B"?"BIDS":"ASKS"}</strong>
                 {levels.map(l=><div key={l.price} className="v54-book-row">
