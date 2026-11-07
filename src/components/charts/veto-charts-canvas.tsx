@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerE
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
+import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
+import { VetoChartsV62EffortResult } from "./veto-charts-v62-effort-result";
 import { VetoChartsV61CandleContext } from "./veto-charts-v61-candle-context";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { chartObjectLabel, type ChartIntelligenceObject } from "@/domain/chart-intelligence";
@@ -455,6 +457,8 @@ export function VetoChartsCanvas({
   // Source-stamped history strictly preceding this selected closed bar.
   const moveContext = candle && result.status==="READY"
     ? readV61CandleContext(result.rows,candle.closeTime,interval):null;
+  const effortContext = moveContext && candle && result.status==="READY"
+    ? readV62EffortResult(result.rows,candle.closeTime,interval):null;
   const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
     : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
   const comparisonAnchor = comparisonAnchorIndex >= 0
@@ -2065,6 +2069,7 @@ export function VetoChartsCanvas({
               <strong>{Number.isFinite(candle.trades) ? candle.trades.toLocaleString("en-US") : "—"}</strong></div>
           </div>
            <VetoChartsV61CandleContext data={moveContext} ru={ru} replaying={replaying}/>
+           <VetoChartsV62EffortResult data={effortContext} ru={ru} replaying={replaying}/>
           <div className="v21-candle-pattern" data-v21-candle-pattern>
             <span>{ru ? "ГЕОМЕТРИЯ СВЕЧИ" : "CANDLE GEOMETRY"}</span>
             <strong>{candleShape}</strong>
