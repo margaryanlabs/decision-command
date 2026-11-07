@@ -100,7 +100,7 @@ export function vetoLiveEventForTrade(trade: VetoLiveTrade, quote: string): Veto
 export function vetoLiveEventForBook(book: VetoLiveBook, quote: string): VetoLiveEvent | null {
   if (quote !== "USD" && quote !== "USDC") return null;
   const flow=vetoBookImbalance(book);
-  if (flow.bidQuote+flow.askQuote < 250_000 || (flow.buyShare > .7) === (flow.buyShare >= .3))
+  if (flow.bidQuote+flow.askQuote < 250_000 || (flow.buyShare >= .3 && flow.buyShare <= .7))
     return null;
   // Resting liquidity is NOT an executed trade and can be cancelled.
   const side=flow.buyShare>.7?"B":"A";
