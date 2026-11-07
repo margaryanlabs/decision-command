@@ -1,10 +1,12 @@
 import { ChevronDown, Info, Crosshair } from "lucide-react";
 import type { V58ChartClarity,V58Level } from "@/domain/veto-charts-v58-clarity";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import type { V59MarketMap } from "@/domain/veto-charts-v59-market-map";
+import { VetoChartsV59MarketMap } from "./veto-charts-v59-market-map";
 import "./veto-charts-v58-clarity.css";
 
-export function VetoChartsV58Clarity({clarity,ru,onExplainLevel,onCondition}:{
-  clarity:V58ChartClarity;ru:boolean;
+export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCondition}:{
+  clarity:V58ChartClarity;marketMap:V59MarketMap;ru:boolean;
   onExplainLevel:(id:string)=>void;onCondition:(id:string)=>void;
 }){
   const level=(item:V58Level|null,side:"support"|"resistance")=>{
@@ -33,6 +35,8 @@ export function VetoChartsV58Clarity({clarity,ru,onExplainLevel,onCondition}:{
           <ChevronDown size={12} aria-hidden="true"/>
         </summary>
         <div className="v58-clarity-guide-content" data-v58-clarity-guide>
+          <VetoChartsV59MarketMap data={marketMap} ru={ru}
+            onInspectEvidence={onExplainLevel} onScenario={onCondition}/>
           <p><b>S / R</b> — {ru?
             "подтверждённые зоны поддержки и сопротивления из закрытых свечей. Нажми на цену, чтобы увидеть доказательство.":
             "confirmed support/resistance from closed candles. Tap a price for evidence."}</p>
