@@ -129,7 +129,9 @@ function resize(){
  // V38.1 GPU budget. A large desktop software-GPU stage previously blocked
  // actual button clicks. The real 3D geometry/shader remain unchanged: we
  // lower only framebuffer resolution and never reallocate an unchanged buffer.
- const cap=mobile?1:(docked?(reduced?.68:1):1);
+ // Render at near-device scale on phones; bound desktop fragment cost so
+ // interaction remains responsive even on software/low-power WebGL.
+ const cap=mobile?1:(docked?(reduced?.44:.82):1);
  dpr=Math.min(devicePixelRatio||1,cap);
  const pixelWidth=Math.max(1,Math.round(width*dpr));
  const pixelHeight=Math.max(1,Math.round(height*dpr));

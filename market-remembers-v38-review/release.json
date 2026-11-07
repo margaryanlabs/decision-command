@@ -2,7 +2,7 @@
   "product": "Market Remembers",
   "version": "38.0.0",
   "sourceRepo": "margaryanlabs/Marketremember",
-  "sourceCommit": "b4a110554c6511cc001e74513266aea9c811b896",
+  "sourceCommit": "18e7cf6282ebd888901c2582b4929fc454ba6c5e",
   "stage": "isolated-public-review",
   "worlds": [
     "people",
@@ -15,5 +15,5 @@
   "copiedStaticFiles": 76,
   "renderer": "one persistent WebGL context for the 4 satellite rooms; original native PEOPLE/EVENT retained",
   "updatedAt": "2026-11-07",
-  "note": "V38 native-to-lab hidden-map framebuffer fix; strict Chromium gate required"
+  "note": "V38 hidden-native-map fix and bounded desktop shader framebuffer; strict Chromium acceptance pending"
 }
