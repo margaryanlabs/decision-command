@@ -39,7 +39,7 @@ import {
   shouldRecheckCatalogAfterResume,
 } from "@/domain/veto-market-catalog-freshness";
 import {
-  FALLBACK_MARKETS, isChartMarketCoin, searchMarkets,
+  FALLBACK_MARKETS, isChartMarketCoin, searchMarkets, resolveVerifiedSelectedMarket,
   type VetoMarket,
 } from "@/domain/veto-market-catalog";
 import {
@@ -106,6 +106,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
@@ -1784,6 +1785,10 @@ export function VetoChartsExperience() {
               }}
               onScenario={showScenarioOnChart}
             />}
+            {!focus && <VetoLiveMarketStrip key={symbol} symbol={symbol}
+              quote={markets.find(m => m.coin === symbol)?.quote ?? "UNKNOWN"}
+              enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
+              ru={ru} onAsk={() => openTab("ask")}/>}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
                 <button
