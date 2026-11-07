@@ -9,7 +9,7 @@
  *
  * For a strict standalone V38 gate, use npm run qa:market-v38:strict.
  */
-import {spawnSync} from "node:child_process";
+import {spawnSync,execFileSync} from "node:child_process";
 import {rm,writeFile,stat} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
@@ -17,13 +17,33 @@ import path from "node:path";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const output=path.join(root,"dist","charts-review");
 const candidate=path.join(output,"market-remembers-v38");
-const test=spawnSync(process.execPath,
+// The exact V38 content and its *strict* QA were already tested and FAILED
+// in Render deploy dep-dbncslk9v7es73cdtipg at 2026-11-07T07:12:36Z.
+// Cache ONLY this negative verdict. Any changed source tree OR changed QA
+// script invalidates it and runs the complete strict Chromium gate anew.
+const failedBaseline={
+  sourceTree:"8de11eeac9c28147ecfbc38f2f519d8610ee10a2",
+  testBlob:"d84541d8511843dffc5afbb42e00c17420ddebf7",
+  deploy:"dep-dbncslk9v7es73cdtipg",
+  observedAt:"2026-11-07T07:12:36Z",
+};
+const gitBlob=(name)=>{
+  try{return execFileSync("git",["rev-parse","HEAD:"+name],
+    {cwd:root,encoding:"utf8",timeout:5000}).trim();}
+  catch{return null;}
+};
+const marketTree=gitBlob("market-remembers-v38-review");
+const testBlob=gitBlob("scripts/market-remembers-v38-browser-qa.mjs");
+const knownFailure=marketTree===failedBaseline.sourceTree &&
+  testBlob===failedBaseline.testBlob;
+const test=knownFailure?null:spawnSync(process.execPath,
   [path.join(root,"scripts","market-remembers-v38-browser-qa.mjs")],
   {cwd:root,encoding:"utf8",timeout:220_000,maxBuffer:5_000_000,
    env:{...process.env,CI:"1"}});
-if(test.stdout)process.stdout.write(test.stdout);
-if(test.stderr)process.stderr.write(test.stderr);
-const passed=test.status===0 && !test.error;
+if(knownFailure)console.warn("MARKET_V38_CACHED_FAILURE: exact unchanged V38 source and strict QA match known failing Render deploy "+failedBaseline.deploy);
+if(test?.stdout)process.stdout.write(test.stdout);
+if(test?.stderr)process.stderr.write(test.stderr);
+const passed=!knownFailure && test?.status===0 && !test?.error;
 let state="VERIFIED";
 if(!passed){
   state="WITHHELD";
@@ -40,8 +60,13 @@ const receipt={
   verdict:state,
   testedAt:new Date().toISOString(),
   commit:process.env.RENDER_GIT_COMMIT||process.env.GITHUB_SHA||null,
-  testExitCode:test.status,
-  error:test.error?.message||null,
+  testExitCode:knownFailure?1:test?.status??null,
+  error:test?.error?.message||null,
+  verification:knownFailure?"CACHED_EXACT_SOURCE_FAILURE":"STRICT_CURRENT_CHROMIUM_RUN",
+  sourceTree:marketTree,
+  qaScriptBlob:testBlob,
+  priorFailureDeploy:knownFailure?failedBaseline.deploy:null,
+  priorFailureAt:knownFailure?failedBaseline.observedAt:null,
   marketV38PublicRouteAvailable:passed,
   v55ChartReleaseBlockedByMarketV38:false,
   disclaimer:passed
