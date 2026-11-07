@@ -38,6 +38,9 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
           <ChevronDown size={12} aria-hidden="true"/>
         </summary>
         <div className="v58-clarity-guide-content" data-v58-clarity-guide>
+          <p data-v63-reading-path><b>{ru?"Как читать VETO:":"Read VETO:"}</b> {ru?
+            "Сначала оцени структуру закрытых свечей, затем проверь происхождение ближайших уровней, и только потом открой условный сценарий. Никакая отметка здесь не является приказом на сделку.":
+            "Start with observed closed-bar structure, inspect the evidence behind nearby levels, and only then examine a conditional case. No annotation is an order to trade."}</p>
           <VetoChartsV59MarketMap data={marketMap} ru={ru}
             onInspectEvidence={(id)=>{closeHelp();onExplainLevel(id)}}
             onScenario={(id)=>{closeHelp();onCondition(id)}}/>
@@ -48,11 +51,11 @@ export function VetoChartsV58Clarity({clarity,marketMap,ru,onExplainLevel,onCond
             "MID — отдельная текущая биржевая оценка; C — закрытие последней видимой свечи. Они не обязаны совпадать.":
             "MID is an independent live exchange midpoint; C is the last visible candle close. They may differ."}</p>
           <p><b>A / B</b> — {ru?
-            "опоры выбранной линии или две свечи для сравнения; не точки входа/выхода.":
-            "anchors of a selected line or two comparison candles; not entry/exit signals."}</p>
+            "на нарисованной линии — две опорные точки; в CANDLE A:B — две исторические закрытые свечи для сравнения. Это не точки входа и выхода.":
+            "A/B on a drawn line are anchors; CANDLE A:B compares two observed historical closed bars. These are not entry/exit signals."}</p>
           <p><b>BOS / SHIFT?</b> — {ru?
-            "BOS: закрытие за ранее подтверждённый swing; SHIFT? — кандидат, а не подтверждённый разворот.":
-            "BOS: close beyond a confirmed swing; SHIFT? is a candidate, not a confirmed reversal."}</p>
+            "BOS — закрытая свеча преодолела ранее подтверждённый swing. SHIFT? — только кандидат изменения структуры, не подтверждённый разворот. Нажми на отметку, чтобы проверить исходные свечи.":
+            "BOS is a closed bar beyond a previously confirmed swing. SHIFT? is a candidate structure change, not a confirmed reversal. Tap the marker for original bar evidence."}</p>
           <p>{ru?"Пунктир справа — условный уровень. Не прогноз цены. Для подтверждения нужны две будущие закрытые свечи.":
             "Future dashed boundaries are conditional, not targets. Two subsequent closed candles are required."}</p>
           {clarity.nextCondition&&<button type="button" className="v58-condition-guide"

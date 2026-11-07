@@ -60,8 +60,8 @@ export function VetoChartsV59MarketMap({data,ru,onInspectEvidence,onScenario}:{
           <span>{data.event.label} {data.event.direction==="UP"?"↑":"↓"}</span>
           <strong>{price(data.event.price)}</strong>
           <small>{data.event.label==="SHIFT?"?
-            (ru?"Кандидат смены структуры · показать основание":"Candidate shift · show evidence"):
-            (ru?"Закрытие за swing · показать основание":"Close beyond swing · show evidence")}</small>
+            (ru?"Возможное изменение структуры, не подтверждённый разворот · открыть свечи":"Possible structure change, not a confirmed reversal · inspect bars"):
+            (ru?"Закрытие за подтверждённый swing · проверить свечу":"Close beyond confirmed swing · inspect bar")}</small>
           <ArrowUpRight size={12} aria-hidden="true"/>
         </button>}
         <div className="v59-scenarios-heading">
