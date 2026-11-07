@@ -70,7 +70,7 @@ console.log("Market Remembers V37: /market-remembers-v37/worlds/?cosmos=1");
 const market38Source=new URL("../market-remembers-v38-review/",import.meta.url);
 const market38=JSON.parse(await readFile(new URL("release.json",market38Source),"utf8"));
 assert.equal(market38.version,"38.0.0");
-assert.equal(market38.sourceCommit,"52c170232af21f1b8954f970488c391ce8f9ee31");
+assert.equal(market38.sourceCommit,"b4a110554c6511cc001e74513266aea9c811b896");
 for(const asset of ["index.html","universe.html","cosmos/universe-hub.js","worlds/index.html",
  "worlds/v10/v26-four-planets.js","worlds/v10/v26-world-chambers.js",
  "worlds/v10/v37-one-universe.js","worlds/v10/v38-living-planet-interiors.css",

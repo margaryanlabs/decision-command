@@ -85,6 +85,7 @@ const fs=[
 let gl=null,ctx=null,program=null,buffer=null,attrs={},uniforms={},frame=0,last=0,active=true,zoomTarget='',zoomStart=0;
 // V38: the SAME WebGL canvas moves from map into each lab, no recreated GPU.
 let docked='',dockPrevious='',dockStart=0,undocking='',undockStart=0;
+let dockOrigin=null; // the selected real orbit's last visible screen position
 let width=0,height=0,dpr=1;
 function shader(kind,src){
  const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);
@@ -118,16 +119,53 @@ function setup(){
  field.addEventListener('webglcontextlost',e=>{e.preventDefault();switchToCanvas();});
 }
 function resize(){
- const box=hub.getBoundingClientRect();
+ // A native PEOPLE/EVENT entrance can hide the solar map before opening a
+ // lab. Once docked, the canvas MUST measure its actual chamber parent —
+ // measuring the hidden map collapses WebGL framebuffer to 1x1.
+ const stage=docked?document.getElementById('v26Chamber'):hub;
+ const box=(stage||hub).getBoundingClientRect();
  width=Math.max(1,box.width);height=Math.max(1,box.height);
- const mobile=width<820;dpr=Math.min(devicePixelRatio||1,mobile?1:1.4);
- field.width=Math.max(1,Math.round(width*dpr));field.height=Math.max(1,Math.round(height*dpr));
+ const mobile=width<820;
+ // V38.1 GPU budget. A large desktop software-GPU stage previously blocked
+ // actual button clicks. The real 3D geometry/shader remain unchanged: we
+ // lower only framebuffer resolution and never reallocate an unchanged buffer.
+ const cap=mobile?1:(docked?(reduced?.68:1):1);
+ dpr=Math.min(devicePixelRatio||1,cap);
+ const pixelWidth=Math.max(1,Math.round(width*dpr));
+ const pixelHeight=Math.max(1,Math.round(height*dpr));
+ if(field.width!==pixelWidth)field.width=pixelWidth;
+ if(field.height!==pixelHeight)field.height=pixelHeight;
  field.style.width=width+'px';field.style.height=height+'px';
  if(gl)gl.viewport(0,0,field.width,field.height);
  if(ctx)ctx.setTransform(dpr,0,0,dpr,0,0);
  schedule();
 }
 function planetBox(i,t){
+ // The room renderer is independent of the SOLAR LABEL bounding boxes.
+ // Those labels may be display:none under the original native globe.
+ // Always draw the authentic shader sphere based on live chamber geometry.
+ if(docked){
+  const mobile=width<820;
+  const stage={x:width*(mobile?.67:.79),y:height*(mobile?.27:.52),
+   radius:Math.min(width*(mobile?.29:.235),height*(mobile?.168:.385))};
+  const progress=reduced?1:Math.max(0,Math.min(1,(t-dockStart)/640));
+  const ease=progress*progress*(3-2*progress);
+  if(ids[i]===docked){
+   const first=dockPrevious?
+    {x:stage.x+stage.radius*.33,y:stage.y+stage.radius*.18,radius:stage.radius*.74,opacity:0}:
+    (dockOrigin||{x:stage.x+stage.radius*.15,y:stage.y+stage.radius*.20,
+      radius:stage.radius*.56,opacity:0});
+   return {x:first.x+(stage.x-first.x)*ease,
+    y:first.y+(stage.y-first.y)*ease,
+    radius:first.radius+(stage.radius-first.radius)*ease,
+    opacity:(first.opacity===undefined?1:first.opacity)*(1-ease)+ease};
+  }
+  if(ids[i]===dockPrevious){
+   return {x:stage.x-stage.radius*.26*ease,y:stage.y-stage.radius*.14*ease,
+    radius:stage.radius*(1-ease*.22),opacity:1-ease};
+  }
+  return null;
+ }
  const el=labels[i];if(!el)return null;
  const r=el.getBoundingClientRect(),parent=hub.getBoundingClientRect();
  if(r.width<1||r.height<1)return null;
@@ -147,23 +185,6 @@ function planetBox(i,t){
  const original={x,y,radius,opacity:1};
  // Keep the selected genuine procedural sphere within the same GPU
  // framebuffer while its canvas is physically mounted in the research room.
- if(docked){
-  const mobile=width<820,stage={x:width*(mobile?.67:.79),y:height*(mobile?.27:.52),
-    radius:Math.min(width*(mobile?.29:.235),height*(mobile?.168:.385))};
-  const progress=reduced?1:Math.max(0,Math.min(1,(t-dockStart)/640));
-  const ease=progress*progress*(3-2*progress);
-  if(ids[i]===docked){
-   return {x:original.x+(stage.x-original.x)*ease,
-    y:original.y+(stage.y-original.y)*ease,
-    radius:original.radius+(stage.radius-original.radius)*ease,opacity:1};
-  }
-  if(ids[i]===dockPrevious){
-   return {x:stage.x+(original.x-stage.x)*ease,
-    y:stage.y+(original.y-stage.y)*ease,
-    radius:Math.max(0,stage.radius*(1-ease)),opacity:1-ease};
-  }
-  return null;
- }
  if(undocking){
   const progress=reduced?1:Math.max(0,Math.min(1,(t-undockStart)/580));
   const ease=progress*progress*(3-2*progress);
@@ -217,13 +238,7 @@ function draw(t){
  // Never drop a requested state change behind the old 400ms throttle.
  if(reduced&&last&&t-last<400&&!zoomTarget)return;
  last=t;
- if(gl){
-  // Clear the full framebuffer before per-planet clipping; retaining the
-  // previous scissor during clear would leave ghost pixels between worlds.
-  gl.disable(gl.SCISSOR_TEST);
-  gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);
-  gl.enable(gl.SCISSOR_TEST);
- }
+ if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);}
  else if(ctx){ctx.clearRect(0,0,width,height);}
  for(let i=0;i<4;i++){
   const box=planetBox(i,t);if(!box||box.radius<1||box.opacity<=0)continue;
@@ -240,27 +255,18 @@ function draw(t){
   gl.uniform1f(uniforms.u_time,reduced?0:t*.001);
   gl.uniform1f(uniforms.u_pixel,1/Math.max(1,c.radius));
   gl.uniform1f(uniforms.u_opacity,c.opacity===undefined?1:c.opacity);
-  // The shader draws a screen-wide quad, but each planet occupies only a
-  // local disk. Clip GPU fragment work to its actual glow bounds, especially
-  // for software WebGL / integrated GPUs on desktop. Same shader, same
-  // framebuffer, no flattened screenshots or replacement renderers.
-  const pad=r*1.65;
-  const left=Math.max(0,Math.floor((c.x-pad)*dpr));
-  const right=Math.min(field.width,Math.ceil((c.x+pad)*dpr));
-  const top=Math.max(0,Math.floor((c.y-pad)*dpr));
-  const bottom=Math.min(field.height,Math.ceil((c.y+pad)*dpr));
-  if(right>left&&bottom>top){
-   gl.scissor(left,field.height-bottom,right-left,bottom-top);
-   gl.drawArrays(gl.TRIANGLES,0,6);
-  }
+  gl.drawArrays(gl.TRIANGLES,0,6);
  }
- if(gl)gl.disable(gl.SCISSOR_TEST);
  // Reduced-motion users get a stable final frame, not a perpetual GPU loop.
  if(!reduced)schedule();
 }
 function schedule(){if(!frame&&!document.hidden&&active)frame=requestAnimationFrame(draw);}
 const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
-if(resizeObserver)resizeObserver.observe(hub);
+if(resizeObserver){
+ resizeObserver.observe(hub);
+ const room=document.getElementById('v26Chamber');
+ if(room)resizeObserver.observe(room);
+}
 window.addEventListener('resize',resize,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;}else schedule();});
 function zoom(id){
@@ -276,10 +282,23 @@ function dock(id){
  if(!room)return false;
  const now=performance.now();
  if(!docked){
+  // Measure the real clicked orbit while still mounted in the solar map.
+  // A hidden orbit is valid when entering directly from PEOPLE/EVENT: the
+  // chamber camera uses a graceful fallback instead of a zero-size canvas.
+  const orbit=labels[ids.indexOf(id)]?.getBoundingClientRect();
+  const map=hub.getBoundingClientRect();
+  const viewport=room.getBoundingClientRect();
+  const mobile=viewport.width<820;
+  dockOrigin=orbit&&orbit.width>0&&orbit.height>0&&map.width>0?
+   {x:orbit.left-viewport.left+orbit.width*.5,
+    y:orbit.top-viewport.top+orbit.height*(mobile?.34:.36),
+    radius:Math.max(19,Math.min(orbit.width*.43,orbit.height*.36)),
+    opacity:1}:null;
   dockPrevious='';docked=id;dockStart=now-(reduced?700:0);
   room.prepend(field);
  }else if(docked!==id){
   dockPrevious=docked;docked=id;dockStart=now-(reduced?700:0);
+  dockOrigin=null;
  }
  undocking='';
  field.classList.add('v38-live-planet');
@@ -290,7 +309,7 @@ function dock(id){
 function undock(){
  if(!docked)return false;
  undocking=docked;undockStart=performance.now()-(reduced?700:0);
- docked='';dockPrevious='';
+ docked='';dockPrevious='';dockOrigin=null;
  hub.prepend(field);
  field.classList.remove('v38-live-planet');
  delete field.dataset.v38World;
@@ -307,6 +326,7 @@ window.MarketFourPlanets=Object.freeze({
  get planets(){return ids.slice()},
  get dockedWorld(){return docked;},
  get canvas(){return field;},
+ get renderScale(){return dpr;},
  version:'38.0.0'
 });
 })();
