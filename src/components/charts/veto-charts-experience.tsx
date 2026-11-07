@@ -1251,26 +1251,16 @@ export function VetoChartsExperience() {
                 role="group"
                 aria-label={ru ? "Режим графика" : "Chart mode"}
               >
-                {(["clean", "intelligence", "scenarios"] as ChartMode[]).map((mode) => (
+                {(["clean", "smart", "pro"] as V60VisualMode[]).map((mode) => (
                   <button
                     type="button"
                     key={mode}
-                    aria-pressed={
-                      view.mode === mode || (mode === "intelligence" && view.mode === "forensic")
-                    }
-                    onClick={() => switchMode(mode)}
+                    data-v60-advanced-mode={mode}
+                    aria-pressed={view.mode!=="scenarios"&&v60VisualMode(view.mode)===mode}
+                    onClick={() => selectV60Mode(mode)}
                   >
-                    {mode === "clean"
-                      ? ru
-                        ? "Чистый"
-                        : "Clean"
-                      : mode === "intelligence"
-                        ? ru
-                          ? "Аналитика"
-                          : "Intelligence"
-                        : ru
-                          ? "Сценарии"
-                          : "Scenario Lab"}
+                    {mode === "clean" ? (ru ? "Чистый" : "Clean") :
+                      mode === "smart" ? "Smart" : "Pro"}
                   </button>
                 ))}
               </div>
