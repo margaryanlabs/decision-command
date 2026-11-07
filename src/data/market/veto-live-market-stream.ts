@@ -95,8 +95,9 @@ export function connectVetoLiveMarket(
       // Updates are coalesced to a 1s React tick, not one render per execution.
     }catch{/* Ignore malformed provider messages. No synthetic fallback. */}
   };
+  const isVisible=()=>document.visibilityState!=="hidden";
   const open=()=>{
-    if(stopped || socket || document.visibilityState==="hidden" || !navigator.onLine)return;
+    if(stopped || socket || !isVisible() || !navigator.onLine)return;
     try{
       socket=new WebSocket(WS_URL);
       socket.onopen=()=>{
@@ -123,7 +124,7 @@ export function connectVetoLiveMarket(
       };
     }catch{
       socket=null;connected=false;
-      if(!stopped && document.visibilityState!=="hidden" && navigator.onLine){
+      if(!stopped && isVisible() && navigator.onLine){
         attempts++;
         reconnect=window.setTimeout(()=>{reconnect=null;open();},
           Math.min(20_000,1_000*2**Math.min(attempts,4)));
