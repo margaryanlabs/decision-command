@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Activity, BellOff, ChevronDown, CircleAlert, History, Radio } from "lucide-react";
 import { fetchPublicReadModelRows,publicReadModelConfigured } from "@/lib/public-read-model";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
@@ -25,26 +24,54 @@ export function VetoSentinelJournal({symbol,ru,enabled}:{
   const valid=enabled&&SYMBOLS.has(symbol);
   const active=valid&&expanded&&publicReadModelConfigured;
   const stamp=useEvidenceClock();
-  const status=useQuery({
-    queryKey:["charts-sentinel-v57-status",symbol],
-    queryFn:({signal})=>fetchPublicReadModelRows<unknown>(
-      "/veto_sentinel_status?select=symbol,venue,source_channel,state,last_message_at,checked_at,source_rule,trading_authorized&symbol=eq."+
-      symbol+"&limit=1",signal),
-    enabled:active,staleTime:3_000,retry:false,
-    refetchInterval:10_000,refetchIntervalInBackground:false,
-  });
-  const history=useQuery({
-    queryKey:["charts-sentinel-v57-events",symbol],
-    queryFn:({signal})=>fetchPublicReadModelRows<unknown>(
-      "/veto_sentinel_events?select=event_id,venue,symbol,kind,side,price,quote_notional,source_time,observed_at&symbol=eq."+
-      symbol+"&order=observed_at.desc&limit=12",signal),
-    enabled:active,staleTime:5_000,retry:false,
-    refetchInterval:20_000,refetchIntervalInBackground:false,
-  });
-  const receipt=active&&status.isSuccess?parseSentinelReceipt(status.data[0],symbol,stamp):null;
+  // This review shell intentionally has NO QueryClientProvider. V57 uses
+  // the existing public read model directly, isolated to an explicit tap.
+  const [statusRows,setStatusRows]=useState<unknown[]>([]);
+  const [eventRows,setEventRows]=useState<unknown[]>([]);
+  const [checking,setChecking]=useState(false);
+  useEffect(()=>{
+    setStatusRows([]);setEventRows([]);
+    if(!active)return;
+    let stopped=false;
+    const controllers=new Set<AbortController>();
+    const inFlight=new Set<"status"|"events">();
+    const run=async(kind:"status"|"events")=>{
+      if(stopped||inFlight.has(kind)||document.visibilityState==="hidden")return;
+      inFlight.add(kind);
+      const controller=new AbortController();
+      controllers.add(controller);
+      if(kind==="status")setChecking(true);
+      const url=kind==="status"?
+        "/veto_sentinel_status?select=symbol,venue,source_channel,state,last_message_at,checked_at,source_rule,trading_authorized&symbol=eq."+
+          symbol+"&limit=1":
+        "/veto_sentinel_events?select=event_id,venue,symbol,kind,side,price,quote_notional,source_time,observed_at&symbol=eq."+
+          symbol+"&order=observed_at.desc&limit=12";
+      try{
+        const rows=await fetchPublicReadModelRows<unknown>(url,controller.signal);
+        if(!stopped)(kind==="status"?setStatusRows:setEventRows)(rows);
+      }catch{
+        if(!stopped)(kind==="status"?setStatusRows:setEventRows)([]);
+      }finally{
+        inFlight.delete(kind);controllers.delete(controller);
+        if(!stopped&&kind==="status")setChecking(false);
+      }
+    };
+    void run("status");void run("events");
+    const pollStatus=window.setInterval(()=>void run("status"),10_000);
+    const pollEvents=window.setInterval(()=>void run("events"),20_000);
+    const resume=()=>{if(document.visibilityState==="visible"){
+      void run("status");void run("events");
+    }else{for(const controller of controllers)controller.abort();}};
+    document.addEventListener("visibilitychange",resume);
+    return()=>{
+      stopped=true;for(const controller of controllers)controller.abort();
+      window.clearInterval(pollStatus);window.clearInterval(pollEvents);
+      document.removeEventListener("visibilitychange",resume);
+    };
+  },[active,symbol]);
+  const receipt=active?parseSentinelReceipt(statusRows[0],symbol,stamp):null;
   const observing=receipt?.status==="OBSERVING";
-  const rows=history.isSuccess?
-    parseSentinelPublicEvents(history.data,symbol,stamp):[];
+  const rows=active?parseSentinelPublicEvents(eventRows,symbol,stamp):[];
   return <section className="v57-journal" data-v57-sentinel
       data-v57-server={observing?"OBSERVING":"UNVERIFIED"}>
     <button type="button" className="v57-journal-toggle" aria-expanded={expanded}
@@ -52,7 +79,7 @@ export function VetoSentinelJournal({symbol,ru,enabled}:{
       <span className="v57-journal-title"><Radio size={15} aria-hidden="true"/>
         <strong>VETO / AUTONOMOUS SENTINEL</strong></span>
       <span className="v57-journal-state">{!expanded?(ru?"Проверить сервер":"Inspect server"):
-        observing?"SERVER LIVE":active&&status.isFetching?(ru?"Проверка":"Checking"):
+        observing?"SERVER LIVE":active&&checking?(ru?"Проверка":"Checking"):
         (ru?"НЕ ПОДТВЕРЖДЕН":"UNVERIFIED")}</span>
       <ChevronDown size={15} aria-hidden="true"/>
     </button>
