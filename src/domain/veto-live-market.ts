@@ -34,7 +34,8 @@ const validSymbol = (v: string): boolean =>
 
 /** Strict venue identity and plausible exchange timestamps; no fabricated backfill. */
 export function parseVetoLiveTrades(payload: unknown, symbol: string, now: number): VetoLiveTrade[] {
-  if (!validSymbol(symbol) || !record(payload) || payload["channel"] !== "trades" ||
+  if (!validSymbol(symbol) || !record(payload) || payload["isSnapshot"] === true ||
+      payload["channel"] !== "trades" ||
       !Array.isArray(payload["data"]) || payload["data"].length > 500) return [];
   const out: VetoLiveTrade[] = [];
   const seen = new Set<string>();
