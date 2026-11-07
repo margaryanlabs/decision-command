@@ -53,13 +53,13 @@ try{
   assert.equal(await page.locator('.hero').isVisible(),false);
   const qaDir=path.join(root,'market-remembers-v37','qa');
   await mkdir(qaDir,{recursive:true});
-  await page.screenshot({path:path.join(qaDir,width+'-events.png')});
+  if(width<700)await page.screenshot({path:path.join(qaDir,width+'-events.png')});
   await page.locator('[data-v32-world="people"]').click({timeout:12000});
   await page.waitForFunction(()=>document.getElementById('app').dataset.mhMode==='people' &&
     window.MarketWorldIdentity.world==='people',{timeout:12000});
   assert.equal((await page.locator('#v37WorldTitle').innerText()).trim(),'ЛЮДИ');
   assert.equal(await page.locator('.hero').isVisible(),false);
-  await page.screenshot({path:path.join(qaDir,width+'-people.png')});
+  if(width<700)await page.screenshot({path:path.join(qaDir,width+'-people.png')});
   await page.locator('[data-v32-world="mirror"]').click({timeout:12000});
   await page.waitForFunction(()=>window.MarketWorldChambers?.active &&
     document.getElementById('v26Chamber').hidden===false,{timeout:14000});
