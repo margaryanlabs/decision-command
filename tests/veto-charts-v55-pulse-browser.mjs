@@ -101,7 +101,7 @@ try{
         {coin:"BTC",side:"B",px:"2500",sz:"45",time:time+1,tid:1004},
       ]});
     });
-    await rail.getByRole("button",{name:"Поток"}).click();
+    await rail.getByRole("button",{name:"Поток",exact:true}).click();
     await page.waitForFunction(()=>document.querySelector("[data-v55-pulse]")
       ?.getAttribute("data-v55-pulse")==="BUY_ALIGNED",null,{timeout:8000});
     assert.equal(await rail.locator('[data-v55-current="true"]').count(),2);
