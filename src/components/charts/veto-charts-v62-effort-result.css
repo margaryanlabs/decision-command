@@ -1,0 +1,34 @@
+/* V62 is below the plot, inside opt-in Candle X-Ray, never over candles. */
+.v10-workspace[data-theme] .v62-effort{
+  display:grid;gap:9px;min-width:0;padding:12px;
+  border:1px solid var(--v19-line,#34404b);
+  border-radius:8px;background:var(--v19-panel,#12171c);
+  color:var(--v19-text,#eaf0f4)
+}
+.v62-effort-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.v62-effort-head strong{font:750 10px/1.3 var(--v25-mono,ui-monospace,monospace);
+  letter-spacing:.055em}
+.v62-effort-head small{font:650 9px/1.2 var(--v25-mono,ui-monospace,monospace);
+  color:var(--v19-muted,#aeb9c5)}
+.v62-effort-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.v62-effort-metrics>div{min-width:0;display:grid;gap:3px;border:1px solid var(--v19-line,#34404b);
+  border-radius:6px;padding:9px}
+.v62-effort-metrics small{font:650 9px/1.35 var(--v25-mono,ui-monospace,monospace);
+  color:var(--v19-muted,#aeb9c5)}
+.v62-effort-metrics strong{font:740 17px/1.25 var(--v25-mono,ui-monospace,monospace)}
+.v62-effort-metrics span{font:500 9px/1.4 var(--v25-sans,system-ui,sans-serif);
+  color:var(--v19-muted,#abb8c4)}
+.v62-effort-observation{font-size:12px!important;line-height:1.45!important;
+  font-weight:680!important;color:var(--v19-text,#e9f1f6)!important;
+  margin:0!important;padding:0!important;border:0!important;
+  background:none!important}
+.v62-effort-method,.v62-effort[data-v62-state="WITHHELD"]>p{
+  margin:0!important;padding:0!important;border:0!important;background:none!important;
+  font-size:10px!important;line-height:1.6!important;
+  color:var(--v19-muted,#aab6c0)!important}
+@media(max-width:540px){.v10-workspace[data-theme] .v62-effort{padding:10px;gap:7px}
+ .v62-effort-metrics{gap:5px}
+ .v62-effort-metrics>div{padding:7px 6px}
+ .v62-effort-metrics strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){
+ .v62-effort *{transition:none!important;animation:none!important}}
