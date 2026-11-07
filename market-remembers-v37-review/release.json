@@ -1,0 +1,17 @@
+{
+  "product": "Market Remembers",
+  "version": "37.0.0",
+  "sourceRepo": "margaryanlabs/Marketremember",
+  "sourceCommit": "c1e1081a67704e8d0743220385f7b94e02c17cf5",
+  "stage": "isolated-public-review",
+  "worlds": [
+    "people",
+    "events",
+    "decisions",
+    "agora",
+    "mirror",
+    "guilds"
+  ],
+  "copiedStaticFiles": 75,
+  "updatedAt": "2026-11-07"
+}

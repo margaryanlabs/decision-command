@@ -1,0 +1,354 @@
+/* V37 / ONE FINANCIAL UNIVERSE. Six worlds, one black-ruby interface.
+ * The original PEOPLE/EVENT WebGL and factual chronology stay interactive.
+ * This layer replaces the conflicting V12-era chrome, not the world renderers.
+ */
+#app.v37-worlds{
+ --v37-ruby:#fb4e61;--v37-red:#ae293f;--v37-paper:#f6edf0;
+ --v37-muted:#aea0a8;--v37-border:rgba(236,110,128,.19);
+ --v37-surface:rgba(9,6,11,.88);
+ background:radial-gradient(ellipse 60% 55% at 62% 48%,#170911 0%,#070408 62%,#020203 100%)!important;
+ color:var(--v37-paper);
+}
+#app.v37-worlds[data-mh-mode="events"],#app.v37-worlds[data-mh-mode="connections"]{
+ --v37-ruby:#ff5962;--v37-border:rgba(236,100,108,.24);
+}
+#app.v37-worlds .v32-world-shell{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+#app.v37-worlds .v32-world-bar,
+#app.v37-worlds .v32-world-nav{
+ background:rgba(3,2,5,.91)!important;
+ border-bottom:1px solid var(--v37-border)!important;
+}
+#app.v37-worlds .v32-world-brand strong{color:#fa5260!important;letter-spacing:.08em;font-size:13px}
+#app.v37-worlds .v32-world-brand small{color:#bdb0b8!important;font-size:8px!important;letter-spacing:.075em!important}
+#app.v37-worlds .v32-world-tools button,#app.v37-worlds .v32-people-menu summary{
+ background:rgba(18,8,13,.82)!important;border-color:var(--v37-border)!important;
+ border-radius:10px!important;color:#f4e5e9!important;
+}
+#app.v37-worlds .v32-map-button{
+ background:rgba(166,44,62,.13)!important;border-color:rgba(239,82,100,.56)!important;
+ box-shadow:inset 0 0 19px rgba(255,75,92,.045);
+}
+#app.v37-worlds .v32-world-nav{gap:3px!important;justify-content:center}
+#app.v37-worlds .v32-world-nav button{
+ display:flex!important;align-items:center;justify-content:center;
+ gap:7px!important;min-height:35px!important;padding:7px 11px!important;
+ border-radius:9px!important;letter-spacing:.045em!important;
+ font-weight:740!important;color:#ad9fa8!important;
+}
+#app.v37-worlds .v32-world-nav button small{
+ font-size:8px;letter-spacing:.07em;font-weight:750;color:#9f6974;
+}
+#app.v37-worlds .v32-world-nav button span{font-size:10px}
+#app.v37-worlds .v32-world-nav button[aria-current="page"]{
+ border-color:rgba(247,79,98,.48)!important;
+ color:#fff!important;background:linear-gradient(110deg,rgba(145,26,47,.34),rgba(30,8,16,.72))!important;
+ box-shadow:inset 0 1px rgba(250,130,144,.12),0 0 19px rgba(177,37,60,.10);
+}
+#app.v37-worlds .v32-world-nav button[aria-current="page"]::before{display:none!important}
+#app.v37-worlds .v32-world-nav button[aria-current="page"] small{color:#ff7687}
+#app.v37-worlds .v32-world-tools button:focus-visible,
+#app.v37-worlds .v32-world-nav button:focus-visible,
+#app.v37-worlds .v29-room-nav button:focus-visible{outline:2px solid #ffc5cf!important;outline-offset:2px}
+
+/* One destination identity in BOTH original native worlds. */
+#app .v37-world-identity[hidden]{display:none!important}
+#app.v37-worlds .v37-world-identity{
+ position:absolute;left:clamp(19px,4.8vw,78px);top:clamp(126px,15vh,165px);
+ z-index:17;pointer-events:none;isolation:isolate;
+ width:min(465px,36vw);color:var(--v37-paper);
+ font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+ text-shadow:0 4px 26px rgba(0,0,0,.88);
+}
+#app.v37-worlds .v37-identity-index{
+ display:flex;align-items:center;gap:11px;
+ font:780 9px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;
+ color:#df9ca9;letter-spacing:.18em;
+}
+#app.v37-worlds .v37-identity-signal{
+ display:block;width:7px;height:7px;border-radius:50%;
+ background:#fb5365;box-shadow:0 0 0 3px rgba(246,67,88,.12),0 0 20px rgba(251,77,100,.7);
+}
+#app.v37-worlds .v37-identity-separator{color:#70434c}
+#app.v37-worlds .v37-identity-title{margin-top:14px}
+#app.v37-worlds #v37WorldEnglish{
+ display:block;color:#8d6976;font-size:10px;font-weight:750;letter-spacing:.3em;
+}
+#app.v37-worlds #v37WorldTitle{
+ margin:2px 0 10px;font:610 clamp(42px,5.1vw,79px)/.98 Inter,system-ui,sans-serif;
+ letter-spacing:-.063em;text-transform:uppercase;
+ background:linear-gradient(170deg,#fff,#fae5eb 74%,#cb9fa9);
+ color:transparent;background-clip:text;-webkit-background-clip:text;
+}
+#app.v37-worlds #v37WorldIntro{
+ color:rgba(235,207,216,.90);font-size:13px;line-height:1.65;
+ max-width:310px;margin:0;
+}
+#app.v37-worlds .v37-world-context{
+ margin-top:14px;padding-left:12px;
+ border-left:2px solid #dd4055;color:#c08a99;
+ font:730 9px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;
+ letter-spacing:.09em;max-width:340px;
+}
+
+/* PEOPLE: never re-expose the initial V12 landing page inside the selected
+ * world. Keep original globe, touch controls, stories, archive and reader. */
+#app.v37-worlds[data-mh-mode="people"] .hero,
+#app.v37-worlds[data-mh-mode="people"] .v112-onboarding,
+#app.v37-worlds[data-mh-mode="people"] .focus-caption,
+#app.v37-worlds[data-mh-mode="people"] .coordinate,
+#app.v37-worlds[data-mh-mode="people"] .signal-hint,
+#app.v37-worlds[data-mh-mode="people"] .globe-caption,
+#app.v37-worlds[data-mh-mode="people"] .scene-grid{display:none!important}
+/* Preserve access to the original renderer quality control: do not hide
+ * performance settings when removing the old English desktop footer. */
+#app.v37-worlds[data-mh-mode="people"] .scene-footer{
+ left:auto!important;right:14px!important;bottom:13px!important;
+ width:auto!important;height:auto!important;min-height:0!important;
+ display:flex!important;z-index:15!important;background:none!important;
+ border:0!important;padding:0!important;pointer-events:none!important;
+}
+#app.v37-worlds[data-mh-mode="people"] .scene-footer>span{display:none!important}
+#app.v37-worlds[data-mh-mode="people"] .scene-footer #modeButton{
+ display:block!important;pointer-events:auto!important;
+ border:1px solid rgba(238,79,101,.36)!important;
+ border-radius:10px!important;background:rgba(15,6,14,.88)!important;
+ color:#eacbd3!important;padding:9px 11px!important;
+ font-size:9px!important;letter-spacing:.045em!important;
+}
+#app.v37-worlds .selected-card{
+ border:1px solid var(--v37-border)!important;border-radius:18px!important;
+ background:linear-gradient(144deg,rgba(23,10,18,.95),rgba(8,6,12,.96))!important;
+ box-shadow:0 28px 85px rgba(0,0,0,.64),0 0 40px rgba(147,35,55,.075)!important;
+ backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+#app.v37-worlds .selected-card .signal,
+#app.v37-worlds .selected-card .fragment-chapter{color:#cf899a!important}
+#app.v37-worlds .selected-card p{color:#f2e8ec!important;letter-spacing:-.023em}
+#app.v37-worlds #openSelected,#app.v37-worlds #dockOpen{
+ color:#fff!important;border-color:rgba(242,92,110,.53)!important;
+ background:linear-gradient(120deg,#7a1b30,#3a0e1c)!important;border-radius:9px!important;
+}
+#app.v37-worlds .world-controls{
+ border-color:var(--v37-border)!important;background:rgba(9,5,10,.82)!important;
+ border-radius:13px!important;box-shadow:0 18px 50px rgba(0,0,0,.4)!important;
+}
+#app.v37-worlds .world-controls button{color:#f2e4e8!important}
+
+/* EVENT CORE: replace disconnected violet legacy framing with the same VETO
+ * red-black atmosphere. The historical 3D surface and real data remain. */
+#app.v37-worlds[data-mh-mode="events"] .mh-event-header,
+#app.v37-worlds[data-mh-mode="connections"] .mh-event-header,
+#app.v37-worlds[data-mh-mode="events"] .mh-v16-hud,
+#app.v37-worlds[data-mh-mode="connections"] .mh-v16-hud{display:none!important}
+#app.v37-worlds[data-mh-mode="events"] .mh-crimson-cosmos,
+#app.v37-worlds[data-mh-mode="connections"] .mh-crimson-cosmos{
+ background:radial-gradient(ellipse 40% 42% at 61% 45%,rgba(110,29,45,.23),transparent 78%),
+ radial-gradient(ellipse 55% 60% at 45% 60%,rgba(34,11,24,.2),transparent 76%),
+ linear-gradient(120deg,#020204,#0b050a 45%,#020203 100%)!important;
+}
+#app.v37-worlds[data-mh-mode="events"] .mh-crimson-nebula,
+#app.v37-worlds[data-mh-mode="connections"] .mh-crimson-nebula{
+ background:radial-gradient(ellipse 39% 38% at 72% 39%,rgba(190,45,62,.15),transparent 82%)!important;
+ opacity:.72!important;
+}
+#app.v37-worlds[data-mh-mode="events"] .mh-chrono-nav,
+#app.v37-worlds[data-mh-mode="connections"] .mh-chrono-nav{
+ top:clamp(320px,41vh,390px);left:clamp(19px,4.8vw,78px);
+ width:min(290px,27vw);gap:10px;
+ padding:15px!important;border-radius:17px!important;
+ background:linear-gradient(139deg,rgba(24,9,17,.93),rgba(5,4,8,.88))!important;
+ border:1px solid rgba(227,78,100,.24)!important;
+ box-shadow:0 22px 64px rgba(0,0,0,.42),inset 0 1px rgba(255,156,172,.07)!important;
+}
+#app.v37-worlds .mh-chrono-head strong{font-family:Inter,system-ui,sans-serif;font-weight:600;color:#ffedf0}
+#app.v37-worlds .mh-chrono-overline{color:#f06b82}
+#app.v37-worlds .mh-chrono-entries::before{background:linear-gradient(#601527,#ef5168,#601527)!important}
+#app.v37-worlds .mh-chrono-entries button{border-radius:9px!important;color:#cdb1ba!important}
+#app.v37-worlds .mh-chrono-entries button.is-active{
+ background:linear-gradient(98deg,rgba(149,26,51,.48),rgba(43,8,19,.36))!important;
+ border-color:rgba(255,97,113,.62)!important;color:#fff!important;
+}
+#app.v37-worlds .mh-chrono-dot{
+ border-color:#d06073!important;background:#9b283c!important;
+ box-shadow:0 0 0 4px rgba(158,26,51,.15)!important;
+}
+#app.v37-worlds .mh-chrono-entries button.is-active .mh-chrono-dot{
+ background:#ff6e80!important;box-shadow:0 0 0 5px rgba(238,69,91,.17),0 0 14px #ff5268!important;
+}
+#app.v37-worlds[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+#app.v37-worlds[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){
+ border:1px solid rgba(234,94,111,.3)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,rgba(21,8,17,.96),rgba(8,6,12,.97))!important;
+ box-shadow:0 26px 65px rgba(0,0,0,.55),inset 0 1px rgba(255,160,168,.08)!important;
+}
+#app.v37-worlds .mh-history-panel a,
+#app.v37-worlds .mh-history-panel button{touch-action:manipulation}
+#app.v37-worlds .mh-history-panel button:focus-visible{outline:2px solid #fdaab8}
+#app.v37-worlds .mh-core-tabs button.is-active,
+#app.v37-worlds .mh-v16-card-footer button{
+ border-color:rgba(236,76,96,.43)!important;background:rgba(120,26,46,.32)!important;
+}
+#app.v37-worlds .mh-v16-record-meta,#app.v37-worlds .mh-v20-impact-strip{color:#dcabb5}
+#app.v37-worlds .mh-v16-record h2{color:#fff0f4!important}
+
+/* The four laboratories now feel like rooms within one observatory, not
+ * separate colored mini-apps. Their local records/forms remain functional. */
+#app.v37-worlds .v26-chamber{
+ --v26-red:#f94e61;color:#f5e7eb!important;
+ background:radial-gradient(ellipse 63% 49% at 85% 35%,rgba(98,24,42,.16),transparent 80%),
+ linear-gradient(115deg,#070509,#020204 62%,#0c060a)!important;
+}
+#app.v37-worlds .v26-chamber::before{
+ height:1px!important;background:linear-gradient(90deg,transparent,#e34b62 45%,transparent)!important;
+}
+#app.v37-worlds .v26-chamber-header{
+ background:rgba(4,3,6,.94)!important;border-bottom:1px solid var(--v37-border)!important;
+}
+#app.v37-worlds .v26-chamber-brand strong{font-size:13px!important;color:#f95163!important;letter-spacing:.08em!important}
+#app.v37-worlds .v26-chamber-brand small{font-size:8px!important;letter-spacing:.06em!important;color:#b2a3ad!important}
+#app.v37-worlds .v26-close{
+ background:rgba(119,28,47,.18)!important;border:1px solid rgba(244,81,103,.43)!important;
+ border-radius:10px!important;min-height:40px;color:#fff0f2!important;
+}
+#app.v37-worlds .v29-room-nav{
+ background:rgba(5,3,7,.94)!important;border-bottom:1px solid rgba(255,91,112,.18)!important;
+}
+#app.v37-worlds .v29-room-nav button{
+ border-radius:9px!important;color:#aa929d!important;font-weight:750!important;
+ letter-spacing:.02em!important;
+}
+#app.v37-worlds .v29-room-nav button[aria-current="page"]{
+ color:#fff!important;border-color:rgba(255,90,107,.45)!important;
+ background:linear-gradient(112deg,rgba(148,24,48,.34),rgba(36,7,18,.49))!important;
+}
+#app.v37-worlds .v26-chamber-content{
+ width:min(760px,70vw)!important;max-width:760px!important;
+ margin-top:clamp(37px,6vh,75px)!important;
+}
+#app.v37-worlds .v26-chamber-eyebrow{font-weight:750!important;color:#eb7286!important;font-size:10px!important}
+#app.v37-worlds .v26-chamber-content h2{
+ color:#fff1f5!important;letter-spacing:-.075em!important;
+ font-size:clamp(43px,5.6vw,86px)!important;font-weight:590!important;
+}
+#app.v37-worlds .v26-chamber-description{color:#c6aeba!important;font-size:13px!important;max-width:610px!important}
+#app.v37-worlds .v26-sheet{
+ border:1px solid rgba(238,93,110,.25)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,rgba(30,12,23,.9),rgba(9,6,12,.95))!important;
+ box-shadow:0 28px 70px rgba(0,0,0,.46),inset 0 1px rgba(255,135,151,.06)!important;
+}
+#app.v37-worlds .v26-sheet h3{color:#fff2f4!important}
+#app.v37-worlds .v26-choice button,#app.v37-worlds .v26-form input,
+#app.v37-worlds .v26-form textarea,#app.v37-worlds .v26-form select{
+ border-radius:9px!important;background:rgba(8,6,12,.94)!important;
+}
+#app.v37-worlds .v26-action{border-radius:10px!important;background:#7c2035!important;color:#fff!important}
+
+/* Map remains the real original solar system, but now speaks our visual and
+ * Russian-language vocabulary; no rectangular fake planet art is introduced. */
+#app.v37-worlds .v23-head{background:linear-gradient(#030204e8,transparent)!important}
+#app.v37-worlds .v23-intro h1{font-weight:610!important;letter-spacing:-.075em!important}
+#app.v37-worlds .v23-intro h1 em{color:#fa6071!important;font-style:normal!important}
+#app.v37-worlds .v23-kicker{color:#f58d9d!important}
+#app.v37-worlds .v23-world .v23-word strong{color:#f9eaf0!important}
+#app.v37-worlds .v23-world .v23-word small{color:#da8598!important}
+#app.v37-worlds .v23-world .v23-availability{color:#dd8998!important}
+#app.v37-worlds .v30-world-why strong{color:#f4e2e9!important}
+
+/* Phone: preserve touch area for the genuine globe and never stack four
+ * redundant old HUDs on top of the interactive sphere. */
+@media(max-width:820px){
+ #app.v37-worlds .v32-world-bar{height:53px!important}
+ #app.v37-worlds .v32-world-brand small{font-size:7px!important}
+ #app.v37-worlds .v32-world-nav{
+  justify-content:flex-start!important;height:50px!important;
+  gap:4px!important;padding:5px 10px!important;
+ }
+ #app.v37-worlds .v32-world-nav button{
+  padding:7px 9px!important;min-height:38px!important;gap:5px!important;
+ }
+ #app.v37-worlds .v32-world-nav button span{font-size:9px!important}
+ #app.v37-worlds .v32-world-nav button small{font-size:7px}
+ #app.v37-worlds .v37-world-identity{
+  left:15px;right:15px;top:116px;width:calc(100% - 30px);
+ }
+ #app.v37-worlds .v37-identity-index{font-size:8px;gap:8px;letter-spacing:.13em}
+ #app.v37-worlds .v37-identity-title{margin-top:6px}
+ #app.v37-worlds #v37WorldEnglish{font-size:8px;letter-spacing:.18em}
+ #app.v37-worlds #v37WorldTitle{font-size:clamp(30px,8vw,43px);margin:1px 0 4px}
+ #app.v37-worlds #v37WorldIntro{font-size:10px;line-height:1.35;max-width:270px}
+ #app.v37-worlds .v37-world-context{margin-top:7px;font-size:8px;max-width:calc(100% - 10px)}
+ #app.v37-worlds[data-mh-mode="events"] .v37-world-identity,
+ #app.v37-worlds[data-mh-mode="connections"] .v37-world-identity{top:108px}
+ #app.v37-worlds[data-mh-mode="events"] #v37WorldTitle,
+ #app.v37-worlds[data-mh-mode="connections"] #v37WorldTitle{font-size:30px}
+ #app.v37-worlds[data-mh-mode="events"] #v37WorldIntro,
+ #app.v37-worlds[data-mh-mode="connections"] #v37WorldIntro{display:none}
+ #app.v37-worlds[data-mh-mode="events"] .v37-world-context,
+ #app.v37-worlds[data-mh-mode="connections"] .v37-world-context{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app.v37-worlds[data-mh-mode="people"] .scene-footer{
+  right:12px!important;bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;
+ }
+ #app.v37-worlds .world-controls{
+  left:12px!important;bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;
+  border-radius:11px!important;
+ }
+ #app.v37-worlds .signal-dock{
+  border:1px solid rgba(231,81,101,.33)!important;
+  background:linear-gradient(120deg,rgba(22,9,16,.96),rgba(7,5,10,.96))!important;
+  border-radius:14px!important;
+ }
+ #app.v37-worlds[data-mh-mode="events"] .mh-chrono-nav,
+ #app.v37-worlds[data-mh-mode="connections"] .mh-chrono-nav{
+  top:200px!important;left:12px!important;right:12px!important;
+  width:auto!important;gap:5px!important;padding:8px 9px!important;
+  border-radius:12px!important;
+ }
+ #app.v37-worlds .mh-chrono-head{display:none!important}
+ #app.v37-worlds .mh-chrono-entries{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #app.v37-worlds .mh-chrono-entries button{min-height:39px!important}
+ #app.v37-worlds .mh-chrono-year{font-size:13px!important;color:#fff0f2!important}
+ #app.v37-worlds[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+ #app.v37-worlds[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){
+  left:12px!important;right:12px!important;bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important;max-height:min(22dvh,175px)!important;
+  border-radius:15px!important;
+ }
+ #app.v37-worlds .v26-chamber-content{
+  width:auto!important;max-width:none!important;
+  margin:30px 14px 60px!important;padding-bottom:28px!important;
+ }
+ #app.v37-worlds .v26-chamber-content h2{font-size:clamp(34px,9.2vw,52px)!important}
+ #app.v37-worlds .v26-sheet{padding:16px!important;border-radius:14px!important}
+ #app.v37-worlds .v26-chamber-description{font-size:12px!important}
+ #app.v37-worlds .v26-chamber-header{padding:11px 13px!important}
+ #app.v37-worlds .v26-chamber-brand img{width:25px;height:25px}
+ #app.v37-worlds .v26-chamber-brand small{font-size:7px!important}
+ #app.v37-worlds .v29-room-nav{top:51px!important}
+}
+@media(max-width:430px) and (max-height:680px){
+ #app.v37-worlds #v37WorldIntro{display:none}
+ #app.v37-worlds .v37-world-context{margin-top:4px}
+ #app.v37-worlds[data-mh-mode="events"] .mh-chrono-nav,
+ #app.v37-worlds[data-mh-mode="connections"] .mh-chrono-nav{top:180px!important}
+ #app.v37-worlds[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+ #app.v37-worlds[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){max-height:20dvh!important}
+}
+@media(max-width:819px) and (orientation:landscape) and (max-height:650px){
+ #app.v37-worlds .v37-world-identity{left:12px;top:111px;width:min(205px,35vw)}
+ #app.v37-worlds #v37WorldTitle{font-size:28px}
+ #app.v37-worlds #v37WorldIntro{display:none}
+ #app.v37-worlds[data-mh-mode="events"] .mh-chrono-nav,
+ #app.v37-worlds[data-mh-mode="connections"] .mh-chrono-nav{
+  top:105px!important;left:auto!important;right:12px!important;width:min(220px,39vw)!important;
+ }
+ #app.v37-worlds[data-mh-mode="events"] .mh-history-panel:not(.is-fullscreen),
+ #app.v37-worlds[data-mh-mode="connections"] .mh-history-panel:not(.is-fullscreen){
+  left:auto!important;right:12px!important;width:min(300px,43vw)!important;
+  bottom:12px!important;max-height:40dvh!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #app.v37-worlds .v32-world-nav button,#app.v37-worlds .mh-chrono-entries button{
+  animation:none!important;transition:none!important;
+ }
+}

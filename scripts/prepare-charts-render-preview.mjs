@@ -49,6 +49,22 @@ const copiedVersion=JSON.parse(await readFile(new URL("market-remembers-v36/rele
 assert.equal(copiedVersion.sourceCommit,marketVersion.sourceCommit);
 console.log("Market Remembers V36: /market-remembers-v36/worlds/?cosmos=1");
 
+// Add V37 as a NEW route; preserve V36 and the VETO Charts entrypoint.
+const market37Source=new URL("../market-remembers-v37-review/",import.meta.url);
+const market37=JSON.parse(await readFile(new URL("release.json",market37Source),"utf8"));
+assert.equal(market37.version,"37.0.0");
+assert.equal(market37.sourceCommit,"c1e1081a67704e8d0743220385f7b94e02c17cf5");
+for(const asset of ["index.html","universe.html","cosmos/universe-hub.js","worlds/index.html",
+ "worlds/v10/market-history-modes.js","worlds/v10/people-mirror-shaders.js",
+ "worlds/v10/v37-one-universe.js","worlds/v10/v37-one-universe.css",
+ "worlds/v10/v26-world-chambers.js","worlds/v10/fonts/inter-cyrillic-wght-normal.woff2"]){
+ assert.ok((await stat(new URL(asset,market37Source))).isFile(),"Market V37 missing "+asset);
+}
+await cp(market37Source,new URL("market-remembers-v37/",output),{recursive:true,force:true});
+const published37=JSON.parse(await readFile(new URL("market-remembers-v37/release.json",output),"utf8"));
+assert.equal(published37.sourceCommit,market37.sourceCommit);
+console.log("Market Remembers V37: /market-remembers-v37/worlds/?cosmos=1");
+
 console.log("VETO Charts V45 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
