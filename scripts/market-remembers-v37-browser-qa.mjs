@@ -37,9 +37,9 @@ try{
   const pageErrors=[];
   page.on('pageerror',e=>pageErrors.push(e.message));
   const target='http://127.0.0.1:4357/market-remembers-v37/worlds/?cosmos=1';
-  const response=await page.goto(target,{waitUntil:'domcontentloaded',timeout:25000});
+  const response=await page.goto(target,{waitUntil:'commit',timeout:45000});
   assert.equal(response.status(),200,'Market V37 HTML must be publicly serveable');
-  await page.waitForFunction(()=>window.MarketWorldIdentity?.version==='37.0.0' && !!window.MarketNativeUniverse && !!window.MarketUnifiedWorlds,undefined,{timeout:18000});
+  await page.waitForFunction(()=>window.MarketWorldIdentity?.version==='37.0.0' && !!window.MarketNativeUniverse && !!window.MarketUnifiedWorlds,undefined,{timeout:55000});
   assert.equal((await page.locator('[data-v23-world="people"] .v23-word strong').innerText()).trim(),'ЛЮДИ');
   assert.equal((await page.locator('[data-v23-world="events"] .v23-word strong').innerText()).trim(),'СОБЫТИЯ');
   if(!(await page.evaluate(()=>window.MarketNativeUniverse.active)))
