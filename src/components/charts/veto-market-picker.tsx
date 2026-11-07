@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Star, WifiOff, X } from "lucide-react";
+import { VetoCryptoLogo } from "./veto-crypto-logo";
 import {
   FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
 } from "@/domain/veto-market-catalog";
@@ -106,7 +107,7 @@ export function VetoMarketPicker({
       <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
-          aria-hidden="true">{display.slice(0, 1).toUpperCase()}</span>
+          aria-hidden="true"><VetoCryptoLogo ticker={display}/></span>
         <span className="v43-selected-label">
           <strong>{display} {quote && <em>/ {quote}</em>}</strong>
           <small>{identity}</small>
@@ -158,7 +159,7 @@ export function VetoMarketPicker({
             <div role="listitem" className="v43-market-row" key={market.coin}>
               <button type="button" className="v43-market-select" aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
-                <span className="v43-row-mark" aria-hidden="true">{market.base.slice(0,1).toUpperCase()}</span>
+                <span className="v43-row-mark" aria-hidden="true"><VetoCryptoLogo ticker={market.base} compact/></span>
                 <span className="v43-row-copy"><strong>{market.base} <em>/ {market.quote}</em></strong>
                   <small>{market.kind === "spot" ? "SPOT" : "PERP"} · {market.venue}</small>
                 </span>

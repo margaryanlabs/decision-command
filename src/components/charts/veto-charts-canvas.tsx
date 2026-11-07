@@ -784,8 +784,13 @@ export function VetoChartsCanvas({
       suppressClick.current = false;
       gestureFrames.reset(viewport);
     }
-    // Track gestures in capture phase, including touches starting on an overlay.
-    // Preserve the overlay's ordinary click target until a drag is detected.
+    // Distinguish touch from hardware-keyboard focus: Android WebView can
+    // apply :focus-visible to the whole SVG after an ordinary finger tap.
+    // A keyboard focus ring remains visible when arrow/A commands are used.
+    event.currentTarget.dataset["v52PointerInput"] =
+      event.pointerType === "touch" ? "touch" : "pointer";
+    // Capture gesture starts even on evidence lines. A stationary tap still
+    // selects the object; a drag must pan the chart instead of being blocked.
     if (!(event.target as Element).closest("[data-object-id],[data-drawing-id]"))
       event.currentTarget.setPointerCapture(event.pointerId);
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -843,7 +848,10 @@ export function VetoChartsCanvas({
     if (Math.abs(dx) + Math.abs(dy) > 6) {
       drag.moved = true;
       suppressClick.current = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId))
+          event.currentTarget.setPointerCapture(event.pointerId);
+      } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
     if (drag.multiTouch && points.length === 2 && drag.distance > 0) {
       drag.moved = true;
@@ -883,8 +891,10 @@ export function VetoChartsCanvas({
       drag.moved &&
       event.pointerId === drag.pointerId &&
       drawingTool === "cursor" &&
-      Math.abs(dx) > Math.abs(dy)
+      Math.abs(dx) >= 3
     ) {
+      // Pan follows horizontal motion even when a natural thumb swipe is
+      // diagonal. The old dx > dy gate felt like a frozen chart on phones.
       gestureFrames.schedule(
         panChartViewport(result.rows, drag.view, (-dx / (g.right - g.left)) * drag.view.count),
       );
@@ -981,7 +991,9 @@ export function VetoChartsCanvas({
                 "data-object-id": object.id,
                 "data-kind": object.kind,
                 "data-confirmed-at": object.confirmedAt,
-                onPointerDown: (e: PointerEvent<SVGGElement>) => e.stopPropagation(),
+                // Allow pointerdown capture to reach the parent SVG: any
+                // plotted evidence line can be the starting point for pan.
+                // Stationary taps still select the original object.
                 onClick: () => {
                   if (!suppressClick.current) choose(object);
                 },
@@ -1412,6 +1424,8 @@ export function VetoChartsCanvas({
             if (!gesture.current) resetHover();
           }}
           onKeyDown={(event) => {
+            if (event.currentTarget === event.target)
+              event.currentTarget.dataset["v52PointerInput"] = "keyboard";
             // Interactive SVG evidence labels have their own keyboard actions.
             // Never hijack a key that belongs to a focused child control.
             if (event.currentTarget !== event.target) return;
