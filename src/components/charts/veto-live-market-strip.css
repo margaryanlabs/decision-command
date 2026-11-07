@@ -29,6 +29,7 @@
 .v54-flow-head{font-size:11px;color:#aab0ba}
 .v54-flow-head b{color:#e3e5e8;font-size:12px;font-weight:650}
 .v54-balance{height:8px;border-radius:5px;background:#a34f59;overflow:hidden;display:flex}
+.v54-balance[data-empty="true"]{background:#30343b}
 .v54-balance span{background:#4ca88c;display:block;height:100%;transition:width .25s ease}
 .v54-flow-foot{font-size:10px;color:#aeb6bd}
 .v54-flow-foot span:first-child{color:#8fd0b6}
