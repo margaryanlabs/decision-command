@@ -8,6 +8,7 @@ import {
   type VetoPublicChainEvidence,
 } from "@/domain/veto-decision-evidence-chain";
 import "./veto-decision-evidence-chain.css";
+import { VetoSentinelJournal } from "./veto-sentinel-journal";
 
 function usePublicPipelineReceipt(symbol:string,eligible:boolean){
   const [receipt,setReceipt]=useState<VetoPublicChainEvidence|null>(null);
@@ -139,6 +140,7 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,enabled,
         {fmt(chain.boundary.price)}</strong>
       <small>{ru?"Требует будущего подтверждения; не вход":"Requires future confirmation; not an entry"}</small>
     </div>}
+    <VetoSentinelJournal symbol={symbol} ru={ru} enabled={eligible}/>
     <div className="v56-chain-footer">
       <span>{chain.sourceCount}/3 {ru?"независимых наблюдения":"independent receipts"}</span>
       <button type="button" onClick={refresh} disabled={!eligible||loading}
