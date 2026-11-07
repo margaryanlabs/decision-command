@@ -127,6 +127,8 @@ try{
     await page.waitForFunction(()=>document.querySelectorAll(
       '[data-v54-live-market] [data-v55-current="true"]').length===0,null,{timeout:8000});
     assert.notEqual(await rail.getAttribute("data-v54-feed-state"),"LIVE");
+    // VETO Pulse is intentionally scoped to the Flow tab, not the Book tab.
+    await rail.getByRole("button",{name:"Поток",exact:true}).click();
     assert.equal(await rail.locator("[data-v55-pulse]").getAttribute("data-v55-pulse"),
       "UNAVAILABLE");
     assert.equal(await chart.getAttribute("data-bars"),bars,
