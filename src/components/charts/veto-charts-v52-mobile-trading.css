@@ -1,9 +1,10 @@
 /* VETO Charts V52 — native-feeling chart interactions and truthful first glance.
  * No forecast, synthetic market source, new order buttons or invented coin identities.
  */
+.v10-workspace[data-theme] .v10-chart[data-v52-pointer-input="touch"]:focus,
 .v10-workspace[data-theme] .v10-chart[data-v52-pointer-input="touch"]:focus-visible {
-  /* Android WebView spuriously marks a tapped SVG as focus-visible.
-     Preserve normal keyboard focus and child evidence controls. */
+  /* Chromium may use a native outline:auto on plain focus after touch.
+     Suppress both touch focus paths; keyboard changes the input dataset. */
   outline:none!important;
 }
 .v10-workspace[data-theme] .v10-chart {
