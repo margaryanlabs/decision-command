@@ -18,14 +18,14 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const output=path.join(root,"dist","charts-review");
 const candidate=path.join(output,"market-remembers-v38");
 // The exact V38 content and its *strict* QA were already tested and FAILED
-// in Render deploy dep-dbncslk9v7es73cdtipg at 2026-11-07T07:12:36Z.
+// in Render deploy dep-dbneh1p5efls73b4fsrg at 2026-11-07T09:04:24Z.
 // Cache ONLY this negative verdict. Any changed source tree OR changed QA
 // script invalidates it and runs the complete strict Chromium gate anew.
 const failedBaseline={
-  sourceTree:"8de11eeac9c28147ecfbc38f2f519d8610ee10a2",
+  sourceTree:"a895bfff12b794e11692f4412bf9f04b559541f6",
   testBlob:"d84541d8511843dffc5afbb42e00c17420ddebf7",
-  deploy:"dep-dbncslk9v7es73cdtipg",
-  observedAt:"2026-11-07T07:12:36Z",
+  deploy:"dep-dbneh1p5efls73b4fsrg",
+  observedAt:"2026-11-07T09:04:24Z",
 };
 const gitBlob=(name)=>{
   try{return execFileSync("git",["rev-parse","HEAD:"+name],
