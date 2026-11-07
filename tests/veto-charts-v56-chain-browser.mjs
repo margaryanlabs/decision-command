@@ -147,6 +147,17 @@ try{
     assert.equal(await chain.locator("[data-v56-chart]").getAttribute("data-v56-chart"),"VERIFIED");
     assert.equal(await chain.locator("[data-v56-flow]").getAttribute("data-v56-flow"),"VERIFIED");
     assert.equal(await chain.locator("[data-v56-pipeline-row]").getAttribute("data-v56-pipeline-row"),"VERIFIED");
+    // V57: explicit user action, lazy chunk, no fake server heartbeat or
+    // backfilled notifications. The static preview has no live DB worker.
+    await chain.getByRole("button",{name:"Проверить серверный Sentinel"}).click();
+    const serverSentinel=chain.locator("[data-v57-sentinel]");
+    await serverSentinel.waitFor({timeout:12000});
+    assert.equal(await serverSentinel.getAttribute("data-v57-server"),"UNVERIFIED");
+    await serverSentinel.locator(".v57-journal-toggle").click();
+    await serverSentinel.locator(".v57-journal-body").waitFor();
+    assert.match(await serverSentinel.innerText(),/Фоновая работа не подтверждена|Нет свежего подтверждения/);
+    assert.equal(await chart.getAttribute("data-bars"),bars,
+      "Optional Sentinel journal must never change the candle chart");
     // Return to Flow; the existing V55 integrity checks still exercise book
     // and connection revocation after the read-only health projection.
     await rail.getByRole("button",{name:"Поток",exact:true}).click();
