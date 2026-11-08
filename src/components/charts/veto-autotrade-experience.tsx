@@ -144,8 +144,8 @@ export function VetoAutoTradeExperience() {
   const [risk,setRisk]=useState<AutotradeRisk>("balanced");
   const [hypothesis,setHypothesis]=useState<AutotradeHypothesis>("H01");
   const [balanceText,setBalanceText]=useState("1000");
-  const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles());
-  const [feed,setFeed]=useState<DataStatus>("loading");
+  const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles("BTC"));
+  const [feed,setFeed]=useState<DataStatus>("illustrative");
   const [loading,setLoading]=useState(false);
   const [run,setRun]=useState(false);
   const [cursor,setCursor]=useState(83);
@@ -156,7 +156,9 @@ export function VetoAutoTradeExperience() {
   const [error,setError]=useState("");
   const initial=validAutotradeBalance(balanceText);
   const load=useCallback(async(controller:AbortController)=>{
-    setFeed("loading");
+    // Always signal that fallback bars are illustrative, not source history.
+    setBars(illustrativeAutotradeCandles(symbol));
+    setFeed("illustrative");
     try {
       const data=await fetchCandles(symbol,"5m",160,controller.signal);
       if(controller.signal.aborted)return;
@@ -170,7 +172,7 @@ export function VetoAutoTradeExperience() {
       setSelectedTrade(null);
     } catch {
       if(controller.signal.aborted)return;
-      setBars(illustrativeAutotradeCandles());
+      setBars(illustrativeAutotradeCandles(symbol));
       setCursor(83);
       setFeed("illustrative");
       setRun(false);
