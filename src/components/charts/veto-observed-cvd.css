@@ -1,0 +1,16 @@
+/* V68: strictly secondary evidence inside VETO LIVE, never overlays chart. */
+.v68-cvd{display:grid;gap:8px;padding:12px;border:1px solid rgba(166,181,204,.17);border-radius:12px;background:rgba(130,155,180,.035);min-width:0}
+.v68-cvd-heading{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.v68-cvd-heading strong{font-size:10px;letter-spacing:.12em}
+.v68-cvd-heading small,.v68-cvd>small{font-size:10px;line-height:1.4;color:#abb9c6}
+.v68-cvd-primary{display:grid;gap:3px;min-width:0}
+.v68-cvd-primary strong{font-size:clamp(16px,3.9vw,22px);letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v68-cvd-primary strong[data-v68-cvd-direction="BUY"]{color:#6bd9b3}
+.v68-cvd-primary strong[data-v68-cvd-direction="SELL"]{color:#f18c83}
+.v68-cvd-primary span{color:#b0b9c3;font-size:11px}
+.v68-cvd-stats{display:flex;flex-wrap:wrap;gap:6px 14px}
+.v68-cvd-stats span{display:flex;gap:5px;align-items:baseline;color:#aab7c2;font-size:11px}
+.v68-cvd-stats b{color:#dae1e8;font-variant-numeric:tabular-nums;font-weight:600}
+.v68-cvd p.v68-cvd-footnote{font-size:10px;line-height:1.55;color:#a7b2be;margin:0}
+@media(max-width:380px){.v68-cvd{padding:10px}.v68-cvd-stats{flex-direction:column;gap:3px}}
+@media(prefers-reduced-motion:reduce){.v68-cvd *{animation:none!important;transition:none!important}}
