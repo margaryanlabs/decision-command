@@ -5,7 +5,7 @@
  * trading signal. The production Hyperliquid feed remains in /veto-charts.
  * React + SVG, no Three.js/WebGL requirement (Android/legacy friendly).
  */
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Link} from "@tanstack/react-router";
 import {
   ArrowUpRight,ChartCandlestick,Layers3,Pause,Play,RotateCcw,ScanLine,
@@ -303,6 +303,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         value={visibleCount}
         aria-label={ru?"Перемотать демонстрационный график":"Scrub demonstration chart"}
         onChange={event=>scrubTo(Number(event.target.value))}
+        style={{"--vc89-progress":`${rounded(visibleCount/total*100)}%`} as CSSProperties}
         data-v89-scrubber="true"/>
       <div className="vc89-scrubber-stages" aria-hidden="true">
         <span>OBSERVE</span><span>VERIFY</span><span>EXPLORE</span>
