@@ -24,8 +24,10 @@ test("legacy mode is never active in the ordinary VETO chart",()=>{
 test("A/B report requires real samples and never invents an FPS improvement",()=>{
   assert.equal(v81CompareRendererSamples([],[]),null);
   assert.equal(v81ComparisonReport([],[]),null);
-  const batch=[sample(60,16),sample(45,23),sample(52,20)];
-  const legacy=[sample(32,34),sample(41,31),sample(38,39)];
+  const batch=[sample(60,16),sample(45,23),sample(52,20),sample(55,21),sample(50,19)];
+  const legacy=[sample(32,34),sample(41,31),sample(38,39),sample(36,35),sample(40,36)];
+  assert.equal(v81CompareRendererSamples(batch.slice(0,4),legacy),null);
+  assert.equal(v81CompareRendererSamples(batch,legacy.slice(0,4)),null);
   const compare=v81CompareRendererSamples(batch,legacy);
   assert.deepEqual(compare,{batchFps:52,legacyFps:38,deltaFps:14});
   const report=v81ComparisonReport(batch,legacy);
