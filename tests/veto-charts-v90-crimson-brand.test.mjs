@@ -9,7 +9,7 @@ const layers=[
  "src/components/charts/veto-charts-v88-brand.css",
  "src/components/charts/veto-charts-v89-hero-scene.css",
 ];
-const warm=/##dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d|#c6a089|#76513e|#302720/ig;
+const warm=/#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d|#c6a089|#76513e|#302720/ig;
 
 test("V90: no orange, yellow, gold or copper in any legacy landing stylesheet",()=>{
  for(const path of layers){
