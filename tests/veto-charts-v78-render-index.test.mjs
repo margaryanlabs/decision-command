@@ -38,6 +38,7 @@ test("nearest eligible historical zone never leaks future confirmations",()=>{
   assert.equal(nearestEligibleCandleZone(objects,NaN,100),undefined);
   assert.equal(nearestEligibleCandleZone(objects,200,NaN),undefined);
   assert.equal(nearestEligibleCandleZone(objects,200,0),undefined);
+  assert.equal(nearestEligibleCandleZone([zone("malformed",99,NaN)],200,100),undefined);
 });
 
 test("linear selection matches legacy stable sort on equal distances and dates",()=>{
