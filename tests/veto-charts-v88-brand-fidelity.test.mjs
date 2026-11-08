@@ -29,7 +29,7 @@ test("V88 uses exact registered VETO identity, not a competing made-up palette",
 test("V88 keeps authentic VETO candle bull/bear inks and factual demo label",()=>{
   assert.match(terminal,/--v19-bull:#3acb9e/);
   assert.match(terminal,/--v19-bear:#e16d7f/);
-  assert.match(motion,/const shade=bull\?"#3acb9e":"#e5364b"/);
+  assert.match(motion,/const shade=bull\?"#3acb9e":"#ff553d"/);
   assert.doesNotMatch(motion,/#edbd91|#7299a0|#f8dfbd|#e59b63/);
   assert.match(motion,/NORMALIZED DATA/);
   assert.match(motion,/не котировки и не торговый сигнал/i);
