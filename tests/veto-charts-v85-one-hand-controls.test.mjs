@@ -12,7 +12,7 @@ test("V85 manual hit-line can start panning while an anchor retains its own capt
   const drawing=s.slice(s.indexOf("data-manual-line={d.kind}"),s.indexOf("data-manual-hit-line="));
   assert.ok(drawing.length>100);
   assert.doesNotMatch(drawing,/onPointerDown=\{\(e\) => e\.stopPropagation\(\)\}/);
-  assert.match(s,/onPointerDown=\{down\}/);
+  assert.match(s,/onPointerDownCapture=\{down\}/);
   assert.match(s,/onPointerMove=\{move\}/);
   assert.match(s,/onPointerUp=\{up\}/);
   assert.match(s,/onPointerDown=\{\(e\) => beginAnchorDrag\(e, d, index\)\}/);
