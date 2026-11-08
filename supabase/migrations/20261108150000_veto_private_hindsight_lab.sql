@@ -47,7 +47,6 @@ create index if not exists private_hindsight_trades_recent
 
 alter table veto.private_hindsight_runs enable row level security;
 alter table veto.private_hindsight_trades enable row level security;
-revoke all on schema veto from public;
 revoke all on veto.private_hindsight_runs,veto.private_hindsight_trades from public,anon,authenticated;
 -- No client table writes. All mutations are owner-authenticated RPC or service_role only.
 
