@@ -66,6 +66,15 @@ export function createChartGestureFrameScheduler(port: ChartGestureFramePort) {
         commitPending();
       });
     },
+    /**
+     * Snapshot the most recent intended viewport, including a move waiting
+     * for the next animation frame. A second finger can arrive before React
+     * renders the preceding one-finger pan; using the stale prop causes a
+     * visible jump as pinch begins.
+     *
+     * Read-only snapshot, never a market-data mutation.
+     */
+    latest: (fallback: ChartViewport): ChartViewport => ({ ...(pending ?? last ?? fallback) }),
     /** Final release must not lose its most recent target between frames. */
     flush: () => {
       generation++;
