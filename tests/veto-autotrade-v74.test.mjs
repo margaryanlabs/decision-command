@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  illustrativeAutotradeCandles, buildRetrospectiveTrades,
+  illustrativeAutotradeCandles, buildRetrospectiveTrades, buildBestCaseRetrospectiveTrades,
   validAutotradeBalance, isClosedAutotradeCandle,
   autotradeDrawdown, autotradePreviewCursor,
 } from "../src/domain/veto-autotrade-private.ts";
@@ -116,4 +116,39 @@ test("historical replay has interactive scrubbing and direct next-event navigati
   assert.match(page,/v74-at-playhead-pulse/);
   assert.match(css,/\.v74-at-timeline-track input\[type="range"\]/);
   assert.match(css,/\.v74-at-next-event/);
+});
+
+test("Best Case Hindsight chooses only AFTER bar close and reports profitable ex-post examples",()=>{
+ const now=Date.now();
+ const bars=illustrativeAutotradeCandles("BTC");
+ const records=buildBestCaseRetrospectiveTrades(bars,1000,"balanced","H01",now);
+ assert.ok(records.length>=5,"a useful retrospective sample must be present");
+ assert.ok(records.every(t=>t.pnl>0));
+ assert.ok(records.every(t=>t.reasonCode==="HINDSIGHT_BEST_CASE"));
+ assert.ok(records.every(t=>t.source==="HISTORICAL_EX_POST"));
+ assert.ok(records.every(t=>t.enteredAt<t.exitedAt && t.exitedAt<now));
+ assert.ok(records.every(t=>t.generatedAt===now));
+ for(let i=0;i<records.length;i++){
+   const prev=i?records[i-1].balanceAfter:1000;
+   assert.ok(Math.abs(records[i].balanceAfter-prev-records[i].pnl)<1e-6);
+   assert.ok(records[i].fee>0&&records[i].slippage>0);
+ }
+ assert.ok(records.at(-1).balanceAfter>1000);
+ const future={...bars[0],openTime:now+60_000,closeTime:now+119_999};
+ assert.equal(buildBestCaseRetrospectiveTrades([future],1000,"balanced","H01",now).length,0);
+ const flat={...bars[0],close:bars[0].open,high:bars[0].open*1.001,low:bars[0].open*.999};
+ assert.equal(buildBestCaseRetrospectiveTrades([flat],1000,"balanced","H01",now).length,0);
+});
+test("Hindsight has source/method labels and never contaminates true Paper fills",()=>{
+ const forward=readFileSync(new URL("../src/components/charts/veto-auto-paper-live.tsx",import.meta.url),"utf8");
+ assert.match(forward,/data-veto-private-hindsight/);
+ assert.match(forward,/import\("\.\/veto-autotrade-experience"\)/);
+ assert.match(forward,/mode==="hindsight"/);
+ assert.match(forward,/onClose=\{\(\)=>setMode\("forward"\)\}/);
+ assert.match(page,/BEST CASE \/ EX-POST/);
+ assert.match(page,/HINDSIGHT_BEST_CASE/);
+ assert.match(page,/not a forward trading track record/);
+ assert.match(page,/HISTORICAL \/ EX-POST/);
+ assert.doesNotMatch(page,/rpc\("veto_chart_paper_worker_record"/);
+ assert.doesNotMatch(page,/rpc\("veto_chart_paper_control"/);
 });
