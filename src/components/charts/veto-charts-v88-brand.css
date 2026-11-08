@@ -26,7 +26,7 @@
   --vc88-neutral:#9aa9ba;
   --vc86-ink:var(--vc88-text);
   --vc86-muted:var(--vc88-muted);
-  --vc86-gold:var(--vc88-accent);
+  --vc86-accent:var(--vc88-accent);
   --vc86-line:var(--vc88-line);
   background:
     radial-gradient(ellipse 40% 28% at 3% 6%,#5a192920,transparent 88%),
@@ -143,8 +143,8 @@
 
 /* Cinematic, but genuinely VETO: restrained account card, not orange sci-fi. */
 .vc86-landing .vc87-terminal {
-  --vc87-copper:var(--vc88-accent);
-  --vc87-cream:var(--vc88-text);
+  --vc87-accent:var(--vc88-accent);
+  --vc87-fg:var(--vc88-text);
   border-radius:17px;border:1px solid #34373e;
   background:linear-gradient(145deg,#191b21ef,#111317f2);
   box-shadow:0 24px 100px #00000077,0 0 0 1px #ffffff0a inset;
