@@ -72,6 +72,9 @@ try {
       await moreBtn.click();
       assert.equal(await moreBtn.getAttribute("aria-expanded"),"true");
       assert.equal(await dock.getAttribute("data-v64-active-route"),"more");
+      await page.waitForFunction(() =>
+        document.activeElement?.closest("#v64-mobile-more") !== null,
+        null, {timeout:3000});
       const scrim=page.locator("[data-v64-more-backdrop]");
       await scrim.waitFor({state:"visible"});
       const more=page.locator(".v10-more-menu");
@@ -80,7 +83,6 @@ try {
       await more.getByRole("button",{name:"Анализ рынка"}).click();
       const overview=page.locator('.v10-panel.is-open[data-v46-tab="overview"]');
       await overview.waitFor();
-      await overview.locator('[data-sheet-size="peek"]').count();
       await page.waitForFunction(()=>
         document.querySelector('.v10-panel.is-open')?.getAttribute("data-sheet-size")==="peek");
       assert.equal(await dock.getAttribute("data-v64-active-route"),"context");
@@ -94,6 +96,8 @@ try {
       await scrim.waitFor({state:"visible"});
       await page.keyboard.press("Escape");
       assert.equal(await page.locator("[data-v64-more-backdrop]").count(),0);
+      assert.equal(await moreBtn.evaluate(el=>document.activeElement===el),true,
+        "Escape must return focus to the original More trigger");
       await dock.getByRole("button",{name:"Сценарии"}).click();
       const scenarios=page.locator('.v10-panel.is-open[data-v46-tab="scenarios"]');
       await scenarios.waitFor();
