@@ -218,7 +218,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
       </div>}
       {view==="decision" && <VetoDecisionEvidenceChain
-        symbol={symbol} market={market} chart={chart} pulse={pulse}
+        symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
         enabled={enabled} ru={ru} onAsk={onAsk}/>}
       {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
         <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>

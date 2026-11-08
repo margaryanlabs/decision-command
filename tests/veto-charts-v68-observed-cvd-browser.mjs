@@ -90,6 +90,10 @@ try {
     assert.match(await cvd.innerText(),/Не биржевой CVD за всё время/);
     assert.equal(await chart.getAttribute("data-bars"),originalBars,
       "session CVD must never modify candle chart");
+    await rail.getByRole("button",{name:"Контекст"}).click();
+    await page.locator('[data-v68-cvd-chain="OBSERVED"]').waitFor();
+    assert.match(await page.locator("[data-v68-cvd-chain]").innerText(),/15,000/);
+    await rail.getByRole("button",{name:"Поток"}).click();
     await ctx.setOffline(true);
     await page.waitForFunction(()=>document.querySelector("[data-v68-cvd]")?.getAttribute("data-v68-cvd-state")==="WITHHELD",
       null,{timeout:9000});

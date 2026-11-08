@@ -71,3 +71,12 @@ test("stream resets session on disconnect and offline; CVD never reaches Decisio
   assert.match(domain,/historicalReplay: false/);
   assert.doesNotMatch(domain,/placeOrder|executeOrder|tradeAdmission/);
 });
+
+test("observed CVD is read-only context in V56 and not a new source vote",()=>{
+  const chain=readFileSync(new URL("../src/components/charts/veto-decision-evidence-chain.tsx",import.meta.url),"utf8");
+  const strip=readFileSync(new URL("../src/components/charts/veto-live-market-strip.tsx",import.meta.url),"utf8");
+  assert.match(strip,/chart=\{chart\} pulse=\{pulse\} cvd=\{sessionCvd\}/);
+  assert.match(chain,/data-v68-cvd-chain=\{cvd\.status\}/);
+  assert.match(chain,/Observational, not an engine verdict/);
+  assert.match(chain,/\{chain\.sourceCount\}\/3/);
+});

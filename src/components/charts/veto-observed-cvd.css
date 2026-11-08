@@ -14,3 +14,7 @@
 .v68-cvd p.v68-cvd-footnote{font-size:10px;line-height:1.55;color:#a7b2be;margin:0}
 @media(max-width:380px){.v68-cvd{padding:10px}.v68-cvd-stats{flex-direction:column;gap:3px}}
 @media(prefers-reduced-motion:reduce){.v68-cvd *{animation:none!important;transition:none!important}}
+
+.v68-cvd-chain{display:grid;gap:5px;border:1px solid rgba(166,181,204,.16);padding:10px 12px;border-radius:10px;margin-block:8px}
+.v68-cvd-chain strong{font-size:10px;letter-spacing:.09em}
+.v68-cvd-chain small{font-size:11px;color:#a7b8c5;line-height:1.5}
