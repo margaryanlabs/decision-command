@@ -195,7 +195,8 @@ StrategySignal|null{
   const last=history.at(-1);
   if(!last)return null;
   const d=diagnostics(history);
-  if(d.quality!=="OK")return null;
+  // No new position in extreme realized volatility, regardless of mode.
+  if(d.quality!=="OK"||d.regime==="HIGH_VOL")return null;
   const model:StrategyId=selected!=="AUTO_REGIME"?selected:
     d.regime==="TREND_UP"||d.regime==="TREND_DOWN"?"EMA_TREND":
     d.regime==="LOW_VOL"?"VOLATILITY_SQUEEZE":"BOLLINGER_REVERSION";
