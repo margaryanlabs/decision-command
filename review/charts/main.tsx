@@ -1,10 +1,15 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
+import {v86LegacyChartDestination} from "@/domain/veto-charts-v86-entry";
 // The heavy chart runtime is unnecessary for someone reading Privacy or Terms.
+const VetoChartsLanding = lazy(() =>
+  import("@/components/charts/veto-charts-v86-landing").then(module => ({
+    default: module.VetoChartsLanding,
+  })));
 const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
@@ -33,9 +38,29 @@ const root = createRootRoute({
     </main>
   }><Outlet /></Suspense></I18nProvider>,
 });
-const index = createRoute({ getParentRoute: () => root, path: "/", component: VetoChartsExperience });
+function VetoChartsLegacyRedirect({destination}:{destination:string}){
+  useEffect(()=>{
+    // Same-origin fixed chart path, query never controls the destination host.
+    window.location.replace(destination+window.location.hash);
+  },[destination]);
+  return <main role="status" style={{minHeight:"100dvh",padding:32,
+    background:"#090b0e",color:"#dac3b2",fontFamily:"system-ui"}}>
+    VETO Charts · открываем график…
+  </main>;
+}
+function VetoChartsHome(){
+  const destination=typeof window==="undefined"?null:
+    v86LegacyChartDestination(window.location.search);
+  return destination?<VetoChartsLegacyRedirect destination={destination}/>:
+    <VetoChartsLanding/>;
+}
+const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
 const account = createRoute({getParentRoute:()=>root,path:"/account",component:VetoChartsAccountPage});
+const register = createRoute({getParentRoute:()=>root,path:"/register",
+  component:()=> <VetoChartsAccountPage initialMode="register"/>});
+const login = createRoute({getParentRoute:()=>root,path:"/login",
+  component:()=> <VetoChartsAccountPage initialMode="login"/>});
 const terms = createRoute({ getParentRoute: () => root, path: "/terms",
   component: () => <VetoChartsLegalPage kind="terms" /> });
 const privacy = createRoute({ getParentRoute: () => root, path: "/privacy",
@@ -45,6 +70,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, account, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
