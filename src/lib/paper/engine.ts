@@ -226,6 +226,14 @@ export function manage(trade: Trade, bar: Bar): Trade {
   if (!next.tp1Done && touched(next.side, bar, next.tp1, "TARGET")) {
     next = fillSlice(next, next.size * CFG.tp1_frac, next.tp1);
     next = { ...next, tp1Done: true, stop: next.entry, warmup: false };
+    // If both TP1 and the new break-even exit occur in the SAME 1h candle,
+    // their ordering is unknowable from OHLC. Resolve conservatively:
+    // close the residual at BE instead of assuming it reached TP2 first.
+    if (touched(next.side, bar, next.entry, "STOP")) {
+      const exit = signed === 1 ? Math.min(next.entry, bar.o) :
+        Math.max(next.entry, bar.o);
+      return closeTrade(next, bar, "TP1_BE_AMBIGUOUS", exit);
+    }
   }
   if (!next.tp2Done && touched(next.side, bar, next.tp2, "TARGET")) {
     next = fillSlice(next, next.size * CFG.tp2_frac, next.tp2);
