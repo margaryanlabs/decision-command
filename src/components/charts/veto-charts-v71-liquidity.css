@@ -1,0 +1,34 @@
+/* V71: no chart overlay; observe only verified, uninterrupted Hyperliquid L2. */
+.v71-liquidity{display:grid;gap:10px;min-width:0;margin-top:12px;
+  padding:12px;border:1px solid rgba(156,179,203,.19);
+  border-radius:10px;background:rgba(125,150,180,.055)}
+.v71-liquidity-head,.v71-liquidity-wall-head{display:flex;align-items:center;
+  justify-content:space-between;gap:8px;flex-wrap:wrap}
+.v71-liquidity-head strong,.v71-liquidity-wall-head strong{
+  font-size:10px;font-weight:750;letter-spacing:.075em}
+.v71-liquidity-head span{font-size:9px;letter-spacing:.05em;color:#81c9b1}
+.v71-liquidity[data-v71-liquidity-state="WITHHELD"] .v71-liquidity-head span{
+  color:#d4ae8b}
+.v71-liquidity-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v71-liquidity-summary>div{display:grid;gap:4px;padding:8px;
+  border-radius:7px;background:rgba(142,165,185,.06);min-width:0}
+.v71-liquidity-summary small,.v71-liquidity-wall-head small,
+.v71-liquidity-source{font-size:10px;color:#a4b8ca;line-height:1.5}
+.v71-liquidity-summary b,.v71-liquidity-wall b{
+  font-size:12px;color:#dce6ef;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v71-liquidity-walls{display:grid;gap:5px}
+.v71-liquidity-wall{display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;gap:7px;padding:6px 0;border-top:1px solid rgba(155,176,199,.12)}
+.v71-liquidity-wall span,.v71-liquidity-wall small{font-size:10px;color:#b3c0ca;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.v71-liquidity-wall[data-v71-wall-side="BID"]>span{color:#7acdb1}
+.v71-liquidity-wall[data-v71-wall-side="ASK"]>span{color:#e6a49a}
+.v71-liquidity p{margin:0;font-size:11px;line-height:1.5;color:#b5c4d0}
+.v71-liquidity p.v71-liquidity-disclaimer{border-top:1px solid rgba(160,180,202,.14);
+  padding-top:8px;font-size:10px}
+@media(max-width:380px){
+  .v71-liquidity{padding:9px}
+  .v71-liquidity-wall{grid-template-columns:minmax(0,1fr) auto}
+  .v71-liquidity-wall>small{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.v71-liquidity *{animation:none!important;transition:none!important}}

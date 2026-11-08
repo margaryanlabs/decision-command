@@ -12,6 +12,8 @@ import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
+import { deriveVetoLiquidity } from "@/domain/veto-charts-v71-liquidity";
+import "./veto-charts-v71-liquidity.css";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
 const VetoDerivativesPanel = lazy(() => import("./veto-derivatives-panel").then(m => ({ default: m.VetoDerivativesPanel })));
@@ -93,6 +95,11 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,
     tradeCount:state.session.tradeCount,now:Date.now(),
     feedCurrent:state.tradesCurrent,connected:enabled && state.status!=="PAUSED" && state.status!=="CONNECTING",
+  });
+  const liquidity=deriveVetoLiquidity({
+    symbol,quote,books:state.bookHistory,now:Date.now(),
+    bookCurrent:enabled&&state.bookCurrent,
+    connected:enabled&&state.status!=="PAUSED"&&state.status!=="CONNECTING",
   });
   const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
     tradeCount:state.tradeCount,tradesAt:state.tradesCurrent?state.tradesAt:null,
@@ -254,6 +261,54 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                   <span>{number(l.size,3)}</span>
                 </div>)}
               </div>)}
+          </div>
+          <div className="v71-liquidity" data-v71-liquidity
+            data-v71-liquidity-state={liquidity.state}>
+            <div className="v71-liquidity-head">
+              <strong>VETO / LIQUIDITY CONTEXT</strong>
+              <span>{liquidity.state==="OBSERVED"
+                ? (ru?"3 СНИМКА":"3 SNAPSHOTS")
+                : (ru?"НЕТ ПОДТВЕРЖДЕНИЯ":"WITHHELD")}</span>
+            </div>
+            {liquidity.state==="OBSERVED" &&
+              liquidity.bidShareWithinBand!==null &&
+              liquidity.spreadBps!==null &&
+              liquidity.bidQuoteWithinBand!==null &&
+              liquidity.askQuoteWithinBand!==null ? <>
+              <div className="v71-liquidity-summary">
+                <div><small>{ru?"Bid в пределах ±50 bps":"Bid within ±50 bps"}</small>
+                  <b>{amount(liquidity.bidQuoteWithinBand,quote)}</b></div>
+                <div><small>{ru?"Ask в пределах ±50 bps":"Ask within ±50 bps"}</small>
+                  <b>{amount(liquidity.askQuoteWithinBand,quote)}</b></div>
+                <div><small>{ru?"Bid-доля":"Bid share"}</small>
+                  <b>{number(liquidity.bidShareWithinBand*100,1)}%</b></div>
+                <div><small>{ru?"Спред":"Spread"}</small>
+                  <b>{number(liquidity.spreadBps,2)} bps</b></div>
+              </div>
+              <div className="v71-liquidity-wall-head">
+                <strong>{ru?"Повторяющиеся ценовые уровни":"Recurring quoted price levels"}</strong>
+                <small>{ru?"Видны во всех 3 снимках":"Present in all 3 snapshots"}</small>
+              </div>
+              {liquidity.walls.length ? <div className="v71-liquidity-walls">
+                {liquidity.walls.map(w=><div className="v71-liquidity-wall"
+                  key={w.side+":"+w.price} data-v71-wall-side={w.side}>
+                  <span>{w.side==="BID"?"BID":"ASK"} · {number(w.price,w.price<1?6:2)}</span>
+                  <b>{amount(w.notionalQuote,quote)}</b>
+                  <small>{number(w.distanceBps,1)} bps</small>
+                </div>)}
+              </div> : <p>{ru
+                ?"Не найдено уровней, сохраняющихся во всех трёх снимках. Это не отсутствие ликвидности."
+                :"No price level persisted across all three snapshots. This does not mean liquidity is absent."}</p>}
+              <small className="v71-liquidity-source">
+                Hyperliquid L2 · {new Date(liquidity.observedFrom!).toISOString().slice(11,19)}
+                {"–"}{new Date(liquidity.observedTo!).toISOString().slice(11,19)} UTC
+              </small>
+            </> : <p>{ru
+              ?"Нужны три последовательных актуальных снимка L2. Если поток пропал, результаты скрываются."
+              :"Three sequential current L2 snapshots required. The result is withheld on any feed gap."}</p>}
+            <p className="v71-liquidity-disclaimer">{ru
+              ?"Наблюдаемая лимитная ликвидность может быть отменена. Это НЕ карта стопов или ликвидаций, не обещание исполнения и не сигнал сделки."
+              :"Observed resting orders can be cancelled. NOT a stop/liquidation map, execution guarantee or trade signal."}</p>
           </div>
           <p>{ru?"L2-заявки могут быть отменены. Перекос не доказывает намерение участников.":
             "Resting L2 orders can be cancelled. Depth imbalance does not prove trader intent."}
