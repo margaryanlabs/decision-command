@@ -33,10 +33,34 @@ const valid=(v:unknown):v is BotRun=>{
  return typeof r.id==="string"&&Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
   Number.isFinite(Number(r.initial))&&typeof r.status==="string";
 };
-const stOptions=["MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
+const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
 const riskOptions=["conservative","balanced","aggressive"] as const;
-const strategies:Record<string,string>={MOMENTUM:"Velocity 5/20",MEAN_REVERSION:"Mean Return",BREAKOUT:"Range Break"};
+const strategies:Record<string,string>={
+ VETO_GUARDED:"Guarded Fusion",MOMENTUM:"Velocity 5/20",
+ MEAN_REVERSION:"Mean Return",BREAKOUT:"Range Break"
+};
+const hypothesisMeta:Record<string,{id:string;ru:string;en:string;ruleRu:string;ruleEn:string}>={
+ VETO_GUARDED:{id:"VP-01",ru:"VETO Fusion",en:"VETO Fusion",
+  ruleRu:"Тренд + пробой + проверка качества и волатильности",
+  ruleEn:"Trend, breakout, data integrity and volatility veto"},
+ MOMENTUM:{id:"VP-02",ru:"Momentum",en:"Momentum",
+  ruleRu:"Направление 5/20 SMA на закрытых свечах",
+  ruleEn:"5/20 SMA alignment on verified closed bars"},
+ MEAN_REVERSION:{id:"VP-03",ru:"Mean Reversion",en:"Mean Reversion",
+  ruleRu:"Отклонение от средней и возврат к равновесию",
+  ruleEn:"Mean deviation and reversion hypothesis"},
+ BREAKOUT:{id:"VP-04",ru:"Breakout",en:"Breakout",
+  ruleRu:"Пробой предыдущего диапазона с риск-фильтром",
+  ruleEn:"Previous-range breakout with safety checks"},
+ BASELINE_DCA:{id:"VP-00",ru:"Baseline",en:"Baseline",
+  ruleRu:"Контрольный серверный Paper-агент",ruleEn:"Server benchmark Paper observer"},
+};
 const risks:Record<string,string>={conservative:"12%",balanced:"25%",aggressive:"42%"};
+const riskSummary:Record<string,{ru:string;en:string;stop:string;target:string}>={
+ conservative:{ru:"Консервативный",en:"Conservative",stop:"0.6%",target:"1.1%"},
+ balanced:{ru:"Сбалансированный",en:"Balanced",stop:"1.2%",target:"2.2%"},
+ aggressive:{ru:"Агрессивный",en:"Aggressive",stop:"2.2%",target:"3.8%"},
+};
 
 function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
  onSelect:(s:string)=>void;selected:string|null;ru:boolean}){
@@ -130,7 +154,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const [owner,setOwner]=useState<string|null>(null);
  const [selected,setSelected]=useState("observer");
  const [symbol,setSymbol]=useState<"BTC"|"ETH"|"SOL">(initialSymbol==="ETH"?"ETH":initialSymbol==="SOL"?"SOL":"BTC");
- const [strategy,setStrategy]=useState<(typeof stOptions)[number]>("MOMENTUM");
+ const [strategy,setStrategy]=useState<(typeof stOptions)[number]>("VETO_GUARDED");
  const [risk,setRisk]=useState<(typeof riskOptions)[number]>("balanced");
  const [capital,setCapital]=useState("1000");
  const [bars,setBars]=useState<Candle[]>([]);
@@ -214,6 +238,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
  const amount=Number(capital);
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
+ const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta.VETO_GUARDED!;
+ const rationale=run?.last_reason??"";
+ const evidenceQuality=Number(/quality=(\\d+)/.exec(rationale)?.[1]??NaN);
+ const evidenceConfidence=Number(/confidence=(\\d+)/.exec(rationale)?.[1]??NaN);
+ const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
+ const evidenceStatus=!run?.last_observed_at?"AWAITING":/VETO|EVIDENCE_GAP|INVALID/i.test(rationale)?"WITHHELD":"OBSERVED";
+ const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary.balanced!;
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
@@ -299,6 +330,39 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
      </div>
     </div>
+    <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
+      <div className="v75-engine-title">
+       <div><small>VETO / PAPER ENGINE 01</small>
+        <strong>{ru?"Решения под контролем доказательств":"Evidence-governed autonomous paper"}</strong>
+       </div><span className="v75-engine-build">FORWARD ONLY · RESEARCH ADAPTER</span>
+      </div>
+      <div className="v75-engine-metrics">
+       <div><span>{ru?"Гипотеза":"Hypothesis"}</span>
+        <strong>{hypothesis.id} · {hypothesis.ru}</strong>
+        <small>{ru?hypothesis.ruleRu:hypothesis.ruleEn}</small>
+       </div>
+       <div><span>{ru?"Рыночный режим":"Market regime"}</span>
+        <strong>{evidenceRegime.replaceAll("_"," ")}</strong>
+        <small>{ru?"Наблюдения с сервера":"Observed by server"}</small>
+       </div>
+       <div><span>{ru?"Качество данных":"Evidence quality"}</span>
+        <strong>{Number.isFinite(evidenceQuality)?evidenceQuality+"/100":"—"}</strong>
+        <small>{evidenceStatus}</small>
+       </div>
+       <div><span>{ru?"Уверенность сигнала":"Signal confidence"}</span>
+        <strong>{Number.isFinite(evidenceConfidence)?evidenceConfidence+"/100":"—"}</strong>
+        <small>{ru?"Не вероятность прибыли":"Not profit probability"}</small>
+       </div>
+       <div><span>{ru?"Риск и экспозиция":"Risk budget"}</span>
+        <strong>{riskProfile.ru} · {risks[run?.risk_mode??"balanced"]}</strong>
+        <small>STOP {riskProfile.stop} · TARGET {riskProfile.target}</small>
+       </div>
+      </div>
+      <div className="v75-engine-status"><ShieldCheck size={14}/>
+       {ru?"VETO Python Engine: исследовательская система. Бумажные сделки исполняет отдельный проверяемый Paper-адаптер.":
+        "The Python VETO engine is research-only; this test agent uses a separate audited Paper-admission adapter."}
+      </div>
+    </section>
     <section className="v75-market-panel">
      <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
       <h2>{run?.symbol??"BTC"} <span>/ USD</span> <small>5M</small></h2></div>
@@ -380,10 +444,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
       onChange={e=>setCapital(e.target.value)}/></label>
     <label><span>{ru?"Стратегия":"Strategy"}</span><div className="v75-choice list">
       {stOptions.map(st=><button type="button" key={st} aria-pressed={strategy===st}
-       onClick={()=>setStrategy(st)}>{strategies[st]}</button>)}</div></label>
+       onClick={()=>setStrategy(st)}>
+        <span className="v75-hyp-code">{hypothesisMeta[st]?.id}</span>
+        <strong>{strategies[st]}</strong>
+        <small>{ru?hypothesisMeta[st]?.ruleRu:hypothesisMeta[st]?.ruleEn}</small>
+       </button>)}</div></label>
     <label><span>{ru?"Уровень риска":"Risk mode"}</span><div className="v75-choice">
       {riskOptions.map(r=><button type="button" key={r} aria-pressed={risk===r}
-       onClick={()=>setRisk(r)}><b>{r}</b><small>{risks[r]}</small></button>)}</div></label>
+       onClick={()=>setRisk(r)}>
+        <b>{ru?riskSummary[r]?.ru:riskSummary[r]?.en}</b>
+        <small>{risks[r]} · SL {riskSummary[r]?.stop}</small>
+       </button>)}</div></label>
     <button type="button" className="v75-activate" disabled={!validAmount||busy}
      onClick={()=>void control("START")}><Play size={17}/>{owner?(ru?"Запустить серверного бота":"Start server bot"):
       (ru?"Войти и запустить":"Sign in to start")}</button>
