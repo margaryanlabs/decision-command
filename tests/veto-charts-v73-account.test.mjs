@@ -30,6 +30,9 @@ test("valid Telegram HMAC-SHA256 grants ONLY verified signed identity",async()=>
   assert.equal(result.id,720034569);
   assert.equal(result.first_name,"VETO QA");
   assert.equal(result.username,"marketqa");
+  // Official bot-token hash includes Telegram third-party signature if present.
+  const withSignature=await verifyTelegram(await telegramData({signature:"signed-by-telegram"}),botToken);
+  assert.equal(withSignature?.id,720034569);
   assert.ok(/^[a-f0-9]{64}$/.test(await sha256("opaque-test-token")));
 });
 test("tampered user ID and repeated keys are rejected",async()=>{
