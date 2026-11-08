@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
+import "./veto-charts-v88-brand.css";
 
 const content={
   ru:{
@@ -96,8 +97,11 @@ export function VetoChartsLanding(){
     <main>
       <section className="vc86-hero" aria-labelledby="vc86-main-heading">
         <div className="vc86-hero-copy">
+          <div className="vc88-brand-symbol" aria-label="VETO">
+            VET<span>O</span><small>CHARTS / MARGARYAN LABS</small>
+          </div>
           <div className="vc86-kicker"><span className="vc86-live-dot"/>{t.kicker}</div>
-          <div className="vc86-live-line">{t.access}</div>
+          <div className="vc86-live-line"><ShieldCheck size={13}/>{t.access}</div>
           <h1 id="vc86-main-heading">{t.lead}<br/><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
           <div className="vc86-actions">
