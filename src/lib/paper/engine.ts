@@ -1,4 +1,4 @@
-import { strategySignal, type StrategyId, type MarketRegime } from "./strategies";
+import { strategySignal, type StrategyId, type MarketRegime } from "./strategies.ts";
 
 /** VETO Paper Demo engine — deterministic OHLC execution, no hindsight selection.
  * Only 1h fully closed Hyperliquid candles enter the backtest or live ledger.
