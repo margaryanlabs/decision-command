@@ -576,3 +576,28 @@
  .v74-at-command-actions>button{padding:0 9px}
 }
 @media(prefers-reduced-motion:reduce){.v74-at-command-balance strong{animation:none!important}}
+
+
+/* Opt-in retrospective Best Case: separate from genuine forward Paper ledger. */
+.v74-at-hindsight-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+.v74-at-hindsight-switch>button{
+ display:flex;align-items:center;justify-content:center;min-height:38px;padding:8px 11px;
+ border:1px solid var(--v19-line-strong,#3a4349);
+ background:var(--v19-control,#17191b);color:var(--v19-muted,#aaa);
+ border-radius:7px;font:730 10px/1.3 ui-monospace,monospace;
+ letter-spacing:.015em;white-space:normal;text-align:center
+}
+.v74-at-hindsight-switch>button[aria-pressed="true"]{
+ border-color:var(--v19-accent,#ddd);
+ background:var(--v19-control-active,#292929);color:var(--v19-text,#fff)
+}
+.v74-at-hindsight-switch>button:hover{border-color:var(--v19-accent,#c6c6c6)}
+.v74-at-config .v74-at-hindsight-switch{grid-template-columns:1fr;gap:5px}
+.v74-at-mode.current{border-color:var(--v19-line-strong,#555)!important;
+ background:var(--v19-control-active,#222)!important;color:var(--v19-text,#eee)!important}
+.v74-at-source-note{border-left:3px solid var(--v19-accent,#d8d8d8)!important}
+.v74-at-footer{text-transform:none}
+@media(max-width:780px){
+ .v10-workspace[data-theme] .v74-at-mobile-command>.v74-at-hindsight-switch{display:grid}
+ .v74-at-hindsight-switch>button{min-height:35px;font-size:9px}
+}
