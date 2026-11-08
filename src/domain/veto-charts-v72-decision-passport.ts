@@ -56,7 +56,7 @@ export type VetoPassportInput = {
 };
 export function buildVetoResearchPassport(input: VetoPassportInput): VetoResearchPassport {
   const base = {
-    version: VETO_PASSPORT_VERSION, venue: "HYPERLIQUID" as const,
+    version: VETO_PASSPORT_VERSION as typeof VETO_PASSPORT_VERSION, venue: "HYPERLIQUID" as const,
     symbol: input.symbol, quote: input.quote, interval: input.interval,
     decisionEngine: "NOT_CONNECTED" as const,
     tradeAuthorized: false as const, backtested: false as const, projectedReturn: null,
