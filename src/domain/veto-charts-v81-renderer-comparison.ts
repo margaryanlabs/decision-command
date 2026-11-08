@@ -11,6 +11,7 @@ import {formatV80GestureReport,summarizeV80GestureSession}
   from "./veto-charts-v80-perf-session.ts";
 
 export type V81RendererMode="batch"|"legacy";
+export const V81_MIN_CONTROL_SWIPES=5;
 
 export function v81RequestedRenderer(
   search:string,standaloneReview:boolean,
@@ -33,7 +34,9 @@ export function v81CompareRendererSamples(
 ):{batchFps:number;legacyFps:number;deltaFps:number}|null{
   const a=summarizeV80GestureSession(batch);
   const b=summarizeV80GestureSession(legacy);
-  if(!a||!b)return null;
+  // A single lucky swipe is not a valid A/B performance comparison.
+  if(!a||!b||a.gestures<V81_MIN_CONTROL_SWIPES||b.gestures<V81_MIN_CONTROL_SWIPES)
+    return null;
   return {
     batchFps:a.medianFps,legacyFps:b.medianFps,
     deltaFps:Math.round((a.medianFps-b.medianFps)*10)/10,
