@@ -28,6 +28,7 @@ import {
   Trash2,
   TrendingUp,
   Undo2,
+  UserRound,
   X,
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
@@ -1237,7 +1238,9 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Switch to English" : "Переключить на русский"}
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {!standaloneReview && <a className="v18-signin" href="/auth?next=%2Fveto-charts">
+        {standaloneReview ? <a className="v18-signin" href="/account" data-v73-account-link>
+          {ru ? "Аккаунт" : "Account"}<ArrowUpRight size={13}/>
+        </a> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
@@ -2501,6 +2504,9 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
+          {standaloneReview && <a className="v45-more-legal" href="/account">
+            <UserRound size={17}/>{ru ? "Мой аккаунт" : "My account"}
+          </a>}
           <a className="v45-more-legal" href="/support">
             <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
           </a>
