@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Bot,
@@ -146,6 +146,11 @@ import "./veto-charts-v65-touch-lens.css";
 import "./veto-charts-v70-lens-passport.css";
 import "./veto-autotrade.css";
 
+// Keep the 2026 VETO Charts market shell untouched; load the private paper
+// studio only after deliberate Auto Trade activation.
+const VetoPrivateAutoTrade = lazy(() =>
+  import("./veto-autotrade-experience").then(m=>({default:m.VetoAutoTradeExperience})));
+
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
 const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
@@ -192,6 +197,7 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
+  const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -1192,11 +1198,14 @@ export function VetoChartsExperience() {
       data-mobile-ux-version="v46"
     >
       <VetoTerminalHeader actions={<>
-        <a href="/veto-auto-trade" className="v74-auto-trade-entry"
-           aria-label={ru ? "Открыть VETO Auto Trade" : "Open VETO Auto Trade"}
+        <button type="button" className="v74-auto-trade-entry"
+           aria-label={ru ? "Открыть Auto Trade внутри VETO Chart" : "Open Auto Trade within VETO Chart"}
+           aria-expanded={autoTradeOpen}
+           aria-controls="v74-auto-trade-native"
+           onClick={() => setAutoTradeOpen(value=>!value)}
            data-v74-auto-trade-entry>
           <Bot size={15}/><span>AUTO TRADE</span><ArrowUpRight size={13}/>
-        </a>
+        </button>
         <button type="button" className="v26-quick-trigger"
           aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
           aria-keyshortcuts="Control+K Meta+K"
@@ -2582,6 +2591,11 @@ export function VetoChartsExperience() {
           </button>
         ))}
       </nav>
+      {autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
+        <Suspense fallback={<div role="status" className="v74-at-loading">{ru?"Загрузка Auto Trade…":"Loading Auto Trade…"}</div>}>
+          <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol} onClose={() => setAutoTradeOpen(false)}/>
+        </Suspense>
+      </div>}
     </div>
   );
 }
