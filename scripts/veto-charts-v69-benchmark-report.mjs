@@ -24,8 +24,7 @@ const view=(s)=>Object.fromEntries(Object.entries(s).map(([method,stats])=>[
   method,{trials:stats.trials,touched:stats.touched,reacted:stats.reacted,
     broken:stats.broken,unresolved:stats.unresolved,
     notTouched:stats.notTouched,gappedPast:stats.gappedPast,
-    conditionalResolvedReactionShare:stats.resolvedReactionShare,
-    wilson95Conditional:stats.wilson95},
+    conditionalResolvedReactionShare:stats.resolvedReactionShare},
 ]));
 const summary={
   dataset:"tests/fixtures/charts-hyperliquid-btc-4h.json",
