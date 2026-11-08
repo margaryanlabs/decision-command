@@ -300,6 +300,39 @@ export function BotDemo({ ru = true, onClose, autoStart = false }: {
           {ru ? "Бот рассчитает сделки за 90 дней по закрытым часовым свечам. Новые Paper-сделки будут фиксироваться только при поступлении следующих свечей." :
             "Review actual 90-day closed-bar strategy results. Future virtual trades require newly observed hourly closes."}
         </p>
+        <section data-veto-strategy-selector className="rounded-xl border p-3"
+          style={surface} aria-label={ru ? "Выбор торговой стратегии" : "Trading strategy selection"}>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <strong className="flex items-center gap-2 text-[11px]">
+              <BrainCircuit size={17} style={good} />
+              {ru ? "Выбери торговую гипотезу" : "Choose a trading hypothesis"}
+            </strong>
+            <span className="font-mono text-[9px]" style={dim}>{STRATEGIES.length} MODELS</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {STRATEGIES.map(model => <button key={model.id} type="button"
+              aria-pressed={chosenStrategy === model.id}
+              onClick={() => setChosenStrategy(model.id)}
+              className="min-h-[96px] rounded-lg border p-2.5 text-left transition-colors"
+              style={{
+                borderColor: chosenStrategy === model.id ?
+                  "var(--v10-positive,#33b89d)" : "var(--v19-line,var(--v10-line))",
+                background: chosenStrategy === model.id ?
+                  "color-mix(in srgb,var(--v10-positive,#33b89d) 11%,var(--v19-panel,var(--v10-surface)))" :
+                  "var(--v19-panel,var(--v10-surface))",
+              }}>
+              <span className="mb-1.5 flex justify-between gap-1 font-mono text-[8px]" style={dim}>
+                {model.regime}<span>{model.tier}</span>
+              </span>
+              <strong className="block text-[11px] leading-tight">{model.title}</strong>
+              <small className="mt-1.5 block text-[9px] leading-snug" style={dim}>{model.subtitle}</small>
+            </button>)}
+          </div>
+          <p className="mt-2.5 text-[10px] leading-relaxed" style={dim}>
+            {ru ? "Все стратегии экспериментальные. Реальная статистика появится после расчёта истории, результат может быть отрицательным." :
+              "All strategies are experimental. Honest historical performance may be negative."}
+          </p>
+        </section>
         <button type="button" className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-bold"
           style={{ background: "var(--v10-brand)", color: "#fff" }}
           onClick={() => void start()}><Play size={16}/>{ru ? "Запустить бота" : "Start bot"}</button>
