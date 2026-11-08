@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {buildV87DemoCandles}
-  from "../src/components/charts/veto-charts-v87-motion-chart.tsx";
+  from "../src/domain/veto-charts-v87-demo-candles.ts";
 
 const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
