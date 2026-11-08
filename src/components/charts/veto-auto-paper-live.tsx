@@ -131,7 +131,7 @@ export function VetoAutoPaperLive(props:Props){
  const [mode,setMode]=useState<"forward"|"hindsight">("forward");
  return mode==="hindsight"?
    <Suspense fallback={<div role="status" className="v75-hindsight-loading">VETO / HINDSIGHT LAB…</div>}>
-     <HindsightResearch ru={props.ru} initialSymbol={props.initialSymbol}
+     <HindsightResearch ru={props.ru} initialSymbol={props.initialSymbol??"BTC"}
        onClose={()=>setMode("forward")}/>
    </Suspense>:
    <ForwardPaperSurface {...props} onHindsight={()=>setMode("hindsight")}/>;
