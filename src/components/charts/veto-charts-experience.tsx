@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  Bot,
   ArrowUpRight,
   BookOpen,
   BellRing,
@@ -143,6 +144,7 @@ import "./veto-charts-v63-focus.css";
 import "./veto-charts-v64-mobile.css";
 import "./veto-charts-v65-touch-lens.css";
 import "./veto-charts-v70-lens-passport.css";
+import "./veto-autotrade.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1190,6 +1192,11 @@ export function VetoChartsExperience() {
       data-mobile-ux-version="v46"
     >
       <VetoTerminalHeader actions={<>
+        <a href="/veto-auto-trade" className="v74-auto-trade-entry"
+           aria-label={ru ? "Открыть VETO Auto Trade" : "Open VETO Auto Trade"}
+           data-v74-auto-trade-entry>
+          <Bot size={15}/><span>AUTO TRADE</span><ArrowUpRight size={13}/>
+        </a>
         <button type="button" className="v26-quick-trigger"
           aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
           aria-keyshortcuts="Control+K Meta+K"
