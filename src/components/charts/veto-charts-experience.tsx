@@ -149,7 +149,7 @@ import "./veto-autotrade.css";
 // Keep the 2026 VETO Charts market shell untouched; load the private paper
 // studio only after deliberate Auto Trade activation.
 const VetoPrivateAutoTrade = lazy(() =>
-  import("./veto-autotrade-experience").then(m=>({default:m.VetoAutoTradeExperience})));
+  import("./veto-auto-paper-live").then(m=>({default:m.VetoAutoPaperLive})));
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
