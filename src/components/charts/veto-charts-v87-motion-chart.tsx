@@ -13,6 +13,11 @@ import {
 import "./veto-charts-v87-motion-chart.css";
 
 import {buildV87DemoCandles,EXAMPLE_PATHS,type Frame,type DemoCandle} from "@/domain/veto-charts-v87-demo-candles";
+import {
+  v89ClampVisibleCandles,v89ConfirmedDemoPivots,v89ReplayDelayMs,
+  type V89ReplaySpeed,
+} from "@/domain/veto-charts-v89-hero-scene";
+import "./veto-charts-v89-hero-scene.css";
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
 const toX=(index:number)=>PLOT.left+11+index*14.0;
@@ -34,6 +39,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [visibleCount,setVisibleCount]=useState(0);
   const [playing,setPlaying]=useState(true);
   const [inView,setInView]=useState(true);
+  const [pageVisible,setPageVisible]=useState(true);
+  const [playbackSpeed,setPlaybackSpeed]=useState<V89ReplaySpeed>(1);
   const [reducedMotion,setReducedMotion]=useState(false);
   const [hovered,setHovered]=useState<number|null>(null);
   const [pinned,setPinned]=useState<number|null>(null);
@@ -42,6 +49,11 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const hostRef=useRef<HTMLDivElement|null>(null);
   const candles=useMemo(()=>buildV87DemoCandles(frame),[frame]);
   const total=candles.length;
+  const pivots=useMemo(
+    ()=>v89ConfirmedDemoPivots(candles,visibleCount),
+    [candles,visibleCount],
+  );
+  const latestPivot=pivots.at(-1)??null;
 
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,6 +67,13 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   },[total]);
 
   useEffect(()=>{
+    const onVisibility=()=>setPageVisible(document.visibilityState==="visible");
+    onVisibility();
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>document.removeEventListener("visibilitychange",onVisibility);
+  },[]);
+
+  useEffect(()=>{
     if(!hostRef.current||typeof IntersectionObserver==="undefined")return;
     const observer=new IntersectionObserver(
       entries=>setInView(entries.some(entry=>entry.isIntersecting)),
@@ -65,14 +84,14 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   },[]);
 
   useEffect(()=>{
-    if(!playing||!inView||reducedMotion)return;
+    if(!playing||!inView||!pageVisible||reducedMotion)return;
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
-      visibleCount===0?260:73,
+      visibleCount===0?260:v89ReplayDelayMs(playbackSpeed),
     );
     return()=>window.clearTimeout(id);
-  },[playing,inView,reducedMotion,visibleCount,total]);
+  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed]);
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -85,6 +104,11 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     setHovered(null);setPinned(null);
     setVisibleCount(reducedMotion?total:0);
     setPlaying(!reducedMotion);
+  };
+  const scrubTo=(count:number)=>{
+    setVisibleCount(v89ClampVisibleCandles(count,total));
+    setPlaying(false);
+    setHovered(null);setPinned(null);
   };
   const lastIndex=Math.max(0,visibleCount-1);
   const pointerIndex=hovered??pinned;
@@ -99,7 +123,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
 
   return <div ref={hostRef} className="vc87-terminal"
     data-v87-motion-chart="true" data-frame={frame}
-    data-rendered-candles={visibleCount}
+    data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
@@ -123,6 +147,9 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     </div>
     <div className="vc87-chart-stage">
       <div className="vc87-stage-halo" aria-hidden="true"/>
+      <div className="vc89-chart-atmosphere" aria-hidden="true">
+        <i/><i/><i/>
+      </div>
       <div className="vc87-chart-top-label">
         <span><i/>{ru?"СЦЕНАРИЙ ВОСПРОИЗВЕДЕНИЯ":"REPLAY SCENARIO"}</span>
         <span>{rounded(visibleCount/total*100)}%</span>
@@ -186,6 +213,28 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
             className="vc87-structure-trail"/>
         </g>}
+        {showStructure&&pivots.slice(-4).map(pivot=>{
+          const x=toX(pivot.index);
+          const y=toY(pivot.value);
+          const isHigh=pivot.kind==="high";
+          const label=ru?(isHigh?"МАКС · ДЕМО":"МИН · ДЕМО"):
+            (isHigh?"SWING H · DEMO":"SWING L · DEMO");
+          const labelY=Math.min(270,Math.max(42,y+(isHigh?-13:18)));
+          return <g key={`${pivot.index}-${pivot.kind}`}
+            className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
+            aria-label={label}>
+            <circle cx={x} cy={y} r="11" fill="none"
+              stroke="#dca886" strokeWidth=".8" opacity=".36"/>
+            <circle cx={x} cy={y} r="4.4" fill="#0e1014"
+              stroke="#e9e9ec" strokeWidth="1.3"/>
+            <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
+              stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
+            <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
+              fontSize="9" fill="#dca886" letterSpacing=".6">
+              {label}
+            </text>
+          </g>;
+        })}
         {played.map((c,i)=>{
           const x=toX(i),bull=c.close>=c.open,upper=toY(Math.max(c.close,c.open));
           const h=Math.max(2,Math.abs(toY(c.close)-toY(c.open)));
@@ -228,11 +277,36 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             stroke="#07080b" strokeWidth="2"/>
         </g>}
       </svg>
+      {showStructure&&latestPivot&&<div className="vc89-evidence" aria-live="off">
+        <span className="vc89-evidence-label">
+          {ru?"ПОДТВЕРЖДЁННЫЙ ПИВОТ · ДЕМО":"CONFIRMED PIVOT · DEMO"}
+        </span>
+        <strong>
+          {latestPivot.kind==="high"?(ru?"Локальный максимум":"Local swing high"):
+            (ru?"Локальный минимум":"Local swing low")}
+          <span>{latestPivot.value.toFixed(1)}</span>
+        </strong>
+        <small>{ru?"Только после двух следующих свечей":"Only after two following candles"}</small>
+      </div>}
       {selected&&visibleCount>0&&<div className="vc87-inspector" aria-live="off">
         <span>{ru?"СВЕЧА":"CANDLE"} {String(active+1).padStart(2,"0")} / {total}</span>
         <div><b>O</b> {selected.open} <b>H</b> {selected.high}
           <b>L</b> {selected.low} <b>C</b> {selected.close}</div>
       </div>}
+    </div>
+    <div className="vc89-scrubber">
+      <div className="vc89-scrubber-meta">
+        <span>{ru?"ВРЕМЕННАЯ ШКАЛА · ДЕМО":"RESEARCH TIMELINE · DEMO"}</span>
+        <span>{String(visibleCount).padStart(2,"0")} / {total}</span>
+      </div>
+      <input type="range" min={0} max={total} step={1}
+        value={visibleCount}
+        aria-label={ru?"Перемотать демонстрационный график":"Scrub demonstration chart"}
+        onChange={event=>scrubTo(Number(event.target.value))}
+        data-v89-scrubber="true"/>
+      <div className="vc89-scrubber-stages" aria-hidden="true">
+        <span>OBSERVE</span><span>VERIFY</span><span>EXPLORE</span>
+      </div>
     </div>
     <div className="vc87-controller">
       <div className="vc87-switches" role="group" aria-label={ru?"Демонстрационные слои":"Demo overlays"}>
@@ -244,6 +318,12 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         </button>
       </div>
       <div className="vc87-replay-actions">
+        <button type="button" className="vc89-speed"
+          aria-label={ru?"Скорость построения графика":"Chart replay speed"}
+          title={ru?"Скорость":"Speed"}
+          onClick={()=>setPlaybackSpeed(speed=>speed===1?2:speed===2?.5:1)}>
+          {playbackSpeed}×
+        </button>
         <button type="button" onClick={restart}
           aria-label={ru?"Повторить анимацию":"Replay chart animation"} title={ru?"Повторить":"Replay"}>
           <RotateCcw size={15}/>
