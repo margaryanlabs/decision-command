@@ -174,10 +174,13 @@ export function VetoChartsAccountPage(){
       else if(member&&client){
         if(op==="add"){
           if(member.favorites.length>=30)throw Error("Для одного аккаунта доступно до 30 избранных рынков.");
-          const {error:e}=await client.from("vc_watchlist").upsert({
+          // The member role intentionally has INSERT/SELECT/DELETE, not UPDATE.
+          // An upsert would require UPDATE and fail on the real Supabase RLS setup.
+          const {error:e}=await client.from("vc_watchlist").insert({
             user_id:member.user.id,symbol:next,
-          },{onConflict:"user_id,symbol"});
-          if(e)throw e;
+          });
+          // Re-adding an already saved market should be an idempotent action.
+          if(e&&e.code!=="23505")throw e;
           setMember({...member,favorites:[next,...member.favorites.filter(s=>s!==next)]});
         }else{
           const {error:e}=await client.from("vc_watchlist").delete()
