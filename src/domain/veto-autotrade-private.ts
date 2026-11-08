@@ -102,6 +102,17 @@ export function buildRetrospectiveTrades(
   }
   return out;
 }
+/**
+ * Show a populated slice immediately in the research preview. Starting at
+ * bar zero made mobile users scroll through an empty chart and empty statistics.
+ * This cursor is historical context, not a record of trading before launch.
+ */
+export function autotradePreviewCursor(count: number): number {
+  if (!Number.isSafeInteger(count) || count <= 0) return 0;
+  if (count < 12) return count - 1;
+  return Math.min(count - 1, Math.max(12, Math.floor(count * .68)));
+}
+
 /** Deterministic illustrative bars for UI preview when public candles are unavailable. */
 export function illustrativeAutotradeCandles(symbol = "BTC"): Candle[] {
   const step=300_000;
