@@ -104,6 +104,12 @@
 .vc73-market-list>div{display:flex;justify-content:space-between;align-items:center;
  border:1px solid #36383f;border-radius:7px;padding:8px 10px}
 .vc73-market-list strong{font-size:12px}
+.vc74-saved-market-link{display:inline-flex;align-items:center;gap:9px;min-height:34px;
+  color:#efc8a5;text-decoration:none;min-width:0}
+.vc74-saved-market-link:hover,.vc74-saved-market-link:focus-visible{
+  color:#fff4e7;text-decoration:underline;text-underline-offset:3px}
+.vc74-saved-market-link svg{opacity:.75;flex-shrink:0}
+
 .vc73-market-list button{color:#b7a3a0;background:transparent;border:0}
 .vc73-account-actions{display:grid;gap:7px;margin-top:9px}
 .vc73-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
