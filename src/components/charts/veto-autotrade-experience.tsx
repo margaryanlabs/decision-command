@@ -118,7 +118,12 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  const [error,setError]=useState("");
  const capital=validAutotradeBalance(capitalText);
  const reload=useCallback(async(signal:AbortSignal)=>{
+   // Never leave the previous symbol's bars displayed under a new market name.
+   setBars(illustrativeAutotradeCandles(symbol));
    setSource("loading");
+   setCursor(0);
+   setRunning(false);
+   setSelectedId(null);
    try{
      const result=await fetchCandles(symbol,"5m",160,signal);
      if(signal.aborted)return;
@@ -161,7 +166,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    if(cursor>=bars.length-1)setCursor(0);
    setRunning(value=>!value);
  }
- const secondary=source==="observed"?"HYPERLIQUID · CLOSED 5M":source==="illustrative"?"SYNTHETIC SAMPLE":"SOURCE LOADING";
+ const secondary=source==="observed"?"HYPERLIQUID · CLOSED 5M":source==="illustrative"?"SYNTHETIC SAMPLE":"SYNTHETIC SAMPLE · SOURCE LOADING";
  return <div className="v74-at-overlay" data-v74-auto-trade-overlay>
    <button type="button" className="v74-at-backdrop" onClick={onClose} tabIndex={-1} aria-label={ru?"Закрыть Auto Trade":"Close Auto Trade"}/>
    <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v74-auto-title">
