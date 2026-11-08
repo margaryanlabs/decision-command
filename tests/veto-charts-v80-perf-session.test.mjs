@@ -76,6 +76,6 @@ test("rAF runs only during tracked touch or final release, never idle",()=>{
   assert.match(hud,/navigator\.clipboard\.writeText\(text\)/);
   assert.match(hud,/formatV80GestureReport\(samples\)/);
   assert.match(hud,/data-v80-gesture-samples=/);
-  assert.match(experience,/perfProbe&&<VetoChartsV79PerfHud ru=\{ru\}\/>/);
+  assert.match(experience,/perfProbe&&<VetoChartsV79PerfHud key=\{key\} ru=\{ru\}/);
   assert.doesNotMatch(hud,/fetch\(|sendBeacon\(|localStorage|sessionStorage/);
 });
