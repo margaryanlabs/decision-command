@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import {readRequestedChartMarket,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
@@ -144,6 +145,7 @@ import "./veto-charts-v63-focus.css";
 import "./veto-charts-v64-mobile.css";
 import "./veto-charts-v65-touch-lens.css";
 import "./veto-charts-v70-lens-passport.css";
+import "./veto-charts-v74-market-links.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -192,6 +194,10 @@ export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
+    standaloneReview && typeof window!=="undefined"
+      ? readRequestedChartMarket(window.location.search) : null);
+  const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "degraded">("loading");
@@ -525,6 +531,19 @@ export function VetoChartsExperience() {
       setStorageError(true);
     }
   }, [storageReady, storageError, histories, symbol, interval, views]);
+  useEffect(() => {
+    // A watchlist link is only a request. Never display an unverified ticker
+    // as a live instrument, including when the exchange catalog is offline.
+    if (!storageReady || !requestedSavedMarket || catalogStatus==="loading") return;
+    const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk);
+    if(verified){
+      setSymbol(verified);
+      setSavedMarketLinkError(false);
+    }else{
+      setSavedMarketLinkError(true);
+    }
+    setRequestedSavedMarket(null);
+  },[storageReady,requestedSavedMarket,catalogStatus,markets,perpOk,spotOk]);
   useEffect(() => {
     let cancelled = false,
       busy = false;
@@ -1256,6 +1275,13 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        {savedMarketLinkError && <div className="v74-market-link-note" role="status">
+          <span>{ru
+            ? "Сохранённый рынок по ссылке не подтверждён текущими данными биржи. Выберите доступный инструмент в каталоге."
+            : "The saved market cannot be verified against the current exchange catalog. Choose a listed instrument."}</span>
+          <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
+            onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
+        </div>}
         <VetoTerminalTabs ru={ru}
           active={timelineOpen ? "history" :
             panelOpen && tab === "scenarios" && space === "charts" ? "scenarios" :
