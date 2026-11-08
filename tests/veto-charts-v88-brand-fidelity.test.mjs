@@ -18,8 +18,8 @@ test("V88 uses exact registered VETO identity, not a competing made-up palette",
     assert.ok(css.toLowerCase().includes(color),
       `Expected V88 theme to reuse ${color}`);
   }
-  assert.match(css,/--vc88-accent:#e5364b/);
-  assert.match(css,/linear-gradient\(105deg,#ef4055,#b91e36\)/);
+  assert.match(css,/--vc88-accent:#ff553d/);
+  assert.match(css,/linear-gradient\(105deg,#ff624c,#b92c1f\)/);
   assert.doesNotMatch(css,/#dca886|#edc09c|#c38d72/i);
   assert.match(landing,/vc88-brand-symbol/);
   assert.match(landing,/VET<span>O<\/span>/);
