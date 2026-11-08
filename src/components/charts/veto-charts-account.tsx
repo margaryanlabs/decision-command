@@ -21,6 +21,19 @@ const SYMBOLS=["BTC","ETH","SOL","XRP","DOGE","BNB"];
 const message=(error:unknown):string=>error instanceof Error?error.message:
   (typeof error==="object"&&error!==null&&"message" in error
     ?String(error.message):"Не удалось выполнить запрос.");
+function telegramError(code:string):string{
+  if(code==="TELEGRAM_LOGIN_NOT_CONFIGURED")
+    return "Telegram-бот ещё не привязан к VETO Charts. Пока используйте вход по email.";
+  if(code==="ORIGIN_NOT_AUTHORIZED")
+    return "Авторизация разрешена только на официальном сайте VETO Charts.";
+  if(code==="INVALID_TELEGRAM_INIT_DATA")
+    return "Не удалось подтвердить Telegram. Откройте приложение заново через бота.";
+  if(code==="RETRY_AFTER_10_SECONDS")
+    return "Повторите вход через 10 секунд.";
+  if(code==="SESSION_EXPIRED")
+    return "Telegram-сессия завершилась. Откройте Mini App заново.";
+  return code;
+}
 
 export function VetoChartsAccountPage(){
   const [mode,setMode]=useState<Mode>("register");
@@ -96,12 +109,12 @@ export function VetoChartsAccountPage(){
       cache:"no-store",
     }).then(async r=>{
       const data=await r.json() as TelegramResult;
-      if(!r.ok||!data.ok||!data.token||!data.user?.id)throw Error(data.error??"Telegram login unavailable");
+      if(!r.ok||!data.ok||!data.token||!data.user?.id)throw Error(telegramError(data.error??"Telegram login unavailable"));
       if(live)setTelegram({
         telegramId:data.user.id,displayName:data.user.first_name??data.user.username??"Telegram",
         favorites:data.favorites??[],token:data.token,
       });
-    }).catch(e=>{if(live)setError(message(e));});
+    }).catch(e=>{if(live){setTelegramReady(false);setError(message(e));}});
     return()=>{live=false;};
   },[]);
 
@@ -163,7 +176,7 @@ export function VetoChartsAccountPage(){
       cache:"no-store",
     });
     const result=await response.json() as TelegramResult;
-    if(!response.ok||!result.ok)throw Error(result.error??"Не удалось сохранить избранное.");
+    if(!response.ok||!result.ok)throw Error(telegramError(result.error??"Не удалось сохранить избранное."));
     setTelegram(previous=>previous?{...previous,favorites:result.favorites??[]}:null);
   };
   const modifyWatch=async(value:string,op:"add"|"remove")=>{
