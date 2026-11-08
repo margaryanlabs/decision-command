@@ -347,6 +347,15 @@ export function VetoChartsExperience() {
   }, [terminalTheme]);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    // The popup precedes the dock in document order; move keyboard focus
+    // into the first real action instead of leaving Tab stranded at the dock.
+    morePanelRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+      ?.focus({ preventScroll: true });
+  }, [moreOpen]);
   useEffect(() => {
     const onShortcut = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey &&
@@ -369,6 +378,7 @@ export function VetoChartsExperience() {
       if (event.key !== "Escape") return;
       setAnalysisFullscreen(false);
       setFocus(false);
+      if (moreOpen) moreTriggerRef.current?.focus({ preventScroll: true });
       setMoreOpen(false);
     };
     const fullscreen = () => setFocus(document.fullscreenElement === workspaceRef.current);
@@ -378,7 +388,7 @@ export function VetoChartsExperience() {
       document.removeEventListener("keydown", escape);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, []);
+  }, [moreOpen]);
   const toggleFocus = async () => {
     if (focus) {
       setFocus(false);
@@ -2378,10 +2388,13 @@ export function VetoChartsExperience() {
       {moreOpen && (
         <button type="button" className="v64-more-backdrop" data-v64-more-backdrop
           aria-label={ru ? "Закрыть меню «Ещё»" : "Close More menu"}
-          onClick={() => setMoreOpen(false)}/>
+          onClick={() => {
+            setMoreOpen(false);
+            moreTriggerRef.current?.focus({ preventScroll: true });
+          }}/>
       )}
       {moreOpen && (
-        <div id="v64-mobile-more" className="v10-more-menu"
+        <div id="v64-mobile-more" className="v10-more-menu" ref={morePanelRef}
           role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
           <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
           <button type="button" onClick={() => {
@@ -2455,9 +2468,10 @@ export function VetoChartsExperience() {
           <button
             type="button"
             key={name}
+            ref={name === "more" ? moreTriggerRef : undefined}
             aria-current={mobileDockActive === name ? "page" : undefined}
             aria-expanded={name === "more" ? moreOpen : undefined}
-            aria-controls={name === "more" ? "v64-mobile-more" : undefined}
+            aria-controls={name === "more" && moreOpen ? "v64-mobile-more" : undefined}
             onPointerDown={(event) => {
               dockTouch.current = null;
               dockGesture.current =
