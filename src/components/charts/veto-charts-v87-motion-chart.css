@@ -32,7 +32,7 @@
 .vc87-terminal-name{display:flex;align-items:center;gap:9px;min-width:0}
 .vc87-terminal-mark{width:34px;height:34px;display:grid;place-items:center;
   border-radius:9px;color:#ff553d;border:1px solid rgba(255,85,61,.39);
-  background:linear-gradient(135deg,rgba(255,85,61,.32),rgba(36,19,25,.05));
+  background:linear-gradient(135deg,rgba(255,85,61,.32),rgba(32,11,9,.05));
   box-shadow:0 0 26px rgba(255,85,61,.12)}
 .vc87-terminal-name>div:last-child{display:grid;gap:3px}
 .vc87-terminal-name strong{font-size:13px;letter-spacing:.15em}
@@ -91,7 +91,7 @@
 @keyframes vc87-level-reveal{from{opacity:0}to{opacity:1}}
 .vc87-inspector{position:absolute;z-index:2;left:22px;bottom:10px;
   display:flex;align-items:center;gap:9px;max-width:calc(100% - 42px);
-  background:rgba(17,19,23,.86);border:1px solid rgba(209,70,89,.32);
+  background:rgba(17,19,23,.86);border:1px solid rgba(255,106,85,.32);
   padding:7px 10px;border-radius:7px;backdrop-filter:blur(8px);
   font:650 9px ui-monospace,monospace;color:#959ba5;pointer-events:none}
 .vc87-inspector span{color:#ff553d;font-size:8px;white-space:nowrap}
