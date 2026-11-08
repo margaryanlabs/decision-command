@@ -80,10 +80,10 @@ export function stats(trades: readonly Trade[]): PaperStats {
 function parseCandle(input: unknown, coin: Coin): Bar | null {
   if (!input || typeof input !== "object") return null;
   const obj = input as Record<string, unknown>;
-  if (obj.s !== coin || obj.i !== "1h") return null;
+  if (obj["s"] !== coin || obj["i"] !== "1h") return null;
   const bar: Bar = {
-    coin, t: Number(obj.t), T: Number(obj.T), o: Number(obj.o),
-    h: Number(obj.h), l: Number(obj.l), c: Number(obj.c), v: Number(obj.v),
+    coin, t: Number(obj["t"]), T: Number(obj["T"]), o: Number(obj["o"]),
+    h: Number(obj["h"]), l: Number(obj["l"]), c: Number(obj["c"]), v: Number(obj["v"]),
   };
   return isClosedBar(bar, Date.now()) ? bar : null;
 }
@@ -193,7 +193,7 @@ export function compareStrategies(history: PaperHistory, now = Date.now()): Stra
     const trainTrades = result.all.filter(t => t.closedAt !== null && t.closedAt < boundary);
     const validationTrades = result.all.filter(t => t.closedAt !== null && t.closedAt >= boundary);
     const train = stats(trainTrades), validation = stats(validationTrades);
-    let equity = CFG.initial_equity, high = equity, drawdown = 0;
+    let equity: number = CFG.initial_equity, high = equity, drawdown = 0;
     for (const t of result.all) {
       equity += t.pnl ?? 0;
       high = Math.max(high, equity);
