@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+
+const read = path => readFileSync(new URL("../"+path, import.meta.url),"utf8");
+const scripts = JSON.parse(read("package.json")).scripts;
+
+test("V66 isolated preview preserves all TS/security/source/unit gates",()=>{
+  const preview = scripts["build:charts-render"];
+  for(const mandatory of [
+    "npm run typecheck:charts",
+    "npm run test:auto-charts",
+    "npm run test:charts-security",
+    "npm run test:charts-touch-v52",
+    "npm run test:charts-clarity-v58",
+    "npm run test:charts-focus-v63",
+    "npm run test:charts-mobile-flow-v64",
+    "npm run test:charts-touch-lens-v65",
+    "npm run test:charts-preview-release-v66",
+    "npm run typecheck",
+    "npm run audit:charts:report",
+    "npm run build:charts-review",
+    "npm run test:charts-bundle-v48",
+    "node scripts/prepare-charts-render-preview.mjs",
+    "node scripts/charts-browser-qa-probe.mjs",
+  ]) assert.ok(preview.includes(mandatory), "Missing review gate: "+mandatory);
+  assert.ok(preview.endsWith("node scripts/charts-browser-qa-probe.mjs"),
+    "Vercel's static review must finish with explicit browser availability receipt");
+  assert.doesNotMatch(preview, /npm run test:charts-[a-z-]*browser/,
+    "Vercel must not execute Chromium without Linux shared libraries");
+  const config=JSON.parse(read("vercel.json"));
+  assert.equal(config.buildCommand,"npm run build:charts-render");
+  assert.equal(config.outputDirectory,"dist/charts-review");
+});
+
+test("V66 real Chromium suite stays mandatory for production releases",()=>{
+  const prod = scripts["qa:charts:production"];
+  const review = scripts["qa:charts:review-browser"];
+  for(const name of [
+    "test:charts-v11-browser", "test:charts-touch-browser-v52",
+    "test:charts-clarity-browser-v58", "test:charts-market-map-browser-v59",
+    "test:charts-display-browser-v60", "test:charts-focus-browser-v63",
+    "test:charts-mobile-flow-browser-v64", "test:charts-touch-lens-browser-v65",
+    "test:charts-institutional-browser",
+  ]){
+    assert.match(prod, new RegExp("npm run "+name+"(?: &&|$)"));
+    assert.match(review, new RegExp("npm run "+name+"(?: &&|$)"));
+  }
+  assert.match(prod,/npm run audit:charts:gate/);
+  assert.match(prod,/npm run test:charts-preview-release-v66/);
+});
+
+test("V66 fail-closed QA receipt never certifies a preview as production-ready",()=>{
+  const probe = read("scripts/charts-browser-qa-probe.mjs");
+  assert.match(probe,/productionQa: "NOT_CERTIFIED"/);
+  assert.match(probe,/buildStage: "STATIC_PREVIEW_BUILT"/);
+  assert.match(probe,/VERCEL_GIT_COMMIT_SHA/);
+  assert.match(probe,/CHROMIUM_SYSTEM_LIBRARY_MISSING/);
+  assert.match(probe,/qa-status.json/);
+  assert.match(probe,/@@CHARTS_BROWSER_VERDICT/);
+});
+
+test("V66 strict Linux browser workflow runs for stacked chart PR branches",()=>{
+  const workflow=read(".github/workflows/veto-charts-release-qa.yml");
+  assert.match(workflow, /feature\/veto-charts-\*/);
+  assert.match(workflow,/runs-on: ubuntu-24\.04/);
+  assert.match(workflow,/playwright install --with-deps chromium/);
+  assert.match(workflow,/npm run qa:charts:production/);
+  assert.doesNotMatch(workflow,/continue-on-error:\s*true/);
+});
