@@ -34,3 +34,18 @@
 .v80-perf-notice{padding:6px 7px;border:1px solid rgba(168,197,212,.25);
  border-radius:6px;color:#e1eff5!important;background:rgba(57,88,113,.26)}
 @media(max-width:700px){.v80-perf-actions button{min-height:40px}}
+
+/* V81 isolated diagnostics: A/B selection does not appear to regular users. */
+.v81-mode-select{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.v81-mode-select button{min-height:38px;padding:5px 4px;border-radius:6px;
+ border:1px solid rgba(175,199,213,.25);background:rgba(23,35,45,.62);
+ color:#c0cbd4;font-size:9px;letter-spacing:.02em;font-weight:700;
+ cursor:pointer}
+.v81-mode-select button.active{border-color:rgba(150,217,228,.85);
+ background:rgba(80,158,175,.27);color:#edfbff}
+.v81-mode-select button:disabled{opacity:.5;cursor:not-allowed}
+.v81-mode-select button:focus-visible{outline:2px solid #a8deeb;outline-offset:2px}
+.v81-comparison{display:grid;gap:5px;padding:8px;border-radius:7px;
+ background:rgba(23,36,47,.64);border:1px solid rgba(157,192,214,.18);
+ font-size:9px;color:#bbd1df}
+.v81-comparison strong{color:#dbf3ff;font-variant-numeric:tabular-nums}
