@@ -240,8 +240,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
  const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta.VETO_GUARDED!;
  const rationale=run?.last_reason??"";
- const evidenceQuality=Number(/quality=(\\d+)/.exec(rationale)?.[1]??NaN);
- const evidenceConfidence=Number(/confidence=(\\d+)/.exec(rationale)?.[1]??NaN);
+ const evidenceQuality=Number(/quality=(\d+)/.exec(rationale)?.[1]??NaN);
+ const evidenceConfidence=Number(/confidence=(\d+)/.exec(rationale)?.[1]??NaN);
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
  const evidenceStatus=!run?.last_observed_at?"AWAITING":/VETO|EVIDENCE_GAP|INVALID/i.test(rationale)?"WITHHELD":"OBSERVED";
  const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary.balanced!;
@@ -338,7 +338,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
       </div>
       <div className="v75-engine-metrics">
        <div><span>{ru?"Гипотеза":"Hypothesis"}</span>
-        <strong>{hypothesis.id} · {hypothesis.ru}</strong>
+        <strong>{hypothesis.id} · {ru?hypothesis.ru:hypothesis.en}</strong>
         <small>{ru?hypothesis.ruleRu:hypothesis.ruleEn}</small>
        </div>
        <div><span>{ru?"Рыночный режим":"Market regime"}</span>
@@ -354,7 +354,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
         <small>{ru?"Не вероятность прибыли":"Not profit probability"}</small>
        </div>
        <div><span>{ru?"Риск и экспозиция":"Risk budget"}</span>
-        <strong>{riskProfile.ru} · {risks[run?.risk_mode??"balanced"]}</strong>
+        <strong>{ru?riskProfile.ru:riskProfile.en} · {risks[run?.risk_mode??"balanced"]}</strong>
         <small>STOP {riskProfile.stop} · TARGET {riskProfile.target}</small>
        </div>
       </div>
