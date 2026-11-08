@@ -1,0 +1,54 @@
+/* V70: proof remains within existing Lens, never changes chart geometry. */
+.v10-workspace[data-theme] .v70-proof{
+  display:grid;gap:7px;min-width:0;padding:10px;
+  background:rgba(115,143,168,.075);
+  border:1px solid rgba(164,187,205,.22);
+  border-radius:9px;color:var(--v19-text,#e5edf4);
+}
+.v10-workspace[data-theme] .v70-proof-head{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:6px;
+}
+.v10-workspace[data-theme] .v70-proof-head strong{
+  font:750 10px/1.4 ui-monospace,monospace;letter-spacing:.075em;
+}
+.v10-workspace[data-theme] .v70-proof-head span{
+  font-size:9px;letter-spacing:.045em;color:#8fd1b7;
+}
+.v10-workspace[data-theme] .v70-proof[data-v70-proof-state="CANDIDATE"] .v70-proof-head span{
+  color:#f1c889;
+}
+.v10-workspace[data-theme] .v70-proof[data-v70-proof-state="WITHHELD"] .v70-proof-head span{
+  color:#f3a39e;
+}
+.v10-workspace[data-theme] .v70-proof p{
+  margin:0;font-size:11px;line-height:1.48;
+  white-space:normal;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v70-proof-facts{
+  display:grid;gap:4px;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.v10-workspace[data-theme] .v70-proof-facts span{
+  color:#abbccb;font-size:10px;line-height:1.45;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v70-proof-facts b{
+  color:#e3eaf1;font-weight:650;font-variant-numeric:tabular-nums;
+}
+.v10-workspace[data-theme] .v70-proof > small{
+  font-size:9px;line-height:1.45;color:#a1b4c2;overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v70-proof p.v70-proof-limitation{
+  padding-top:6px;border-top:1px solid rgba(160,182,200,.16);
+  color:#c3d0da;
+}
+.v10-workspace[data-theme] .v17-lens-explanation-actions
+  span[data-v70-evidence-verdict="WITHHELD"] i{background:#f3a39e}
+@media(max-width:900px){
+  .v10-workspace[data-theme] .v70-proof{padding:9px;gap:6px}
+  .v10-workspace[data-theme] .v70-proof-facts{grid-template-columns:1fr}
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="false"]
+    .v70-proof{max-height:148px;overflow:auto;overscroll-behavior:contain}
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v70-proof *{animation:none!important;transition:none!important}
+}
