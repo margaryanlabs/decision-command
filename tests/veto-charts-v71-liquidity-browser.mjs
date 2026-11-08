@@ -97,8 +97,8 @@ try{
     const output=await liquidity.innerText();
     assert.match(output,/VETO \/ LIQUIDITY CONTEXT/);
     assert.match(output,/Повторяющиеся ценовые уровни/);
-    assert.match(output,/77080/);
-    assert.match(output,/77100/);
+    assert.match(output,/77,080/);
+    assert.match(output,/77,100/);
     assert.doesNotMatch(output,/77,070/,
       "one-off large bid must not be labeled repeated");
     assert.match(output,/НЕ карта стопов или ликвидаций/);
