@@ -103,7 +103,7 @@ export function mergeCloudChartPreset(
     ...workspace,
     symbol:preset["symbol"],
     interval:preset["interval"],
-    views:{..["views"],[key]:{
+    views:{...views,[key]:{
       ...prior,mode:preset["mode"],layers:preset["layers"],
       selectedId:null,viewport,
     }},
