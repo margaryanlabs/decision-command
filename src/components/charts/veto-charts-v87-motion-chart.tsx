@@ -133,17 +133,17 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         aria-label={ru?"Анимированные демонстрационные свечи, не реальные цены":"Animated demonstration candles, not actual market quotes"}>
         <defs>
           <linearGradient id="vc87StructureGradient" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0" stopColor="#f8dfbd" stopOpacity=".85"/>
-            <stop offset="1" stopColor="#e59b63" stopOpacity=".85"/>
+            <stop offset="0" stopColor="#e9e9ec" stopOpacity=".85"/>
+            <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#e9aa75" stopOpacity=".2"/>
-            <stop offset="1" stopColor="#e9aa75" stopOpacity="0"/>
+            <stop offset="0" stopColor="#dca886" stopOpacity=".2"/>
+            <stop offset="1" stopColor="#dca886" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
-            <stop offset="0" stopColor="#f4c198" stopOpacity="0"/>
-            <stop offset=".5" stopColor="#f4c198" stopOpacity=".22"/>
-            <stop offset="1" stopColor="#f4c198" stopOpacity="0"/>
+            <stop offset="0" stopColor="#e9e9ec" stopOpacity="0"/>
+            <stop offset=".5" stopColor="#e9e9ec" stopOpacity=".22"/>
+            <stop offset="1" stopColor="#e9e9ec" stopOpacity="0"/>
           </linearGradient>
           <filter id="vc87Glowy" x="-100%" y="-100%" width="300%" height="300%">
             <feGaussianBlur stdDeviation="5"/>
@@ -151,35 +151,35 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         </defs>
         {[55,105,155,205,255].map((y,i)=><g key={y}>
           <line x1="34" x2="646" y1={y} y2={y}
-            stroke="#8f8991" strokeWidth=".7" strokeOpacity=".22"/>
+            stroke="#9aa9ba" strokeWidth=".7" strokeOpacity=".22"/>
           <text x="655" y={y+3} textAnchor="middle"
-            fill="#9f9595" fontSize="10" fontFamily="monospace">{90-i*17}</text>
+            fill="#959ba5" fontSize="10" fontFamily="monospace">{90-i*17}</text>
         </g>)}
         {[78,158,238,318,398,478,558,638].map(x=>
           <line key={x} x1={x} x2={x} y1="34" y2="325"
-            stroke="#8f8991" strokeWidth=".7" strokeOpacity=".12"/>
+            stroke="#9aa9ba" strokeWidth=".7" strokeOpacity=".12"/>
         )}
         <g aria-hidden="true">
-          <line x1="34" x2="646" y1="284" y2="284" stroke="#6d6569" strokeOpacity=".5"/>
-          <text x="40" y="345" fontSize="10" fill="#87858e" fontFamily="monospace">T-40</text>
-          <text x="333" y="345" fontSize="10" fill="#87858e" fontFamily="monospace">T-20</text>
-          <text x="608" y="345" fontSize="10" fill="#87858e" fontFamily="monospace">T-01</text>
+          <line x1="34" x2="646" y1="284" y2="284" stroke="#34373e" strokeOpacity=".5"/>
+          <text x="40" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-40</text>
+          <text x="333" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-20</text>
+          <text x="608" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-01</text>
         </g>
         {showLevels&&visibleCount>=17&&<g className="vc87-level-lines">
           <line x1="60" x2="640" y1={toY(58)} y2={toY(58)}
-            stroke="#d7a57b" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
+            stroke="#dca886" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
           <rect x="481" y={toY(58)-27} width="148" height="20" rx="5"
-            fill="#332620" stroke="#8b5d43" strokeWidth=".8"/>
-          <text x="489" y={toY(58)-13} fill="#f2be96" fontSize="10">
+            fill="#191b21" stroke="#76513e" strokeWidth=".8"/>
+          <text x="489" y={toY(58)-13} fill="#dca886" fontSize="10">
             {ru?"УРОВЕНЬ · ДЕМО":"LEVEL · DEMO"}
           </text>
         </g>}
         {showLevels&&visibleCount>=30&&<g className="vc87-level-lines">
           <line x1="60" x2="640" y1={toY(76)} y2={toY(76)}
-            stroke="#b9ccca" strokeWidth="1" strokeDasharray="4 6" strokeOpacity=".36"/>
+            stroke="#9aa9ba" strokeWidth="1" strokeDasharray="4 6" strokeOpacity=".36"/>
         </g>}
         {showStructure&&played.length>1&&<g>
-          <path d={graphLine} fill="none" stroke="#e79e6f" strokeWidth="10"
+          <path d={graphLine} fill="none" stroke="#dce5ed" strokeWidth="10"
             strokeLinecap="round" strokeLinejoin="round" opacity=".19"
             filter="url(#vc87Glowy)"/>
           <path d={graphLine} fill="none" stroke="url(#vc87StructureGradient)"
@@ -189,7 +189,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {played.map((c,i)=>{
           const x=toX(i),bull=c.close>=c.open,upper=toY(Math.max(c.close,c.open));
           const h=Math.max(2,Math.abs(toY(c.close)-toY(c.open)));
-          const shade=bull?"#edbd91":"#7299a0";
+          // Reuse VETO terminal bull/bear ink, not the unrelated V87 gold/teal.
+          const shade=bull?"#3acb9e":"#e16d7f";
           return <g key={i} className="vc87-candle" style={{animationDelay:"0ms"}}>
             <line x1={x} x2={x} y1={toY(c.high)} y2={toY(c.low)}
               stroke={shade} strokeWidth="1.5"/>
@@ -214,17 +215,17 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
           <rect x={latestX-18} y="35" width="36" height="288" fill="url(#vc87Scan)"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#e9b58b" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
+            stroke="#dca886" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
           <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7"
-            fill="#e9a972" opacity=".16" filter="url(#vc87Glowy)"/>
+            fill="#dca886" opacity=".16" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
-            stroke="#d5c1b3" strokeDasharray="3 5" opacity=".24"/>
+            stroke="#9aa9ba" strokeDasharray="3 5" opacity=".24"/>
           <line x1="35" x2="639" y1={selectedY} y2={selectedY}
-            stroke="#d5c1b3" strokeDasharray="3 5" opacity=".24"/>
-          <circle cx={selectedX} cy={selectedY} r="4.5" fill="#edc29f"
-            stroke="#17191f" strokeWidth="2"/>
+            stroke="#9aa9ba" strokeDasharray="3 5" opacity=".24"/>
+          <circle cx={selectedX} cy={selectedY} r="4.5" fill="#e9e9ec"
+            stroke="#07080b" strokeWidth="2"/>
         </g>}
       </svg>
       {selected&&visibleCount>0&&<div className="vc87-inspector" aria-live="off">
