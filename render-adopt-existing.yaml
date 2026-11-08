@@ -1,0 +1,24 @@
+# Proposal to ADOPT the already-live Render service, not create a 26th.
+# A Render Blueprint plan MUST be reviewed before approval; no deployment on file creation.
+services:
+  - type: web
+    runtime: static
+    name: veto-charts-v10-review
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: feature/veto-charts-v73-production-auth-telegram-20261108
+    buildCommand: npm ci --no-audit --no-fund && npm run typecheck:charts && npm run test:charts-account-v73 && npm run build:charts-review
+    staticPublishPath: dist/charts-review
+    autoDeploy: false
+    envVars:
+      - key: VITE_VETO_CHARTS_SUPABASE_URL
+        value: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+      - key: VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_X6mI9jBbihaIGDMwqV23hA_jKDsKHjt
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow

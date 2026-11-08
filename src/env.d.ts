@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_DEPLOY_ENV?: string;
   readonly VITE_BUILD_AT?: string;
   readonly VITE_CHARTS_REVIEW?: string;
+  readonly VITE_VETO_CHARTS_SUPABASE_URL?: string;
+  readonly VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY?: string;
   readonly VITE_PRODUCT_ANALYTICS_ENDPOINT?: string;
 }
 

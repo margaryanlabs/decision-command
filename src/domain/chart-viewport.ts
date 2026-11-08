@@ -5,6 +5,11 @@ export type ChartViewport = {
   /** Empty time-axis slots after the latest real candle. Never market data. */
   futureBars?: number;
 };
+/** No React/persistence work for unchanged touch sensor frames. */
+export function sameChartViewport(left:ChartViewport,right:ChartViewport):boolean {
+  return left.count===right.count&&left.endTime===right.endTime&&
+    (left.futureBars??0)===(right.futureBars??0);
+}
 export function chartFutureBars(view: ChartViewport, rows: readonly Candle[]): number {
   if (!rows.length || view.endTime != null) return 0;
   const count = Number.isFinite(view.count) ? Math.max(20, Math.round(view.count)) : 40;

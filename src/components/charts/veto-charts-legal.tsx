@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
 import { collectChartBrowserData, removeChartBrowserData } from "@/domain/veto-charts-local-data";
@@ -81,8 +82,8 @@ const legal: Record<VetoLegalKind, LegalDocument> = {
           "You can use public chart functionality without providing a portfolio or exchange credentials. Browser-local data can include selected instruments, display language and theme, favorites, recently opened markets, manual drawings, saved observations, research watch conditions and workspace choices.",
           "Вы можете пользоваться публичными графиками без предоставления портфеля или биржевых ключей. Локальные данные браузера могут включать выбранные инструменты, язык и тему, избранное, недавние рынки, рисунки, сохранённые наблюдения, условия Watch и настройки рабочего пространства."
         ), c(
-          "If you separately create an account or enable cloud features, your login details and any data you intentionally send to that service may be handled by the configured authentication and hosting providers. Server Market Memory is feature-gated and is not equivalent to browser-local observations.",
-          "Если вы отдельно создадите аккаунт или включите облачные функции, данные входа и отправленные вами сведения могут обрабатываться настроенными провайдерами авторизации и хостинга. Серверная Market Memory включается отдельно и не равнозначна локальным наблюдениям."
+          "VETO Charts email accounts use an isolated Supabase project for email authentication, optional display name, locale and watchlist. Telegram Mini App access, when enabled, verifies Telegram-signed initData server-side and stores Telegram account ID, optional name/username, short-lived hashed session identifiers and favorites in a separate protected database. Email and Telegram accounts are not automatically linked. Free/Pro entitlement status is server-controlled. The current four-bar research observation journal in Charts is browser-session-only, unless a future persistent cloud feature is explicitly activated.",
+          "Email-аккаунты VETO Charts используют отдельный проект Supabase: подтверждение почты, необязательное отображаемое имя, язык и избранные рынки. При включении Telegram Mini App сервер проверяет подписанные Telegram данные initData и хранит Telegram ID, необязательное имя/username, хеши краткосрочных сессий и избранное в защищённой базе. Email-аккаунты не связываются с Telegram автоматически. Права Free/Pro назначаются сервером. Текущий журнал рыночных наблюдений через четыре свечи хранится только в сессии браузера, пока отдельно не включена облачная функция."
         )] },
       { heading: c("2. Sources, requests and infrastructure", "2. Источники, запросы и инфраструктура"),
         text: [c(
@@ -277,11 +278,18 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
   return <div className="v45-legal">
     <a className="v45-legal-skip" href="#veto-legal-document">{ru ? "К содержанию" : "Skip to document"}</a>
     <header className="v45-legal-header">
-      <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
-        <span className="v45-legal-mark" aria-hidden="true">V</span>
-        <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
-      </a>
-      <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>
+      {import.meta.env.VITE_CHARTS_REVIEW === "true"
+        ? <Link className="v45-legal-brand" to="/veto-charts" aria-label="VETO Charts">
+            <span className="v45-legal-mark" aria-hidden="true">V</span>
+            <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
+          </Link>
+        : <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
+            <span className="v45-legal-mark" aria-hidden="true">V</span>
+            <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
+          </a>}
+      {import.meta.env.VITE_CHARTS_REVIEW === "true"
+        ? <Link className="v45-legal-back" to="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</Link>
+        : <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
     </header>
     <main className="v45-legal-layout" id="veto-legal-document">
       <aside className="v45-legal-side">

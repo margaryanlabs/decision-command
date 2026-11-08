@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
@@ -21,6 +21,11 @@ import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/cha
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
+import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
+import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
+import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
+import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
+import {v84PrecisionPinchTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
   chartWindow,
@@ -101,6 +106,10 @@ export function VetoChartsCanvas({
   ema,
   drawings,
   drawingTool,
+  onDrawingTool,
+  onUndoDrawing,
+  canUndoDrawing,
+  onShowDrawings,
   onCreateDrawing,
   onMoveDrawingAnchor,
   canEditDrawings,
@@ -120,6 +129,7 @@ export function VetoChartsCanvas({
   replayAvailable,
   focused,
   theme,
+  rendererMode="batch",
 }: {
   result: AutoChartResult;
   interval: AutoChartInterval;
@@ -131,6 +141,11 @@ export function VetoChartsCanvas({
   ema: boolean;
   drawings: ManualChartDrawing[];
   drawingTool: "cursor" | "horizontal" | "trendline";
+  /** Quick actions share the parent toolbar's canonical drawing state. */
+  onDrawingTool: (tool:"cursor"|"horizontal"|"trendline")=>void;
+  onUndoDrawing:()=>void;
+  canUndoDrawing:boolean;
+  onShowDrawings:()=>void;
   onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
   onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
   canEditDrawings: boolean;
@@ -152,6 +167,8 @@ export function VetoChartsCanvas({
   replayAvailable: boolean;
   focused: boolean;
   theme: "dark" | "light";
+  /** Legacy geometry is available only for explicit performance A/B testing. */
+  rendererMode?:V81RendererMode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -227,7 +244,30 @@ export function VetoChartsCanvas({
       commit: (next) => onViewportRef.current(next),
     });
   const gestureFrames = gestureFrameRef.current;
-  useEffect(() => () => gestureFrames.cancel(), [gestureFrames]);
+  // Android WebView may lose pointer capture without delivering pointerup or
+  // pointercancel. Abandon the whole touch session in that case; the remaining
+  // finger of an interrupted pinch must not silently become a one-finger pan.
+  const abortPointerGesture=useCallback(()=>{
+    gestureFrames.cancel();
+    touches.current.clear();
+    gesture.current=null;
+    suppressClick.current=true;
+    resetHover();
+  },[gestureFrames,resetHover]);
+  useEffect(()=>{
+    const onWindowBlur=()=>{if(touches.current.size)abortPointerGesture();};
+    const onVisibility=()=>{
+      if(document.visibilityState!=="visible"&&touches.current.size)
+        abortPointerGesture();
+    };
+    window.addEventListener("blur",onWindowBlur);
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>{
+      window.removeEventListener("blur",onWindowBlur);
+      document.removeEventListener("visibilitychange",onVisibility);
+      gestureFrames.cancel();
+    };
+  },[abortPointerGesture,gestureFrames]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   // Focus is a real expanded chart, not merely a hidden navigation dock.
@@ -292,6 +332,9 @@ export function VetoChartsCanvas({
   useEffect(() => {
     resetHover();
   }, [viewport.count, viewport.endTime, viewport.futureBars, resetHover]);
+  // Receipt times cannot change during a pan/zoom gesture; reuse this index
+  // across the full immutable candle snapshot rather than rebuilding per frame.
+  const candleIndex=useMemo(()=>candleCloseTimeIndex(result.rows),[result.rows]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
@@ -299,8 +342,14 @@ export function VetoChartsCanvas({
       right = width - (mobile ? 76 : 92),
       top = 30,
       bottom = height - 112;
-    const lo = Math.min(...window.rows.map((c) => c.low)),
-      hi = Math.max(...window.rows.map((c) => c.high));
+    // One pass to calculate plot extents rather than allocating three
+    // temporary arrays and spreading values on each pan / pinch.
+    let lo=Infinity,hi=-Infinity,maxVolume=1;
+    for(const candle of window.rows){
+      if(candle.low<lo)lo=candle.low;
+      if(candle.high>hi)hi=candle.high;
+      if(candle.volume>maxVolume)maxVolume=candle.volume;
+    }
     const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
     const low = (lo + hi - spread) / 2,
       high = low + spread;
@@ -319,8 +368,7 @@ export function VetoChartsCanvas({
           window.start + Math.floor(((pixel - left) / (right - left)) * span),
         ),
       );
-    const timeIndices = new Map(result.rows.map((row, i) => [row.closeTime, i]));
-    const atTime = (stamp: number) => timeIndices.get(stamp) ?? -1;
+    const atTime = (stamp: number) => candleIndex.get(stamp) ?? -1;
     return {
       ...window,
       left,
@@ -337,48 +385,41 @@ export function VetoChartsCanvas({
       index,
       atTime,
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
-      maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
+      maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile]);
-  // SVG candle bodies and volume bars are pure derivatives of the closed
-  // market window. Keep their React elements stable while a 60fps crosshair
-  // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
-  const candleMarks = useMemo(
-    () =>
-      g?.rows.map((c, i) => {
-        const x = g.x(g.start + i);
-        const color = c.close >= c.open ? CHART_INK.bull : CHART_INK.bear;
-        return (
-          <g key={c.openTime}>
-            <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
-            <rect
-              x={x - g.bar / 2}
-              y={g.y(Math.max(c.open, c.close))}
-              width={g.bar}
-              height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
-              rx=".45"
-              fill={color}
-            />
-          </g>
-        );
-      }) ?? [],
-    [g],
-  );
-  const volumeMarks = useMemo(
-    () =>
-      g?.rows.map((c, i) => (
-        <rect
-          key={c.openTime}
-          x={g.x(g.start + i) - g.bar / 2}
-          width={g.bar}
-          y={height - 30 - (c.volume / g.maxVolume) * 40}
-          height={(c.volume / g.maxVolume) * 40}
-          fill={c.close >= c.open ? CHART_INK.bull : CHART_INK.bear}
-          opacity=".35"
-        />
-      )) ?? [],
-    [g, height],
-  );
+  }, [result.rows, viewport, width, height, mobile, candleIndex]);
+  const observedPlotBounds=g?{
+    left:g.left,right:g.right,top:g.top,bottom:g.bottom,
+    lastObservedX:g.x(g.end),barWidth:g.bar,
+  }:null;
+  // V79: candle bodies/wicks and volume bars are still rendered for every
+  // observed closed candle, but use six direction-grouped SVG paths instead
+  // of up to 3 * visibleBars individual DOM nodes. No data is downsampled.
+  const batchedMarks=useMemo(()=>g&&rendererMode==="batch"?v79BatchCandlePaths(g.rows,{
+    x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,
+    volumeBottom:height-30,volumeHeight:40,maxVolume:g.maxVolume,
+  }):null,[g,height,rendererMode]);
+  // Legacy DOM is constructed only during explicit A/B diagnostics; it never
+  // loads alongside the batch renderer in the normal product experience.
+  const legacyCandleMarks=useMemo(()=>rendererMode==="legacy"&&g?
+    g.rows.map((c,i)=>{
+      const x=g.x(g.start+i);
+      const ink=c.close>=c.open?CHART_INK.bull:CHART_INK.bear;
+      return <g key={c.openTime}>
+        <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={ink}/>
+        <rect x={x-g.bar/2} y={g.y(Math.max(c.open,c.close))}
+          width={g.bar} height={Math.max(1,Math.abs(g.y(c.open)-g.y(c.close)))}
+          rx=".45" fill={ink}/>
+      </g>;
+    }):[],[g,rendererMode]);
+  const legacyVolumeMarks=useMemo(()=>rendererMode==="legacy"&&g?
+    g.rows.map((c,i)=><rect key={c.openTime}
+      x={g.x(g.start+i)-g.bar/2} width={g.bar}
+      y={height-30-(c.volume/g.maxVolume)*40}
+      height={(c.volume/g.maxVolume)*40}
+      fill={c.close>=c.open?CHART_INK.bull:CHART_INK.bear}
+      opacity=".35"
+    />):[],[g,height,rendererMode]);
   // EMA polylines contain up to hundreds of segments. Keep stable between
   // hover frames while preserving the exact closed-bar prefix at Replay.
   const emaMarks = useMemo(
@@ -450,18 +491,24 @@ export function VetoChartsCanvas({
   );
   const hovered = inspection.candle;
   const pinnedIndex = pinnedCloseTime == null ? -1
-    : result.rows.findIndex((row) => row.closeTime === pinnedCloseTime);
+    : candleIndex.get(pinnedCloseTime)??-1;
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
   // Source-stamped history strictly preceding this selected closed bar.
-  const moveContext = candle && result.status==="READY"
-    ? readV61CandleContext(result.rows,candle.closeTime,interval):null;
-  const effortContext = moveContext && candle && result.status==="READY"
-    ? readV62EffortResult(result.rows,candle.closeTime,interval):null;
+  // Evidence is fixed for a selected, verified candle: moving the mouse
+  // crosshair must not recompute historical context or effort analysis.
+  const moveContext = useMemo(()=>
+    candle && result.status==="READY"
+      ? readV61CandleContext(result.rows,candle.closeTime,interval):null,
+    [result.rows,result.status,candle?.closeTime,interval]);
+  const effortContext = useMemo(()=>
+    moveContext && candle && result.status==="READY"
+      ? readV62EffortResult(result.rows,candle.closeTime,interval):null,
+    [moveContext,result.rows,result.status,candle?.closeTime,interval]);
   const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
-    : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
+    : candleIndex.get(comparisonAnchorTime)??-1;
   const comparisonAnchor = comparisonAnchorIndex >= 0
     ? result.rows[comparisonAnchorIndex] : null;
   // Comparison is deliberately after-the-fact; never present it as a forecast,
@@ -476,19 +523,14 @@ export function VetoChartsCanvas({
     ? Math.round((candle.close - candle.low) / candleRange * 100) : null;
   const changePct = candle && candle.open > 0
     ? (candle.close / candle.open - 1) * 100 : null;
-  const confirmedHere = candle
+  const confirmedHere = useMemo(()=>candle
     ? objects.filter((o) => o.kind === "structure_event" && o.confirmedAt === candle.closeTime)
-    : [];
+    : [],[objects,candle?.closeTime]);
   // The closest level must have existed when this candle closed. Its CURRENT
   // state is deliberately not implied by a historical selection.
-  const priorLevel = candle
-    ? objects.filter((o) => o.kind.endsWith("zone") &&
-        o.confirmedAt <= candle.closeTime &&
-        o.anchors.every((anchor) => anchor.time <= candle.closeTime) &&
-        Number.isFinite(o.price) && o.price > 0)
-      .sort((a,b) => Math.abs(a.price - candle.close) - Math.abs(b.price - candle.close)
-        || a.confirmedAt - b.confirmedAt)[0]
-    : undefined;
+  const priorLevel = useMemo(()=>candle
+    ? nearestEligibleCandleZone(objects,candle.closeTime,candle.close)
+    : undefined,[objects,candle?.closeTime,candle?.close]);
   const levelDistancePct = candle && priorLevel
     ? (candle.close / priorLevel.price - 1) * 100 : null;
   const upperWickFraction = candle && candleRange > 0
@@ -697,12 +739,13 @@ export function VetoChartsCanvas({
   const position = useCallback(
     (event: { clientX: number; clientY: number }) => {
       const rect = svg.current?.getBoundingClientRect();
-      return rect
-        ? {
-            x: ((event.clientX - rect.left) * width) / rect.width,
-            y: ((event.clientY - rect.top) * height) / rect.height,
-          }
-        : null;
+      if(!rect||rect.width<=0||rect.height<=0||
+         !Number.isFinite(rect.width)||!Number.isFinite(rect.height)||
+         !Number.isFinite(event.clientX)||!Number.isFinite(event.clientY))
+        return null;
+      const x=((event.clientX-rect.left)*width)/rect.width;
+      const y=((event.clientY-rect.top)*height)/rect.height;
+      return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
     },
     [width, height],
   );
@@ -747,12 +790,12 @@ export function VetoChartsCanvas({
     event.stopPropagation();
     event.preventDefault();
     const point = position(event);
-    if (!point) return;
-    const candle = result.rows[g.index(point.x)];
-    const price = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
-    if (!candle) return;
-    const candidate = { time: candle.closeTime, price };
-    if (!moveManualDrawingAnchor(drawing, active.anchorIndex, candidate, loadedCloseTimes)) return;
+    if (!point||!observedPlotBounds)return;
+    const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+    const candidate=v83ObservedDrawingPoint(bounded,observedPlotBounds,
+      result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+    if (!candidate||!moveManualDrawingAnchor(drawing,active.anchorIndex,candidate,loadedCloseTimes))
+      return;
     if (candidate.time === active.current.time && candidate.price === active.current.price) return;
     active.current = candidate;
     setAnchorPreview({
@@ -766,6 +809,21 @@ export function VetoChartsCanvas({
     if (!active || active.pointerId !== event.pointerId) return;
     event.stopPropagation();
     event.preventDefault();
+    // Pointerup may carry a more recent position than the last pointermove
+    // (especially on 60/120 Hz Android devices). Use that final observed
+    // candle only if it passes exactly the same bounds and drawing rules.
+    if(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
+      const point=position(event);
+      if(point){
+        const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+        const next=v83ObservedDrawingPoint(bounded,observedPlotBounds,
+          result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+        const original=drawings.find(item=>item.id===active.drawingId);
+        if(next&&original&&
+           moveManualDrawingAnchor(original,active.anchorIndex,next,loadedCloseTimes))
+          active.current=next;
+      }
+    }
     activeAnchor.current = null;
     setAnchorPreview(null);
     suppressClick.current = true;
@@ -922,37 +980,22 @@ export function VetoChartsCanvas({
           event.currentTarget.setPointerCapture(event.pointerId);
       } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
-    if (drag.multiTouch && points.length === 2 && drag.distance > 0) {
+    if (drag.multiTouch && points.length === 2 && drag.distance >= 8) {
       drag.moved = true;
       suppressClick.current = true;
-      const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
-      if (distance > 0) {
-        const midpoint = position({
-          clientX: (points[0]!.x + points[1]!.x) / 2,
-          clientY: (points[0]!.y + points[1]!.y) / 2,
-        });
-        if (midpoint && g.right > g.left) {
-          const targetFraction = Math.max(
-            0,
-            Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
-          );
-          const factor = drag.distance / distance;
-          // Ignore pointer sensor jitter; otherwise Android can trigger React
-          // work with no actual visible change while both fingers are resting.
-          if (
-            Math.abs(factor - 1) > 0.01 ||
-            Math.abs(targetFraction - drag.pinchStartFraction) > 0.01
-          )
-            gestureFrames.schedule(
-              zoomChartViewportAt(
-                result.rows,
-                drag.view,
-                factor,
-                drag.pinchStartFraction,
-                targetFraction,
-              ),
-            );
-        }
+      const distance=Math.hypot(points[0]!.x-points[1]!.x,points[0]!.y-points[1]!.y);
+      const midpoint=position({
+        clientX:(points[0]!.x+points[1]!.x)/2,
+        clientY:(points[0]!.y+points[1]!.y)/2,
+      });
+      if(midpoint&&g.right>g.left){
+        const targetFraction=Math.max(0,Math.min(1,
+          (midpoint.x-g.left)/(g.right-g.left)));
+        const next=v84PrecisionPinchTarget(
+          result.rows,drag.view,gestureFrames.latest(viewport),
+          drag.distance,distance,drag.pinchStartFraction,targetFraction,
+        );
+        if(next)gestureFrames.schedule(next);
       }
     } else if (
       !drag.multiTouch &&
@@ -986,7 +1029,7 @@ export function VetoChartsCanvas({
     } else if (drag) drag.moved = true;
     if (scenarioTap || !g || !drag || drag.moved) return;
     const p = position(event);
-    if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
+    if(!v83IsObservedCandlePointer(p,observedPlotBounds!))return;
     if (drawingTool === "cursor") {
       // Android WebView retargets synthetic click when pointer capture was on
       // the SVG, so handle a stationary tap at pointer-up, not only onClick.
@@ -1002,8 +1045,9 @@ export function VetoChartsCanvas({
       }
       return;
     }
-    const point = { time: result.rows[g.index(p.x)]!.closeTime, price: g.price(p.y) };
-    if (point.price <= 0) return;
+    const point=v83ObservedDrawingPoint(p,observedPlotBounds!,
+      result.rows[g.index(p.x)]?.closeTime,g.price(p.y));
+    if(!point)return;
     if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
     else if (!draft) setDraft(point);
     else if (draft.time !== point.time) {
@@ -1490,12 +1534,13 @@ export function VetoChartsCanvas({
           onPointerDownCapture={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={() => {
-            gestureFrames.cancel();
-            touches.current.clear();
-            gesture.current = null;
-            suppressClick.current = true;
-            resetHover();
+          onPointerCancel={(event)=>{
+            if(touches.current.has(event.pointerId))abortPointerGesture();
+          }}
+          onLostPointerCapture={(event)=>{
+            // Normal pointerup has already removed the pointer before the
+            // browser dispatches its automatic lost-capture notification.
+            if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onPointerLeave={() => {
             if (!gesture.current) resetHover();
@@ -1711,7 +1756,15 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
+            {rendererMode==="batch"?<g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
+              data-v79-rendered-bars={batchedMarks?.renderedBars}
+              pointerEvents="none">
+              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
+              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none"/>
+              <path d={batchedMarks?.bullBodies??""} fill={CHART_INK.bull}/>
+              <path d={batchedMarks?.bearBodies??""} fill={CHART_INK.bear}/>
+            </g>:<g data-candle-geometry="observed-closed-bars" data-v81-legacy="true"
+              pointerEvents="none">{legacyCandleMarks}</g>}
             {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
               <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
                 data-v24-marker-time={comparisonAnchorTime}>
@@ -1767,7 +1820,9 @@ export function VetoChartsCanvas({
                   data-anchor-time-a={a.time}
                   data-anchor-time-b={b?.time}
                   pointerEvents={drawingTool === "cursor" ? undefined : "none"}
-                  onPointerDown={(e) => e.stopPropagation()}
+                  // A manual line is NOT a pan blocker. Let the chart's SVG
+                  // receive pointerdown/move; moved gestures suppress click
+                  // selection. Anchor handles stop propagation themselves.
                   onClick={() => {
                     if (!suppressClick.current) onSelectDrawing(d.id);
                   }}
@@ -2014,7 +2069,12 @@ export function VetoChartsCanvas({
           <text x={g.left} y={height - 77} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
-          <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
+          {rendererMode==="batch"?<g data-volume-geometry="observed-base-volume" data-v79-batched="true"
+            pointerEvents="none" opacity=".35">
+            <path d={batchedMarks?.bullVolumes??""} fill={CHART_INK.bull}/>
+            <path d={batchedMarks?.bearVolumes??""} fill={CHART_INK.bear}/>
+          </g>:<g data-volume-geometry="observed-base-volume" data-v81-legacy="true"
+            pointerEvents="none">{legacyVolumeMarks}</g>}
         </svg>
       )}
       {pinnedVisible && candle && pinned && (
@@ -2256,6 +2316,34 @@ export function VetoChartsCanvas({
         className="v10-canvas-foot"
         title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
       >
+        <div className="v85-mobile-tools" role="group"
+          aria-label={ru?"Быстрые инструменты графика":"Quick chart tools"}
+          data-v85-one-hand-tools="true">
+          {([
+            ["cursor",MousePointer2,ru?"Сдвиг":"Pan"],
+            ["horizontal",Crosshair,ru?"Уровень":"Level"],
+            ["trendline",TrendingUp,ru?"Тренд":"Trend"],
+          ] as const).map(([tool,Icon,label])=><button type="button"
+            key={tool}
+            data-v85-tool={tool}
+            title={label}
+            aria-label={label}
+            aria-pressed={drawingTool===tool}
+            disabled={tool!=="cursor"&&(!canEditDrawings||!g)}
+            onClick={()=>onDrawingTool(tool)}
+          ><Icon size={17}/><span>{label}</span></button>)}
+          <button type="button" data-v85-undo="true"
+            title={ru?"Отменить последнюю линию":"Undo last drawing change"}
+            aria-label={ru?"Отменить последнее изменение рисунка":"Undo last drawing change"}
+            disabled={!canUndoDrawing}
+            onClick={onUndoDrawing}
+          ><Undo2 size={17}/><span>{ru?"Отмена":"Undo"}</span></button>
+          <button type="button" data-v85-drawing-list="true"
+            title={ru?"Выбрать сохранённые линии":"Open saved drawings"}
+            aria-label={ru?"Выбрать сохранённые линии":"Open saved drawings"}
+            onClick={onShowDrawings}
+          ><List size={17}/><span>{ru?"Линии":"Lines"}</span></button>
+        </div>
         <span>
           {drawingTool === "trendline"
             ? draft
@@ -2293,7 +2381,7 @@ export function VetoChartsCanvas({
               : `${hiddenTrendlines} trendlines outside history`}
           </span>
         )}
-        <div>
+        <div data-v85-zoom-controls="true">
           <button
             type="button"
             disabled={!g}

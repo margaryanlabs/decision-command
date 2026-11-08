@@ -1,0 +1,31 @@
+/**
+ * VETO Charts V73 standalone consumer identity.
+ * Intentionally NOT the institutional Decision Command Supabase client.
+ * Only a browser-safe publishable key is allowed here.
+ */
+import {createClient, type SupabaseClient} from "@supabase/supabase-js";
+const url=import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL?.trim()??"";
+const key=import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY?.trim()??"";
+let singleton:SupabaseClient|null=null;
+export function vetoChartsSupabase():SupabaseClient|null {
+  if (!url.startsWith("https://") || !key.startsWith("sb_publishable_")) return null;
+  singleton??=createClient(url,key,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
+    global:{headers:{"X-Client-Info":"veto-charts-v73"}},
+  });
+  return singleton;
+}
+export function vetoChartsTelegramEndpoint():string|null {
+  if(!url.startsWith("https://"))return null;
+  return url+"/functions/v1/veto-charts-telegram";
+}
+export function vetoChartsPublishableKey():string {return key;}
+export function readTelegramInitData():string {
+  if(typeof window==="undefined")return "";
+  const maybe=window as Window&{Telegram?:{WebApp?:{initData?:string,ready?:()=>void,expand?:()=>void}}};
+  return maybe.Telegram?.WebApp?.initData??"";
+}
+export function normalizeMarketSymbol(value:string):string|null {
+  const v=value.trim().toUpperCase();
+  return /^[A-Z0-9._-]{1,24}$/.test(v)?v:null;
+}

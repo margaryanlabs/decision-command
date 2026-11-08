@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {
+  v89ConfirmedDemoPivots,v89ClampVisibleCandles,v89ReplayDelayMs,
+} from "../src/domain/veto-charts-v89-hero-scene.ts";
+import {buildV87DemoCandles} from "../src/domain/veto-charts-v87-demo-candles.ts";
+
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const cssFiles=[
+  "src/components/charts/veto-charts-v86-landing.css",
+  "src/components/charts/veto-charts-v87-motion-chart.css",
+  "src/components/charts/veto-charts-v88-brand.css",
+  "src/components/charts/veto-charts-v89-hero-scene.css",
+];
+const palette=new Set([
+  "#07080b","#0e1014","#111317","#191b21","#24262a",
+  "#29282a","#34373e","#241319","#5a1929",
+  "#e9e9ec","#f0eeed","#959ba5","#737982",
+  "#e5364b","#af3447","#ff5367","#ef4055","#b91e36","#d14659",
+  "#3acb9e","#9aa9ba","#dce5ed","#858d98",
+  "#000000","#ffffff","#101217","#47343f","#48404a","#49434b","#79303d",
+  "#953244","#9e3043","#a9afb9","#ad3448","#c91f39","#df364b",
+  "#f04455","#f1f2f5","#f5e9ec",
+]);
+function rgbHex(input){
+  const x=input.slice(1).toLowerCase();
+  if(x.length===3||x.length===4)return "#"+[...x.slice(0,3)].map(c=>c+c).join("");
+  return "#"+x.slice(0,6);
+}
+function rgbToHex([r,g,b]){
+  return "#"+[r,g,b].map(n=>Number(n).toString(16).padStart(2,"0")).join("");
+}
+
+test("V89 strips old brand colors from every legacy CSS layer, not only the final override",()=>{
+  for(const file of cssFiles){
+    const code=read(file);
+    for(const m of code.matchAll(/#[0-9a-fA-F]{3,8}\b/g)){
+      const value=rgbHex(m[0]);
+      assert.ok(palette.has(value),`${file}: unexpected old token ${m[0]}`);
+    }
+    // rgb() literals with explicit channel triples must also be canonical.
+    for(const m of code.matchAll(/rgba?\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})/g)){
+      const value=rgbToHex(m.slice(1,4));
+      assert.ok(palette.has(value),`${file}: unexpected legacy rgba color ${value}`);
+    }
+  }
+});
+
+test("V90 reserves green for bullish candles; all branded UI is crimson red",()=>{
+  for(const path of cssFiles){
+    const source=read(path);
+    if(path.endsWith("veto-charts-v88-brand.css")){
+      assert.match(source,/--vc88-bull:#3acb9e/);
+      assert.match(source,/--vc88-bear:#e5364b/);
+      const declarations=source.replace(/\/\*[\s\S]*?\*\//g,"");
+      assert.doesNotMatch(declarations.replace("--vc88-bull:#3acb9e",""),/#3acb9e/);
+    }else{
+      assert.doesNotMatch(source,/#3acb9e/);
+    }
+    assert.doesNotMatch(source,/#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d/i);
+  }
+  const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
+  assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
+  assert.match(chart,/stroke="#e5364b"/);
+});
+
+test("V89 confirms an annotation only once its next two demo candles exist",()=>{
+  const demo=[
+    {open:3,high:5,low:2,close:4,volume:3},
+    {open:4,high:6,low:3,close:5,volume:3},
+    {open:5,high:10,low:4,close:7,volume:3},
+    {open:7,high:7,low:3,close:5,volume:3},
+    {open:5,high:6,low:2,close:3,volume:3},
+    {open:3,high:8,low:3,close:7,volume:3},
+    {open:7,high:9,low:4,close:8,volume:3},
+  ];
+  assert.deepEqual(v89ConfirmedDemoPivots(demo,4),[]);
+  const whenFive=v89ConfirmedDemoPivots(demo,5);
+  assert.ok(whenFive.some(x=>x.kind==="high"&&x.index===2&&x.confirmedAt===4));
+  assert.ok(whenFive.every(x=>x.confirmedAt<5));
+  for(let visible=0;visible<=demo.length;visible++)
+    assert.ok(v89ConfirmedDemoPivots(demo,visible).every(x=>x.confirmedAt<visible));
+  assert.deepEqual(v89ConfirmedDemoPivots(demo,NaN),[]);
+  assert.deepEqual(v89ConfirmedDemoPivots(demo,4.5),[]);
+  const actual=buildV87DemoCandles("4H");
+  assert.ok(v89ConfirmedDemoPivots(actual,40).length>0);
+});
+
+test("V89 scrubbing and replay speed preserve bounded deterministic state",()=>{
+  assert.equal(v89ClampVisibleCandles(-1,40),0);
+  assert.equal(v89ClampVisibleCandles(100,40),40);
+  assert.equal(v89ClampVisibleCandles(15.8,40),15);
+  assert.equal(v89ClampVisibleCandles(NaN,40),0);
+  assert.equal(v89ClampVisibleCandles(10,Infinity),0);
+  assert.equal(v89ReplayDelayMs(.5),150);
+  assert.equal(v89ReplayDelayMs(1),75);
+  assert.equal(v89ReplayDelayMs(2),38);
+  const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
+  assert.match(source,/data-v89-scrubber="true"/);
+  assert.match(source,/v89ClampVisibleCandles\(count,total\)/);
+  assert.match(source,/v89ReplayDelayMs\(playbackSpeed\)/);
+  assert.match(source,/v89ConfirmedDemoPivots\(candles,visibleCount\)/);
+  assert.match(source,/setPageVisible\(document\.visibilityState==="visible"\)/);
+  assert.match(source,/setPlaybackSpeed\(/);
+  assert.match(source,/style=\{\{"--vc89-progress"/);
+  assert.match(source,/onChange=\{event=>scrubTo\(Number\(event\.target\.value\)\)\}/);
+});
+
+test("V89 keeps all new animation scoped, touch-friendly and explicitly nonlive",()=>{
+  const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
+  const css=read("src/components/charts/veto-charts-v89-hero-scene.css");
+  assert.match(source,/CONFIRMED PIVOT · DEMO/);
+  assert.match(source,/Только после двух следующих свечей/);
+  assert.match(source,/не котировки и не торговый сигнал/i);
+  assert.match(source,/<Link to="\/veto-charts">/);
+  assert.match(css,/@media\(max-width:550px\)/);
+  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(css,/--vc89-progress/);
+  assert.match(source,/IntersectionObserver/);
+  assert.doesNotMatch(source,/window\.fetch\(|new WebSocket|Math\.random\(/);
+  assert.doesNotMatch(css,/position:fixed/);
+});

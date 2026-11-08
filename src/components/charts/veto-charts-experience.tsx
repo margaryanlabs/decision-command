@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
+import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
+import {v84NextVisibleDrawingId} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   Activity,
   ArrowUpRight,
@@ -6,6 +10,8 @@ import {
   BellRing,
   ChartCandlestick,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Crosshair,
   Copy,
@@ -28,10 +34,12 @@ import {
   Trash2,
   TrendingUp,
   Undo2,
+  UserRound,
   X,
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import {readRequestedChartMarket,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
@@ -99,6 +107,7 @@ import {
   chartObjectFocusViewport,
   chartWindow,
   chartFutureBars,
+  sameChartViewport,
   type ChartViewport,
 } from "@/domain/chart-viewport";
 import { describeChartObject } from "@/domain/chart-analyst-tools";
@@ -142,6 +151,10 @@ import "./veto-charts-v63-focus.css";
 import "./veto-charts-v64-mobile.css";
 import "./veto-charts-v65-touch-lens.css";
 import "./veto-charts-v70-lens-passport.css";
+import "./veto-charts-v74-market-links.css";
+import "./veto-charts-v84-gestures.css";
+import "./veto-charts-v85-one-hand.css";
+import "./veto-charts-v86-entry.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -190,6 +203,23 @@ export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  // Diagnostics never run for ordinary visitors. The overlay measures only
+  // local browser-frame cadence, and no telemetry leaves the device.
+  const perfProbe=standaloneReview&&typeof window!=="undefined"&&
+    new URLSearchParams(window.location.search).get("perf")==="1";
+  const [rendererMode,setRendererMode]=useState<V81RendererMode>(()=>
+    v81RequestedRenderer(typeof window!=="undefined"?window.location.search:"",standaloneReview));
+  const changeDiagnosticRenderer=useCallback((mode:V81RendererMode)=>{
+    if(!perfProbe)return;
+    setRendererMode(mode);
+    const url=new URL(window.location.href);
+    url.searchParams.set("renderer",mode);
+    window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+  },[perfProbe]);
+  const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
+    standaloneReview && typeof window!=="undefined"
+      ? readRequestedChartMarket(window.location.search) : null);
+  const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "degraded">("loading");
@@ -442,7 +472,15 @@ export function VetoChartsExperience() {
       })),
     [key, defaultCount],
   );
-  const onViewport = useCallback((viewport: ChartViewport) => setView({ viewport }), [setView]);
+  const onViewport = useCallback((viewport: ChartViewport) => {
+    // Touch sensors emit redundant pinch/pan frames. Avoid invalidating the
+    // entire chart tree when the confirmed viewport has not moved a pixel.
+    setViews((old) => {
+      const current=old[key]??initialView(defaultCount);
+      if(sameChartViewport(current.viewport,viewport))return old;
+      return {...old,[key]:{...current,viewport}};
+    });
+  },[key,defaultCount]);
 
   useEffect(() => {
     setDefaultCount(window.matchMedia("(max-width:700px)").matches ? 40 : 120);
@@ -512,17 +550,80 @@ export function VetoChartsExperience() {
     // Initial hydration only; the provider retains the chosen locale afterward.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A viewport gesture must never serialize the entire manual drawing
+  // ledger. Persist drawings only after an actual drawing change.
   useEffect(() => {
-    // A failed hydration is NOT permission to overwrite the user's saved data
-    // with the empty React default. Preserve the raw bytes for recovery.
     if (!storageReady || storageError) return;
     try {
       localStorage.setItem(DRAWING_KEY, JSON.stringify(flattenDrawingHistories(histories)));
-      localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ symbol, interval, views }));
     } catch {
       setStorageError(true);
     }
-  }, [storageReady, storageError, histories, symbol, interval, views]);
+  }, [storageReady, storageError, histories]);
+
+  const pendingWorkspaceRef=useRef<string|null>(null);
+  const workspaceTimerRef=useRef<number|null>(null);
+  const flushWorkspace=useCallback(()=>{
+    if(workspaceTimerRef.current!=null){
+      window.clearTimeout(workspaceTimerRef.current);
+      workspaceTimerRef.current=null;
+    }
+    const payload=pendingWorkspaceRef.current;
+    pendingWorkspaceRef.current=null;
+    if(payload==null)return;
+    try{localStorage.setItem(WORKSPACE_KEY,payload);}
+    catch{setStorageError(true);}
+  },[]);
+  useEffect(()=>{
+    // A failed hydration is NOT permission to overwrite the user's saved data
+    // with the empty React default. Preserve the raw bytes for recovery.
+    if(!storageReady||storageError){
+      pendingWorkspaceRef.current=null;
+      if(workspaceTimerRef.current!=null){
+        window.clearTimeout(workspaceTimerRef.current);
+        workspaceTimerRef.current=null;
+      }
+      return;
+    }
+    try{
+      pendingWorkspaceRef.current=JSON.stringify({symbol,interval,views});
+    }catch{setStorageError(true);return;}
+    if(workspaceTimerRef.current!=null)
+      window.clearTimeout(workspaceTimerRef.current);
+    // Android dragging can emit dozens of pan/zoom updates per second.
+    // One bounded asynchronous write per settled gesture avoids blocking
+    // the main rendering thread with repeated JSON serialization.
+    workspaceTimerRef.current=window.setTimeout(()=>flushWorkspace(),220);
+    return()=>{
+      if(workspaceTimerRef.current!=null){
+        window.clearTimeout(workspaceTimerRef.current);
+        workspaceTimerRef.current=null;
+      }
+    };
+  },[storageReady,storageError,symbol,interval,views,flushWorkspace]);
+  useEffect(()=>{
+    const onHidden=()=>{if(document.visibilityState==="hidden")flushWorkspace();};
+    window.addEventListener("pagehide",flushWorkspace);
+    document.addEventListener("visibilitychange",onHidden);
+    return()=>{
+      window.removeEventListener("pagehide",flushWorkspace);
+      document.removeEventListener("visibilitychange",onHidden);
+      flushWorkspace();
+    };
+  },[flushWorkspace]);
+  useEffect(() => {
+    // A watchlist link is only a request. Never display an unverified ticker
+    // as a live instrument, including when the exchange catalog is offline.
+    if (!storageReady || !requestedSavedMarket || catalogStatus==="loading") return;
+    const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk);
+    if(verified){
+      setSymbol(verified);
+      setSavedMarketLinkError(false);
+    }else{
+      setSavedMarketLinkError(true);
+    }
+    setRequestedSavedMarket(null);
+  },[storageReady,requestedSavedMarket,catalogStatus,markets,perpOk,spotOk]);
   useEffect(() => {
     let cancelled = false,
       busy = false;
@@ -807,6 +908,29 @@ export function VetoChartsExperience() {
     setPlaying(false);
     setTimelineOpen(false);
     inspect(lastKnownStructure.id, false, false);
+  };
+  const selectDrawingTool = (tool:"cursor"|"horizontal"|"trendline") => {
+    // The quick dock and advanced toolbar always update the SAME tool.
+    // Editing an old line must not silently persist when starting a new one.
+    if(tool!=="cursor"){
+      setSelectedDrawingId(null);
+      setEditPrices([]);
+    }
+    setDrawingTool(tool);
+  };
+  const openMobileDrawingList=()=>{
+    setToolsExpanded(true);
+    setPanelOpen(false);
+    setMoreOpen(false);
+    selectDrawingTool("cursor");
+    if(drawingsMenuRef.current)drawingsMenuRef.current.open=true;
+    // The controls are normally collapsed. Reveal the existing list without
+    // adding a duplicate bottom sheet or blocking the observed candle plot.
+    window.requestAnimationFrame(()=>{
+      document.querySelector(".v10-user-drawings-menu")?.scrollIntoView({
+        block:"nearest",behavior:"smooth",
+      });
+    });
   };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
     if (!isChartMarketCoin(s) ||
@@ -1237,7 +1361,13 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Switch to English" : "Переключить на русский"}
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {!standaloneReview && <a className="v18-signin" href="/auth?next=%2Fveto-charts">
+        {standaloneReview ? <Link className="v18-signin vc86-terminal-signup"
+          to="/register" data-v73-account-link
+          aria-label={ru?"Регистрация или вход в VETO Charts":"Create account or sign in"}>
+          <UserRound size={16}/>
+          <span className="vc86-signup-desktop">{ru?"Регистрация":"Sign up"}</span>
+          <span className="vc86-signup-mobile">{ru?"Войти":"Login"}</span>
+        </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
@@ -1252,6 +1382,13 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        {savedMarketLinkError && <div className="v74-market-link-note" role="status">
+          <span>{ru
+            ? "Сохранённый рынок по ссылке не подтверждён текущими данными биржи. Выберите доступный инструмент в каталоге."
+            : "The saved market cannot be verified against the current exchange catalog. Choose a listed instrument."}</span>
+          <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
+            onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
+        </div>}
         <VetoTerminalTabs ru={ru}
           active={timelineOpen ? "history" :
             panelOpen && tab === "scenarios" && space === "charts" ? "scenarios" :
@@ -1337,7 +1474,7 @@ export function VetoChartsExperience() {
                     title={label}
                     aria-pressed={drawingTool === tool && !replay && !storageError && storageReady}
                     disabled={(!!replay || storageError || !storageReady) && tool !== "cursor"}
-                    onClick={() => setDrawingTool(tool)}
+                    onClick={() => selectDrawingTool(tool)}
                   >
                     <Icon size={16} />
                   </button>
@@ -1528,7 +1665,41 @@ export function VetoChartsExperience() {
                   );
                 }}
               >
-                <span>{ru ? "Ручной рисунок" : "User drawing"}</span>
+                <div className="v84-drawing-cycle" role="group"
+                  aria-label={ru?"Переключение ручных линий":"Cycle saved drawings"}>
+                  <span>{ru?"Ручной рисунок":"User drawing"}</span>
+                  <button type="button" data-v84-drawing-prev="true"
+                    title={ru?"Предыдущая видимая линия":"Previous visible drawing"}
+                    aria-label={ru?"Предыдущая видимая линия":"Previous visible drawing"}
+                    disabled={displayableDrawingIds.size<2}
+                    onClick={()=>{
+                      const id=v84NextVisibleDrawingId(drawings.map(d=>d.id),
+                        displayableDrawingIds,selectedDrawing.id,-1);
+                      const next=drawings.find(d=>d.id===id);
+                      if(next){
+                        setSelectedDrawingId(next.id);
+                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setDrawingTool("cursor");
+                      }
+                    }}><ChevronLeft size={15}/></button>
+                  <small aria-live="polite" data-v84-drawing-position="true">{
+                    Array.from(displayableDrawingIds).indexOf(selectedDrawing.id)+1
+                  } / {displayableDrawingIds.size}</small>
+                  <button type="button" data-v84-drawing-next="true"
+                    title={ru?"Следующая видимая линия":"Next visible drawing"}
+                    aria-label={ru?"Следующая видимая линия":"Next visible drawing"}
+                    disabled={displayableDrawingIds.size<2}
+                    onClick={()=>{
+                      const id=v84NextVisibleDrawingId(drawings.map(d=>d.id),
+                        displayableDrawingIds,selectedDrawing.id,1);
+                      const next=drawings.find(d=>d.id===id);
+                      if(next){
+                        setSelectedDrawingId(next.id);
+                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setDrawingTool("cursor");
+                      }
+                    }}><ChevronRight size={15}/></button>
+                </div>
                 <small className="v10-manual-edit-hint">
                   {selectedDrawing.kind === "trendline"
                     ? ru
@@ -1724,6 +1895,7 @@ export function VetoChartsExperience() {
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
+                  rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 result={result}
                 interval={interval}
@@ -1735,6 +1907,11 @@ export function VetoChartsExperience() {
                 ema={view.mode !== "clean" && view.layers.includes("ema")}
                 drawings={drawings}
                 drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
+                onDrawingTool={selectDrawingTool}
+                onUndoDrawing={()=>{if(!replay&&!storageError&&storageReady)
+                  changeDrawingHistory(undoDrawingHistory);}}
+                canUndoDrawing={!replay&&!storageError&&storageReady&&history.past.length>0}
+                onShowDrawings={openMobileDrawingList}
                 onCreateDrawing={createDrawing}
                 onMoveDrawingAnchor={updateDrawingAnchor}
                 canEditDrawings={!replay && !storageError && storageReady}
@@ -2430,6 +2607,8 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
+        {perfProbe&&<VetoChartsV79PerfHud key={key} ru={ru} mode={rendererMode}
+          onModeChange={changeDiagnosticRenderer}/>}
         <footer className="v10-statusbar">
           <span>
             <Activity size={12} />
@@ -2501,9 +2680,12 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
-          <a className="v45-more-legal" href="/support">
+          {standaloneReview && <Link className="v45-more-legal" to="/register">
+            <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
+          </Link>}
+          <Link className="v45-more-legal" to="/support">
             <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
-          </a>
+          </Link>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
             <Search size={17}/>

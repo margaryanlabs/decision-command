@@ -1,0 +1,51 @@
+/* V79 opt-in on-device diagnostics. Hidden entirely without ?perf=1. */
+.v79-perf{position:fixed;top:76px;right:12px;z-index:500;box-sizing:border-box;
+  width:min(248px,calc(100vw - 24px));display:grid;gap:9px;
+  border:1px solid rgba(184,203,213,.35);border-radius:13px;
+  padding:12px;background:rgba(10,17,24,.96);
+  color:#eaf2f7;box-shadow:0 18px 35px rgba(0,0,0,.47);
+  font-family:inherit;backdrop-filter:blur(15px);pointer-events:auto;}
+.v79-perf-head{display:flex;align-items:center;gap:7px;color:#b9d3dc}
+.v79-perf-head strong{font-size:10px;letter-spacing:.07em;flex:1}
+.v79-perf-head button{display:grid;place-items:center;min-width:26px;min-height:26px;
+  border:0;background:transparent;color:#bdcbd5;cursor:pointer}
+.v79-perf small{font-size:10px;line-height:1.5;color:#adbac5}
+.v79-perf-values{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.v79-perf-values>div{border-radius:7px;background:rgba(130,164,184,.085);
+  border:1px solid rgba(130,164,184,.15);padding:8px 7px;display:grid;gap:5px}
+.v79-perf-values span{font-size:9px;color:#a2b7c3;letter-spacing:.02em}
+.v79-perf-values strong{font-size:16px;font-variant-numeric:tabular-nums;line-height:1.15;color:#ebf5fa}
+.v79-perf-caption{padding-top:3px;border-top:1px solid rgba(152,177,190,.2)}
+@media(max-width:700px){
+ .v79-perf{top:64px;right:8px;width:min(214px,calc(100vw - 16px));
+ padding:9px;gap:6px;border-radius:10px}
+ .v79-perf-values strong{font-size:14px}
+ .v79-perf-values span{font-size:8px}
+}
+
+/* V80 — private multi-gesture report controls, touch-friendly at 320px. */
+.v80-perf-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.v80-perf-actions button{display:flex;justify-content:center;align-items:center;gap:5px;
+ min-height:36px;min-width:0;padding:6px 8px;border:1px solid rgba(163,199,219,.36);
+ background:rgba(85,123,150,.18);color:#e0e9f0;border-radius:7px;
+ font-size:10px;font-weight:600;cursor:pointer}
+.v80-perf-actions button:disabled{opacity:.42;cursor:not-allowed}
+.v80-perf-actions button:focus-visible{outline:2px solid #c7dae6;outline-offset:2px}
+.v80-perf-notice{padding:6px 7px;border:1px solid rgba(168,197,212,.25);
+ border-radius:6px;color:#e1eff5!important;background:rgba(57,88,113,.26)}
+@media(max-width:700px){.v80-perf-actions button{min-height:40px}}
+
+/* V81 isolated diagnostics: A/B selection does not appear to regular users. */
+.v81-mode-select{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.v81-mode-select button{min-height:38px;padding:5px 4px;border-radius:6px;
+ border:1px solid rgba(175,199,213,.25);background:rgba(23,35,45,.62);
+ color:#c0cbd4;font-size:9px;letter-spacing:.02em;font-weight:700;
+ cursor:pointer}
+.v81-mode-select button.active{border-color:rgba(150,217,228,.85);
+ background:rgba(80,158,175,.27);color:#edfbff}
+.v81-mode-select button:disabled{opacity:.5;cursor:not-allowed}
+.v81-mode-select button:focus-visible{outline:2px solid #a8deeb;outline-offset:2px}
+.v81-comparison{display:grid;gap:5px;padding:8px;border-radius:7px;
+ background:rgba(23,36,47,.64);border:1px solid rgba(157,192,214,.18);
+ font-size:9px;color:#bbd1df}
+.v81-comparison strong{color:#dbf3ff;font-variant-numeric:tabular-nums}
