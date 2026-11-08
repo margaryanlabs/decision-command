@@ -227,11 +227,13 @@ export function manage(trade: Trade, bar: Bar): Trade {
       next = { ...next, stop: wider, warmup: false, warmupExtended: true };
       // A widening warmup stop can still be hit in the same bar.
       if (touched(next.side, bar, next.stop, "STOP")) {
-        return closeTrade(next, bar, "WARMUP_EXTENDED_STOP", next.stop);
+        const exit = signed === 1 ? Math.min(next.stop, bar.o) : Math.max(next.stop, bar.o);
+        return closeTrade(next, bar, "WARMUP_EXTENDED_STOP", exit);
       }
       return next;
     }
-    return closeTrade(next, bar, next.trailActive ? "TRAIL_STOP" : "STOP", next.stop);
+    const exit = signed === 1 ? Math.min(next.stop, bar.o) : Math.max(next.stop, bar.o);
+    return closeTrade(next, bar, next.trailActive ? "TRAIL_STOP" : "STOP", exit);
   }
   if (!next.tp1Done && touched(next.side, bar, next.tp1, "TARGET")) {
     next = fillSlice(next, next.size * CFG.tp1_frac, next.tp1);
