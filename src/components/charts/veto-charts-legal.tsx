@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
 import { collectChartBrowserData, removeChartBrowserData } from "@/domain/veto-charts-local-data";
@@ -277,11 +278,18 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
   return <div className="v45-legal">
     <a className="v45-legal-skip" href="#veto-legal-document">{ru ? "К содержанию" : "Skip to document"}</a>
     <header className="v45-legal-header">
-      <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
-        <span className="v45-legal-mark" aria-hidden="true">V</span>
-        <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
-      </a>
-      <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>
+      {import.meta.env.VITE_CHARTS_REVIEW === "true"
+        ? <Link className="v45-legal-brand" to="/veto-charts" aria-label="VETO Charts">
+            <span className="v45-legal-mark" aria-hidden="true">V</span>
+            <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
+          </Link>
+        : <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
+            <span className="v45-legal-mark" aria-hidden="true">V</span>
+            <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
+          </a>}
+      {import.meta.env.VITE_CHARTS_REVIEW === "true"
+        ? <Link className="v45-legal-back" to="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</Link>
+        : <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
     </header>
     <main className="v45-legal-layout" id="veto-legal-document">
       <aside className="v45-legal-side">
