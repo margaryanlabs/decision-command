@@ -1,0 +1,406 @@
+/**
+ * VETO Charts · real prospective server Paper Bot.
+ * Every displayed quote/fill comes from the authenticated server ledger.
+ * Public observer reads are real paper market observations, never backfills.
+ */
+import {useCallback,useEffect,useRef,useState} from "react";
+import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
+ LockKeyhole,LogIn,Pause,Play,RefreshCw,Settings2,ShieldCheck,X} from "lucide-react";
+import {supabase} from "@/lib/supabase";
+import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
+import "./veto-autotrade.css";
+import "./veto-auto-paper-live.css";
+
+type Tick={slot:string;observed_at:string;market_price:number;equity_usd:number;
+ decision:string;reason:string;recorded_at:string;source:string};
+type Fill={id:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
+ modeled_price:number;market_price:number;notional_usd:number;fee_usd:number;
+ pnl_usd:number;reason:string;source:string};
+type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
+ risk_mode:string;status:string;initial:number;cash:number;qty:number;basis:number;
+ realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
+ last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
+ fills:Fill[];ticks:Tick[];tick_count:number};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string};
+const fmt=(v:unknown)=>Number.isFinite(Number(v))?
+ new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
+const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
+const clock=(v:string|null|undefined,ru:boolean)=>v?
+ new Date(v).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+const valid=(v:unknown):v is BotRun=>{
+ if(!v||typeof v!=="object")return false;
+ const r=v as Partial<BotRun>;
+ return typeof r.id==="string"&&Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
+  Number.isFinite(Number(r.initial))&&typeof r.status==="string";
+};
+const stOptions=["MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
+const riskOptions=["conservative","balanced","aggressive"] as const;
+const strategies:Record<string,string>={MOMENTUM:"Velocity 5/20",MEAN_REVERSION:"Mean Return",BREAKOUT:"Range Break"};
+const risks:Record<string,string>={conservative:"12%",balanced:"25%",aggressive:"42%"};
+
+function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
+ onSelect:(s:string)=>void;selected:string|null;ru:boolean}){
+ const candles=bars.filter(c=>Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)).slice(-56);
+ const fallback=[...run.ticks].reverse().filter(t=>Number.isFinite(Number(t.market_price)));
+ if(candles.length<3&&fallback.length<2)return <div className="v75-no-market">
+  <Activity size={23}/><b>{ru?"Ожидаем серверные котировки":"Awaiting verified server quotes"}</b>
+  <span>{ru?"Без реальных наблюдений график и сделки не подставляются.":
+    "No generated quotes or fake fills."}</span></div>;
+ const hasCandles=candles.length>=3;
+ const points=hasCandles?candles.map(c=>({t:c.openTime,p:c.close,h:c.high,l:c.low,o:c.open})):
+  fallback.map(t=>({t:Date.parse(t.observed_at),p:num(t.market_price),
+   h:num(t.market_price),l:num(t.market_price),o:num(t.market_price)}));
+ const lo=Math.min(...points.map(p=>p.l)),hi=Math.max(...points.map(p=>p.h));
+ const pad=Math.max(hi-lo,hi*.0004)*.14;
+ const min=lo-pad,max=hi+pad;
+ const width=960,height=320,left=12,right=88,top=15,bottom=32;
+ const xx=(i:number)=>left+i*(width-left-right)/Math.max(1,points.length-1);
+ const yy=(v:number)=>top+(max-v)/(max-min)*(height-top-bottom);
+ const markerIndex=(time:number)=>{
+  let i=0,d=Infinity;points.forEach((p,k)=>{
+   const delta=Math.abs(p.t-time);if(delta<d){i=k;d=delta;}
+  });return i;
+ };
+ const visibleFills=run.fills.filter(f=>{
+  const t=Date.parse(f.observed_at);
+  return Number.isFinite(t)&&t>=points[0]!.t &&
+   t<=points.at(-1)!.t+(hasCandles?300000:60000);
+ });
+ return <svg className="v75-market-svg" viewBox="0 0 960 320" role="img"
+  aria-label={ru?"Рыночные свечи и зарегистрированные Paper-сделки":"Public candles and recorded Paper fills"}>
+  {[0,.25,.5,.75,1].map((v,i)=><g key={i}>
+    <line x1={left} x2={width-right+5} y1={top+v*(height-top-bottom)}
+     y2={top+v*(height-top-bottom)} stroke="currentColor" strokeDasharray="4 6" opacity=".16"/>
+    <text x={width-right+13} y={top+v*(height-top-bottom)+4} fill="currentColor"
+     fontSize="11" opacity=".62" fontFamily="monospace">{(max-v*(max-min)).toFixed(hi>100?0:2)}</text>
+  </g>)}
+  {hasCandles?points.map((p,i)=>{
+    const color=p.p>=p.o?"#60cdb0":"#d98190";
+    return <g key={p.t}>
+     <line x1={xx(i)} x2={xx(i)} y1={yy(p.h)} y2={yy(p.l)} stroke={color} strokeWidth="1.3"/>
+     <rect x={xx(i)-3.5} y={Math.min(yy(p.o),yy(p.p))}
+      width="7" height={Math.max(2,Math.abs(yy(p.o)-yy(p.p)))} fill={color} rx="1"/>
+    </g>;
+   }):<path d={points.map((p,i)=>(i===0?"M":"L")+xx(i)+" "+yy(p.p)).join(" ")}
+    stroke="#dce1e5" strokeWidth="2" fill="none" strokeLinejoin="round"/>}
+  {visibleFills.map(f=>{
+   const isBuy=f.action==="BUY";const px=xx(markerIndex(Date.parse(f.observed_at)));
+   const cy=isBuy?yy(num(f.market_price))+21:yy(num(f.market_price))-21;
+   const y=Math.min(292,Math.max(25,cy));const color=isBuy?"#60cdb0":"#d98190";
+   return <g key={f.id} role="button" tabIndex={0} cursor="pointer"
+    onClick={()=>onSelect(f.id)} aria-label={f.action+" "+fmt(f.modeled_price)}
+    onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(f.id);}}}>
+     {selected===f.id&&<circle cx={px} cy={y} r="17" fill={color} opacity=".22"/>}
+     <circle cx={px} cy={y} r={selected===f.id?12:9} stroke={color}
+      strokeWidth={selected===f.id?2.2:1.4} fill="#0b0b0b"/>
+     <path d={isBuy?"M"+px+" "+(y-4)+"l-4 6h8z":"M"+px+" "+(y+4)+"l-4 -6h8z"} fill={color}/>
+   </g>;
+  })}
+  <circle cx={xx(points.length-1)} cy={yy(points.at(-1)!.p)} r="5"
+    className="v75-market-head" fill="#e6e7e8" stroke="#414141"/>
+  {[0,.25,.5,.75,1].map((v,i)=>{
+    const k=Math.floor(v*(points.length-1)),p=points[k]!;
+    return <text key={i} x={xx(k)} y={height-9} textAnchor="middle"
+     fontSize="11" fill="currentColor" opacity=".64">
+      {new Date(p.t).toLocaleTimeString("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})}
+    </text>;
+  })}
+ </svg>;
+}
+function EquityPlot({run}:{run:BotRun}){
+ const values=[num(run.initial),...[...run.ticks].reverse().map(t=>num(t.equity_usd))];
+ const lo=Math.min(...values),hi=Math.max(...values);
+ const p=Math.max(.01,(hi-lo)*.18);
+ const x=(i:number)=>12+455*i/Math.max(1,values.length-1);
+ const y=(n:number)=>118-(n-lo+p)/(hi-lo+2*p)*104;
+ return <svg className="v75-equity-svg" viewBox="0 0 480 134" role="img" aria-label="Forward Paper equity">
+   {[25,70,115].map(z=><line key={z} x1="10" x2="470" y1={z} y2={z}
+     stroke="currentColor" opacity=".13" strokeDasharray="3 6"/>)}
+   <path d={values.map((v,i)=>(i===0?"M":"L")+x(i)+" "+y(v)).join(" ")}
+     stroke={values.at(-1)!>=values[0]!?"#5bceb2":"#df8c96"} strokeWidth="2.4"
+     fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+   <circle cx={x(values.length-1)} cy={y(values.at(-1)!)} r="4" fill="#e7edf0"/>
+ </svg>;
+}
+
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
+ const [observer,setObserver]=useState<BotRun|null>(null);
+ const [runs,setRuns]=useState<BotRun[]>([]);
+ const [owner,setOwner]=useState<string|null>(null);
+ const [selected,setSelected]=useState("observer");
+ const [symbol,setSymbol]=useState<"BTC"|"ETH"|"SOL">(initialSymbol==="ETH"?"ETH":initialSymbol==="SOL"?"SOL":"BTC");
+ const [strategy,setStrategy]=useState<(typeof stOptions)[number]>("MOMENTUM");
+ const [risk,setRisk]=useState<(typeof riskOptions)[number]>("balanced");
+ const [capital,setCapital]=useState("1000");
+ const [bars,setBars]=useState<Candle[]>([]);
+ const [settings,setSettings]=useState(false);
+ const [authDialog,setAuthDialog]=useState(false);
+ const [mail,setMail]=useState("");
+ const [mailSent,setMailSent]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [picked,setPicked]=useState<string|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [authRevision,setAuthRevision]=useState(0);
+ const generation=useRef(0);
+ const formerOwner=useRef<string|null>(null);
+ const refresh=useCallback(async(silent=false)=>{
+  const request=++generation.current;
+  if(!silent)setLoading(true);
+  try{
+   if(!supabase)throw Error("PAPER_SERVER_NOT_CONFIGURED");
+   const {data:{user},error:authError}=await supabase.auth.getUser();
+   if(request!==generation.current)return;
+   const userId=authError?null:user?.id??null;
+   if(userId!==formerOwner.current){formerOwner.current=userId;setRuns([]);setSelected("observer");}
+   setOwner(userId);
+   const obs=await supabase.rpc("veto_chart_paper_observer");
+   if(request!==generation.current)return;
+   if(obs.error)throw obs.error;
+   setObserver(valid(obs.data)?obs.data:null);
+   if(userId){
+    const result=await supabase.rpc("veto_chart_paper_dashboard");
+    if(request!==generation.current)return;
+    if(result.error)throw result.error;
+    const values=(result.data as {runs?:unknown}|null)?.runs;
+    setRuns(Array.isArray(values)?values.filter(valid):[]);
+   }else setRuns([]);
+   setError("");
+  }catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE");}
+  finally{if(request===generation.current)setLoading(false);}
+ },[]);
+ useEffect(()=>{
+  if(!supabase){void refresh();return;}
+  let active=true;
+  const timer=window.setInterval(()=>{if(active&&document.visibilityState==="visible")void refresh(true);},20000);
+  const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{
+   if(active)setAuthRevision(x=>x+1);
+  });
+  return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
+ },[refresh]);
+ useEffect(()=>{void refresh();},[refresh,authRevision]);
+ const run=selected==="observer"?observer:runs.find(r=>r.id===selected)??observer;
+ const asset=run?.symbol??symbol;
+ useEffect(()=>{
+  const abort=new AbortController();
+  setBars([]);
+  const load=()=>void fetchCandles(asset,"5m",96,abort.signal)
+   .then(data=>{if(!abort.signal.aborted)setBars(data.filter(c=>c.closeTime<Date.now()-1000));})
+   .catch(()=>{if(!abort.signal.aborted)setBars([]);});
+  load();
+  const timer=window.setInterval(load,60000);
+  return()=>{abort.abort();window.clearInterval(timer);};
+ },[asset]);
+ useEffect(()=>{
+  const old=document.body.style.overflow;document.body.style.overflow="hidden";
+  const exit=(e:KeyboardEvent)=>{
+   if(e.key==="Escape"){
+    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else onClose();
+   }
+  };
+  window.addEventListener("keydown",exit);
+  return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
+ },[authDialog,settings,onClose]);
+ const isMyBot=Boolean(run&&!run.public_observer);
+ const pnl=run?num(run.equity)-num(run.initial):0;
+ const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
+ const wins=closed.filter(f=>num(f.pnl_usd)>0).length;
+ const rate=closed.length?100*wins/closed.length:null;
+ const dd=run&&num(run.high_water)>0?
+  Math.max(0,100*(num(run.high_water)-num(run.equity))/num(run.high_water)):0;
+ const alive=Boolean(run?.status==="RUNNING"&&run.last_observed_at&&
+  Date.now()-Date.parse(run.last_observed_at)<160000&&Date.now()>=Date.parse(run.last_observed_at));
+ const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
+ const amount=Number(capital);
+ const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
+ async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
+  if(!supabase||busy)return;
+  if(!owner){setSettings(false);setAuthDialog(true);return;}
+  if(action==="START"&&!validAmount){setError("INVALID_VIRTUAL_CAPITAL");return;}
+  setBusy(true);setError("");
+  try{
+   const {data,error:failure}=await supabase.rpc("veto_chart_paper_control",{
+    p_action:action,p_run_id:id??null,p_symbol:symbol,p_strategy:strategy,
+    p_risk:risk,p_initial_usd:validAmount?amount:1000,
+   });
+   if(failure)throw failure;
+   if(action==="START"&&typeof (data as {id?:unknown}|null)?.id==="string")
+     setSelected((data as {id:string}).id);
+   setSettings(false);await refresh();
+  }catch(e){setError(e instanceof Error?e.message:"PAPER_CONTROL_ERROR");}
+  finally{setBusy(false);}
+ }
+ async function sendMagicLink(){
+  if(!supabase||busy)return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.trim())){setError("INVALID_EMAIL");return;}
+  setBusy(true);setError("");
+  try{
+   const {error:failure}=await supabase.auth.signInWithOtp({
+    email:mail.trim(),options:{emailRedirectTo:window.location.origin+"/veto-charts"},
+   });
+   if(failure)throw failure;
+   setMailSent(true);
+  }catch(e){setError(e instanceof Error?e.message:"AUTH_LINK_FAILED");}
+  finally{setBusy(false);}
+ }
+ const headline=ru?"Серверная Paper-торговля":"Autonomous server Paper trading";
+ return <div className="v74-at-overlay" data-v75-forward-paper>
+  <button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
+   aria-label={ru?"Закрыть":"Close"}/>
+  <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v75-title">
+   <header className="v74-at-header"><div className="v74-at-breadcrumb">
+     <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
+    </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
+     <button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>
+    </div>
+   </header>
+   <div className="v74-at-scroll">
+    <div className="v75-title-bar">
+     <div><span>VETO INTELLIGENCE / FORWARD PAPER</span>
+      <h1 id="v75-title">AUTO TRADE <small> / LIVE PAPER</small></h1>
+      <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
+     </div>
+     <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
+      <span className="locked"><LockKeyhole size={14}/> REAL TRADING <small>SOON</small></span></div>
+    </div>
+    <div className="v75-select-run">
+     <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
+      <Eye size={16}/>{ru?"Сервер VETO · наблюдение":"VETO server observer"}
+     </button>
+     {runs.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id}
+      onClick={()=>setSelected(r.id)}><Bot size={15}/>{r.symbol} / {r.strategy} <small>{r.status}</small></button>)}
+     <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
+       {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
+    </div>
+    {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
+    <div className="v75-live-command">
+     <div className="v75-live-balance">
+      <div className="v75-live-chip"><i data-live={alive}/><span>
+       {run?.public_observer?"VETO PUBLIC PAPER AGENT":"VETO PERSONAL PAPER AGENT"}</span>
+       <b>{loading&&!run?"CONNECTING":run?.status??"OFFLINE"}</b>
+      </div>
+      <small>{ru?"Виртуальный капитал":"Virtual equity"}</small>
+      <div><strong>{run?fmt(run.equity):"—"}</strong>
+       <span data-pnl={pnl>=0?"up":"down"}>{run?(pnl>=0?"+":"")+fmt(pnl):"—"}</span></div>
+      <footer><span>{run?.symbol??"BTC"} / USD</span>
+       <span>{run?"START "+fmt(run.initial):"—"}</span>
+       <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
+     </div>
+     <div className="v75-live-actions">
+      {isMyBot&&run?<button type="button" className="v75-main-action"
+       onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||run.status==="RISK_HALTED"}>
+       {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}
+       {run.status==="RUNNING"?(ru?"Остановить Paper Bot":"Pause Paper Bot"):(ru?"Продолжить Paper Bot":"Resume Paper Bot")}
+      </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
+       <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
+      </button>}
+      <button type="button" className="v75-reload" aria-label="Refresh" onClick={()=>void refresh()}><RefreshCw size={17}/></button>
+      <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
+     </div>
+    </div>
+    <section className="v75-market-panel">
+     <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
+      <h2>{run?.symbol??"BTC"} <span>/ USD</span> <small>5M</small></h2></div>
+      <div><strong>{fmt(run?.last_price)}</strong><small>{alive?"PUBLIC MID · FORWARD PAPER":"SERVER QUOTE PENDING"}</small></div>
+     </div>
+     {run?<MarketPlot run={run} bars={bars} onSelect={setPicked} selected={fill?.id??null} ru={ru}/>:
+       <div className="v75-no-market">{ru?"Нет подтверждённых серверных данных":"No confirmed server data"}</div>}
+     <div className="v75-market-bottom"><span><i className="buy"/>BUY</span><span><i className="sell"/>CLOSE</span>
+       <span>{ru?"Наблюдений":"Observations"} {run?.ticks.length??0}</span>
+       <span>{ru?"Операций":"Fills"} {run?.fills.length??0}</span>
+     </div>
+    </section>
+    <div className="v75-status-line" role="status">
+     <i data-live={alive}/><b>{run?.last_decision??"WAIT"}</b>
+     <span>{run?.last_reason??"Awaiting server market observation"}</span>
+     <time>{clock(run?.last_observed_at,ru)} UTC</time>
+    </div>
+    <div className="v75-stat-grid">
+     <div><small>REALIZED P&L</small><b data-pnl={num(run?.realized)>=0?"up":"down"}>{fmt(run?.realized)}</b></div>
+     <div><small>WIN RATE</small><b>{rate===null?"—":rate.toFixed(1)+"%"}</b></div>
+     <div><small>POSITION</small><b>{run&&num(run.qty)>0?"LONG / OPEN":"FLAT"}</b></div>
+     <div><small>MAX DRAWDOWN</small><b>{dd.toFixed(2)}%</b></div>
+    </div>
+    <div className="v75-panels">
+     <section><div className="v75-panel-title">01 / EQUITY <Activity size={15}/></div>
+      <h3>{ru?"Кривая серверного капитала":"Observed Paper equity"}</h3>
+      {run?<EquityPlot run={run}/>:<p>—</p>}
+      <p>{ru?"Только записанные сервером значения. Без задним числом созданных сделок.":
+       "Forward-only server snapshots. No backdated fills."}</p>
+     </section>
+     <section><div className="v75-panel-title">02 / DECISION EXPLAIN <Check size={15}/></div>
+      <h3>{fill?fill.action+" / "+(run?.strategy??"VETO"):run?.last_decision??"WAIT"}</h3>
+      <p>{fill?.reason??run?.last_reason??"Waiting for market signal"}</p>
+      <dl>
+       <div><dt>MARKET QUOTE</dt><dd>{fmt(fill?.market_price??run?.last_price)}</dd></div>
+       <div><dt>MODELLED FILL</dt><dd>{fmt(fill?.modeled_price)}</dd></div>
+       <div><dt>FEE</dt><dd>{fmt(fill?.fee_usd)}</dd></div>
+       <div><dt>RECORDED UTC</dt><dd>{clock(fill?.recorded_at??run?.last_observed_at,ru)}</dd></div>
+      </dl>
+     </section>
+    </div>
+    <section className="v75-ledger"><div className="v75-panel-title">03 / PAPER TRADE LEDGER <History size={16}/></div>
+     {run?.fills.length?<div className="v75-scroll-x"><table>
+      <thead><tr><th>UTC</th><th>ACTION</th><th>PRICE</th><th>NOTIONAL</th><th>P&L</th><th>REASON</th></tr></thead>
+      <tbody>{run.fills.map(f=><tr key={f.id} role="button" tabIndex={0}
+       onClick={()=>setPicked(f.id)} data-active={fill?.id===f.id}
+       onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setPicked(f.id);}}}>
+       <td>{clock(f.recorded_at,ru)}</td><td data-action={f.action}>{f.action}</td>
+       <td>{fmt(f.modeled_price)}</td><td>{fmt(f.notional_usd)}</td><td data-pnl={num(f.pnl_usd)>=0?"up":"down"}>{fmt(f.pnl_usd)}</td>
+       <td>{f.reason}</td></tr>)}</tbody>
+     </table></div>:<div className="v75-empty"><History size={21}/>
+      <strong>{ru?"Пока нет зарегистрированных сделок":"No recorded Paper fills yet"}</strong>
+      <span>{ru?"Бот ждёт подходящего сигнала. Результаты не подставляются.":
+       "Bot awaits a valid signal. Profits are not invented."}</span></div>}
+    </section>
+    <section className="v75-ledger"><div className="v75-panel-title">04 / SERVER DECISION LOG <Clock3 size={16}/></div>
+     <div className="v75-log">{run?.ticks.slice(0,30).map(t=><div key={t.slot}>
+      <time>{clock(t.recorded_at,ru)}</time><b>{t.decision}</b><span>{t.reason}</span>
+      <strong>{fmt(t.market_price)}</strong></div>)}
+      {!run?.ticks.length&&<p>{ru?"Ожидание первой проверки рынка на сервере":"Awaiting first server cycle"}</p>}</div>
+    </section>
+    <footer className="v75-page-footer"><span>VETO / MARGARYAN LABS</span>
+     <span>{ru?"Серверный Paper Bot · виртуальные исполнения · никаких реальных ордеров":
+      "Forward server Paper Bot · modeled fills · no exchange orders"}</span>
+    </footer>
+   </div>
+  </section>
+  {settings&&<div className="v75-shade" onClick={()=>setSettings(false)}>
+   <section className="v75-drawer" role="dialog" aria-modal="true" aria-label="Paper Bot settings"
+    onClick={e=>e.stopPropagation()}>
+    <div className="v75-drawer-header"><div><small>VETO / STRATEGY CONTROL</small>
+      <h2>{ru?"Новый Paper Bot":"New Paper Bot"}</h2></div>
+      <button type="button" onClick={()=>setSettings(false)}><X size={19}/></button></div>
+    <label><span>{ru?"Рынок":"Market"}</span><div className="v75-choice">
+     {(["BTC","ETH","SOL"] as const).map(m=><button type="button" key={m}
+      aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div></label>
+    <label><span>{ru?"Виртуальный стартовый баланс USD":"Virtual starting balance USD"}</span>
+     <input type="number" min="1" max="1000000000000" inputMode="decimal" value={capital}
+      onChange={e=>setCapital(e.target.value)}/></label>
+    <label><span>{ru?"Стратегия":"Strategy"}</span><div className="v75-choice list">
+      {stOptions.map(st=><button type="button" key={st} aria-pressed={strategy===st}
+       onClick={()=>setStrategy(st)}>{strategies[st]}</button>)}</div></label>
+    <label><span>{ru?"Уровень риска":"Risk mode"}</span><div className="v75-choice">
+      {riskOptions.map(r=><button type="button" key={r} aria-pressed={risk===r}
+       onClick={()=>setRisk(r)}><b>{r}</b><small>{risks[r]}</small></button>)}</div></label>
+    <button type="button" className="v75-activate" disabled={!validAmount||busy}
+     onClick={()=>void control("START")}><Play size={17}/>{owner?(ru?"Запустить серверного бота":"Start server bot"):
+      (ru?"Войти и запустить":"Sign in to start")}</button>
+    <p>{ru?"Бот работает по минутному серверному расписанию. Модельные Paper-сделки не являются биржевыми исполнениями.":
+     "Runs on a server schedule. Modeled Paper fills are not exchange executions."}</p>
+   </section></div>}
+  {authDialog&&<div className="v75-shade" onClick={()=>setAuthDialog(false)}>
+   <section className="v75-login" role="dialog" aria-modal="true" aria-label="Paper account sign-in" onClick={e=>e.stopPropagation()}>
+    <button className="close" type="button" onClick={()=>setAuthDialog(false)}><X size={18}/></button>
+    <KeyRound size={27}/><h2>{ru?"Вход в Paper-аккаунт":"Paper account sign-in"}</h2>
+    <p>{mailSent?(ru?"Ссылка отправлена. Открой почту и вернись к VETO Chart.":
+     "Check your email and return to VETO Chart."):(ru?
+      "Для личных серверных позиций нужен вход. Одноразовая ссылка придёт на электронную почту.":
+      "A one-time email link is required for your private server ledger.")}</p>
+    {!mailSent&&<><input type="email" placeholder="email@example.com" value={mail}
+      onChange={e=>setMail(e.target.value)}/><button type="button" disabled={busy}
+      onClick={()=>void sendMagicLink()}><LogIn size={16}/>{ru?"Отправить ссылку":"Send sign-in link"}</button></>}
+    {error&&<small role="alert">{error}</small>}
+   </section></div>}
+ </div>;
+}
