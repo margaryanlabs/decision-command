@@ -19,7 +19,9 @@ const palette=new Set([
   "#e9e9ec","#f0eeed","#959ba5","#737982",
   "#e5364b","#af3447","#ff5367","#ef4055","#b91e36","#d14659",
   "#3acb9e","#9aa9ba","#dce5ed","#858d98",
-  "#000000","#ffffff",
+  "#000000","#ffffff","#101217","#47343f","#48404a","#49434b","#79303d",
+  "#953244","#9e3043","#a9afb9","#ad3448","#c91f39","#df364b",
+  "#f04455","#f1f2f5","#f5e9ec",
 ]);
 function rgbHex(input){
   const x=input.slice(1).toLowerCase();
