@@ -150,6 +150,8 @@ import "./veto-autotrade.css";
 // studio only after deliberate Auto Trade activation.
 const VetoPrivateAutoTrade = lazy(() =>
   import("./veto-auto-paper-live").then(m=>({default:m.VetoAutoPaperLive})));
+const BotDemo = lazy(() =>
+  import("@/components/BotDemo").then(m => ({ default: m.BotDemo })));
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -198,6 +200,7 @@ export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
+  const [paperDemoOpen,setPaperDemoOpen] = useState(false);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -1198,6 +1201,15 @@ export function VetoChartsExperience() {
       data-mobile-ux-version="v46"
     >
       <VetoTerminalHeader actions={<>
+        <button type="button" className="v74-auto-trade-entry"
+          aria-label={ru ? "Запустить демо Paper Bot" : "Start Paper Bot demo"}
+          aria-expanded={paperDemoOpen}
+          aria-controls="veto-paper-demo-panel"
+          onClick={() => { setPaperDemoOpen(value => !value); setAutoTradeOpen(false); }}
+          data-veto-paper-demo-trigger>
+          <Bot size={15}/><span>{ru ? "Запустить бота" : "Start Paper Bot"}</span>
+          <Play size={13}/>
+        </button>
         <button type="button" className="v74-auto-trade-entry"
            aria-label={ru ? "Открыть Auto Trade внутри VETO Chart" : "Open Auto Trade within VETO Chart"}
            aria-expanded={autoTradeOpen}
@@ -2595,6 +2607,13 @@ export function VetoChartsExperience() {
           </button>
         ))}
       </nav>
+      {paperDemoOpen && <div id="veto-paper-demo-panel" data-veto-paper-demo-host>
+        <Suspense fallback={<div className="v74-at-loading" role="status">
+          {ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}
+        </div>}>
+          <BotDemo ru={ru} onClose={() => setPaperDemoOpen(false)} autoStart />
+        </Suspense>
+      </div>}
       {autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru?"Загрузка Auto Trade…":"Loading Auto Trade…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol} onClose={() => setAutoTradeOpen(false)}/>
