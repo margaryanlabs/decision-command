@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   illustrativeAutotradeCandles, buildRetrospectiveTrades,
   validAutotradeBalance, isClosedAutotradeCandle,
-  autotradeDrawdown,
+  autotradeDrawdown, autotradePreviewCursor,
 } from "../src/domain/veto-autotrade-private.ts";
 
 const page=readFileSync(new URL("../src/components/charts/veto-autotrade-experience.tsx",import.meta.url),"utf8");
@@ -77,4 +77,27 @@ test("Native VETO UI preserves an accessible close operation and makes source cl
   assert.match(page,/selected.generatedAt/);
   assert.match(page,/source/);
   assert.doesNotMatch(page,/placeOrder|exchange\.order|sendTransaction/);
+});
+
+test("mobile launches with populated historical context rather than empty one-bar chart",()=>{
+  assert.equal(autotradePreviewCursor(116),78);
+  assert.equal(autotradePreviewCursor(160),108);
+  assert.equal(autotradePreviewCursor(0),0);
+  assert.equal(autotradePreviewCursor(1),0);
+  assert.match(page,/useState\(\(\)=>autotradePreviewCursor\(116\)\)/);
+  assert.match(page,/setCursor\(autotradePreviewCursor\(closed.length\)\)/);
+  assert.match(page,/data-v74-mobile-first-fold/);
+  assert.match(page,/className="v74-at-command-play"/);
+  assert.match(page,/className="v74-at-settings-toggle"/);
+  assert.match(page,/className="v74-at-flow"/);
+});
+test("VETO mobile dashboard prioritizes chart, moves settings to overlay and prevents giant SVG icon",()=>{
+  assert.match(css,/\.v74-at-chart\{order:1\}/);
+  assert.match(css,/\.v74-at-flow\{order:2\}/);
+  assert.match(css,/\.v74-at-stats\{order:3\}/);
+  assert.match(css,/\.v74-at-config\[data-mobile-open="true"\]/);
+  assert.match(css,/\.v74-at-equity > \.v74-at-section svg/);
+  assert.match(css,/max-width:16px!important/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(page,/placeOrder|orderApi|sendTransaction/);
 });
