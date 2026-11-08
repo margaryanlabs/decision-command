@@ -59,7 +59,11 @@ test("Auto Trade is an embedded mode of the original chart, never a separate web
   assert.doesNotMatch(review,/path:"\/veto-auto-trade"/);
   assert.match(css,/\.v74-auto-trade-entry/);
   assert.match(css,/\.v74-at-overlay/);
-  assert.match(css,/#d48b7e/);
+  assert.match(css,/--v19-bg/);
+  assert.match(css,/--v19-accent/);
+  assert.match(chart,/VetoTerminalHeader/);
+  assert.match(chart,/VetoChartsCanvas/);
+  assert.doesNotMatch(css,/\.veto-autotrade\s*\{/);
   assert.match(css,/@media\(max-width:600px\)/);
 });
 test("Native VETO UI preserves an accessible close operation and makes source class visible",()=>{
