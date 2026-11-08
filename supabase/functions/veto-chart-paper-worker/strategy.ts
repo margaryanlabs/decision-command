@@ -12,6 +12,10 @@
 export type PaperHypothesis="VETO_GUARDED"|"MOMENTUM"|"MEAN_REVERSION"|"BREAKOUT"|"BASELINE_DCA";
 export type PaperSignal="BUY"|"SELL"|"WAIT";
 export type PaperBar={t:number;T:number;o:number;h:number;l:number;c:number};
+export type PaperBookEvidence={
+ observedAt:number;bid:number;ask:number;bidSize:number;askSize:number;
+ bidDepthUsd:number;askDepthUsd:number;
+};
 export type PaperRegime="TREND_UP"|"TREND_DOWN"|"RANGE"|"HIGH_VOL"|"UNKNOWN";
 export type HypothesisDecision={
  signal:PaperSignal;
@@ -43,6 +47,7 @@ export function evaluatePaperHypothesis(
  price:number,
  history:readonly PaperBar[],
  observedAt:number,
+ book:PaperBookEvidence|null=null,
 ):HypothesisDecision{
  if(!Number.isFinite(price)||price<=0||!Number.isFinite(observedAt)||observedAt<=0){
   return result(strategy,"WAIT","UNKNOWN",0,0,"INVALID_MARKET_OBSERVATION");
@@ -85,15 +90,34 @@ export function evaluatePaperHypothesis(
   return result(strategy,"WAIT",regime,quality,confidence,"SAFETY_VETO | volatility or quote dislocation; "+stats);
  }
  if(strategy==="VETO_GUARDED"){
-  // Research hypothesis: trend+breakout+volatility, not the Python champion model.
+  // Uses the SAME kind of observable microprice / depth primitives as VETO
+  // tactical research, but is a separate paper policy, not Python admission.
+  if(!book)return result(strategy,"WAIT",regime,quality,confidence,
+   "L2_EVIDENCE_VETO | no verified contemporaneous order book");
+  const age=observedAt-book.observedAt;
+  const mid=(book.bid+book.ask)/2;
+  const spreadBps=(book.ask-book.bid)/mid*10000;
+  const micro=(book.ask*book.bidSize+book.bid*book.askSize)/
+    (book.bidSize+book.askSize);
+  const microEdgeBps=(micro-mid)/mid*10000;
+  const depth=book.bidDepthUsd+book.askDepthUsd;
+  const depthImbalance=(book.bidDepthUsd-book.askDepthUsd)/depth;
+  if(![age,mid,spreadBps,microEdgeBps,depth,depthImbalance].every(Number.isFinite)||
+     age<0||age>20000||book.bid<=0||book.ask<=book.bid||
+     book.bidSize<=0||book.askSize<=0||depth<30000||spreadBps>12){
+    return result(strategy,"WAIT",regime,Math.min(quality,55),Math.min(confidence,35),
+      "L2_EVIDENCE_VETO | stale, crossed, illiquid or wide-spread book");
+  }
   const high=Math.max(...bars.slice(-12,-1).map(b=>b.h));
   const trend=ma5>ma20*1.00022&&price>ma5*1.00015;
   const breakout=price>high*1.00008;
-  const buy=trend&&breakout&&vol<.35&&confidence>=57;
-  const sell=ma5<ma20*.99985||price<ma5*.99915;
+  const flow=depthImbalance>.03&&microEdgeBps>0;
+  const buy=trend&&breakout&&flow&&vol<.35&&confidence>=57;
+  const sell=ma5<ma20*.99985||price<ma5*.99915||depthImbalance<-.30;
+  const l2=` L2imb=${fixed(depthImbalance)} micro=${fixed(microEdgeBps)}bp spread=${fixed(spreadBps)}bp`;
   return result(strategy,buy?"BUY":sell?"SELL":"WAIT",regime,quality,confidence,
-   (buy?"TREND_AND_BREAKOUT_CONFIRMED":sell?"STRUCTURE_INVALIDATED":"WAIT_FOR_MULTI_FACTOR_CONSENSUS")
-   +` high12=${fixed(high)} `+stats);
+   (buy?"TREND_BREAKOUT_L2_CONFIRMED":sell?"STRUCTURE_OR_FLOW_INVALIDATED":"WAIT_FOR_PRICE_AND_L2_CONSENSUS")
+   +l2+` high12=${fixed(high)} `+stats);
  }
  if(strategy==="MOMENTUM"){
   const buy=ma5>ma20*1.00015&&price>ma5*1.0001;
