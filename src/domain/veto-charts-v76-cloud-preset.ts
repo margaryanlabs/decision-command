@@ -34,14 +34,14 @@ const isLayer=(v:unknown):v is ChartLayer=>
   typeof v==="string"&&(LAYERS as readonly string[]).includes(v);
 
 export function validateCloudChartPreset(value:unknown):VetoCloudChartPreset|null{
-  if(!obj(value)||!isChartMarketCoin(value.symbol)||
-     !isInterval(value.interval)||!isMode(value.mode)||
-     (value.theme!=="light"&&value.theme!=="dark")||
-     !Array.isArray(value.layers)||value.layers.length>6||
-     !value.layers.every(isLayer))return null;
+  if(!obj(value)||!isChartMarketCoin(value["symbol"])||
+     !isInterval(value["interval"])||!isMode(value["mode"])||
+     (value["theme"]!=="light"&&value["theme"]!=="dark")||
+     !Array.isArray(value["layers"])||value["layers"].length>6||
+     !value["layers"].every(isLayer))return null;
   return {
-    symbol:value.symbol,interval:value.interval,theme:value.theme,mode:value.mode,
-    layers:[...new Set(value.layers as ChartLayer[])],
+    symbol:value["symbol"],interval:value["interval"],theme:value["theme"],mode:value["mode"],
+    layers:[...new Set(value["layers"] as ChartLayer[])],
   };
 }
 
@@ -52,16 +52,16 @@ export function captureLocalChartPreset(
   if(!workspaceRaw||workspaceRaw.length>MAX_WORKSPACE_BYTES)return null;
   try{
     const saved=JSON.parse(workspaceRaw) as unknown;
-    if(!obj(saved)||!isChartMarketCoin(saved.symbol)||!isInterval(saved.interval))
+    if(!obj(saved)||!isChartMarketCoin(saved["symbol"])||!isInterval(saved["interval"]))
       return null;
-    const key=saved.symbol+":"+saved.interval;
-    const view=obj(saved.views)?saved.views[key]:null;
-    const mode=obj(view)&&isMode(view.mode)?view.mode:"intelligence";
-    const layers=obj(view)&&Array.isArray(view.layers)
-      ? [...new Set(view.layers.filter(isLayer))].slice(0,6)
+    const key=saved["symbol"]+":"+saved["interval"];
+    const view=obj(saved["views"])?saved["views"][key]:null;
+    const mode=obj(view)&&isMode(view["mode"])?view["mode"]:"intelligence";
+    const layers=obj(view)&&Array.isArray(view["layers"])
+      ? [...new Set(view["layers"].filter(isLayer))].slice(0,6)
       : ["levels","structure"] as ChartLayer[];
     return validateCloudChartPreset({
-      symbol:saved.symbol,interval:saved.interval,
+      symbol:saved["symbol"],interval:saved["interval"],
       theme:themeRaw==="light"?"light":"dark",mode,layers,
     });
   }catch{return null;}
@@ -83,28 +83,28 @@ export function mergeCloudChartPreset(
   try{
     if(workspaceRaw){
       const parsed=JSON.parse(workspaceRaw) as unknown;
-      if(!obj(parsed)||!obj(parsed.views)&&parsed.views!==undefined)return null;
+      if(!obj(parsed)||!obj(parsed["views"])&&parsed["views"]!==undefined)return null;
       workspace=parsed;
     }
   }catch{return null;}
-  const key=preset.symbol+":"+preset.interval;
-  const views=obj(workspace.views)?workspace.views:{};
+  const key=preset["symbol"]+":"+preset["interval"];
+  const views=obj(workspace["views"])?workspace["views"]:{};
   const prior=obj(views[key])?views[key]:{};
   const count=Math.max(20,Math.min(240,Math.round(
     Number.isFinite(viewportCount)?viewportCount:84)));
-  const viewport=obj(prior.viewport)&&
-    typeof prior.viewport.count==="number"&&
-    Number.isFinite(prior.viewport.count)&&
-    typeof prior.viewport.futureBars==="number"&&
-    Number.isFinite(prior.viewport.futureBars)
-      ? prior.viewport
+  const viewport=obj(prior["viewport"])&&
+    typeof prior["viewport"]["count"]==="number"&&
+    Number.isFinite(prior["viewport"]["count"])&&
+    typeof prior["viewport"]["futureBars"]==="number"&&
+    Number.isFinite(prior["viewport"]["futureBars"])
+      ? prior["viewport"]
       : {count,endTime:null,futureBars:Math.round(count*.22)};
   return JSON.stringify({
     ...workspace,
-    symbol:preset.symbol,
-    interval:preset.interval,
-    views:{...views,[key]:{
-      ...prior,mode:preset.mode,layers:preset.layers,
+    symbol:preset["symbol"],
+    interval:preset["interval"],
+    views:{..["views"],[key]:{
+      ...prior,mode:preset["mode"],layers:preset["layers"],
       selectedId:null,viewport,
     }},
   });
