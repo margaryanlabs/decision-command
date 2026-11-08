@@ -180,7 +180,11 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
       void start();
     }
     setHydrated(true);
-    return () => { bootController.current?.abort(); };
+    return () => {
+      bootController.current?.abort();
+      bootController.current = null;
+      if (!sessionRef.current) started.current = false;
+    };
   }, [autoStart, start]);
 
   const poll = useCallback(async () => {
