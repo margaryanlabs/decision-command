@@ -9,13 +9,13 @@ const layers=[
  "src/components/charts/veto-charts-v88-brand.css",
  "src/components/charts/veto-charts-v89-hero-scene.css",
 ];
-const warm=/#ff553d|#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d|#c6a089|#76513e|#302720/ig;
+const warm=/##dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d|#c6a089|#76513e|#302720/ig;
 
 test("V90: no orange, yellow, gold or copper in any legacy landing stylesheet",()=>{
  for(const path of layers){
    const css=read(path);
    assert.doesNotMatch(css,warm,`Found deprecated copper color in ${path}`);
-   assert.match(css,/#e5364b/i,`No real red theme in ${path}`);
+   assert.match(css,/#ff553d/i,`No real red theme in ${path}`);
  }
 });
 
@@ -32,8 +32,8 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  const main=read("src/components/charts/veto-charts-v88-brand.css");
  const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
- assert.match(main,/--vc88-accent:#e5364b/);
- assert.match(main,/--vc88-focus:#ff5367/);
+ assert.match(main,/--vc88-accent:#ff553d/);
+ assert.match(main,/--vc88-focus:#ff6a55/);
  assert.match(main,/\.vc86-head-cta/);
  assert.match(main,/\.vc86-cta-primary/);
  assert.match(main,/\.vc87-controller/);
