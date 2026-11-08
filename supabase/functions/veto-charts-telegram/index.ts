@@ -1,13 +1,16 @@
 /**
  * VETO Charts Telegram Mini App API, V73.
- * Required secrets: TELEGRAM_BOT_TOKEN, VETO_CHARTS_ALLOWED_ORIGIN
+ * Required secret: TELEGRAM_BOT_TOKEN.
+ * Optional origin override: VETO_CHARTS_ALLOWED_ORIGIN.
+ * A single, exact HTTPS origin for this V73 host is the secure default.
  * Runtime defaults: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (server ONLY).
  * No secrets or Telegram sessions in public browser bundles.
  */
 import {createClient} from "npm:@supabase/supabase-js@2.111.0";
 import {verifyTelegram,sha256} from "./verify.ts";
 
-const allowedOrigin=(Deno.env.get("VETO_CHARTS_ALLOWED_ORIGIN")??"").replace(/\/$/,"");
+const allowedOrigin=(Deno.env.get("VETO_CHARTS_ALLOWED_ORIGIN")||
+  "https://veto-charts-v73.onrender.com").replace(/\/$/,"");
 function cors(req:Request):Headers{
   const origin=req.headers.get("origin")??"";
   const headers=new Headers({
