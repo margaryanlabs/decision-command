@@ -4,7 +4,7 @@
 - Публичный сайт: https://veto-charts-v73.onrender.com (Render Labssss, static site, last build LIVE)
 - Авторизация: https://veto-charts-v73.onrender.com/account
 - Изолированный Supabase: https://supabase.com/dashboard/project/zomtqhwbkzvgbaxfzxvs
-- Edge Function `veto-charts-telegram`: v4 ACTIVE (HMAC Telegram initData, token hash, 1h expiry, explicit server session revoke)
+- Edge Function `veto-charts-telegram`: v5 ACTIVE (HMAC Telegram initData, token hash, 1h expiry, explicit server session revoke)
 - Resend: `promptence.tech` подтверждён для отправки; ключ существующего проекта не копировать в открытый код.
 - **Внешняя регистрация ПОКА НЕ АКТИВИРОВАНА:** пользовательские SMTP-настройки отсутствуют/не подтверждены; Telegram secret и origin не подтверждены. Статус LIVE означает успешный хостинг, а не сертифицированную регистрацию.
 
@@ -40,7 +40,7 @@
 1. Создать **отдельного** Telegram-бота в @BotFather или сознательно выбрать принадлежащего проекту бота.
 2. Supabase LABS2 → Edge Functions → Secrets (project-wide secrets):
    - `TELEGRAM_BOT_TOKEN` = реальный токен @BotFather; **не публиковать**.
-   - `VETO_CHARTS_ALLOWED_ORIGIN` = `https://veto-charts-v73.onrender.com`
+   - `VETO_CHARTS_ALLOWED_ORIGIN` = `https://veto-charts-v73.onrender.com` (**опционально**, точный адрес V73 уже зафиксирован безопасным значением по умолчанию; задавать переменную нужно при смене домена)
 3. В @BotFather → Menu Button / Mini App URL указать `https://veto-charts-v73.onrender.com/account`.
 4. Проверить запуск прямо из Telegram, валидную HMAC-подпись, срок `initData`, сохранение рынка, выход и реальный отзыв токена; обычный браузерный заход не должен заявлять Telegram-авторизацию.
 5. Не использовать токен Vetogram без отдельного разрешения владельца.
