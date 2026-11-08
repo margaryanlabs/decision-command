@@ -9,6 +9,7 @@ import {
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
 import "./veto-charts-v86-entry.css";
+import "./veto-charts-v91-intelligence-brand.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
@@ -347,7 +348,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <input id="vc73-email" type="email" autoComplete="email"
                 placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}
                 onKeyDown={e=>{if(e.key==="Enter")void sendOtp();}}/></div>
-            <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0}
+            <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0||!normalizeVetoMemberEmail(email)}
               onClick={()=>void sendOtp()}>
               {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>Продолжить с email</span>}
               <ArrowRight size={17}/>
@@ -360,7 +361,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 value={code} placeholder="••••••"
                 onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
                 onKeyDown={e=>{if(e.key==="Enter")void verifyOtp();}}/></div>
-            <button type="button" className="vc73-primary" disabled={busy||!client}
+            <button type="button" className="vc73-primary" disabled={busy||!client||code.length!==6}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
