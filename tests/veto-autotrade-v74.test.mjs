@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {test} from "node:test";
 import "./veto-forward-paper-live.test.mjs";
+import "./veto-paper-engine.test.mjs";
 const paper=readFileSync(new URL("../src/components/charts/veto-auto-paper-live.tsx",import.meta.url),"utf8");
 const chart=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
 const worker=readFileSync(new URL("../supabase/functions/veto-chart-paper-worker/index.ts",import.meta.url),"utf8");
@@ -18,7 +19,7 @@ test("Auto Trade launches native VETO Paper Bot without any retrospective mode",
  assert.match(paper,/veto_chart_paper_dashboard/);
 });
 test("Professional Paper Bot supports real owner controls, risks, ledger and hypotheses",()=>{
- for (const token of ["MOMENTUM","MEAN_REVERSION","BREAKOUT","conservative","balanced","aggressive"]){
+ for (const token of ["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT","conservative","balanced","aggressive"]){
    assert.ok(paper.includes(token),token);
  }
  for (const token of ["SERVER HEARTBEAT","PAPER TRADE LEDGER","DECISION EXPLAIN","EquityPlot","MarketPlot","v75-log"]){
@@ -36,4 +37,16 @@ test("Responsive styling retains authentic VETO design tokens and mobile chart",
  assert.match(css,/@media\(max-width:660px\)/);
  assert.match(css,/\.v75-market-svg/);
  assert.match(worker,/veto_chart_paper_worker_record/);
+});
+
+test("VETO Paper VP-01 is actually displayed and engine readiness is explicit",()=>{
+ assert.match(paper,/VETO \/ PAPER ENGINE 01/);
+ assert.match(paper,/VP-01/);
+ assert.match(paper,/HYPOTHESIS|Hypothesis/);
+ assert.match(paper,/Signal confidence/);
+ assert.match(paper,/Evidence quality/);
+ assert.match(paper,/VETO_PAPER_ADAPTER_V1|Paper-admission adapter|PAPER ENGINE/);
+ assert.match(css,/\.v75-engine-panel/);
+ assert.match(css,/\.v75-drawer \.v75-choice\.list/);
+ assert.doesNotMatch(paper,/buildBestCaseRetrospectiveTrades|HindsightResearch|EX-POST/);
 });
