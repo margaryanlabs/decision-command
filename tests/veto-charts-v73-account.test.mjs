@@ -82,7 +82,8 @@ test("V73 mobile account and isolated public release are routed, without changin
   const email=read("docs/charts-v73/emails/confirm-otp.html");
   const css=read("src/components/charts/veto-charts-account.css");
   assert.match(router,/path:"\/account"/);
-  assert.match(chart,/standaloneReview \? <Link className="v18-signin" to="\/account"/);
+  assert.match(chart,/standaloneReview \? <Link className="v18-signin vc86-terminal-signup"/);
+  assert.match(chart,/to="\/register" data-v73-account-link/);
   assert.match(read("src/components/charts/veto-charts-legal-links.tsx"),/VITE_CHARTS_REVIEW/);
   assert.match(read("src/components/charts/veto-charts-account.tsx"),/<Link to="\/terms"/);
   assert.match(render,/VITE_VETO_CHARTS_SUPABASE_URL/);
