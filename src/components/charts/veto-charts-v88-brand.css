@@ -3,7 +3,7 @@
  * experience (.vc73-auth) and the real V19 terminal dark theme.
  *
  * ACCOUNT: #07080b / #191b21 / #111317 / #34373e / #e9e9ec / #dca886
- * TERMINAL: #3acb9e bull, #e16d7f bear, #9aa9ba neutral research ink.
+ * TERMINAL: #959ba5 bull, #dca886 bear, #9aa9ba neutral research ink.
  * No new branding, no amber/orange chart candles, no WebGL.
  *
  * Intentionally scoped to the landing, not the live chart or auth page.
@@ -60,7 +60,7 @@
 .vc86-landing .vc86-signin {color:#e9e9ec!important}
 .vc86-landing .vc86-head-cta {
   background:linear-gradient(105deg,#edc09c,#c38d72);
-  border:1px solid #e16d7f;
+  border:1px solid #dca886;
   box-shadow:0 0 0 1px #ffffff0a inset;
   color:#191b21!important;
 }
@@ -87,7 +87,7 @@
   display:flex;align-items:baseline;gap:0;flex-wrap:wrap;
   font-size:clamp(78px,9vw,142px);
   font-weight:900;line-height:1.02;letter-spacing:-.105em;
-  color:#e9e9ec;text-shadow:0 6px 55px #e16d7f13;
+  color:#e9e9ec;text-shadow:0 6px 55px #dca88613;
   margin:0 0 19px;user-select:none;
 }
 .vc86-landing .vc88-brand-symbol>span {color:#dca886}
@@ -100,7 +100,7 @@
   color:#c6a089;font-size:10px;letter-spacing:.18em;
 }
 .vc86-landing .vc86-live-dot {
-  background:#e16d7f;box-shadow:0 0 15px #e16d7f80;
+  background:#dca886;box-shadow:0 0 15px #dca88680;
   width:6px;height:6px;
 }
 .vc86-landing .vc86-live-line {
@@ -164,7 +164,7 @@
 .vc86-landing .vc87-terminal-name em {color:#dca886}
 .vc86-landing .vc87-terminal-name small {color:#737982}
 .vc86-landing .vc87-terminal-mark {
-  background:#302720;border:1px solid #76513e;color:#e16d7f;
+  background:#302720;border:1px solid #76513e;color:#dca886;
   box-shadow:none;border-radius:9px;
 }
 .vc86-landing .vc87-window-dots i {
@@ -172,7 +172,7 @@
 }
 .vc86-landing .vc87-window-dots i:first-child {background:#dca886}
 .vc86-landing .vc87-window-dots i:nth-child(2) {background:#858d98}
-.vc86-landing .vc87-window-dots i:nth-child(3) {background:#3acb9e}
+.vc86-landing .vc87-window-dots i:nth-child(3) {background:#959ba5}
 .vc86-landing .vc87-market-meta strong {
   color:#f0eeed;letter-spacing:-.04em;
 }
@@ -222,13 +222,13 @@
   background:#191b21;border:1px solid #34373e;color:#e9e9ec;
 }
 .vc86-landing .vc87-replay-actions button.vc87-play-btn {
-  border-color:#76513e;background:#302720;color:#e16d7f;
+  border-color:#76513e;background:#302720;color:#dca886;
 }
 .vc86-landing .vc87-bottom-row {
   background:#0e1014;border-top:1px solid #29282a;
 }
 .vc86-landing .vc87-bottom-row p {color:#858d98}
-.vc86-landing .vc87-bottom-row>a {color:#e16d7f!important}
+.vc86-landing .vc87-bottom-row>a {color:#dca886!important}
 .vc86-landing .vc87-bottom-row>a:hover {color:#f0d6c3!important}
 
 /* Actual VETO inner page: no random orange-glass cards. */
@@ -236,7 +236,7 @@
   background:#0e1014;border-block:1px solid #24262a;
 }
 .vc86-landing .vc86-pillar-band span {color:#9aa9ba}
-.vc86-landing .vc86-pillar-band svg {color:#e16d7f}
+.vc86-landing .vc86-pillar-band svg {color:#dca886}
 .vc86-landing .vc86-section-head>span,
 .vc86-landing .vc86-workflow-head>span {color:#c6a089}
 .vc86-landing .vc86-section-head h2,
@@ -253,7 +253,7 @@
   border-color:#76513e;transform:translateY(-3px);
   box-shadow:0 15px 50px #00000066;
 }
-.vc86-landing .vc86-card-top {color:#e16d7f}
+.vc86-landing .vc86-card-top {color:#dca886}
 .vc86-landing .vc86-card-top small {color:#737982}
 .vc86-landing .vc86-card h3 {color:#f0eeed}
 .vc86-landing .vc86-card p {color:#959ba5}
