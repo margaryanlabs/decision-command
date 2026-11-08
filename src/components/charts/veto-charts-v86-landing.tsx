@@ -7,6 +7,7 @@ import {
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
 import "./veto-charts-v88-brand.css";
+import "./veto-charts-v91-intelligence-brand.css";
 
 const content={
   ru:{
