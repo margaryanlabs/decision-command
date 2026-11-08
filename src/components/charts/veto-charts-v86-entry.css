@@ -2,8 +2,8 @@
  * Previous V19 mobile theme hid .v18-signin entirely. */
 .v10-workspace[data-theme] .vc86-terminal-signup{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  background:linear-gradient(110deg,#d7a988,#b47e61);
-  color:#1b1412;border:1px solid #d7a080;
+  background:linear-gradient(110deg,#ff553d,#c83628);
+  color:#130402;border:1px solid #ff553d;
   box-shadow:0 4px 20px rgba(178,121,82,.19);
   white-space:nowrap;text-decoration:none;
   font-weight:760;min-height:38px;
@@ -12,7 +12,7 @@
   filter:brightness(1.08);
 }
 .v10-workspace[data-theme] .vc86-terminal-signup:focus-visible{
-  outline:2px solid var(--v19-accent,#e4b48e);outline-offset:3px;
+  outline:2px solid var(--v19-accent,#ff6a55);outline-offset:3px;
 }
 .vc86-signup-mobile{display:none}
 @media(max-width:900px){
@@ -22,7 +22,7 @@
   .v10-workspace[data-theme] .vc86-terminal-signup{
     display:inline-flex!important;min-width:41px;min-height:39px;
     border-radius:8px;padding:8px 10px;font-size:11px;
-    flex:none;color:#201614;
+    flex:none;color:#130402;
   }
   .vc86-signup-desktop{display:none}
   .vc86-signup-mobile{display:inline}
@@ -37,14 +37,14 @@
 }
 .vc73-auth .vc86-email-beta-note{display:grid;grid-template-columns:auto 1fr;
  align-items:start;gap:8px 10px;padding:13px 12px;
- border:1px solid #816244;background:#33271970;color:#e1c9b4;
+ border:1px solid #ff553d66;background:#17090870;color:#e9e9ec;
  border-radius:9px;font-size:11px;line-height:1.6}
-.vc73-auth .vc86-email-beta-note > svg{color:#d9a67d;flex:none;margin-top:2px}
-.vc73-auth .vc86-email-beta-note strong{color:#ffe0c2}
+.vc73-auth .vc86-email-beta-note > svg{color:#ff553d;flex:none;margin-top:2px}
+.vc73-auth .vc86-email-beta-note strong{color:#f3f3f3}
 .vc73-auth .vc86-email-beta-note > a{grid-column:2;display:inline-flex;align-items:center;
  justify-content:center;gap:5px;justify-self:start;min-height:37px;
- padding:7px 12px;border-radius:7px;color:#ffe0bf;
- border:1px solid #916c4d;text-decoration:none;font-weight:750}
+ padding:7px 12px;border-radius:7px;color:#f3f3f3;
+ border:1px solid #ff553d70;text-decoration:none;font-weight:750}
 @media(max-width:550px){
  .vc73-auth .vc86-email-beta-note{font-size:11px}
  .vc73-auth .vc86-email-beta-note > a{min-height:44px}
