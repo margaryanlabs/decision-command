@@ -59,7 +59,7 @@ test("V85 bigger Android hit targets do not cover or resize candle SVG",()=>{
   assert.match(sheet,/min-height:44px/);
   assert.match(sheet,/min-width:44px;flex-basis:44px/);
   assert.match(sheet,/display:none!important/);
-  assert.doesNotMatch(sheet,/position:fixed|height:\s*\d+vh|\.v10-chart\{/);
+  assert.doesNotMatch(sheet,/(^|[;{])\s*position\s*:\s*fixed\b|height:\s*\d+vh|\.v10-chart\{/m);
   assert.match(c,/data-v85-zoom-controls="true"/);
   assert.match(c,/role="group"/);
   assert.match(c,/aria-pressed=\{drawingTool===tool\}/);
