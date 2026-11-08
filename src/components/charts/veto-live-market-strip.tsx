@@ -10,6 +10,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import type { Candle } from "@/data/market/market-intelligence";
 import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
+import { VetoDecisionResearchPanel } from "./veto-charts-v72-decision-passport";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
 import { deriveVetoLiquidity } from "@/domain/veto-charts-v71-liquidity";
@@ -229,9 +230,15 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
       </div>}
-      {view==="decision" && <VetoDecisionEvidenceChain
-        symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
-        enabled={enabled} ru={ru} onAsk={onAsk}/>}
+      {view==="decision" && <div className="v72-decision-stack">
+        <VetoDecisionResearchPanel
+          symbol={symbol} quote={quote} market={market} chart={chart}
+          pulse={pulse} liquidity={liquidity} candles={candles} interval={interval}
+          enabled={enabled} feedLive={live} ru={ru}/>
+        <VetoDecisionEvidenceChain
+          symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
+          enabled={enabled} ru={ru} onAsk={onAsk}/>
+      </div>}
       {view==="research" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаю исследование…":"Loading research…"}</p>}>
         <VetoLevelBenchmarkPanel candles={candles} interval={interval} enabled={enabled} ru={ru}/>
       </Suspense>}
