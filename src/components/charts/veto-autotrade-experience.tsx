@@ -1,337 +1,300 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+/**
+ * VETO Charts / Auto Trade. Native overlay inside the existing V73 chart,
+ * not a parallel branded app. The market chart, header, mode and inspector
+ * remain mounted while this private experiment opens and closes.
+ *
+ * Research-only retrospective replay. No live execution, no forward paper
+ * track record, no exchange API, no trading guarantees.
+ */
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {
-  Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3,
-  Bot, BrainCircuit, Check, ChevronDown, CircleHelp, Clock3, Eye,
-  Gauge, History, Layers3, LockKeyhole, Pause, Play, RefreshCw,
-  ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Zap,
+ Activity,ArrowLeft,ArrowRight,ArrowUpRight,BarChart3,Bot,Check,
+ CirclePause,Clock3,History,LockKeyhole,Play,RefreshCw,
+ ShieldAlert,ShieldCheck,SlidersHorizontal,X,
 } from "lucide-react";
-import { fetchCandles, type Candle } from "@/data/market/market-intelligence";
-import { useI18n } from "@/lib/i18n";
+import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {
-  AUTOTRADE_MODES, autotradeDrawdown, buildRetrospectiveTrades,
-  illustrativeAutotradeCandles, validAutotradeBalance,
-  type AutotradeFill, type AutotradeRisk, type AutotradeHypothesis,
+ AUTOTRADE_MODES,autotradeDrawdown,buildRetrospectiveTrades,
+ illustrativeAutotradeCandles,validAutotradeBalance,
+ type AutotradeFill,type AutotradeRisk,type AutotradeHypothesis,
 } from "@/domain/veto-autotrade-private";
 import "./veto-autotrade.css";
 
-type DataStatus = "loading" | "observed" | "illustrative";
-const markets = ["BTC", "ETH", "SOL"] as const;
-const risks: readonly AutotradeRisk[] = ["conservative","balanced","aggressive"];
-const hypotheses: readonly AutotradeHypothesis[] = ["H01","H02","H03","H04"];
-const money=(x:number, decimals=2)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(x);
-const time=(value:number, ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-US",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
-const signed=(n:number,decimals=2)=>(n>0?"+":"")+n.toFixed(decimals)+"%";
-const hypLabel:Record<AutotradeHypothesis,{ru:string;en:string;ruSub:string;enSub:string}>={
-  H01:{ru:"Импульс цены",en:"Velocity",ruSub:"Следование направлению закрытой свечи",enSub:"Completed-candle direction"},
-  H02:{ru:"Возврат к среднему",en:"Mean Reversion",ruSub:"Отбор исторических отклонений",enSub:"Retrospective deviation filter"},
-  H03:{ru:"Пробой структуры",en:"Structure Break",ruSub:"Отбор движения выше прошлого закрытия",enSub:"Move above previous close"},
-  H04:{ru:"Объём и тренд",en:"Volume Pulse",ruSub:"Исторические свечи с объёмом",enSub:"Historical bars with volume"},
-};
-const riskCopy:Record<AutotradeRisk,{ru:string;en:string;detailRu:string;detailEn:string}>={
-  conservative:{ru:"Осторожный",en:"Conservative",detailRu:"Меньше операций · 12% экспозиции",detailEn:"Fewer samples · 12% notional"},
-  balanced:{ru:"Сбалансированный",en:"Balanced",detailRu:"Средняя частота · 25% экспозиции",detailEn:"Medium cadence · 25% notional"},
-  aggressive:{ru:"Агрессивный",en:"Aggressive",detailRu:"Чаще сделки · 42% экспозиции",detailEn:"Frequent samples · 42% notional"},
-};
+type Source="loading"|"observed"|"illustrative";
+type V74Props={ru:boolean;onClose:()=>void;initialSymbol?:string};
+const riskIds:AutotradeRisk[]=["conservative","balanced","aggressive"];
+const hypotheses:AutotradeHypothesis[]=["H01","H02","H03","H04"];
+const riskLabels={
+ conservative:{ru:"Консервативный",en:"Conservative",ruDesc:"Редкие входы · 12% капитала",enDesc:"Less activity · 12% equity"},
+ balanced:{ru:"Сбалансированный",en:"Balanced",ruDesc:"Средняя частота · 25% капитала",enDesc:"Medium cadence · 25% equity"},
+ aggressive:{ru:"Агрессивный",en:"Aggressive",ruDesc:"Больше сделок · 42% капитала",enDesc:"More trades · 42% equity"},
+} as const;
+const hypothesisLabels={
+ H01:{ru:"Momentum",en:"Momentum",ruDesc:"Направление завершённой свечи",enDesc:"Closed candle direction"},
+ H02:{ru:"Mean Reversion",en:"Mean Reversion",ruDesc:"Историческое отклонение от среднего",enDesc:"Historical mean deviation"},
+ H03:{ru:"Breakout",en:"Breakout",ruDesc:"Закрытие выше предыдущего",enDesc:"Close above previous bar"},
+ H04:{ru:"Volume Pulse",en:"Volume Pulse",ruDesc:"Свечи с записанным объёмом",enDesc:"Bars with recorded volume"},
+} as const;
+const usd=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
+const pct=(n:number)=>`${n>=0?"+":""}${n.toFixed(2)}%`;
+const utc=(n:number,ru:boolean)=>new Date(n).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"});
 
-function ScenarioCandles({
-  bars, trades, selected, onSelect, ru,
-}: {
-  bars: readonly Candle[]; trades: readonly AutotradeFill[];
-  selected: string | null; onSelect: (id:string)=>void; ru:boolean;
-}) {
-  if(!bars.length) return <div className="at-chart-empty">{ru?"История загружается":"Loading history"}</div>;
-  const recent=bars.slice(-68);
-  const rangeLow=Math.min(...recent.map(b=>b.low));
-  const rangeHigh=Math.max(...recent.map(b=>b.high));
-  const spread=Math.max(1,rangeHigh-rangeLow);
-  const hi=rangeHigh+spread*.12;
-  const lo=rangeLow-spread*.12;
-  const w=1120,h=390,left=28,right=90,top=25,bottom=38;
-  const x=(i:number)=>left+i*(w-left-right)/Math.max(1,recent.length-1);
-  const y=(p:number)=>top+(hi-p)/(hi-lo)*(h-top-bottom);
-  const maxT=recent[recent.length-1]!.openTime;
-  const minT=recent[0]!.openTime;
-  const marks=trades.filter(t=>t.enteredAt>=minT&&t.enteredAt<=maxT);
-  const qty=recent.length;
-  return <svg className="at-candles" viewBox="0 0 1120 390" role="img"
-    aria-label={ru?"Исторический свечной график с метками гипотетических сделок":"Historical candlestick chart with hypothetical trade markers"}
-    preserveAspectRatio="xMidYMid meet">
-    <defs>
-      <linearGradient id="atChartWash" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" stopColor="#39dfba" stopOpacity=".095"/>
-        <stop offset="100%" stopColor="#39dfba" stopOpacity="0"/>
-      </linearGradient>
-      <filter id="atMarkerGlow"><feGaussianBlur stdDeviation="3"/></filter>
-    </defs>
-    <rect width="1120" height="390" fill="transparent"/>
-    {[0,.25,.5,.75,1].map((v,i)=>{
-      const value=hi-v*(hi-lo), yy=y(value);
-      return <g key={i}><line x1={left} y1={yy} x2={w-right+9} y2={yy} stroke="#25333c" strokeDasharray="3 6" opacity=".72"/>
-        <text x={w-76} y={yy+4} fill="#82939d" fontSize="11" fontFamily="monospace">{value.toLocaleString("en-US",{maximumFractionDigits:0})}</text></g>;
-    })}
-    {[0,.2,.4,.6,.8,1].map((v,i)=>{
-      const index=Math.floor(v*(qty-1)), c=recent[index]!;
-      return <g key={i}><line x1={x(index)} y1={top} x2={x(index)} y2={h-bottom+5} stroke="#26313b" opacity=".4"/>
-        <text x={x(index)} y={h-13} fill="#71848c" fontSize="11" textAnchor="middle" fontFamily="monospace">
-          {new Date(c.openTime).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})}
-        </text></g>;
-    })}
-    <path d={`M ${x(0)} ${y(recent[0]!.close)} ${recent.map((b,i)=>`L ${x(i)} ${y(b.close)}`).join(" ")} L ${x(qty-1)} ${h-bottom} L ${x(0)} ${h-bottom} Z`}
-      fill="url(#atChartWash)" opacity=".8"/>
-    {recent.map((c,i)=>{
-      const rising=c.close>=c.open,color=rising?"#45d4b1":"#f08392";
-      const center=x(i),width=Math.max(3,Math.min(11,(w-left-right)/qty*.63));
-      return <g key={c.openTime}>
-        <line x1={center} x2={center} y1={y(c.high)} y2={y(c.low)} stroke={color} strokeWidth="1.3" opacity=".92"/>
-        <rect x={center-width/2} y={Math.min(y(c.open),y(c.close))}
-          width={width} height={Math.max(1.8,Math.abs(y(c.open)-y(c.close)))}
-          rx="1.4" fill={color} opacity={rising?".92":".84"}/>
-      </g>;
-    })}
-    {marks.map(t=>{
-      const pos=recent.findIndex(c=>c.openTime===t.enteredAt);
-      if(pos<0)return null;
-      const cx=x(pos), cy=t.direction==="LONG"?y(recent[pos]!.low)+25:y(recent[pos]!.high)-26;
-      const positive=t.pnl>=0,color=positive?"#65eccd":"#ff9b9c";
-      const isSelected=t.id===selected;
-      return <g key={t.id} role="button" tabIndex={0}
-        aria-label={`Historical ${t.direction}, ${money(t.pnl)}`}
-        onClick={()=>onSelect(t.id)}
-        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(t.id);}}}
-        style={{cursor:"pointer"}}>
-        {isSelected&&<circle cx={cx} cy={cy} r="24" fill={color} opacity=".12" filter="url(#atMarkerGlow)"/>}
-        <circle cx={cx} cy={cy} r={isSelected?13:10} fill="#121e26" stroke={color} strokeWidth={isSelected?2.5:1.5}/>
-        <path d={t.direction==="LONG"?
-          `M${cx} ${cy-5}l-4 6h8z`:`M${cx} ${cy+5}l-4 -6h8z`}
-          fill={color}/>
-      </g>;
-    })}
-    <line x1={left} x2={w-right+9} y1={y(recent.at(-1)!.close)} y2={y(recent.at(-1)!.close)}
-      stroke="#d8e4eb" strokeWidth="1" strokeDasharray="5 5" opacity=".5"/>
-    <rect x={w-82} y={y(recent.at(-1)!.close)-12} width="78" height="24" rx="6" fill="#e2ebe9"/>
-    <text x={w-43} y={y(recent.at(-1)!.close)+4} fill="#192328" textAnchor="middle"
-      fontFamily="monospace" fontSize="11" fontWeight="700">
-      {recent.at(-1)!.close.toFixed(recent.at(-1)!.close>100?0:2)}
-    </text>
-  </svg>;
+function ClosedBarChart({bars,trades,selected,onSelect,ru}:{
+ bars:readonly Candle[];trades:readonly AutotradeFill[];
+ selected:string|null;onSelect:(id:string)=>void;ru:boolean;
+}){
+ const recent=bars.slice(-68);
+ if(recent.length<2)return <div className="v74-at-empty">{ru?"Нет завершённых свечей":"No completed bars"}</div>;
+ const w=920,h=315,L=12,R=87,T=18,B=28;
+ const min=Math.min(...recent.map(c=>c.low)),max=Math.max(...recent.map(c=>c.high));
+ const span=Math.max(max-min,1);
+ const lo=min-span*.12,hi=max+span*.12;
+ const xx=(i:number)=>L+i*(w-L-R)/Math.max(1,recent.length-1);
+ const yy=(n:number)=>T+(hi-n)/(hi-lo)*(h-T-B);
+ const markers=trades.filter(t=>t.enteredAt>=recent[0]!.openTime&&t.enteredAt<=recent.at(-1)!.openTime);
+ const current=recent.at(-1)!.close;
+ return <svg className="v74-at-candle-plot" viewBox="0 0 920 315" role="img"
+    aria-label={ru?"Исторические японские свечи с виртуальными метками":"Historical candles with hypothetical markers"}>
+   {[0,.25,.5,.75,1].map((v,i)=><g key={i}>
+     <line x1={L} x2={w-R+6} y1={T+v*(h-T-B)} y2={T+v*(h-T-B)} stroke="#2b3642" strokeDasharray="3 5"/>
+     <text x={w-R+15} y={T+v*(h-T-B)+4} fill="#91a0ae" fontSize="10" fontFamily="monospace">{(hi-v*(hi-lo)).toFixed(hi>100?0:2)}</text>
+   </g>)}
+   {recent.map((bar,i)=>{
+     const x=xx(i),up=bar.close>=bar.open,color=up?"#57c0a8":"#d8808a";
+     const height=Math.max(2,Math.abs(yy(bar.open)-yy(bar.close)));
+     return <g key={bar.openTime}>
+       <line x1={x} x2={x} y1={yy(bar.high)} y2={yy(bar.low)} stroke={color} strokeWidth="1.2"/>
+       <rect x={x-3.7} y={Math.min(yy(bar.open),yy(bar.close))} width="7.4" height={height} fill={color} rx="1"/>
+     </g>;
+   })}
+   {markers.map(t=>{
+     const i=recent.findIndex(c=>c.openTime===t.enteredAt);
+     if(i<0)return null;
+     const x=xx(i),long=t.direction==="LONG",y=long?yy(recent[i]!.low)+17:yy(recent[i]!.high)-17;
+     const fill=t.pnl>=0?"#77d9b5":"#e7a0aa",active=selected===t.id;
+     return <g key={t.id} role="button" tabIndex={0} cursor="pointer"
+       aria-label={`${t.direction} ${usd(t.pnl)}`}
+       onClick={()=>onSelect(t.id)}
+       onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(t.id);}}}>
+       <circle cx={x} cy={y} r={active?10:8} fill="#0d1218" stroke={fill} strokeWidth={active?2:1.4}/>
+       <path d={long?`M${x} ${y-4}l-4 6h8z`:`M${x} ${y+4}l-4 -6h8z`} fill={fill}/>
+     </g>;
+   })}
+   <line x1={L} x2={w-R} y1={yy(current)} y2={yy(current)} stroke="#aab9c6" strokeDasharray="4 6" opacity=".65"/>
+   <text x={w-R+14} y={yy(current)+4} fontSize="11" fontWeight="700" fontFamily="monospace" fill="#e7eef4">{current.toFixed(current>100?0:3)}</text>
+   {[0,.25,.5,.75,1].map((v,i)=>{
+     const idx=Math.floor(v*(recent.length-1));
+     return <text key={i} x={xx(idx)} y={h-8} fill="#8595a4" textAnchor="middle" fontSize="10">
+       {new Date(recent[idx]!.openTime).toLocaleTimeString("en-GB",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})}
+     </text>;
+   })}
+ </svg>;
+}
+function EquityPlot({initial,trades}:{initial:number;trades:readonly AutotradeFill[]}){
+ const values=[initial,...trades.map(t=>t.balanceAfter)];
+ const min=Math.min(...values),max=Math.max(...values),pad=Math.max(1,(max-min)*.20);
+ const y=(p:number)=>118-(p-(min-pad))/(max-min+pad*2)*104;
+ const x=(i:number)=>12+i*455/Math.max(1,values.length-1);
+ const path=values.map((v,i)=>`${i===0?"M":"L"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+ return <svg viewBox="0 0 480 130" role="img" aria-label="Illustrative equity curve">
+   {[30,70,110].map(v=><line key={v} x1="10" x2="470" y1={v} y2={v} stroke="#28353e" strokeDasharray="3 5"/>)}
+   <path d={path} stroke="#57c0a8" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+   <circle cx={x(values.length-1)} cy={y(values.at(-1)!)} r="4" fill="#6cdbc0"/>
+ </svg>;
 }
 
-function EquityCurve({trades,initial,ru}:{trades:readonly AutotradeFill[];initial:number;ru:boolean}) {
-  const points=[initial,...trades.map(t=>t.balanceAfter)];
-  const low=Math.min(...points), high=Math.max(...points), range=Math.max((high-low)*1.55,1);
-  const min=low-range*.2,max=high+range*.2;
-  const x=(i:number)=>20+i*510/Math.max(1,points.length-1);
-  const y=(p:number)=>130-(p-min)/(max-min)*105;
-  const d=points.map((p,i)=>`${i===0?"M":"L"} ${x(i).toFixed(2)} ${y(p).toFixed(2)}`).join(" ");
-  const area=d+` L ${x(points.length-1)} 145 L 20 145 Z`;
-  return <svg className="at-equity-svg" viewBox="0 0 550 160" role="img"
-    aria-label={ru?"Кривая гипотетического капитала":"Hypothetical equity curve"}>
-    <defs><linearGradient id="atEquityFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stopColor="#69e9cc" stopOpacity=".28"/>
-      <stop offset="100%" stopColor="#69e9cc" stopOpacity="0"/>
-    </linearGradient></defs>
-    {[40,90,140].map(y=><line key={y} x1="15" x2="535" y1={y} y2={y} stroke="#303d43" strokeDasharray="4 6"/>)}
-    <path d={area} fill="url(#atEquityFill)"/><path d={d} fill="none" stroke="#69e9cc" strokeWidth="2.5"
-      strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx={x(points.length-1)} cy={y(points.at(-1)!)} r="4" fill="#9cffe3" stroke="#203b36" strokeWidth="3"/>
-  </svg>;
-}
-
-export function VetoAutoTradeExperience() {
-  const {locale,setLocale}=useI18n();
-  const ru=locale==="ru";
-  const [symbol,setSymbol]=useState<(typeof markets)[number]>("BTC");
-  const [risk,setRisk]=useState<AutotradeRisk>("balanced");
-  const [hypothesis,setHypothesis]=useState<AutotradeHypothesis>("H01");
-  const [balanceText,setBalanceText]=useState("1000");
-  const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles("BTC"));
-  const [feed,setFeed]=useState<DataStatus>("illustrative");
-  const [loading,setLoading]=useState(false);
-  const [run,setRun]=useState(false);
-  const [cursor,setCursor]=useState(83);
-  const [selectedTrade,setSelectedTrade]=useState<string|null>(null);
-  const [tradeTab,setTradeTab]=useState<"activity"|"insights">("activity");
-  const [speed,setSpeed]=useState(1);
-  const [sessionStarted,setSessionStarted]=useState(false);
-  const [error,setError]=useState("");
-  const initial=validAutotradeBalance(balanceText);
-  const load=useCallback(async(controller:AbortController)=>{
-    // Always signal that fallback bars are illustrative, not source history.
-    setBars(illustrativeAutotradeCandles(symbol));
-    setFeed("illustrative");
-    try {
-      const data=await fetchCandles(symbol,"5m",160,controller.signal);
-      if(controller.signal.aborted)return;
-      const completed=data.filter(b=>b.closeTime<Date.now()-1000);
-      if(completed.length<32)throw new Error("NOT_ENOUGH_CLOSED_BARS");
-      setBars(completed);
-      setFeed("observed");
-      setCursor(Math.min(83,completed.length-1));
-      setRun(false);
-      setSessionStarted(false);
-      setSelectedTrade(null);
-    } catch {
-      if(controller.signal.aborted)return;
-      setBars(illustrativeAutotradeCandles(symbol));
-      setCursor(83);
-      setFeed("illustrative");
-      setRun(false);
-      setSelectedTrade(null);
-    }
-  },[symbol]);
-  useEffect(()=>{const controller=new AbortController();void load(controller);return()=>controller.abort();},[load]);
-  const allTrades=useMemo(()=>buildRetrospectiveTrades(bars,initial??1000,risk,hypothesis),[bars,initial,risk,hypothesis]);
-  const visibleBars=useMemo(()=>bars.slice(0,Math.max(2,cursor+1)),[bars,cursor]);
-  const visibleTrades=useMemo(()=>allTrades.filter(t=>t.exitedAt<=visibleBars.at(-1)!.closeTime),[allTrades,visibleBars]);
-  const current=visibleTrades.at(-1)?.balanceAfter??(initial??1000);
-  const pnl=current-(initial??1000);
-  const winners=visibleTrades.filter(t=>t.pnl>0);
-  const winRate=visibleTrades.length?100*winners.length/visibleTrades.length:0;
-  const drawdown=autotradeDrawdown(visibleTrades,initial??1000);
-  const selected=visibleTrades.find(t=>t.id===selectedTrade)??visibleTrades.at(-1)??null;
-  const lastPrice=visibleBars.at(-1)?.close??null;
-  useEffect(()=>{
-    if(!run || cursor>=bars.length-1){if(cursor>=bars.length-1)setRun(false);return;}
-    const timer=window.setInterval(()=>setCursor(v=>Math.min(v+1,bars.length-1)),speed===1?480:110);
-    return()=>window.clearInterval(timer);
-  },[run,cursor,bars.length,speed]);
-  useEffect(()=>{setRun(false);setCursor(Math.min(83,bars.length-1));setSelectedTrade(null);setSessionStarted(false);},[risk,hypothesis,bars]);
-  const start=()=>{
-    if(initial===null){setError(ru?"Введите баланс от $1 до $1 трлн.":"Enter $1–$1 trillion.");return;}
-    setError("");setSessionStarted(true);
-    setCursor(prev=>prev>=bars.length-1?0:prev);
-    setRun(true);
-  };
-  const doReset=()=>{setCursor(0);setRun(false);setSelectedTrade(null);setSessionStarted(true);};
-  const heading=ru?"Лаборатория автономной торговли":"Autonomous trading studio";
-  const statusLabel=feed==="loading"?(ru?"ЗАГРУЗКА ИСТОРИИ":"LOADING HISTORY"):feed==="observed"?
-    (ru?"ИСТОРИЧЕСКИЕ СВЕЧИ · HYPERLIQUID":"HISTORICAL CANDLES · HYPERLIQUID"):
-    (ru?"СИНТЕТИЧЕСКИЙ ПРИМЕР":"SYNTHETIC SAMPLE");
-  return <div className="veto-autotrade">
-    <div className="at-glow at-glow-a" aria-hidden="true"/><div className="at-glow at-glow-b" aria-hidden="true"/>
-    <header className="at-header">
-      <a className="at-brand" href="/veto-charts" aria-label={ru?"Назад в VETO Chart":"Back to VETO Chart"}>
-        <img src="/veto-mark.svg" alt="" width="33" height="33"/><span><b>VETO</b><small>INTELLIGENCE / CHARTS</small></span>
-      </a>
-      <div className="at-header-center"><span className="at-mini-dot"/><span>VETO AUTO TRADE</span><span className="at-header-lab">PRIVATE STUDIO</span></div>
-      <div className="at-header-actions">
-        <button type="button" onClick={()=>setLocale(ru?"en":"ru")} aria-label="Switch language">{ru?"RU":"EN"}</button>
-        <a href="/veto-charts" className="at-close"><ArrowLeft size={16}/><span>{ru?"К графику":"Back to chart"}</span></a>
-      </div>
-    </header>
-    <main className="at-body">
-      <div className="at-eyebrow"><Sparkles size={14}/><span>VETO / NEXT GENERATION TRADING EXPERIENCE</span></div>
-      <div className="at-hero-row">
-        <div><h1>{heading}<span className="at-title-spark">✦</span></h1>
-          <p>{ru?"Управляй виртуальными стратегиями. Наблюдай за каждой сделкой. Понимай логику решений.":"Choose a virtual strategy. Watch each trade unfold. Understand every decision."}</p>
-        </div>
-        <div className="at-mode-switch" aria-label={ru?"Тип торговли":"Trading type"}>
-          <div className="at-mode-active"><span className="at-mode-icon"><Bot size={18}/></span>
-            <span><b>PAPER AUTO</b><small>{ru?"Доступен в демо":"Preview available"}</small></span><Check size={15}/></div>
-          <div className="at-mode-disabled" aria-disabled="true">
-            <LockKeyhole size={18}/><span><b>REAL TRADING</b><small>COMING SOON</small></span></div>
-        </div>
-      </div>
-      <div className="at-disclosure" role="note"><ShieldCheck size={17}/><div>
-        <b>{ru?"PRIVATE / ИСТОРИЧЕСКАЯ СИМУЛЯЦИЯ":"PRIVATE / HISTORICAL SIMULATION"}</b>
-        <span>{ru?"В этой версии алгоритм выбирает направление после завершения свечи. Это не реальная доходность, прогноз или исполненный ордер; средства не используются."
-          :"This version selects a direction after each candle closes. This is not real performance, predictive trading or an executed order. No funds are used."}</span>
-      </div></div>
-      <div className="at-main-grid">
-        <aside className="at-sidebar">
-          <div className="at-surface at-config-panel">
-            <div className="at-panel-top"><span className="at-icon-box"><SlidersHorizontal size={17}/></span><div><h2>{ru?"Настрой свой бот":"Build your bot"}</h2><small>{ru?"Твоя виртуальная торговая сессия":"Your virtual strategy session"}</small></div></div>
-            <label className="at-field"><span>{ru?"Рынок":"Market"}</span>
-              <div className="at-market-list">{markets.map(m=><button key={m} type="button" className={symbol===m?"selected":""} aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>
-                <span className={`at-coin at-coin-${m.toLowerCase()}`}>{m==="BTC"?"₿":m==="ETH"?"◆":"◎"}</span>{m}</button>)}</div>
-            </label>
-            <label className="at-field"><span>{ru?"Виртуальный депозит":"Virtual starting balance"} <small>USD</small></span>
-              <div className="at-input-wrap"><b>$</b><input type="number" min="1" max="1000000000000" step="any" inputMode="decimal" value={balanceText} onChange={event=>setBalanceText(event.target.value)} aria-invalid={initial===null}/></div>
-            </label>
-            <div className="at-field"><span>{ru?"Стиль торговли":"Trading personality"}</span>
-              <div className="at-risk-options">{risks.map(r=><button type="button" key={r} onClick={()=>setRisk(r)} aria-pressed={risk===r} className={risk===r?"active":""}>
-                <span className={`at-risk-symbol ${r}`}><Gauge size={16}/></span>
-                <span><b>{ru?riskCopy[r].ru:riskCopy[r].en}</b><small>{ru?riskCopy[r].detailRu:riskCopy[r].detailEn}</small></span>
-                <span className="at-radio-dot"/></button>)}</div>
-            </div>
-            <div className="at-field"><span>{ru?"Гипотеза VETO":"VETO hypothesis"} <small>{ru?"демо-фильтр":"demo filter"}</small></span>
-              <div className="at-hypothesis-options">{hypotheses.map(id=><button key={id} type="button" aria-pressed={hypothesis===id} onClick={()=>setHypothesis(id)} className={hypothesis===id?"active":""}>
-                <span>{id}</span><b>{ru?hypLabel[id].ru:hypLabel[id].en}</b><ChevronDown size={12}/></button>)}</div>
-            </div>
-            {error&&<p className="at-error" role="alert">{error}</p>}
-            <div className="at-control-row">
-              <button type="button" className="at-start" onClick={run?()=>setRun(false):start}>
-                {run?<Pause size={18} fill="currentColor"/>:<Play size={18} fill="currentColor"/>}
-                {run?(ru?"Пауза":"Pause"):(sessionStarted?(ru?"Продолжить":"Resume"):(ru?"Запустить Paper Bot":"Launch Paper Bot"))}
-                <ArrowRight size={16}/></button>
-              <button type="button" className="at-reset" onClick={doReset} aria-label={ru?"Сбросить воспроизведение":"Reset replay"} title={ru?"Заново":"Restart"}><RefreshCw size={18}/></button>
-            </div>
-            <div className="at-bot-status"><div className={`at-bot-avatar ${run?"running":""}`}><Bot size={20}/></div><span><b>VETO QUANT / {hypothesis}</b><small>{run?(ru?"Воспроизведение событий":"Replaying past market"):sessionStarted?(ru?"Ожидает продолжения":"Ready to resume"):(ru?"Готов к запуску":"Ready to launch")}</small></span><span className={`at-online-dot ${run?"on":""}`}/></div>
-          </div>
-          <div className="at-surface at-insight-mini"><div><BrainCircuit size={19}/><b>VETO INTELLIGENCE</b></div>
-            <h3>{ru?"Почему эта стратегия?":"Why this strategy?"}</h3>
-            <p>{ru?hypLabel[hypothesis].ruSub:hypLabel[hypothesis].enSub}. {ru?"В демо правила работают с уже закрытыми свечами, поэтому результат нельзя оценивать как прогноз.":"Demo rules use already-closed bars; this is not forward prediction."}</p>
-            <span><Check size={12}/>{ru?"Только виртуальная модель":"Simulation only"}</span>
-          </div>
-        </aside>
-        <div className="at-workspace">
-          <div className="at-kpis">
-            <div className="at-kpi at-kpi-primary"><div className="at-kpi-label"><span>{ru?"Виртуальный капитал":"Virtual equity"}</span><span className="at-kpi-pip"/></div>
-              <strong>{money(current)}</strong><small>{ru?"Начало":"Started"} {initial===null?"—":money(initial)} <span>{pnl>=0?"↗":"↘"} {signed(initial?100*pnl/initial:0)}</span></small></div>
-            <div className="at-kpi"><div className="at-kpi-label"><span>{ru?"Сценарный P&L":"Scenario P&L"}</span><TrendingUp size={15}/></div>
-              <strong className={pnl>=0?"positive":"negative"}>{pnl>=0?"+":""}{money(pnl)}</strong><small>{ru?"С учётом условных расходов":"After modeled costs"}</small></div>
-            <div className="at-kpi"><div className="at-kpi-label"><span>WIN RATE</span><Activity size={15}/></div>
-              <strong>{visibleTrades.length?winRate.toFixed(1)+"%":"—"}</strong><small>{winners.length}/{visibleTrades.length} {ru?"положительных примеров":"positive scenarios"}</small></div>
-            <div className="at-kpi"><div className="at-kpi-label"><span>MAX DRAWDOWN</span><Gauge size={15}/></div>
-              <strong>{drawdown.toFixed(2)}%</strong><small>{ru?"По искусственной кривой":"Illustrative equity only"}</small></div>
-          </div>
-          <section className="at-surface at-chart-card">
-            <div className="at-chart-head"><div className="at-chart-meta"><div className="at-chart-market"><span className={`at-coin at-coin-${symbol.toLowerCase()}`}>{symbol==="BTC"?"₿":symbol==="ETH"?"◆":"◎"}</span><div><h2>{symbol} <span>/ USD</span></h2><small>HYPERLIQUID · 5M · AFTER TRADE</small></div></div>
-              <strong>{lastPrice==null?"—":money(lastPrice)}</strong></div>
-              <div className="at-chart-badges"><span className={`at-feed-badge ${feed}`}><span/>{statusLabel}</span><button type="button" onClick={()=>setSpeed(v=>v===1?4:1)} className="at-speed" aria-label={ru?"Скорость воспроизведения":"Playback speed"}>{speed===1?"1×":"4×"}</button></div>
-            </div>
-            <div className="at-chart-subline"><span><span className="at-live-pip"/> {run?(ru?"СЦЕНАРИЙ ВОСПРОИЗВОДИТСЯ":"SCENARIO REPLAYING"):(ru?"ИСТОРИЧЕСКИЙ РЕЖИМ":"HISTORICAL MODE")}</span><span>{ru?"Свечи":"Candles"} {visibleBars.length} / {bars.length}</span></div>
-            <ScenarioCandles bars={visibleBars} trades={visibleTrades} selected={selected?.id??null} onSelect={setSelectedTrade} ru={ru}/>
-            <div className="at-chart-foot"><div className="at-legend"><span><i className="buy"/> LONG</span><span><i className="sell"/> SHORT</span><span><i className="entry"/> {ru?"Условная сделка":"Hypothetical entry"}</span></div>
-              <span><Clock3 size={13}/> {ru?"Исторический OHLC · не исполнение":"Historical OHLC · not execution"}</span></div>
-          </section>
-          <div className="at-under-chart">
-            <section className="at-surface at-equity-card">
-              <div className="at-section-title"><div><span className="at-section-pretitle">PERFORMANCE / 01</span><h3>{ru?"Кривая капитала":"Equity journey"}</h3></div><BarChart3 size={18}/></div>
-              <div className="at-equity-highlight"><strong className={pnl>=0?"positive":"negative"}>{pnl>=0?"+":""}{money(pnl)}</strong><small>{ru?"Гипотетический итог":"Hypothetical outcome"}</small></div>
-              <EquityCurve trades={visibleTrades} initial={initial??1000} ru={ru}/>
-              <div className="at-equity-stats"><span>{ru?"Операций":"Trades"} <b>{visibleTrades.length}</b></span><span>{ru?"Средний P&L":"Avg. P&L"} <b>{visibleTrades.length?money(pnl/visibleTrades.length):"—"}</b></span></div>
-            </section>
-            <section className="at-surface at-decision-card">
-              <div className="at-section-title"><div><span className="at-section-pretitle">VETO EXPLAIN / 02</span><h3>{ru?"Почему бот так поступил?":"Why did the bot do this?"}</h3></div><BrainCircuit size={19}/></div>
-              {selected?<><div className="at-decision-highlight"><span className={selected.pnl>=0?"at-up":"at-down"}>{selected.direction==="LONG"?<ArrowUpRight size={16}/>:<ArrowDownRight size={16}/>} {selected.direction}</span>
-                <strong>{selected.pnl>=0?"+":""}{money(selected.pnl)}</strong></div>
-                <p>{selected.reasonCode==="SCENARIO_COUNTEREXAMPLE"?
-                  (ru?"Контрпример: модель намеренно выбрала противоположную сторону, чтобы показать возможный убыток и расходы.": "Counterexample: the model intentionally selected the opposite side to illustrate loss and costs."):
-                  (ru?"После закрытия свечи сценарий увидел итоговое направление и выбрал соответствующий вход задним числом. Это не было предсказанием VETO.":"After the bar closed, this scenario knew the direction and selected a retrospective entry. VETO did not predict this move.")}</p>
-                <div className="at-reason-tags"><span>{hypothesis}</span><span>{ru?riskCopy[risk].ru:riskCopy[risk].en}</span><span>EX-POST</span></div>
-                <div className="at-evidence-grid"><span>{ru?"Время свечи":"Candle timestamp"}<b>{time(selected.enteredAt,ru)}</b></span><span>{ru?"Результат создан":"Result generated"}<b>{time(selected.generatedAt,ru)}</b></span><span>{ru?"Вход · выход":"Entry · exit"}<b>{money(selected.entry)} → {money(selected.exit)}</b></span><span>{ru?"Расходы":"Costs"}<b>{money(selected.fee+selected.slippage)}</b></span></div>
-              </>:<div className="at-no-decision"><CircleHelp size={22}/><p>{ru?"Запусти сценарий, чтобы увидеть объяснение каждой гипотетической сделки.":"Start the scenario to inspect each hypothetical trade."}</p></div>}
-            </section>
-          </div>
-          <section className="at-surface at-history">
-            <div className="at-section-title"><div><span className="at-section-pretitle">ACTIVITY / 03</span><h3>{ru?"Журнал автономных операций":"Autonomous activity journal"}</h3></div>
-              <div className="at-history-nav"><button type="button" className={tradeTab==="activity"?"active":""} onClick={()=>setTradeTab("activity")}><History size={14}/>{ru?"Сделки":"Trades"}</button>
-                <button type="button" className={tradeTab==="insights"?"active":""} onClick={()=>setTradeTab("insights")}><Eye size={14}/>{ru?"Логи":"Bot logs"}</button></div></div>
-            <div className="at-history-desktop">
-              <div className="at-history-row head"><span>{ru?"Время свечи (UTC)":"Candle (UTC)"}</span><span>{ru?"Операция":"Action"}</span><span>{ru?"Вход":"Entry"}</span><span>{ru?"Выход":"Exit"}</span><span>{ru?"Результат":"Outcome"}</span><span>{ru?"Подробности":"Details"}</span></div>
-              {[...visibleTrades].reverse().slice(0,16).map(t=><button type="button" className={`at-history-row ${selected?.id===t.id?"chosen":""}`} key={t.id} onClick={()=>setSelectedTrade(t.id)}>
-                <span className="at-mono">{time(t.enteredAt,ru)}</span><span className={t.direction==="LONG"?"at-long":"at-short"}>{tradeTab==="activity"?t.direction:(t.reasonCode==="SCENARIO_COUNTEREXAMPLE"?"COUNTEREXAMPLE":"AFTER-CLOSE")}</span>
-                <span className="at-mono">{money(t.entry)}</span><span className="at-mono">{money(t.exit)}</span>
-                <span className={t.pnl>=0?"positive":"negative"}>{t.pnl>=0?"+":""}{money(t.pnl)}</span><span className="at-details-cell">{tradeTab==="activity"?hypothesis:(ru?"После свечи":"Ex-post")} <ArrowRight size={14}/></span>
-              </button>)}
-            </div>
-            {!visibleTrades.length&&<div className="at-history-empty"><Activity size={22}/><p>{ru?"Журнал пуст. Нажми Start, чтобы запустить историческое воспроизведение.":"No events yet. Press Start to replay the historical scenario."}</p></div>}
-            <div className="at-history-footer"><LockKeyhole size={13}/>{ru?"Только приватное демо. Здесь нет реальных ордеров и проверенной доходности.":"Private preview only. No exchange orders or verified performance."}</div>
-          </section>
-        </div>
-      </div>
-      <footer className="at-footer"><span>VETO <b>✦</b> MARGARYAN LABS</span><span>V74 / PRIVATE AFTER-TRADE STUDIO</span><span>{ru?"Демо без реальных средств":"Simulation · no real capital"}</span></footer>
-    </main>
-  </div>;
+export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Props){
+ const [symbol,setSymbol]=useState<"BTC"|"ETH"|"SOL">(
+   initialSymbol==="ETH"?"ETH":initialSymbol==="SOL"?"SOL":"BTC");
+ const [risk,setRisk]=useState<AutotradeRisk>("balanced");
+ const [hypothesis,setHypothesis]=useState<AutotradeHypothesis>("H01");
+ const [capitalText,setCapitalText]=useState("1000");
+ const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles(initialSymbol));
+ const [source,setSource]=useState<Source>("illustrative");
+ const [cursor,setCursor]=useState(0);
+ const [running,setRunning]=useState(false);
+ const [speed,setSpeed]=useState(1);
+ const [selectedId,setSelectedId]=useState<string|null>(null);
+ const [error,setError]=useState("");
+ const capital=validAutotradeBalance(capitalText);
+ const reload=useCallback(async(signal:AbortSignal)=>{
+   setSource("loading");
+   try{
+     const result=await fetchCandles(symbol,"5m",160,signal);
+     if(signal.aborted)return;
+     const closed=result.filter(c=>c.closeTime<Date.now()-1000);
+     if(closed.length<24)throw Error("NOT_ENOUGH_CLOSED_CANDLES");
+     setBars(closed);setSource("observed");
+   }catch{
+     if(signal.aborted)return;
+     setBars(illustrativeAutotradeCandles(symbol));setSource("illustrative");
+   }
+   if(!signal.aborted){setCursor(0);setRunning(false);setSelectedId(null);}
+ },[symbol]);
+ useEffect(()=>{const ctrl=new AbortController();void reload(ctrl.signal);return()=>ctrl.abort();},[reload]);
+ useEffect(()=>{
+   const stop=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};
+   const old=document.body.style.overflow;
+   document.body.style.overflow="hidden";
+   window.addEventListener("keydown",stop);
+   return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",stop);};
+ },[onClose]);
+ useEffect(()=>{if(!running)return;
+   const interval=window.setInterval(()=>setCursor(v=>Math.min(v+1,bars.length-1)),speed===1?480:135);
+   return()=>window.clearInterval(interval);
+ },[running,bars.length,speed]);
+ useEffect(()=>{if(cursor>=bars.length-1)setRunning(false);},[cursor,bars.length]);
+ useEffect(()=>{setCursor(0);setSelectedId(null);setRunning(false);},[risk,hypothesis,capitalText]);
+ const all=useMemo(()=>buildRetrospectiveTrades(bars,capital??1000,risk,hypothesis),[bars,capital,risk,hypothesis]);
+ const visible=bars.slice(0,Math.min(bars.length,cursor+1));
+ const at=visible.at(-1)?.closeTime??0;
+ const trades=all.filter(t=>t.exitedAt<=at);
+ const balance=trades.at(-1)?.balanceAfter??(capital??1000);
+ const pnl=balance-(capital??1000);
+ const selected=trades.find(t=>t.id===selectedId)??trades.at(-1)??null;
+ const winners=trades.filter(t=>t.pnl>0).length;
+ const winRate=trades.length?100*winners/trades.length:0;
+ const drawdown=autotradeDrawdown(trades,capital??1000);
+ function toggle(){
+   if(capital===null){setError(ru?"Введите сумму от $1 до $1 трлн.":"Enter $1 to $1 trillion.");return;}
+   setError("");
+   if(cursor>=bars.length-1)setCursor(0);
+   setRunning(value=>!value);
+ }
+ const secondary=source==="observed"?"HYPERLIQUID · CLOSED 5M":source==="illustrative"?"SYNTHETIC SAMPLE":"SOURCE LOADING";
+ return <div className="v74-at-overlay" data-v74-auto-trade-overlay>
+   <button type="button" className="v74-at-backdrop" onClick={onClose} tabIndex={-1} aria-label={ru?"Закрыть Auto Trade":"Close Auto Trade"}/>
+   <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v74-auto-title">
+     <header className="v74-at-header">
+       <div className="v74-at-breadcrumb"><span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong></div>
+       <div className="v74-at-header-right"><span className="v74-at-private">PRIVATE LAB / V74</span>
+         <button type="button" onClick={onClose} className="v74-at-dismiss"><X size={17}/><span>{ru?"Закрыть":"Close"}</span></button>
+       </div>
+     </header>
+     <div className="v74-at-scroll">
+       <div className="v74-at-intro">
+         <div><span className="v74-at-index">VETO INTELLIGENCE / LAB 01</span>
+           <h1 id="v74-auto-title">Auto Trade <small>— PAPER LAB</small></h1>
+           <p>{ru?"Торговые гипотезы, виртуальные сделки и объяснения в твоём терминале VETO.":"Trading hypotheses, paper scenarios and explanations inside your VETO terminal."}</p>
+         </div>
+         <div className="v74-at-mode-pair">
+           <div className="v74-at-mode current"><Activity size={16}/><span><b>PAPER TRADING</b><small>{ru?"Пробный режим":"Research preview"}</small></span><Check size={13}/></div>
+           <div className="v74-at-mode locked" aria-disabled="true"><LockKeyhole size={16}/><span><b>REAL TRADING</b><small>COMING SOON</small></span></div>
+         </div>
+       </div>
+       <div className="v74-at-source-note"><ShieldAlert size={16}/><p>
+         <b>{ru?"ИСТОРИЧЕСКАЯ ДЕМОНСТРАЦИЯ":"HISTORICAL DEMONSTRATION"}</b> — {ru?
+           "алгоритм выбирает направление уже после завершения свечи. Результат не является реальным paper trading, предсказанием или подтверждённой доходностью.":
+           "the algorithm selects direction after a candle has closed. This is not forward paper trading, predictive performance, or an actual fill."}
+       </p></div>
+       <div className="v74-at-workspace">
+         <aside className="v74-at-config v74-at-card">
+           <div className="v74-at-section"><span>01 / {ru?"КОНФИГУРАЦИЯ":"CONFIGURATION"}</span><SlidersHorizontal size={15}/></div>
+           <h2>{ru?"Твой Paper-агент":"Your Paper agent"}</h2>
+           <label className="v74-at-field"><span>{ru?"Рынок":"Market"}</span>
+             <div className="v74-at-coin-group">{(["BTC","ETH","SOL"] as const).map(m=>
+               <button key={m} type="button" aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div>
+           </label>
+           <label className="v74-at-field"><span>{ru?"Виртуальный капитал":"Virtual capital"} <small>USD</small></span>
+             <input type="number" min="1" max="1000000000000" inputMode="decimal" value={capitalText}
+               onChange={event=>setCapitalText(event.target.value)}/>
+           </label>
+           <div className="v74-at-field"><span>{ru?"Риск-профиль":"Risk profile"}</span>
+             <div className="v74-at-risk-list">{riskIds.map(id=><button key={id} type="button"
+               aria-pressed={risk===id} onClick={()=>setRisk(id)}>
+               <b>{ru?riskLabels[id].ru:riskLabels[id].en}</b>
+               <small>{ru?riskLabels[id].ruDesc:riskLabels[id].enDesc}</small>
+               <span>{Math.round(AUTOTRADE_MODES[id].exposure*100)}%</span>
+             </button>)}</div>
+           </div>
+           <div className="v74-at-field"><span>{ru?"Гипотеза":"Hypothesis"}</span>
+             <div className="v74-at-hypotheses">{hypotheses.map(id=><button type="button" key={id}
+               aria-pressed={hypothesis===id} onClick={()=>setHypothesis(id)}>
+                 <small>{id}</small><b>{ru?hypothesisLabels[id].ru:hypothesisLabels[id].en}</b>
+               </button>)}</div>
+           </div>
+           {error&&<p role="alert" className="v74-at-error">{error}</p>}
+           <button type="button" className="v74-at-play" onClick={toggle}>
+             {running?<CirclePause size={17}/>:<Play size={17}/>}
+             {running?(ru?"Пауза":"Pause"):(ru?"Запустить симуляцию":"Start simulation")}
+             <ArrowRight size={15}/>
+           </button>
+           <div className="v74-at-controls"><button type="button" onClick={()=>{setCursor(0);setRunning(false);setSelectedId(null);}}>
+             <RefreshCw size={14}/>{ru?"С начала":"Restart"}</button>
+             <button type="button" onClick={()=>setSpeed(speed===1?4:1)}><Clock3 size={14}/> {speed}×</button>
+           </div>
+           <div className="v74-at-agent-status"><Bot size={17}/><div><b>VETO AGENT / {hypothesis}</b>
+             <small>{running?(ru?"История воспроизводится":"Historical replay running"):(ru?"Ожидает команды":"Awaiting start")}</small>
+           </div><i data-running={running}/></div>
+         </aside>
+         <div className="v74-at-main">
+           <div className="v74-at-stats">
+             <div className="v74-at-stat"><span>{ru?"Капитал":"Equity"}</span><strong>{usd(balance)}</strong>
+               <small>{ru?"Старт":"Initial"} {usd(capital??1000)}</small></div>
+             <div className="v74-at-stat"><span>SIMULATED P&L</span><strong data-sign={pnl>=0?"positive":"negative"}>{pnl>0?"+":""}{usd(pnl)}</strong>
+               <small>{pct(capital?100*pnl/capital:0)}</small></div>
+             <div className="v74-at-stat"><span>WIN RATE</span><strong>{trades.length?winRate.toFixed(1)+"%":"—"}</strong><small>{winners}/{trades.length} {ru?"сделок":"trades"}</small></div>
+             <div className="v74-at-stat"><span>MAX DRAWDOWN</span><strong>{drawdown.toFixed(2)}%</strong><small>{ru?"Сценарный":"Illustrative"}</small></div>
+           </div>
+           <section className="v74-at-card v74-at-chart">
+             <div className="v74-at-chart-header">
+               <div><span className="v74-at-section-label">02 / HISTORICAL CANDLE REPLAY</span>
+                 <h2>{symbol} <small>/ USD · 5M</small></h2></div>
+               <div className="v74-at-price"><strong>{visible.length?usd(visible.at(-1)!.close):"—"}</strong>
+                 <span data-source={source}>{secondary}</span></div>
+             </div>
+             <ClosedBarChart bars={visible} trades={trades} selected={selected?.id??null}
+               onSelect={setSelectedId} ru={ru}/>
+             <div className="v74-at-chart-bottom"><span><i className="v74-at-buy"/>LONG</span>
+               <span><i className="v74-at-sell"/>SHORT</span>
+               <span>{ru?"Свечи":"Bars"} {visible.length}/{bars.length}</span>
+               <span>{ru?"Без реальных ордеров":"No exchange orders"}</span>
+             </div>
+           </section>
+           <div className="v74-at-detail-grid">
+             <section className="v74-at-card v74-at-equity">
+               <div className="v74-at-section"><span>03 / {ru?"КРИВАЯ КАПИТАЛА":"EQUITY CURVE"}</span><BarChart3 size={16}/></div>
+               <h3>{ru?"Модельный результат":"Simulated performance"}</h3>
+               <EquityPlot trades={trades} initial={capital??1000}/>
+               <small>{ru?"С учётом условных расходов · выбор направления постфактум":"Modeled costs included · direction selected after close"}</small>
+             </section>
+             <section className="v74-at-card v74-at-explain">
+               <div className="v74-at-section"><span>04 / {ru?"ПОЧЕМУ СДЕЛКА?":"WHY THIS TRADE?"}</span><Activity size={16}/></div>
+               <h3>{selected? `${selected.direction} · ${hypothesis}`:(ru?"Ожидание сделки":"No selected trade")}</h3>
+               <p>{selected?
+                  selected.reasonCode==="SCENARIO_COUNTEREXAMPLE"?
+                    (ru?"Контрпример создан намеренно, чтобы показать убыточную виртуальную операцию.":"An intentionally contrarian loss example within the hypothetical replay."):
+                    (ru?"Вход выбран после того, как закрытие свечи уже стало известно. Это не торговый сигнал VETO.":"The entry was selected after the candle outcome was already known. Not a VETO signal."):
+                  (ru?"Запусти воспроизведение и выбери любую сделку из журнала.":"Start the replay and select an event from the journal.")}</p>
+               {selected&&<dl><div><dt>{ru?"Вход":"Entry"}</dt><dd>{usd(selected.entry)}</dd></div>
+                 <div><dt>{ru?"Выход":"Exit"}</dt><dd>{usd(selected.exit)}</dd></div>
+                 <div><dt>P&L</dt><dd data-sign={selected.pnl>=0?"positive":"negative"}>{usd(selected.pnl)}</dd></div>
+                 <div><dt>{ru?"Фактически создано":"Generated at"}</dt><dd>{utc(selected.generatedAt,ru)}</dd></div>
+               </dl>}
+             </section>
+           </div>
+           <section className="v74-at-card v74-at-journal">
+             <div className="v74-at-section"><span>05 / {ru?"ЖУРНАЛ ВИРТУАЛЬНЫХ СДЕЛОК":"HYPOTHETICAL TRADE JOURNAL"}</span>
+               <History size={16}/></div>
+             {trades.length===0?<p className="v74-at-empty-journal">{ru?"Пока нет операций. Нажми «Запустить симуляцию» для воспроизведения.":"No entries yet. Start the simulation to replay."}</p>:
+               <div className="v74-at-table-wrap"><table><thead><tr>
+                 <th>UTC</th><th>{ru?"Сторона":"Side"}</th><th>{ru?"Вход":"Entry"}</th>
+                 <th>{ru?"Выход":"Exit"}</th><th>P&L</th><th>{ru?"Причина":"Reason"}</th></tr></thead>
+                 <tbody>{[...trades].reverse().slice(0,16).map(t=><tr key={t.id}
+                   onClick={()=>setSelectedId(t.id)}
+                   data-selected={selected?.id===t.id}
+                   tabIndex={0} role="button"
+                   onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelectedId(t.id);}}}>
+                   <td>{utc(t.enteredAt,ru)}</td><td>{t.direction}</td>
+                   <td>{usd(t.entry)}</td><td>{usd(t.exit)}</td>
+                   <td data-sign={t.pnl>=0?"positive":"negative"}>{t.pnl>0?"+":""}{usd(t.pnl)}</td>
+                   <td>{t.reasonCode==="SCENARIO_COUNTEREXAMPLE"?"COUNTEREXAMPLE":"EX-POST"}</td>
+                 </tr>)}</tbody></table></div>}
+           </section>
+         </div>
+       </div>
+       <footer className="v74-at-footer"><span>VETO / MARGARYAN LABS</span><span>{ru?"Приватная историческая демонстрация · без реальных сделок":"Private ex-post preview · no real execution"}</span></footer>
+     </div>
+   </section>
+ </div>;
 }
