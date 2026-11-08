@@ -53,7 +53,7 @@ function telegramError(code:string):string{
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
   const [mode,setMode]=useState<Mode>(initialMode);
   const emailPublicReady=v86PublicEmailReadiness(
-    import.meta.env.VITE_VETO_CHARTS_EMAIL_PUBLIC_READY);
+    import.meta.env["VITE_VETO_CHARTS_EMAIL_PUBLIC_READY"]);
   const [email,setEmail]=useState("");
   const [code,setCode]=useState("");
   const [codeSent,setCodeSent]=useState(false);
