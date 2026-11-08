@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {
- AUTOTRADE_MODES,autotradeDrawdown,buildRetrospectiveTrades,
+ AUTOTRADE_MODES,autotradeDrawdown,autotradePreviewCursor,buildRetrospectiveTrades,
  illustrativeAutotradeCandles,validAutotradeBalance,
  type AutotradeFill,type AutotradeRisk,type AutotradeHypothesis,
 } from "@/domain/veto-autotrade-private";
@@ -111,7 +111,8 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  const [capitalText,setCapitalText]=useState("1000");
  const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles(initialSymbol));
  const [source,setSource]=useState<Source>("illustrative");
- const [cursor,setCursor]=useState(0);
+ const [cursor,setCursor]=useState(()=>autotradePreviewCursor(116));
+ const [settingsOpen,setSettingsOpen]=useState(false);
  const [running,setRunning]=useState(false);
  const [speed,setSpeed]=useState(1);
  const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -121,7 +122,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    // Never leave the previous symbol's bars displayed under a new market name.
    setBars(illustrativeAutotradeCandles(symbol));
    setSource("loading");
-   setCursor(0);
+   setCursor(autotradePreviewCursor(116));
    setRunning(false);
    setSelectedId(null);
    try{
@@ -129,12 +130,12 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
      if(signal.aborted)return;
      const closed=result.filter(c=>c.closeTime<Date.now()-1000);
      if(closed.length<24)throw Error("NOT_ENOUGH_CLOSED_CANDLES");
-     setBars(closed);setSource("observed");
+     setBars(closed);setSource("observed");setCursor(autotradePreviewCursor(closed.length));
    }catch{
      if(signal.aborted)return;
      setBars(illustrativeAutotradeCandles(symbol));setSource("illustrative");
    }
-   if(!signal.aborted){setCursor(0);setRunning(false);setSelectedId(null);}
+   if(!signal.aborted){setRunning(false);setSelectedId(null);}
  },[symbol]);
  useEffect(()=>{const ctrl=new AbortController();void reload(ctrl.signal);return()=>ctrl.abort();},[reload]);
  useEffect(()=>{
@@ -149,7 +150,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    return()=>window.clearInterval(interval);
  },[running,bars.length,speed]);
  useEffect(()=>{if(cursor>=bars.length-1)setRunning(false);},[cursor,bars.length]);
- useEffect(()=>{setCursor(0);setSelectedId(null);setRunning(false);},[risk,hypothesis,capitalText]);
+ useEffect(()=>{setCursor(autotradePreviewCursor(bars.length));setSelectedId(null);setRunning(false);},[risk,hypothesis,capitalText,bars.length]);
  const all=useMemo(()=>buildRetrospectiveTrades(bars,capital??1000,risk,hypothesis),[bars,capital,risk,hypothesis]);
  const visible=bars.slice(0,Math.min(bars.length,cursor+1));
  const at=visible.at(-1)?.closeTime??0;
@@ -163,7 +164,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  function toggle(){
    if(capital===null){setError(ru?"Введите сумму от $1 до $1 трлн.":"Enter $1 to $1 trillion.");return;}
    setError("");
-   if(cursor>=bars.length-1)setCursor(0);
+   if(cursor>=bars.length-1)setCursor(autotradePreviewCursor(bars.length));
    setRunning(value=>!value);
  }
  const secondary=source==="observed"?"HYPERLIQUID · CLOSED 5M":source==="illustrative"?"SYNTHETIC SAMPLE":"SYNTHETIC SAMPLE · SOURCE LOADING";
@@ -224,7 +225,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
              {running?(ru?"Пауза":"Pause"):(ru?"Запустить симуляцию":"Start simulation")}
              <ArrowRight size={15}/>
            </button>
-           <div className="v74-at-controls"><button type="button" onClick={()=>{setCursor(0);setRunning(false);setSelectedId(null);}}>
+           <div className="v74-at-controls"><button type="button" onClick={()=>{setCursor(autotradePreviewCursor(bars.length));setRunning(false);setSelectedId(null);}}>
              <RefreshCw size={14}/>{ru?"С начала":"Restart"}</button>
              <button type="button" onClick={()=>setSpeed(speed===1?4:1)}><Clock3 size={14}/> {speed}×</button>
            </div>
