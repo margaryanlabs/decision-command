@@ -22,6 +22,7 @@ import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox }
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
+import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import {
   chartCandleInspection,
   chartWindow,
@@ -303,8 +304,14 @@ export function VetoChartsCanvas({
       right = width - (mobile ? 76 : 92),
       top = 30,
       bottom = height - 112;
-    const lo = Math.min(...window.rows.map((c) => c.low)),
-      hi = Math.max(...window.rows.map((c) => c.high));
+    // One pass to calculate plot extents rather than allocating three
+    // temporary arrays and spreading values on each pan / pinch.
+    let lo=Infinity,hi=-Infinity,maxVolume=1;
+    for(const candle of window.rows){
+      if(candle.low<lo)lo=candle.low;
+      if(candle.high>hi)hi=candle.high;
+      if(candle.volume>maxVolume)maxVolume=candle.volume;
+    }
     const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
     const low = (lo + hi - spread) / 2,
       high = low + spread;
@@ -340,48 +347,16 @@ export function VetoChartsCanvas({
       index,
       atTime,
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
-      maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
+      maxVolume,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex]);
-  // SVG candle bodies and volume bars are pure derivatives of the closed
-  // market window. Keep their React elements stable while a 60fps crosshair
-  // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
-  const candleMarks = useMemo(
-    () =>
-      g?.rows.map((c, i) => {
-        const x = g.x(g.start + i);
-        const color = c.close >= c.open ? CHART_INK.bull : CHART_INK.bear;
-        return (
-          <g key={c.openTime}>
-            <line x1={x} x2={x} y1={g.y(c.high)} y2={g.y(c.low)} stroke={color} />
-            <rect
-              x={x - g.bar / 2}
-              y={g.y(Math.max(c.open, c.close))}
-              width={g.bar}
-              height={Math.max(1, Math.abs(g.y(c.open) - g.y(c.close)))}
-              rx=".45"
-              fill={color}
-            />
-          </g>
-        );
-      }) ?? [],
-    [g],
-  );
-  const volumeMarks = useMemo(
-    () =>
-      g?.rows.map((c, i) => (
-        <rect
-          key={c.openTime}
-          x={g.x(g.start + i) - g.bar / 2}
-          width={g.bar}
-          y={height - 30 - (c.volume / g.maxVolume) * 40}
-          height={(c.volume / g.maxVolume) * 40}
-          fill={c.close >= c.open ? CHART_INK.bull : CHART_INK.bear}
-          opacity=".35"
-        />
-      )) ?? [],
-    [g, height],
-  );
+  // V79: candle bodies/wicks and volume bars are still rendered for every
+  // observed closed candle, but use six direction-grouped SVG paths instead
+  // of up to 3 * visibleBars individual DOM nodes. No data is downsampled.
+  const batchedMarks=useMemo(()=>g?v79BatchCandlePaths(g.rows,{
+    x:g.x,y:g.y,firstIndex:g.start,bar:g.bar,
+    volumeBottom:height-30,volumeHeight:40,maxVolume:g.maxVolume,
+  }):null,[g,height]);
   // EMA polylines contain up to hundreds of segments. Keep stable between
   // hover frames while preserving the exact closed-bar prefix at Replay.
   const emaMarks = useMemo(
@@ -1715,7 +1690,14 @@ export function VetoChartsCanvas({
             </g>
           )}
           <g clipPath={`url(#${clip})`}>
-            <g data-candle-geometry="observed-closed-bars">{candleMarks}</g>
+            <g data-candle-geometry="observed-closed-bars" data-v79-batched="true"
+              data-v79-rendered-bars={batchedMarks?.renderedBars}
+              pointerEvents="none">
+              <path d={batchedMarks?.bullWicks??""} stroke={CHART_INK.bull} fill="none"/>
+              <path d={batchedMarks?.bearWicks??""} stroke={CHART_INK.bear} fill="none"/>
+              <path d={batchedMarks?.bullBodies??""} fill={CHART_INK.bull}/>
+              <path d={batchedMarks?.bearBodies??""} fill={CHART_INK.bear}/>
+            </g>
             {comparisonAnchorIndex >= g.start && comparisonAnchorIndex <= g.end && (
               <g pointerEvents="none" aria-hidden="true" data-v24-candle-marker="A"
                 data-v24-marker-time={comparisonAnchorTime}>
@@ -2018,7 +2000,11 @@ export function VetoChartsCanvas({
           <text x={g.left} y={height - 77} className="v10-axis">
             {ru ? "ОБЪЁМ" : "VOLUME"} · {result.rows.length ? "OHLCV" : "—"}
           </text>
-          <g data-volume-geometry="observed-base-volume">{volumeMarks}</g>
+          <g data-volume-geometry="observed-base-volume" data-v79-batched="true"
+            pointerEvents="none" opacity=".35">
+            <path d={batchedMarks?.bullVolumes??""} fill={CHART_INK.bull}/>
+            <path d={batchedMarks?.bearVolumes??""} fill={CHART_INK.bear}/>
+          </g>
         </svg>
       )}
       {pinnedVisible && candle && pinned && (
