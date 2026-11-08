@@ -258,6 +258,9 @@ button.at-history-row:hover,button.at-history-row.chosen{background:#1a302d}
   .at-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:660px){
+  /* The main VETO Chart header is densely packed on Android. Keep access visible without crowding it. */
+  .v74-auto-trade-entry{min-width:40px!important;padding:7px!important;justify-content:center!important}
+  .v74-auto-trade-entry>span,.v74-auto-trade-entry>svg:last-child{display:none!important}
   .at-brand{min-width:unset}
   .at-brand b{font-size:15px}
   .at-header-actions .at-close span{display:none}
