@@ -57,3 +57,35 @@ To verify locally:
 
 Full CI/browser verification is pending as the GitHub/Vercel check currently
 fails at startup due to account infrastructure/build limits.
+
+
+## V74 mobile experience updates — 8 November 2026
+
+After reviewing real Android screenshots, the private Auto Trade panel now
+starts with the virtual agent command deck, balance, replay action, and
+**a seeded populated historical chart** rather than an empty 1-bar chart.
+The full risk, starting-capital and hypothesis configuration is in a mobile
+bottom sheet and does not push the graph below the first fold.
+
+The giant grey icon on the equity card was a selector bug
+(\`.v74-at-equity svg\` unintentionally sized the title icon as a chart).
+The chart and header icon now have separate dimensions.
+
+The interactive **Chronology** timeline is an actual range input, works
+with touch and keyboard, displays modeled historical outcome markers,
+and pauses automatic playback when manually scrubbed. "Next event" seeks
+to the next retrospectively generated fill; it is *not* a prediction.
+Selected fills show a compact annotated beacon on the candles. The price
+playhead pulses subtly except under reduced-motion preferences.
+
+The simulated action feed and extended explanation receipt show recorded
+historical bar time, true generation time, modeled fees/slippage,
+notional exposure, retrospective side choice, and synthetic/observed
+source status. No order placement or background autonomous worker is
+connected in this visual review.
+
+Preview on a dedicated Render service (review build, not production):
+https://veto-charts-v74-auto-trade-preview.onrender.com
+
+The preview URL is publicly reachable if shared. \`noindex,nofollow\`
+discourages search indexing but is **not access control**.
