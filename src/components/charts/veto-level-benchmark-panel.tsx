@@ -20,7 +20,7 @@ function EvidenceRow({method,stats,ru}:{
   return <div className="v69-row" data-v69-method={method}>
     <div className="v69-row-head">
       <strong>{ru?labels[method].ru:labels[method].en}</strong>
-      <span>{fraction(stats.reactionRateGivenTouch)}</span>
+      <span>{fraction(stats.resolvedReactionShare)}</span>
     </div>
     <small>
       {ru?"Реакций / разрешённых касаний":"Reactions / resolved touches"}
@@ -28,10 +28,6 @@ function EvidenceRow({method,stats,ru}:{
       {" · "}{ru?"все пробы":"all trials"} {stats.trials}
       {" · "}{ru?"не разрешены":"unresolved"} {stats.unresolved}
     </small>
-    {stats.wilson95 && <small>
-      {ru?"Wilson 95% (условно)":"Wilson 95% (conditional)"}
-      {" · "}{fraction(stats.wilson95[0])}–{fraction(stats.wilson95[1])}
-    </small>}
   </div>;
 }
 

@@ -49,8 +49,7 @@ export type LevelBenchmarkStats = {
   unresolved: number;
   notTouched: number;
   gappedPast: number;
-  reactionRateGivenTouch: number | null;
-  wilson95: [number, number] | null;
+  resolvedReactionShare: number | null;
 };
 export type BenchmarkSection = Record<BenchmarkMethod, LevelBenchmarkStats>;
 export type LevelBenchmarkReport = {
@@ -86,7 +85,7 @@ const CAVEATS = [
 function blankStats(): LevelBenchmarkStats {
   return { trials: 0, touched: 0, reacted: 0, broken: 0,
     unresolved: 0, notTouched: 0, gappedPast: 0,
-    reactionRateGivenTouch: null, wilson95: null };
+    resolvedReactionShare: null };
 }
 function blankSection(): BenchmarkSection {
   return { VETO: blankStats(), ROLLING20: blankStats(), PLACEBO: blankStats() };
@@ -101,15 +100,6 @@ function report(
     holdoutFrom: null, pairedOriginSides: 0, train: blankSection(),
     holdout: blankSection(), observations: [], caveats: CAVEATS,
   };
-}
-function wilson95(success: number, total: number): [number, number] | null {
-  if (total <= 0) return null;
-  const z = 1.959963984540054;
-  const q = success / total;
-  const denom = 1 + z * z / total;
-  const center = (q + z * z / (2 * total)) / denom;
-  const delta = z * Math.sqrt((q * (1-q) + z*z/(4*total))/total) / denom;
-  return [Math.max(0,center-delta),Math.min(1,center+delta)];
 }
 function accumulate(rows: LevelBenchmarkObservation[], method: BenchmarkMethod): LevelBenchmarkStats {
   const stats = blankStats();
@@ -127,8 +117,7 @@ function accumulate(rows: LevelBenchmarkObservation[], method: BenchmarkMethod):
   const resolved = stats.reacted + stats.broken;
   // With unresolved observations present, this is a conditional RESOLVED
   // outcome share, NOT "success rate of all touched levels".
-  stats.reactionRateGivenTouch = resolved ? stats.reacted / resolved : null;
-  stats.wilson95 = wilson95(stats.reacted,resolved);
+  stats.resolvedReactionShare = resolved ? stats.reacted / resolved : null;
   return stats;
 }
 const section = (rows: LevelBenchmarkObservation[]): BenchmarkSection => ({

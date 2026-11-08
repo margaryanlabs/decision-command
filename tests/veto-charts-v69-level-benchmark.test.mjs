@@ -60,8 +60,8 @@ test("historical BTC closed OHLCV yields deterministic paired reconstruction, no
       const x=split[method];
       assert.equal(x.trials,x.touched+x.notTouched+x.gappedPast);
       assert.equal(x.touched,x.reacted+x.broken+x.unresolved);
-      assert.ok(x.reactionRateGivenTouch===null ||
-        (x.reactionRateGivenTouch>=0 && x.reactionRateGivenTouch<=1));
+      assert.ok(x.resolvedReactionShare===null ||
+        (x.resolvedReactionShare>=0 && x.resolvedReactionShare<=1));
     }
   }
   for(const row of a.observations){

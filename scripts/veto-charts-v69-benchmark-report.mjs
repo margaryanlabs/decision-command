@@ -24,7 +24,7 @@ const view=(s)=>Object.fromEntries(Object.entries(s).map(([method,stats])=>[
   method,{trials:stats.trials,touched:stats.touched,reacted:stats.reacted,
     broken:stats.broken,unresolved:stats.unresolved,
     notTouched:stats.notTouched,gappedPast:stats.gappedPast,
-    conditionalResolvedReactionShare:stats.reactionRateGivenTouch,
+    conditionalResolvedReactionShare:stats.resolvedReactionShare,
     wilson95Conditional:stats.wilson95},
 ]));
 const summary={

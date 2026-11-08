@@ -24,7 +24,7 @@ Base: V68 PR #744. No Supabase, pricing, registration, VETO Intelligence core wr
 
 - All three methods have the same eligible origin/side pairs. Sampling is **conditional on VETO producing a confirmed level**. Do not market the result as general performance across all market situations.
 - The random placebo is a distance-similar sensitivity control, not an independently tradable competitor strategy.
-- Adjacent evaluations use overlapping 8-bar outcome windows and share market trends. Wilson binomial intervals, if shown as naive descriptors, do **not** correct for dependence; no claim of independent 95% inference or statistical significance is permitted.
+- Adjacent evaluations use overlapping 8-bar outcome windows and share market trends. Standard binomial confidence intervals would be misleading here due to overlapping outcomes, so **none are displayed**. No independence or statistical significance claims are permitted.
 - Trigger/close success rates are not trading win rates. There is no order fill, market impact, spread, fees, financing, funding or slippage model here.
 - Holdout outcomes require **at least 30 resolved VETO touches** for descriptive reportability, and more time-separated, multi-asset/out-of-sample evidence is needed for any persuasive competitive claim.
 - Dataset has market, venue, interval identity only because it is validated by the ingestion fixture. Standalone Candle type does not embed symbol/venue. Production multi-source benchmark must pass a strong source-bound envelope.
