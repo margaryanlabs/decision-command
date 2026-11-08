@@ -50,6 +50,21 @@ alter table veto.private_hindsight_trades enable row level security;
 revoke all on veto.private_hindsight_runs,veto.private_hindsight_trades from public,anon,authenticated;
 -- No client table writes. All mutations are owner-authenticated RPC or service_role only.
 
+-- Feature is OFF for all accounts until an administrator grants server-managed
+-- app_metadata.veto_private_hindsight_access=true to the private owner's user.
+-- User-editable metadata is never trusted for authorization.
+create or replace function public.veto_private_hindsight_allowed()
+returns boolean language sql security definer set search_path = ''
+as $
+  select exists (
+    select 1 from auth.users u
+    where u.id = (select auth.uid())
+      and u.raw_app_meta_data ->> 'veto_private_hindsight_access' = 'true'
+  )
+$;
+revoke all on function public.veto_private_hindsight_allowed() from public,anon,authenticated;
+grant execute on function public.veto_private_hindsight_allowed() to authenticated;
+
 create or replace function public.veto_private_hindsight_control(
   p_action text, p_symbol text default 'BTC',
   p_initial_usd numeric default 1000, p_run_id uuid default null
@@ -63,6 +78,7 @@ declare
   v_symbol text := upper(trim(p_symbol));
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
+  if not public.veto_private_hindsight_allowed() then raise exception 'PRIVATE_ACCESS_REQUIRED'; end if;
   if v_action not in ('START','PAUSE','RESUME') then raise exception 'INVALID_ACTION'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(v_uid::text));
   if v_action='START' then
@@ -110,6 +126,7 @@ as $$
 declare v_uid uuid := (select auth.uid());
 begin
   if v_uid is null then raise exception 'AUTH_REQUIRED'; end if;
+  if not public.veto_private_hindsight_allowed() then raise exception 'PRIVATE_ACCESS_REQUIRED'; end if;
   return pg_catalog.jsonb_build_object(
     'mode','PRIVATE_HINDSIGHT_EX_POST',
     'runs',coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
