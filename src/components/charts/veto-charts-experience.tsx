@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
 import {
   Activity,
   ArrowUpRight,
@@ -195,6 +196,10 @@ export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  // Diagnostics never run for ordinary visitors. The overlay measures only
+  // local browser-frame cadence, and no telemetry leaves the device.
+  const perfProbe=standaloneReview&&typeof window!=="undefined"&&
+    new URLSearchParams(window.location.search).get("perf")==="1";
   const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
     standaloneReview && typeof window!=="undefined"
       ? readRequestedChartMarket(window.location.search) : null);
@@ -2519,6 +2524,7 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
+        {perfProbe&&<VetoChartsV79PerfHud ru={ru}/>}
         <footer className="v10-statusbar">
           <span>
             <Activity size={12} />
