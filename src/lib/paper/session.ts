@@ -5,8 +5,8 @@
 import {
   CFG, isClosedBar, manage, openTrade, signal, unrealized,
   type Bar, type Coin, type Trade, type TradeSignal,
-} from "./engine";
-import { STRATEGIES, diagnostics, type StrategyId, type MarketDiagnostics } from "./strategies";
+} from "./engine.ts";
+import { STRATEGIES, diagnostics, type StrategyId, type MarketDiagnostics } from "./strategies.ts";
 
 export type PaperStats = {
   count: number;
