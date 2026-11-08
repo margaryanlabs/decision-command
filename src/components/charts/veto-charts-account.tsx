@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
+import {Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
@@ -204,7 +205,7 @@ export function VetoChartsAccountPage(){
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
     <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
     <header className="vc73-top">
-      <a href="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></a>
+      <Link to="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></Link>
       <span className="vc73-topmark">MARGARYAN LABS <i/> INTELLIGENCE</span>
     </header>
     <div className="vc73-frame">
@@ -276,7 +277,7 @@ export function VetoChartsAccountPage(){
           </>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
             Коды отправляются через защищённый сервис. Отправка на любые адреса заработает после подключения SMTP.</p>
-          <p className="vc73-policy">Продолжая, вы принимаете <a href="/terms">условия</a> и <a href="/privacy">политику конфиденциальности</a>.</p>
+          <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
         </div>:<>
           <div className="vc73-member">
             <div className="vc73-member-line"><div><small>ACCOUNT</small><strong>
