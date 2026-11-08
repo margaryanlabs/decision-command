@@ -5,7 +5,6 @@
  * Prints provenance and method denominators. No prediction or P&L claims.
  */
 import {readFileSync} from "node:fs";
-import {fileURLToPath} from "node:url";
 import {benchmarkClosedCandleLevels} from "../src/domain/veto-charts-v69-level-benchmark.ts";
 
 const source=new URL("../tests/fixtures/charts-hyperliquid-btc-4h.json",import.meta.url);
@@ -30,7 +29,7 @@ const summary={
   dataset:"tests/fixtures/charts-hyperliquid-btc-4h.json",
   symbol:"BTC",venue:"Hyperliquid",interval:"4h",
   sourceType:"RECORDED_OHLCV",asOfFile:"FIXTURE_NOT_FORECAST",
-  generatedAt:new Date().toISOString(),
+  recordedThrough:new Date(raw.at(-1).T+1).toISOString(),
   version:result.version,status:result.status,reason:result.reason,
   provenance:result.provenance,forwardPrediction:false,
   tradingAuthorized:false,bars:result.bars,holdoutFrom:result.holdoutFrom,
