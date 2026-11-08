@@ -57,6 +57,9 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.match(server,/SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(server,/AUTH_REQUIRED/);
   assert.match(server,/SESSION_EXPIRED/);
+  assert.match(server,/request\.action==="logout"/);
+  assert.match(server,/from\("vc_tg_sessions"\)\.delete\(\)\.eq\("token_hash",hashed\)/);
+  assert.match(page,/body:JSON\.stringify\(\{action:"logout"\}\)/);
   assert.match(server,/hash/);
   assert.match(verify,/authDate>now\+30\|\|now-authDate>300/);
   assert.doesNotMatch(page,/initDataUnsafe/);
