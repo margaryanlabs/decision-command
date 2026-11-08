@@ -238,13 +238,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
  const amount=Number(capital);
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
- const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta.VETO_GUARDED!;
+ const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta['VETO_GUARDED']!;
  const rationale=run?.last_reason??"";
  const evidenceQuality=Number(/quality=(\d+)/.exec(rationale)?.[1]??NaN);
  const evidenceConfidence=Number(/confidence=(\d+)/.exec(rationale)?.[1]??NaN);
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
  const evidenceStatus=!run?.last_observed_at?"AWAITING":/VETO|EVIDENCE_GAP|INVALID/i.test(rationale)?"WITHHELD":"OBSERVED";
- const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary.balanced!;
+ const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary['balanced']!;
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
