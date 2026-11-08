@@ -164,8 +164,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#dca886" stopOpacity=".2"/>
-            <stop offset="1" stopColor="#dca886" stopOpacity="0"/>
+            <stop offset="0" stopColor="#e5364b" stopOpacity=".2"/>
+            <stop offset="1" stopColor="#e5364b" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
             <stop offset="0" stopColor="#e9e9ec" stopOpacity="0"/>
@@ -194,10 +194,10 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         </g>
         {showLevels&&visibleCount>=17&&<g className="vc87-level-lines">
           <line x1="60" x2="640" y1={toY(58)} y2={toY(58)}
-            stroke="#dca886" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
+            stroke="#e5364b" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
           <rect x="481" y={toY(58)-27} width="148" height="20" rx="5"
-            fill="#191b21" stroke="#76513e" strokeWidth=".8"/>
-          <text x="489" y={toY(58)-13} fill="#dca886" fontSize="10">
+            fill="#191b21" stroke="#5a1929" strokeWidth=".8"/>
+          <text x="489" y={toY(58)-13} fill="#e5364b" fontSize="10">
             {ru?"УРОВЕНЬ · ДЕМО":"LEVEL · DEMO"}
           </text>
         </g>}
@@ -224,13 +224,13 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
             aria-label={label}>
             <circle cx={x} cy={y} r="11" fill="none"
-              stroke="#dca886" strokeWidth=".8" opacity=".36"/>
+              stroke="#e5364b" strokeWidth=".8" opacity=".36"/>
             <circle cx={x} cy={y} r="4.4" fill="#0e1014"
               stroke="#e9e9ec" strokeWidth="1.3"/>
             <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
               stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
             <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
-              fontSize="9" fill="#dca886" letterSpacing=".6">
+              fontSize="9" fill="#e5364b" letterSpacing=".6">
               {label}
             </text>
           </g>;
@@ -238,8 +238,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {played.map((c,i)=>{
           const x=toX(i),bull=c.close>=c.open,upper=toY(Math.max(c.close,c.open));
           const h=Math.max(2,Math.abs(toY(c.close)-toY(c.open)));
-          // Reuse VETO terminal bull/bear ink, not the unrelated V87 gold/teal.
-          const shade=bull?"#3acb9e":"#e16d7f";
+          // Reuse VETO terminal bull/bear ink, not the unrelated V87 palette.
+          const shade=bull?"#3acb9e":"#e5364b";
           return <g key={i} className="vc87-candle" style={{animationDelay:"0ms"}}>
             <line x1={x} x2={x} y1={toY(c.high)} y2={toY(c.low)}
               stroke={shade} strokeWidth="1.5"/>
@@ -264,9 +264,9 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
           <rect x={latestX-18} y="35" width="36" height="288" fill="url(#vc87Scan)"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#dca886" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
+            stroke="#e5364b" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
           <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7"
-            fill="#dca886" opacity=".16" filter="url(#vc87Glowy)"/>
+            fill="#e5364b" opacity=".16" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
