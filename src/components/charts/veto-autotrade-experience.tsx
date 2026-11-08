@@ -15,6 +15,7 @@ import {
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {
  AUTOTRADE_MODES,autotradeDrawdown,autotradePreviewCursor,buildRetrospectiveTrades,
+ buildBestCaseRetrospectiveTrades,
  illustrativeAutotradeCandles,validAutotradeBalance,
  type AutotradeFill,type AutotradeRisk,type AutotradeHypothesis,
 } from "@/domain/veto-autotrade-private";
@@ -153,6 +154,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    initialSymbol==="ETH"?"ETH":initialSymbol==="SOL"?"SOL":"BTC");
  const [risk,setRisk]=useState<AutotradeRisk>("balanced");
  const [hypothesis,setHypothesis]=useState<AutotradeHypothesis>("H01");
+ const [selectionMode,setSelectionMode]=useState<"best_case"|"full">("best_case");
  const [capitalText,setCapitalText]=useState("1000");
  const [bars,setBars]=useState<Candle[]>(()=>illustrativeAutotradeCandles(initialSymbol));
  const [source,setSource]=useState<Source>("illustrative");
@@ -195,8 +197,8 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    return()=>window.clearInterval(interval);
  },[running,bars.length,speed]);
  useEffect(()=>{if(cursor>=bars.length-1)setRunning(false);},[cursor,bars.length]);
- useEffect(()=>{setCursor(autotradePreviewCursor(bars.length));setSelectedId(null);setRunning(false);},[risk,hypothesis,capitalText,bars.length]);
- const all=useMemo(()=>buildRetrospectiveTrades(bars,capital??1000,risk,hypothesis),[bars,capital,risk,hypothesis]);
+ useEffect(()=>{setCursor(autotradePreviewCursor(bars.length));setSelectedId(null);setRunning(false);},[risk,hypothesis,capitalText,bars.length,selectionMode]);
+ const all=useMemo(()=>(selectionMode==="best_case"?buildBestCaseRetrospectiveTrades:buildRetrospectiveTrades)(bars,capital??1000,risk,hypothesis),[bars,capital,risk,hypothesis,selectionMode]);
  const visible=bars.slice(0,Math.min(bars.length,cursor+1));
  const at=visible.at(-1)?.closeTime??0;
  const trades=all.filter(t=>t.exitedAt<=at);
@@ -226,25 +228,25 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
    <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v74-auto-title">
      <header className="v74-at-header">
        <div className="v74-at-breadcrumb"><span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong></div>
-       <div className="v74-at-header-right"><span className="v74-at-private">PRIVATE LAB / V74</span>
+       <div className="v74-at-header-right"><span className="v74-at-private">HINDSIGHT / EX-POST · PRIVATE LAB</span>
          <button type="button" onClick={onClose} className="v74-at-dismiss"><X size={17}/><span>{ru?"Закрыть":"Close"}</span></button>
        </div>
      </header>
      <div className="v74-at-scroll">
        <div className="v74-at-intro">
          <div><span className="v74-at-index">VETO INTELLIGENCE / LAB 01</span>
-           <h1 id="v74-auto-title">Auto Trade <small>— PAPER LAB</small></h1>
+           <h1 id="v74-auto-title">Auto Trade <small>— HINDSIGHT LAB</small></h1>
            <p>{ru?"Торговые гипотезы, виртуальные сделки и объяснения в твоём терминале VETO.":"Trading hypotheses, paper scenarios and explanations inside your VETO terminal."}</p>
          </div>
          <div className="v74-at-mode-pair">
-           <div className="v74-at-mode current"><Activity size={16}/><span><b>PAPER TRADING</b><small>{ru?"Пробный режим":"Research preview"}</small></span><Check size={13}/></div>
+           <div className="v74-at-mode current"><Activity size={16}/><span><b>EX-POST RESEARCH</b><small>{ru?"Отбор после движения цены":"Post-move selection"}</small></span><Check size={13}/></div>
            <div className="v74-at-mode locked" aria-disabled="true"><LockKeyhole size={16}/><span><b>REAL TRADING</b><small>COMING SOON</small></span></div>
          </div>
        </div>
        <div className="v74-at-source-note"><ShieldAlert size={16}/><p>
          <b>{ru?"ИСТОРИЧЕСКАЯ ДЕМОНСТРАЦИЯ":"HISTORICAL DEMONSTRATION"}</b> — {ru?
-           "алгоритм выбирает направление уже после завершения свечи. Результат не является реальным paper trading, предсказанием или подтверждённой доходностью.":
-           "the algorithm selects direction after a candle has closed. This is not forward paper trading, predictive performance, or an actual fill."}
+           "результаты подобраны после завершения исторических свечей. В режиме Best Case остаются только прибыльные примеры. Это НЕ реальные сделки бота, НЕ live paper P&L и НЕ прогноз.":
+           "prices and winning directions are selected AFTER historical candles have closed. Best Case includes winning examples only. Not live Paper Bot fills, predictive returns or a forward trading record."}
        </p></div>
        <div className="v74-at-mobile-command" data-v74-mobile-first-fold>
          <div className="v74-at-command-top">
@@ -262,6 +264,12 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
              <strong>{trades.length}</strong><span>HISTORICAL / EX-POST</span>
            </div>
          </div>
+         <div className="v74-at-hindsight-switch" aria-label="Hindsight selection method">
+             <button type="button" aria-pressed={selectionMode==="best_case"} onClick={()=>setSelectionMode("best_case")}>BEST CASE / EX-POST</button>
+             <button type="button" aria-pressed={selectionMode==="full"} onClick={()=>setSelectionMode("full")}>
+               {ru?"Все примеры":"Full scenario"}
+             </button>
+           </div>
          <div className="v74-at-command-actions">
            <button type="button" className="v74-at-command-play" onClick={toggle}>
              {running?<CirclePause size={17}/>:<Play size={17}/>}
@@ -302,6 +310,14 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
                <span>{Math.round(AUTOTRADE_MODES[id].exposure*100)}%</span>
              </button>)}</div>
            </div>
+           <div className="v74-at-field"><span>{ru?"Режим исторического отбора":"Historical selection method"}</span>
+             <div className="v74-at-hindsight-switch" aria-label="Hindsight selection method">
+             <button type="button" aria-pressed={selectionMode==="best_case"} onClick={()=>setSelectionMode("best_case")}>BEST CASE / EX-POST</button>
+             <button type="button" aria-pressed={selectionMode==="full"} onClick={()=>setSelectionMode("full")}>
+               {ru?"Все примеры":"Full scenario"}
+             </button>
+           </div>
+           </div>
            <div className="v74-at-field"><span>{ru?"Гипотеза":"Hypothesis"}</span>
              <div className="v74-at-hypotheses">{hypotheses.map(id=><button type="button" key={id}
                aria-pressed={hypothesis===id} onClick={()=>setHypothesis(id)}>
@@ -331,7 +347,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
            <div className="v74-at-stats">
              <div className="v74-at-stat"><span>{ru?"Капитал":"Equity"}</span><strong>{usd(balance)}</strong>
                <small>{ru?"Старт":"Initial"} {usd(capital??1000)}</small></div>
-             <div className="v74-at-stat"><span>SIMULATED P&L</span><strong data-sign={pnl>=0?"positive":"negative"}>{pnl>0?"+":""}{usd(pnl)}</strong>
+             <div className="v74-at-stat"><span>EX-POST SCENARIO P&L</span><strong data-sign={pnl>=0?"positive":"negative"}>{pnl>0?"+":""}{usd(pnl)}</strong>
                <small>{pct(capital?100*pnl/capital:0)}</small></div>
              <div className="v74-at-stat"><span>WIN RATE</span><strong>{trades.length?winRate.toFixed(1)+"%":"—"}</strong><small>{winners}/{trades.length} {ru?"сделок":"trades"}</small></div>
              <div className="v74-at-stat"><span>MAX DRAWDOWN</span><strong>{drawdown.toFixed(2)}%</strong><small>{ru?"Сценарный":"Illustrative"}</small></div>
@@ -377,7 +393,9 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
                <div className="v74-at-section"><span>04 / {ru?"ПОЧЕМУ СДЕЛКА?":"WHY THIS TRADE?"}</span><Activity size={16}/></div>
                <h3>{selected? `${selected.direction} · ${hypothesis}`:(ru?"Ожидание сделки":"No selected trade")}</h3>
                <p>{selected?
-                  selected.reasonCode==="SCENARIO_COUNTEREXAMPLE"?
+                  selected.reasonCode==="HINDSIGHT_BEST_CASE"?
+                    (ru?"Best Case: свеча отобрана ПОСЛЕ движения цены. Убыточные варианты исключены. Это не результат работающей торговой стратегии.":"Best Case: selected AFTER price moved. Losing alternatives have been excluded. Not a forward trading track record."):
+                   selected.reasonCode==="SCENARIO_COUNTEREXAMPLE"?
                     (ru?"Контрпример создан намеренно, чтобы показать убыточную виртуальную операцию.":"An intentionally contrarian loss example within the hypothetical replay."):
                     (ru?"Вход выбран после того, как закрытие свечи уже стало известно. Это не торговый сигнал VETO.":"The entry was selected after the candle outcome was already known. Not a VETO signal."):
                   (ru?"Запусти воспроизведение и выбери любую сделку из журнала.":"Start the replay and select an event from the journal.")}</p>
@@ -407,12 +425,12 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
                    <td>{utc(t.enteredAt,ru)}</td><td>{t.direction}</td>
                    <td>{usd(t.entry)}</td><td>{usd(t.exit)}</td>
                    <td data-sign={t.pnl>=0?"positive":"negative"}>{t.pnl>0?"+":""}{usd(t.pnl)}</td>
-                   <td>{t.reasonCode==="SCENARIO_COUNTEREXAMPLE"?"COUNTEREXAMPLE":"EX-POST"}</td>
+                   <td>{t.reasonCode==="HINDSIGHT_BEST_CASE"?"BEST CASE / EX-POST":t.reasonCode==="SCENARIO_COUNTEREXAMPLE"?"COUNTEREXAMPLE":"EX-POST"}</td>
                  </tr>)}</tbody></table></div>}
            </section>
          </div>
        </div>
-       <footer className="v74-at-footer"><span>VETO / MARGARYAN LABS</span><span>{ru?"Приватная историческая демонстрация · без реальных сделок":"Private ex-post preview · no real execution"}</span></footer>
+       <footer className="v74-at-footer"><span>VETO / MARGARYAN LABS</span><span>{ru?"ИСТОРИЧЕСКИЙ ПОДБОР · НЕ PAPER BOT · РАСЧЁТ СОЗДАН СЕЙЧАС":"POST-SELECTED HISTORICAL SCENARIO · NOT A PAPER BOT RECORD"}</span></footer>
      </div>
    </section>
  </div>;
