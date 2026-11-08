@@ -193,10 +193,43 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
            "алгоритм выбирает направление уже после завершения свечи. Результат не является реальным paper trading, предсказанием или подтверждённой доходностью.":
            "the algorithm selects direction after a candle has closed. This is not forward paper trading, predictive performance, or an actual fill."}
        </p></div>
+       <div className="v74-at-mobile-command" data-v74-mobile-first-fold>
+         <div className="v74-at-command-top">
+           <span><i data-running={running}/> VETO AGENT / {hypothesis}</span>
+           <span>{symbol} · {ru?riskLabels[risk].ru:riskLabels[risk].en}</span>
+         </div>
+         <div className="v74-at-command-balance">
+           <div><small>{ru?"Сценарный капитал":"Scenario equity"}</small>
+             <strong key={cursor}>{usd(balance)}</strong>
+             <span data-sign={pnl>=0?"positive":"negative"}>
+               {pnl>=0?"+":""}{usd(pnl)} <small>({pct(capital?100*pnl/capital:0)})</small>
+             </span>
+           </div>
+           <div className="v74-at-command-trades"><small>{ru?"Сделки":"Trades"}</small>
+             <strong>{trades.length}</strong><span>HISTORICAL / EX-POST</span>
+           </div>
+         </div>
+         <div className="v74-at-command-actions">
+           <button type="button" className="v74-at-command-play" onClick={toggle}>
+             {running?<CirclePause size={17}/>:<Play size={17}/>}
+             {running?(ru?"Пауза":"Pause"):(ru?"Воспроизвести сделки":"Replay historical trades")}
+           </button>
+           <button type="button" className="v74-at-settings-toggle" onClick={()=>setSettingsOpen(true)} aria-expanded={settingsOpen}
+             aria-controls="v74-at-settings-panel"><SlidersHorizontal size={16}/><span>{ru?"Стратегия":"Strategy"}</span></button>
+         </div>
+         <div className="v74-at-command-track"><div style={{width:`${Math.round(100*(cursor+1)/Math.max(bars.length,1))}%`}}/></div>
+         <span className="v74-at-command-caption">{source==="observed"?
+           "HYPERLIQUID · HISTORICAL CANDLES":"SYNTHETIC SAMPLE · HISTORICAL REPLAY"}</span>
+       </div>
        <div className="v74-at-workspace">
-         <aside className="v74-at-config v74-at-card">
+         {settingsOpen && <button type="button" className="v74-at-config-backdrop" onClick={()=>setSettingsOpen(false)}
+           aria-label={ru?"Закрыть настройки":"Close settings"}/>}
+         <aside className="v74-at-config v74-at-card" id="v74-at-settings-panel" data-mobile-open={settingsOpen}>
            <div className="v74-at-section"><span>01 / {ru?"КОНФИГУРАЦИЯ":"CONFIGURATION"}</span><SlidersHorizontal size={15}/></div>
-           <h2>{ru?"Твой Paper-агент":"Your Paper agent"}</h2>
+           <div className="v74-at-config-title"><h2>{ru?"Твой Paper-агент":"Your Paper agent"}</h2>
+             <button type="button" className="v74-at-config-close" onClick={()=>setSettingsOpen(false)}
+               aria-label={ru?"Закрыть настройки":"Close settings"}><X size={18}/></button>
+           </div>
            <label className="v74-at-field"><span>{ru?"Рынок":"Market"}</span>
              <div className="v74-at-coin-group">{(["BTC","ETH","SOL"] as const).map(m=>
                <button key={m} type="button" aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div>
@@ -229,6 +262,9 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
              <RefreshCw size={14}/>{ru?"С начала":"Restart"}</button>
              <button type="button" onClick={()=>setSpeed(speed===1?4:1)}><Clock3 size={14}/> {speed}×</button>
            </div>
+           <button type="button" className="v74-at-config-done" onClick={()=>setSettingsOpen(false)}>
+             <Check size={15}/>{ru?"Применить":"Apply strategy"}
+           </button>
            <div className="v74-at-agent-status"><Bot size={17}/><div><b>VETO AGENT / {hypothesis}</b>
              <small>{running?(ru?"История воспроизводится":"Historical replay running"):(ru?"Ожидает команды":"Awaiting start")}</small>
            </div><i data-running={running}/></div>
@@ -257,6 +293,20 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
                <span>{ru?"Без реальных ордеров":"No exchange orders"}</span>
              </div>
            </section>
+           <div className="v74-at-flow" key={trades.at(-1)?.id??"idle"} role="status" aria-live="polite">
+             <div className="v74-at-flow-id"><span className="v74-at-flow-light" data-running={running}/>
+               <strong>VETO / EVENT STREAM</strong>
+               <small>{running?(ru?"ВОСПРОИЗВЕДЕНИЕ":"REPLAY RUNNING"):(ru?"ИСТОРИЧЕСКИЙ СРЕЗ":"HISTORICAL SNAPSHOT")}</small>
+             </div>
+             {trades.length ? <div className="v74-at-flow-trade">
+               <span data-side={trades.at(-1)!.direction}>{trades.at(-1)!.direction}</span>
+               <span>{symbol} / {hypothesis}</span>
+               <small>{utc(trades.at(-1)!.exitedAt,ru)} UTC</small>
+               <strong data-sign={trades.at(-1)!.pnl>=0?"positive":"negative"}>
+                 {trades.at(-1)!.pnl>=0?"+":""}{usd(trades.at(-1)!.pnl)}
+               </strong>
+             </div>:<div className="v74-at-flow-empty">{ru?"Сценарий ожидает завершённых свечей":"Awaiting completed historical bars"}</div>}
+           </div>
            <div className="v74-at-detail-grid">
              <section className="v74-at-card v74-at-equity">
                <div className="v74-at-section"><span>03 / {ru?"КРИВАЯ КАПИТАЛА":"EQUITY CURVE"}</span><BarChart3 size={16}/></div>
