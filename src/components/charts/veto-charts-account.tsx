@@ -195,9 +195,32 @@ export function VetoChartsAccountPage(){
     finally{setBusy(false);}
   };
   const logout=async()=>{
-    if(telegram&&!member){setTelegram(null);setNotice("Telegram-сессия завершена в этом окне.");return;}
-    if(client){const {error:e}=await client.auth.signOut();if(e){setError(message(e));return;}}
-    setMember(null);setNotice("Вы вышли из аккаунта.");
+    setBusy(true);setError("");setNotice("");
+    try{
+      if(telegram){
+        const endpoint=vetoChartsTelegramEndpoint();
+        if(!endpoint)throw Error("Telegram backend не настроен.");
+        const response=await fetch(endpoint,{
+          method:"POST",
+          headers:{"content-type":"application/json",apikey:vetoChartsPublishableKey(),
+            Authorization:"Bearer "+telegram.token},
+          body:JSON.stringify({action:"logout"}),cache:"no-store",
+        });
+        // An already expired/revoked server session is safe to discard.
+        if(response.status!==401){
+          const result=await response.json() as TelegramResult;
+          if(!response.ok||!result.ok)throw Error(result.error??"Не удалось завершить Telegram-сессию.");
+        }
+        setTelegram(null);
+      }
+      if(member&&client){
+        const {error:e}=await client.auth.signOut();
+        if(e)throw e;
+        setMember(null);
+      }
+      setNotice("Вы вышли из аккаунта. Сессия завершена.");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
   };
   const authenticated=!!member||!!telegram;
   const favoriteItems=member?.favorites??telegram?.favorites??[];
@@ -319,8 +342,8 @@ export function VetoChartsAccountPage(){
               {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
             </div>}
             <div className="vc73-account-actions">
-              <a href="/" className="vc73-primary">Открыть графики <ArrowRight size={17}/></a>
-              <button type="button" className="vc73-link" onClick={()=>void logout()}>Выйти</button>
+              <Link to="/" className="vc73-primary">Открыть графики <ArrowRight size={17}/></Link>
+              <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?"Завершаем сеанс…":"Выйти"}</button>
             </div>
           </div>
         </>}
