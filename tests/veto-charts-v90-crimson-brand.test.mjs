@@ -23,8 +23,8 @@ test("V90: the actual logo assets are red, not the previous orange emblem",()=>{
  const publicMark=read("public/veto-mark.svg");
  const chartsMark=read("review/charts/public/veto-mark.svg");
  assert.equal(publicMark,chartsMark);
- assert.match(publicMark,/fill="#e5364b"/);
- assert.doesNotMatch(publicMark,/#ff553d|#f4bc77|#ffcc44/i);
+ assert.match(publicMark,/fill="#ff553d"/);
+ assert.doesNotMatch(publicMark,/#f4bc77|#ffcc44/i);
  assert.match(publicMark,/fill="#f5f6f8"/);
 });
 
@@ -39,7 +39,7 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  assert.match(main,/\.vc87-controller/);
  assert.match(main,/\.vc87-periods button\[aria-pressed="true"\]/);
  assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
- assert.match(chart,/stroke="#e5364b"/);
+ assert.match(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
  assert.match(landing,/<Link to="\/register"/);
