@@ -22,3 +22,15 @@
  .v79-perf-values strong{font-size:14px}
  .v79-perf-values span{font-size:8px}
 }
+
+/* V80 — private multi-gesture report controls, touch-friendly at 320px. */
+.v80-perf-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.v80-perf-actions button{display:flex;justify-content:center;align-items:center;gap:5px;
+ min-height:36px;min-width:0;padding:6px 8px;border:1px solid rgba(163,199,219,.36);
+ background:rgba(85,123,150,.18);color:#e0e9f0;border-radius:7px;
+ font-size:10px;font-weight:600;cursor:pointer}
+.v80-perf-actions button:disabled{opacity:.42;cursor:not-allowed}
+.v80-perf-actions button:focus-visible{outline:2px solid #c7dae6;outline-offset:2px}
+.v80-perf-notice{padding:6px 7px;border:1px solid rgba(168,197,212,.25);
+ border-radius:6px;color:#e1eff5!important;background:rgba(57,88,113,.26)}
+@media(max-width:700px){.v80-perf-actions button{min-height:40px}}
