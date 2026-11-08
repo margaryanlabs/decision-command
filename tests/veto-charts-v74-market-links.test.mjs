@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+import {
+  chartLinkForSavedMarket,readRequestedChartMarket,verifyRequestedChartMarket,
+} from "../src/domain/veto-charts-v74-market-links.ts";
+import {FALLBACK_MARKETS} from "../src/domain/veto-market-catalog.ts";
+
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+
+test("only canonical DB-compatible saved markets produce links",()=>{
+  assert.equal(chartLinkForSavedMarket("BTC"),"/?market=BTC");
+  assert.equal(chartLinkForSavedMarket("SOL"),"/?market=SOL");
+  assert.equal(chartLinkForSavedMarket("@27"),null);
+  assert.equal(chartLinkForSavedMarket("BTC/USDC"),null);
+  assert.equal(chartLinkForSavedMarket("BTC?market=ETH"),null);
+  assert.equal(chartLinkForSavedMarket("../BTC"),null);
+  assert.equal(chartLinkForSavedMarket("".padEnd(25,"X")),null);
+});
+
+test("duplicated, oversized and malformed market deep-links fail closed",()=>{
+  assert.equal(readRequestedChartMarket("?market=ETH"),"ETH");
+  assert.equal(readRequestedChartMarket("?layout=dock&market=BTC"),"BTC");
+  assert.equal(readRequestedChartMarket("?market=BTC&market=ETH"),null);
+  assert.equal(readRequestedChartMarket("?market=btc"),null);
+  assert.equal(readRequestedChartMarket("?market=%2e%2e%2fadmin"),null);
+  assert.equal(readRequestedChartMarket("?market=BTC%3Ftf%3D1h"),null);
+  assert.equal(readRequestedChartMarket("?market=BTC&bad="+"x".repeat(270)),null);
+  assert.equal(readRequestedChartMarket("?layout=dock"),null);
+});
+
+test("selection is impossible without live exchange catalog verification",()=>{
+  assert.equal(verifyRequestedChartMarket("BTC",FALLBACK_MARKETS,false,false),null);
+  assert.equal(verifyRequestedChartMarket("BTC",FALLBACK_MARKETS,true,false),"BTC");
+  assert.equal(verifyRequestedChartMarket("SHIB",FALLBACK_MARKETS,true,true),null);
+  const spot={coin:"DOGE",base:"DOGE",quote:"USDC",kind:"spot",
+    venue:"Hyperliquid",label:"DOGE / USDC"};
+  assert.equal(verifyRequestedChartMarket("DOGE",[spot],true,false),null);
+  assert.equal(verifyRequestedChartMarket("DOGE",[spot],false,true),"DOGE");
+  assert.equal(verifyRequestedChartMarket("DOGE",[spot],false,false),null);
+});
+
+test("account links and terminal honor the verified selection contract",()=>{
+  const account=read("src/components/charts/veto-charts-account.tsx");
+  const chart=read("src/components/charts/veto-charts-experience.tsx");
+  assert.match(account,/href=\{chartLinkForSavedMarket\(x\)!\}/);
+  assert.match(chart,/readRequestedChartMarket\(window.location.search\)/);
+  assert.match(chart,/verifyRequestedChartMarket\(requestedSavedMarket,markets,perpOk,spotOk\)/);
+  assert.match(chart,/setSavedMarketLinkError\(true\)/);
+  assert.match(chart,/setRequestedSavedMarket\(null\)/);
+  assert.match(chart,/v74-market-link-note/);
+});
