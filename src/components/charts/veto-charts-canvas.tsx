@@ -21,6 +21,7 @@ import { layoutChartPriceLabels, layoutChartStructureBadges } from "@/domain/cha
 import { chartScenarioRailMarkers, chartScenarioRailPrice, chartScenarioHitBox } from "@/domain/chart-scenario-rail";
 import { layoutChartScenarioOverlayLabels } from "@/domain/chart-scenario-overlay-layout";
 import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames";
+import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {
   chartCandleInspection,
   chartWindow,
@@ -292,6 +293,9 @@ export function VetoChartsCanvas({
   useEffect(() => {
     resetHover();
   }, [viewport.count, viewport.endTime, viewport.futureBars, resetHover]);
+  // Receipt times cannot change during a pan/zoom gesture; reuse this index
+  // across the full immutable candle snapshot rather than rebuilding per frame.
+  const candleIndex=useMemo(()=>candleCloseTimeIndex(result.rows),[result.rows]);
   const g = useMemo(() => {
     const window = chartWindow(result.rows, viewport);
     if (window.rows.length < 2) return null;
@@ -319,8 +323,7 @@ export function VetoChartsCanvas({
           window.start + Math.floor(((pixel - left) / (right - left)) * span),
         ),
       );
-    const timeIndices = new Map(result.rows.map((row, i) => [row.closeTime, i]));
-    const atTime = (stamp: number) => timeIndices.get(stamp) ?? -1;
+    const atTime = (stamp: number) => candleIndex.get(stamp) ?? -1;
     return {
       ...window,
       left,
@@ -339,7 +342,7 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume: Math.max(1, ...window.rows.map((c) => c.volume)),
     };
-  }, [result.rows, viewport, width, height, mobile]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex]);
   // SVG candle bodies and volume bars are pure derivatives of the closed
   // market window. Keep their React elements stable while a 60fps crosshair
   // moves over the plot: one pointer event must not rebuild 480+ SVG nodes.
@@ -450,18 +453,24 @@ export function VetoChartsCanvas({
   );
   const hovered = inspection.candle;
   const pinnedIndex = pinnedCloseTime == null ? -1
-    : result.rows.findIndex((row) => row.closeTime === pinnedCloseTime);
+    : candleIndex.get(pinnedCloseTime)??-1;
   const pinnedVisible = Boolean(g && pinnedIndex >= g.start && pinnedIndex <= g.end);
   const pinned = pinnedVisible
     ? chartCandleInspection(result.rows, g!.end, pinnedIndex, g!.start) : null;
   const candle = pinned?.candle ?? null;
   // Source-stamped history strictly preceding this selected closed bar.
-  const moveContext = candle && result.status==="READY"
-    ? readV61CandleContext(result.rows,candle.closeTime,interval):null;
-  const effortContext = moveContext && candle && result.status==="READY"
-    ? readV62EffortResult(result.rows,candle.closeTime,interval):null;
+  // Evidence is fixed for a selected, verified candle: moving the mouse
+  // crosshair must not recompute historical context or effort analysis.
+  const moveContext = useMemo(()=>
+    candle && result.status==="READY"
+      ? readV61CandleContext(result.rows,candle.closeTime,interval):null,
+    [result.rows,result.status,candle?.closeTime,interval]);
+  const effortContext = useMemo(()=>
+    moveContext && candle && result.status==="READY"
+      ? readV62EffortResult(result.rows,candle.closeTime,interval):null,
+    [moveContext,result.rows,result.status,candle?.closeTime,interval]);
   const comparisonAnchorIndex = comparisonAnchorTime == null ? -1
-    : result.rows.findIndex((row) => row.closeTime === comparisonAnchorTime);
+    : candleIndex.get(comparisonAnchorTime)??-1;
   const comparisonAnchor = comparisonAnchorIndex >= 0
     ? result.rows[comparisonAnchorIndex] : null;
   // Comparison is deliberately after-the-fact; never present it as a forecast,
@@ -476,19 +485,14 @@ export function VetoChartsCanvas({
     ? Math.round((candle.close - candle.low) / candleRange * 100) : null;
   const changePct = candle && candle.open > 0
     ? (candle.close / candle.open - 1) * 100 : null;
-  const confirmedHere = candle
+  const confirmedHere = useMemo(()=>candle
     ? objects.filter((o) => o.kind === "structure_event" && o.confirmedAt === candle.closeTime)
-    : [];
+    : [],[objects,candle?.closeTime]);
   // The closest level must have existed when this candle closed. Its CURRENT
   // state is deliberately not implied by a historical selection.
-  const priorLevel = candle
-    ? objects.filter((o) => o.kind.endsWith("zone") &&
-        o.confirmedAt <= candle.closeTime &&
-        o.anchors.every((anchor) => anchor.time <= candle.closeTime) &&
-        Number.isFinite(o.price) && o.price > 0)
-      .sort((a,b) => Math.abs(a.price - candle.close) - Math.abs(b.price - candle.close)
-        || a.confirmedAt - b.confirmedAt)[0]
-    : undefined;
+  const priorLevel = useMemo(()=>candle
+    ? nearestEligibleCandleZone(objects,candle.closeTime,candle.close)
+    : undefined,[objects,candle?.closeTime,candle?.close]);
   const levelDistancePct = candle && priorLevel
     ? (candle.close / priorLevel.price - 1) * 100 : null;
   const upperWickFraction = candle && candleRange > 0
