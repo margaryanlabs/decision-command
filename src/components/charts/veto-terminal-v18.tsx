@@ -22,7 +22,7 @@ const number = formatVetoPrice;
 
 export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
   return <header className="v18-header" data-v18-header>
-    <a href="/veto-charts" className="v18-brand" aria-label="VETO Intelligence">
+    <a href="/" className="v18-brand" aria-label="VETO Charts — главная страница">
       <img src="/veto-mark.svg" width={33} height={33} alt="" />
       <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
     </a>
