@@ -1867,7 +1867,7 @@ export function VetoChartsExperience() {
             {!focus && <VetoLiveMarketStrip key={symbol} symbol={symbol}
               quote={markets.find(m => m.coin === symbol)?.quote ?? "UNKNOWN"}
               market={resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
-              chart={marketRead}
+              chart={marketRead} candles={result.rows} interval={interval}
               enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               ru={ru} onAsk={() => openTab("ask")}/>}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
