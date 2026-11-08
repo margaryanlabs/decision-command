@@ -8,6 +8,7 @@ import {
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
+import "./veto-charts-v86-entry.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
