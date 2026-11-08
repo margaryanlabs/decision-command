@@ -27,7 +27,7 @@ export async function verifyTelegram(raw:string,botToken:string):Promise<TgIdent
   const now=Math.floor(Date.now()/1000);
   if(!Number.isSafeInteger(authDate)||authDate<=0||authDate>now+30||now-authDate>300)
     return null;
-  const check=values.filter(([key])=>key!=="hash"&&key!=="signature")
+  const check=values.filter(([key])=>key!=="hash")
     .sort(([a],[b])=>a<b?-1:a>b?1:0)
     .map(([k,v])=>k+"="+v).join("\n");
   const secret=await hmac(enc.encode("WebAppData"),botToken);
