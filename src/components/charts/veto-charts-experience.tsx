@@ -154,6 +154,7 @@ import "./veto-charts-v70-lens-passport.css";
 import "./veto-charts-v74-market-links.css";
 import "./veto-charts-v84-gestures.css";
 import "./veto-charts-v85-one-hand.css";
+import "./veto-charts-v86-entry.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1360,8 +1361,12 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Switch to English" : "Переключить на русский"}
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {standaloneReview ? <Link className="v18-signin" to="/account" data-v73-account-link>
-          {ru ? "Аккаунт" : "Account"}<ArrowUpRight size={13}/>
+        {standaloneReview ? <Link className="v18-signin vc86-terminal-signup"
+          to="/register" data-v73-account-link
+          aria-label={ru?"Регистрация или вход в VETO Charts":"Create account or sign in"}>
+          <UserRound size={16}/>
+          <span className="vc86-signup-desktop">{ru?"Регистрация":"Sign up"}</span>
+          <span className="vc86-signup-mobile">{ru?"Войти":"Login"}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
         </a>}
@@ -2675,8 +2680,8 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
-          {standaloneReview && <Link className="v45-more-legal" to="/account">
-            <UserRound size={17}/>{ru ? "Мой аккаунт" : "My account"}
+          {standaloneReview && <Link className="v45-more-legal" to="/register">
+            <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}
           <Link className="v45-more-legal" to="/support">
             <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
