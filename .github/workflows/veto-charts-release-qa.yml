@@ -7,6 +7,9 @@ on:
     branches:
       - main
       - feature/veto-one-precision-ui-v25-20261105
+      # Stacked V58+ PRs target their preceding feature branch rather than
+      # main, and must not silently skip the Chromium release gate.
+      - "feature/veto-charts-*"
     paths:
       - ".github/workflows/veto-charts-release-qa.yml"
       - "src/components/charts/**"
