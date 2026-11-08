@@ -100,3 +100,9 @@ test("funding signs are explanatory context only; never compare absolute periods
   assert.equal(summarizeVetoFunding({rows:[bn,{...by,fundingRate:0.00001}],unavailable:["Hyperliquid"]},now).state,"POSITIVE");
   assert.equal(summarizeVetoFunding({rows:[{...hl,observedAt:now-300000}],unavailable:["Binance","Bybit"]},now).state,"WITHHELD");
 });
+
+test("panel retires stale/offline receipts, not indefinitely live market facts",()=>{
+  const ui=readFileSync(new URL("../src/components/charts/veto-derivatives-panel.tsx",import.meta.url),"utf8");
+  assert.match(ui,/parseDerivativesEnvelope\(state\.result, symbol, clock\)/);
+  assert.match(ui,/addEventListener\("offline", offline\)/);
+});

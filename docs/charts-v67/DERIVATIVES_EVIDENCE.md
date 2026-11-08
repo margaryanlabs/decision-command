@@ -34,3 +34,5 @@ Base: V66 draft PR #742. Isolated read-only market context, not a Decision Engin
 - Frozen historical holdout benchmarking; missing data never imputed as certainty.
 
 V67.1: deterministic, read-only VETO FUNDING CONTEXT compares **only funding signs** across fresh verified perps; no rate normalization, position inference, exchange-wide conclusion or order authorization.
+
+Offline transitions and timed freshness checks retire previously shown OI/funding observations rather than retaining a stale OBSERVED badge.

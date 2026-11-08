@@ -19,6 +19,19 @@ export function VetoDerivativesPanel({
   symbol: string; market: VetoMarket | null; enabled: boolean; ru: boolean;
 }) {
   const [state, setState] = useState<LoadState>({result:null,loading:false});
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => {
+    const tick = () => setClock(Date.now());
+    const interval = window.setInterval(tick, 10_000);
+    const offline = () => { tick(); setState({result:null,loading:false}); };
+    window.addEventListener("offline", offline);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("offline", offline);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
   const eligible = enabled && !!market && market.coin === symbol && market.kind === "perp" &&
     (symbol === "BTC" || symbol === "ETH" || symbol === "SOL");
   useEffect(() => {
@@ -73,7 +86,9 @@ export function VetoDerivativesPanel({
       window.removeEventListener("online", resume);
     };
   }, [symbol, eligible]);
-  const result = state.result;
+  // A tab left open during network loss must not keep advertising old OI as LIVE.
+  const result = state.result && parseDerivativesEnvelope(state.result, symbol, clock)
+    ? state.result : null;
   const funding = summarizeVetoFunding(result);
   return <section className="v67-derivatives" data-v67-derivatives
     data-v67-evidence-state={!eligible ? "NOT_APPLICABLE"

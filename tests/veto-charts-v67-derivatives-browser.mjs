@@ -84,6 +84,9 @@ try{
     assert.match(await panel.innerText(),/Binance, Bybit/);
     assert.match(await panel.innerText(),/300\.00K/);
     assert.equal(crossVenueRequests,0,"no third-party cross-venue browser calls");
+    await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
+    await page.waitForFunction(()=>document.querySelector("[data-v67-derivatives]")?.getAttribute("data-v67-evidence-state")==="UNAVAILABLE");
+    assert.match(await panel.innerText(),/Не удалось подтвердить данные/);
     assert.equal(await chart.getAttribute("data-bars"),bars,"derivatives never mutate OHLCV");
     const box=await panel.boundingBox();
     assert.ok(box && box.x>=0 && box.x+box.width<=width+3,"phone panel remains within viewport");
