@@ -1,3 +1,5 @@
+import { strategySignal, type StrategyId, type MarketRegime } from "./strategies";
+
 /** VETO Paper Demo engine — deterministic OHLC execution, no hindsight selection.
  * Only 1h fully closed Hyperliquid candles enter the backtest or live ledger.
  * Candles do not reveal the intrabar order; stops take precedence over targets.
@@ -67,6 +69,8 @@ export type Trade = {
   r: number | null;
   closeReason: string | null;
   hypothesis: string;
+  strategyId: StrategyId;
+  signalRegime: MarketRegime;
 };
 export type TradeSignal = {
   coin: Coin;
@@ -74,6 +78,9 @@ export type TradeSignal = {
   atr: number;
   confirmedAt: number;
   reason: string;
+  strategy: StrategyId;
+  model: StrategyId;
+  regime: MarketRegime;
 };
 
 const sane = (value: number) => Number.isFinite(value) && value > 0;
@@ -120,34 +127,13 @@ export function swings(bars: readonly Bar[], confirm: number = CFG.confirm) {
   }
   return { highs, lows };
 }
-export function signal(bars: readonly Bar[]): TradeSignal | null {
-  if (bars.length < 34) return null;
-  const recent = bars.slice(-95);
-  const last = recent.at(-1)!;
-  const before = recent.at(-2)!;
-  const volatility = atr(recent);
-  if (volatility === null || !sane(last.c) ||
-    recent.some((b, i) => i > 0 && b.t - recent[i - 1]!.t !== 3_600_000)) return null;
-  const pivots = swings(recent);
-  const lastHigh = pivots.highs.at(-1);
-  const lastLow = pivots.lows.at(-1);
-  if (!lastHigh || !lastLow) return null;
-  const maFast = recent.slice(-8).reduce((sum, b) => sum + b.c, 0) / 8;
-  const maSlow = recent.slice(-21).reduce((sum, b) => sum + b.c, 0) / 21;
-  const range = volatility / last.c;
-  if (range < 0.0007 || range > 0.045) return null;
-  const longReady = last.c > lastHigh.price && before.c > lastHigh.price &&
-    last.c > maFast && maFast > maSlow && lastHigh.at < before.T;
-  const shortReady = last.c < lastLow.price && before.c < lastLow.price &&
-    last.c < maFast && maFast < maSlow && lastLow.at < before.T;
-  if (!longReady && !shortReady) return null;
-  return {
-    coin: last.coin,
-    side: longReady ? "LONG" : "SHORT",
-    atr: volatility,
-    confirmedAt: last.T,
-    reason: longReady ? "H1 confirmed swing breakout + rising 8/21 mean" :
-      "H1 confirmed swing breakdown + falling 8/21 mean",
+export function signal(bars: readonly Bar[], strategy: StrategyId = "SWING_BREAKOUT"):
+TradeSignal | null {
+  const result = strategySignal(bars, strategy);
+  return result === null ? null : {
+    coin: result.coin, side: result.side, confirmedAt: result.confirmedAt,
+    atr: result.atr, reason: result.reason, strategy: result.strategy,
+    model: result.model, regime: result.regime,
   };
 }
 export function openTrade(
@@ -187,6 +173,8 @@ export function openTrade(
     realizedPnl: -entryFee, feesPaid: entryFee,
     pnl: null, r: null, closeReason: null,
     hypothesis: setup.reason,
+    strategyId: setup.strategy,
+    signalRegime: setup.regime,
   };
 }
 function fillSlice(trade: Trade, units: number, marketPrice: number): Trade {
