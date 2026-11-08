@@ -72,6 +72,10 @@
 .vc73-link{background:transparent;color:#b8b1ad;border:0;text-decoration:underline;
  text-underline-offset:3px;font-size:11px;justify-self:center;padding:8px}
 .vc73-policy,.vc73-auth-trust{font-size:10px;line-height:1.7;color:#858d98;margin:0}
+.vc75-otp-actions{display:flex;flex-wrap:wrap;gap:8px 15px;justify-content:space-between;align-items:center}
+.vc75-otp-actions button{min-height:39px;text-align:left}
+.vc73-link:disabled{opacity:.46;cursor:not-allowed}
+.vc75-market-note{color:#a7a9b0;font-size:11px;line-height:1.5;margin:-7px 0 0}
 .vc73-auth-trust{display:flex;gap:7px;align-items:flex-start}
 .vc73-auth-trust svg{flex:none;margin-top:2px;color:#bca08d}
 .vc73-policy a{color:#d9ad92;text-decoration:underline}
