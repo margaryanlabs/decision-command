@@ -25,13 +25,13 @@ Stacked on V71 PR #748. Source-only and intentionally isolated from production, 
 1. Fresh BTC perpetual chart, 3 valid current L2 snapshots and enough trade prints: V72 shows OBSERVED CONTEXT, not BUY/SELL. Review visible data/time.
 2. Press Record observation: exactly one point-in-time receipt. No duplicate on same candle.
 3. Feed drops, chart source expires or Replay enabled: passport changes to WITHHELD, Record disabled; no stale context. Clearing history on identity change is intentional.
-4. When four genuinely new CLOSED contiguous 4h bars have arrived, the receipt displays observed price movement with settlement time. No return calculation or success rate.
+4. When four genuinely new CLOSED contiguous 4h bars have arrived, the receipt displays observed price movement with settlement time. No trading P&L, simulated fills or success rate.
 5. Supply source revisions, gapped or duplicate bars: previously captured receipt becomes INVALIDATED, never silently re-scored.
 6. 390px / 1440px, RU/EN, dark/light and reduced-motion: no body overflow, chart overlay collision or touch regression.
 
 ## Test / release commands
-Run on an exact branch SHA with Node version supporting --experimental-strip-types:
-`
+Run on an exact branch SHA with Node supporting `--experimental-strip-types`:
+```sh
 npm run test:charts-decision-passport-v72
 npm run typecheck:charts
 npm run typecheck
@@ -40,7 +40,7 @@ npm run build:charts-render
 npm run test:charts-decision-passport-browser-v72
 npm run qa:charts:review-browser
 npm run qa:charts:production
-`
+```
 
 These tests are source code; they do not constitute proof of successful execution or a production release. Prior Vercel quota, Linux Chromium dependencies and CI startup issues must be resolved. Keep the stacked PR as **Draft** until exact-SHA QA and physical Android checks succeed.
 
