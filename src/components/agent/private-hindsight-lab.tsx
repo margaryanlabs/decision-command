@@ -108,12 +108,14 @@ export function PrivateHindsightLab({ ru }: { ru: boolean }) {
     setBusy(true);
     setError("");
     try {
-      const { error: rpcError } = await supabase.rpc("veto_private_hindsight_control", {
+      const { data: controlData, error: rpcError } = await supabase.rpc("veto_private_hindsight_control", {
         p_action: action, p_symbol: symbol,
         p_initial_usd: action === "START" ? initial : 1000,
         p_run_id: runId ?? null,
       });
       if (rpcError) throw rpcError;
+      const confirmedId = (controlData as { id?: unknown } | null)?.id;
+      if (action === "START" && typeof confirmedId === "string") setSelectedId(confirmedId);
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "CONTROL_NOT_CONFIRMED");
