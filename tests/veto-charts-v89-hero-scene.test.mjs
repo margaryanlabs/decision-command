@@ -61,8 +61,8 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
     assert.doesNotMatch(source,/#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d/i);
   }
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
-  assert.match(chart,/stroke="#e5364b"/);
+  assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
+  assert.match(chart,/stroke="#ff553d"/);
 });
 
 test("V89 confirms an annotation only once its next two demo candles exist",()=>{
