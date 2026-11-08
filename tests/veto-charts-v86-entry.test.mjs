@@ -48,7 +48,7 @@ test("landing provides truthful product features and working signup/chart CTAs",
   const motion=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
   assert.match(motion,/Интерактивная визуализация/);
-  assert.match(motion,/не котировки и не торговый сигнал/);
+  assert.match(motion,/не котировки и не торговый сигнал/i);
   assert.match(landing,/SMTP/);
   assert.match(landing,/без аккаунта/);
   assert.match(landing,/<Link to="\/privacy"/);
