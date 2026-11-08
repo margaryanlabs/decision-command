@@ -150,6 +150,7 @@ function EquityPlot({run}:{run:BotRun}){
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
 export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
+ const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
  const [owner,setOwner]=useState<string|null>(null);
  const [selected,setSelected]=useState("observer");
@@ -183,6 +184,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
    if(request!==generation.current)return;
    if(obs.error)throw obs.error;
    setObserver(valid(obs.data)?obs.data:null);
+   const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
+   if(request!==generation.current)return;
+   if(!publicResult.error){
+     const values=(publicResult.data as {runs?:unknown}|null)?.runs;
+     setPublicRuns(Array.isArray(values)?values.filter(valid):[]);
+   }
    if(userId){
     const result=await supabase.rpc("veto_chart_paper_dashboard");
     if(request!==generation.current)return;
@@ -204,7 +211,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
  },[refresh]);
  useEffect(()=>{void refresh();},[refresh,authRevision]);
- const run=selected==="observer"?observer:runs.find(r=>r.id===selected)??observer;
+ const run=selected==="observer"?observer:
+  selected.startsWith("public:")?publicRuns.find(r=>"public:"+r.id===selected)??observer:
+  runs.find(r=>r.id===selected)??observer;
  const asset=run?.symbol??symbol;
  useEffect(()=>{
   const abort=new AbortController();
@@ -297,8 +306,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
     </div>
     <div className="v75-select-run">
      <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
-      <Eye size={16}/>{ru?"Сервер VETO · наблюдение":"VETO server observer"}
+      <Eye size={16}/>{ru?"VETO Fusion · VP-01":"VETO Fusion · VP-01"}
      </button>
+     {publicRuns.filter(r=>r.id!==observer?.id).map(r=><button type="button"
+      className="v75-public-arena-agent" key={r.id}
+      aria-pressed={selected==="public:"+r.id}
+      onClick={()=>{setSelected("public:"+r.id);setPicked(null);}}>
+      <Activity size={15}/>{hypothesisMeta[r.strategy]?.id??"PAPER"} · {strategies[r.strategy]??r.strategy}
+      <small>{r.status}</small>
+     </button>)}
      {runs.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id}
       onClick={()=>setSelected(r.id)}><Bot size={15}/>{r.symbol} / {r.strategy} <small>{r.status}</small></button>)}
      <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
