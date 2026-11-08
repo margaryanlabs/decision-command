@@ -36,12 +36,15 @@ export type PaperSession = {
   liveTrades: Trade[];
   open: Trade[];
   lastPrice: Record<Coin, number>;
+  lastQuoteAt?: number | null;
   strategy?: StrategyId;
   research?: StrategyResearch[];
   marketDiagnostics?: Record<Coin, MarketDiagnostics>;
 };
 
 export type PaperHistory = Record<Coin, Bar[]>;
+export type MarketQuote = { price: number; observedAt: number };
+export type MarketQuotes = Partial<Record<Coin, MarketQuote>>;
 export type StrategyResearch = {
   id: StrategyId;
   train: PaperStats;
@@ -113,6 +116,43 @@ export async function fetchClosedBars(coin: Coin, days = 90, abort?: AbortSignal
   if (!bars.length) throw new Error("No closed " + coin + " candles from Hyperliquid");
   return bars;
 }
+/** Current perpetual reference marks: never substitute old hour-close as a LIVE entry. */
+export async function fetchMarketQuotes(abort?: AbortSignal): Promise<MarketQuotes> {
+  const response = await fetch("https://api.hyperliquid.xyz/info", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+    ...(abort ? { signal: abort } : {}),
+  });
+  if (!response.ok) throw new Error("Hyperliquid mark HTTP " + response.status);
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload) || payload.length !== 2 ||
+      !Array.isArray(payload[1]) || !payload[0] || typeof payload[0] !== "object") {
+    throw new Error("Invalid public mark response");
+  }
+  const market = payload[0] as { universe?: unknown };
+  if (!Array.isArray(market.universe) || market.universe.length !== payload[1].length) {
+    throw new Error("Market metadata mismatch");
+  }
+  const marks: MarketQuotes = {};
+  const observedAt = Date.now();
+  for (let i = 0; i < market.universe.length; i++) {
+    const identity: unknown = market.universe[i];
+    if (!identity || typeof identity !== "object") continue;
+    const coin = (identity as { name?: unknown }).name;
+    if (coin !== "BTC" && coin !== "ETH") continue;
+    const row: unknown = payload[1][i];
+    if (!row || typeof row !== "object") continue;
+    const price = Number((row as { midPx?: unknown; markPx?: unknown }).midPx ??
+      (row as { markPx?: unknown }).markPx);
+    if (Number.isFinite(price) && price > 0) {
+      marks[coin] = { price, observedAt };
+    }
+  }
+  if (!marks.BTC || !marks.ETH) throw new Error("Missing verified BTC/ETH public marks");
+  return marks;
+}
+
 export async function fetchHistory(abort?: AbortSignal): Promise<PaperHistory> {
   const [btc, eth] = await Promise.all([
     fetchClosedBars("BTC", 90, abort),
@@ -232,6 +272,7 @@ export function createSession(history: PaperHistory, id = "public-v1", now = Dat
     historicalStats: historical.result,
     liveTrades: [], open: [],
     lastPrice: { BTC: BTC.at(-1)!.c, ETH: ETH.at(-1)!.c },
+    lastQuoteAt: null,
     strategy, research,
     marketDiagnostics: {
       BTC: diagnostics(BTC.slice(-120)), ETH: diagnostics(ETH.slice(-120)),
@@ -244,7 +285,7 @@ export function createSession(history: PaperHistory, id = "public-v1", now = Dat
  * Missed old candles are skipped, never replayed as prospective execution.
  * Repeated ticks for the same lastBar are no-ops.
  */
-export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now = Date.now()): PaperSession {
+export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now = Date.now(), quotes: MarketQuotes = {}): PaperSession {
   if (session.paused) return session;
   const result: PaperSession = {
     ...session,
@@ -256,6 +297,15 @@ export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now
   };
   let changed = false;
   for (const coin of CFG.coins) {
+    const quote = quotes[coin];
+    const quoteFresh = quote && Number.isFinite(quote.price) && quote.price > 0 &&
+      Number.isFinite(quote.observedAt) && quote.observedAt <= now &&
+      now - quote.observedAt <= 20_000;
+    if (quoteFresh && result.lastPrice[coin] !== quote.price) {
+      result.lastPrice[coin] = quote.price;
+      result.lastQuoteAt = quote.observedAt;
+      changed = true;
+    }
     const recent = (incoming[coin] ?? []).filter(b =>
       isClosedBar(b, now) && b.T > result.lastBar[coin]).sort((a, b) => a.T - b.T);
     if (!recent.length) continue;
@@ -284,7 +334,7 @@ export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now
         }
       } else result.open[ix] = updated;
     }
-    result.lastPrice[coin] = bar.c;
+    if (!quoteFresh) result.lastPrice[coin] = bar.c;
     result.history[coin] = [...result.history[coin], bar].slice(-100);
     result.marketDiagnostics = {
       ...(result.marketDiagnostics ?? {
@@ -294,12 +344,16 @@ export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now
     };
     if (result.paused || result.open.length >= CFG.max_open ||
         !ensureOnePerCoin(result.open, coin)) continue;
+    // A fresh closed hourly candle is a signal, NOT an executable price.
+    // Entry requires a contemporaneously observed Hyperliquid public mid.
+    if (!quoteFresh || quote.observedAt < bar.T || now - bar.T > 180_000 ||
+        Math.abs(quote.price / bar.c - 1) > .025) continue;
     const setup = signal(result.history[coin], result.strategy ?? "SWING_BREAKOUT");
     if (!setup) continue;
     // Model at decision time using the just-observed closed price. No
     // retroactive entry at the now-past opening price of the hourly candle.
     const mark: Bar = { ...bar, t: now, T: now + ONE_HOUR - 1,
-      o: bar.c, h: bar.c, l: bar.c, c: bar.c };
+      o: quote.price, h: quote.price, l: quote.price, c: quote.price };
     const sizeEquity = Math.max(1, equityOf(result.initialEquity,
       result.liveTrades, result.open, result.lastPrice));
     const trade = openTrade(setup, mark, sizeEquity, "LIVE", result.warmupLeft > 0);
@@ -334,6 +388,7 @@ export function load(id = "public-v1"): PaperSession | null {
     return {
       ...state, strategy: selected,
       research: Array.isArray(state.research) ? state.research : [],
+      lastQuoteAt: state.lastQuoteAt ?? null,
       marketDiagnostics: state.marketDiagnostics ?? {
         BTC: diagnostics(state.history.BTC), ETH: diagnostics(state.history.ETH),
       },
