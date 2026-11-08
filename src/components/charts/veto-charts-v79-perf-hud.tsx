@@ -6,6 +6,10 @@ import {
   appendV80Gesture,formatV80GestureReport,summarizeV80GestureSession,
   V80_MAX_GESTURES,
 } from "@/domain/veto-charts-v80-perf-session";
+import {
+  v81CompareRendererSamples,v81ComparisonReport,v81RendererLabel,
+  type V81RendererMode,
+} from "@/domain/veto-charts-v81-renderer-comparison";
 import "./veto-charts-v79-perf-hud.css";
 
 /**
@@ -13,12 +17,20 @@ import "./veto-charts-v79-perf-hud.css";
  * chart gesture (or its final release). Idle users never pay an animation tax.
  * All readings stay in React memory until the user explicitly copies them.
  */
-export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
-  const [samples,setSamples]=useState<V79GestureSummary[]>([]);
+export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
+  ru:boolean;mode:V81RendererMode;onModeChange:(mode:V81RendererMode)=>void;
+}){
+  const [samplesByRenderer,setSamplesByRenderer]=useState<
+    Record<V81RendererMode,V79GestureSummary[]>
+  >({batch:[],legacy:[]});
+  const samples=samplesByRenderer[mode];
   const [running,setRunning]=useState(false);
   const [dismissed,setDismissed]=useState(false);
   const [notice,setNotice]=useState("");
   const summary=summarizeV80GestureSession(samples);
+  const batchSummary=summarizeV80GestureSession(samplesByRenderer.batch);
+  const legacySummary=summarizeV80GestureSession(samplesByRenderer.legacy);
+  const comparison=v81CompareRendererSamples(samplesByRenderer.batch,samplesByRenderer.legacy);
   useEffect(()=>{
     if(dismissed)return;
     const activeTouches=new Set<number>();
@@ -61,7 +73,9 @@ export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
         finishPending=false;
         const snapshot=summarizeV79GestureFrames(frames,input);
         if(snapshot){
-          setSamples(previous=>appendV80Gesture(previous,snapshot));
+          setSamplesByRenderer(previous=>({...previous,
+            [mode]:appendV80Gesture(previous[mode],snapshot),
+          }));
           if(snapshot.frameCount<4||snapshot.touchSamples<1)
             setNotice(ru?"Слишком короткий свайп. Проведите пальцем дольше.":"Gesture too short. Swipe longer.");
           else setNotice("");
@@ -123,7 +137,8 @@ export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
   },[dismissed,ru]);
 
   const copyReport=async()=>{
-    const text=formatV80GestureReport(samples);
+    const text=v81ComparisonReport(samplesByRenderer.batch,samplesByRenderer.legacy)??
+      formatV80GestureReport(samples);
     if(!text)return;
     try{
       await navigator.clipboard.writeText(text);
@@ -143,6 +158,17 @@ export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
         <X size={15}/>
       </button>
     </div>
+    <div className="v81-mode-select" role="group"
+      aria-label={ru?"Сравнить способы отрисовки":"Compare chart renderers"}>
+      <button type="button" aria-pressed={mode==="batch"} disabled={running}
+        className={mode==="batch"?"active":""}
+        onClick={()=>onModeChange("batch")}>BATCH / V79</button>
+      <button type="button" aria-pressed={mode==="legacy"} disabled={running}
+        className={mode==="legacy"?"active":""}
+        onClick={()=>onModeChange("legacy")}>LEGACY / DOM</button>
+    </div>
+    <small>{ru?"Измеряем: ":"Measuring: "}{v81RendererLabel(mode)}.
+      {" "}{ru?"Сделайте 5 одинаковых свайпов в каждом режиме.":"Do 5 similar swipes in each mode."}</small>
     <small>{running?(ru?"Измеряем жест…":"Measuring gesture…"):
       summary?(ru?"Медиана по нескольким свайпам":"Median across gestures"):
         (ru?"Проведи пальцем по графику 5 раз":"Swipe the chart 5 times")}</small>
@@ -160,12 +186,17 @@ export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
     <small>{ru?"Свайпов: ":"Gestures: "}{summary?.gestures??0}/{V80_MAX_GESTURES}
       {" · "}{ru?"Кадров: ":"Frames: "}{summary?.frameCount??0}
       {" · "}{ru?"Касаний: ":"Touches: "}{summary?.touchSamples??0}</small>
+    <div className="v81-comparison">
+      <span>БЫСТРЫЙ / BATCH: {batchSummary?batchSummary.medianFps+" rAF FPS":"—"} ({batchSummary?.gestures??0})</span>
+      <span>КОНТРОЛЬ / LEGACY: {legacySummary?legacySummary.medianFps+" rAF FPS":"—"} ({legacySummary?.gestures??0})</span>
+      {comparison&&<strong>Δ BATCH − LEGACY: {comparison.deltaFps>0?"+":""}{comparison.deltaFps.toFixed(1)} FPS</strong>}
+    </div>
     <div className="v80-perf-actions">
       <button type="button" onClick={()=>void copyReport()} disabled={!summary}>
         <ClipboardCopy size={14}/>{ru?"Копировать отчёт":"Copy report"}
       </button>
-      <button type="button" onClick={()=>{setSamples([]);setNotice("");}}
-        disabled={!summary||running}>
+      <button type="button" onClick={()=>{setSamplesByRenderer({batch:[],legacy:[]});setNotice("");}}
+        disabled={(!batchSummary&&!legacySummary)||running}>
         <RotateCcw size={13}/>{ru?"Сброс":"Reset"}
       </button>
     </div>
