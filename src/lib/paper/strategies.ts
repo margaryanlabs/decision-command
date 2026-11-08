@@ -3,7 +3,7 @@
  * Indicators and decisions never consult future observations.
  * These hypotheses are NOT certified profitable strategies.
  */
-import type { Bar, Coin, Side } from "./engine";
+import type { Bar, Coin, Side } from "./engine.ts";
 
 export const STRATEGIES = [
   { id: "SWING_BREAKOUT", title: "Structure Break", subtitle: "Подтверждённый BOS + EMA", regime: "TREND", tier: "CORE" },
