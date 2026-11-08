@@ -120,11 +120,17 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
     const onVisibility=()=>{
       if(document.visibilityState!=="visible")clearGesture();
     };
+    const onLostCapture=(event:PointerEvent)=>{
+      if(activeTouches.has(event.pointerId))clearGesture();
+    };
+    const onWindowBlur=()=>{if(activeTouches.size)clearGesture();};
     document.addEventListener("pointerdown",onDown,{capture:true,passive:true});
     document.addEventListener("pointermove",onMove,{capture:true,passive:true});
     document.addEventListener("pointerup",onUp,{capture:true,passive:true});
     document.addEventListener("pointercancel",onCancel,{capture:true,passive:true});
+    document.addEventListener("lostpointercapture",onLostCapture,{capture:true,passive:true});
     document.addEventListener("visibilitychange",onVisibility);
+    window.addEventListener("blur",onWindowBlur);
     return()=>{
       cancelled=true;
       stopFrame();
@@ -132,7 +138,9 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
       document.removeEventListener("pointermove",onMove,true);
       document.removeEventListener("pointerup",onUp,true);
       document.removeEventListener("pointercancel",onCancel,true);
+      document.removeEventListener("lostpointercapture",onLostCapture,true);
       document.removeEventListener("visibilitychange",onVisibility);
+      window.removeEventListener("blur",onWindowBlur);
     };
   },[dismissed,ru]);
 
@@ -192,7 +200,8 @@ export function VetoChartsV79PerfHud({ru,mode,onModeChange}:{
       {comparison&&<strong>Δ BATCH − LEGACY: {comparison.deltaFps>0?"+":""}{comparison.deltaFps.toFixed(1)} FPS</strong>}
     </div>
     <div className="v80-perf-actions">
-      <button type="button" onClick={()=>void copyReport()} disabled={!summary}>
+      <button type="button" onClick={()=>void copyReport()}
+        disabled={!batchSummary&&!legacySummary}>
         <ClipboardCopy size={14}/>{ru?"Копировать отчёт":"Copy report"}
       </button>
       <button type="button" onClick={()=>{setSamplesByRenderer({batch:[],legacy:[]});setNotice("");}}
