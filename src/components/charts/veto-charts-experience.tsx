@@ -35,6 +35,7 @@ import { formatVetoPrice } from "@/domain/veto-price-format";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
+import { buildVetoLensPassport } from "@/domain/veto-charts-v70-lens-passport";
 import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
 import { v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
@@ -140,6 +141,7 @@ import "./veto-charts-v53-mid-guide.css";
 import "./veto-charts-v63-focus.css";
 import "./veto-charts-v64-mobile.css";
 import "./veto-charts-v65-touch-lens.css";
+import "./veto-charts-v70-lens-passport.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -668,6 +670,7 @@ export function VetoChartsExperience() {
   // historical candle prefix changes. Without this, scrubbing away and back
   // could resurrect a question originally meant for a different moment.
   const activeChartSliceKey = chartSliceKey(context);
+  const lensPassport = lensOpen && selected ? buildVetoLensPassport(context, selected) : null;
   useEffect(() => {
     if (historicalAskSeed &&
         !isHistoricalAskSeedCurrent(historicalAskSeed, context.replaying, activeChartSliceKey)) {
@@ -1812,6 +1815,40 @@ export function VetoChartsExperience() {
                             </p>
                           )}
                         </div>
+                        {lensPassport && <div className="v70-proof" data-v70-passport
+                          data-v70-proof-state={lensPassport.state}
+                          data-v70-proof-replay={lensPassport.replayReconstruction?"true":"false"}>
+                          <div className="v70-proof-head">
+                            <strong>{ru?"ПАСПОРТ ДОКАЗАТЕЛЬСТВА":"EVIDENCE PASSPORT"}</strong>
+                            <span>{lensPassport.state==="CONFIRMED"
+                              ? (ru?"ПОДТВЕРЖДЕНО":"VERIFIED")
+                              : lensPassport.state==="CANDIDATE"
+                              ? (ru?"ТОЛЬКО КАНДИДАТ":"CANDIDATE ONLY")
+                              : (ru?"НЕТ ПОДТВЕРЖДЕНИЯ":"WITHHELD")}</span>
+                          </div>
+                          {lensPassport.state==="WITHHELD" ? <p>
+                            {ru?lensPassport.finding.ru:lensPassport.finding.en}
+                          </p> : <>
+                            <p>{ru?lensPassport.finding.ru:lensPassport.finding.en}</p>
+                            <div className="v70-proof-facts">
+                              <span>{ru?"Опоры":"Anchors"}: <b>{lensPassport.anchorCount}</b></span>
+                              <span>{ru?"Подтверждено":"Confirmed"}: <b>
+                                {new Date(lensPassport.confirmedAt!).toISOString().slice(0,16).replace("T"," ")} UTC
+                              </b></span>
+                              <span>{ru?"Срез":"Snapshot"}: <b>
+                                {new Date(lensPassport.latestCloseTime!).toISOString().slice(0,16).replace("T"," ")} UTC
+                              </b></span>
+                            </div>
+                            <small>{lensPassport.source}
+                              {" · "}{lensPassport.replayReconstruction
+                                ? (ru?"Историческая реконструкция":"Historical reconstruction")
+                                : (ru?"Закрытые свечи":"Closed candle snapshot")}
+                            </small>
+                            <p className="v70-proof-limitation">
+                              {ru?lensPassport.limitation.ru:lensPassport.limitation.en}
+                            </p>
+                          </>}
+                        </div>}
                         <small className="v46-lens-invalidation">
                           {ru ? "Условие отмены: " : "Invalidation: "}
                           {selectedExplanation.invalidation}
@@ -1826,7 +1863,10 @@ export function VetoChartsExperience() {
                           <ChevronDown size={14} aria-hidden="true"/>
                         </button>
                         <div className="v17-lens-explanation-actions">
-                          <span><i aria-hidden="true" />{ru ? "Алгоритмическое доказательство" : "Algorithmic evidence"}</span>
+                          <span data-v70-evidence-verdict={lensPassport?.state??"WITHHELD"}>
+                            <i aria-hidden="true" />{lensPassport?.state==="WITHHELD"
+                              ? (ru?"Требуется проверка":"Verification required")
+                              : (ru?"Проверяемые свечные данные":"Verifiable candle evidence")}</span>
                           <button type="button" onClick={() => openTab("evidence")}>
                             {ru ? "Все доказательства" : "Full evidence"} <ArrowUpRight size={13} />
                           </button>
