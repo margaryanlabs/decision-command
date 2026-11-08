@@ -778,9 +778,12 @@ export function VetoChartsExperience() {
     setFocus(false);
     setMoreOpen(false);
     setTimelineOpen(false);
-    // No latent Lens card after navigating away from the chart.
-    setLensOpen(false);
-    setLensExpanded(false);
+    // Mobile sheets own the same viewport as Lens. Desktop has a separate
+    // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
+    if (window.matchMedia("(max-width:900px)").matches) {
+      setLensOpen(false);
+      setLensExpanded(false);
+    }
   };
   const askAboutReplay = () => {
     if (!replay || !ready || result.lastCloseTime == null) return;
