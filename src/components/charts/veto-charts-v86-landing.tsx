@@ -5,6 +5,7 @@ import {
   Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
+import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
 
 const content={
   ru:{
@@ -63,66 +64,6 @@ const content={
   }
 } as const;
 
-const CANDLE_DATA=[
-  [82,65,53,74],[97,72,66,82],[112,82,76,99],[127,94,86,108],
-  [142,102,78,92],[157,94,88,121],[172,119,108,139],
-  [187,136,114,126],[202,126,108,112],[217,118,92,101],
-  [232,104,96,133],[247,131,113,151],[262,148,127,136],
-  [277,138,113,124],[292,129,105,146],[307,146,135,170],
-  [322,168,146,157],[337,160,142,181],
-] as const;
-
-function V86ChartIllustration({ru}:{ru:boolean}){
-  return <div className="vc86-visual" aria-label={ru?"Схема интерфейса анализа":"Analytical interface illustration"}>
-    <div className="vc86-visual-top">
-      <div className="vc86-visual-logo"><ChartCandlestick size={16}/> MARKET STRUCTURE</div>
-      <div className="vc86-visual-status"><span/> OBSERVED ONLY</div>
-    </div>
-    <div className="vc86-visual-info">
-      <div><small>VETO / RESEARCH</small><strong>Chart Intelligence</strong></div>
-      <span className="vc86-visual-chip">DEMO VISUAL</span>
-    </div>
-    <svg className="vc86-chart" viewBox="0 0 420 246" preserveAspectRatio="xMidYMid meet"
-      role="img" aria-label={ru?"Схема японских свечей, не реальные цены":"Schematic candlestick illustration, not live prices"}>
-      <defs>
-        <linearGradient id="vc86graphglow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#eac69f" stopOpacity=".24"/>
-          <stop offset="1" stopColor="#eac69f" stopOpacity="0"/>
-        </linearGradient>
-      </defs>
-      {[52,100,148,196].map(y=><line key={y} x1="22" y1={y} x2="400" y2={y}
-        stroke="#71808a" strokeOpacity=".16"/>)}
-      {[52,120,188,256,324,392].map(x=><line key={x} x1={x} y1="24" x2={x} y2="213"
-        stroke="#71808a" strokeOpacity=".11"/>)}
-      <path d="M23 185Q100 171 139 166T215 120T303 93T397 56V215H23Z"
-        fill="url(#vc86graphglow)"/>
-      <path d="M23 185Q100 171 139 166T215 120T303 93T397 56"
-        fill="none" stroke="#d9ad87" strokeWidth="1.4" strokeDasharray="5 6" opacity=".62"/>
-      {CANDLE_DATA.map(([x,open,low,close],i)=>{
-        const rising=close>=open;
-        const col=rising?"#d9b08c":"#638a92";
-        const top=Math.min(open,close);
-        return <g key={x}>
-          <line x1={x} x2={x} y1={210-Math.max(open,close)-15} y2={210-low+10}
-            stroke={col} strokeWidth="1.4"/>
-          <rect x={x-4.4} y={210-Math.max(open,close)} width="8.8"
-            height={Math.max(2,Math.abs(open-close))}
-            rx="1.3" fill={col} opacity={i>13?1:.85}/>
-        </g>;
-      })}
-      <line x1="18" x2="398" y1="93" y2="93" stroke="#d6a98e" strokeWidth="1"
-        strokeDasharray="3 5" opacity=".45"/>
-      <text x="26" y="83" fill="#be9e88" fontSize="9" letterSpacing="1.5">OBSERVED LEVEL</text>
-    </svg>
-    <div className="vc86-visual-bottom">
-      <span><i className="vc86-dot"/> SOURCE CHECK</span>
-      <span>TIME MACHINE</span>
-      <span>STRUCTURE</span>
-    </div>
-    <p className="vc86-visual-disclaimer">{ru?"Схематичная визуализация · не реальные котировки":"Illustrative schematic · not live quotes"}</p>
-  </div>;
-}
-
 export function VetoChartsLanding(){
   const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
     navigator.language.toLowerCase().startsWith("ru"));
@@ -169,7 +110,7 @@ export function VetoChartsLanding(){
           </div>
           <div className="vc86-email-note"><LockKeyhole size={16}/><span>{t.authNote}</span></div>
         </div>
-        <V86ChartIllustration ru={ru}/>
+        <VetoV87MotionChart ru={ru}/>
       </section>
       <div className="vc86-pillar-band">
         <span><ShieldCheck size={16}/>{t.data}</span>
