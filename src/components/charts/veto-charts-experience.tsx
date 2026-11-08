@@ -2535,7 +2535,7 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
-        {perfProbe&&<VetoChartsV79PerfHud ru={ru} mode={rendererMode}
+        {perfProbe&&<VetoChartsV79PerfHud key={key} ru={ru} mode={rendererMode}
           onModeChange={changeDiagnosticRenderer}/>}
         <footer className="v10-statusbar">
           <span>
