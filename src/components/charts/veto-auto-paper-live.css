@@ -213,3 +213,17 @@
  .v75-shade{align-items:end}
 }
 @media(prefers-reduced-motion:reduce){.v75-market-head{animation:none}}
+
+
+/* Historical research entry is distinct from server-paper run selectors. */
+.v75-select-run .v75-hindsight-launch{
+ border-color:var(--v19-line-strong);background:var(--v19-control-active);
+ font-weight:750;letter-spacing:.01em
+}
+.v75-select-run .v75-hindsight-launch>small{color:var(--v19-muted);font-size:8px}
+.v75-hindsight-loading{
+ position:fixed;inset:60px 0 0;z-index:110;display:grid;place-items:center;
+ background:var(--v19-bg,#080808);color:var(--v19-text,#eee);
+ font:720 12px ui-monospace,monospace;letter-spacing:.11em
+}
+@media(max-width:660px){.v75-select-run .v75-hindsight-launch{position:sticky;left:0;z-index:1;min-width:166px}}
