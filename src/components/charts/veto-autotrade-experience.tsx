@@ -10,7 +10,7 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import {
  Activity,ArrowLeft,ArrowRight,ArrowUpRight,BarChart3,Bot,Check,
  CirclePause,Clock3,History,LockKeyhole,Play,RefreshCw,
- ShieldAlert,ShieldCheck,SlidersHorizontal,X,
+ ShieldAlert,ShieldCheck,SkipForward,SlidersHorizontal,X,
 } from "lucide-react";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {
@@ -207,6 +207,13 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  const winRate=trades.length?100*winners/trades.length:0;
  const drawdown=autotradeDrawdown(trades,capital??1000);
  const seek=(index:number)=>{setRunning(false);setCursor(Math.max(0,Math.min(bars.length-1,index)));setSelectedId(null);};
+ const nextTrade=()=>{
+   const next=all.find(t=>t.enteredAt>at);
+   if(!next)return;
+   const index=bars.findIndex(b=>b.openTime===next.enteredAt);
+   if(index>=0){setRunning(false);setCursor(index);setSelectedId(next.id);}
+ };
+ const nextAvailable=all.some(t=>t.enteredAt>at);
  function toggle(){
    if(capital===null){setError(ru?"Введите сумму от $1 до $1 трлн.":"Enter $1 to $1 trillion.");return;}
    setError("");
@@ -262,6 +269,9 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
            </button>
            <button type="button" className="v74-at-settings-toggle" onClick={()=>setSettingsOpen(true)} aria-expanded={settingsOpen}
              aria-controls="v74-at-settings-panel"><SlidersHorizontal size={16}/><span>{ru?"Стратегия":"Strategy"}</span></button>
+           <button type="button" className="v74-at-next-event" onClick={nextTrade}
+             disabled={!nextAvailable} aria-label={ru?"Следующая историческая сделка":"Next historical trade"}
+             title={ru?"Следующая сделка":"Next event"}><SkipForward size={18}/></button>
          </div>
          <ReplayTimeline bars={bars} trades={all} cursor={cursor} onSeek={seek} ru={ru} compact/>
          <span className="v74-at-command-caption">{source==="observed"?
@@ -307,6 +317,8 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
            <div className="v74-at-controls"><button type="button" onClick={()=>{setCursor(autotradePreviewCursor(bars.length));setRunning(false);setSelectedId(null);}}>
              <RefreshCw size={14}/>{ru?"С начала":"Restart"}</button>
              <button type="button" onClick={()=>setSpeed(speed===1?4:1)}><Clock3 size={14}/> {speed}×</button>
+             <button type="button" onClick={nextTrade} disabled={!nextAvailable}>
+               <SkipForward size={14}/>{ru?"Следующая сделка":"Next event"}</button>
            </div>
            <button type="button" className="v74-at-config-done" onClick={()=>setSettingsOpen(false)}>
              <Check size={15}/>{ru?"Применить":"Apply strategy"}
