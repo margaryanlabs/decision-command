@@ -53,7 +53,8 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
     if(path.endsWith("veto-charts-v88-brand.css")){
       assert.match(source,/--vc88-bull:#3acb9e/);
       assert.match(source,/--vc88-bear:#e5364b/);
-      assert.doesNotMatch(source.replace("--vc88-bull:#3acb9e",""),/#3acb9e/);
+      const declarations=source.replace(/\/\*[\s\S]*?\*\//g,"");
+      assert.doesNotMatch(declarations.replace("--vc88-bull:#3acb9e",""),/#3acb9e/);
     }else{
       assert.doesNotMatch(source,/#3acb9e/);
     }
