@@ -122,6 +122,20 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const latestX=toX(lastIndex);
 
   return <div ref={hostRef} className="vc87-terminal"
+    onPointerMove={event=>{
+      // Move visual-only spotlight without triggering React renders or touching price data.
+      if(event.pointerType!=="mouse")return;
+      const rect=event.currentTarget.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      event.currentTarget.style.setProperty("--vc91-pointer-x",
+        ((event.clientX-rect.left)/rect.width*100).toFixed(1)+"%");
+      event.currentTarget.style.setProperty("--vc91-pointer-y",
+        ((event.clientY-rect.top)/rect.height*100).toFixed(1)+"%");
+    }}
+    onPointerLeave={event=>{
+      event.currentTarget.style.removeProperty("--vc91-pointer-x");
+      event.currentTarget.style.removeProperty("--vc91-pointer-y");
+    }}
     data-v87-motion-chart="true" data-frame={frame}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
@@ -164,8 +178,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#e5364b" stopOpacity=".2"/>
-            <stop offset="1" stopColor="#e5364b" stopOpacity="0"/>
+            <stop offset="0" stopColor="#ff553d" stopOpacity=".2"/>
+            <stop offset="1" stopColor="#ff553d" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
             <stop offset="0" stopColor="#e9e9ec" stopOpacity="0"/>
@@ -194,10 +208,10 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         </g>
         {showLevels&&visibleCount>=17&&<g className="vc87-level-lines">
           <line x1="60" x2="640" y1={toY(58)} y2={toY(58)}
-            stroke="#e5364b" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
+            stroke="#ff553d" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
           <rect x="481" y={toY(58)-27} width="148" height="20" rx="5"
             fill="#191b21" stroke="#5a1929" strokeWidth=".8"/>
-          <text x="489" y={toY(58)-13} fill="#e5364b" fontSize="10">
+          <text x="489" y={toY(58)-13} fill="#ff553d" fontSize="10">
             {ru?"УРОВЕНЬ · ДЕМО":"LEVEL · DEMO"}
           </text>
         </g>}
@@ -224,13 +238,13 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
             aria-label={label}>
             <circle cx={x} cy={y} r="11" fill="none"
-              stroke="#e5364b" strokeWidth=".8" opacity=".36"/>
+              stroke="#ff553d" strokeWidth=".8" opacity=".36"/>
             <circle cx={x} cy={y} r="4.4" fill="#0e1014"
               stroke="#e9e9ec" strokeWidth="1.3"/>
             <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
               stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
             <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
-              fontSize="9" fill="#e5364b" letterSpacing=".6">
+              fontSize="9" fill="#ff553d" letterSpacing=".6">
               {label}
             </text>
           </g>;
@@ -239,7 +253,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           const x=toX(i),bull=c.close>=c.open,upper=toY(Math.max(c.close,c.open));
           const h=Math.max(2,Math.abs(toY(c.close)-toY(c.open)));
           // Reuse VETO terminal bull/bear ink, not the unrelated V87 palette.
-          const shade=bull?"#3acb9e":"#e5364b";
+          const shade=bull?"#3acb9e":"#ff553d";
           return <g key={i} className="vc87-candle" style={{animationDelay:"0ms"}}>
             <line x1={x} x2={x} y1={toY(c.high)} y2={toY(c.low)}
               stroke={shade} strokeWidth="1.5"/>
@@ -264,9 +278,9 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
           <rect x={latestX-18} y="35" width="36" height="288" fill="url(#vc87Scan)"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#e5364b" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
+            stroke="#ff553d" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
           <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7"
-            fill="#e5364b" opacity=".16" filter="url(#vc87Glowy)"/>
+            fill="#ff553d" opacity=".16" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
