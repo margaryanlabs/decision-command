@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from "@tanstack/react-router";
 import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
 import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
+import {v84NextVisibleDrawingId} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   Activity,
   ArrowUpRight,
@@ -9,6 +10,8 @@ import {
   BellRing,
   ChartCandlestick,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Crosshair,
   Copy,
@@ -149,6 +152,7 @@ import "./veto-charts-v64-mobile.css";
 import "./veto-charts-v65-touch-lens.css";
 import "./veto-charts-v70-lens-passport.css";
 import "./veto-charts-v74-market-links.css";
+import "./veto-charts-v84-gestures.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1632,7 +1636,41 @@ export function VetoChartsExperience() {
                   );
                 }}
               >
-                <span>{ru ? "Ручной рисунок" : "User drawing"}</span>
+                <div className="v84-drawing-cycle" role="group"
+                  aria-label={ru?"Переключение ручных линий":"Cycle saved drawings"}>
+                  <span>{ru?"Ручной рисунок":"User drawing"}</span>
+                  <button type="button" data-v84-drawing-prev="true"
+                    title={ru?"Предыдущая видимая линия":"Previous visible drawing"}
+                    aria-label={ru?"Предыдущая видимая линия":"Previous visible drawing"}
+                    disabled={displayableDrawingIds.size<2}
+                    onClick={()=>{
+                      const id=v84NextVisibleDrawingId(drawings.map(d=>d.id),
+                        displayableDrawingIds,selectedDrawing.id,-1);
+                      const next=drawings.find(d=>d.id===id);
+                      if(next){
+                        setSelectedDrawingId(next.id);
+                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setDrawingTool("cursor");
+                      }
+                    }}><ChevronLeft size={15}/></button>
+                  <small aria-live="polite" data-v84-drawing-position="true">{
+                    Array.from(displayableDrawingIds).indexOf(selectedDrawing.id)+1
+                  } / {displayableDrawingIds.size}</small>
+                  <button type="button" data-v84-drawing-next="true"
+                    title={ru?"Следующая видимая линия":"Next visible drawing"}
+                    aria-label={ru?"Следующая видимая линия":"Next visible drawing"}
+                    disabled={displayableDrawingIds.size<2}
+                    onClick={()=>{
+                      const id=v84NextVisibleDrawingId(drawings.map(d=>d.id),
+                        displayableDrawingIds,selectedDrawing.id,1);
+                      const next=drawings.find(d=>d.id===id);
+                      if(next){
+                        setSelectedDrawingId(next.id);
+                        setEditPrices(next.points.map(p=>String(p.price)));
+                        setDrawingTool("cursor");
+                      }
+                    }}><ChevronRight size={15}/></button>
+                </div>
                 <small className="v10-manual-edit-hint">
                   {selectedDrawing.kind === "trendline"
                     ? ru
