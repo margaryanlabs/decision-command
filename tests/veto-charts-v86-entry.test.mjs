@@ -17,7 +17,7 @@ test("V86 has one coherent landing/signup/login/chart navigation",()=>{
   assert.equal(V86_ACCOUNT_PATH,"/account");
   const router=read("review/charts/main.tsx");
   assert.match(router,/path:"\/",component:VetoChartsHome/);
-  assert.match(router,/path:"\/veto-charts"/);
+  assert.match(router,/path:\s*"\/veto-charts"/);
   assert.match(router,/path:"\/register"/);
   assert.match(router,/path:"\/login"/);
   assert.match(router,/path:"\/account"/);
