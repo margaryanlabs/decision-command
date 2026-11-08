@@ -9,8 +9,8 @@ import {FALLBACK_MARKETS} from "../src/domain/veto-market-catalog.ts";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("only canonical DB-compatible saved markets produce links",()=>{
-  assert.equal(chartLinkForSavedMarket("BTC"),"/?market=BTC");
-  assert.equal(chartLinkForSavedMarket("SOL"),"/?market=SOL");
+  assert.equal(chartLinkForSavedMarket("BTC"),"/veto-charts?market=BTC");
+  assert.equal(chartLinkForSavedMarket("SOL"),"/veto-charts?market=SOL");
   assert.equal(chartLinkForSavedMarket("@27"),null);
   assert.equal(chartLinkForSavedMarket("BTC/USDC"),null);
   assert.equal(chartLinkForSavedMarket("BTC?market=ETH"),null);
