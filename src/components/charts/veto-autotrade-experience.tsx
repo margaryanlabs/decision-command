@@ -128,9 +128,9 @@ function ReplayTimeline({
        onChange={e=>onSeek(Number(e.target.value))} />
    </div>
    {!compact&&<div className="v74-at-timeline-foot">
-     <span>{bars.length?utc(bars[0].openTime,ru):"—"} UTC</span>
+     <span>{bars.length?utc(bars[0]!.openTime,ru):"—"} UTC</span>
      <strong>{cursor+1} / {bars.length}</strong>
-     <span>{bars.length?utc(bars[last].closeTime,ru):"—"} UTC</span>
+     <span>{bars.length?utc(bars[last]!.closeTime,ru):"—"} UTC</span>
    </div>}
  </div>;
 }
