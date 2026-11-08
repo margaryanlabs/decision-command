@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {readFileSync} from "node:fs";
+
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const layers=[
+ "src/components/charts/veto-charts-v86-landing.css",
+ "src/components/charts/veto-charts-v87-motion-chart.css",
+ "src/components/charts/veto-charts-v88-brand.css",
+ "src/components/charts/veto-charts-v89-hero-scene.css",
+];
+const warm=/#ff553d|#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d|#c6a089|#76513e|#302720/ig;
+
+test("V90: no orange, yellow, gold or copper in any legacy landing stylesheet",()=>{
+ for(const path of layers){
+   const css=read(path);
+   assert.doesNotMatch(css,warm,`Found deprecated copper color in ${path}`);
+   assert.match(css,/#e5364b/i,`No real red theme in ${path}`);
+ }
+});
+
+test("V90: the actual logo assets are red, not the previous orange emblem",()=>{
+ const publicMark=read("public/veto-mark.svg");
+ const chartsMark=read("review/charts/public/veto-mark.svg");
+ assert.equal(publicMark,chartsMark);
+ assert.match(publicMark,/fill="#e5364b"/);
+ assert.doesNotMatch(publicMark,/#ff553d|#f4bc77|#ffcc44/i);
+ assert.match(publicMark,/fill="#f5f6f8"/);
+});
+
+test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
+ const main=read("src/components/charts/veto-charts-v88-brand.css");
+ const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
+ const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+ assert.match(main,/--vc88-accent:#e5364b/);
+ assert.match(main,/--vc88-focus:#ff5367/);
+ assert.match(main,/\.vc86-head-cta/);
+ assert.match(main,/\.vc86-cta-primary/);
+ assert.match(main,/\.vc87-controller/);
+ assert.match(main,/\.vc87-periods button\[aria-pressed="true"\]/);
+ assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
+ assert.match(chart,/stroke="#e5364b"/);
+ assert.match(chart,/v89ConfirmedDemoPivots/);
+ assert.match(chart,/data-v89-scrubber="true"/);
+ assert.match(landing,/<Link to="\/register"/);
+ assert.match(landing,/<Link to="\/veto-charts"/);
+});
+
+test("V90: responsive red brand does not change the real trading terminal or signup logic",()=>{
+ const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+ const main=read("src/components/charts/veto-charts-v88-brand.css");
+ const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
+ assert.match(main,/@media\(max-width:550px\)/);
+ assert.match(main,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(chart,/prefers-reduced-motion: reduce/);
+ assert.match(chart,/IntersectionObserver/);
+ assert.match(chart,/нe котировки|не котировки и не торговый сигнал/i);
+ assert.match(landing,/SMTP/);
+ assert.match(landing,/VetoV87MotionChart/);
+ assert.doesNotMatch(main,/(?:^|\n)\s*\.vc73-auth\s*\{/);
+ assert.doesNotMatch(main,/(?:^|\n)\s*\.v10-workspace\s*\{/);
+});
