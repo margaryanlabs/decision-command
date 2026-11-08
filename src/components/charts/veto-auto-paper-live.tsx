@@ -3,7 +3,7 @@
  * Every displayed quote/fill comes from the authenticated server ledger.
  * Public observer reads are real paper market observations, never backfills.
  */
-import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
  LockKeyhole,LogIn,Pause,Play,RefreshCw,Settings2,ShieldCheck,X} from "lucide-react";
 import {supabase} from "@/lib/supabase";
@@ -123,21 +123,8 @@ function EquityPlot({run}:{run:BotRun}){
  </svg>;
 }
 
-const HindsightResearch = lazy(()=>
- import("./veto-autotrade-experience").then(m=>({default:m.VetoAutoTradeExperience})));
-
-/** Separate modes, separate state and ledgers. Never mix ex-post with forward. */
-export function VetoAutoPaperLive(props:Props){
- const [mode,setMode]=useState<"forward"|"hindsight">("forward");
- return mode==="hindsight"?
-   <Suspense fallback={<div role="status" className="v75-hindsight-loading">VETO / HINDSIGHT LAB…</div>}>
-     <HindsightResearch ru={props.ru} initialSymbol={props.initialSymbol??"BTC"}
-       onClose={()=>setMode("forward")}/>
-   </Suspense>:
-   <ForwardPaperSurface {...props} onHindsight={()=>setMode("hindsight")}/>;
-}
-function ForwardPaperSurface({ru,onClose,initialSymbol="BTC",onHindsight}:
- Props & {onHindsight:()=>void}){
+/** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [runs,setRuns]=useState<BotRun[]>([]);
  const [owner,setOwner]=useState<string|null>(null);
@@ -278,12 +265,6 @@ function ForwardPaperSurface({ru,onClose,initialSymbol="BTC",onHindsight}:
       <span className="locked"><LockKeyhole size={14}/> REAL TRADING <small>SOON</small></span></div>
     </div>
     <div className="v75-select-run">
-     <button type="button" className="v75-hindsight-launch"
-       onClick={onHindsight} data-veto-private-hindsight
-       aria-label={ru?"Открыть приватный исторический Best Case EX-POST":"Open private historical best-case EX-POST mode"}>
-       <History size={16}/> {ru?"Best Case · EX-POST":"Best Case · EX-POST"}
-       <small>{ru?"история":"historical"}</small>
-     </button>
      <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
       <Eye size={16}/>{ru?"Сервер VETO · наблюдение":"VETO server observer"}
      </button>
