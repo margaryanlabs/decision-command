@@ -386,6 +386,102 @@ export function BotDemo({ ru = true, onClose, autoStart = false }: {
           </a>
         </section>}
 
+        <section className="rounded-xl border p-3" style={surface} data-veto-strategy-engine>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="font-mono text-[9px] uppercase tracking-[0.08em]" style={dim}>01 / STRATEGY ENGINE</span>
+              <h3 className="mt-1 flex items-center gap-1.5 text-[13px] font-bold">
+                <BrainCircuit size={16} style={good} />
+                {STRATEGIES.find(m => m.id === (session.strategy ?? "SWING_BREAKOUT"))?.title}
+              </h3>
+              <p className="mt-1 text-[10px]" style={dim}>
+                {STRATEGIES.find(m => m.id === (session.strategy ?? "SWING_BREAKOUT"))?.subtitle}
+              </p>
+            </div>
+            <span className="flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-1 font-mono text-[8px]"
+              style={{ ...dim, borderColor: "var(--v19-line,var(--v10-line))" }}>
+              <Lock size={11} /> ACTIVE
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {CFG.coins.map(coin => {
+              const diag = session.marketDiagnostics?.[coin];
+              return <div key={coin} className="rounded-lg border p-2.5" style={surface}>
+                <span className="font-mono text-[9px]" style={dim}>{coin} / H1</span>
+                <strong className="mt-1 block font-mono text-[11px]">
+                  {diag?.regime?.replaceAll("_", " ") ?? "WAIT"}
+                </strong>
+                <span className="mt-1 block font-mono text-[9px]" style={dim}>
+                  ADX {diag?.adx?.toFixed(1) ?? "—"} · ATR {diag?.atrPct?.toFixed(2) ?? "—"}%
+                </span>
+                <span className="mt-1 block text-[9px]" style={diag?.quality === "OK" ? good : dim}>
+                  {diag?.quality === "OK" ? "EVIDENCE READY" : diag?.quality ?? "NO FEED"}
+                </span>
+              </div>;
+            })}
+          </div>
+          <p className="mt-3 text-[9px] leading-relaxed" style={dim}>
+            {ru ? "Только закрытые свечи. Риск на сделку 0,5%. Результаты истории не добавляются к LIVE-балансу." :
+              "Closed candles only. Risk 0.5% per trade. Historical results never inflate LIVE equity."}
+          </p>
+        </section>
+
+        <section className="rounded-xl border p-3" style={surface} data-veto-strategy-research>
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <div>
+              <span className="font-mono text-[9px] uppercase tracking-[0.08em]" style={dim}>02 / RESEARCH DESK</span>
+              <h3 className="mt-1 flex items-center gap-1.5 text-[12px] font-bold">
+                <BarChart3 size={15} />
+                {ru ? "Сравнение девяти стратегий" : "Nine-model comparison"}
+              </h3>
+            </div>
+            <span className="rounded border px-1.5 py-1 font-mono text-[9px]"
+              style={{ ...dim, borderColor: "var(--v19-line,var(--v10-line))" }}>60D / 30D</span>
+          </div>
+          <p className="mb-3 text-[9px] leading-relaxed" style={dim}>
+            {ru ? "60 дней — ранняя история, 30 дней — более поздняя проверка. Обе выборки исторические, выбор лучшей модели по ним не является доказательством будущей доходности." :
+              "First 60 days vs later 30 days. Both are historical; choosing the winner retrospectively does not validate future profits."}
+          </p>
+          <div className="space-y-1.5">
+            {(session.research ?? []).map(report => {
+              const label = STRATEGIES.find(m => m.id === report.id);
+              const active = report.id === session.strategy;
+              return <div key={report.id} className="rounded-lg border p-2.5"
+                style={{ ...surface, borderColor: active ?
+                  "var(--v10-positive,#33b89d)" : "var(--v19-line,var(--v10-line))" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="min-w-0 truncate text-[10px]">
+                    {label?.title ?? report.id}{active ? " · ACTIVE" : ""}
+                  </strong>
+                  <span className="shrink-0 font-mono text-[8px]" style={dim}>
+                    {report.sample} SAMPLE
+                  </span>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 font-mono text-[9px]">
+                  <span style={dim}>60D · {report.train.count} TR</span>
+                  <span style={dim}>30D · {report.validation.count} TR</span>
+                  <span className="text-right" style={dim}>
+                    DD {report.maxDrawdownPct.toFixed(1)}%
+                  </span>
+                  <strong style={report.train.netPnl >= 0 ? good : bad}>
+                    {(report.train.netPnl >= 0 ? "+" : "") + usd(report.train.netPnl)}
+                  </strong>
+                  <strong style={report.validation.netPnl >= 0 ? good : bad}>
+                    {(report.validation.netPnl >= 0 ? "+" : "") + usd(report.validation.netPnl)}
+                  </strong>
+                  <strong className="text-right" style={dim}>
+                    PF {ratio(report.validation.profitFactor)}
+                  </strong>
+                </div>
+              </div>;
+            })}
+          </div>
+          <p className="mt-3 text-[9px] leading-relaxed" style={dim}>
+            {ru ? "LOW SAMPLE означает недостаточное число сделок для надёжных выводов. Комиссии и проскальзывание включены." :
+              "LOW SAMPLE means insufficient trades for reliable inference. Costs are included."}
+          </p>
+        </section>
+
         <StatBlock title="LIVE / PAPER" stats={data.live} highlight />
         <StatBlock title="BACKTEST / UNFILTERED" stats={data.historical} />
 
