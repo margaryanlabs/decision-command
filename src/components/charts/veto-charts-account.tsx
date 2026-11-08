@@ -9,6 +9,7 @@ import {
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
+import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
@@ -26,6 +27,14 @@ const SYMBOLS=["BTC","ETH","SOL","XRP","DOGE","BNB"];
 const message=(error:unknown):string=>error instanceof Error?error.message:
   (typeof error==="object"&&error!==null&&"message" in error
     ?String(error.message):"Не удалось выполнить запрос.");
+function deliveryError(error:unknown):string{
+  const original=message(error);
+  if(/email address not authorized|not authorized to send|recipient not authorized/i.test(original))
+    return "Адрес не разрешён тестовой почтой Supabase. Для регистрации всех пользователей необходимо подключить собственный SMTP.";
+  if(/rate.limit|too many requests|429/i.test(original))
+    return "Лимит отправки email-кодов достигнут. Повторите попытку позднее.";
+  return original;
+}
 function telegramError(code:string):string{
   if(code==="TELEGRAM_LOGIN_NOT_CONFIGURED")
     return "Telegram-бот ещё не привязан к VETO Charts. Пока используйте вход по email.";
@@ -40,8 +49,10 @@ function telegramError(code:string):string{
   return code;
 }
 
-export function VetoChartsAccountPage(){
-  const [mode,setMode]=useState<Mode>("register");
+export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
+  const [mode,setMode]=useState<Mode>(initialMode);
+  const emailPublicReady=v86PublicEmailReadiness(
+    import.meta.env.VITE_VETO_CHARTS_EMAIL_PUBLIC_READY);
   const [email,setEmail]=useState("");
   const [code,setCode]=useState("");
   const [codeSent,setCodeSent]=useState(false);
@@ -148,7 +159,7 @@ export function VetoChartsAccountPage(){
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
       setNotice("Если письмо может быть доставлено на этот адрес, в нём будет шестизначный код.");
-    }catch(e){setError(message(e));}
+    }catch(e){setError(deliveryError(e));}
     finally{setBusy(false);}
   };
   const verifyOtp=async()=>{
@@ -308,6 +319,13 @@ export function VetoChartsAccountPage(){
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
+          {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
+            <LockKeyhole size={17}/>
+            <span><strong>Регистрация в тестовом режиме.</strong>
+            {" "}Отправка кодов на любые адреса пока недоступна: сначала нужно настроить SMTP в Supabase.
+            {" "}Графики можно просматривать без аккаунта.</span>
+            <Link to="/veto-charts">Графики <ArrowRight size={13}/></Link>
+          </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
             <button type="button" aria-pressed={mode==="register"}
@@ -355,7 +373,8 @@ export function VetoChartsAccountPage(){
             </div>
           </>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
-            Коды отправляются через защищённый сервис. Отправка на любые адреса заработает после подключения SMTP.</p>
+            {emailPublicReady?"Подтверждение email: одноразовый код, без пароля.":
+              "Тестовый доступ: до настройки SMTP письма доступны только разрешённым адресам команды проекта."}</p>
           <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
         </div>:<>
           <div className="vc73-member">
@@ -406,7 +425,7 @@ export function VetoChartsAccountPage(){
               {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
             </div>}
             <div className="vc73-account-actions">
-              <Link to="/" className="vc73-primary">Открыть графики <ArrowRight size={17}/></Link>
+              <Link to="/veto-charts" className="vc73-primary">Открыть графики <ArrowRight size={17}/></Link>
               <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?"Завершаем сеанс…":"Выйти"}</button>
             </div>
           </div>
