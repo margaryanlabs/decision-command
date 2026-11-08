@@ -29,7 +29,7 @@ export interface AutotradeFill {
   balanceAfter: number;
   hypothesis: AutotradeHypothesis;
   risk: AutotradeRisk;
-  reasonCode: "HINDSIGHT_PRICE_MOVE" | "SCENARIO_COUNTEREXAMPLE";
+  reasonCode: "HINDSIGHT_PRICE_MOVE" | "SCENARIO_COUNTEREXAMPLE" | "HINDSIGHT_BEST_CASE";
   source: "HISTORICAL_EX_POST";
 }
 
@@ -102,6 +102,60 @@ export function buildRetrospectiveTrades(
   }
   return out;
 }
+/**
+ * Ideal historical hindsight — a deliberate POST-SELECTION thought experiment.
+ *
+ * Chooses the profitable direction after the candle has CLOSED, and includes
+ * only events whose move covers modeled trading costs. Returns no trades when
+ * there are no qualifying opportunities; never changes server paper ledgers.
+ * The timestamps are from the OBSERVED MARKET HISTORY, never execution times.
+ */
+export function buildBestCaseRetrospectiveTrades(
+  bars: readonly Candle[],
+  initialBalance: number,
+  risk: AutotradeRisk,
+  hypothesis: AutotradeHypothesis,
+  generatedAt = Date.now(),
+): AutotradeFill[] {
+  if (validAutotradeBalance(initialBalance) === null ||
+      !Object.hasOwn(AUTOTRADE_MODES,risk)) return [];
+  const settings=AUTOTRADE_MODES[risk];
+  const sorted=[...bars].filter(c=>isClosedAutotradeCandle(c,generatedAt))
+    .sort((a,b)=>a.openTime-b.openTime).slice(-240);
+  const seen=new Set<number>();
+  let capital=initialBalance;
+  const trades:AutotradeFill[]=[];
+  for(let index=0;index<sorted.length;index++){
+    const c=sorted[index]!;
+    if(seen.has(c.openTime))continue;
+    seen.add(c.openTime);
+    if(index%settings.cadence!==0)continue;
+    if(hypothesis==="H02" && index>0 && c.close>=sorted[index-1]!.close)continue;
+    if(hypothesis==="H03" && index>0 && c.close<=sorted[index-1]!.close)continue;
+    if(hypothesis==="H04" && c.volume<=0)continue;
+    const directionalMovePct=Math.abs(c.close/c.open-1)*100;
+    if(directionalMovePct<settings.minMovePct)continue;
+    const direction:AutotradeDirection=c.close>=c.open?"LONG":"SHORT";
+    const notional=capital*settings.exposure;
+    const quantity=notional/c.open;
+    const fee=notional*settings.feeRate*.5;
+    const slippage=notional*settings.feeRate*.5;
+    const pnl=Math.abs(c.close-c.open)*quantity-fee-slippage;
+    // Explicit post-selection: exclude all nonprofitable completed candles.
+    // Do not alter the fees, starting funds or price observations.
+    if(!Number.isFinite(pnl)||pnl<=0)continue;
+    capital=caps(capital+pnl,0,1e15);
+    trades.push({
+      id:`BEST_CASE-${hypothesis}-${c.openTime}`,index,
+      enteredAt:c.openTime,exitedAt:c.closeTime,generatedAt,
+      direction,entry:c.open,exit:c.close,quantity,notional,fee,slippage,
+      pnl,balanceAfter:capital,hypothesis,risk,
+      reasonCode:"HINDSIGHT_BEST_CASE",source:"HISTORICAL_EX_POST",
+    });
+  }
+  return trades;
+}
+
 /**
  * Show a populated slice immediately in the research preview. Starting at
  * bar zero made mobile users scroll through an empty chart and empty statistics.
