@@ -8,6 +8,7 @@ import {
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
+import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
@@ -375,7 +376,8 @@ export function VetoChartsAccountPage(){
                   <input id="vc73-name" value={name} maxLength={48}
                     onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
                 <button type="button" className="vc73-secondary" disabled={busy}
-                  onClick={()=>void saveName()}>Сохранить профиль</button></>:<p>
+                  onClick={()=>void saveName()}>Сохранить профиль</button>
+                <VetoChartsCloudPresetPanel userId={member.user.id}/></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
                   Платёжные права пока не активированы.</p>}
             </div>:<div className="vc73-profile">
