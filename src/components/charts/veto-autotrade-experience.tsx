@@ -139,12 +139,12 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  },[symbol]);
  useEffect(()=>{const ctrl=new AbortController();void reload(ctrl.signal);return()=>ctrl.abort();},[reload]);
  useEffect(()=>{
-   const stop=(e:KeyboardEvent)=>{if(e.key==="Escape")onClose();};
+   const stop=(e:KeyboardEvent)=>{if(e.key==="Escape"){if(settingsOpen)setSettingsOpen(false);else onClose();}};
    const old=document.body.style.overflow;
    document.body.style.overflow="hidden";
    window.addEventListener("keydown",stop);
    return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",stop);};
- },[onClose]);
+ },[onClose,settingsOpen]);
  useEffect(()=>{if(!running)return;
    const interval=window.setInterval(()=>setCursor(v=>Math.min(v+1,bars.length-1)),speed===1?480:135);
    return()=>window.clearInterval(interval);
@@ -326,6 +326,10 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
                  <div><dt>{ru?"Выход":"Exit"}</dt><dd>{usd(selected.exit)}</dd></div>
                  <div><dt>P&L</dt><dd data-sign={selected.pnl>=0?"positive":"negative"}>{usd(selected.pnl)}</dd></div>
                  <div><dt>{ru?"Фактически создано":"Generated at"}</dt><dd>{utc(selected.generatedAt,ru)}</dd></div>
+                 <div><dt>{ru?"Движение свечи":"Candle move"}</dt><dd>{pct(100*(selected.exit/selected.entry-1))}</dd></div>
+                 <div><dt>{ru?"Комиссии и проскальзывание":"Fees and slippage"}</dt><dd>{usd(selected.fee+selected.slippage)}</dd></div>
+                 <div><dt>{ru?"Экспозиция":"Exposure"}</dt><dd>{usd(selected.notional)}</dd></div>
+                 <div><dt>{ru?"Логика":"Method"}</dt><dd>EX-POST / {selected.hypothesis}</dd></div>
                </dl>}
              </section>
            </div>
