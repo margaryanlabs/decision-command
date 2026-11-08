@@ -101,3 +101,18 @@ test("VETO mobile dashboard prioritizes chart, moves settings to overlay and pre
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.doesNotMatch(page,/placeOrder|orderApi|sendTransaction/);
 });
+
+
+test("historical replay has interactive scrubbing and direct next-event navigation",()=>{
+  assert.match(page,/data-v74-replay-timeline/);
+  assert.match(page,/type="range" min="0"/);
+  assert.match(page,/onChange=\{e=>onSeek\(Number\(e\.target\.value\)\)\}/);
+  assert.match(page,/const seek=\(index:number\)=>\{setRunning\(false\)/);
+  assert.match(page,/const nextTrade=\(\)=>/);
+  assert.match(page,/setSelectedId\(next\.id\)/);
+  assert.match(page,/aria-label=\{ru\?"Следующая историческая сделка"/);
+  assert.match(page,/v74-at-selected-beacon/);
+  assert.match(page,/v74-at-playhead-pulse/);
+  assert.match(css,/\.v74-at-timeline-track input\[type="range"\]/);
+  assert.match(css,/\.v74-at-next-event/);
+});
