@@ -970,9 +970,12 @@ export function VetoChartsCanvas({
     }
   }
   function up(event: PointerEvent<SVGSVGElement>) {
-    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
-    // Untracked contacts (for example a third finger) must not complete or
-    // abort the active two-finger gesture.
+    const scenarioTap = Boolean(
+      (event.target as Element).closest("[data-v13-scenario-hit]"),
+    );
+    // Always retire a tracked pointer BEFORE honoring scenario hit targets.
+    // Android may retarget the release to a badge; returning first would leave
+    // a phantom finger and make the next pan look like a pinch.
     if (!touches.current.has(event.pointerId)) return;
     const drag = gesture.current;
     touches.current.delete(event.pointerId);
@@ -981,7 +984,7 @@ export function VetoChartsCanvas({
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
-    if (!g || !drag || drag.moved) return;
+    if (scenarioTap || !g || !drag || drag.moved) return;
     const p = position(event);
     if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
     if (drawingTool === "cursor") {
