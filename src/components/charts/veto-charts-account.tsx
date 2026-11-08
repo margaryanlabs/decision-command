@@ -9,6 +9,9 @@ import {
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
+import {fetchChartMarkets} from "@/data/market/market-intelligence";
+import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
+  VETO_EMAIL_OTP_RETRY_MS,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
 
 type Mode="register"|"login";
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
@@ -41,6 +44,8 @@ export function VetoChartsAccountPage(){
   const [email,setEmail]=useState("");
   const [code,setCode]=useState("");
   const [codeSent,setCodeSent]=useState(false);
+  const [otpRetryAt,setOtpRetryAt]=useState(0);
+  const [otpClock,setOtpClock]=useState(()=>Date.now());
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
@@ -50,6 +55,13 @@ export function VetoChartsAccountPage(){
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
   const [tab,setTab]=useState<"profile"|"watchlist">("profile");
+  const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
+
+  useEffect(()=>{
+    if(otpSeconds===0)return;
+    const timer=window.setTimeout(()=>setOtpClock(Date.now()),1_000);
+    return()=>window.clearTimeout(timer);
+  },[otpSeconds]);
 
   const loadMember=useCallback(async(user:User)=>{
     if(!client)return;
@@ -123,14 +135,18 @@ export function VetoChartsAccountPage(){
     if(!client)return;
     setBusy(true);setError("");setNotice("");
     try{
-      const emailValue=email.trim().toLowerCase();
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailValue))throw Error("Укажите корректный email.");
+      const emailValue=normalizeVetoMemberEmail(email);
+      if(!emailValue)throw Error("Укажите корректный email.");
+      if(otpRetrySeconds(otpRetryAt,Date.now())>0)
+        throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{shouldCreateUser:mode==="register"},
       });
       if(authError)throw authError;
-      setEmail(emailValue);setCodeSent(true);
-      setNotice("Письмо отправлено. Введите шестизначный код из письма.");
+      setEmail(emailValue);setCode("");setCodeSent(true);
+      setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
+      setOtpClock(Date.now());
+      setNotice("Если письмо может быть доставлено на этот адрес, в нём будет шестизначный код.");
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
@@ -188,7 +204,26 @@ export function VetoChartsAccountPage(){
       if(telegram&&!member){await mutateTelegramWatch(next,op);}
       else if(member&&client){
         if(op==="add"){
-          if(member.favorites.length>=30)throw Error("Для одного аккаунта доступно до 30 избранных рынков.");
+          const check=watchlistPrecheck(next,member.favorites);
+          if(check==="UNSUPPORTED_SYMBOL")
+            throw Error("Этот формат рынка пока не поддерживается в персональном кабинете.");
+          if(check==="ALREADY_SAVED"){
+            setNotice("Рынок уже добавлен в избранное.");
+            return;
+          }
+          if(check==="LIMIT_REACHED")
+            throw Error("Для одного аккаунта доступно до 30 избранных рынков.");
+          // Verify the actual exchange market listing before persisting a ticker.
+          // A user-provided symbol is not evidence that a market exists.
+          const controller=new AbortController();
+          const timeout=window.setTimeout(()=>controller.abort(),12_000);
+          try{
+            let catalog;
+            try{catalog=await fetchChartMarkets(controller.signal);}
+            catch{throw Error("Не удалось проверить каталог биржи. Повторите попытку при восстановлении соединения.");}
+            if(!isVerifiedWatchlistMarket(next,catalog.markets,catalog.perpOk,catalog.spotOk))
+              throw Error("Инструмент не подтверждён текущим каталогом Hyperliquid. Выберите доступный рынок.");
+          }finally{window.clearTimeout(timeout);}
           // The member role intentionally has INSERT/SELECT/DELETE, not UPDATE.
           // An upsert would require UPDATE and fail on the real Supabase RLS setup.
           const {error:e}=await client.from("vc_watchlist").insert({
@@ -292,7 +327,7 @@ export function VetoChartsAccountPage(){
               <input id="vc73-email" type="email" autoComplete="email"
                 placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}
                 onKeyDown={e=>{if(e.key==="Enter")void sendOtp();}}/></div>
-            <button type="button" className="vc73-primary" disabled={busy||!client}
+            <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0}
               onClick={()=>void sendOtp()}>
               {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>Продолжить с email</span>}
               <ArrowRight size={17}/>
@@ -307,10 +342,16 @@ export function VetoChartsAccountPage(){
                 onKeyDown={e=>{if(e.key==="Enter")void verifyOtp();}}/></div>
             <button type="button" className="vc73-primary" disabled={busy||!client}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
-            <button type="button" className="vc73-link" disabled={busy}
-              onClick={()=>{setCodeSent(false);setCode("");setNotice("");}}>
-              Изменить email / отправить заново
-            </button>
+            <div className="vc75-otp-actions">
+              <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
+                onClick={()=>void sendOtp()}>
+                {otpSeconds>0? "Повторный код через "+otpSeconds+" сек.":"Отправить код повторно"}
+              </button>
+              <button type="button" className="vc73-link" disabled={busy}
+                onClick={()=>{setCodeSent(false);setCode("");setError("");setNotice("");}}>
+                Изменить email
+              </button>
+            </div>
           </>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
             Коды отправляются через защищённый сервис. Отправка на любые адреса заработает после подключения SMTP.</p>
@@ -339,6 +380,7 @@ export function VetoChartsAccountPage(){
                   Платёжные права пока не активированы.</p>}
             </div>:<div className="vc73-profile">
               <label htmlFor="vc73-symbol">ДОБАВИТЬ РЫНОК</label>
+              <p className="vc75-market-note">Проверяем инструмент по актуальному каталогу Hyperliquid перед сохранением. Поддерживаемые форматы — буквы, цифры, точка, дефис и подчёркивание.</p>
               <div className="vc73-market-add">
                 <div className="vc73-input-wrap"><Bookmark size={16}/>
                   <input id="vc73-symbol" value={symbol} maxLength={24}
