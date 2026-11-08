@@ -35,6 +35,7 @@ import { formatVetoPrice } from "@/domain/veto-price-format";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
+import { activeMobileChartDockTarget } from "@/domain/veto-charts-v64-mobile-flow";
 import { v60VisualMode, v60VisualPreset, type V60VisualMode } from "@/domain/veto-charts-v60-display";
 import { VetoChartsV58Clarity } from "./veto-charts-v58-clarity";
 import {
@@ -137,6 +138,7 @@ import "./veto-charts-v47-first-fold.css";
 import "./veto-charts-v52-mobile-trading.css";
 import "./veto-charts-v53-mid-guide.css";
 import "./veto-charts-v63-focus.css";
+import "./veto-charts-v64-mobile.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -763,6 +765,7 @@ export function VetoChartsExperience() {
     setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
+    setTimelineOpen(false);
   };
   const askAboutReplay = () => {
     if (!replay || !ready || result.lastCloseTime == null) return;
@@ -1034,14 +1037,25 @@ export function VetoChartsExperience() {
     setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
+    setTimelineOpen(false);
   };
   const navigateDock = (name: "chart" | "overview" | "scenarios" | "ask" | "memory" | "more") => {
     if (name === "chart") {
+      // Return to candles without resetting Replay, viewport, or saved drawings.
       setPanelOpen(false);
+      setTimelineOpen(false);
       setMoreOpen(false);
-    } else if (name === "memory") chooseSpace("memory");
-    else if (name === "more") setMoreOpen((old) => !old);
-    else openTab(name);
+      setAnalysisFullscreen(false);
+    } else if (name === "more") {
+      // A single mobile surface: don't layer More over an open analysis sheet.
+      setPanelOpen(false);
+      setTimelineOpen(false);
+      setMoreOpen((old) => !old);
+    } else {
+      setTimelineOpen(false);
+      if (name === "memory") chooseSpace("memory");
+      else openTab(name);
+    }
   };
   const selectV60Mode = (choice: V60VisualMode) => {
     // Presentation preference only: never modify OHLCV, market identity,
@@ -1138,6 +1152,9 @@ export function VetoChartsExperience() {
       labelEn:"Focus chart",keywords:"fullscreen расширить maximize фокус",
       execute:()=>{if(!focus)void toggleFocus();}},
   ];
+  const mobileDockActive = activeMobileChartDockTarget({
+    panelOpen, timelineOpen, moreOpen, space, tab,
+  });
   return (
     <div
       ref={workspaceRef}
@@ -2359,7 +2376,14 @@ export function VetoChartsExperience() {
         </footer>
       </main>
       {moreOpen && (
-        <div className="v10-more-menu">
+        <button type="button" className="v64-more-backdrop" data-v64-more-backdrop
+          aria-label={ru ? "Закрыть меню «Ещё»" : "Close More menu"}
+          onClick={() => setMoreOpen(false)}/>
+      )}
+      {moreOpen && (
+        <div id="v64-mobile-more" className="v10-more-menu"
+          role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
+          <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
           <button type="button" onClick={() => {
             setMoreOpen(false);
             setPanelOpen(false);
@@ -2416,6 +2440,7 @@ export function VetoChartsExperience() {
         actions={paletteActions} onClose={() => setQuickOpen(false)}/>
       <nav
         className="v10-mobile-dock"
+        data-v64-active-route={mobileDockActive ?? "context"}
         aria-label={ru ? "Навигация VETO Charts" : "VETO Charts navigation"}
       >
         {(
@@ -2430,19 +2455,9 @@ export function VetoChartsExperience() {
           <button
             type="button"
             key={name}
-            aria-current={
-              name === "chart"
-                ? !panelOpen
-                  ? "page"
-                  : undefined
-                : name === "memory"
-                  ? panelOpen && space === "memory" ? "page" : undefined
-                  : name === "more"
-                    ? moreOpen ? "page" : undefined
-                    : name === tab && panelOpen
-                      ? "page"
-                      : undefined
-            }
+            aria-current={mobileDockActive === name ? "page" : undefined}
+            aria-expanded={name === "more" ? moreOpen : undefined}
+            aria-controls={name === "more" ? "v64-mobile-more" : undefined}
             onPointerDown={(event) => {
               dockTouch.current = null;
               dockGesture.current =
