@@ -139,6 +139,7 @@ import "./veto-charts-v52-mobile-trading.css";
 import "./veto-charts-v53-mid-guide.css";
 import "./veto-charts-v63-focus.css";
 import "./veto-charts-v64-mobile.css";
+import "./veto-charts-v65-touch-lens.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -300,6 +301,7 @@ export function VetoChartsExperience() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
+  const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
   const [watchFocusNonce, setWatchFocusNonce] = useState(0);
   const [watchFollowRequest, setWatchFollowRequest] = useState<{
@@ -776,6 +778,12 @@ export function VetoChartsExperience() {
     setFocus(false);
     setMoreOpen(false);
     setTimelineOpen(false);
+    // Mobile sheets own the same viewport as Lens. Desktop has a separate
+    // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
+    if (window.matchMedia("(max-width:900px)").matches) {
+      setLensOpen(false);
+      setLensExpanded(false);
+    }
   };
   const askAboutReplay = () => {
     if (!replay || !ready || result.lastCloseTime == null) return;
@@ -833,7 +841,10 @@ export function VetoChartsExperience() {
     setSelectedDrawingId(null);
     // A market-object tap opens the VETO LENS explanation on the chart.
     // The complete inspector remains an explicit, secondary action.
-    if (!openEvidence) setLensOpen(true);
+    if (!openEvidence) {
+      setLensExpanded(false);
+      setLensOpen(true);
+    }
     if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
   function startReplay(time?: number, keepStudy = false) {
@@ -1763,6 +1774,7 @@ export function VetoChartsExperience() {
                       setLensOpen(false);
                     } else {
                       if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
+                      setLensExpanded(false);
                       setLensOpen(true);
                     }
                   }}
@@ -1774,6 +1786,7 @@ export function VetoChartsExperience() {
                 </button>
                 {lensOpen && (
                   <div className="v17-lens-explanation" role="region"
+                    data-v65-lens-expanded={lensExpanded ? "true" : "false"}
                     aria-label={ru ? "Объяснение выбранной структуры" : "Selected structure explanation"}>
                     <div className="v17-lens-explanation-head">
                       <span>{ru ? "ОБЪЯСНЕНИЕ РЫНКА" : "MARKET EXPLANATION"}</span>
@@ -1803,6 +1816,15 @@ export function VetoChartsExperience() {
                           {ru ? "Условие отмены: " : "Invalidation: "}
                           {selectedExplanation.invalidation}
                         </small>
+                        <button type="button" className="v65-lens-expand"
+                          data-v65-lens-expand
+                          aria-expanded={lensExpanded}
+                          onClick={() => setLensExpanded(value => !value)}>
+                          {lensExpanded
+                            ? (ru ? "Свернуть объяснение" : "Collapse explanation")
+                            : (ru ? "Читать полностью" : "Read full explanation")}
+                          <ChevronDown size={14} aria-hidden="true"/>
+                        </button>
                         <div className="v17-lens-explanation-actions">
                           <span><i aria-hidden="true" />{ru ? "Алгоритмическое доказательство" : "Algorithmic evidence"}</span>
                           <button type="button" onClick={() => openTab("evidence")}>

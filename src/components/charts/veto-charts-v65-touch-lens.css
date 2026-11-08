@@ -1,0 +1,47 @@
+/* V65 -- the chart keeps its measured viewport; only the optional proof
+ * card can expand. No candle geometry, indicator visibility or touch math CSS. */
+.v10-workspace[data-theme] .v65-lens-expand {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:37px;padding:7px 12px;
+  border:1px solid var(--v19-line-strong,#495868);border-radius:9px;
+  background:var(--v19-control,#1d2934);color:var(--v19-text,#f1f5f8);
+  font:700 11px/1.4 var(--v25-sans,system-ui,sans-serif);
+  cursor:pointer;touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v65-lens-expand svg {transition:transform 180ms ease;}
+.v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"] .v65-lens-expand svg {
+  transform:rotate(180deg);
+}
+.v10-workspace[data-theme] .v65-lens-expand:focus-visible {
+  outline:2px solid var(--v19-accent,#b8c9dd);outline-offset:2px;
+}
+@media(max-width:900px) {
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"] {
+    max-height:min(58dvh,520px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"]
+  .v46-lens-summary > p {
+    display:block;
+    -webkit-line-clamp:unset;
+    overflow:visible;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"]
+  .v46-lens-invalidation {
+    display:block;white-space:normal;overflow:visible;text-overflow:clip;
+    overflow-wrap:anywhere;line-height:1.55;
+  }
+}
+@media(max-height:650px) and (max-width:900px) {
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"] {
+    max-height:52dvh;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .v10-workspace[data-theme] .v65-lens-expand svg {transition:none!important}
+}

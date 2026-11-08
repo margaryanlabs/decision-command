@@ -819,7 +819,13 @@ export function VetoChartsCanvas({
   }
   function down(event: PointerEvent<SVGSVGElement>) {
     if (!g || event.button > 0) return;
-    if (activeAnchor.current) return; // Extra touch cannot pan during an A/B drag.
+    if (activeAnchor.current) return;
+    // Ignore a third simultaneous pointer. Replacing the captured two-finger
+    // baseline mid-pinch freezes zoom on Android until all fingers leave.
+    if (touches.current.size >= 2) {
+      suppressClick.current = true;
+      return;
+    } // Extra touch cannot pan during an A/B drag.
     // Selected manual anchors own their pointer stream and MUST NOT start
     // the chart's pinch/pan or begin a new drawing while being repositioned.
     if ((event.target as Element).closest("[data-manual-anchor]")) {
@@ -840,11 +846,25 @@ export function VetoChartsCanvas({
       event.pointerType === "touch" ? "touch" : "pointer";
     // Capture gesture starts even on evidence lines. A stationary tap still
     // selects the object; a drag must pan the chart instead of being blocked.
-    if (!(event.target as Element).closest("[data-object-id],[data-drawing-id]"))
-      event.currentTarget.setPointerCapture(event.pointerId);
+    if (!(event.target as Element).closest("[data-object-id],[data-drawing-id]")) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Android WebView may cancel capture when another touch arrives.
+        // Keep the pointer session tracked so cancellation can clean it up.
+      }
+    }
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const points = [...touches.current.values()];
     const multiTouch = points.length > 1;
+    // A frame-coalesced one-finger pan can still be pending when a second
+    // contact begins. Commit that exact target and rebase the pinch on it,
+    // rather than zooming from a stale rendered viewport.
+    const gestureOrigin = multiTouch ? gestureFrames.latest(viewport) : viewport;
+    if (multiTouch) {
+      gestureFrames.flush();
+      gestureFrames.reset(gestureOrigin);
+    }
     // Once a pinch has started, the remaining finger must never become a
     // single-finger pan or a drawing tap until ALL pointers are released.
     if (multiTouch) {
@@ -867,7 +887,7 @@ export function VetoChartsCanvas({
     gesture.current = {
       x: event.clientX,
       y: event.clientY,
-      view: viewport,
+      view: gestureOrigin,
       moved: multiTouch,
       multiTouch,
       pointerId: event.pointerId,
@@ -950,7 +970,13 @@ export function VetoChartsCanvas({
     }
   }
   function up(event: PointerEvent<SVGSVGElement>) {
-    if ((event.target as Element).closest("[data-v13-scenario-hit]")) return;
+    const scenarioTap = Boolean(
+      (event.target as Element).closest("[data-v13-scenario-hit]"),
+    );
+    // Always retire a tracked pointer BEFORE honoring scenario hit targets.
+    // Android may retarget the release to a badge; returning first would leave
+    // a phantom finger and make the next pan look like a pinch.
+    if (!touches.current.has(event.pointerId)) return;
     const drag = gesture.current;
     touches.current.delete(event.pointerId);
     if (!touches.current.size) {
@@ -958,7 +984,7 @@ export function VetoChartsCanvas({
       gesture.current = null;
       if (event.pointerType === "touch") resetHover();
     } else if (drag) drag.moved = true;
-    if (!g || !drag || drag.moved) return;
+    if (scenarioTap || !g || !drag || drag.moved) return;
     const p = position(event);
     if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
     if (drawingTool === "cursor") {
@@ -1466,7 +1492,7 @@ export function VetoChartsCanvas({
           onPointerUp={up}
           onPointerCancel={() => {
             gestureFrames.cancel();
-                  touches.current.clear();
+            touches.current.clear();
             gesture.current = null;
             suppressClick.current = true;
             resetHover();
