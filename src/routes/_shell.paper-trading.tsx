@@ -10,6 +10,7 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { useI18n } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
 import { useActiveAsset } from "@/lib/active-asset-context";
 import { useLiveMarkets } from "@/data/market/use-live-markets";
 import { useEvidenceClock } from "@/hooks/use-evidence-clock";
@@ -132,6 +133,20 @@ function PaperTradingTerminal() {
   const market = live.bySymbol[symbol];
   const trusted = paperQuoteTrusted(market, live.connection, now, symbol);
   const [view, setView] = useState<DeskView>("server");
+  const [hindsightAllowed, setHindsightAllowed] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    void supabase.auth.getUser().then(({data:{user}}) => {
+      if(mounted) setHindsightAllowed(user?.app_metadata?.veto_private_hindsight_access === true);
+    });
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
+      const allowed = session?.user?.app_metadata?.veto_private_hindsight_access === true;
+      setHindsightAllowed(allowed);
+      if (!allowed) setView(previous => previous === "hindsight" ? "server" : previous);
+    });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
   const [session, setSession] = useState<PaperSession | null>(null);
   const [ticks, setTicks] = useState<PaperAgentTick[]>([]);
   const [agentEnabled, setAgentEnabled] = useState(false);
@@ -275,7 +290,7 @@ function PaperTradingTerminal() {
         </div>
       </div>
       <div className={"relative flex flex-wrap items-center gap-2 border-t border-white/10 " + (view === "server" ? "mt-4 pt-3" : "mt-7 pt-5")} role="tablist" aria-label="Paper arena">
-        {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["governed", ru ? "VETO / Единый интеллект" : "Governed Paper"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account], ["hindsight", ru ? "After Trade · Private" : "After Trade · Private"]] as const).map(([id, label]) =>
+        {([["server", ru ? "Терминал 24/7" : "24/7 Trading Desk"], ["governed", ru ? "VETO / Единый интеллект" : "Governed Paper"], ["terminal", ru ? "Ручная практика" : "Manual practice"], ["research", t.research], ["account", t.account], ["hindsight", "After Trade · Private"]] as const).filter(([id]) => id !== "hindsight" || hindsightAllowed).map(([id, label]) =>
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
             className={"min-h-11 rounded-xl px-4 text-xs font-semibold transition " + (view === id ?
               "border border-[var(--paper-accent-border)] bg-[var(--paper-accent-muted)] text-[color:var(--paper-ink)]" : "bg-white/[.045] text-[color:var(--paper-secondary)] hover:bg-white/10")}>{label}</button>)}
@@ -284,7 +299,7 @@ function PaperTradingTerminal() {
 
     {view === "server" && <ServerPaperLab ru={ru} />}
     {view === "governed" && <GovernedPaperDesk ru={ru} />}
-    {view === "hindsight" && <PrivateHindsightLab ru={ru} />}
+    {view === "hindsight" && hindsightAllowed && <PrivateHindsightLab ru={ru} />}
 
     {view === "terminal" && <>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
