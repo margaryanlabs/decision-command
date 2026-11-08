@@ -23,6 +23,7 @@ import {
 } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
+import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
 import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
@@ -132,11 +133,12 @@ export function VetoChartsContextPanel({
   const [mobile, setMobile] = useState(false);
   // V12: three user-controlled mobile sheet stops. Never mutate chart context.
   const [sheetSize, setSheetSize] = useState<"peek" | "half" | "full">("half");
-  // Every new panel session starts with the chart still visible, rather
-  // than inheriting a full-screen sheet from an unrelated previous tab.
+  // A glance at Overview uses a compact peek; interactive workflows keep
+  // the existing half-height stop. A new tab starts with a predictable height
+  // and never mutates the chart viewport or candle inspection.
   useEffect(() => {
-    if (open) setSheetSize("half");
-  }, [open]);
+    if (open) setSheetSize(initialMobileChartSheetStop(space, tab));
+  }, [open, space, tab]);
   const sheetGesture = useRef<{ pointerId: number; startY: number } | null>(null);
   const handleSwipeConsumedClick = useRef(false);
   const stepSheet = (direction: "up" | "down") => {
