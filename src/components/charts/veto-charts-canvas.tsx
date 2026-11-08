@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
 import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
@@ -106,6 +106,10 @@ export function VetoChartsCanvas({
   ema,
   drawings,
   drawingTool,
+  onDrawingTool,
+  onUndoDrawing,
+  canUndoDrawing,
+  onShowDrawings,
   onCreateDrawing,
   onMoveDrawingAnchor,
   canEditDrawings,
@@ -137,6 +141,11 @@ export function VetoChartsCanvas({
   ema: boolean;
   drawings: ManualChartDrawing[];
   drawingTool: "cursor" | "horizontal" | "trendline";
+  /** Quick actions share the parent toolbar's canonical drawing state. */
+  onDrawingTool: (tool:"cursor"|"horizontal"|"trendline")=>void;
+  onUndoDrawing:()=>void;
+  canUndoDrawing:boolean;
+  onShowDrawings:()=>void;
   onCreateDrawing: (kind: "horizontal" | "trendline", points: DrawingPoint[]) => void;
   onMoveDrawingAnchor: (drawingId: string, anchorIndex: number, point: DrawingPoint) => void;
   canEditDrawings: boolean;
@@ -1811,7 +1820,9 @@ export function VetoChartsCanvas({
                   data-anchor-time-a={a.time}
                   data-anchor-time-b={b?.time}
                   pointerEvents={drawingTool === "cursor" ? undefined : "none"}
-                  onPointerDown={(e) => e.stopPropagation()}
+                  // A manual line is NOT a pan blocker. Let the chart's SVG
+                  // receive pointerdown/move; moved gestures suppress click
+                  // selection. Anchor handles stop propagation themselves.
                   onClick={() => {
                     if (!suppressClick.current) onSelectDrawing(d.id);
                   }}
@@ -2305,6 +2316,34 @@ export function VetoChartsCanvas({
         className="v10-canvas-foot"
         title={ru ? "Сдвиг · Pinch / Ctrl + колесо · UTC" : "Pan · Pinch / Ctrl + wheel · UTC"}
       >
+        <div className="v85-mobile-tools" role="group"
+          aria-label={ru?"Быстрые инструменты графика":"Quick chart tools"}
+          data-v85-one-hand-tools="true">
+          {([
+            ["cursor",MousePointer2,ru?"Сдвиг":"Pan"],
+            ["horizontal",Crosshair,ru?"Уровень":"Level"],
+            ["trendline",TrendingUp,ru?"Тренд":"Trend"],
+          ] as const).map(([tool,Icon,label])=><button type="button"
+            key={tool}
+            data-v85-tool={tool}
+            title={label}
+            aria-label={label}
+            aria-pressed={drawingTool===tool}
+            disabled={tool!=="cursor"&&(!canEditDrawings||!g)}
+            onClick={()=>onDrawingTool(tool)}
+          ><Icon size={17}/><span>{label}</span></button>)}
+          <button type="button" data-v85-undo="true"
+            title={ru?"Отменить последнюю линию":"Undo last drawing change"}
+            aria-label={ru?"Отменить последнее изменение рисунка":"Undo last drawing change"}
+            disabled={!canUndoDrawing}
+            onClick={onUndoDrawing}
+          ><Undo2 size={17}/><span>{ru?"Отмена":"Undo"}</span></button>
+          <button type="button" data-v85-drawing-list="true"
+            title={ru?"Выбрать сохранённые линии":"Open saved drawings"}
+            aria-label={ru?"Выбрать сохранённые линии":"Open saved drawings"}
+            onClick={onShowDrawings}
+          ><List size={17}/><span>{ru?"Линии":"Lines"}</span></button>
+        </div>
         <span>
           {drawingTool === "trendline"
             ? draft
@@ -2342,11 +2381,11 @@ export function VetoChartsCanvas({
               : `${hiddenTrendlines} trendlines outside history`}
           </span>
         )}
-        <div>
+        <div data-v85-zoom-controls="true">
           <button
             type="button"
             disabled={!g}
-            aria-label={ru ? "Увеличить масштаб" : "Zoom in"}
+            aria-label={ru ? "Увеличить масштаб" : "Zoom in"
             onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 0.8))}
           >
             <Plus size={15} />
