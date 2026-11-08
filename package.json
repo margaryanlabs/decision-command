@@ -96,7 +96,8 @@
     "test:charts-lens-passport-browser-v70": "node tests/veto-charts-v70-lens-passport-browser.mjs",
     "test:charts-liquidity-v71": "node --experimental-strip-types --test tests/veto-charts-v71-liquidity.test.mjs",
     "test:charts-decision-passport-v72": "node --experimental-strip-types --test tests/veto-charts-v72-decision-passport.test.mjs",
-    "test:charts-account-v73": "node --experimental-strip-types --test tests/veto-charts-v73-account.test.mjs",
+    "test:charts-account-v73": "node --experimental-strip-types --test tests/veto-charts-v73-account.test.mjs && npm run test:charts-market-links-v74",
+    "test:charts-market-links-v74": "node --experimental-strip-types --test tests/veto-charts-v74-market-links.test.mjs",
     "test:charts-account-browser-v73": "node tests/veto-charts-v73-account-browser.mjs",
     "test:charts-decision-passport-browser-v72": "node tests/veto-charts-v72-decision-passport-browser.mjs",
     "test:charts-liquidity-browser-v71": "node tests/veto-charts-v71-liquidity-browser.mjs"
