@@ -11,7 +11,6 @@ const page=readFileSync(new URL("../src/components/charts/veto-autotrade-experie
 const chart=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
 const css=readFileSync(new URL("../src/components/charts/veto-autotrade.css",import.meta.url),"utf8");
 const review=readFileSync(new URL("../review/charts/main.tsx",import.meta.url),"utf8");
-const route=readFileSync(new URL("../src/routes/veto-auto-trade.tsx",import.meta.url),"utf8");
 
 test("custom balance accepts bounded positive USD, not NaN or infinity",()=>{
   assert.equal(validAutotradeBalance("1000"),1000);
@@ -51,21 +50,27 @@ test("cannot infer a trade from future or unfinished OHLC",()=>{
   assert.equal(buildRetrospectiveTrades([future],1000,"aggressive","H01").length,0);
   assert.equal(buildRetrospectiveTrades(rows,0,"balanced","H01").length,0);
 });
-test("Chart contains an actual corner entry and review preview routes to V74 Auto Trade",()=>{
+test("Auto Trade is an embedded mode of the original chart, never a separate website",()=>{
   assert.match(chart,/data-v74-auto-trade-entry/);
-  assert.match(chart,/href="\/veto-auto-trade"/);
-  assert.match(review,/path:"\/veto-auto-trade"/);
-  assert.match(route,/createFileRoute\("\/veto-auto-trade"\)/);
-  assert.match(route,/noindex,nofollow,noarchive/);
+  assert.match(chart,/setAutoTradeOpen\(value=>!value\)/);
+  assert.match(chart,/VetoPrivateAutoTrade ru=\{ru\}/);
+  assert.match(chart,/autoTradeOpen && <div id="v74-auto-trade-native"/);
+  assert.doesNotMatch(chart,/href="\/veto-auto-trade"/);
+  assert.doesNotMatch(review,/path:"\/veto-auto-trade"/);
   assert.match(css,/\.v74-auto-trade-entry/);
-  assert.match(css,/@media\(max-width:660px\)/);
+  assert.match(css,/\.v74-at-overlay/);
+  assert.match(css,/#d48b7e/);
+  assert.match(css,/@media\(max-width:600px\)/);
 });
-test("UI separates real trading lock, as-of source and retrospective receipts",()=>{
+test("Native VETO UI preserves an accessible close operation and makes source class visible",()=>{
+  assert.match(page,/role="dialog" aria-modal="true"/);
+  assert.match(page,/onClose\(\)/);
   assert.match(page,/REAL TRADING/);
   assert.match(page,/COMING SOON/);
   assert.match(page,/HYPERLIQUID/);
+  assert.match(page,/SYNTHETIC SAMPLE/);
   assert.match(page,/EX-POST/);
-  assert.match(page,/generatedAt/);
-  assert.match(page,/source/); // review source is visibly historical or sample.
+  assert.match(page,/selected.generatedAt/);
+  assert.match(page,/source/);
   assert.doesNotMatch(page,/placeOrder|exchange\.order|sendTransaction/);
 });
