@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parseHyperliquidDerivatives, parseBinanceDerivatives, parseBybitDerivatives,
-  parseDerivativesEnvelope, collectVetoDerivatives,
+  parseDerivativesEnvelope, collectVetoDerivatives, summarizeVetoFunding,
 } from "../src/data/market/veto-derivatives-context.ts";
 
 const now = Date.now();
@@ -89,4 +89,14 @@ test("gates: no live orders; server multi-venue data needs explicit rights appro
   assert.match(route,/collectVetoDerivatives/);
   assert.match(ui,/VetoDerivativesPanel/);
   assert.match(ui,/Suspense/);
+});
+
+test("funding signs are explanatory context only; never compare absolute periods",()=>{
+  const hl=parseHyperliquidDerivatives(hyper(),"BTC",now);
+  const bn=parseBinanceDerivatives(binPrem(),binOi(),"BTC",now);
+  const by=parseBybitDerivatives(bybit(),"BTC",now);
+  assert.equal(summarizeVetoFunding({rows:[hl],unavailable:["Binance","Bybit"]},now).state,"SINGLE");
+  assert.equal(summarizeVetoFunding({rows:[hl,bn,by],unavailable:[]},now).state,"DIVERGENT");
+  assert.equal(summarizeVetoFunding({rows:[bn,{...by,fundingRate:0.00001}],unavailable:["Hyperliquid"]},now).state,"POSITIVE");
+  assert.equal(summarizeVetoFunding({rows:[{...hl,observedAt:now-300000}],unavailable:["Binance","Bybit"]},now).state,"WITHHELD");
 });

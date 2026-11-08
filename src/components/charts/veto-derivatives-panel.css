@@ -17,3 +17,8 @@
 .v67-derivatives-disclaimer{border-top:1px solid rgba(160,180,200,.14);padding-top:9px}
 @media(max-width:370px){.v67-derivatives-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.v67-derivatives *{transition:none!important;animation:none!important}}
+
+.v67-funding-insight{padding:11px;border:1px solid rgba(165,185,206,.15);background:rgba(145,163,187,.04);border-radius:10px;display:grid;gap:6px}
+.v67-funding-insight strong{font-size:10px;letter-spacing:.11em}
+.v67-funding-insight p{font-weight:600;color:inherit}
+.v67-funding-insight small{color:#a3b0bc;line-height:1.5}

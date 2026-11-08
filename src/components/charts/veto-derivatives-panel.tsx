@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  collectVetoDerivatives, parseDerivativesEnvelope,
+  collectVetoDerivatives, parseDerivativesEnvelope, summarizeVetoFunding,
   type DerivativesEnvelope,
 } from "@/data/market/veto-derivatives-context";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
@@ -74,6 +74,7 @@ export function VetoDerivativesPanel({
     };
   }, [symbol, eligible]);
   const result = state.result;
+  const funding = summarizeVetoFunding(result);
   return <section className="v67-derivatives" data-v67-derivatives
     data-v67-evidence-state={!eligible ? "NOT_APPLICABLE"
       : result?.rows.length ? (result.unavailable.length ? "PARTIAL" : "OBSERVED")
@@ -121,6 +122,30 @@ export function VetoDerivativesPanel({
       {ru ? "Нет подтверждённых данных: " : "Unverified venues: "}
       {result.unavailable.join(", ")}.
     </p>}
+    {!!result?.rows.length && <div className="v67-funding-insight" data-v67-funding={funding.state}>
+      <strong>VETO / FUNDING CONTEXT</strong>
+      <p>{funding.state === "SINGLE" ? (ru
+        ? "Одна подтверждённая биржа. Межбиржевой вывод пока невозможен."
+        : "One verified venue. Cross-venue context unavailable.")
+        : funding.state === "POSITIVE" ? (ru
+          ? "Положительный funding на всех проверенных площадках."
+          : "Positive funding on all verified venues.")
+        : funding.state === "NEGATIVE" ? (ru
+          ? "Отрицательный funding на всех проверенных площадках."
+          : "Negative funding on all verified venues.")
+        : funding.state === "DIVERGENT" ? (ru
+          ? "Знаки funding расходятся между площадками."
+          : "Funding signs diverge across venues.")
+        : funding.state === "MIXED" ? (ru
+          ? "Нет однозначного совпадения знаков funding."
+          : "No uniform funding sign across venues.")
+        : (ru ? "Недостаточно источников." : "Insufficient evidence.")}</p>
+      <small>{ru ? "Наблюдения: " : "Observed venues: "}{funding.observed}
+        {" · +"}{funding.positive}{" / −"}{funding.negative}{" / 0 "}{funding.flat}
+        {" · "}{ru
+          ? "Сравнивается только знак, не величина или период. Не торговый сигнал."
+          : "Signs only, not rates or periods. Not a trading signal."}</small>
+    </div>}
     <p className="v67-derivatives-disclaimer">{ru
       ? "OI по площадкам не суммируется: разные контракты и валюты котировки. Funding с различными интервалами не сравнивается напрямую. Никаких торговых рекомендаций. Исторические выводы не меняются."
       : "No aggregated cross-venue OI: contracts and quote units differ. Funding intervals may differ. Not trading advice. Historical evidence is unchanged."}</p>

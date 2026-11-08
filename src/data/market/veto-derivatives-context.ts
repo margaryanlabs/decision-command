@@ -156,6 +156,26 @@ export function parseDerivativesEnvelope(raw: unknown, symbol: string, now: numb
   };
 }
 
+
+/** Deterministic sign-only comparison. Not funding-rate normalization, crowding,
+ * positioning, profitability or a Decision Engine score. */
+export function summarizeVetoFunding(
+  evidence: DerivativesEnvelope | null, now: number = Date.now(),
+): { state: "WITHHELD" | "SINGLE" | "POSITIVE" | "NEGATIVE" | "DIVERGENT" | "MIXED";
+    observed: number; positive: number; negative: number; flat: number } {
+  const recent = (evidence?.rows ?? []).filter(row =>
+    checkedTime(row.observedAt, now) !== null);
+  const positive = recent.filter(row => row.fundingRate > 0).length;
+  const negative = recent.filter(row => row.fundingRate < 0).length;
+  const flat = recent.length - positive - negative;
+  const state = recent.length === 0 ? "WITHHELD"
+    : recent.length === 1 ? "SINGLE"
+    : positive === recent.length ? "POSITIVE"
+    : negative === recent.length ? "NEGATIVE"
+    : positive > 0 && negative > 0 ? "DIVERGENT" : "MIXED";
+  return {state, observed:recent.length, positive, negative, flat};
+}
+
 type PublicFetch = (url: string, init?: RequestInit) => Promise<Response>;
 async function getJson(fetcher: PublicFetch, url: string, init?: RequestInit): Promise<unknown> {
   const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(5_000) });

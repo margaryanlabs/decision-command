@@ -32,3 +32,5 @@ Base: V66 draft PR #742. Isolated read-only market context, not a Decision Engin
 - Bounded execution CVD with coverage gaps.
 - Read-only derivatives receipts within existing Decision Evidence Chain (not trading authorization).
 - Frozen historical holdout benchmarking; missing data never imputed as certainty.
+
+V67.1: deterministic, read-only VETO FUNDING CONTEXT compares **only funding signs** across fresh verified perps; no rate normalization, position inference, exchange-wide conclusion or order authorization.
