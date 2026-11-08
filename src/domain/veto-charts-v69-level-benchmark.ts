@@ -138,7 +138,7 @@ function nearest(levels: readonly AutoChartLevel[], close: number, side: Benchma
     x.source==="confirmed_pivots" && x.touches >= 1 &&
     x.anchors?.length === x.touches);
   return candidates.length
-    ? candidates.reduce((best,row)=>Math.abs(row.price-close)<Math.abs(best-close)?row:best).price
+    ? candidates.reduce((best,row)=>Math.abs(row.price-close)<Math.abs(best.price-close)?row:best).price
     : null;
 }
 
