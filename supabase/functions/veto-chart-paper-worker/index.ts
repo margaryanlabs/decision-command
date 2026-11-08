@@ -17,13 +17,17 @@ const goodNumber = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 && n < 1e10 ? n : null;
 };
-type Run = { id: string; symbol: string; strategy: "MOMENTUM" | "MEAN_REVERSION" | "BREAKOUT" };
+type Run = { id: string; symbol: string; strategy: "MOMENTUM" | "MEAN_REVERSION" | "BREAKOUT" | "BASELINE_DCA" };
 type Bar = { t: number; T: number; o: number; h: number; l: number; c: number };
 type Signal = "BUY" | "SELL" | "WAIT";
 const avg = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
 function calculateSignal(strategy: Run["strategy"], price: number, bars: Bar[]): {
  signal: Signal; reason: string;
 } {
+  if (strategy === "BASELINE_DCA") return {
+    signal: "BUY",
+    reason: "BASELINE_DCA | Forward allocation at currently observed public mid; risk exits are server-governed",
+  };
   if (bars.length < 23) return { signal: "WAIT", reason: "WAIT | At least 23 genuinely completed 1m candles are required" };
   const last = bars.slice(-23), closes = last.map(c => c.c);
   const mean5 = avg(closes.slice(-5));
@@ -130,7 +134,7 @@ Deno.serve(async (req: Request) => {
     if (!r || typeof r !== "object") return false;
     const row = r as Partial<Run>;
     return typeof row.id === "string" && ["BTC","ETH","SOL"].includes(row.symbol ?? "") &&
-      ["MOMENTUM","MEAN_REVERSION","BREAKOUT"].includes(row.strategy ?? "");
+      ["MOMENTUM","MEAN_REVERSION","BREAKOUT","BASELINE_DCA"].includes(row.strategy ?? "");
   }).slice(0, 30);
   if (!runs.length) return json({ status: "IDLE", running: 0 });
 
