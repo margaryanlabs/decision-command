@@ -60,7 +60,7 @@ export function buildVetoResearchPassport(input: VetoPassportInput): VetoResearc
     symbol: input.symbol, quote: input.quote, interval: input.interval,
     decisionEngine: "NOT_CONNECTED" as const,
     tradeAuthorized: false as const, backtested: false as const, projectedReturn: null,
-  };
+  } as const;
   const withheld = (reason: VetoPassportReason): VetoResearchPassport => ({
     ...base, state:"WITHHELD", reason, candleCloseTime:null,
     candleClosePrice:null, direction:null, flow:null, liquidityBidShare:null, boundary:null,
