@@ -1,0 +1,328 @@
+import {useCallback,useEffect,useState} from "react";
+import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
+  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send} from "lucide-react";
+import type {User} from "@supabase/supabase-js";
+import {
+  normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
+  vetoChartsSupabase,vetoChartsTelegramEndpoint,
+} from "@/lib/veto-charts-identity";
+import "./veto-charts-account.css";
+
+type Mode="register"|"login";
+type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
+type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
+type TelegramResult={ok?:boolean;error?:string;token?:string;
+  user?:{id?:number;first_name?:string;username?:string};
+  favorites?:string[]};
+
+const client=vetoChartsSupabase();
+const SYMBOLS=["BTC","ETH","SOL","XRP","DOGE","BNB"];
+const message=(error:unknown):string=>error instanceof Error?error.message:
+  (typeof error==="object"&&error!==null&&"message" in error
+    ?String(error.message):"Не удалось выполнить запрос.");
+
+export function VetoChartsAccountPage(){
+  const [mode,setMode]=useState<Mode>("register");
+  const [email,setEmail]=useState("");
+  const [code,setCode]=useState("");
+  const [codeSent,setCodeSent]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const [error,setError]=useState("");
+  const [member,setMember]=useState<Member|null>(null);
+  const [telegram,setTelegram]=useState<TelegramMember|null>(null);
+  const [name,setName]=useState("");
+  const [symbol,setSymbol]=useState("");
+  const [telegramReady,setTelegramReady]=useState(false);
+  const [tab,setTab]=useState<"profile"|"watchlist">("profile");
+
+  const loadMember=useCallback(async(user:User)=>{
+    if(!client)return;
+    // No trusted tier or telegram id is taken from editable user_metadata.
+    const {error:upsertError}=await client.from("vc_profiles")
+      .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
+    if(upsertError)throw upsertError;
+    const [profile,watchlist,entitlement]=await Promise.all([
+      client.from("vc_profiles").select("display_name,locale").eq("user_id",user.id).single(),
+      client.from("vc_watchlist").select("symbol").eq("user_id",user.id).order("created_at",{ascending:false}),
+      client.from("vc_entitlements").select("tier,active_until").eq("user_id",user.id).maybeSingle(),
+    ]);
+    if(profile.error)throw profile.error;
+    if(watchlist.error)throw watchlist.error;
+    if(entitlement.error)throw entitlement.error;
+    const preferences=profile.data;
+    const displayName=preferences?.display_name??"";
+    setMember({
+      user,displayName,locale:preferences?.locale==="en"?"en":"ru",
+      favorites:(watchlist.data??[]).map(entry=>entry.symbol),
+      plan:entitlement.data?.tier==="PRO"&&
+        !!entitlement.data?.active_until&&
+        Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
+    });
+    setName(displayName);
+  },[]);
+
+  useEffect(()=>{
+    if(!client)return;
+    let active=true;
+    void client.auth.getUser().then(({data,error:authError})=>{
+      if(active&&data.user&&!authError)void loadMember(data.user).catch(e=>setError(message(e)));
+    });
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
+      if(!active)return;
+      if(!session?.user){setMember(null);return;}
+      // Avoid awaiting other Supabase calls inside the auth callback.
+      setTimeout(()=>{if(active)void loadMember(session.user).catch(e=>setError(message(e)));},0);
+    });
+    return()=>{active=false;subscription.unsubscribe();};
+  },[loadMember]);
+
+  useEffect(()=>{
+    const initData=readTelegramInitData();
+    if(!initData)return;
+    setTelegramReady(true);
+    const target=window as Window&{Telegram?:{WebApp?:{ready?:()=>void;expand?:()=>void}}};
+    target.Telegram?.WebApp?.ready?.();
+    target.Telegram?.WebApp?.expand?.();
+    // Server-verification is required before any Telegram identity is accepted.
+    const endpoint=vetoChartsTelegramEndpoint();
+    if(!endpoint)return;
+    let live=true;
+    void fetch(endpoint,{
+      method:"POST",headers:{"content-type":"application/json",
+        apikey:vetoChartsPublishableKey()},
+      body:JSON.stringify({action:"login",initData}),
+      cache:"no-store",
+    }).then(async r=>{
+      const data=await r.json() as TelegramResult;
+      if(!r.ok||!data.ok||!data.token||!data.user?.id)throw Error(data.error??"Telegram login unavailable");
+      if(live)setTelegram({
+        telegramId:data.user.id,displayName:data.user.first_name??data.user.username??"Telegram",
+        favorites:data.favorites??[],token:data.token,
+      });
+    }).catch(e=>{if(live)setError(message(e));});
+    return()=>{live=false;};
+  },[]);
+
+  const sendOtp=async()=>{
+    if(!client)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const emailValue=email.trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailValue))throw Error("Укажите корректный email.");
+      const {error:authError}=await client.auth.signInWithOtp({
+        email:emailValue,options:{shouldCreateUser:mode==="register"},
+      });
+      if(authError)throw authError;
+      setEmail(emailValue);setCodeSent(true);
+      setNotice("Письмо отправлено. Введите шестизначный код из письма.");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+  const verifyOtp=async()=>{
+    if(!client)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      if(!/^\d{6}$/.test(code.trim()))throw Error("Введите шесть цифр из письма.");
+      const {data,error:authError}=await client.auth.verifyOtp({
+        email,token:code.trim(),type:"email",
+      });
+      if(authError)throw authError;
+      if(!data.user)throw Error("Не удалось подтвердить пользователя.");
+      await loadMember(data.user);
+      setNotice("Email подтверждён. Добро пожаловать в VETO Charts.");
+      setCode("");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+  const saveName=async()=>{
+    if(!client||!member)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      const displayName=name.trim();
+      if(displayName.length>48)throw Error("Максимум 48 символов.");
+      const {error:e}=await client.from("vc_profiles").update({
+        display_name:displayName,
+      }).eq("user_id",member.user.id);
+      if(e)throw e;
+      setMember({...member,displayName});
+      setNotice("Профиль сохранён.");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+  const mutateTelegramWatch=async(next:string,op:"add"|"remove")=>{
+    if(!telegram)return;
+    const endpoint=vetoChartsTelegramEndpoint();
+    if(!endpoint)throw Error("Telegram backend не настроен.");
+    const response=await fetch(endpoint,{
+      method:"POST",
+      headers:{"content-type":"application/json",apikey:vetoChartsPublishableKey(),
+        Authorization:"Bearer "+telegram.token},
+      body:JSON.stringify({action:op==="add"?"watch_add":"watch_remove",symbol:next}),
+      cache:"no-store",
+    });
+    const result=await response.json() as TelegramResult;
+    if(!response.ok||!result.ok)throw Error(result.error??"Не удалось сохранить избранное.");
+    setTelegram(previous=>previous?{...previous,favorites:result.favorites??[]}:null);
+  };
+  const modifyWatch=async(value:string,op:"add"|"remove")=>{
+    const next=normalizeMarketSymbol(value);
+    if(!next||(!member&&!telegram))return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      if(telegram&&!member){await mutateTelegramWatch(next,op);}
+      else if(member&&client){
+        if(op==="add"){
+          if(member.favorites.length>=30)throw Error("Для одного аккаунта доступно до 30 избранных рынков.");
+          const {error:e}=await client.from("vc_watchlist").upsert({
+            user_id:member.user.id,symbol:next,
+          },{onConflict:"user_id,symbol"});
+          if(e)throw e;
+          setMember({...member,favorites:[next,...member.favorites.filter(s=>s!==next)]});
+        }else{
+          const {error:e}=await client.from("vc_watchlist").delete()
+            .eq("user_id",member.user.id).eq("symbol",next);
+          if(e)throw e;
+          setMember({...member,favorites:member.favorites.filter(s=>s!==next)});
+        }
+      }
+      setSymbol("");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+  const logout=async()=>{
+    if(telegram&&!member){setTelegram(null);setNotice("Telegram-сессия завершена в этом окне.");return;}
+    if(client){const {error:e}=await client.auth.signOut();if(e){setError(message(e));return;}}
+    setMember(null);setNotice("Вы вышли из аккаунта.");
+  };
+  const authenticated=!!member||!!telegram;
+  const favoriteItems=member?.favorites??telegram?.favorites??[];
+  return <main className="vc73-auth" data-v73-account>
+    <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
+    <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
+    <header className="vc73-top">
+      <a href="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></a>
+      <span className="vc73-topmark">MARGARYAN LABS <i/> INTELLIGENCE</span>
+    </header>
+    <div className="vc73-frame">
+      <div className="vc73-story">
+        <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
+        <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
+        <h1>Read the market.<br/><em>Keep the evidence.</em></h1>
+        <p>Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.</p>
+        <div className="vc73-story-metrics">
+          <span><ShieldCheck size={16}/> Проверяемые источники</span>
+          <span><LockKeyhole size={16}/> Приватные данные</span>
+          <span><Star size={16}/> Бесплатный старт</span>
+        </div>
+        <div className="vc73-footnote">Evidence first. Execution never implied.</div>
+      </div>
+      <section className="vc73-card" aria-label="VETO Charts account">
+        <div className="vc73-card-top"><span>MEMBER ACCESS</span>
+          <span className="vc73-folio">01 / VC</span></div>
+        <div className="vc73-card-title">
+          <div className="vc73-avatar"><UserRound size={21}/></div>
+          <div><h2>{authenticated?"Ваш терминал":"Добро пожаловать"}</h2>
+            <p>{authenticated?"Аккаунт и персональное пространство":"Регистрация и вход в VETO Charts"}</p></div>
+        </div>
+        {error&&<div className="vc73-alert" role="alert">{error}</div>}
+        {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
+        {!client&&<div className="vc73-alert" role="alert">
+          Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
+        </div>}
+        {!authenticated?<div className="vc73-authflow">
+          {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
+          <div className="vc73-modes" role="group" aria-label="Способ доступа">
+            <button type="button" aria-pressed={mode==="register"}
+              onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
+              Регистрация</button>
+            <button type="button" aria-pressed={mode==="login"}
+              onClick={()=>{setMode("login");setCodeSent(false);setError("");setNotice("");}}>
+              Вход</button>
+          </div>
+          <div className="vc73-auth-hint">
+            {codeSent
+              ?"Проверка почты · один код, без пароля"
+              :mode==="register"?"Создать бесплатный аккаунт":"Войти в существующий аккаунт"}
+          </div>
+          {!codeSent?<>
+            <label htmlFor="vc73-email">EMAIL</label>
+            <div className="vc73-input-wrap"><Mail size={17}/>
+              <input id="vc73-email" type="email" autoComplete="email"
+                placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter")void sendOtp();}}/></div>
+            <button type="button" className="vc73-primary" disabled={busy||!client}
+              onClick={()=>void sendOtp()}>
+              {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>Продолжить с email</span>}
+              <ArrowRight size={17}/>
+            </button>
+          </>:<>
+            <label htmlFor="vc73-code">КОД ПОДТВЕРЖДЕНИЯ</label>
+            <div className="vc73-input-wrap"><KeyRound size={17}/>
+              <input id="vc73-code" type="text" inputMode="numeric"
+                pattern="[0-9]*" maxLength={6} autoComplete="one-time-code"
+                value={code} placeholder="••••••"
+                onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
+                onKeyDown={e=>{if(e.key==="Enter")void verifyOtp();}}/></div>
+            <button type="button" className="vc73-primary" disabled={busy||!client}
+              onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
+            <button type="button" className="vc73-link" disabled={busy}
+              onClick={()=>{setCodeSent(false);setCode("");setNotice("");}}>
+              Изменить email / отправить заново
+            </button>
+          </>}
+          <p className="vc73-auth-trust"><LockKeyhole size={13}/>
+            Коды отправляются через защищённый сервис. Отправка на любые адреса заработает после подключения SMTP.</p>
+          <p className="vc73-policy">Продолжая, вы принимаете <a href="/terms">условия</a> и <a href="/privacy">политику конфиденциальности</a>.</p>
+        </div>:<>
+          <div className="vc73-member">
+            <div className="vc73-member-line"><div><small>ACCOUNT</small><strong>
+              {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
+              <span className="vc73-tier">{member?.plan??"FREE"}</span>
+            </div>
+            <div className="vc73-tabs">
+              <button type="button" aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}>Профиль</button>
+              <button type="button" aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}>
+                Избранное ({favoriteItems.length})</button>
+            </div>
+            {tab==="profile"?<div className="vc73-profile">
+              <div className="vc73-member-hero"><ShieldCheck size={20}/>
+                <span>{member?"Подтверждённый email":"Подтверждённый Telegram"}</span></div>
+              {member?<><label htmlFor="vc73-name">ОТОБРАЖАЕМОЕ ИМЯ</label>
+                <div className="vc73-input-wrap"><UserRound size={16}/>
+                  <input id="vc73-name" value={name} maxLength={48}
+                    onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
+                <button type="button" className="vc73-secondary" disabled={busy}
+                  onClick={()=>void saveName()}>Сохранить профиль</button></>:<p>
+                  {telegram?.displayName} · Telegram Mini App.
+                  Платёжные права пока не активированы.</p>}
+            </div>:<div className="vc73-profile">
+              <label htmlFor="vc73-symbol">ДОБАВИТЬ РЫНОК</label>
+              <div className="vc73-market-add">
+                <div className="vc73-input-wrap"><Bookmark size={16}/>
+                  <input id="vc73-symbol" value={symbol} maxLength={24}
+                    onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="BTC"/></div>
+                <button type="button" aria-label="Добавить рынок" disabled={busy||!normalizeMarketSymbol(symbol)}
+                  onClick={()=>void modifyWatch(symbol,"add")}><Plus size={20}/></button>
+              </div>
+              <div className="vc73-quick-markets">{SYMBOLS.map(x=><button type="button"
+                key={x} disabled={busy||favoriteItems.includes(x)}
+                onClick={()=>void modifyWatch(x,"add")}>+ {x}</button>)}</div>
+              <div className="vc73-market-list">{favoriteItems.map(x=><div key={x}>
+                <strong>{x}</strong><button type="button" aria-label={"Удалить "+x}
+                  disabled={busy} onClick={()=>void modifyWatch(x,"remove")}>
+                  <Trash2 size={15}/></button></div>)}</div>
+              {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
+            </div>}
+            <div className="vc73-account-actions">
+              <a href="/" className="vc73-primary">Открыть графики <ArrowRight size={17}/></a>
+              <button type="button" className="vc73-link" onClick={()=>void logout()}>Выйти</button>
+            </div>
+          </div>
+        </>}
+      </section>
+    </div>
+    <footer className="vc73-bottom"><span>© VETO CHARTS · MARGARYAN LABS</span>
+      <span>READ-ONLY RESEARCH · NO TRADE EXECUTION</span></footer>
+  </main>;
+}
