@@ -1,15 +1,19 @@
-# Independent public READ-ONLY VETO Charts V72 review deployment.
-# This file exists only on isolated feature branch; never deploys main app,
-# server APIs, Supabase, wallet/order execution, or private credentials.
+# VETO Charts V73 isolated consumer app. Public publishable Supabase key only.
+# Never route the institutional VETO Decision Command backend or secrets here.
 services:
   - type: web
     runtime: static
-    name: veto-charts-v72-review
+    name: veto-charts-v73-review
     repo: https://github.com/margaryanlabs/decision-command
-    branch: feature/veto-charts-v72-decision-passport-outcome-ledger-20261108
-    buildCommand: npm ci && npm run typecheck:charts && npm run build:charts-review
+    branch: feature/veto-charts-v73-production-auth-telegram-20261108
+    buildCommand: npm ci && npm run typecheck:charts && npm run test:charts-account-v73 && npm run build:charts-review
     staticPublishPath: dist/charts-review
     autoDeploy: false
+    envVars:
+      - key: VITE_VETO_CHARTS_SUPABASE_URL
+        value: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+      - key: VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_X6mI9jBbihaIGDMwqV23hA_jKDsKHjt
     routes:
       - type: rewrite
         source: /*
