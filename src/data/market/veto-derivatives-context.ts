@@ -50,16 +50,16 @@ const validSymbol = (v: string): v is DerivativesSymbol =>
   v === "BTC" || v === "ETH" || v === "SOL";
 
 export function parseHyperliquidDerivatives(raw: unknown, symbol: string, receivedAt: number): DerivativesRow | null {
-  if (!validSymbol(symbol) || !Array.isArray(raw) || raw.length !== 2 ||
+  if (!validSymbol(symbol) || !Array.isArray(raw) || raw["length"] !== 2 ||
       !isObject(raw[0]) || !Array.isArray(raw[1]) ||
-      !Array.isArray(raw[0].universe)) return null;
-  const universe = raw[0].universe as unknown[];
-  const i = universe.findIndex((entry) => isObject(entry) && entry.name === symbol &&
-    entry.isDelisted !== true);
+      !Array.isArray(raw[0]["universe"])) return null;
+  const universe = raw[0]["universe"] as unknown[];
+  const i = universe.findIndex((entry) => isObject(entry) && entry["name"] === symbol &&
+    entry["isDelisted"] !== true);
   if (i < 0 || i >= (raw[1] as unknown[]).length) return null;
   const ctx = (raw[1] as unknown[])[i];
   if (!isObject(ctx)) return null;
-  const mark = decimal(ctx.markPx), oi = decimal(ctx.openInterest, true), funding = rate(ctx.funding);
+  const mark = decimal(ctx["markPx"]), oi = decimal(ctx["openInterest"], true), funding = rate(ctx["funding"]);
   if (mark === null || oi === null || funding === null) return null;
   const notional = mark * oi;
   if (!Number.isFinite(notional) || notional < 0) return null;
@@ -76,10 +76,10 @@ export function parseBinanceDerivatives(
 ): DerivativesRow | null {
   if (!validSymbol(symbol) || !isObject(premium) || !isObject(interest)) return null;
   const instrument = symbol + "USDT";
-  if (premium.symbol !== instrument || interest.symbol !== instrument) return null;
-  const mark = decimal(premium.markPrice), oi = decimal(interest.openInterest, true);
-  const funding = rate(premium.lastFundingRate);
-  const markAt = checkedTime(premium.time, now), oiAt = checkedTime(interest.time, now);
+  if (premium["symbol"] !== instrument || interest["symbol"] !== instrument) return null;
+  const mark = decimal(premium["markPrice"]), oi = decimal(interest["openInterest"], true);
+  const funding = rate(premium["lastFundingRate"]);
+  const markAt = checkedTime(premium["time"], now), oiAt = checkedTime(interest["time"], now);
   if (mark === null || oi === null || funding === null ||
       markAt === null || oiAt === null || Math.abs(markAt - oiAt) > 60_000) return null;
   const notional = mark * oi;
@@ -95,20 +95,20 @@ export function parseBinanceDerivatives(
 }
 
 export function parseBybitDerivatives(raw: unknown, symbol: string, now: number): DerivativesRow | null {
-  if (!validSymbol(symbol) || !isObject(raw) || raw.retCode !== 0 ||
-      !isObject(raw.result) || raw.result.category !== "linear" ||
-      !Array.isArray(raw.result.list) || raw.result.list.length !== 1) return null;
-  const ticker = raw.result.list[0] as unknown;
+  if (!validSymbol(symbol) || !isObject(raw) || raw["retCode"] !== 0 ||
+      !isObject(raw["result"]) || raw["result"].category !== "linear" ||
+      !Array.isArray(raw["result"].list) || raw["result"].list.length !== 1) return null;
+  const ticker = raw["result"].list[0] as unknown;
   if (!isObject(ticker)) return null;
   const instrument = symbol + "USDT";
-  if (ticker.symbol !== instrument) return null;
-  const observedAt = checkedTime(raw.time, now);
-  const mark = decimal(ticker.markPrice);
-  const notional = decimal(ticker.openInterestValue, true);
-  const funding = rate(ticker.fundingRate);
+  if (ticker["symbol"] !== instrument) return null;
+  const observedAt = checkedTime(raw["time"], now);
+  const mark = decimal(ticker["markPrice"]);
+  const notional = decimal(ticker["openInterestValue"], true);
+  const funding = rate(ticker["fundingRate"]);
   // Keep venue's reported quote notional: never assume all contract units match.
   if (observedAt === null || mark === null || notional === null || funding === null) return null;
-  const base = decimal(ticker.openInterest, true);
+  const base = decimal(ticker["openInterest"], true);
   return {
     venue: "Bybit", symbol, instrument, quote: "USDT", markPrice: mark,
     openInterestBase: base, openInterestNotional: notional, fundingRate: funding,
@@ -119,38 +119,38 @@ export function parseBybitDerivatives(raw: unknown, symbol: string, now: number)
 
 /** Exact schema, venue identity, freshness and no-authority validation for client responses. */
 export function parseDerivativesEnvelope(raw: unknown, symbol: string, now: number): DerivativesEnvelope | null {
-  if (!validSymbol(symbol) || !isObject(raw) || raw.kind !== "VETO_DERIVATIVES_V1" ||
-      raw.symbol !== symbol || raw.tradingAuthorized !== false || raw.replayEvidence !== false ||
-      !Array.isArray(raw.rows) || raw.rows.length > 3 ||
-      !Array.isArray(raw.unavailable) || raw.unavailable.length > 3 ||
-      checkedTime(raw.checkedAt, now) === null) return null;
+  if (!validSymbol(symbol) || !isObject(raw) || raw["kind"] !== "VETO_DERIVATIVES_V1" ||
+      raw["symbol"] !== symbol || raw["tradingAuthorized"] !== false || raw["replayEvidence"] !== false ||
+      !Array.isArray(raw["rows"]) || raw["rows"].length > 3 ||
+      !Array.isArray(raw["unavailable"]) || raw["unavailable"].length > 3 ||
+      checkedTime(raw["checkedAt"], now) === null) return null;
   const seen = new Set<DerivativesVenue>();
   const rows: DerivativesRow[] = [];
-  for (const item of raw.rows) {
-    if (!isObject(item) || !VENUES.includes(item.venue as DerivativesVenue) ||
-        seen.has(item.venue as DerivativesVenue) || item.symbol !== symbol ||
-        item.instrument !== (item.venue === "Hyperliquid" ? symbol + "-PERP" : symbol + "USDT") ||
-        item.quote !== (item.venue === "Hyperliquid" ? "USD" : "USDT") ||
-        typeof item.markPrice !== "number" || !Number.isFinite(item.markPrice) || item.markPrice <= 0 ||
-        typeof item.openInterestNotional !== "number" ||
-        !Number.isFinite(item.openInterestNotional) || item.openInterestNotional < 0 ||
-        !(item.openInterestBase === null || typeof item.openInterestBase === "number" &&
-          Number.isFinite(item.openInterestBase) && item.openInterestBase >= 0) ||
-        typeof item.fundingRate !== "number" || !Number.isFinite(item.fundingRate) ||
-        Math.abs(item.fundingRate) > 0.1 ||
-        item.fundingPeriod !== (item.venue === "Hyperliquid" ? "1h" : "VENUE_DEFINED") ||
-        item.timeProvenance !== (item.venue === "Hyperliquid" ? "RECEIVED" : "EXCHANGE") ||
-        checkedTime(item.observedAt, now) === null || typeof item.source !== "string" ||
-        !item.source.startsWith(item.venue + "/")) return null;
-    seen.add(item.venue as DerivativesVenue);
+  for (const item of raw["rows"]) {
+    if (!isObject(item) || !VENUES.includes(item["venue"] as DerivativesVenue) ||
+        seen.has(item["venue"] as DerivativesVenue) || item["symbol"] !== symbol ||
+        item["instrument"] !== (item["venue"] === "Hyperliquid" ? symbol + "-PERP" : symbol + "USDT") ||
+        item["quote"] !== (item["venue"] === "Hyperliquid" ? "USD" : "USDT") ||
+        typeof item["markPrice"] !== "number" || !Number.isFinite(item["markPrice"]) || item["markPrice"] <= 0 ||
+        typeof item["openInterestNotional"] !== "number" ||
+        !Number.isFinite(item["openInterestNotional"]) || item["openInterestNotional"] < 0 ||
+        !(item["openInterestBase"] === null || typeof item["openInterestBase"] === "number" &&
+          Number.isFinite(item["openInterestBase"]) && item["openInterestBase"] >= 0) ||
+        typeof item["fundingRate"] !== "number" || !Number.isFinite(item["fundingRate"]) ||
+        Math.abs(item["fundingRate"]) > 0.1 ||
+        item["fundingPeriod"] !== (item["venue"] === "Hyperliquid" ? "1h" : "VENUE_DEFINED") ||
+        item["timeProvenance"] !== (item["venue"] === "Hyperliquid" ? "RECEIVED" : "EXCHANGE") ||
+        checkedTime(item["observedAt"], now) === null || typeof item["source"] !== "string" ||
+        !item["source"].startsWith(item["venue"] + "/")) return null;
+    seen.add(item["venue"] as DerivativesVenue);
     rows.push(item as DerivativesRow);
   }
-  const unavailable = raw.unavailable as unknown[];
+  const unavailable = raw["unavailable"] as unknown[];
   if (unavailable.some(v => !VENUES.includes(v as DerivativesVenue) || seen.has(v as DerivativesVenue)) ||
       new Set(unavailable).size !== unavailable.length || rows.length + unavailable.length !== 3)
     return null;
   return {
-    kind: "VETO_DERIVATIVES_V1", symbol, checkedAt: raw.checkedAt as number,
+    kind: "VETO_DERIVATIVES_V1", symbol, checkedAt: raw["checkedAt"] as number,
     rows, unavailable: unavailable as DerivativesVenue[],
     tradingAuthorized: false, replayEvidence: false,
   };
@@ -169,7 +169,7 @@ export async function collectVetoDerivatives(
   symbol: string, now: number = Date.now(), fetcher: PublicFetch = fetch,
   venues: readonly DerivativesVenue[] = VENUES,
 ): Promise<DerivativesEnvelope> {
-  if (!validSymbol(symbol)) throw Error("UNSUPPORTED_DERIVATIVES_SYMBOL");
+  if (!validSymbol(symbol) || !Number.isSafeInteger(now)) throw Error("UNSUPPORTED_DERIVATIVES_SYMBOL");
   const checks: Array<[DerivativesVenue, Promise<DerivativesRow | null>]> = [];
   if (venues.includes("Hyperliquid")) checks.push(["Hyperliquid",
     getJson(fetcher, "https://api.hyperliquid.xyz/info", {
