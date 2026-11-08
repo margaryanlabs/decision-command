@@ -39,18 +39,20 @@ export function VetoChartsCloudPresetPanel({userId}:{userId:string}){
     }catch{setDevice(null);}
     setLoading(true);
     if(!supabase){setLoading(false);return;}
-    void supabase.from("vc_chart_presets")
-      .select("symbol,interval,theme,mode,layers,updated_at")
-      .eq("user_id",userId).maybeSingle()
-      .then(({data,error:loadError})=>{
+    void (async()=>{
+      try{
+        const {data,error:loadError}=await supabase.from("vc_chart_presets")
+          .select("symbol,interval,theme,mode,layers,updated_at")
+          .eq("user_id",userId).maybeSingle();
         if(!active)return;
         if(loadError){setError("Не удалось получить облачные настройки: "+loadError.message);return;}
         const saved=data?validateCloudChartPreset(data):null;
         if(data&&!saved){setError("Облачный пресет повреждён. Локальные данные не изменены.");return;}
         setCloud(saved);
         setUpdatedAt(data?.updated_at??null);
-      }).catch(e=>{if(active)setError(String(e));})
-      .finally(()=>{if(active)setLoading(false);});
+      }catch(e){if(active)setError(String(e));}
+      finally{if(active)setLoading(false);}
+    })();
     return()=>{active=false;};
   },[userId]);
 
