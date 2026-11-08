@@ -16,7 +16,7 @@ export type V83ObservedPlotBounds={
 /** Shared between manual drawing taps and final drawing-anchor release. */
 export function v83IsObservedCandlePointer(
   point:V83PlotPoint|null,plot:V83ObservedPlotBounds,
-):boolean{
+):point is V83PlotPoint{
   if(point==null)return false;
   if(![
     point.x,point.y,plot.left,plot.right,plot.top,plot.bottom,
