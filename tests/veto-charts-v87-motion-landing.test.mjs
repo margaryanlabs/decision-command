@@ -23,7 +23,7 @@ test("V87 storyboard is deterministic, bounded, and never asserts fabricated liv
   }
   assert.doesNotMatch(source,/https?:\/\/|fetch\(|WebSocket\(|Math\.random\(/);
   assert.match(source,/NORMALIZED DATA/);
-  assert.match(source,/не котировки и не торговый сигнал/);
+  assert.match(source,/не котировки и не торговый сигнал/i);
 });
 
 test("V87 has real interactions rather than a decorative raster image",()=>{
