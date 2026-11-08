@@ -35,7 +35,7 @@ test("VP-01 positive multi-factor paper setup uses only closed 1m evidence",()=>
  assert.equal(d.engine,"VETO_PAPER_ADAPTER_V1");
  assert.ok(d.quality>=78);
  assert.ok(d.confidence>=57);
- assert.match(d.reason,/TREND_AND_BREAKOUT_CONFIRMED/);
+ assert.match(d.reason,/TREND_BREAKOUT_L2_CONFIRMED/);
  assert.ok(d.reason.length<=300);
 });
 test("Downward regime can veto/exit but cannot open short in long-only paper account",()=>{
@@ -89,11 +89,11 @@ test("VP-01 fails closed when L2 order book is missing or crossed",()=>{
  assert.equal(invalid.signal,"WAIT");
  assert.match(invalid.reason,/L2_EVIDENCE_VETO/);
 });
-test("VP-01 requires positive observed bid-depth microstructure for an entry",()=>{
+test("VP-01 rejects new long entries and marks a protective sell when L2 turns bearish",()=>{
  const x=sequence();
  const weak={...favorableBook(x.observedAt,x.price*1.0002),bidSize:10,askSize:40,
   bidDepthUsd:60000,askDepthUsd:140000};
  const d=evaluatePaperHypothesis("VETO_GUARDED",x.price*1.0002,x.bars,x.observedAt,weak);
- assert.equal(d.signal,"WAIT",d.reason);
- assert.match(d.reason,/WAIT_FOR_PRICE_AND_L2_CONSENSUS/);
+ assert.equal(d.signal,"SELL",d.reason);
+ assert.match(d.reason,/STRUCTURE_OR_FLOW_INVALIDATED/);
 });
