@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Clock3, ShieldCheck } from "lucide-react";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
+import type { ObservedCvd } from "@/domain/veto-observed-cvd";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import type { VetoLivePulse } from "@/domain/veto-live-pulse";
 import {
@@ -86,9 +87,9 @@ const fmt=(p:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:p<10?
  * Context-only Decision Chain. This is NOT the VETO Decision Engine verdict:
  * a pipeline receipt proves operational freshness, not a BUY/SELL or order.
  */
-export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,enabled,onAsk}:{
+export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,cvd,ru,enabled,onAsk}:{
   symbol:string;market:VetoMarket|null;chart:VetoNowSnapshot|null;
-  pulse:VetoLivePulse;ru:boolean;enabled:boolean;onAsk:()=>void;
+  pulse:VetoLivePulse;cvd?:ObservedCvd;ru:boolean;enabled:boolean;onAsk:()=>void;
 }){
   const [sentinelOpen,setSentinelOpen]=useState(false);
   const eligible=enabled&&!!market&&market.kind==="perp"&&market.coin===symbol&&
@@ -139,6 +140,18 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,ru,enabled,
         <span>{chain.pipelineVerified?"CURRENT":"—"}</span>
       </div>
     </div>
+    {cvd && <div className="v68-cvd-chain" data-v68-cvd-chain={cvd.status}
+      aria-label={ru?"Дельта наблюдаемых исполнений":"Observed trade delta evidence"}>
+      <strong>OBSERVED CVD · {ru?"ТЕКУЩАЯ СЕССИЯ":"CURRENT SESSION"}</strong>
+      <small>{cvd.status==="OBSERVED" && cvd.deltaQuote!==null
+        ? (ru?"Подтверждённых сделок: ":"Verified observed trades: ")+cvd.tradeCount+
+          " · Δ "+(cvd.deltaQuote>0?"+":"")+
+          new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(cvd.deltaQuote)+
+          " "+(market?.quote??"")+
+          (ru?" · Только наблюдение, не решение движка":" · Observational, not an engine verdict")
+        : (ru?"Непрерывный поток сделок не подтверждён; показатель скрыт."
+             :"Continuous trade stream not verified; value withheld.")}</small>
+    </div>}
     {chain.boundary&&<div className="v56-chain-boundary">
       <span>{ru?"Ближайшее условие по закрытым свечам":"Nearest closed-bar condition"}</span>
       <strong>{chain.boundary.direction==="ABOVE"?(ru?"Выше ":"Above "):(ru?"Ниже ":"Below ")}

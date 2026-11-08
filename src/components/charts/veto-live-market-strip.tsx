@@ -9,6 +9,8 @@ import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
+import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
+import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
 const VetoDerivativesPanel = lazy(() => import("./veto-derivatives-panel").then(m => ({ default: m.VetoDerivativesPanel })));
 
@@ -82,6 +84,12 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
   const bidDepth=currentBook?.bids.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const askDepth=currentBook?.asks.slice(0,5).reduce((n,l)=>n+l.quoteNotional,0) ?? 0;
   const ratio=currentBook && bidDepth+askDepth>0 ? bidDepth/(bidDepth+askDepth) : null;
+  const sessionCvd=deriveObservedSessionCvd({
+    startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,
+    buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,
+    tradeCount:state.session.tradeCount,now:Date.now(),
+    feedCurrent:state.tradesCurrent,connected:enabled && state.status!=="PAUSED" && state.status!=="CONNECTING",
+  });
   const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
     tradeCount:state.tradeCount,tradesAt:state.tradesCurrent?state.tradesAt:null,
     bookAt:state.bookCurrent?state.bookAt:null,book:currentBook,now:Date.now()});
@@ -164,6 +172,33 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
           <span>{ru?"Покупки":"Buys"} · {total>0?number(buyShare*100,0)+"%":"—"}</span>
           <span>{ru?"Продажи":"Sells"} · {total>0?number((1-buyShare)*100,0)+"%":"—"}</span>
         </div>
+        <div className="v68-cvd" data-v68-cvd data-v68-cvd-state={sessionCvd.status}
+          aria-label={ru?"Наблюдаемый накопленный объём исполнений":"Observed cumulative execution volume delta"}>
+          <div className="v68-cvd-heading">
+            <strong>VETO / OBSERVED CVD</strong>
+            <small>{ru?"За эту сессию":"This connection only"}</small>
+          </div>
+          {sessionCvd.status==="OBSERVED" && sessionCvd.deltaQuote!==null ? <>
+            <div className="v68-cvd-primary">
+              <strong data-v68-cvd-direction={sessionCvd.direction}>
+                {sessionCvd.direction==="BUY"?"+":sessionCvd.direction==="SELL"?"−":""}
+                {amount(Math.abs(sessionCvd.deltaQuote),quote)}
+              </strong>
+              <span>{ru?"Разница покупок и продаж":"Buys minus sells"}</span>
+            </div>
+            <div className="v68-cvd-stats">
+              <span>{ru?"Куплено":"Bought"} <b>{amount(sessionCvd.buyQuote!,quote)}</b></span>
+              <span>{ru?"Продано":"Sold"} <b>{amount(sessionCvd.sellQuote!,quote)}</b></span>
+            </div>
+            <small>{sessionCvd.tradeCount} {ru?"наблюдаемых сделок":"observed trades"}
+              {" · "}{sessionCvd.coverageSeconds} {ru?"сек. наблюдения":"sec observation"}</small>
+          </> : <p>{ru
+            ?"Нет непрерывного подтверждённого потока исполнений. Значение скрыто."
+            :"No continuously verified execution stream. Value withheld."}</p>}
+          <p className="v68-cvd-footnote">{ru
+            ?"Только сделки, полученные с момента подключения. Не биржевой CVD за всё время: при потере связи отсчёт начинается заново. Не торговый сигнал."
+            :"Only executions received since connection. Not exchange-wide CVD: session resets after any feed gap. Not a trading signal."}</p>
+        </div>
         <div className="v55-pulse" data-v55-pulse={pulse.kind}
           role="status" aria-live="off">
           <div className="v55-pulse-head">
@@ -183,7 +218,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>
       </div>}
       {view==="decision" && <VetoDecisionEvidenceChain
-        symbol={symbol} market={market} chart={chart} pulse={pulse}
+        symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
         enabled={enabled} ru={ru} onAsk={onAsk}/>}
       {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
         <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>
