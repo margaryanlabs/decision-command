@@ -3,7 +3,7 @@ import {test} from "node:test";
 import {evaluatePaperHypothesis} from "../supabase/functions/veto-chart-paper-worker/strategy.ts";
 
 const BASE=Math.floor(1_800_000_000_000/60_000)*60_000;
-const favorableBook=(at)=>({observedAt:at-4500,bid:100,ask:100.02,
+const favorableBook=(at,mid)=>({observedAt:at-4500,bid:mid*.9999,ask:mid*1.0001,
  bidSize:40,askSize:10,bidDepthUsd:120000,askDepthUsd:80000});
 function sequence(step=0.0005,count=34) {
  const start=BASE-count*60000;
@@ -29,7 +29,7 @@ test("VP-01 requires validated completed history and never emits a claim from fu
 });
 test("VP-01 positive multi-factor paper setup uses only closed 1m evidence",()=>{
  const x=sequence(.0005);
- const d=evaluatePaperHypothesis("VETO_GUARDED",x.price*1.0002,x.bars,x.observedAt,favorableBook(x.observedAt));
+ const d=evaluatePaperHypothesis("VETO_GUARDED",x.price*1.0002,x.bars,x.observedAt,favorableBook(x.observedAt,x.price*1.0002));
  assert.equal(d.signal,"BUY",d.reason);
  assert.equal(d.hypothesisId,"VP-01");
  assert.equal(d.engine,"VETO_PAPER_ADAPTER_V1");
@@ -40,7 +40,7 @@ test("VP-01 positive multi-factor paper setup uses only closed 1m evidence",()=>
 });
 test("Downward regime can veto/exit but cannot open short in long-only paper account",()=>{
  const x=sequence(-.0007);
- const d=evaluatePaperHypothesis("VETO_GUARDED",x.price,x.bars,x.observedAt,favorableBook(x.observedAt));
+ const d=evaluatePaperHypothesis("VETO_GUARDED",x.price,x.bars,x.observedAt,favorableBook(x.observedAt,x.price));
  assert.equal(d.signal,"SELL");
  assert.match(d.reason,/STRUCTURE_OR_FLOW_INVALIDATED/);
 });
@@ -84,14 +84,14 @@ test("VP-01 fails closed when L2 order book is missing or crossed",()=>{
  const unavailable=evaluatePaperHypothesis("VETO_GUARDED",x.price,x.bars,x.observedAt);
  assert.equal(unavailable.signal,"WAIT");
  assert.match(unavailable.reason,/L2_EVIDENCE_VETO/);
- const crossed={...favorableBook(x.observedAt),ask:99.99};
+ const crossed={...favorableBook(x.observedAt,x.price),ask:x.price*.9998};
  const invalid=evaluatePaperHypothesis("VETO_GUARDED",x.price,x.bars,x.observedAt,crossed);
  assert.equal(invalid.signal,"WAIT");
  assert.match(invalid.reason,/L2_EVIDENCE_VETO/);
 });
 test("VP-01 requires positive observed bid-depth microstructure for an entry",()=>{
  const x=sequence();
- const weak={...favorableBook(x.observedAt),bidSize:10,askSize:40,
+ const weak={...favorableBook(x.observedAt,x.price*1.0002),bidSize:10,askSize:40,
   bidDepthUsd:60000,askDepthUsd:140000};
  const d=evaluatePaperHypothesis("VETO_GUARDED",x.price*1.0002,x.bars,x.observedAt,weak);
  assert.equal(d.signal,"WAIT",d.reason);
