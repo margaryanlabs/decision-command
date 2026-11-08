@@ -7,12 +7,15 @@ import {
 import type { VetoLiveEvent } from "@/domain/veto-live-market";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
+import type { Candle } from "@/data/market/market-intelligence";
+import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import { deriveObservedSessionCvd } from "@/domain/veto-observed-cvd";
 import "./veto-observed-cvd.css";
 import "./veto-live-market-strip.css";
 const VetoDerivativesPanel = lazy(() => import("./veto-derivatives-panel").then(m => ({ default: m.VetoDerivativesPanel })));
+const VetoLevelBenchmarkPanel = lazy(() => import("./veto-level-benchmark-panel").then(m => ({ default: m.VetoLevelBenchmarkPanel })));
 
 const number = (n: number, digits=2) =>
   Number.isFinite(n) ? new Intl.NumberFormat("en-US",{maximumFractionDigits:digits}).format(n) : "—";
@@ -52,13 +55,14 @@ function playChime(ctx: AudioContext) {
  * An isolated, compact market surface below the actual chart.
  * It does NOT modify OHLCV, Replay, VETO NOW, Decision or Watch.
  */
-export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}:{
+export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,enabled,ru,onAsk}:{
   symbol:string;quote:string;market:VetoMarket|null;chart:VetoNowSnapshot|null;
+  candles:readonly Candle[];interval:AutoChartInterval;
   enabled:boolean;ru:boolean;onAsk:()=>void;
 }) {
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
-  const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives">("flow");
+  const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives"|"research">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
   const audioRef=useRef<AudioContext|null>(null);
@@ -127,6 +131,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
             ["book",ru?"Стакан":"Book"],
             ["decision",ru?"Контекст":"Context"],
             ["derivatives",ru?"Деривативы":"Derivatives"],
+            ["research",ru?"Проверка":"Research"],
           ] as const).map(([id,label])=>
             <button type="button" key={id} aria-pressed={view===id}
               onClick={()=>setView(id)}>{label}</button>)}
@@ -220,6 +225,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
       {view==="decision" && <VetoDecisionEvidenceChain
         symbol={symbol} market={market} chart={chart} pulse={pulse} cvd={sessionCvd}
         enabled={enabled} ru={ru} onAsk={onAsk}/>}
+      {view==="research" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаю исследование…":"Loading research…"}</p>}>
+        <VetoLevelBenchmarkPanel candles={candles} interval={interval} enabled={enabled} ru={ru}/>
+      </Suspense>}
       {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
         <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>
       </Suspense>}
