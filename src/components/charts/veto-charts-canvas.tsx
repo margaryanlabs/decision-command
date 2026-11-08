@@ -233,7 +233,30 @@ export function VetoChartsCanvas({
       commit: (next) => onViewportRef.current(next),
     });
   const gestureFrames = gestureFrameRef.current;
-  useEffect(() => () => gestureFrames.cancel(), [gestureFrames]);
+  // Android WebView may lose pointer capture without delivering pointerup or
+  // pointercancel. Abandon the whole touch session in that case; the remaining
+  // finger of an interrupted pinch must not silently become a one-finger pan.
+  const abortPointerGesture=useCallback(()=>{
+    gestureFrames.cancel();
+    touches.current.clear();
+    gesture.current=null;
+    suppressClick.current=true;
+    resetHover();
+  },[gestureFrames,resetHover]);
+  useEffect(()=>{
+    const onWindowBlur=()=>{if(touches.current.size)abortPointerGesture();};
+    const onVisibility=()=>{
+      if(document.visibilityState!=="visible"&&touches.current.size)
+        abortPointerGesture();
+    };
+    window.addEventListener("blur",onWindowBlur);
+    document.addEventListener("visibilitychange",onVisibility);
+    return()=>{
+      window.removeEventListener("blur",onWindowBlur);
+      document.removeEventListener("visibilitychange",onVisibility);
+      gestureFrames.cancel();
+    };
+  },[abortPointerGesture,gestureFrames]);
   const clip = useId().replace(/:/g, "");
   const mobile = width < 700;
   // Focus is a real expanded chart, not merely a hidden navigation dock.
@@ -701,12 +724,13 @@ export function VetoChartsCanvas({
   const position = useCallback(
     (event: { clientX: number; clientY: number }) => {
       const rect = svg.current?.getBoundingClientRect();
-      return rect
-        ? {
-            x: ((event.clientX - rect.left) * width) / rect.width,
-            y: ((event.clientY - rect.top) * height) / rect.height,
-          }
-        : null;
+      if(!rect||rect.width<=0||rect.height<=0||
+         !Number.isFinite(rect.width)||!Number.isFinite(rect.height)||
+         !Number.isFinite(event.clientX)||!Number.isFinite(event.clientY))
+        return null;
+      const x=((event.clientX-rect.left)*width)/rect.width;
+      const y=((event.clientY-rect.top)*height)/rect.height;
+      return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
     },
     [width, height],
   );
@@ -1494,12 +1518,13 @@ export function VetoChartsCanvas({
           onPointerDownCapture={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={() => {
-            gestureFrames.cancel();
-            touches.current.clear();
-            gesture.current = null;
-            suppressClick.current = true;
-            resetHover();
+          onPointerCancel={(event)=>{
+            if(touches.current.has(event.pointerId))abortPointerGesture();
+          }}
+          onLostPointerCapture={(event)=>{
+            // Normal pointerup has already removed the pointer before the
+            // browser dispatches its automatic lost-capture notification.
+            if(touches.current.has(event.pointerId))abortPointerGesture();
           }}
           onPointerLeave={() => {
             if (!gesture.current) resetHover();
