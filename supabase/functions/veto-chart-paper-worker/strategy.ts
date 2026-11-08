@@ -104,9 +104,10 @@ export function evaluatePaperHypothesis(
   const depthImbalance=(book.bidDepthUsd-book.askDepthUsd)/depth;
   if(![age,mid,spreadBps,microEdgeBps,depth,depthImbalance].every(Number.isFinite)||
      age<0||age>20000||book.bid<=0||book.ask<=book.bid||
+     Math.abs(mid/price-1)>.0035||
      book.bidSize<=0||book.askSize<=0||depth<30000||spreadBps>12){
     return result(strategy,"WAIT",regime,Math.min(quality,55),Math.min(confidence,35),
-      "L2_EVIDENCE_VETO | stale, crossed, illiquid or wide-spread book");
+      "L2_EVIDENCE_VETO | stale, crossed, mismatched, illiquid or wide-spread book");
   }
   const high=Math.max(...bars.slice(-12,-1).map(b=>b.h));
   const trend=ma5>ma20*1.00022&&price>ma5*1.00015;
