@@ -38,7 +38,7 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  assert.match(main,/\.vc86-cta-primary/);
  assert.match(main,/\.vc87-controller/);
  assert.match(main,/\.vc87-periods button\[aria-pressed="true"\]/);
- assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
+ assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
  assert.match(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
