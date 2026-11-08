@@ -30,14 +30,14 @@ test("six path batches preserve every source candle and its direction",()=>{
   assert.match(data.bullVolumes,/M8 260h4v40h-4Z/);
   assert.match(data.bearVolumes,/M16 270h4v30h-4Z/);
   // Zero-range bodies retain the original 1 px minimum.
-  assert.ok(data.bullBodies.includes("Q"));
+  assert.ok(data.bullBodies.includes("A0.45 0.45 0 0 1"));
 });
 test("rounded paths preserve bounds without producing phantom candles",()=>{
   assert.equal(v79RoundedRectPath(0,0,-1,8),"");
   assert.equal(v79RoundedRectPath(Infinity,0,1,3),"");
   assert.equal(v79RoundedRectPath(0,0,2,0),"");
   const path=v79RoundedRectPath(5,10,4,8,.45);
-  assert.match(path,/M5\.45 10H8\.55Q9 10 9 10\.45/);
+  assert.match(path,/M5\.45 10H8\.55A0\.45 0\.45 0 0 1 9 10\.45/);
   assert.ok(path.endsWith("Z"));
   const result=v79BatchCandlePaths([
     {open:1,close:2,high:Infinity,low:1,volume:5},
@@ -68,7 +68,7 @@ test("normal app does not mount the expensive HUD without opt-in",()=>{
   const hud=read("src/components/charts/veto-charts-v79-perf-hud.tsx");
   const chart=read("src/components/charts/veto-charts-canvas.tsx");
   assert.match(app,/get\("perf"\)==="1"/);
-  assert.match(app,/perfProbe&&<VetoChartsV79PerfHud ru=\{ru\}\/>/);
+  assert.match(app,/perfProbe&&<VetoChartsV79PerfHud key=\{key\} ru=\{ru\}/);
   assert.match(hud,/pointerType!=="touch"/);
   assert.match(hud,/document\.visibilityState/);
   assert.match(hud,/window\.cancelAnimationFrame/);
