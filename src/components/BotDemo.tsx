@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CirclePause, Clock3,
-  ExternalLink, LoaderCircle, Play, RotateCcw, ShieldCheck, X,
+  LoaderCircle, Play, RotateCcw, ShieldCheck, X,
 } from "lucide-react";
 import { CFG, unrealized, type Trade } from "@/lib/paper/engine";
 import {
@@ -145,15 +145,19 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
     bootController.current = controller;
     try {
       setBootStep(0);
-      const historyPromise = fetchHistory(controller.signal);
+      const historyPromise = fetchHistory(controller.signal).then(
+        history => ({ ok: true as const, history }),
+        failure => ({ ok: false as const, failure }),
+      );
       for (let step = 0; step < 4; step++) {
         if (controller.signal.aborted) return;
         setBootStep(step);
         await wait(760);
       }
-      const history = await historyPromise;
+      const outcome = await historyPromise;
       if (controller.signal.aborted) return;
-      const state = createSession(history, SESSION_ID);
+      if (!outcome.ok) throw outcome.failure;
+      const state = createSession(outcome.history, SESSION_ID);
       commit(state);
     } catch (reason) {
       if (!controller.signal.aborted) {
@@ -162,7 +166,7 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
       }
     } finally {
       if (bootController.current === controller) bootController.current = null;
-      setBootStep(null);
+      if (!controller.signal.aborted) setBootStep(null);
     }
   }, [commit]);
 
@@ -201,12 +205,13 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
     }
   }, [commit]);
 
+  const shouldPoll = Boolean(session && !session.paused);
   useEffect(() => {
-    if (!session || session.paused) return;
+    if (!shouldPoll) return;
     void poll();
     const interval = window.setInterval(() => void poll(), 60_000);
     return () => window.clearInterval(interval);
-  }, [session?.paused, poll]);
+  }, [shouldPoll, poll]);
 
   const clearDemo = () => {
     bootController.current?.abort();
