@@ -11,7 +11,7 @@ import {
 import { CFG, unrealized, type Trade } from "@/lib/paper/engine";
 import { STRATEGIES, type StrategyId } from "@/lib/paper/strategies";
 import {
-  createSession, fetchClosedBars, fetchHistory, load, reset, save,
+  createSession, fetchClosedBars, fetchHistory, fetchMarketQuotes, load, reset, save,
   sessionStats, tick, type PaperSession, type PaperStats,
 } from "@/lib/paper/session";
 
@@ -195,13 +195,14 @@ export function BotDemo({ ru = true, onClose, autoStart = false }: {
     if (!current || current.paused || pollBusy.current) return;
     pollBusy.current = true;
     try {
-      const [BTC, ETH] = await Promise.all([
+      const [BTC, ETH, quotes] = await Promise.all([
         fetchClosedBars("BTC", 2),
         fetchClosedBars("ETH", 2),
+        fetchMarketQuotes(),
       ]);
       const old = sessionRef.current;
       if (!old || old.paused) return;
-      const next = tick(old, { BTC, ETH });
+      const next = tick(old, { BTC, ETH }, Date.now(), quotes);
       if (next !== old) commit(next);
       setLastChecked(Date.now());
       setError("");
@@ -533,7 +534,9 @@ export function BotDemo({ ru = true, onClose, autoStart = false }: {
           <span className="flex items-center gap-1">
             <ShieldCheck size={13}/> {lastChecked ? "Sync " + clock(lastChecked) : "Awaiting next 1h close"}
           </span>
-          <span>{session.paused ? "PAUSED" : "RUNNING · 60s CHECK"}</span>
+          <span>{session.paused ? "PAUSED" :
+            session.lastQuoteAt && Date.now() - session.lastQuoteAt < 150_000 ?
+              "PUBLIC MID · 60s" : "WAITING FOR LIVE PRICE"}</span>
         </div>
         <button type="button" className="flex w-full items-center justify-center gap-2 rounded-lg
           border px-3 py-2 text-xs font-semibold hover:opacity-80"
