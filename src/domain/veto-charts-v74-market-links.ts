@@ -12,7 +12,7 @@ const SAVED_MARKET_PATTERN=/^[A-Z0-9._-]{1,24}$/;
 /** DB-compatible markets from the V73 email watchlist only. */
 export function chartLinkForSavedMarket(symbol:string):string|null{
   return SAVED_MARKET_PATTERN.test(symbol)&&isChartMarketCoin(symbol)
-    ? "/?market="+encodeURIComponent(symbol) : null;
+    ? "/veto-charts?market="+encodeURIComponent(symbol) : null;
 }
 
 /** Never accept an ambiguous duplicate market or oversized URL. */
