@@ -103,18 +103,18 @@ export function buildRetrospectiveTrades(
   return out;
 }
 /** Deterministic illustrative bars for UI preview when public candles are unavailable. */
-export function illustrativeAutotradeCandles(): Candle[] {
+export function illustrativeAutotradeCandles(symbol = "BTC"): Candle[] {
   const step=300_000;
   const now=Math.floor(Date.now()/step)*step;
-  let last=70642;
+  let last=symbol==="ETH"?3428:symbol==="SOL"?188:70642;
   return Array.from({length:116},(_,i)=>{
     const openTime=now-(116-i)*step;
-    const wave=Math.sin(i*.49)*107+Math.sin(i*.13)*76+Math.cos(i*.91)*43;
-    const drift=(i>65? 13:-8)+wave*.29;
+    const move=.0030*Math.sin(i*.49)+.0020*Math.sin(i*.13)+.0012*Math.cos(i*.91)
+      +(i>65?.0003:-.0002);
     const open=last;
-    const close=Math.max(100,open+drift);
-    const high=Math.max(open,close)+17+(i%5)*7;
-    const low=Math.min(open,close)-15-(i%7)*5;
+    const close=Math.max(.01,open*(1+move));
+    const high=Math.max(open,close)*(1+.0005+(i%5)*.0001);
+    const low=Math.min(open,close)*(1-.0005-(i%7)*.0001);
     last=close;
     return {openTime,closeTime:openTime+step-1,open,close,high,low,volume:55+i*13,trades:180+i};
   });
