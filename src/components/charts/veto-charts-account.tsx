@@ -8,6 +8,7 @@ import {
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
 } from "@/lib/veto-charts-identity";
 import "./veto-charts-account.css";
+import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 
 type Mode="register"|"login";
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
@@ -349,7 +350,13 @@ export function VetoChartsAccountPage(){
                 key={x} disabled={busy||favoriteItems.includes(x)}
                 onClick={()=>void modifyWatch(x,"add")}>+ {x}</button>)}</div>
               <div className="vc73-market-list">{favoriteItems.map(x=><div key={x}>
-                <strong>{x}</strong><button type="button" aria-label={"Удалить "+x}
+                {chartLinkForSavedMarket(x)
+                  ? <a className="vc74-saved-market-link" href={chartLinkForSavedMarket(x)!}
+                      aria-label={"Открыть проверенный график "+x}>
+                      <strong>{x}</strong><ArrowRight size={14}/>
+                    </a>
+                  : <strong>{x}</strong>}
+                <button type="button" aria-label={"Удалить "+x}
                   disabled={busy} onClick={()=>void modifyWatch(x,"remove")}>
                   <Trash2 size={15}/></button></div>)}</div>
               {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
