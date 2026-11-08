@@ -1,0 +1,20 @@
+# Independent public READ-ONLY VETO Charts V72 review deployment.
+# This file exists only on isolated feature branch; never deploys main app,
+# server APIs, Supabase, wallet/order execution, or private credentials.
+services:
+  - type: web
+    runtime: static
+    name: veto-charts-v72-review
+    repo: https://github.com/margaryanlabs/decision-command
+    branch: feature/veto-charts-v72-decision-passport-outcome-ledger-20261108
+    buildCommand: npm ci && npm run typecheck:charts && npm run build:charts-review
+    staticPublishPath: dist/charts-review
+    autoDeploy: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow
