@@ -494,3 +494,61 @@
   .v74-at-flow-trade,.v74-at-command-track>div {animation:none!important;transition:none!important}
   .v74-at-flow-light[data-running="true"]{animation:none!important}
 }
+
+
+/* V74: native VETO chronology — active historical playhead and annotated fills. */
+.v74-at-timeline{
+  width:100%;min-width:0;padding:9px 14px 12px;
+  border-top:1px solid var(--v19-line,#2c3338);
+  color:var(--v19-muted,#92a0a8);
+  font:650 9px/1.4 var(--v25-mono,ui-monospace,monospace);
+}
+.v74-at-timeline-heading,.v74-at-timeline-foot{
+  display:flex;justify-content:space-between;gap:10px;align-items:center;
+}
+.v74-at-timeline-heading{margin-bottom:6px;letter-spacing:.04em}
+.v74-at-timeline-heading>span:first-child{color:var(--v19-text,#eee);font-weight:800}
+.v74-at-timeline-foot{margin-top:8px;white-space:nowrap;font-size:9px}
+.v74-at-timeline-foot strong{color:var(--v19-text,#eee)}
+.v74-at-timeline-track{position:relative;height:30px;display:flex;align-items:center;isolation:isolate}
+.v74-at-timeline-track::before{content:"";position:absolute;left:0;right:0;height:4px;
+  background:var(--v19-line-strong,#444);border-radius:6px;pointer-events:none;z-index:0}
+.v74-at-timeline-progress{height:4px;border-radius:6px;position:absolute;left:0;
+  background:var(--v19-accent,#c8c8c8);pointer-events:none;transition:width .13s linear;z-index:1}
+.v74-at-timeline-track i{width:4px;height:10px;display:block;position:absolute;top:10px;z-index:2;
+  background:var(--v19-bull,#47b99b);border-radius:1px;opacity:.85;pointer-events:none}
+.v74-at-timeline-track i[data-positive="false"]{background:var(--v19-bear,#d58f9c)}
+.v74-at-timeline-track input[type="range"]{
+  width:100%;height:30px;margin:0;position:absolute;inset:0;z-index:3;
+  appearance:none;-webkit-appearance:none;background:transparent;cursor:ew-resize;touch-action:pan-x;
+}
+.v74-at-timeline-track input[type="range"]::-webkit-slider-runnable-track{height:4px;background:transparent}
+.v74-at-timeline-track input[type="range"]::-moz-range-track{height:4px;background:transparent}
+.v74-at-timeline-track input[type="range"]::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;
+  border-radius:50%;background:var(--v19-text,#eee);border:3px solid var(--v19-accent,#aaa);
+  box-shadow:0 0 0 4px #9f868122;cursor:grab;
+}
+.v74-at-timeline-track input[type="range"]::-moz-range-thumb{
+  width:10px;height:10px;border-radius:50%;background:var(--v19-text,#eee);
+  border:3px solid var(--v19-accent,#aaa);cursor:grab;
+}
+.v74-at-timeline-track input[type="range"]:focus-visible{outline:2px solid var(--v19-accent);outline-offset:5px}
+.v74-at-timeline.compact{display:none}
+.v74-at-selected-beacon{animation:v74-trade-arrives .35s ease-out both}
+.v74-at-playhead-pulse{transform-box:fill-box;transform-origin:center}
+@keyframes v74-market-breath {50%{opacity:.45;transform:scale(1.8)}}
+@media(prefers-reduced-motion:no-preference){
+  .v74-at-playhead-pulse{animation:v74-market-breath 1.75s ease-in-out infinite}
+}
+@media(max-width:780px){
+  .v74-at-timeline.chart{display:none}
+  .v74-at-timeline.compact{display:block;padding:0;border:0;margin:0}
+  .v74-at-timeline.compact .v74-at-timeline-track{height:24px}
+  .v74-at-timeline.compact .v74-at-timeline-track i{top:7px}
+  .v74-at-timeline.compact .v74-at-timeline-progress{transition:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .v74-at-timeline-progress{transition:none}
+  .v74-at-selected-beacon,.v74-at-playhead-pulse{animation:none!important}
+}
