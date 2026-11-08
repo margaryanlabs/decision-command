@@ -2478,6 +2478,10 @@ export function VetoChartsExperience() {
         <div id="v64-mobile-more" className="v10-more-menu" ref={morePanelRef}
           role="group" aria-label={ru ? "Дополнительные разделы VETO" : "More VETO sections"}>
           <strong className="v64-more-heading">{ru ? "ДОПОЛНИТЕЛЬНО" : "MORE TOOLS"}</strong>
+          <button type="button" data-v74-auto-trade-more
+            onClick={() => {setMoreOpen(false);setAutoTradeOpen(true);}}>
+            <Bot size={17}/>{ru ? "Auto Trade · Paper Lab" : "Auto Trade · Paper Lab"}
+          </button>
           <button type="button" onClick={() => {
             setMoreOpen(false);
             setPanelOpen(false);
