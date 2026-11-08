@@ -9,6 +9,11 @@ const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
   })));
+// Private V74 product exploration; loaded only after choosing Auto Trade.
+const VetoAutoTradeExperience = lazy(() =>
+  import("@/components/charts/veto-autotrade-experience").then(module => ({
+    default: module.VetoAutoTradeExperience,
+  })));
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsAccountPage = lazy(() =>
@@ -35,6 +40,7 @@ const root = createRootRoute({
 });
 const index = createRoute({ getParentRoute: () => root, path: "/", component: VetoChartsExperience });
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
+const autoTrade = createRoute({getParentRoute:()=>root,path:"/veto-auto-trade",component:VetoAutoTradeExperience});
 const account = createRoute({getParentRoute:()=>root,path:"/account",component:VetoChartsAccountPage});
 const terms = createRoute({ getParentRoute: () => root, path: "/terms",
   component: () => <VetoChartsLegalPage kind="terms" /> });
@@ -45,6 +51,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, account, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, autoTrade, account, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
