@@ -3,7 +3,7 @@
  * experience (.vc73-auth) and the real V19 terminal dark theme.
  *
  * ACCOUNT NEUTRALS: #07080b / #191b21 / #111317 / #34373e / #e9e9ec
- * TERMINAL: #959ba5 bull, #e5364b bear, #9aa9ba neutral research ink.
+ * DEMO CHART: #3acb9e bullish candles, #e5364b bearish candles. All UI accent is RED.
  * No new branding, no amber/orange chart candles, no WebGL.
  *
  * Intentionally scoped to the landing, not the live chart or auth page.
@@ -340,4 +340,108 @@
   .vc86-landing .vc86-intro,
   .vc86-landing .vc86-actions {animation:none!important;transform:none!important}
   .vc86-landing .vc86-card:hover {transform:none}
+}
+
+/* V90 VISUAL REFINEMENT — aggressive red identity, disciplined terminal UX.
+   No amber/gold is used in the landing. All values come from the V90 palette. */
+.vc86-landing{
+  --vc90-red:#e5364b;
+  --vc90-red-hover:#ff5367;
+  --vc90-red-deep:#b91e36;
+  --vc90-red-soft:#5a1929;
+  --vc90-foreground:#e9e9ec;
+  --vc90-backdrop:#07080b;
+  --vc90-graphite:#191b21;
+  --vc90-muted:#959ba5;
+}
+.vc86-landing .vc86-hero{
+  background:radial-gradient(ellipse 60% 68% at 96% 47%,#5a192926,transparent 76%);
+}
+.vc86-landing .vc86-header{
+  box-shadow:0 1px 0 #e5364b16;
+}
+.vc86-landing .vc88-brand-symbol>span{
+  color:#f04455;
+  text-shadow:0 0 44px #e5364b30;
+}
+.vc86-landing .vc86-hero h1 em{color:#ff5367}
+.vc86-landing .vc86-live-line{color:#a9afb9}
+.vc86-landing .vc86-head-cta,.vc86-landing .vc86-cta-primary{
+  background:linear-gradient(115deg,#ef4055,#b91e36)!important;
+  border-color:#e5364b;
+  color:#ffffff!important;
+  font-weight:790;
+  box-shadow:0 10px 35px #5a192947,0 0 0 1px #ffffff14 inset;
+}
+.vc86-landing .vc86-head-cta:hover,.vc86-landing .vc86-cta-primary:hover{
+  background:linear-gradient(115deg,#ff5367,#c91f39)!important;
+  box-shadow:0 12px 40px #5a19296a;
+}
+.vc86-landing .vc86-cta-secondary{
+  border-color:#49434b;
+  background:#191b21;
+  color:#f1f2f5!important;
+}
+.vc86-landing .vc86-cta-secondary:hover{
+  border-color:#e5364b;background:#241319;
+}
+.vc86-landing .vc87-terminal{
+  border:1px solid #48404a;
+  box-shadow:0 32px 100px #00000099,0 0 0 1px #ffffff09 inset;
+}
+.vc86-landing .vc87-terminal:hover,.vc86-landing .vc87-terminal:focus-within{
+  border-color:#ad3448;
+  box-shadow:0 32px 105px #000000aa,0 0 40px #5a19291c;
+}
+.vc86-landing .vc87-terminal-chrome{border-bottom-color:#47343f}
+.vc86-landing .vc87-periods button[aria-pressed="true"]{
+  background:#5a1929;
+  box-shadow:0 0 0 1px #e5364b5e;
+  color:#ffffff;
+}
+.vc86-landing .vc87-switches button[aria-pressed="true"]{
+  background:#241319;color:#f5e9ec;border-color:#9e3043;
+}
+.vc86-landing .vc87-replay-actions button.vc87-play-btn{
+  border-color:#df364b;
+  background:#5a1929;color:#ffffff;
+}
+.vc86-landing .vc87-chart-top-label i{
+  background:#e5364b;
+  box-shadow:0 0 10px #e5364b8b;
+}
+.vc86-landing .vc87-chart-stage{
+  background:
+    radial-gradient(ellipse 50% 40% at 68% 52%,#5a192924,transparent 85%),
+    linear-gradient(180deg,#111317,#0e1014);
+}
+.vc86-landing .vc86-card{
+  position:relative;overflow:hidden;
+  border-color:#34373e;
+  background:linear-gradient(145deg,#191b21,#101217);
+}
+.vc86-landing .vc86-card::before{
+  content:"";position:absolute;height:2px;left:22px;right:22px;top:0;
+  background:linear-gradient(90deg,#e5364b,transparent);
+  opacity:.35;pointer-events:none;
+}
+.vc86-landing .vc86-card:hover{
+  border-color:#953244;
+  box-shadow:0 18px 48px #00000055;
+}
+.vc86-landing .vc86-card:hover::before{opacity:.88}
+.vc86-landing .vc86-steps>div{border-top-color:#79303d}
+.vc86-landing .vc86-footer{border-top-color:#34373e}
+@media(max-width:850px){
+  .vc86-landing .vc86-hero{background:none}
+}
+@media(max-width:550px){
+  .vc86-landing .vc86-head-cta{padding:8px 10px}
+  .vc86-landing .vc86-cta-primary,.vc86-landing .vc86-cta-secondary{
+    min-height:52px;white-space:normal;
+  }
+  .vc86-landing .vc87-terminal{border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .vc86-landing .vc86-card:hover{transform:none}
 }
