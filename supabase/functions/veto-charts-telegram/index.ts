@@ -79,7 +79,7 @@ Deno.serve(async req=>{
     return respond(req,{ok:true,token,user,
       favorites:(favorites.data??[]).map(x=>x.symbol)});
   }
-  if(request.action!=="watch_add"&&request.action!=="watch_remove")
+  if(request.action!=="watch_add"&&request.action!=="watch_remove"&&request.action!=="logout")
     return respond(req,{ok:false,error:"UNKNOWN_ACTION"},404);
   const authorization=req.headers.get("authorization")??"";
   const token=authorization.startsWith("Bearer ")?authorization.slice(7):"";
@@ -91,6 +91,11 @@ Deno.serve(async req=>{
   if(result.error)return respond(req,{ok:false,error:"DATABASE_UNAVAILABLE"},503);
   if(!result.data||Date.parse(result.data.expires_at)<=Date.now())
     return respond(req,{ok:false,error:"SESSION_EXPIRED"},401);
+  if(request.action==="logout"){
+    const revoked=await db.from("vc_tg_sessions").delete().eq("token_hash",hashed);
+    if(revoked.error)return respond(req,{ok:false,error:"DATABASE_UNAVAILABLE"},503);
+    return respond(req,{ok:true});
+  }
   const telegramId=result.data.telegram_id;
   if(!validSymbol(request.symbol))return respond(req,{ok:false,error:"INVALID_SYMBOL"},400);
   if(request.action==="watch_add"){
