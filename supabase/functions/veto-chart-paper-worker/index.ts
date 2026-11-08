@@ -17,7 +17,7 @@ const goodNumber = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 && n < 1e10 ? n : null;
 };
-import { evaluatePaperHypothesis, type PaperHypothesis, type PaperBar } from "./strategy.ts";
+import { evaluatePaperHypothesis, type PaperHypothesis, type PaperBar, type PaperBookEvidence } from "./strategy.ts";
 type Run = { id: string; symbol: string; strategy: PaperHypothesis };
 type Bar = PaperBar;
 
@@ -75,6 +75,37 @@ async function getClosedBars(symbol: string, now: number): Promise<Bar[]> {
   return values.sort((a,b)=>a.t-b.t).slice(-42);
 }
 
+/** Public L2 snapshot: time-stamped best book and five-level notional context. */
+async function getL2(symbol:string):Promise<PaperBookEvidence>{
+  const response=await fetch("https://api.hyperliquid.xyz/info",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({type:"l2Book",coin:symbol}),
+    signal:AbortSignal.timeout(7000),
+  });
+  if(!response.ok)throw Error("L2_UNAVAILABLE");
+  const data:unknown=await response.json();
+  if(!data||typeof data!=="object")throw Error("L2_INVALID");
+  const item=data as {coin?:unknown;time?:unknown;levels?:unknown};
+  const observedAt=Number(item.time),now=Date.now();
+  if(item.coin!==symbol||!Number.isSafeInteger(observedAt)||
+     observedAt>now+1000||now-observedAt>20000||
+     !Array.isArray(item.levels)||item.levels.length!==2||
+     !item.levels.every(Array.isArray))throw Error("L2_TIME_OR_LEVELS_INVALID");
+  const levels=item.levels as Array<Array<{px?:unknown;sz?:unknown}>>;
+  const topBid=levels[0]?.[0],topAsk=levels[1]?.[0];
+  const bid=goodNumber(topBid?.px),ask=goodNumber(topAsk?.px);
+  const bidSize=goodNumber(topBid?.sz),askSize=goodNumber(topAsk?.sz);
+  if(bid===null||ask===null||bidSize===null||askSize===null||bid>=ask)
+    throw Error("L2_INVALID_BEST_BID_ASK");
+  const depth=(side:Array<{px?:unknown;sz?:unknown}>)=>side.slice(0,5).reduce((sum,row)=>{
+    const px=goodNumber(row.px),sz=goodNumber(row.sz);
+    return px===null||sz===null?sum:sum+px*sz;
+  },0);
+  const bidDepthUsd=depth(levels[0]!),askDepthUsd=depth(levels[1]!);
+  if(bidDepthUsd<=0||askDepthUsd<=0)throw Error("L2_DEPTH_UNAVAILABLE");
+  return {observedAt,bid,ask,bidSize,askSize,bidDepthUsd,askDepthUsd};
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   const token = req.headers.get("x-veto-paper-scheduler") ?? "";
@@ -99,20 +130,31 @@ Deno.serve(async (req: Request) => {
   catch { return json({ status: "QUOTE_UNAVAILABLE", running: runs.length }, 503); }
 
   const symbols = [...new Set(runs.map(r=>r.symbol))];
-  const bars = new Map<string,Bar[]>();
-  const failures: string[] = [];
-  await Promise.all(symbols.map(async symbol => {
-    try { bars.set(symbol, await getClosedBars(symbol, started)); }
-    catch { failures.push(symbol); bars.set(symbol, []); }
+  const bars=new Map<string,Bar[]>();
+  const books=new Map<string,PaperBookEvidence>();
+  const missingBars:string[]=[];
+  const missingBooks:string[]=[];
+  await Promise.all(symbols.map(async symbol=>{
+    const outcomes=await Promise.allSettled([
+      getClosedBars(symbol,started),getL2(symbol),
+    ]);
+    if(outcomes[0]?.status==="fulfilled")bars.set(symbol,outcomes[0].value);
+    else{bars.set(symbol,[]);missingBars.push(symbol);}
+    if(outcomes[1]?.status==="fulfilled")books.set(symbol,outcomes[1].value);
+    else missingBooks.push(symbol);
   }));
   const out = { recorded: 0, fills: 0, waiting: 0, duplicated: 0, failures: 0 };
   for (const run of runs) {
     const price = marks.prices.get(run.symbol);
     if (price === undefined) { out.failures++; continue; }
     // All signal inputs precede this actual server-side public mid observation.
-    const signal = evaluatePaperHypothesis(run.strategy, price, bars.get(run.symbol) ?? [], Date.parse(marks.observedAt));
+    // An execution receipt is NEVER timestamped before the last signal input.
+    const decisionTime=Date.now();
+    const signal=evaluatePaperHypothesis(
+      run.strategy,price,bars.get(run.symbol)??[],decisionTime,books.get(run.symbol)??null,
+    );
     const result = await db.rpc("veto_chart_paper_worker_record", {
-      p_id: run.id, p_price: price, p_at: marks.observedAt,
+      p_id: run.id, p_price: price, p_at: new Date(decisionTime).toISOString(),
       p_signal: signal.signal, p_reason: signal.reason,
     });
     if (result.error) { out.failures++; continue; }
@@ -125,5 +167,5 @@ Deno.serve(async (req: Request) => {
     }
   }
   return json({ status: out.failures?"PARTIAL":"OK", running: runs.length,
-    ...out, missingCandleSources: failures, elapsed_ms: Date.now()-started });
+    ...out, missingCandleSources: missingBars, missingL2Sources: missingBooks, elapsed_ms: Date.now()-started });
 });
