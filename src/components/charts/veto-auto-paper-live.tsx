@@ -22,7 +22,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
 type Props={ru:boolean;onClose:()=>void;initialSymbol?:string};
-const fmt=(v:unknown)=>Number.isFinite(Number(v))?
+const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 const clock=(v:string|null|undefined,ru:boolean)=>v?
@@ -290,7 +290,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
       {isMyBot&&run?<button type="button" className="v75-main-action"
        onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||run.status==="RISK_HALTED"}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}
-       {run.status==="RUNNING"?(ru?"Остановить Paper Bot":"Pause Paper Bot"):(ru?"Продолжить Paper Bot":"Resume Paper Bot")}
+       {run.status==="RUNNING"?(ru?"Пауза Paper Bot":"Pause Paper Bot"):(ru?"Продолжить Paper Bot":"Resume Paper Bot")}
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
        <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
       </button>}
