@@ -9,6 +9,8 @@ export type VetoLiveMarketState = {
   tradesCurrent: boolean; bookCurrent: boolean;
   tradesAt: number | null; bookAt: number | null;
   trades: VetoLiveTrade[]; book: VetoLiveBook | null;
+  /** Last 3 exact valid exchange L2 snapshots in this connection only. */
+  bookHistory: VetoLiveBook[];
   buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
   /** Only uninterrupted observed, non-snapshot executions. Reconnect resets. */
   session: { startedAt:number|null; buyQuote:number; sellQuote:number; tradeCount:number };
@@ -16,7 +18,7 @@ export type VetoLiveMarketState = {
 };
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
-  tradesAt:null,bookAt:null,trades:[],book:null,buyQuote:0,sellQuote:0,
+  tradesAt:null,bookAt:null,trades:[],book:null,bookHistory:[],buyQuote:0,sellQuote:0,
   quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
@@ -31,7 +33,7 @@ export function connectVetoLiveMarket(
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
   let stopped=false, socket:WebSocket|null=null, reconnect:number|null=null;
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
-  let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
+  let book:VetoLiveBook|null=null, bookHistory:VetoLiveBook[]=[], newest:VetoLiveTrade[]=[];
   let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
   let sessionStartedAt:number|null=null,sessionBuy=0,sessionSell=0,sessionCount=0;
@@ -65,6 +67,7 @@ export function connectVetoLiveMarket(
       bookCurrent || tradesCurrent?"DEGRADED":"CONNECTING";
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:[...newest],book:bookCurrent?book:null,
+      bookHistory:bookCurrent?[...bookHistory]:[],
       buyQuote,sellQuote,tradeCount,quote,
       session:{startedAt:sessionStartedAt,buyQuote:sessionBuy,sellQuote:sessionSell,tradeCount:sessionCount},
       latestEvent:lastEvent,history:[...history]});
@@ -96,6 +99,8 @@ export function connectVetoLiveMarket(
       if(nextBook && (bookAt===null || nextBook.observedAt>bookAt)){
         // Out-of-order or repeated L2 snapshots never advance a three-snapshot alert.
         book=nextBook;bookAt=nextBook.observedAt;
+        // Snapshot history belongs to this uninterrupted socket, never to Replay.
+        bookHistory=[...bookHistory,nextBook].slice(-3);
         const ratio=vetoBookImbalance(nextBook).buyShare;
         const side=ratio>.7?"B":ratio<.3?"A":null;
         bookStreak=side && side===bookSide?bookStreak+1:side?1:0;
@@ -129,7 +134,7 @@ export function connectVetoLiveMarket(
         socket=null;connected=false;
         // A reconnect starts a new continuous observation window. Never carry
         // old book/trade health or partial flow across an unobserved gap.
-        tradesAt=null;bookAt=null;book=null;newest=[];buckets=[];resetSession();
+        tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];resetSession();
         bookSide=null;bookStreak=0;
         publish();
         if(stopped || document.visibilityState==="hidden" || !navigator.onLine)return;
@@ -152,7 +157,7 @@ export function connectVetoLiveMarket(
       if(reconnect){window.clearTimeout(reconnect);reconnect=null;}
       clearConnection();
       // Old observations are retained only in history, never marked current.
-      book=null;bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
+      book=null;bookHistory=[];bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
       resetSession();
       publish();
     }else{open();publish();}
