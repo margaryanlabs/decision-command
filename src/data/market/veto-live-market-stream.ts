@@ -10,12 +10,14 @@ export type VetoLiveMarketState = {
   tradesAt: number | null; bookAt: number | null;
   trades: VetoLiveTrade[]; book: VetoLiveBook | null;
   buyQuote: number; sellQuote: number; tradeCount:number; quote: string;
+  /** Only uninterrupted observed, non-snapshot executions. Reconnect resets. */
+  session: { startedAt:number|null; buyQuote:number; sellQuote:number; tradeCount:number };
   latestEvent: VetoLiveEvent | null; history: VetoLiveEvent[];
 };
 const EMPTY = (quote: string): VetoLiveMarketState => ({
   status:"CONNECTING",tradesCurrent:false,bookCurrent:false,
   tradesAt:null,bookAt:null,trades:[],book:null,buyQuote:0,sellQuote:0,
-  quote,tradeCount:0,latestEvent:null,history:[],
+  quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
 
@@ -32,6 +34,8 @@ export function connectVetoLiveMarket(
   let book:VetoLiveBook|null=null, newest:VetoLiveTrade[]=[];
   let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
+  let sessionStartedAt:number|null=null,sessionBuy=0,sessionSell=0,sessionCount=0;
+  const resetSession=()=>{sessionStartedAt=null;sessionBuy=0;sessionSell=0;sessionCount=0;};
   let lastPrintAlert=0, lastBookAlert=0, bookSide:"A"|"B"|null=null, bookStreak=0;
   const seen=new Set<string>(), seenQueue:string[]=[];
   const clearConnection=()=>{if(socket){const old=socket;socket=null;
@@ -61,7 +65,9 @@ export function connectVetoLiveMarket(
       bookCurrent || tradesCurrent?"DEGRADED":"CONNECTING";
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:[...newest],book:bookCurrent?book:null,
-      buyQuote,sellQuote,tradeCount,quote,latestEvent:lastEvent,history:[...history]});
+      buyQuote,sellQuote,tradeCount,quote,
+      session:{startedAt:sessionStartedAt,buyQuote:sessionBuy,sellQuote:sessionSell,tradeCount:sessionCount},
+      latestEvent:lastEvent,history:[...history]});
   };
   const onMessage=(event:MessageEvent)=>{
     try{
@@ -80,8 +86,9 @@ export function connectVetoLiveMarket(
         let bucket=buckets.find(b=>b.second===second);
         if(!bucket){bucket={second,buy:0,sell:0,count:0};buckets.push(bucket);}
         bucket.count++;
-        if(trade.side==="B")bucket.buy+=trade.quoteNotional;
-        else bucket.sell+=trade.quoteNotional;
+        if(trade.side==="B"){bucket.buy+=trade.quoteNotional;sessionBuy+=trade.quoteNotional;}
+        else{bucket.sell+=trade.quoteNotional;sessionSell+=trade.quoteNotional;}
+        sessionCount++;
         const candidate=vetoLiveEventForTrade(trade,quote);
         if(candidate)pushEvent(candidate,now);
       }
@@ -109,6 +116,8 @@ export function connectVetoLiveMarket(
       socket.onopen=()=>{
         if(stopped)return;
         connected=true;attempts=0;
+        // Receipt-time session start; never claim an exchange-wide CVD baseline.
+        sessionStartedAt=Date.now();sessionBuy=0;sessionSell=0;sessionCount=0;
         // One venue/market. Exact Spot @index is preserved.
         socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"trades",coin:symbol}}));
         socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"l2Book",coin:symbol}}));
@@ -120,7 +129,7 @@ export function connectVetoLiveMarket(
         socket=null;connected=false;
         // A reconnect starts a new continuous observation window. Never carry
         // old book/trade health or partial flow across an unobserved gap.
-        tradesAt=null;bookAt=null;book=null;newest=[];buckets=[];
+        tradesAt=null;bookAt=null;book=null;newest=[];buckets=[];resetSession();
         bookSide=null;bookStreak=0;
         publish();
         if(stopped || document.visibilityState==="hidden" || !navigator.onLine)return;
@@ -144,6 +153,7 @@ export function connectVetoLiveMarket(
       clearConnection();
       // Old observations are retained only in history, never marked current.
       book=null;bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
+      resetSession();
       publish();
     }else{open();publish();}
   };
