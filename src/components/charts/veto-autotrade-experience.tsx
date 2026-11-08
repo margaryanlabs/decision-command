@@ -76,11 +76,22 @@ function ClosedBarChart({bars,trades,selected,onSelect,ru}:{
        aria-label={`${t.direction} ${usd(t.pnl)}`}
        onClick={()=>onSelect(t.id)}
        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(t.id);}}}>
-       <circle cx={x} cy={y} r={active?10:8} fill="#0d1218" stroke={fill} strokeWidth={active?2:1.4}/>
+       {active && <g className="v74-at-selected-beacon" pointerEvents="none">
+         <line x1={x} x2={x} y1={T} y2={h-B} stroke={fill} strokeWidth="1" strokeDasharray="4 5" opacity=".5"/>
+         <rect x={Math.max(L+1,Math.min(w-R-130,x-64))} y={T+3} width="129" height="35"
+           rx="5" fill="#151b21" stroke={fill} strokeWidth=".85" />
+         <text x={Math.max(L+9,Math.min(w-R-122,x-56))} y={T+17} fill="#eaf1f5"
+           fontSize="10" fontWeight="800" fontFamily="monospace">{t.direction} / EX-POST</text>
+         <text x={Math.max(L+9,Math.min(w-R-122,x-56))} y={T+30} fill={fill}
+           fontSize="10" fontWeight="700" fontFamily="monospace">{usd(t.pnl)}</text>
+       </g>}
+       <circle cx={x} cy={y} r={active?11:8} fill="#0d1218" stroke={fill} strokeWidth={active?2.5:1.6}/>
        <path d={long?`M${x} ${y-4}l-4 6h8z`:`M${x} ${y+4}l-4 -6h8z`} fill={fill}/>
      </g>;
    })}
    <line x1={L} x2={w-R} y1={yy(current)} y2={yy(current)} stroke="#aab9c6" strokeDasharray="4 6" opacity=".65"/>
+   <circle className="v74-at-playhead-pulse" cx={xx(recent.length-1)} cy={yy(current)} r="6"
+     stroke="#e8e4e0" strokeWidth="1.2" fill="#1b1818" opacity=".92"/>
    <text x={w-R+14} y={yy(current)+4} fontSize="11" fontWeight="700" fontFamily="monospace" fill="#e7eef4">{current.toFixed(current>100?0:3)}</text>
    {[0,.25,.5,.75,1].map((v,i)=>{
      const idx=Math.floor(v*(recent.length-1));
@@ -90,6 +101,40 @@ function ClosedBarChart({bars,trades,selected,onSelect,ru}:{
    })}
  </svg>;
 }
+
+function ReplayTimeline({
+ bars,trades,cursor,onSeek,ru,compact=false,
+}:{
+ bars:readonly Candle[];trades:readonly AutotradeFill[];
+ cursor:number;onSeek:(index:number)=>void;ru:boolean;compact?:boolean;
+}){
+ const last=Math.max(0,bars.length-1);
+ return <div className={"v74-at-timeline "+(compact?"compact":"chart")}
+   data-v74-replay-timeline>
+   {!compact&&<div className="v74-at-timeline-heading">
+     <span>VETO / CHRONOLOGY</span>
+     <span>{ru?"Перемещай ползунок по историческим свечам":"Scrub completed historical candles"}</span>
+   </div>}
+   <div className="v74-at-timeline-track">
+     <div className="v74-at-timeline-progress" style={{width:String((cursor+1)*100/Math.max(1,bars.length))+"%"}} />
+     {trades.map(t=>{
+       const index=bars.findIndex(c=>c.openTime===t.enteredAt);
+       if(index<0)return null;
+       return <i key={t.id} data-positive={t.pnl>=0}
+         style={{left:String((index+.5)*100/Math.max(1,bars.length))+"%"}}/>;
+     })}
+     <input type="range" min="0" max={String(last)} step="1" value={Math.min(last,cursor)}
+       aria-label={ru?"Перемотать историческую симуляцию":"Scrub historical simulation"}
+       onChange={e=>onSeek(Number(e.target.value))} />
+   </div>
+   {!compact&&<div className="v74-at-timeline-foot">
+     <span>{bars.length?utc(bars[0].openTime,ru):"—"} UTC</span>
+     <strong>{cursor+1} / {bars.length}</strong>
+     <span>{bars.length?utc(bars[last].closeTime,ru):"—"} UTC</span>
+   </div>}
+ </div>;
+}
+
 function EquityPlot({initial,trades}:{initial:number;trades:readonly AutotradeFill[]}){
  const values=[initial,...trades.map(t=>t.balanceAfter)];
  const min=Math.min(...values),max=Math.max(...values),pad=Math.max(1,(max-min)*.20);
@@ -161,6 +206,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
  const winners=trades.filter(t=>t.pnl>0).length;
  const winRate=trades.length?100*winners/trades.length:0;
  const drawdown=autotradeDrawdown(trades,capital??1000);
+ const seek=(index:number)=>{setRunning(false);setCursor(Math.max(0,Math.min(bars.length-1,index)));setSelectedId(null);};
  function toggle(){
    if(capital===null){setError(ru?"Введите сумму от $1 до $1 трлн.":"Enter $1 to $1 trillion.");return;}
    setError("");
@@ -217,7 +263,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
            <button type="button" className="v74-at-settings-toggle" onClick={()=>setSettingsOpen(true)} aria-expanded={settingsOpen}
              aria-controls="v74-at-settings-panel"><SlidersHorizontal size={16}/><span>{ru?"Стратегия":"Strategy"}</span></button>
          </div>
-         <div className="v74-at-command-track"><div style={{width:`${Math.round(100*(cursor+1)/Math.max(bars.length,1))}%`}}/></div>
+         <ReplayTimeline bars={bars} trades={all} cursor={cursor} onSeek={seek} ru={ru} compact/>
          <span className="v74-at-command-caption">{source==="observed"?
            "HYPERLIQUID · HISTORICAL CANDLES":"SYNTHETIC SAMPLE · HISTORICAL REPLAY"}</span>
        </div>
@@ -287,6 +333,7 @@ export function VetoAutoTradeExperience({ru,onClose,initialSymbol="BTC"}:V74Prop
              </div>
              <ClosedBarChart bars={visible} trades={trades} selected={selected?.id??null}
                onSelect={setSelectedId} ru={ru}/>
+             <ReplayTimeline bars={bars} trades={all} cursor={cursor} onSeek={seek} ru={ru}/>
              <div className="v74-at-chart-bottom"><span><i className="v74-at-buy"/>LONG</span>
                <span><i className="v74-at-sell"/>SHORT</span>
                <span>{ru?"Свечи":"Bars"} {visible.length}/{bars.length}</span>
