@@ -25,14 +25,14 @@ export type V79PathOptions={
   volumeHeight:number;
   maxVolume:number;
 };
-/** Emits a true rounded-rectangle outline, not a sharp-corner approximation. */
+/** Emits a elliptical arc rounded-rectangle path, matching SVG <rect rx> corners. */
 export function v79RoundedRectPath(left:number,top:number,width:number,height:number,radius=.45):string{
   if(![left,top,width,height,radius].every(Number.isFinite)||
     width<=0||height<=0)return "";
   const r=Math.min(Math.max(0,radius),width/2,height/2);
   const right=left+width,bottom=top+height;
   if(r===0)return `M${left} ${top}H${right}V${bottom}H${left}Z`;
-  return `M${left+r} ${top}H${right-r}Q${right} ${top} ${right} ${top+r}V${bottom-r}Q${right} ${bottom} ${right-r} ${bottom}H${left+r}Q${left} ${bottom} ${left} ${bottom-r}V${top+r}Q${left} ${top} ${left+r} ${top}Z`;
+  return `M${left+r} ${top}H${right-r}A${r} ${r} 0 0 1 ${right} ${top+r}V${bottom-r}A${r} ${r} 0 0 1 ${right-r} ${bottom}H${left+r}A${r} ${r} 0 0 1 ${left} ${bottom-r}V${top+r}A${r} ${r} 0 0 1 ${left+r} ${top}Z`;
 }
 export function v79BatchCandlePaths(
   rows:readonly V79CandleGeometry[],opts:V79PathOptions,
