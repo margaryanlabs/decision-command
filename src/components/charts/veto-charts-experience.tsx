@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
+import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {
   Activity,
   ArrowUpRight,
@@ -200,6 +201,15 @@ export function VetoChartsExperience() {
   // local browser-frame cadence, and no telemetry leaves the device.
   const perfProbe=standaloneReview&&typeof window!=="undefined"&&
     new URLSearchParams(window.location.search).get("perf")==="1";
+  const [rendererMode,setRendererMode]=useState<V81RendererMode>(()=>
+    v81RequestedRenderer(typeof window!=="undefined"?window.location.search:"",standaloneReview));
+  const changeDiagnosticRenderer=useCallback((mode:V81RendererMode)=>{
+    if(!perfProbe)return;
+    setRendererMode(mode);
+    const url=new URL(window.location.href);
+    url.searchParams.set("renderer",mode);
+    window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+  },[perfProbe]);
   const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
     standaloneReview && typeof window!=="undefined"
       ? readRequestedChartMarket(window.location.search) : null);
@@ -1818,6 +1828,7 @@ export function VetoChartsExperience() {
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
               <VetoChartsCanvas
+                  rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 result={result}
                 interval={interval}
@@ -2524,7 +2535,8 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
-        {perfProbe&&<VetoChartsV79PerfHud ru={ru}/>}
+        {perfProbe&&<VetoChartsV79PerfHud ru={ru} mode={rendererMode}
+          onModeChange={changeDiagnosticRenderer}/>}
         <footer className="v10-statusbar">
           <span>
             <Activity size={12} />
