@@ -15,11 +15,11 @@ const cssFiles=[
 ];
 const palette=new Set([
   "#07080b","#0e1014","#111317","#191b21","#24262a",
-  "#29282a","#34373e","#302720","#76513e",
+  "#29282a","#34373e","#241319","#5a1929",
   "#e9e9ec","#f0eeed","#959ba5","#737982",
-  "#dca886","#bc927c","#c6a089","#edc09c","#c38d72",
-  "#efbc8d","#3acb9e","#e16d7f","#9aa9ba","#dce5ed",
-  "#858d98","#bca08d","#f0d6c3","#000000","#ffffff",
+  "#e5364b","#af3447","#ff5367","#ef4055","#b91e36","#d14659",
+  "#3acb9e","#9aa9ba","#dce5ed","#858d98",
+  "#000000","#ffffff",
 ]);
 function rgbHex(input){
   const x=input.slice(1).toLowerCase();
@@ -45,22 +45,21 @@ test("V89 strips old brand colors from every legacy CSS layer, not only the fina
   }
 });
 
-test("V89 limits green/red identity hues to real observed-direction semantics",()=>{
+test("V90 reserves green for bullish candles; all branded UI is crimson red",()=>{
   for(const path of cssFiles){
     const source=read(path);
     if(path.endsWith("veto-charts-v88-brand.css")){
       assert.match(source,/--vc88-bull:#3acb9e/);
-      assert.match(source,/--vc88-bear:#e16d7f/);
-      // Existing token definitions are allowed, stray red/green surfaces aren't.
-      const afterTokens=source.replace("--vc88-bull:#3acb9e","")
-        .replace("--vc88-bear:#e16d7f","");
-      assert.doesNotMatch(afterTokens,/#3acb9e|#e16d7f/);
+      assert.match(source,/--vc88-bear:#e5364b/);
+      assert.doesNotMatch(source.replace("--vc88-bull:#3acb9e",""),/#3acb9e/);
     }else{
-      assert.doesNotMatch(source,/#3acb9e|#e16d7f/);
+      assert.doesNotMatch(source,/#3acb9e/);
     }
+    assert.doesNotMatch(source,/#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d/i);
   }
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(chart,/const shade=bull\?"#3acb9e":"#e16d7f"/);
+  assert.match(chart,/const shade=bull\\?"#3acb9e":"#e5364b"/);
+  assert.match(chart,/stroke="#e5364b"/);
 });
 
 test("V89 confirms an annotation only once its next two demo candles exist",()=>{
