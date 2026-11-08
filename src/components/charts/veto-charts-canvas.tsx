@@ -25,6 +25,7 @@ import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-char
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
+import {v84PrecisionPinchTarget} from "@/domain/veto-charts-v84-gesture-drawings";
 import {
   chartCandleInspection,
   chartWindow,
@@ -970,37 +971,22 @@ export function VetoChartsCanvas({
           event.currentTarget.setPointerCapture(event.pointerId);
       } catch { /* Android WebView may cancel a pointer during a pinch. */ }
     }
-    if (drag.multiTouch && points.length === 2 && drag.distance > 0) {
+    if (drag.multiTouch && points.length === 2 && drag.distance >= 8) {
       drag.moved = true;
       suppressClick.current = true;
-      const distance = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
-      if (distance > 0) {
-        const midpoint = position({
-          clientX: (points[0]!.x + points[1]!.x) / 2,
-          clientY: (points[0]!.y + points[1]!.y) / 2,
-        });
-        if (midpoint && g.right > g.left) {
-          const targetFraction = Math.max(
-            0,
-            Math.min(1, (midpoint.x - g.left) / (g.right - g.left)),
-          );
-          const factor = drag.distance / distance;
-          // Ignore pointer sensor jitter; otherwise Android can trigger React
-          // work with no actual visible change while both fingers are resting.
-          if (
-            Math.abs(factor - 1) > 0.01 ||
-            Math.abs(targetFraction - drag.pinchStartFraction) > 0.01
-          )
-            gestureFrames.schedule(
-              zoomChartViewportAt(
-                result.rows,
-                drag.view,
-                factor,
-                drag.pinchStartFraction,
-                targetFraction,
-              ),
-            );
-        }
+      const distance=Math.hypot(points[0]!.x-points[1]!.x,points[0]!.y-points[1]!.y);
+      const midpoint=position({
+        clientX:(points[0]!.x+points[1]!.x)/2,
+        clientY:(points[0]!.y+points[1]!.y)/2,
+      });
+      if(midpoint&&g.right>g.left){
+        const targetFraction=Math.max(0,Math.min(1,
+          (midpoint.x-g.left)/(g.right-g.left)));
+        const next=v84PrecisionPinchTarget(
+          result.rows,drag.view,gestureFrames.latest(viewport),
+          drag.distance,distance,drag.pinchStartFraction,targetFraction,
+        );
+        if(next)gestureFrames.schedule(next);
       }
     } else if (
       !drag.multiTouch &&
