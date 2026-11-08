@@ -96,9 +96,9 @@ export function parseBinanceDerivatives(
 
 export function parseBybitDerivatives(raw: unknown, symbol: string, now: number): DerivativesRow | null {
   if (!validSymbol(symbol) || !isObject(raw) || raw["retCode"] !== 0 ||
-      !isObject(raw["result"]) || raw["result"].category !== "linear" ||
-      !Array.isArray(raw["result"].list) || raw["result"].list.length !== 1) return null;
-  const ticker = raw["result"].list[0] as unknown;
+      !isObject(raw["result"]) || raw["result"]["category"] !== "linear" ||
+      !Array.isArray(raw["result"]["list"]) || raw["result"]["list"].length !== 1) return null;
+  const ticker = raw["result"]["list"][0] as unknown;
   if (!isObject(ticker)) return null;
   const instrument = symbol + "USDT";
   if (ticker["symbol"] !== instrument) return null;
@@ -141,7 +141,7 @@ export function parseDerivativesEnvelope(raw: unknown, symbol: string, now: numb
         item["fundingPeriod"] !== (item["venue"] === "Hyperliquid" ? "1h" : "VENUE_DEFINED") ||
         item["timeProvenance"] !== (item["venue"] === "Hyperliquid" ? "RECEIVED" : "EXCHANGE") ||
         checkedTime(item["observedAt"], now) === null || typeof item["source"] !== "string" ||
-        !item["source"].startsWith(item["venue"] + "/")) return null;
+        !item["source"].startsWith(String(item["venue"]) + "/")) return null;
     seen.add(item["venue"] as DerivativesVenue);
     rows.push(item as DerivativesRow);
   }
