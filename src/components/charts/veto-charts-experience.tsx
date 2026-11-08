@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Activity,
   ArrowUpRight,
@@ -1238,9 +1239,9 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Switch to English" : "Переключить на русский"}
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {standaloneReview ? <a className="v18-signin" href="/account" data-v73-account-link>
+        {standaloneReview ? <Link className="v18-signin" to="/account" data-v73-account-link>
           {ru ? "Аккаунт" : "Account"}<ArrowUpRight size={13}/>
-        </a> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
+        </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
         </a>}
       </>}/>
@@ -2504,12 +2505,12 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
-          {standaloneReview && <a className="v45-more-legal" href="/account">
+          {standaloneReview && <Link className="v45-more-legal" to="/account">
             <UserRound size={17}/>{ru ? "Мой аккаунт" : "My account"}
-          </a>}
-          <a className="v45-more-legal" href="/support">
+          </Link>}
+          <Link className="v45-more-legal" to="/support">
             <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
-          </a>
+          </Link>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>
             <Search size={17}/>
