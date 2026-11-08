@@ -5,10 +5,11 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Activity, ArrowRight, Bot, CheckCircle2, CirclePause, Clock3,
-  LoaderCircle, Play, RotateCcw, ShieldCheck, X,
+  Activity, ArrowRight, BarChart3, Bot, BrainCircuit, CheckCircle2, CirclePause, Clock3,
+  Lock, LoaderCircle, Play, RotateCcw, ShieldCheck, X,
 } from "lucide-react";
 import { CFG, unrealized, type Trade } from "@/lib/paper/engine";
+import { STRATEGIES, type StrategyId } from "@/lib/paper/strategies";
 import {
   createSession, fetchClosedBars, fetchHistory, load, reset, save,
   sessionStats, tick, type PaperSession, type PaperStats,
@@ -116,7 +117,7 @@ function StatBlock({ title, stats, highlight }: {
   </section>;
 }
 
-export function BotDemo({ ru = true, onClose, autoStart = true }: {
+export function BotDemo({ ru = true, onClose, autoStart = false }: {
   ru?: boolean; onClose?: () => void; autoStart?: boolean;
 }) {
   const [session, setSession] = useState<PaperSession | null>(null);
@@ -124,6 +125,7 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
   const [bootStep, setBootStep] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [storageError, setStorageError] = useState(false);
+  const [chosenStrategy, setChosenStrategy] = useState<StrategyId>("AUTO_REGIME");
   const [lastChecked, setLastChecked] = useState<number | null>(null);
   const sessionRef = useRef<PaperSession | null>(null);
   const bootController = useRef<AbortController | null>(null);
@@ -157,7 +159,7 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
       const outcome = await historyPromise;
       if (controller.signal.aborted) return;
       if (!outcome.ok) throw outcome.failure;
-      const state = createSession(outcome.history, SESSION_ID);
+      const state = createSession(outcome.history, SESSION_ID, Date.now(), chosenStrategy);
       commit(state);
     } catch (reason) {
       if (!controller.signal.aborted) {
@@ -168,13 +170,14 @@ export function BotDemo({ ru = true, onClose, autoStart = true }: {
       if (bootController.current === controller) bootController.current = null;
       if (!controller.signal.aborted) setBootStep(null);
     }
-  }, [commit]);
+  }, [commit, chosenStrategy]);
 
   useEffect(() => {
     const restored = load(SESSION_ID);
     if (restored) {
       sessionRef.current = restored;
       setSession(restored);
+      setChosenStrategy(restored.strategy ?? "SWING_BREAKOUT");
       started.current = true;
     } else if (autoStart) {
       void start();
