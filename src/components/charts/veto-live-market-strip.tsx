@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Activity, Bell, BellOff, ChevronDown, ChevronUp, MessageCircle, Radio, Waves } from "lucide-react";
 import {
   connectVetoLiveMarket, emptyVetoLiveMarket,
@@ -10,6 +10,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { VetoDecisionEvidenceChain } from "./veto-decision-evidence-chain";
 import { deriveVetoLivePulse, type VetoLivePulse } from "@/domain/veto-live-pulse";
 import "./veto-live-market-strip.css";
+const VetoDerivativesPanel = lazy(() => import("./veto-derivatives-panel").then(m => ({ default: m.VetoDerivativesPanel })));
 
 const number = (n: number, digits=2) =>
   Number.isFinite(n) ? new Intl.NumberFormat("en-US",{maximumFractionDigits:digits}).format(n) : "—";
@@ -55,7 +56,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
 }) {
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
-  const [view,setView]=useState<"flow"|"trades"|"book"|"decision">("flow");
+  const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
   const audioRef=useRef<AudioContext|null>(null);
@@ -117,6 +118,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
             ["flow",ru?"Поток":"Flow"],["trades",ru?"Сделки":"Trades"],
             ["book",ru?"Стакан":"Book"],
             ["decision",ru?"Контекст":"Context"],
+            ["derivatives",ru?"Деривативы":"Derivatives"],
           ] as const).map(([id,label])=>
             <button type="button" key={id} aria-pressed={view===id}
               onClick={()=>setView(id)}>{label}</button>)}
@@ -183,6 +185,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,enabled,ru,onAsk}
       {view==="decision" && <VetoDecisionEvidenceChain
         symbol={symbol} market={market} chart={chart} pulse={pulse}
         enabled={enabled} ru={ru} onAsk={onAsk}/>}
+      {view==="derivatives" && <Suspense fallback={<p className="v54-empty">{ru?"Загружаем модуль деривативов…":"Loading derivatives module…"}</p>}>
+        <VetoDerivativesPanel symbol={symbol} market={market} enabled={enabled} ru={ru}/>
+      </Suspense>}
       {view==="trades" && <div className="v54-table" data-v54-trades>
         <div className="v54-table-head"><span>{ru?"Время UTC":"UTC time"}</span>
           <span>{ru?"Цена":"Price"}</span><span>{ru?"Количество":"Size"}</span></div>
