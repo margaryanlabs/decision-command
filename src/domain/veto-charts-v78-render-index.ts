@@ -27,7 +27,7 @@ export function nearestEligibleCandleZone(
   let bestDistance=Infinity;
   for(const object of objects){
     if(!object.kind.endsWith("zone")||
-      object.confirmedAt>candleCloseTime||
+      !(object.confirmedAt<=candleCloseTime)||
       !object.anchors.every(anchor=>anchor.time<=candleCloseTime)||
       !Number.isFinite(object.price)||object.price<=0)continue;
     const distance=Math.abs(object.price-candleClosePrice);
