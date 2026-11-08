@@ -907,6 +907,29 @@ export function VetoChartsExperience() {
     setTimelineOpen(false);
     inspect(lastKnownStructure.id, false, false);
   };
+  const selectDrawingTool = (tool:"cursor"|"horizontal"|"trendline") => {
+    // The quick dock and advanced toolbar always update the SAME tool.
+    // Editing an old line must not silently persist when starting a new one.
+    if(tool!=="cursor"){
+      setSelectedDrawingId(null);
+      setEditPrices([]);
+    }
+    setDrawingTool(tool);
+  };
+  const openMobileDrawingList=()=>{
+    setToolsExpanded(true);
+    setPanelOpen(false);
+    setMoreOpen(false);
+    selectDrawingTool("cursor");
+    if(drawingsMenuRef.current)drawingsMenuRef.current.open=true;
+    // The controls are normally collapsed. Reveal the existing list without
+    // adding a duplicate bottom sheet or blocking the observed candle plot.
+    window.requestAnimationFrame(()=>{
+      document.querySelector(".v10-user-drawings-menu")?.scrollIntoView({
+        block:"nearest",behavior:"smooth",
+      });
+    });
+  };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
     if (!isChartMarketCoin(s) ||
         !markets.some(m => m.coin === s) ||
@@ -1445,7 +1468,7 @@ export function VetoChartsExperience() {
                     title={label}
                     aria-pressed={drawingTool === tool && !replay && !storageError && storageReady}
                     disabled={(!!replay || storageError || !storageReady) && tool !== "cursor"}
-                    onClick={() => setDrawingTool(tool)}
+                    onClick={() => selectDrawingTool(tool)}
                   >
                     <Icon size={16} />
                   </button>
@@ -1878,6 +1901,11 @@ export function VetoChartsExperience() {
                 ema={view.mode !== "clean" && view.layers.includes("ema")}
                 drawings={drawings}
                 drawingTool={replay || storageError || !storageReady ? "cursor" : drawingTool}
+                onDrawingTool={selectDrawingTool}
+                onUndoDrawing={()=>{if(!replay&&!storageError&&storageReady)
+                  changeDrawingHistory(undoDrawingHistory);}}
+                canUndoDrawing={!replay&&!storageError&&storageReady&&history.past.length>0}
+                onShowDrawings={openMobileDrawingList}
                 onCreateDrawing={createDrawing}
                 onMoveDrawingAnchor={updateDrawingAnchor}
                 canEditDrawings={!replay && !storageError && storageReady}
