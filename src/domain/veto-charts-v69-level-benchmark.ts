@@ -69,7 +69,6 @@ export type LevelBenchmarkReport = {
   caveats: readonly string[];
 };
 
-const METHODS: readonly BenchmarkMethod[] = ["VETO", "ROLLING20", "PLACEBO"];
 const SIDES: readonly BenchmarkSide[] = ["support", "resistance"];
 const MAX_BARS = 1800;
 const CAVEATS = [
