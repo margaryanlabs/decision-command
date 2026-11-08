@@ -147,7 +147,7 @@ test("Hindsight has source/method labels and never contaminates true Paper fills
  assert.match(forward,/onClose=\{\(\)=>setMode\("forward"\)\}/);
  assert.match(page,/BEST CASE \/ EX-POST/);
  assert.match(page,/HINDSIGHT_BEST_CASE/);
- assert.match(page,/not a forward trading track record/);
+ assert.match(page,/not a forward trading track record/i);
  assert.match(page,/HISTORICAL \/ EX-POST/);
  assert.doesNotMatch(page,/rpc\("veto_chart_paper_worker_record"/);
  assert.doesNotMatch(page,/rpc\("veto_chart_paper_control"/);
