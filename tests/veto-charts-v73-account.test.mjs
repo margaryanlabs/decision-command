@@ -65,6 +65,8 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.match(page,/shouldCreateUser:mode==="register"/);
   assert.match(page,/type:"email"/);
   assert.match(page,/vc_watchlist/);
+  assert.match(page,/from\("vc_watchlist"\)\.insert\(/);
+  assert.doesNotMatch(page,/from\("vc_watchlist"\)\.upsert\(/);
   assert.match(page,/vc_entitlements/);
   assert.match(page,/data-v73-account/);
   assert.match(page,/disabled=\{busy\|\|!client\}/);
