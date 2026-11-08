@@ -2385,7 +2385,7 @@ export function VetoChartsCanvas({
           <button
             type="button"
             disabled={!g}
-            aria-label={ru ? "Увеличить масштаб" : "Zoom in"
+            aria-label={ru ? "Увеличить масштаб" : "Zoom in"}
             onClick={() => onViewport(zoomChartViewport(result.rows, viewport, 0.8))}
           >
             <Plus size={15} />
