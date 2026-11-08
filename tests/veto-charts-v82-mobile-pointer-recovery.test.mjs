@@ -15,7 +15,7 @@ test("V82 interruption reliably abandons tracked pointer capture, not normal poi
   assert.match(code,/onLostPointerCapture=\{\(event\)=>\{/);
   assert.match(code,/if\(touches\.current\.has\(event\.pointerId\)\)abortPointerGesture\(\)/);
   assert.match(code,/touches\.current\.delete\(event\.pointerId\)/);
-  assert.match(code,/if\(!touches\.current\.size\)\{\s*gestureFrames\.flush\(\)/);
+  assert.match(code,/if\s*\(!touches\.current\.size\)\s*\{\s*gestureFrames\.flush\(\)/);
 });
 
 test("V82 tab backgrounding and Android window blur abort pending pan",()=>{
