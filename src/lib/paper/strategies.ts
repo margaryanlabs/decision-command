@@ -126,11 +126,21 @@ function choose(bars:readonly Bar[],model:StrategyId,d:MarketDiagnostics):
     if(prev.c<low&&last.c<low&&trendDown)return {side:"SHORT",reason:"Donchian20, 2 confirmed closes below"};
   }
   if(model==="MACD_MOMENTUM"){
-    const macd=(v:readonly number[])=>(ema(v,12)??0)-(ema(v,26)??0);
-    const sequence=Array.from({length:11},(_,i)=>macd(c.slice(0,c.length-10+i)));
-    const mNow=sequence.at(-1)!,mPrev=sequence.at(-2)!;
-    const sigNow=ema(sequence,9),sigPrev=ema(sequence.slice(0,-1),9);
-    if(sigNow===null||sigPrev===null||!strength||strength.value<20)return null;
+    // Canonical incremental MACD(12,26,9) from all already-observed closes.
+    // Compute full EMA streams, not a truncated 11-point signal seed.
+    const stream=(v:readonly number[],length:number)=>{
+      if(v.length<length)return [] as number[];
+      const out=[avg(v.slice(0,length))];
+      const k=2/(length+1);
+      for(let i=length;i<v.length;i++)out.push(out.at(-1)!+(v[i]!-out.at(-1)!)*k);
+      return out;
+    };
+    const fast=stream(c,12),slow=stream(c,26);
+    const macd=slow.map((v,i)=>fast[i+14]!-v);
+    const macdSignal=stream(macd,9);
+    const mNow=macd.at(-1)!,mPrev=macd.at(-2)!;
+    const sigNow=macdSignal.at(-1),sigPrev=macdSignal.at(-2);
+    if(sigNow===undefined||sigPrev===undefined||!strength||strength.value<20)return null;
     if(mNow>sigNow&&mPrev<=sigPrev&&trendUp)
       return {side:"LONG",reason:"MACD 12/26/9 bullish cross, ADX>=20"};
     if(mNow<sigNow&&mPrev>=sigPrev&&trendDown)
