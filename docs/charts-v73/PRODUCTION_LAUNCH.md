@@ -6,8 +6,10 @@
 - New email RLS tables: public.vc_profiles, vc_watchlist, vc_entitlements.
 - New Telegram backend-only tables: public.vc_tg_accounts, vc_tg_sessions, vc_tg_watchlist.
 - All VETO user tables have RLS and anon access is denied; email users can only update their own data, not Pro privileges.
-- Supabase Edge Function veto-charts-telegram v2 is deployed, but requires secret configuration.
-- Source branch: feature/veto-charts-v73-production-auth-telegram-20261108. Public site not yet deployed.
+- Supabase Edge Function veto-charts-telegram v3 is ACTIVE, but requires bot-token and exact allowed-origin secret configuration.
+- Source branch: feature/veto-charts-v73-production-auth-telegram-20261108.
+- New Render account: Labssss / workspace tea-dbo5kojm8hqs73fkdqv0, static site veto-charts-v73 (`https://veto-charts-v73.onrender.com`). 2026-11-08 deploy ae7c3cc4 is LIVE, with strict TypeScript, V73 tests and Vite build passing. HTTP/browser smoke tests still pending.
+- A separate Render Blueprint `render-labssss.yaml` has a REVIEWED BUT NOT YET APPLIED plan to adopt this SAME site and add SPA deep-link rewrite and headers: https://dashboard.render.com/blueprint/exs-dbo6400u01pc73ec3otg/sync/exe-dbo6408u01pc73ec3pjg . Do not approve without reviewing planned changes and receiving owner authorization.
 
 ## Email registration: required before external users
 New Supabase Free default SMTP is NOT production-capable. It accepts only organization team member email addresses (~2 emails/hour). New Free projects require custom SMTP for branded templates.
@@ -27,9 +29,9 @@ Verified Resend sending domain exists in the connected account: promptence.tech.
 6. No Telegram Stars billing or automatic Pro plan grants are implemented yet.
 
 ## Static deployment
-- render.yaml defines the independent V73 static web service. Owner must select the intended Render workspace and grant that service access to the private GitHub repository.
-- Build: npm ci && npm run typecheck:charts && npm run test:charts-account-v73 && npm run build:charts-review.
-- Publish: dist/charts-review. SPA route rewrite to index.html. Routes: / (charts), /account (consumer login).
+- The V73 static site EXISTS in the new Labssss workspace, and access to the private GitHub repository was confirmed by successful Git clone and Render build. `render-labssss.yaml` describes an optional Blueprint adoption of that exact existing site, not a new service.
+- Live build: npm ci --no-audit --no-fund && npm run typecheck:charts && npm run test:charts-account-v73 && npm run build:charts-review.
+- Publish: dist/charts-review. SPA rewrite /* -> /index.html is currently only PROPOSED in Blueprint; until applied, direct navigation to `/account` and legal routes may return 404.
 - Only public Supabase URL + publishable key appear in VITE environment values; neither service_role nor bot token belongs in browser code.
 - Once actually deployed, update Supabase allowed HTTPS origin; verify public UI, native mobile touch, recovery and all chart regressions.
 
@@ -43,4 +45,4 @@ Verified Resend sending domain exists in the connected account: promptence.tech.
 - Real email delivery; real signed Telegram auth; successful build and real HTTPS public URL.
 - Final legal operating entity, data subject deletion/export, SMTP domain ownership, payment reconciliation and market-data commercial rights must be resolved before taking payments.
 
-Current truth: Supabase tables and protected Telegram function deployed; code written; public host, SMTP and bot secrets are pending. Production certified: NO.
+Current truth (2026-11-08): Supabase and isolated public Render V73 are live, watchlist insertion matches real table permissions, and Telegram function v3 is deployed. SMTP, approved Telegram bot token and origin, SPA deep-link rewrite, E2E browser checks and payment rights remain pending. Production certified: NO.
