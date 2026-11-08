@@ -7,7 +7,7 @@ export async function sha256(value:string):Promise<string>{
   return encodeHex(await crypto.subtle.digest("SHA-256",enc.encode(value)));
 }
 async function hmac(key:Uint8Array,data:string):Promise<Uint8Array>{
-  const cryptoKey=await crypto.subtle.importKey("raw",key,"HMAC",false,["sign"]);
+  const cryptoKey=await crypto.subtle.importKey("raw",key,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,enc.encode(data)));
 }
 function equalHex(a:string,b:string):boolean {
