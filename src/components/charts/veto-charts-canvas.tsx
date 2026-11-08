@@ -24,6 +24,7 @@ import { createChartGestureFrameScheduler } from "@/domain/chart-gesture-frames"
 import {candleCloseTimeIndex,nearestEligibleCandleZone} from "@/domain/veto-charts-v78-render-index";
 import {v79BatchCandlePaths} from "@/domain/veto-charts-v79-svg-batch";
 import type {V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
+import {v83IsObservedCandlePointer,v83ObservedDrawingPoint} from "@/domain/veto-charts-v83-touch-target";
 import {
   chartCandleInspection,
   chartWindow,
@@ -377,6 +378,10 @@ export function VetoChartsCanvas({
       maxVolume,
     };
   }, [result.rows, viewport, width, height, mobile, candleIndex]);
+  const observedPlotBounds=g?{
+    left:g.left,right:g.right,top:g.top,bottom:g.bottom,
+    lastObservedX:g.x(g.end),barWidth:g.bar,
+  }:null;
   // V79: candle bodies/wicks and volume bars are still rendered for every
   // observed closed candle, but use six direction-grouped SVG paths instead
   // of up to 3 * visibleBars individual DOM nodes. No data is downsampled.
@@ -775,12 +780,12 @@ export function VetoChartsCanvas({
     event.stopPropagation();
     event.preventDefault();
     const point = position(event);
-    if (!point) return;
-    const candle = result.rows[g.index(point.x)];
-    const price = g.price(Math.max(g.top, Math.min(g.bottom, point.y)));
-    if (!candle) return;
-    const candidate = { time: candle.closeTime, price };
-    if (!moveManualDrawingAnchor(drawing, active.anchorIndex, candidate, loadedCloseTimes)) return;
+    if (!point||!observedPlotBounds)return;
+    const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+    const candidate=v83ObservedDrawingPoint(bounded,observedPlotBounds,
+      result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+    if (!candidate||!moveManualDrawingAnchor(drawing,active.anchorIndex,candidate,loadedCloseTimes))
+      return;
     if (candidate.time === active.current.time && candidate.price === active.current.price) return;
     active.current = candidate;
     setAnchorPreview({
@@ -794,6 +799,21 @@ export function VetoChartsCanvas({
     if (!active || active.pointerId !== event.pointerId) return;
     event.stopPropagation();
     event.preventDefault();
+    // Pointerup may carry a more recent position than the last pointermove
+    // (especially on 60/120 Hz Android devices). Use that final observed
+    // candle only if it passes exactly the same bounds and drawing rules.
+    if(commit&&g&&observedPlotBounds&&canEditDrawings&&!replaying){
+      const point=position(event);
+      if(point){
+        const bounded={x:point.x,y:Math.max(g.top,Math.min(g.bottom,point.y))};
+        const next=v83ObservedDrawingPoint(bounded,observedPlotBounds,
+          result.rows[g.index(bounded.x)]?.closeTime,g.price(bounded.y));
+        const original=drawings.find(item=>item.id===active.drawingId);
+        if(next&&original&&
+           moveManualDrawingAnchor(original,active.anchorIndex,next,loadedCloseTimes))
+          active.current=next;
+      }
+    }
     activeAnchor.current = null;
     setAnchorPreview(null);
     suppressClick.current = true;
@@ -1014,7 +1034,7 @@ export function VetoChartsCanvas({
     } else if (drag) drag.moved = true;
     if (scenarioTap || !g || !drag || drag.moved) return;
     const p = position(event);
-    if (!p || p.x < g.left || p.x > g.right || p.y < g.top || p.y > g.bottom) return;
+    if(!v83IsObservedCandlePointer(p,observedPlotBounds!))return;
     if (drawingTool === "cursor") {
       // Android WebView retargets synthetic click when pointer capture was on
       // the SVG, so handle a stationary tap at pointer-up, not only onClick.
@@ -1030,8 +1050,9 @@ export function VetoChartsCanvas({
       }
       return;
     }
-    const point = { time: result.rows[g.index(p.x)]!.closeTime, price: g.price(p.y) };
-    if (point.price <= 0) return;
+    const point=v83ObservedDrawingPoint(p,observedPlotBounds!,
+      result.rows[g.index(p.x)]?.closeTime,g.price(p.y));
+    if(!point)return;
     if (drawingTool === "horizontal") onCreateDrawing("horizontal", [point]);
     else if (!draft) setDraft(point);
     else if (draft.time !== point.time) {
