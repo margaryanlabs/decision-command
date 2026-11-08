@@ -50,3 +50,12 @@ test("VETO Paper VP-01 is actually displayed and engine readiness is explicit",(
  assert.match(css,/\.v75-drawer \.v75-choice\.list/);
  assert.doesNotMatch(paper,/buildBestCaseRetrospectiveTrades|HindsightResearch|EX-POST/);
 });
+
+test("VETO arena presents truly separate public VP-01 and baseline forward ledgers",()=>{
+ assert.match(paper,/rpc\("veto_chart_paper_public_runs"\)/);
+ assert.match(paper,/publicRuns\.filter\(r=>r\.id!==observer\?\.id\)/);
+ assert.match(paper,/selected\.startsWith\("public:"\)/);
+ assert.match(paper,/v75-public-arena-agent/);
+ assert.match(paper,/VETO Fusion · VP-01/);
+ assert.doesNotMatch(paper,/HindsightResearch|buildBestCaseRetrospectiveTrades|EX-POST/);
+});
