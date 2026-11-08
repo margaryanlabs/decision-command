@@ -211,3 +211,140 @@
  .v74-at-footer{margin:0 12px 20px;flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.v74-at-agent-status i[data-running="true"]{animation:none}}
+
+
+/* V19/V25 design-system binding: VETO Charts dark is neutral-black, not blue
+   charcoal; the existing light switch must also govern the Auto Trade lab.
+   These native design tokens take precedence over early V74 fallback rules. */
+.v10-workspace[data-theme] .v74-auto-trade-entry {
+ color:var(--v19-text);background:var(--v19-control);border-color:var(--v19-line-strong);
+}
+.v10-workspace[data-theme] .v74-auto-trade-entry:hover,
+.v10-workspace[data-theme] .v74-auto-trade-entry[aria-expanded="true"] {
+ color:var(--v19-text);background:var(--v19-hover);border-color:var(--v19-accent);
+}
+.v10-workspace[data-theme] .v74-at-overlay {
+ color:var(--v19-text);font-family:var(--v25-sans);
+}
+.v10-workspace[data-theme] .v74-at-panel {
+ background:var(--v19-bg);color:var(--v19-text);border-color:var(--v19-line-strong);
+}
+.v10-workspace[data-theme] .v74-at-header {
+ background:var(--v19-header);border-color:var(--v19-line);
+}
+.v10-workspace[data-theme] .v74-at-breadcrumb,
+.v10-workspace[data-theme] .v74-at-breadcrumb strong,
+.v10-workspace[data-theme] .v74-at-header-right {
+ color:var(--v19-muted);
+}
+.v10-workspace[data-theme] .v74-at-breadcrumb span:first-child,
+.v10-workspace[data-theme] .v74-at-breadcrumb strong:last-child {
+ color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v74-at-private {
+ color:var(--v19-muted);border-color:var(--v19-line-strong);
+}
+.v10-workspace[data-theme] .v74-at-dismiss,
+.v10-workspace[data-theme] .v74-at-controls button {
+ background:var(--v19-control);border-color:var(--v19-line-strong);color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v74-at-dismiss:hover,
+.v10-workspace[data-theme] .v74-at-controls button:hover {
+ background:var(--v19-hover);
+}
+.v10-workspace[data-theme] .v74-at-intro {border-color:var(--v19-line)}
+.v10-workspace[data-theme] .v74-at-intro h1,
+.v10-workspace[data-theme] .v74-at-chart h2,
+.v10-workspace[data-theme] :is(.v74-at-config h2,.v74-at-equity h3,.v74-at-explain h3) {
+ color:var(--v19-text);
+}
+.v10-workspace[data-theme] :is(
+ .v74-at-index,.v74-at-section-label,.v74-at-intro p,
+ .v74-at-section,.v74-at-field>span,.v74-at-field>span small,
+ .v74-at-stat span,.v74-at-stat small,.v74-at-equity>small,
+ .v74-at-explain p,.v74-at-explain dt,.v74-at-empty-journal,
+ .v74-at-footer,.v74-at-chart-bottom,.v74-at-hypotheses button,
+ .v74-at-agent-status small,.v74-at-price span
+) {color:var(--v19-muted)}
+.v10-workspace[data-theme] .v74-at-source-note {
+ background:var(--v19-elevated);border-color:var(--v19-line-strong);color:var(--v19-muted);
+}
+.v10-workspace[data-theme] .v74-at-source-note :is(b,svg) {color:var(--v19-text)}
+.v10-workspace[data-theme] .v74-at-card {
+ background:var(--v19-panel);border-color:var(--v19-line);
+}
+.v10-workspace[data-theme] .v74-at-stat {
+ background:var(--v19-elevated);border-color:var(--v19-line);
+}
+.v10-workspace[data-theme] .v74-at-stat:first-child {background:var(--v19-control)}
+.v10-workspace[data-theme] .v74-at-mode {
+ background:var(--v19-control);border-color:var(--v19-line-strong);color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v74-at-mode.current {
+ border-color:var(--v19-accent);background:var(--v19-control-active);
+}
+.v10-workspace[data-theme] .v74-at-mode.current>svg:last-child {color:var(--v19-accent)}
+.v10-workspace[data-theme] .v74-at-mode small {color:var(--v19-muted)}
+.v10-workspace[data-theme] .v74-at-coin-group button,
+.v10-workspace[data-theme] .v74-at-risk-list button,
+.v10-workspace[data-theme] .v74-at-hypotheses button {
+ background:var(--v19-control);color:var(--v19-text);border-color:var(--v19-line-strong);
+}
+.v10-workspace[data-theme] :is(
+ .v74-at-coin-group button,.v74-at-risk-list button,.v74-at-hypotheses button
+)[aria-pressed="true"] {
+ background:var(--v19-control-active);border-color:var(--v19-accent);
+}
+.v10-workspace[data-theme] .v74-at-risk-list button small {color:var(--v19-muted)}
+.v10-workspace[data-theme] .v74-at-risk-list button span,
+.v10-workspace[data-theme] .v74-at-hypotheses small {color:var(--v19-text)}
+.v10-workspace[data-theme] .v74-at-field input {
+ background:var(--v19-control);border-color:var(--v19-line-strong);color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v74-at-field input:focus {border-color:var(--v19-accent)}
+.v10-workspace[data-theme] .v74-at-play {
+ background:var(--v19-accent);color:var(--v19-accent-on);border-color:var(--v19-accent);
+}
+.v10-workspace[data-theme] .v74-at-play:hover {filter:brightness(.92)}
+.v10-workspace[data-theme] .v74-at-section svg,
+.v10-workspace[data-theme] .v74-at-agent-status>svg {color:var(--v19-muted)}
+.v10-workspace[data-theme] .v74-at-agent-status {border-color:var(--v19-line)}
+.v10-workspace[data-theme] .v74-at-agent-status b {color:var(--v19-text)}
+.v10-workspace[data-theme] .v74-at-stat strong,
+.v10-workspace[data-theme] .v74-at-price strong,
+.v10-workspace[data-theme] .v74-at-explain dd,
+.v10-workspace[data-theme] .v74-at-chart h2 small {color:var(--v19-text)}
+.v10-workspace[data-theme] :is(
+ .v74-at-stat [data-sign="positive"],.v74-at-explain [data-sign="positive"],
+ .v74-at-journal [data-sign="positive"]
+) {color:var(--v19-bull)}
+.v10-workspace[data-theme] :is(
+ .v74-at-stat [data-sign="negative"],.v74-at-explain [data-sign="negative"],
+ .v74-at-journal [data-sign="negative"]
+) {color:var(--v19-bear)}
+.v10-workspace[data-theme] .v74-at-chart-bottom,
+.v10-workspace[data-theme] .v74-at-explain dl,
+.v10-workspace[data-theme] .v74-at-footer {border-color:var(--v19-line)}
+.v10-workspace[data-theme] .v74-at-buy {background:var(--v19-bull)}
+.v10-workspace[data-theme] .v74-at-sell {background:var(--v19-bear)}
+.v10-workspace[data-theme] .v74-at-table-wrap th {
+ color:var(--v19-muted);background:var(--v19-elevated);
+}
+.v10-workspace[data-theme] .v74-at-table-wrap td {
+ color:var(--v19-text);border-color:var(--v19-line);
+}
+.v10-workspace[data-theme] .v74-at-table-wrap tr[role="button"]:hover,
+.v10-workspace[data-theme] .v74-at-table-wrap tr[data-selected="true"] {
+ background:var(--v19-control-active);
+}
+.v10-workspace[data-theme="light"] .v74-at-candle-plot {
+ background:#fff;border-radius:5px;
+}
+.v10-workspace[data-theme="light"] .v74-at-backdrop {
+ background:#18222d83;
+}
+.v10-workspace[data-theme] .v74-at-loading {
+ position:fixed;z-index:118;top:80px;right:20px;padding:12px 16px;
+ border:1px solid var(--v19-line-strong);border-radius:8px;
+ background:var(--v19-panel);color:var(--v19-text);
+}
