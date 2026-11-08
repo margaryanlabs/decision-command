@@ -102,6 +102,7 @@ import {
   chartObjectFocusViewport,
   chartWindow,
   chartFutureBars,
+  sameChartViewport,
   type ChartViewport,
 } from "@/domain/chart-viewport";
 import { describeChartObject } from "@/domain/chart-analyst-tools";
@@ -450,7 +451,15 @@ export function VetoChartsExperience() {
       })),
     [key, defaultCount],
   );
-  const onViewport = useCallback((viewport: ChartViewport) => setView({ viewport }), [setView]);
+  const onViewport = useCallback((viewport: ChartViewport) => {
+    // Touch sensors emit redundant pinch/pan frames. Avoid invalidating the
+    // entire chart tree when the confirmed viewport has not moved a pixel.
+    setViews((old) => {
+      const current=old[key]??initialView(defaultCount);
+      if(sameChartViewport(current.viewport,viewport))return old;
+      return {...old,[key]:{...current,viewport}};
+    });
+  },[key,defaultCount]);
 
   useEffect(() => {
     setDefaultCount(window.matchMedia("(max-width:700px)").matches ? 40 : 120);
@@ -520,17 +529,67 @@ export function VetoChartsExperience() {
     // Initial hydration only; the provider retains the chosen locale afterward.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A viewport gesture must never serialize the entire manual drawing
+  // ledger. Persist drawings only after an actual drawing change.
   useEffect(() => {
-    // A failed hydration is NOT permission to overwrite the user's saved data
-    // with the empty React default. Preserve the raw bytes for recovery.
     if (!storageReady || storageError) return;
     try {
       localStorage.setItem(DRAWING_KEY, JSON.stringify(flattenDrawingHistories(histories)));
-      localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ symbol, interval, views }));
     } catch {
       setStorageError(true);
     }
-  }, [storageReady, storageError, histories, symbol, interval, views]);
+  }, [storageReady, storageError, histories]);
+
+  const pendingWorkspaceRef=useRef<string|null>(null);
+  const workspaceTimerRef=useRef<number|null>(null);
+  const flushWorkspace=useCallback(()=>{
+    if(workspaceTimerRef.current!=null){
+      window.clearTimeout(workspaceTimerRef.current);
+      workspaceTimerRef.current=null;
+    }
+    const payload=pendingWorkspaceRef.current;
+    pendingWorkspaceRef.current=null;
+    if(payload==null)return;
+    try{localStorage.setItem(WORKSPACE_KEY,payload);}
+    catch{setStorageError(true);}
+  },[]);
+  useEffect(()=>{
+    // A failed hydration is NOT permission to overwrite the user's saved data
+    // with the empty React default. Preserve the raw bytes for recovery.
+    if(!storageReady||storageError){
+      pendingWorkspaceRef.current=null;
+      if(workspaceTimerRef.current!=null){
+        window.clearTimeout(workspaceTimerRef.current);
+        workspaceTimerRef.current=null;
+      }
+      return;
+    }
+    try{
+      pendingWorkspaceRef.current=JSON.stringify({symbol,interval,views});
+    }catch{setStorageError(true);return;}
+    if(workspaceTimerRef.current!=null)
+      window.clearTimeout(workspaceTimerRef.current);
+    // Android dragging can emit dozens of pan/zoom updates per second.
+    // One bounded asynchronous write per settled gesture avoids blocking
+    // the main rendering thread with repeated JSON serialization.
+    workspaceTimerRef.current=window.setTimeout(()=>flushWorkspace(),220);
+    return()=>{
+      if(workspaceTimerRef.current!=null){
+        window.clearTimeout(workspaceTimerRef.current);
+        workspaceTimerRef.current=null;
+      }
+    };
+  },[storageReady,storageError,symbol,interval,views,flushWorkspace]);
+  useEffect(()=>{
+    const onHidden=()=>{if(document.visibilityState==="hidden")flushWorkspace();};
+    window.addEventListener("pagehide",flushWorkspace);
+    document.addEventListener("visibilitychange",onHidden);
+    return()=>{
+      window.removeEventListener("pagehide",flushWorkspace);
+      document.removeEventListener("visibilitychange",onHidden);
+      flushWorkspace();
+    };
+  },[flushWorkspace]);
   useEffect(() => {
     // A watchlist link is only a request. Never display an unverified ticker
     // as a live instrument, including when the exchange catalog is offline.
