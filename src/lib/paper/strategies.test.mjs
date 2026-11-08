@@ -141,3 +141,34 @@ test("new-bar processing is idempotent, preserving all closed fills",()=>{
   const duplicated=tick(updated,{BTC:[bar]},future+1000);
   assert.equal(duplicated,updated);
 });
+
+test("partial take-profit and same-bar break-even collision are resolved conservatively",()=>{
+  const t=start+HOUR;
+  const entry={coin:"BTC",t,T:t+HOUR-1,o:100,h:100,l:100,c:100,v:20};
+  const setup={coin:"BTC",side:"LONG",atr:2,confirmedAt:t-1,
+    reason:"confirmed",strategy:"EMA_TREND",model:"EMA_TREND",regime:"TREND_UP"};
+  const opened=openTrade(setup,entry,1000,"BACKTEST",false);
+  assert.ok(opened);
+  const collision=manage(opened,{...entry,t:t+HOUR,T:t+2*HOUR-1,
+    o:opened.entry,h:opened.tp2+1,l:opened.entry-.1,c:opened.tp2+.5});
+  assert.equal(collision.status,"CLOSED");
+  assert.equal(collision.closeReason,"TP1_BE_AMBIGUOUS");
+  assert.equal(collision.tp1Done,true);
+  assert.equal(collision.tp2Done,false);
+});
+test("public mark can update unrealized LIVE equity without duplicating a closed candle",()=>{
+  const at=Date.now();
+  const initial=createSession(both(),"mark-test",at,"SWING_BREAKOUT");
+  const marked=tick(initial,{},at+1000,{
+    BTC:{price:initial.lastPrice.BTC*1.0001,observedAt:at+1000},
+    ETH:{price:initial.lastPrice.ETH*1.0001,observedAt:at+1000},
+  });
+  assert.equal(marked.lastBar.BTC,initial.lastBar.BTC);
+  assert.equal(marked.liveTrades.length,0);
+  assert.ok(marked.lastQuoteAt>=at);
+  const duplicate=tick(marked,{},at+1001,{
+    BTC:{price:marked.lastPrice.BTC,observedAt:at+1000},
+    ETH:{price:marked.lastPrice.ETH,observedAt:at+1000},
+  });
+  assert.equal(duplicate,marked);
+});
