@@ -3,7 +3,7 @@
  * candle's open; LIVE entries only occur after the new candle is observed.
  */
 import {
-  CFG, atr, closeTrade, isClosedBar, manage, openTrade, signal, unrealized,
+  CFG, isClosedBar, manage, openTrade, signal, unrealized,
   type Bar, type Coin, type Trade, type TradeSignal,
 } from "./engine";
 
@@ -265,7 +265,7 @@ export function load(id = "public-v1"): PaperSession | null {
     if (!value || typeof value !== "object") return null;
     const state = value as Partial<PaperSession>;
     if (state.version !== 1 || state.id !== id ||
-        !Number.isFinite(state.createdAt) || !Array.isArray(state.liveTrades) ||
+        typeof state.createdAt !== "number" || !Number.isFinite(state.createdAt) || !Array.isArray(state.liveTrades) ||
         !Array.isArray(state.open) || !Array.isArray(state.historicalTrades) ||
         !state.history || !state.lastBar || !state.lastPrice ||
         state.initialEquity !== CFG.initial_equity) return null;
