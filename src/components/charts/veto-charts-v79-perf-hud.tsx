@@ -1,95 +1,141 @@
 import {useEffect,useState} from "react";
-import {Activity,X} from "lucide-react";
+import {Activity,ClipboardCopy,RotateCcw,X} from "lucide-react";
 import {summarizeV79GestureFrames,type V79GestureSummary}
   from "@/domain/veto-charts-v79-frame-samples";
+import {
+  appendV80Gesture,formatV80GestureReport,summarizeV80GestureSession,
+  V80_MAX_GESTURES,
+} from "@/domain/veto-charts-v80-perf-session";
 import "./veto-charts-v79-perf-hud.css";
 
 /**
- * Available only under ?perf=1, never mounted in the normal chart experience.
- * Records no identifiers, candle data, prices or network requests.
- * Test the same device on the same market/timeframe after the page settles.
+ * Available only under ?perf=1. A sampling rAF exists ONLY during an active
+ * chart gesture (or its final release). Idle users never pay an animation tax.
+ * All readings stay in React memory until the user explicitly copies them.
  */
 export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
-  const [summary,setSummary]=useState<V79GestureSummary|null>(null);
+  const [samples,setSamples]=useState<V79GestureSummary[]>([]);
   const [running,setRunning]=useState(false);
   const [dismissed,setDismissed]=useState(false);
+  const [notice,setNotice]=useState("");
+  const summary=summarizeV80GestureSession(samples);
   useEffect(()=>{
     if(dismissed)return;
     const activeTouches=new Set<number>();
     const frames:number[]=[],input:number[]=[];
-    let raf=0,prior=0;
+    let raf:number|null=null,prior=0;
     let pendingTouchAt:number|null=null;
     let finishPending=false;
+    let cancelled=false;
     const chartTarget=(event:PointerEvent):boolean=>{
       const target=event.target;
       return target instanceof Element &&
         Boolean(target.closest('svg[data-v15-chart-ink="obsidian"]'));
     };
+    const stopFrame=()=>{
+      if(raf!==null)window.cancelAnimationFrame(raf);
+      raf=null;
+    };
+    const clearGesture=()=>{
+      stopFrame();
+      activeTouches.clear();
+      frames.length=0;input.length=0;
+      prior=0;pendingTouchAt=null;finishPending=false;
+      setRunning(false);
+    };
+    const frame=(now:number)=>{
+      raf=null;
+      if(cancelled||document.visibilityState!=="visible")return;
+      const active=activeTouches.size>0;
+      if(active&&prior>0){
+        const interval=now-prior;
+        if(interval>0&&interval<=1000&&frames.length<2500)frames.push(interval);
+      }
+      if(pendingTouchAt!==null&&(active||finishPending)){
+        const elapsed=now-pendingTouchAt;
+        if(elapsed>=0&&elapsed<=1000&&input.length<2500)input.push(elapsed);
+        pendingTouchAt=null;
+      }
+      prior=active?now:0;
+      if(finishPending&&!active){
+        finishPending=false;
+        const snapshot=summarizeV79GestureFrames(frames,input);
+        if(snapshot){
+          setSamples(previous=>appendV80Gesture(previous,snapshot));
+          if(snapshot.frameCount<4||snapshot.touchSamples<1)
+            setNotice(ru?"Слишком короткий свайп. Проведите пальцем дольше.":"Gesture too short. Swipe longer.");
+          else setNotice("");
+        }else
+          setNotice(ru?"Недостаточно кадров. Попробуйте более длинный свайп.":"Not enough frames. Try a longer swipe.");
+        setRunning(false);
+        return; // no perpetual requestAnimationFrame loop while idle
+      }
+      if(active)raf=window.requestAnimationFrame(frame);
+    };
+    const requestFrame=()=>{
+      if(raf===null&&!cancelled&&document.visibilityState==="visible")
+        raf=window.requestAnimationFrame(frame);
+    };
     const onDown=(event:PointerEvent)=>{
       if(event.pointerType!=="touch"||!chartTarget(event))return;
       if(activeTouches.size===0){
         frames.length=0;input.length=0;prior=0;
-        pendingTouchAt=null;
-        finishPending=false;
+        pendingTouchAt=null;finishPending=false;
+        setNotice("");
         setRunning(true);
       }
       activeTouches.add(event.pointerId);
+      requestFrame();
     };
     const onMove=(event:PointerEvent)=>{
       if(!activeTouches.has(event.pointerId))return;
-      // This is an input-to-next-rAF scheduling interval, not paint latency.
+      // Input event -> next rAF callback, NOT touch-to-paint latency.
       pendingTouchAt=performance.now();
+      requestFrame();
     };
-    const onEnd=(event:PointerEvent)=>{
+    const onUp=(event:PointerEvent)=>{
       if(!activeTouches.delete(event.pointerId))return;
       if(activeTouches.size===0)finishPending=true;
+      requestFrame();
+    };
+    const onCancel=(event:PointerEvent)=>{
+      if(!activeTouches.has(event.pointerId))return;
+      // Interrupted touches do not produce a usable measurement.
+      clearGesture();
     };
     const onVisibility=()=>{
-      if(document.visibilityState!=="visible"){
-        activeTouches.clear();prior=0;pendingTouchAt=null;
-        frames.length=0;input.length=0;finishPending=false;
-        setRunning(false);
-      }
-    };
-    const frame=(now:number)=>{
-      if(document.visibilityState==="visible"){
-        if(activeTouches.size>0&&prior>0){
-          const interval=now-prior;
-          if(interval>0&&interval<=1000&&frames.length<2500)frames.push(interval);
-        }
-        if(pendingTouchAt!==null&&activeTouches.size>0){
-          const elapsed=performance.now()-pendingTouchAt;
-          if(elapsed>=0&&elapsed<=1000&&input.length<2500)input.push(elapsed);
-          pendingTouchAt=null;
-        }
-        prior=activeTouches.size>0?now:0;
-        if(finishPending){
-          finishPending=false;
-          const snapshot=summarizeV79GestureFrames(frames,input);
-          if(snapshot)setSummary(snapshot);
-          setRunning(false);
-        }
-      }else prior=0;
-      raf=window.requestAnimationFrame(frame);
+      if(document.visibilityState!=="visible")clearGesture();
     };
     document.addEventListener("pointerdown",onDown,{capture:true,passive:true});
     document.addEventListener("pointermove",onMove,{capture:true,passive:true});
-    document.addEventListener("pointerup",onEnd,{capture:true,passive:true});
-    document.addEventListener("pointercancel",onEnd,{capture:true,passive:true});
+    document.addEventListener("pointerup",onUp,{capture:true,passive:true});
+    document.addEventListener("pointercancel",onCancel,{capture:true,passive:true});
     document.addEventListener("visibilitychange",onVisibility);
-    raf=window.requestAnimationFrame(frame);
     return()=>{
-      window.cancelAnimationFrame(raf);
+      cancelled=true;
+      stopFrame();
       document.removeEventListener("pointerdown",onDown,true);
       document.removeEventListener("pointermove",onMove,true);
-      document.removeEventListener("pointerup",onEnd,true);
-      document.removeEventListener("pointercancel",onEnd,true);
+      document.removeEventListener("pointerup",onUp,true);
+      document.removeEventListener("pointercancel",onCancel,true);
       document.removeEventListener("visibilitychange",onVisibility);
     };
-  },[dismissed]);
+  },[dismissed,ru]);
+
+  const copyReport=async()=>{
+    const text=formatV80GestureReport(samples);
+    if(!text)return;
+    try{
+      await navigator.clipboard.writeText(text);
+      setNotice(ru?"Отчёт скопирован. Можно отправить его в чат.":"Report copied. You can share it.");
+    }catch{
+      setNotice(ru?"Не удалось скопировать: браузер заблокировал буфер обмена.":"Browser denied clipboard access.");
+    }
+  };
+
   if(dismissed)return null;
   return <aside className="v79-perf" aria-label={ru?"Измерение плавности VETO Charts":"VETO Charts frame measurement"}
-    data-v79-perf-hud="true">
+    data-v79-perf-hud="true" data-v80-gesture-samples={summary?.gestures??0}>
     <div className="v79-perf-head">
       <Activity size={15} aria-hidden="true"/>
       <strong>VETO / {ru?"ТЕСТ ПЛАВНОСТИ":"FRAME TEST"}</strong>
@@ -97,26 +143,37 @@ export function VetoChartsV79PerfHud({ru}:{ru:boolean}){
         <X size={15}/>
       </button>
     </div>
-    <small>{running?(ru?"Измерение свайпа…":"Measuring gesture…"):
-      summary?(ru?"Последний свайп":"Last gesture"):
-        (ru?"Проведи пальцем по графику":"Swipe on the chart to sample")}</small>
+    <small>{running?(ru?"Измеряем жест…":"Measuring gesture…"):
+      summary?(ru?"Медиана по нескольким свайпам":"Median across gestures"):
+        (ru?"Проведи пальцем по графику 5 раз":"Swipe the chart 5 times")}</small>
     <div className="v79-perf-values">
-      <div><span>rAF FPS</span><strong>{summary?.fps.toFixed(1)??"—"}</strong></div>
-      <div><span>P95 FRAME</span><strong>{summary?summary.frameP95Ms+" ms":"—"}</strong></div>
-      <div><span>TOUCH → RAF</span><strong>{
-        summary?.touchToNextFrameP95Ms!=null
-          ?summary.touchToNextFrameP95Ms+" ms":"—"
-      }</strong></div>
-      <div><span>FRAMES 50ms+</span><strong>{
-        summary?summary.longFrameRatioPct+"%":"—"
-      }</strong></div>
+      <div><span>{ru?"FPS (медиана)":"MEDIAN rAF FPS"}</span>
+        <strong>{summary?.medianFps.toFixed(1)??"—"}</strong></div>
+      <div><span>P95 FRAME</span>
+        <strong>{summary?summary.medianP95FrameMs+" ms":"—"}</strong></div>
+      <div><span>TOUCH → RAF</span>
+        <strong>{summary?.medianP95InputToRafMs!=null
+          ?summary.medianP95InputToRafMs+" ms":"—"}</strong></div>
+      <div><span>FRAMES 50ms+</span>
+        <strong>{summary?summary.longFramePct+"%":"—"}</strong></div>
     </div>
+    <small>{ru?"Свайпов: ":"Gestures: "}{summary?.gestures??0}/{V80_MAX_GESTURES}
+      {" · "}{ru?"Кадров: ":"Frames: "}{summary?.frameCount??0}
+      {" · "}{ru?"Касаний: ":"Touches: "}{summary?.touchSamples??0}</small>
+    <div className="v80-perf-actions">
+      <button type="button" onClick={()=>void copyReport()} disabled={!summary}>
+        <ClipboardCopy size={14}/>{ru?"Копировать отчёт":"Copy report"}
+      </button>
+      <button type="button" onClick={()=>{setSamples([]);setNotice("");}}
+        disabled={!summary||running}>
+        <RotateCcw size={13}/>{ru?"Сброс":"Reset"}
+      </button>
+    </div>
+    {notice&&<small className="v80-perf-notice" role="status">{notice}</small>}
     <small className="v79-perf-caption">
       {ru
-        ?"Локальные измерения главного потока во время жеста. Не GPU FPS и не подтверждённая задержка отрисовки."
-        :"Local main-thread samples during gestures. Not GPU FPS or verified paint latency."}
+        ?"Данные только на этом устройстве. Измеряется частота вызовов браузера, не GPU FPS и не реальная задержка появления кадра."
+        :"Local-only rAF cadence. Not GPU FPS or actual touch-to-photon latency."}
     </small>
-    <small>{ru?"Кадров: ":"Frames: "}{summary?.frameCount??0}
-      {" · "}{ru?"Касаний: ":"Touches: "}{summary?.touchSamples??0}</small>
   </aside>;
 }
