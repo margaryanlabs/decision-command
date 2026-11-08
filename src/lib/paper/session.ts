@@ -6,6 +6,7 @@ import {
   CFG, isClosedBar, manage, openTrade, signal, unrealized,
   type Bar, type Coin, type Trade, type TradeSignal,
 } from "./engine";
+import { STRATEGIES, diagnostics, type StrategyId, type MarketDiagnostics } from "./strategies";
 
 export type PaperStats = {
   count: number;
@@ -35,9 +36,22 @@ export type PaperSession = {
   liveTrades: Trade[];
   open: Trade[];
   lastPrice: Record<Coin, number>;
+  strategy?: StrategyId;
+  research?: StrategyResearch[];
+  marketDiagnostics?: Record<Coin, MarketDiagnostics>;
 };
 
 export type PaperHistory = Record<Coin, Bar[]>;
+export type StrategyResearch = {
+  id: StrategyId;
+  train: PaperStats;
+  validation: PaperStats;
+  all: PaperStats;
+  maxDrawdownPct: number;
+  expectancyR: number | null;
+  sample: "LOW" | "MODERATE" | "HIGH";
+};
+
 const ONE_HOUR = 3_600_000;
 const NINETY_DAYS = 90 * 24 * ONE_HOUR;
 const KEY_PREFIX = "veto.paper.";
@@ -126,7 +140,7 @@ function ensureOnePerCoin(positions: readonly Trade[], coin: Coin) {
   return !positions.some(t => t.coin === coin && t.status === "OPEN");
 }
 /** Runs every historical entry on the following bar; no profitable-only sampling. */
-function backtest(history: PaperHistory, now: number): { all: Trade[]; result: PaperStats } {
+function backtest(history: PaperHistory, now: number, strategy: StrategyId): { all: Trade[]; result: PaperStats } {
   const timeline = [...history.BTC, ...history.ETH].filter(b => b.T < now)
     .sort((a, b) => a.t - b.t || a.coin.localeCompare(b.coin));
   const seen: PaperHistory = { BTC: [], ETH: [] };
@@ -136,7 +150,9 @@ function backtest(history: PaperHistory, now: number): { all: Trade[]; result: P
   const price: Record<Coin, number> = { BTC: history.BTC[0]?.c ?? 0, ETH: history.ETH[0]?.c ?? 0 };
   for (const candle of timeline) {
     const coin = candle.coin;
-    price[coin] = candle.c;
+    // Before next-bar open, only the opening price is observable; never
+    // size from the current bar close (which is future information).
+    price[coin] = candle.o;
     const ready = pending[coin];
     // Signals are derived only from the bars preceding this entry candle.
     if (ready && open.length < CFG.max_open && ensureOnePerCoin(open, coin)) {
@@ -153,23 +169,56 @@ function backtest(history: PaperHistory, now: number): { all: Trade[]; result: P
         open.splice(positionIndex, 1);
       } else open[positionIndex] = updated;
     }
+    price[coin] = candle.c;
     seen[coin].push(candle);
     if (seen[coin].length > 100) seen[coin].shift();
     if (open.length < CFG.max_open && ensureOnePerCoin(open, coin)) {
-      const next = signal(seen[coin]);
+      const next = signal(seen[coin], strategy);
       if (next) pending[coin] = next;
     }
   }
   return { all: closed, result: stats(closed) };
 }
 
-export function createSession(history: PaperHistory, id = "public-v1", now = Date.now()): PaperSession {
+/**
+ * Registered models are evaluated on the SAME unfiltered date window.
+ * The last 30 days are a later historical segment, not a prospective
+ * out-of-sample forward record, and the user must not select a 'winner'
+ * then claim the validation sample is independently confirmed.
+ */
+export function compareStrategies(history: PaperHistory, now = Date.now()): StrategyResearch[] {
+  const boundary = now - 30 * 24 * ONE_HOUR;
+  return STRATEGIES.map(model => {
+    const result = backtest(history, now, model.id);
+    const trainTrades = result.all.filter(t => t.closedAt !== null && t.closedAt < boundary);
+    const validationTrades = result.all.filter(t => t.closedAt !== null && t.closedAt >= boundary);
+    const train = stats(trainTrades), validation = stats(validationTrades);
+    let equity = CFG.initial_equity, high = equity, drawdown = 0;
+    for (const t of result.all) {
+      equity += t.pnl ?? 0;
+      high = Math.max(high, equity);
+      if (high > 0) drawdown = Math.max(drawdown, 100 * (high - equity) / high);
+    }
+    const closedCount = validation.count;
+    return {
+      id: model.id, train, validation, all: result.result,
+      maxDrawdownPct: drawdown,
+      expectancyR: result.result.count > 0 ?
+        result.result.totalR / result.result.count : null,
+      sample: closedCount < 5 ? "LOW" : closedCount < 20 ? "MODERATE" : "HIGH",
+    };
+  });
+}
+
+export function createSession(history: PaperHistory, id = "public-v1", now = Date.now(), strategy: StrategyId = "AUTO_REGIME"): PaperSession {
   const BTC = safeHistory(history.BTC, now);
   const ETH = safeHistory(history.ETH, now);
   if (BTC.length < 45 || ETH.length < 45) {
     throw new Error("90-day history insufficient for a verified backtest");
   }
-  const historical = backtest({ BTC, ETH }, now);
+  const verified = { BTC, ETH };
+  const research = compareStrategies(verified, now);
+  const historical = backtest(verified, now, strategy);
   return {
     version: 1, id, createdAt: now, updatedAt: now,
     paused: false, pausedReason: null, gateTarget: 3, closedLive: 0,
@@ -183,6 +232,10 @@ export function createSession(history: PaperHistory, id = "public-v1", now = Dat
     historicalStats: historical.result,
     liveTrades: [], open: [],
     lastPrice: { BTC: BTC.at(-1)!.c, ETH: ETH.at(-1)!.c },
+    strategy, research,
+    marketDiagnostics: {
+      BTC: diagnostics(BTC.slice(-120)), ETH: diagnostics(ETH.slice(-120)),
+    },
   };
 }
 
@@ -233,9 +286,15 @@ export function tick(session: PaperSession, incoming: Partial<PaperHistory>, now
     }
     result.lastPrice[coin] = bar.c;
     result.history[coin] = [...result.history[coin], bar].slice(-100);
+    result.marketDiagnostics = {
+      ...(result.marketDiagnostics ?? {
+        BTC: diagnostics(result.history.BTC), ETH: diagnostics(result.history.ETH),
+      }),
+      [coin]: diagnostics(result.history[coin].slice(-120)),
+    };
     if (result.paused || result.open.length >= CFG.max_open ||
         !ensureOnePerCoin(result.open, coin)) continue;
-    const setup = signal(result.history[coin]);
+    const setup = signal(result.history[coin], result.strategy ?? "SWING_BREAKOUT");
     if (!setup) continue;
     // Model at decision time using the just-observed closed price. No
     // retroactive entry at the now-past opening price of the hourly candle.
@@ -269,7 +328,16 @@ export function load(id = "public-v1"): PaperSession | null {
         !Array.isArray(state.open) || !Array.isArray(state.historicalTrades) ||
         !state.history || !state.lastBar || !state.lastPrice ||
         state.initialEquity !== CFG.initial_equity) return null;
-    return state as PaperSession;
+    const allowed = STRATEGIES.map(item => item.id);
+    const selected = allowed.includes(state.strategy as StrategyId) ?
+      state.strategy as StrategyId : "SWING_BREAKOUT";
+    return {
+      ...state, strategy: selected,
+      research: Array.isArray(state.research) ? state.research : [],
+      marketDiagnostics: state.marketDiagnostics ?? {
+        BTC: diagnostics(state.history.BTC), ETH: diagnostics(state.history.ETH),
+      },
+    } as PaperSession;
   } catch {
     return null;
   }
