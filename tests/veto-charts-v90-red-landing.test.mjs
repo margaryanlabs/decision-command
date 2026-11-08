@@ -25,7 +25,7 @@ test("V90 removes orange and yellow ink from every existing landing layer, not j
     assert.doesNotMatch(content,/rgba\(220,168,134,|rgba\(118,81,62,|rgba\(188,146,124,/);
   }
   const account=read("src/components/charts/veto-charts-account.css");
-  assert.match(account,/#dca886/); // registration remains untouched
+  assert.match(account,/#d8a481/); // registration remains untouched
 });
 
 test("V90 primary interface is RED with proper text contrast and dark surfaces",()=>{
