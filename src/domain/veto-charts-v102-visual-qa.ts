@@ -17,8 +17,8 @@ export type V102QaInput = {
 };
 export type V102IssueCode =
   | "INVALID_VIEWPORT" | "HORIZONTAL_OVERFLOW" | "CHART_NOT_MOUNTED"
-  | "CHART_TOO_NARROW" | "CHART_TOO_SHORT"
-  | "SCENARIO_OVERLAPS_CHART" | "TARGET_TOO_SMALL";
+  | "CHART_TOO_NARROW" | "CHART_TOO_SHORT" | "SCENARIO_NOT_SELECTED"
+  | "SCENARIO_OVERLAPS_CHART" | "TARGET_TOO_SMALL" | "TARGETS_NOT_FOUND";
 export type V102VisualQaResult = {
   version: "veto-visual-qa/102.0";
   status: "PASS" | "ISSUES" | "INCOMPLETE";
@@ -31,6 +31,7 @@ export type V102VisualQaResult = {
   chart: {width: number; height: number} | null;
 };
 const finite = (value: number) => Number.isFinite(value) && value >= 0;
+const finiteCoord = (value: number) => Number.isFinite(value);
 const rounded = (v: number) => Math.round(v * 10) / 10;
 const intersects = (a: V102Rect, b: V102Rect) =>
   a.x < b.x + b.width - 2 && a.x + a.width > b.x + 2 &&
@@ -46,8 +47,9 @@ export function evaluateV102VisualQa(input: V102QaInput): V102VisualQaResult {
     tested++;
     if (input.documentWidth > input.viewportWidth + 1) problems.push("HORIZONTAL_OVERFLOW");
   }
-  if (!input.chart || ![input.chart.x, input.chart.y, input.chart.width, input.chart.height]
-      .every(finite) || input.chart.width <= 0 || input.chart.height <= 0) {
+  if (!input.chart || ![input.chart.x, input.chart.y].every(finiteCoord) ||
+      ![input.chart.width, input.chart.height].every(finite) ||
+      input.chart.width <= 0 || input.chart.height <= 0) {
     problems.push("CHART_NOT_MOUNTED");
   } else if (valid) {
     tested += 2;
@@ -55,12 +57,15 @@ export function evaluateV102VisualQa(input: V102QaInput): V102VisualQaResult {
     if (input.chart.width < minimumWidth) problems.push("CHART_TOO_NARROW");
     if (input.chart.height < 140) problems.push("CHART_TOO_SHORT");
     if (input.scenario &&
-        [input.scenario.x, input.scenario.y, input.scenario.width, input.scenario.height]
-          .every(finite)) {
+        [input.scenario.x, input.scenario.y].every(finiteCoord) &&
+        [input.scenario.width, input.scenario.height].every(finite)) {
       tested++;
       if (intersects(input.chart, input.scenario)) problems.push("SCENARIO_OVERLAPS_CHART");
     }
   }
+  if (!input.scenario) problems.push("SCENARIO_NOT_SELECTED");
+  if (input.scenario && input.compact && !input.targets.length)
+    problems.push("TARGETS_NOT_FOUND");
   if (input.scenario && input.compact && input.targets.length) {
     tested++;
     if (input.targets.some(({width,height}) =>
@@ -68,7 +73,9 @@ export function evaluateV102VisualQa(input: V102QaInput): V102VisualQaResult {
     )) problems.push("TARGET_TOO_SMALL");
   }
   const critical = problems.includes("INVALID_VIEWPORT") ||
-    problems.includes("CHART_NOT_MOUNTED");
+    problems.includes("CHART_NOT_MOUNTED") ||
+    problems.includes("SCENARIO_NOT_SELECTED") ||
+    problems.includes("TARGETS_NOT_FOUND");
   return {
     version: "veto-visual-qa/102.0",
     status: critical ? "INCOMPLETE" : problems.length ? "ISSUES" : "PASS",
