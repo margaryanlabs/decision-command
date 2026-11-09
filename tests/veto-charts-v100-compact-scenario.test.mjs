@@ -9,8 +9,8 @@ const terminal=read("src/components/charts/veto-charts-experience.tsx");
 const packageInfo=JSON.parse(read("package.json"));
 
 test("V100 opens the source-bound scenario as a compact, readable mobile bar",()=>{
-  assert.match(focus,/VETO \/ SCENARIO · V101/);
-  assert.match(focus,/VETO \/ SCENARIO FOCUS · V101/);
+  assert.match(focus,/VETO \/ SCENARIO · V104/);
+  assert.match(focus,/VETO \/ SCENARIO FOCUS · V104/);
   assert.match(focus,/data-v100-density=\{mobile && !expanded \? "compact" : "full"\}/);
   assert.match(focus,/data-v100-compact-bar/);
   assert.match(focus,/verified && scenario.trigger != null/);
@@ -18,7 +18,7 @@ test("V100 opens the source-bound scenario as a compact, readable mobile bar",()
   assert.match(focus,/distance.percentFromBoundary.toFixed\(2\)/);
   assert.match(focus,/Не сигнал\. Будущие закрытия не проверены/);
   assert.match(focus,/onClick=\{onDismiss\}/);
-  assert.match(terminal,/V103 · RESEARCH/);
+  assert.match(terminal,/V104 · RESEARCH/);
   assert.match(terminal,/import "\.\/veto-charts-v100-compact-scenario.css"/);
 });
 
