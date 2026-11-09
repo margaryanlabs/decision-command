@@ -1479,7 +1479,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V102 preview">V102 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V103 preview">V103 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -2832,7 +2832,8 @@ export function VetoChartsExperience() {
           </button>
         ))}
       </nav>
-      {mobileQaPreview && <VetoChartsV102MobileQa ru={ru}/>}
+      {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
+        sliceKey={activeChartSliceKey} ready={ready}/>}
     </div>
   );
 }
