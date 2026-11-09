@@ -221,8 +221,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#974552" stopOpacity=".13"/>
-            <stop offset="1" stopColor="#ff553d" stopOpacity="0"/>
+            <stop offset="0" stopColor="#dee2e5" stopOpacity=".06"/>
+            <stop offset="1" stopColor="#dee2e5" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
             <stop offset="0" stopColor="#e9e9ec" stopOpacity="0"/>
@@ -253,31 +253,23 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           const x=toX(zone.fromIndex);
           const yc=toY(zone.price);
           const resist=zone.kind==="RESISTANCE";
-          const color=resist?"#9c5362":"#387e75";
-          const labelY=Math.max(PLOT.top+15,Math.min(PLOT.bottom-15,yc+(resist?-19:19)));
-          const labelX=Math.max(PLOT.left+12,Math.min(PLOT.right-138,x+12));
-          return <g key={zone.id} className="vc87-level-lines vc106-zone"
+          const color=resist?"#8e6268":"#588c7d";
+          return <g key={zone.id} className="vc87-level-lines vc106-zone vc108-quiet-zone"
             data-v106-zone={zone.kind}
             data-confirmed-at={zone.confirmedAt}
-            aria-label={ru?(resist?"Подтверждённое сопротивление · демо":"Подтверждённая поддержка · демо")
+            aria-label={ru
+              ?(resist?"Подтверждённое сопротивление · демо":"Подтверждённая поддержка · демо")
               :(resist?"Confirmed resistance · demo":"Confirmed support · demo")}>
+            <title>{(resist?(ru?"Сопротивление":"Resistance"):(ru?"Поддержка":"Support"))
+              +" "+zone.price.toFixed(1)+" · "+(ru?"учебные данные":"demo")}</title>
             <rect x={x} y={toY(zone.upper)}
               width={Math.max(0,PLOT.right-x)}
               height={Math.max(2,toY(zone.lower)-toY(zone.upper))}
-              fill={color} fillOpacity=".085" stroke={color} strokeOpacity=".18"/>
+              fill={color} fillOpacity=".065" stroke={color} strokeOpacity=".15"/>
             <line x1={x} x2={PLOT.right} y1={yc} y2={yc}
-              stroke={color} strokeWidth="1.25" strokeDasharray="5 5" strokeOpacity=".9"/>
+              stroke={color} strokeWidth="1.1" strokeDasharray="5 7" strokeOpacity=".67"/>
             <circle cx={x} cy={yc} r="3" fill="#08090a"
-              stroke={color} strokeWidth="1.4"/>
-            <g className="vc106-zone-label">
-              <rect x={labelX-6} y={labelY-12} width="126" height="17" rx="4"
-                fill="#101014" fillOpacity=".96" stroke={color} strokeOpacity=".35"/>
-              <text x={labelX} y={labelY} fill={color}
-                fontSize="8.7" fontWeight="700" letterSpacing=".3">
-                {ru?(resist?"СОПРОТИВЛЕНИЕ":"ПОДДЕРЖКА"):(resist?"RESISTANCE":"SUPPORT")}
-                {"  "}{zone.price.toFixed(1)}
-              </text>
-            </g>
+              stroke={color} strokeWidth="1.2"/>
           </g>;
         })}
         {showStructure&&played.length>1&&<g className="vc106-structure-path">
@@ -288,26 +280,20 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"
             className="vc87-structure-trail"/>
         </g>}
-        {showStructure&&pivots.slice(-4).map(pivot=>{
-          const x=toX(pivot.index);
-          const y=toY(pivot.value);
+        {showStructure&&pivots.slice(-3).map((pivot,i)=>{
+          const x=toX(pivot.index),y=toY(pivot.value);
           const isHigh=pivot.kind==="high";
-          const label=ru?(isHigh?"МАКС · ДЕМО":"МИН · ДЕМО"):
-            (isHigh?"SWING H · DEMO":"SWING L · DEMO");
-          const labelY=Math.min(270,Math.max(42,y+(isHigh?-13:18)));
-          return <g key={`${pivot.index}-${pivot.kind}`}
-            className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
-            aria-label={label}>
-            <circle cx={x} cy={y} r="9" fill="none"
-              stroke="#86505a" strokeWidth=".8" opacity=".3"/>
-            <circle cx={x} cy={y} r="4.4" fill="#0e1014"
-              stroke="#e9e9ec" strokeWidth="1.3"/>
-            <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
-              stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
-            <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
-              fontSize="9" fill="#a77d85" letterSpacing=".6">
-              {label}
-            </text>
+          const label=ru?(isHigh?"Подтверждённый максимум":"Подтверждённый минимум"):
+            (isHigh?"Confirmed swing high":"Confirmed swing low");
+          return <g key={pivot.index+"-"+pivot.kind}
+            className="vc89-pivot vc108-pivot" data-v89-confirmed-at={pivot.confirmedAt}
+            aria-label={label+" "+pivot.value.toFixed(1)}>
+            <title>{label+" "+pivot.value.toFixed(1)}</title>
+            <circle cx={x} cy={y} r={i===2?"8":"6"}
+              fill="none" stroke="#b4b7bc" strokeWidth=".7"
+              opacity={i===2?".53":".24"}/>
+            <circle cx={x} cy={y} r="3.1" fill="#090a0c"
+              stroke="#bcc1c5" strokeWidth="1.15"/>
           </g>;
         })}
         {played.map((c,i)=>{
