@@ -39,7 +39,7 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
 
 export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [frame,setFrame]=useState<Frame>("4H");
-  const [visibleCount,setVisibleCount]=useState(14);
+  const [visibleCount,setVisibleCount]=useState(11);
   const [playing,setPlaying]=useState(true);
   const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
@@ -169,7 +169,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const selectedY=selected?toY(selected.close):PLOT.bottom;
   const latestX=toX(lastIndex);
   const research=buildV107ProofReadout(candles,visibleCount,pivots,visibleZones,pointerIndex);
-  const focusPivot=storyboard?.currentPivot??null;
+  const focusPivot=storyboard?.current.id==="OBSERVE"?null:(storyboard?.currentPivot??null);
   const chapterId=storyboard?.current.id??"OBSERVE";
   const chapterText=chapterId==="OBSERVE"
     ?(ru?"Сначала наблюдаем закрытия и диапазон. Уровень появляется только после подтверждения."
