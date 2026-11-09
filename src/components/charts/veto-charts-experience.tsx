@@ -1191,7 +1191,7 @@ export function VetoChartsExperience() {
       mode: view.mode === "clean" ? "intelligence" : view.mode,
       viewport: chartObjectFocusViewport(
         result.rows, view.viewport,
-        object.anchors.map(anchor => anchor.time), true,
+        object.anchors.map(anchor => anchor.time), false,
       ),
     });
     setSelectedDrawingId(null);
@@ -1208,6 +1208,9 @@ export function VetoChartsExperience() {
           record.id === candidate.id &&
           record.contextKey === candidate.contextKey &&
           record.state === "CONDITIONAL")) return;
+    const switchingInSameSlice =
+      selectedScenario?.contextKey === activeChartSliceKey &&
+      scenario !== null && scenario.id !== candidate.id;
     setSelectedScenario((previous) =>
       previous?.id === candidate.id && previous.contextKey === candidate.contextKey
         ? null
@@ -1216,12 +1219,15 @@ export function VetoChartsExperience() {
     setView({
       selectedId: null,
       mode: view.mode === "scenarios" ? "scenarios" : "intelligence",
-      // A current-slice hypothesis belongs at the latest observed candle.
-      viewport: {
-        ...view.viewport,
-        endTime: null,
-        futureBars: view.viewport.futureBars ?? Math.round(view.viewport.count * 0.22),
-      },
+      // First selection returns to the latest closed candle. Switching an
+      // existing current-slice condition must preserve user pan/zoom.
+      ...(switchingInSameSlice ? {} : {
+        viewport: {
+          ...view.viewport,
+          endTime: null,
+          futureBars: view.viewport.futureBars ?? Math.round(view.viewport.count * 0.22),
+        },
+      }),
     });
     setPanelOpen(false);
   };
@@ -1467,7 +1473,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V100 preview">V100 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V101 preview">V101 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -1949,7 +1955,6 @@ export function VetoChartsExperience() {
               }}/>
             {scenario && (
               <VetoChartsV97ScenarioFocus
-                key={scenario.id}
                 scenario={scenario}
                 context={context}
                 ru={ru}
