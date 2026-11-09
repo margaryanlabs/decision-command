@@ -18,6 +18,7 @@ import {
   type V89ReplaySpeed,
 } from "@/domain/veto-charts-v89-hero-scene";
 import "./veto-charts-v89-hero-scene.css";
+import {v106VerifiedDemoZones} from "@/domain/veto-charts-v106-preview-zones";
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
 const toX=(index:number)=>PLOT.left+11+index*14.0;
@@ -36,7 +37,7 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
 
 export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [frame,setFrame]=useState<Frame>("4H");
-  const [visibleCount,setVisibleCount]=useState(0);
+  const [visibleCount,setVisibleCount]=useState(24);
   const [playing,setPlaying]=useState(true);
   const [inView,setInView]=useState(true);
   const [pageVisible,setPageVisible]=useState(true);
@@ -56,6 +57,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     [candles,visibleCount],
   );
   const latestPivot=pivots.at(-1)??null;
+  const visibleZones=useMemo(()=>v106VerifiedDemoZones(pivots,visibleCount),[pivots,visibleCount]);
 
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -165,6 +167,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     }}
     data-v87-motion-chart="true" data-frame={frame}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
+    data-v106-research-chart="confirmed-zones"
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
@@ -185,7 +188,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     <div className="vc87-terminal-toolbar">
       <div className="vc87-market-meta">
         <div className="vc87-demo-name">MARKET INTELLIGENCE</div>
-        <strong>{ru?"Аналитическая модель":"Analytical model"} <span>· 01</span></strong>
+        <strong>{ru?"Структура рынка":"Market structure"} <span>· 01</span></strong>
         <small>{ru?"ДЕМО · НОРМАЛИЗОВАННЫЕ ДАННЫЕ":"DEMO · NORMALIZED DATA"}</small>
       </div>
       <div className="vc87-periods" role="group" aria-label={ru?"Масштаб демонстрации":"Demo chart scale"}>
@@ -201,7 +204,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         <i/><i/><i/>
       </div>
       <div className="vc87-chart-top-label">
-        <span><i/>{ru?"СЦЕНАРИЙ ВОСПРОИЗВЕДЕНИЯ":"REPLAY SCENARIO"}</span>
+        <span><i/>{ru?"НАБЛЮДАЕМАЯ СТРУКТУРА":"OBSERVED STRUCTURE"}</span>
         <span>{rounded(visibleCount/total*100)}%</span>
       </div>
       <svg viewBox="0 0 680 355" preserveAspectRatio="xMidYMid meet"
@@ -214,7 +217,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#ff553d" stopOpacity=".2"/>
+            <stop offset="0" stopColor="#974552" stopOpacity=".13"/>
             <stop offset="1" stopColor="#ff553d" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
@@ -230,7 +233,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <line x1="34" x2="646" y1={y} y2={y}
             stroke="#9aa9ba" strokeWidth=".7" strokeOpacity=".22"/>
           <text x="655" y={y+3} textAnchor="middle"
-            fill="#959ba5" fontSize="10" fontFamily="monospace">{90-i*17}</text>
+            fill="#959ba5" fontSize="10" fontFamily="monospace">{Math.round((PLOT.bottom-y)/2.35)}</text>
         </g>)}
         {[78,158,238,318,398,478,558,638].map(x=>
           <line key={x} x1={x} x2={x} y1="34" y2="325"
@@ -242,25 +245,43 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <text x="333" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-20</text>
           <text x="608" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-01</text>
         </g>
-        {showLevels&&visibleCount>=17&&<g className="vc87-level-lines">
-          <line x1="60" x2="640" y1={toY(58)} y2={toY(58)}
-            stroke="#ff553d" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
-          <rect x="481" y={toY(58)-27} width="148" height="20" rx="5"
-            fill="#191b21" stroke="#5a1929" strokeWidth=".8"/>
-          <text x="489" y={toY(58)-13} fill="#ff553d" fontSize="10">
-            {ru?"УРОВЕНЬ · ДЕМО":"LEVEL · DEMO"}
-          </text>
-        </g>}
-        {showLevels&&visibleCount>=30&&<g className="vc87-level-lines">
-          <line x1="60" x2="640" y1={toY(76)} y2={toY(76)}
-            stroke="#9aa9ba" strokeWidth="1" strokeDasharray="4 6" strokeOpacity=".36"/>
-        </g>}
-        {showStructure&&played.length>1&&<g>
-          <path d={graphLine} fill="none" stroke="#dce5ed" strokeWidth="10"
-            strokeLinecap="round" strokeLinejoin="round" opacity=".19"
+        {showLevels&&visibleZones.map(zone=>{
+          const x=toX(zone.fromIndex);
+          const yc=toY(zone.price);
+          const resist=zone.kind==="RESISTANCE";
+          const color=resist?"#9c5362":"#387e75";
+          const labelY=Math.max(PLOT.top+15,Math.min(PLOT.bottom-15,yc+(resist?-19:19)));
+          const labelX=Math.max(PLOT.left+12,Math.min(PLOT.right-138,x+12));
+          return <g key={zone.id} className="vc87-level-lines vc106-zone"
+            data-v106-zone={zone.kind}
+            data-confirmed-at={zone.confirmedAt}
+            aria-label={ru?(resist?"Подтверждённое сопротивление · демо":"Подтверждённая поддержка · демо")
+              :(resist?"Confirmed resistance · demo":"Confirmed support · demo")}>
+            <rect x={x} y={toY(zone.upper)}
+              width={Math.max(0,PLOT.right-x)}
+              height={Math.max(2,toY(zone.lower)-toY(zone.upper))}
+              fill={color} fillOpacity=".085" stroke={color} strokeOpacity=".18"/>
+            <line x1={x} x2={PLOT.right} y1={yc} y2={yc}
+              stroke={color} strokeWidth="1.25" strokeDasharray="5 5" strokeOpacity=".9"/>
+            <circle cx={x} cy={yc} r="3" fill="#08090a"
+              stroke={color} strokeWidth="1.4"/>
+            <g className="vc106-zone-label">
+              <rect x={labelX-6} y={labelY-12} width="126" height="17" rx="4"
+                fill="#101014" fillOpacity=".96" stroke={color} strokeOpacity=".35"/>
+              <text x={labelX} y={labelY} fill={color}
+                fontSize="8.7" fontWeight="700" letterSpacing=".3">
+                {ru?(resist?"СОПРОТИВЛЕНИЕ":"ПОДДЕРЖКА"):(resist?"RESISTANCE":"SUPPORT")}
+                {"  "}{zone.price.toFixed(1)}
+              </text>
+            </g>
+          </g>;
+        })}
+        {showStructure&&played.length>1&&<g className="vc106-structure-path">
+          <path d={graphLine} fill="none" stroke="#c4c8d0" strokeWidth="5"
+            strokeLinecap="round" strokeLinejoin="round" opacity=".075"
             filter="url(#vc87Glowy)"/>
           <path d={graphLine} fill="none" stroke="url(#vc87StructureGradient)"
-            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+            strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"
             className="vc87-structure-trail"/>
         </g>}
         {showStructure&&pivots.slice(-4).map(pivot=>{
@@ -273,14 +294,14 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           return <g key={`${pivot.index}-${pivot.kind}`}
             className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
             aria-label={label}>
-            <circle cx={x} cy={y} r="11" fill="none"
-              stroke="#ff553d" strokeWidth=".8" opacity=".36"/>
+            <circle cx={x} cy={y} r="9" fill="none"
+              stroke="#86505a" strokeWidth=".8" opacity=".3"/>
             <circle cx={x} cy={y} r="4.4" fill="#0e1014"
               stroke="#e9e9ec" strokeWidth="1.3"/>
             <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
               stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
             <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
-              fontSize="9" fill="#ff553d" letterSpacing=".6">
+              fontSize="9" fill="#a77d85" letterSpacing=".6">
               {label}
             </text>
           </g>;
@@ -312,11 +333,11 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           </g>;
         })}
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
-          <rect x={latestX-18} y="35" width="36" height="288" fill="url(#vc87Scan)"/>
+          <rect x={latestX-11} y="35" width="22" height="288" fill="url(#vc87Scan)" opacity=".32"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#ff553d" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
-          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7"
-            fill="#ff553d" opacity=".16" filter="url(#vc87Glowy)"/>
+            stroke="#85505b" strokeWidth="1" strokeOpacity=".26" strokeDasharray="3 5"/>
+          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="5"
+            fill="#bd6d77" opacity=".13" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
