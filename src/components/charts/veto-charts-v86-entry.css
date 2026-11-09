@@ -2,8 +2,8 @@
  * Previous V19 mobile theme hid .v18-signin entirely. */
 .v10-workspace[data-theme] .vc86-terminal-signup{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  background:linear-gradient(110deg,#ff553d,#c83628);
-  color:#130402;border:1px solid #ff553d;
+  background:var(--v105-pressed,#a53d49);
+  color:#fff;border:1px solid var(--v105-pressed,#a53d49);
   box-shadow:0 4px 20px rgba(178,121,82,.19);
   white-space:nowrap;text-decoration:none;
   font-weight:760;min-height:38px;
@@ -12,7 +12,7 @@
   filter:brightness(1.08);
 }
 .v10-workspace[data-theme] .vc86-terminal-signup:focus-visible{
-  outline:2px solid var(--v19-accent,#ff6a55);outline-offset:3px;
+  outline:2px solid var(--v105-red,#c35b63);outline-offset:3px;
 }
 .vc86-signup-mobile{display:none}
 @media(max-width:900px){
@@ -22,7 +22,7 @@
   .v10-workspace[data-theme] .vc86-terminal-signup{
     display:inline-flex!important;min-width:41px;min-height:39px;
     border-radius:8px;padding:8px 10px;font-size:11px;
-    flex:none;color:#130402;
+    flex:none;color:#fff;
   }
   .vc86-signup-desktop{display:none}
   .vc86-signup-mobile{display:inline}
