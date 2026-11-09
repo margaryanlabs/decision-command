@@ -1,0 +1,45 @@
+/* V93 — promote the existing verified focus mode, not a second chart engine.
+   All market, safety, Replay, fullscreen and drawing logic stays in V10. */
+.v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus {
+  display:none;
+}
+@media(max-width:700px){
+  .v10-workspace[data-v93-ux="quick-focus"] .v10-chart-toolbar{
+    position:relative;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .vc92-terminal-release{
+    display:none;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    order:-1;flex:0 0 auto;
+    padding:9px 11px;min-height:43px;
+    border:1px solid rgba(255,85,61,.45);border-radius:9px;
+    background:rgba(255,85,61,.12);color:#ff6a55;
+    font-size:11px;font-weight:800;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus svg{
+    color:#ff553d;flex:none;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus[aria-pressed="true"]{
+    background:rgba(255,85,61,.24);color:#fff;
+    border-color:#ff553d;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus:focus-visible{
+    outline:2px solid #ff553d;outline-offset:2px;
+  }
+  .v10-workspace[data-v93-ux="quick-focus"] .v10-chart-toolbar h1{
+    flex:1;min-width:100px;
+  }
+}
+@media(max-width:360px){
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus{
+    padding:7px 9px;gap:5px;font-size:10px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus{
+    transition:none!important;
+  }
+}
