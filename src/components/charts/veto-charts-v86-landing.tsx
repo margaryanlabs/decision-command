@@ -208,7 +208,7 @@ export function VetoChartsLanding(){
           <ArrowRight size={16}/>
         </button>
       </section>
-      <section className="vc106-process" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
+      <section id="workflow" className="vc106-process" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
         <div className="vc106-process-head">
           <small>THE EVIDENCE CHAIN / 001</small>
           <h2>{ru?"От свечи к обоснованию.":"From observation to evidence."}</h2>
@@ -241,14 +241,6 @@ export function VetoChartsLanding(){
               {ru?"Проверить в терминале":"Inspect in terminal"}<ArrowUpRight size={16}/>
             </Link>
           </div>
-        </div>
-      </section>
-      <section id="workflow" className="vc86-workflow" aria-label={t.stepsTitle}>
-        <div className="vc86-workflow-head"><span>RESEARCH FLOW</span><h2>{t.stepsTitle}</h2></div>
-        <div className="vc86-steps">
-          {[[t.step1,t.step1b],[t.step2,t.step2b],[t.step3,t.step3b]].map(([head,body],i)=>
-            <div key={head}><small>0{i+1}</small><strong>{head}</strong><p>{body}</p></div>
-          )}
         </div>
       </section>
       <section className="vc86-final vc106-final">
