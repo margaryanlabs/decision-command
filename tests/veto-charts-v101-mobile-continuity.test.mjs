@@ -40,7 +40,7 @@ test("V101 highlights real source without changing pan, zoom, or replay cursor",
   assert.match(term,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.match(term,/onSelectScenario=\{showScenarioOnChart\}/);
   assert.match(term,/const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
-  assert.match(term,/V103 · RESEARCH/);
+  assert.match(term,/V104 · RESEARCH/);
 });
 
 test("V101 does not remount a scenario card on verified switching, keeping user's expanded state", () => {
@@ -78,6 +78,6 @@ test("V101 retains 44px touch targets and lets chart own its own gestures", () =
   assert.match(css,/height:44px/);
   assert.match(css,/:focus-visible/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.match(focus,/VETO \/ SCENARIO · V101/);
-  assert.match(focus,/VETO \/ SCENARIO FOCUS · V101/);
+  assert.match(focus,/VETO \/ SCENARIO · V104/);
+  assert.match(focus,/VETO \/ SCENARIO FOCUS · V104/);
 });
