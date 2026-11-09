@@ -174,6 +174,7 @@ import "./veto-charts-v100-compact-scenario.css";
 import "./veto-charts-v101-touch-focus.css";
 import "./veto-charts-v102-mobile-qa.css";
 import "./veto-charts-v104-scenario-visibility.css";
+import "./veto-charts-v105-muted-red.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1482,7 +1483,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V104 preview">V104 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V105 preview">V105 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
