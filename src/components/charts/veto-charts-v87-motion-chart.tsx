@@ -20,6 +20,7 @@ import {
 import "./veto-charts-v89-hero-scene.css";
 import {v106VerifiedDemoZones} from "@/domain/veto-charts-v106-preview-zones";
 import {buildV107ProofReadout} from "@/domain/veto-charts-v107-proof-sequence";
+import {buildV109Chapters, v109AtCount, v109ReplayDelay, type V109ChapterId} from "@/domain/veto-charts-v109-storyboard";
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
 const toX=(index:number)=>PLOT.left+11+index*14.0;
@@ -54,6 +55,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const hostRef=useRef<HTMLDivElement|null>(null);
   const candles=useMemo(()=>buildV87DemoCandles(frame),[frame]);
   const total=candles.length;
+  const chapters=useMemo(()=>buildV109Chapters(candles),[candles]);
+  const storyboard=v109AtCount(candles,visibleCount);
   const pivots=useMemo(
     ()=>v89ConfirmedDemoPivots(candles,visibleCount),
     [candles,visibleCount],
@@ -125,10 +128,10 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
-      visibleCount===0?260:Math.round(v89ReplayDelayMs(playbackSpeed)*1.6),
+      visibleCount===0?260:v109ReplayDelay(visibleCount,chapters,playbackSpeed),
     );
     return()=>window.clearTimeout(id);
-  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed]);
+  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters]);
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -136,6 +139,14 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     setHovered(null);setPinned(null);
     setVisibleCount(reducedMotion?EXAMPLE_PATHS[next].length:0);
     setPlaying(!reducedMotion);
+  };
+  const jumpChapter=(id:V109ChapterId)=>{
+    const target=chapters.find(chapter=>chapter.id===id);
+    if(!target)return;
+    setVisibleCount(target.visibleCount);
+    setPlaying(false);
+    setHovered(null);setPinned(null);
+    setResearchTab(id==="OBSERVE"?"OBSERVE":id==="TEST"?"RULE":"EVIDENCE");
   };
   const restart=()=>{
     setHovered(null);setPinned(null);
@@ -158,6 +169,23 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const selectedY=selected?toY(selected.close):PLOT.bottom;
   const latestX=toX(lastIndex);
   const research=buildV107ProofReadout(candles,visibleCount,pivots,visibleZones,pointerIndex);
+  const focusPivot=storyboard?.currentPivot??null;
+  const chapterId=storyboard?.current.id??"OBSERVE";
+  const chapterText=chapterId==="OBSERVE"
+    ?(ru?"Сначала наблюдаем закрытия и диапазон. Уровень появляется только после подтверждения."
+      :"First observe closed candles and range. No level is promoted before confirmation.")
+    :chapterId==="VERIFY"
+      ?(ru?"Опорная свеча получила подтверждение от двух следующих закрытий. Источник можно проверить."
+        :"Two subsequent closed candles confirm the observed pivot. Its evidence can be inspected.")
+      :chapterId==="TEST"
+        ?(ru?"Теперь сравниваем новые закрытия с уже известным уровнем — не угадываем будущую цену."
+          :"Compare later closed candles to an already-known level, without predicting the next move.")
+        :(ru?"Исторический эпизод завершён. Открой настоящий терминал и исследуй рыночный срез самостоятельно."
+          :"Historical example complete. Open the actual terminal to inspect market evidence yourself.");
+  const chapterTitle=chapterId==="OBSERVE"?(ru?"Наблюдение":"Observation"):
+    chapterId==="VERIFY"?(ru?"Подтверждение структуры":"Structure confirmed"):
+      chapterId==="TEST"?(ru?"Проверка уровня":"Level review"):
+        (ru?"Вывод и доказательство":"Evidence summary");
 
   return <div ref={hostRef} className="vc87-terminal"
     onPointerMove={event=>{
@@ -179,6 +207,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     data-v106-research-chart="confirmed-zones"
     data-v107-proof-stage={research.stage}
     data-v108-chart="intelligence-clean-motion"
+    data-v109-scene={chapterId}
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
