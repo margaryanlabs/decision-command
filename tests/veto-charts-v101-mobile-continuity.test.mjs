@@ -40,7 +40,7 @@ test("V101 highlights real source without changing pan, zoom, or replay cursor",
   assert.match(term,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.match(term,/onSelectScenario=\{showScenarioOnChart\}/);
   assert.match(term,/const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
-  assert.match(term,/V101 · RESEARCH/);
+  assert.match(term,/V102 · RESEARCH/);
 });
 
 test("V101 does not remount a scenario card on verified switching, keeping user's expanded state", () => {
