@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ClipboardCheck, Crosshair, GitBranch, ShieldCheck, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ClipboardCheck, Crosshair, GitBranch, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildScenarioResearch } from "@/domain/chart-scenario-research";
@@ -17,6 +17,8 @@ type Props = {
   onFocusEvidence: (objectId: string) => void;
   onSelectScenario: (scenario: ChartScenario) => void;
   selectedEvidenceId: string | null;
+  chartShowingHistorical: boolean;
+  onReturnToLatest: () => void;
 };
 const price = (n: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(n);
@@ -26,6 +28,7 @@ const price = (n: number) =>
 export function VetoChartsV97ScenarioFocus({
   scenario, context, ru, onDismiss, onOpenScenarios, onOpenEvidence,
   onFocusEvidence, onSelectScenario, selectedEvidenceId,
+  chartShowingHistorical, onReturnToLatest,
 }: Props) {
   const item = buildScenarioResearch(context).find(
     record => record.scenario?.id === scenario.id &&
@@ -79,6 +82,7 @@ export function VetoChartsV97ScenarioFocus({
       data-v97-proof={verified ? "SOURCE_BACKED" : "UNAVAILABLE"}
       data-v97-context={context.replaying ? "REPLAY" : "OBSERVED"}
       data-v100-density={mobile && !expanded ? "compact" : "full"}
+      data-v104-chart-view={chartShowingHistorical ? "historical" : "latest"}
     >
       {mobile && !expanded && (
         <div className="v100-scenario-compact" data-v100-compact-bar
@@ -138,6 +142,21 @@ export function VetoChartsV97ScenarioFocus({
               ))}
             </div>
           )}
+        </div>
+      )}
+      {chartShowingHistorical && (
+        <div className="v104-history-notice" role="note"
+          data-v104-history-notice>
+          <div>
+            <strong>{ru ? "График отмотан в прошлое" : "Viewing historical candles"}</strong>
+            <span>{ru
+              ? "Сценарий относится к последней подтверждённой свече. На исторической области его граница намеренно не рисуется."
+              : "This scenario belongs to the latest verified candle. Its boundary is intentionally hidden on historical chart windows."}</span>
+          </div>
+          <button type="button" onClick={onReturnToLatest}>
+            <RotateCcw size={14} aria-hidden="true"/>
+            {ru ? "К последней свече" : "Latest closed candle"}
+          </button>
         </div>
       )}
       {mobile && expanded && (
