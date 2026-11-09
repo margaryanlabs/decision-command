@@ -1,0 +1,145 @@
+/* V100 · compact mobile scenario strip.
+   No new price source, trade control, signal or persistent UI setting.
+   The same verified V96/V98/V99 data powers compact and expanded modes. */
+.v10-workspace[data-theme] .v97-scenario-focus [data-v100-body][hidden] {
+  display:none!important;
+}
+.v10-workspace[data-theme] .v97-scenario-focus [data-v100-body]:not([hidden]) {
+  display:contents;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-scenario-compact {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:9px;
+  align-items:start;
+  min-width:0;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary{
+  min-width:0;display:grid;gap:4px;
+  align-content:start;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>span {
+  color:var(--v97-red);
+  font:850 9px/1.4 ui-monospace,monospace;
+  letter-spacing:.035em;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>strong{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;
+  color:var(--v97-ink);
+  font:900 clamp(17px,4.9vw,23px)/1.23 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.035em;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>strong>small{
+  color:var(--v97-muted);
+  font:800 9px/1.3 ui-monospace,monospace;
+  letter-spacing:.05em;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>p{
+  display:grid;gap:2px;margin:0;
+  color:var(--v97-ink);
+  font:750 11px/1.4 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>p>small{
+  font:500 9px/1.4 ui-sans-serif,system-ui,sans-serif;
+  color:var(--v97-muted);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls{
+  display:flex;align-items:center;gap:5px;
+  justify-content:flex-end;min-width:0;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button{
+  display:grid;place-items:center;
+  flex:0 0 42px;width:42px;height:44px;min-width:42px;
+  padding:8px;color:var(--v97-ink);
+  background:var(--v97-surface);
+  border:1px solid var(--v97-line);
+  border-radius:9px;
+  cursor:pointer;touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button:nth-child(2){
+  color:var(--v97-red);border-color:rgba(255,85,61,.5);
+  background:rgba(255,85,61,.11);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button:disabled{
+  opacity:.4;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch{
+  grid-column:1/-1;
+  display:flex;gap:7px;min-width:0;
+  margin:2px 0 0;padding-top:8px;
+  border-top:1px solid var(--v97-line);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
+  display:flex;justify-content:center;align-items:center;
+  flex:1 1 0;gap:5px;min-width:0;min-height:43px;
+  padding:8px 7px;
+  border:1px solid var(--v97-line);
+  border-radius:9px;background:var(--v97-surface);
+  color:var(--v97-ink);
+  font:750 10px/1.4 ui-sans-serif,system-ui,sans-serif;
+  touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button strong{
+  font:850 11px/1.3 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button[aria-pressed="true"]{
+  border-color:rgba(255,85,61,.65);
+  background:rgba(255,85,61,.1);
+  box-shadow:inset 0 -2px 0 var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button[aria-pressed="true"] svg{
+  color:var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:43px;padding:9px 12px;
+  border:1px solid rgba(255,85,61,.5);
+  border-radius:9px;background:rgba(255,85,61,.08);
+  color:var(--v97-ink);
+  font:800 11px/1.4 ui-sans-serif,system-ui,sans-serif;
+  touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control svg{
+  color:var(--v97-red);transform:rotate(180deg);
+}
+@media(max-width:700px){
+  .v10-workspace[data-theme] .v97-scenario-focus[data-v100-density="compact"]{
+    margin:6px 7px;padding:10px 11px;
+    gap:0;border-radius:11px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus[data-v100-density="compact"] .v100-compact-summary>strong{
+    font-size:clamp(16px,4.7vw,21px);
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus[data-v100-density="compact"] .v100-compact-summary>span{
+    font-size:8px;
+  }
+}
+@media(max-width:390px){
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-scenario-compact{
+    gap:7px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls{
+    gap:3px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button{
+    flex-basis:39px;min-width:39px;width:39px;height:44px;padding:7px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
+    flex-wrap:wrap;gap:3px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button strong{
+    font-size:10px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-scenario-compact button{
+    transition:none!important;
+  }
+}
