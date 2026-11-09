@@ -18,6 +18,8 @@ import {
   Download,
   Layers3,
   MessageSquare,
+  Maximize2,
+  Minimize2,
   MoreHorizontal,
   Search,
   Sun,
@@ -157,6 +159,7 @@ import "./veto-charts-v85-one-hand.css";
 import "./veto-charts-v86-entry.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-terminal.css";
+import "./veto-charts-v93-terminal-focus.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1313,7 +1316,7 @@ export function VetoChartsExperience() {
       data-v60-display-mode={v60VisualMode(view.mode)}
       data-theme={terminalTheme}
       data-mobile-ux-version="v46"
-      data-v92-terminal="visual-refresh"
+      data-v92-terminal="visual-refresh" data-v93-ux="quick-focus"
     >
       <VetoTerminalHeader actions={<>
         <button type="button" className="v26-quick-trigger"
@@ -1422,7 +1425,14 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V92 preview">V92 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V93 preview">V93 · RESEARCH</span>
+              <button type="button" className="vc93-mobile-focus"
+                onClick={() => void toggleFocus()} aria-pressed={focus}
+                title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
+                  :(ru?"Увеличить область графика":"Expand chart area")}>
+                {focus?<Minimize2 size={17}/>:<Maximize2 size={17}/>}
+                <span>{focus?(ru?"Обычный вид":"Exit focus"):(ru?"Фокус на графике":"Chart focus")}</span>
+              </button>
               <h1>
                 {markets.find(m => m.coin === symbol)?.base ?? symbol}
                 <span> / {markets.find(m => m.coin === symbol)?.quote ?? "USD"} · {interval.toUpperCase()}</span>
