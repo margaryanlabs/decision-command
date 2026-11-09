@@ -59,13 +59,13 @@ test("V104 draws the selected observed trigger visibly only at latest chart revi
   assert.match(canvas,/strokeWidth=\{g.futureBars > 0 \? "2.4" : "2.2"\}/);
   assert.match(canvas,/opacity="\.96"/);
   assert.match(canvas,/data-v13-future-space="true"/);
-  assert.match(style,/--v19-ink-conditional-selected:#ff553d/);
+  assert.match(style,/--v19-ink-conditional-selected:var\(--v105-red,#c35b63\)/);
   assert.match(style,/data-v104-current-slice-only/);
   assert.match(style,/min-height:44px/);
   assert.match(style,/@media\(max-width:700px\)/);
   assert.match(style,/prefers-reduced-motion:reduce/);
   assert.match(app,/import "\.\/veto-charts-v104-scenario-visibility.css"/);
-  assert.match(app,/V104 · RESEARCH/);
+  assert.match(app,/V105 · RESEARCH/);
   // Chart source guard and conditional future rule remain intact.
   assert.match(canvas,/data-confirmation="TWO_FUTURE_CONSECUTIVE_CLOSES"/);
   assert.doesNotMatch(style,/--v19-ink-bull|--v19-ink-bear/);
