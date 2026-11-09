@@ -160,6 +160,7 @@ import "./veto-charts-v86-entry.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-terminal.css";
 import "./veto-charts-v93-terminal-focus.css";
+import "./veto-charts-v94-inspector.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
