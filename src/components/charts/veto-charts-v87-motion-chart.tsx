@@ -19,6 +19,7 @@ import {
 } from "@/domain/veto-charts-v89-hero-scene";
 import "./veto-charts-v89-hero-scene.css";
 import {v106VerifiedDemoZones} from "@/domain/veto-charts-v106-preview-zones";
+import {buildV107ProofReadout} from "@/domain/veto-charts-v107-proof-sequence";
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
 const toX=(index:number)=>PLOT.left+11+index*14.0;
@@ -49,6 +50,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [fullscreenUnavailable,setFullscreenUnavailable]=useState(false);
   const [showLevels,setShowLevels]=useState(true);
   const [showStructure,setShowStructure]=useState(true);
+  const [researchTab,setResearchTab]=useState<"OBSERVE"|"EVIDENCE"|"RULE">("EVIDENCE");
   const hostRef=useRef<HTMLDivElement|null>(null);
   const candles=useMemo(()=>buildV87DemoCandles(frame),[frame]);
   const total=candles.length;
@@ -149,6 +151,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const selectedX=toX(active);
   const selectedY=selected?toY(selected.close):PLOT.bottom;
   const latestX=toX(lastIndex);
+  const research=buildV107ProofReadout(candles,visibleCount,pivots,visibleZones,pointerIndex);
 
   return <div ref={hostRef} className="vc87-terminal"
     onPointerMove={event=>{
@@ -168,6 +171,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     data-v87-motion-chart="true" data-frame={frame}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     data-v106-research-chart="confirmed-zones"
+    data-v107-proof-stage={research.stage}
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
