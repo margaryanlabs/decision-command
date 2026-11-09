@@ -1,3 +1,4 @@
+import { useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ClipboardCheck, Crosshair, GitBranch, ShieldCheck, X } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
@@ -40,6 +41,20 @@ export function VetoChartsV97ScenarioFocus({
   const evidenceObject = verified
     ? explanation.evidence.find(object => object.id === scenario.evidenceObjectId) : undefined;
   const sourceHighlighted = !!evidenceObject && selectedEvidenceId === evidenceObject.id;
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width:700px)").matches);
+  const [expanded, setExpanded] = useState(false);
+  const detailId = useId();
+
+  // Use responsive state rather than CSS-only hiding: hidden expanded
+  // controls must be removed from keyboard navigation on small screens.
+  useEffect(() => {
+    const query = window.matchMedia("(max-width:700px)");
+    const update = () => setMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   return (
     <section
       className="v97-scenario-focus"
@@ -47,12 +62,81 @@ export function VetoChartsV97ScenarioFocus({
       data-v97-scenario-focus
       data-v97-proof={verified ? "SOURCE_BACKED" : "UNAVAILABLE"}
       data-v97-context={context.replaying ? "REPLAY" : "OBSERVED"}
+      data-v100-density={mobile && !expanded ? "compact" : "full"}
     >
+      {mobile && !expanded && (
+        <div className="v100-scenario-compact" data-v100-compact-bar
+          aria-label={ru ? "Краткий обзор условия" : "Condensed scenario"}>
+          <div className="v100-compact-summary">
+            <span>VETO / SCENARIO · V100 · {context.symbol} {context.interval.toUpperCase()}</span>
+            {verified && scenario.trigger != null ? (
+              <strong>
+                {scenario.direction === "ABOVE" ? "↑" : "↓"} {price(scenario.trigger)}
+                <small>{ru ? "УСЛОВИЕ" : "CONDITION"}</small>
+              </strong>
+            ) : <strong>{ru ? "ДАННЫЕ НЕ ПОДТВЕРЖДЕНЫ" : "DATA UNVERIFIED"}</strong>}
+            <p>
+              {distance.status === "OBSERVED" && verified
+                ? (ru ? "Закр. " : "Close ") + price(distance.lastClosedPrice) +
+                  " · Δ " + distance.percentFromBoundary.toFixed(2) + "%"
+                : (ru ? "Нет проверенного закрытия" : "No verified close")}
+              <small>{ru ? "Не сигнал. Будущие закрытия не проверены." :
+                "Not a signal. Future closes unverified."}</small>
+            </p>
+          </div>
+          <div className="v100-compact-controls">
+            <button type="button" disabled={!evidenceObject}
+              onClick={() => { if (evidenceObject) onFocusEvidence(evidenceObject.id); }}
+              aria-label={ru ? "Выделить исходный уровень на графике" : "Highlight source level on chart"}
+              title={ru ? "Показать уровень" : "Highlight level"}>
+              <Crosshair size={17} aria-hidden="true"/>
+            </button>
+            <button type="button" onClick={() => setExpanded(true)}
+              aria-expanded={false} aria-controls={detailId}
+              aria-label={ru ? "Развернуть подробности сценария" : "Expand scenario details"}
+              title={ru ? "Подробности" : "Details"}>
+              <ChevronDown size={18} aria-hidden="true"/>
+            </button>
+            <button type="button" onClick={onDismiss}
+              aria-label={ru ? "Убрать условие с графика" : "Dismiss chart condition"}
+              title={ru ? "Убрать" : "Dismiss"}>
+              <X size={18} aria-hidden="true"/>
+            </button>
+          </div>
+          {verified && navigation.options.length > 1 && (
+            <div className="v100-compact-switch" role="group"
+              aria-label={ru ? "Быстрое переключение проверенных условий" : "Switch verified conditions"}>
+              {navigation.options.map(option => (
+                <button type="button" key={option.id}
+                  aria-pressed={option.id === scenario.id}
+                  onClick={() => { if (option.id !== scenario.id) onSelectScenario(option); }}>
+                  {option.direction === "ABOVE"
+                    ? <ArrowUp size={14} aria-hidden="true"/>
+                    : <ArrowDown size={14} aria-hidden="true"/>}
+                  {option.direction === "ABOVE"
+                    ? (ru ? "Выше" : "Above")
+                    : (ru ? "Ниже" : "Below")}
+                  <strong>{option.trigger == null ? "—" : price(option.trigger)}</strong>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {mobile && expanded && (
+        <button className="v100-collapse-control" type="button"
+          aria-expanded={true} aria-controls={detailId}
+          onClick={() => setExpanded(false)}>
+          <ChevronDown size={15} aria-hidden="true"/>
+          {ru ? "Свернуть до компактного вида" : "Collapse to compact view"}
+        </button>
+      )}
+      <div id={detailId} data-v100-body hidden={mobile && !expanded}>
       <div className="v97-focus-overview">
         <div className="v97-focus-title">
           <span className="v97-focus-symbol" aria-hidden="true"><GitBranch size={18}/></span>
           <div>
-            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V99</span>
+            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V100</span>
             <strong>{ru ? "Выбранное условие" : "Selected condition"}
               <small>{context.symbol} · {context.interval.toUpperCase()}</small>
             </strong>
@@ -181,6 +265,7 @@ export function VetoChartsV97ScenarioFocus({
           onClick={() => { if(evidenceObject) onOpenEvidence(evidenceObject.id); }}>
           {ru ? "Паспорт уровня" : "Level evidence"} <ShieldCheck size={15}/>
         </button>
+      </div>
       </div>
     </section>
   );
