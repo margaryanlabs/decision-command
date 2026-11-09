@@ -6,16 +6,16 @@
   --v97-ink:var(--v19-text,#f5f5f5);
   --v97-muted:var(--v19-muted,#a6a6a6);
   --v97-line:var(--v19-line,#373737);
-  --v97-red:#ff553d;
+  --v97-red:var(--v105-red,#c35b63);
   position:relative;z-index:2;display:grid;gap:11px;min-width:0;
   margin:10px 11px;padding:15px 17px;
   background:var(--v97-paper);color:var(--v97-ink);
   border:1px solid var(--v97-line);border-radius:13px;
 }
 .v10-workspace[data-theme="dark"] .v97-scenario-focus{
-  background:linear-gradient(112deg,rgba(255,85,61,.095),#050505 38%,#050505);
-  border-color:rgba(255,85,61,.42);
-  box-shadow:inset 3px 0 0 rgba(255,85,61,.94),0 16px 36px rgba(0,0,0,.24);
+  background:linear-gradient(112deg,rgba(195,91,99,.095),#050505 38%,#050505);
+  border-color:rgba(195,91,99,.26);
+  box-shadow:inset 3px 0 0 rgba(195,91,99,.6),0 16px 36px rgba(0,0,0,.24);
 }
 .v10-workspace[data-theme] .v97-focus-overview{
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) auto;
@@ -26,8 +26,8 @@
 }
 .v10-workspace[data-theme] .v97-focus-symbol{
   display:grid;place-items:center;flex:none;width:40px;height:40px;
-  border:1px solid rgba(255,85,61,.45);border-radius:10px;
-  background:rgba(255,85,61,.09);color:var(--v97-red);
+  border:1px solid rgba(195,91,99,.45);border-radius:10px;
+  background:rgba(195,91,99,.09);color:var(--v97-red);
 }
 .v10-workspace[data-theme] .v97-focus-title>div{min-width:0;display:grid;gap:5px}
 .v10-workspace[data-theme] .v97-focus-kicker{
@@ -61,7 +61,7 @@
   border-radius:10px;background:var(--v97-surface);
 }
 .v10-workspace[data-theme] .v97-focus-dismiss:hover{
-  color:var(--v97-red);border-color:rgba(255,85,61,.5);
+  color:var(--v97-red);border-color:rgba(195,91,99,.5);
 }
 .v10-workspace[data-theme] .v97-focus-proofline{
   display:flex;gap:9px;align-items:center;justify-content:space-between;
@@ -118,7 +118,7 @@
   font-size:11px;font-weight:800;
 }
 .v10-workspace[data-theme] .v97-focus-actions>button:first-child{
-  border-color:rgba(255,85,61,.45);background:rgba(255,85,61,.095);
+  border-color:rgba(195,91,99,.45);background:rgba(195,91,99,.095);
 }
 .v10-workspace[data-theme] .v97-focus-actions>button svg{color:var(--v97-red)}
 .v10-workspace[data-theme] .v97-focus-actions>button:disabled{
