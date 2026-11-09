@@ -2,7 +2,7 @@
    Bull and bear candles retain their existing true market palette.
    The rendering engine still withholds current conditions on historical panes. */
 .v10-workspace[data-theme] .v10-canvas {
-  --v19-ink-conditional-selected:#ff553d;
+  --v19-ink-conditional-selected:var(--v105-red,#c35b63);
 }
 .v10-workspace[data-theme] .v10-canvas [data-v104-current-slice-only="true"] line{
   stroke-linecap:round;
@@ -10,9 +10,9 @@
 .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice {
   display:flex;justify-content:space-between;align-items:center;
   gap:11px;min-width:0;padding:11px 12px;
-  border:1px solid rgba(255,85,61,.48);
+  border:1px solid rgba(195,91,99,.48);
   border-radius:10px;
-  background:rgba(255,85,61,.075);
+  background:rgba(195,91,99,.075);
   color:var(--v97-ink);
 }
 .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>div{
@@ -29,8 +29,8 @@
 .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>button{
   display:flex;align-items:center;justify-content:center;gap:8px;
   flex:0 0 auto;min-height:44px;padding:9px 12px;
-  border:1px solid rgba(255,85,61,.58);
-  border-radius:9px;background:rgba(255,85,61,.13);
+  border:1px solid rgba(195,91,99,.33);
+  border-radius:9px;background:rgba(195,91,99,.13);
   color:var(--v97-ink);
   font:820 11px/1.35 ui-sans-serif,system-ui,sans-serif;
   touch-action:manipulation;
