@@ -25,17 +25,17 @@ test("V90 removes orange and yellow ink from every existing landing layer, not j
     assert.doesNotMatch(content,/rgba\(220,168,134,|rgba\(118,81,62,|rgba\(188,146,124,/);
   }
   const account=read("src/components/charts/veto-charts-account.css");
-  assert.match(account,/#d8a481/); // registration remains untouched
+  assert.match(account,/#ff553d/); // account brand now matches canonical VETO red
 });
 
 test("V90 primary interface is RED with proper text contrast and dark surfaces",()=>{
   const css=read("src/components/charts/veto-charts-v88-brand.css");
-  for(const token of ["--vc90-red:#e5364b","--vc90-red-hover:#ff5367",
-    "--vc90-red-deep:#b91e36","--vc90-backdrop:#07080b",
+  for(const token of ["--vc90-red:#ff553d","--vc90-red-hover:#ff6a55",
+    "--vc90-red-deep:#b92c1f","--vc90-backdrop:#07080b",
     "--vc90-graphite:#191b21","--vc90-foreground:#e9e9ec"]){
     assert.ok(css.includes(token),`Missing ${token}`);
   }
-  assert.match(css,/linear-gradient\(115deg,#ef4055,#b91e36\)!important/);
+  assert.match(css,/linear-gradient\(115deg,#ff624c,#b92c1f\)!important/);
   assert.match(css,/color:#ffffff!important/);
   assert.match(css,/\.vc86-landing \.vc86-cta-secondary/);
   assert.match(css,/\.vc86-landing \.vc87-terminal/);
@@ -45,9 +45,9 @@ test("V90 primary interface is RED with proper text contrast and dark surfaces",
 
 test("V90 demo chart renders red down candles, green up candles and RED research accents",()=>{
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
-  assert.match(chart,/stroke="#e5364b"/);
-  assert.match(chart,/fill="#e5364b"/);
+  assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
+  assert.match(chart,/stroke="#ff553d"/);
+  assert.match(chart,/fill="#ff553d"/);
   assert.match(chart,/data-v89-scrubber="true"/);
   assert.match(chart,/CONFIRMED PIVOT · DEMO/);
   assert.match(chart,/не котировки и не торговый сигнал/i);

@@ -3,7 +3,7 @@
  * experience (.vc73-auth) and the real V19 terminal dark theme.
  *
  * ACCOUNT NEUTRALS: #07080b / #191b21 / #111317 / #34373e / #e9e9ec
- * DEMO CHART: #3acb9e bullish candles, #e5364b bearish candles. All UI accent is RED.
+ * DEMO CHART: #3acb9e bullish candles, #ff553d bearish candles. All UI accent is RED.
  * No new branding, no amber/orange chart candles, no WebGL.
  *
  * Intentionally scoped to the landing, not the live chart or auth page.
@@ -18,18 +18,18 @@
   --vc88-text:#e9e9ec;
   --vc88-muted:#959ba5;
   --vc88-subtle:#737982;
-  --vc88-accent:#e5364b;
-  --vc88-accent-soft:#af3447;
-  --vc88-focus:#ff5367;
+  --vc88-accent:#ff553d;
+  --vc88-accent-soft:#c83628;
+  --vc88-focus:#ff6a55;
   --vc88-bull:#3acb9e;
-  --vc88-bear:#e5364b;
+  --vc88-bear:#ff553d;
   --vc88-neutral:#9aa9ba;
   --vc86-ink:var(--vc88-text);
   --vc86-muted:var(--vc88-muted);
   --vc86-accent:var(--vc88-accent);
   --vc86-line:var(--vc88-line);
   background:
-    radial-gradient(ellipse 40% 28% at 3% 6%,#5a192920,transparent 88%),
+    radial-gradient(ellipse 40% 28% at 3% 6%,#35140e20,transparent 88%),
     radial-gradient(ellipse 42% 25% at 97% 37%,#34373e20,transparent 85%),
     #07080b;
   color:var(--vc88-text);
@@ -50,7 +50,7 @@
 }
 .vc86-landing .vc86-brand img {filter:none}
 .vc86-landing .vc86-brand strong {color:#e9e9ec}
-.vc86-landing .vc86-brand small {color:#e5364b}
+.vc86-landing .vc86-brand small {color:#ff553d}
 .vc86-landing .vc86-nav a {color:#959ba5}
 .vc86-landing .vc86-nav a:hover {color:#e9e9ec}
 .vc86-landing .vc86-lang {
@@ -59,12 +59,12 @@
 }
 .vc86-landing .vc86-signin {color:#e9e9ec!important}
 .vc86-landing .vc86-head-cta {
-  background:linear-gradient(105deg,#ef4055,#b91e36);
-  border:1px solid #e5364b;
+  background:linear-gradient(105deg,#ff624c,#b92c1f);
+  border:1px solid #ff553d;
   box-shadow:0 0 0 1px #ffffff0a inset;
   color:#191b21!important;
 }
-.vc86-landing .vc86-head-cta:hover {filter:brightness(1.06);background:linear-gradient(105deg,#ef4055,#b91e36)}
+.vc86-landing .vc86-head-cta:hover {filter:brightness(1.06);background:linear-gradient(105deg,#ff624c,#b92c1f)}
 
 /* Hero inherits typography and accent weight from the actual registration. */
 .vc86-landing .vc86-hero {
@@ -76,7 +76,7 @@
   max-width:1660px;
 }
 .vc86-landing .vc86-hero::before {
-  background:radial-gradient(ellipse,#5a192926,transparent 68%);
+  background:radial-gradient(ellipse,#35140e26,transparent 68%);
   left:-520px;top:-310px;filter:blur(30px);
 }
 .vc86-landing .vc86-hero::after {
@@ -87,20 +87,20 @@
   display:flex;align-items:baseline;gap:0;flex-wrap:wrap;
   font-size:clamp(78px,9vw,142px);
   font-weight:900;line-height:1.02;letter-spacing:-.105em;
-  color:#e9e9ec;text-shadow:0 6px 55px #e5364b13;
+  color:#e9e9ec;text-shadow:0 6px 55px #ff553d13;
   margin:0 0 19px;user-select:none;
 }
-.vc86-landing .vc88-brand-symbol>span {color:#e5364b}
+.vc86-landing .vc88-brand-symbol>span {color:#ff553d}
 .vc86-landing .vc88-brand-symbol>small {
   flex:1 0 100%;padding-left:6px;margin-top:4px;
   color:#858d98;font-size:9px;font-weight:750;
   letter-spacing:.22em;line-height:1.5;
 }
 .vc86-landing .vc86-kicker {
-  color:#d14659;font-size:10px;letter-spacing:.18em;
+  color:#ff6a55;font-size:10px;letter-spacing:.18em;
 }
 .vc86-landing .vc86-live-dot {
-  background:#e5364b;box-shadow:0 0 15px #e5364b80;
+  background:#ff553d;box-shadow:0 0 15px #ff553d80;
   width:6px;height:6px;
 }
 .vc86-landing .vc86-live-line {
@@ -117,16 +117,16 @@
 }
 .vc86-landing .vc86-hero h1 em {
   background:none;-webkit-background-clip:initial;background-clip:initial;
-  color:#af3447;
+  color:#c83628;
 }
 .vc86-landing .vc86-intro {color:#959ba5;line-height:1.82;max-width:520px}
 .vc86-landing .vc86-cta-primary {
-  background:linear-gradient(105deg,#ef4055,#b91e36);
+  background:linear-gradient(105deg,#ff624c,#b92c1f);
   box-shadow:0 12px 38px #00000055,0 0 0 1px #ffffff22 inset;
   color:#191b21!important;
 }
 .vc86-landing .vc86-cta-primary:hover {
-  background:linear-gradient(105deg,#ef4055,#b91e36);
+  background:linear-gradient(105deg,#ff624c,#b92c1f);
   filter:brightness(1.05);
 }
 .vc86-landing .vc86-cta-secondary {
@@ -134,7 +134,7 @@
   color:#e9e9ec!important;
 }
 .vc86-landing .vc86-cta-secondary:hover {
-  background:#29282a;border-color:#5a1929;
+  background:#29282a;border-color:#35140e;
 }
 .vc86-landing .vc86-email-note {
   color:#858d98;font-size:10px;line-height:1.7;
@@ -153,7 +153,7 @@
 }
 .vc86-landing .vc87-terminal:hover,
 .vc86-landing .vc87-terminal:focus-within {
-  border-color:#5a1929;
+  border-color:#35140e;
   transform:none;box-shadow:0 24px 100px #00000088,0 0 0 1px #ffffff12 inset;
 }
 .vc86-landing .vc87-terminal-chrome {
@@ -161,23 +161,23 @@
   border-bottom:1px solid #34373e;
 }
 .vc86-landing .vc87-terminal-name strong {color:#e9e9ec}
-.vc86-landing .vc87-terminal-name em {color:#e5364b}
+.vc86-landing .vc87-terminal-name em {color:#ff553d}
 .vc86-landing .vc87-terminal-name small {color:#737982}
 .vc86-landing .vc87-terminal-mark {
-  background:#241319;border:1px solid #5a1929;color:#e5364b;
+  background:#200b09;border:1px solid #35140e;color:#ff553d;
   box-shadow:none;border-radius:9px;
 }
 .vc86-landing .vc87-window-dots i {
   width:5px;height:5px;background:#737982;opacity:.8;
 }
-.vc86-landing .vc87-window-dots i:first-child {background:#e5364b}
+.vc86-landing .vc87-window-dots i:first-child {background:#ff553d}
 .vc86-landing .vc87-window-dots i:nth-child(2) {background:#858d98}
 .vc86-landing .vc87-window-dots i:nth-child(3) {background:#959ba5}
 .vc86-landing .vc87-market-meta strong {
   color:#f0eeed;letter-spacing:-.04em;
 }
 .vc86-landing .vc87-market-meta strong span {color:#737982}
-.vc86-landing .vc87-demo-name {color:#d14659}
+.vc86-landing .vc87-demo-name {color:#ff6a55}
 .vc86-landing .vc87-market-meta small {color:#959ba5}
 .vc86-landing .vc87-periods {
   background:#0e1014;border-color:#29282a;
@@ -198,7 +198,7 @@
 }
 .vc86-landing .vc87-chart-top-label {color:#959ba5}
 .vc86-landing .vc87-chart-top-label i {
-  background:#e5364b;box-shadow:0 0 8px #e5364b80;
+  background:#ff553d;box-shadow:0 0 8px #ff553d80;
 }
 .vc86-landing .vc87-structure-trail {
   filter:drop-shadow(0 0 5px #9aa9ba40);
@@ -207,7 +207,7 @@
   background:#0e1014ed;border:1px solid #34373e;
   color:#dce5ed;box-shadow:0 10px 35px #00000077;
 }
-.vc86-landing .vc87-inspector span {color:#e5364b}
+.vc86-landing .vc87-inspector span {color:#ff553d}
 .vc86-landing .vc87-inspector b {color:#9aa9ba}
 .vc86-landing .vc87-controller {
   background:#111317;border-top:1px solid #34373e;
@@ -216,19 +216,19 @@
   border:1px solid #34373e;background:#0e1014;color:#959ba5;
 }
 .vc86-landing .vc87-switches button[aria-pressed="true"] {
-  color:#e9e9ec;background:#29282a;border-color:#5a1929;
+  color:#e9e9ec;background:#29282a;border-color:#35140e;
 }
 .vc86-landing .vc87-replay-actions button {
   background:#191b21;border:1px solid #34373e;color:#e9e9ec;
 }
 .vc86-landing .vc87-replay-actions button.vc87-play-btn {
-  border-color:#5a1929;background:#241319;color:#e5364b;
+  border-color:#35140e;background:#200b09;color:#ff553d;
 }
 .vc86-landing .vc87-bottom-row {
   background:#0e1014;border-top:1px solid #29282a;
 }
 .vc86-landing .vc87-bottom-row p {color:#858d98}
-.vc86-landing .vc87-bottom-row>a {color:#e5364b!important}
+.vc86-landing .vc87-bottom-row>a {color:#ff553d!important}
 .vc86-landing .vc87-bottom-row>a:hover {color:#e9e9ec!important}
 
 /* Actual VETO inner page: no random orange-glass cards. */
@@ -236,9 +236,9 @@
   background:#0e1014;border-block:1px solid #24262a;
 }
 .vc86-landing .vc86-pillar-band span {color:#9aa9ba}
-.vc86-landing .vc86-pillar-band svg {color:#e5364b}
+.vc86-landing .vc86-pillar-band svg {color:#ff553d}
 .vc86-landing .vc86-section-head>span,
-.vc86-landing .vc86-workflow-head>span {color:#d14659}
+.vc86-landing .vc86-workflow-head>span {color:#ff6a55}
 .vc86-landing .vc86-section-head h2,
 .vc86-landing .vc86-workflow h2,
 .vc86-landing .vc86-final h2 {color:#e9e9ec}
@@ -250,10 +250,10 @@
   box-shadow:none;transition:border-color .2s,transform .2s,box-shadow .2s;
 }
 .vc86-landing .vc86-card:hover {
-  border-color:#5a1929;transform:translateY(-3px);
+  border-color:#35140e;transform:translateY(-3px);
   box-shadow:0 15px 50px #00000066;
 }
-.vc86-landing .vc86-card-top {color:#e5364b}
+.vc86-landing .vc86-card-top {color:#ff553d}
 .vc86-landing .vc86-card-top small {color:#737982}
 .vc86-landing .vc86-card h3 {color:#f0eeed}
 .vc86-landing .vc86-card p {color:#959ba5}
@@ -262,21 +262,21 @@
   background:linear-gradient(180deg,#111317,#0e1014);
 }
 .vc86-landing .vc86-steps>div {border-top:1px solid #34373e}
-.vc86-landing .vc86-steps small {color:#d14659}
+.vc86-landing .vc86-steps small {color:#ff6a55}
 .vc86-landing .vc86-steps strong {color:#e9e9ec}
 .vc86-landing .vc86-steps p {color:#959ba5}
-.vc86-landing .vc86-final small {color:#d14659}
+.vc86-landing .vc86-final small {color:#ff6a55}
 .vc86-landing .vc86-final p {color:#959ba5}
 .vc86-landing .vc86-footer {
   background:#07080b;border-top:1px solid #24262a;
 }
 .vc86-landing .vc86-footer-brand {color:#e9e9ec}
-.vc86-landing .vc86-footer-brand svg {color:#e5364b}
+.vc86-landing .vc86-footer-brand svg {color:#ff553d}
 .vc86-landing .vc86-footer-brand span,
 .vc86-landing .vc86-beta {color:#737982}
 .vc86-landing .vc86-footer nav a {color:#959ba5}
-.vc86-landing .vc86-footer nav a:hover {color:#e5364b}
-.vc86-landing .vc86-beta svg {color:#e5364b}
+.vc86-landing .vc86-footer nav a:hover {color:#ff553d}
+.vc86-landing .vc86-beta svg {color:#ff553d}
 
 @keyframes vc88-hero-in {
   from {opacity:0;transform:translateY(14px)}
@@ -345,74 +345,74 @@
 /* V90 VISUAL REFINEMENT — aggressive red identity, disciplined terminal UX.
    No amber/gold is used in the landing. All values come from the V90 palette. */
 .vc86-landing{
-  --vc90-red:#e5364b;
-  --vc90-red-hover:#ff5367;
-  --vc90-red-deep:#b91e36;
-  --vc90-red-soft:#5a1929;
+  --vc90-red:#ff553d;
+  --vc90-red-hover:#ff6a55;
+  --vc90-red-deep:#b92c1f;
+  --vc90-red-soft:#35140e;
   --vc90-foreground:#e9e9ec;
   --vc90-backdrop:#07080b;
   --vc90-graphite:#191b21;
   --vc90-muted:#959ba5;
 }
 .vc86-landing .vc86-hero{
-  background:radial-gradient(ellipse 60% 68% at 96% 47%,#5a192926,transparent 76%);
+  background:radial-gradient(ellipse 60% 68% at 96% 47%,#35140e26,transparent 76%);
 }
 .vc86-landing .vc86-header{
-  box-shadow:0 1px 0 #e5364b16;
+  box-shadow:0 1px 0 #ff553d16;
 }
 .vc86-landing .vc88-brand-symbol>span{
-  color:#f04455;
-  text-shadow:0 0 44px #e5364b30;
+  color:#ff624c;
+  text-shadow:0 0 44px #ff553d30;
 }
-.vc86-landing .vc86-hero h1 em{color:#ff5367}
+.vc86-landing .vc86-hero h1 em{color:#ff6a55}
 .vc86-landing .vc86-live-line{color:#a9afb9}
 .vc86-landing .vc86-head-cta,.vc86-landing .vc86-cta-primary{
-  background:linear-gradient(115deg,#ef4055,#b91e36)!important;
-  border-color:#e5364b;
+  background:linear-gradient(115deg,#ff624c,#b92c1f)!important;
+  border-color:#ff553d;
   color:#ffffff!important;
   font-weight:790;
-  box-shadow:0 10px 35px #5a192947,0 0 0 1px #ffffff14 inset;
+  box-shadow:0 10px 35px #35140e47,0 0 0 1px #ffffff14 inset;
 }
 .vc86-landing .vc86-head-cta:hover,.vc86-landing .vc86-cta-primary:hover{
-  background:linear-gradient(115deg,#ff5367,#c91f39)!important;
-  box-shadow:0 12px 40px #5a19296a;
+  background:linear-gradient(115deg,#ff6a55,#d43c2d)!important;
+  box-shadow:0 12px 40px #35140e6a;
 }
 .vc86-landing .vc86-cta-secondary{
-  border-color:#49434b;
+  border-color:#4d4343;
   background:#191b21;
   color:#f1f2f5!important;
 }
 .vc86-landing .vc86-cta-secondary:hover{
-  border-color:#e5364b;background:#241319;
+  border-color:#ff553d;background:#200b09;
 }
 .vc86-landing .vc87-terminal{
-  border:1px solid #48404a;
+  border:1px solid #494040;
   box-shadow:0 32px 100px #00000099,0 0 0 1px #ffffff09 inset;
 }
 .vc86-landing .vc87-terminal:hover,.vc86-landing .vc87-terminal:focus-within{
-  border-color:#ad3448;
-  box-shadow:0 32px 105px #000000aa,0 0 40px #5a19291c;
+  border-color:#b94134;
+  box-shadow:0 32px 105px #000000aa,0 0 40px #35140e1c;
 }
-.vc86-landing .vc87-terminal-chrome{border-bottom-color:#47343f}
+.vc86-landing .vc87-terminal-chrome{border-bottom-color:#443838}
 .vc86-landing .vc87-periods button[aria-pressed="true"]{
-  background:#5a1929;
-  box-shadow:0 0 0 1px #e5364b5e;
+  background:#35140e;
+  box-shadow:0 0 0 1px #ff553d5e;
   color:#ffffff;
 }
 .vc86-landing .vc87-switches button[aria-pressed="true"]{
-  background:#241319;color:#f5e9ec;border-color:#9e3043;
+  background:#200b09;color:#f5eded;border-color:#a03b2d;
 }
 .vc86-landing .vc87-replay-actions button.vc87-play-btn{
-  border-color:#df364b;
-  background:#5a1929;color:#ffffff;
+  border-color:#e94a37;
+  background:#35140e;color:#ffffff;
 }
 .vc86-landing .vc87-chart-top-label i{
-  background:#e5364b;
-  box-shadow:0 0 10px #e5364b8b;
+  background:#ff553d;
+  box-shadow:0 0 10px #ff553d8b;
 }
 .vc86-landing .vc87-chart-stage{
   background:
-    radial-gradient(ellipse 50% 40% at 68% 52%,#5a192924,transparent 85%),
+    radial-gradient(ellipse 50% 40% at 68% 52%,#35140e24,transparent 85%),
     linear-gradient(180deg,#111317,#0e1014);
 }
 .vc86-landing .vc86-card{
@@ -422,15 +422,15 @@
 }
 .vc86-landing .vc86-card::before{
   content:"";position:absolute;height:2px;left:22px;right:22px;top:0;
-  background:linear-gradient(90deg,#e5364b,transparent);
+  background:linear-gradient(90deg,#ff553d,transparent);
   opacity:.35;pointer-events:none;
 }
 .vc86-landing .vc86-card:hover{
-  border-color:#953244;
+  border-color:#a03b2d;
   box-shadow:0 18px 48px #00000055;
 }
 .vc86-landing .vc86-card:hover::before{opacity:.88}
-.vc86-landing .vc86-steps>div{border-top-color:#79303d}
+.vc86-landing .vc86-steps>div{border-top-color:#823227}
 .vc86-landing .vc86-footer{border-top-color:#34373e}
 @media(max-width:850px){
   .vc86-landing .vc86-hero{background:none}

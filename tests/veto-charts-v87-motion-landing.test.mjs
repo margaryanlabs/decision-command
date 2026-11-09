@@ -58,7 +58,7 @@ test("new visual keeps VETO identity and strong links to auth and genuine termin
   assert.match(landing,/<Link to="\/login"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
   assert.match(landing,/SMTP/);
-  assert.match(style,/--vc87-accent:#e5364b/);
+  assert.match(style,/--vc87-accent:#ff553d/);
   assert.match(style,/\.vc87-terminal:hover/);
   assert.match(style,/\.vc87-inspector/);
   assert.match(style,/\.vc87-periods button\[aria-pressed="true"\]/);

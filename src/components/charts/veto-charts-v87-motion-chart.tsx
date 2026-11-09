@@ -8,16 +8,19 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Link} from "@tanstack/react-router";
 import {
-  ArrowUpRight,ChartCandlestick,Layers3,Pause,Play,RotateCcw,ScanLine,
+  ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
 } from "lucide-react";
 import "./veto-charts-v87-motion-chart.css";
 
 import {buildV87DemoCandles,EXAMPLE_PATHS,type Frame,type DemoCandle} from "@/domain/veto-charts-v87-demo-candles";
 import {
-  v89ClampVisibleCandles,v89ConfirmedDemoPivots,v89ReplayDelayMs,
+  v89ClampVisibleCandles,v89ConfirmedDemoPivots,
   type V89ReplaySpeed,
 } from "@/domain/veto-charts-v89-hero-scene";
 import "./veto-charts-v89-hero-scene.css";
+import {v106VerifiedDemoZones} from "@/domain/veto-charts-v106-preview-zones";
+import {buildV107ProofReadout} from "@/domain/veto-charts-v107-proof-sequence";
+import {buildV109Chapters, v109AtCount, v109ReplayDelay, type V109ChapterId} from "@/domain/veto-charts-v109-storyboard";
 const PLOT={left:42,right:639,top:34,bottom:280,volumeBottom:323} as const;
 const toY=(value:number)=>PLOT.bottom-value*2.35;
 const toX=(index:number)=>PLOT.left+11+index*14.0;
@@ -36,24 +39,30 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
 
 export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [frame,setFrame]=useState<Frame>("4H");
-  const [visibleCount,setVisibleCount]=useState(0);
+  const [visibleCount,setVisibleCount]=useState(11);
   const [playing,setPlaying]=useState(true);
-  const [inView,setInView]=useState(true);
+  const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
   const [playbackSpeed,setPlaybackSpeed]=useState<V89ReplaySpeed>(1);
   const [reducedMotion,setReducedMotion]=useState(false);
   const [hovered,setHovered]=useState<number|null>(null);
   const [pinned,setPinned]=useState<number|null>(null);
+  const [fullscreen,setFullscreen]=useState(false);
+  const [fullscreenUnavailable,setFullscreenUnavailable]=useState(false);
   const [showLevels,setShowLevels]=useState(true);
   const [showStructure,setShowStructure]=useState(true);
+  const [researchTab,setResearchTab]=useState<"OBSERVE"|"EVIDENCE"|"RULE">("EVIDENCE");
   const hostRef=useRef<HTMLDivElement|null>(null);
   const candles=useMemo(()=>buildV87DemoCandles(frame),[frame]);
   const total=candles.length;
+  const chapters=useMemo(()=>buildV109Chapters(candles),[candles]);
+  const storyboard=v109AtCount(candles,visibleCount);
   const pivots=useMemo(
     ()=>v89ConfirmedDemoPivots(candles,visibleCount),
     [candles,visibleCount],
   );
   const latestPivot=pivots.at(-1)??null;
+  const visibleZones=useMemo(()=>v106VerifiedDemoZones(pivots,visibleCount),[pivots,visibleCount]);
 
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,10 +83,41 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   },[]);
 
   useEffect(()=>{
-    if(!hostRef.current||typeof IntersectionObserver==="undefined")return;
+    const sync=()=>setFullscreen(document.fullscreenElement===hostRef.current);
+    document.addEventListener("fullscreenchange",sync);
+    return()=>document.removeEventListener("fullscreenchange",sync);
+  },[]);
+
+  const toggleFullscreen=async()=>{
+    const host=hostRef.current;
+    if(!host)return;
+    try{
+      if(document.fullscreenElement===host){
+        await document.exitFullscreen();
+      }else if(typeof host.requestFullscreen==="function"){
+        await host.requestFullscreen();
+        setFullscreenUnavailable(false);
+      }else{
+        setFullscreenUnavailable(true);
+      }
+    }catch{
+      // Fullscreen may be unavailable in embedded WebViews.
+      // The interactive chart remains usable without claiming success.
+      setFullscreenUnavailable(true);
+    }
+  };
+
+  useEffect(()=>{
+    if(!hostRef.current)return;
+    if(typeof IntersectionObserver==="undefined"){
+      // Old browsers have no visibility observer. Keep the demo usable.
+      setInView(true);
+      return;
+    }
     const observer=new IntersectionObserver(
-      entries=>setInView(entries.some(entry=>entry.isIntersecting)),
-      {threshold:.06},
+      entries=>setInView(entries.some(entry=>
+        entry.isIntersecting&&entry.intersectionRatio>=.43)),
+      {threshold:[0,.43,.75]},
     );
     observer.observe(hostRef.current);
     return()=>observer.disconnect();
@@ -88,10 +128,10 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
-      visibleCount===0?260:v89ReplayDelayMs(playbackSpeed),
+      visibleCount===0?260:v109ReplayDelay(visibleCount,chapters,playbackSpeed),
     );
     return()=>window.clearTimeout(id);
-  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed]);
+  },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed,chapters]);
 
   const chooseFrame=(next:Frame)=>{
     if(next===frame)return;
@@ -99,6 +139,14 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     setHovered(null);setPinned(null);
     setVisibleCount(reducedMotion?EXAMPLE_PATHS[next].length:0);
     setPlaying(!reducedMotion);
+  };
+  const jumpChapter=(id:V109ChapterId)=>{
+    const target=chapters.find(chapter=>chapter.id===id);
+    if(!target)return;
+    setVisibleCount(target.visibleCount);
+    setPlaying(false);
+    setHovered(null);setPinned(null);
+    setResearchTab(id==="OBSERVE"?"OBSERVE":id==="TEST"?"RULE":"EVIDENCE");
   };
   const restart=()=>{
     setHovered(null);setPinned(null);
@@ -120,22 +168,67 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const selectedX=toX(active);
   const selectedY=selected?toY(selected.close):PLOT.bottom;
   const latestX=toX(lastIndex);
+  const research=buildV107ProofReadout(candles,visibleCount,pivots,visibleZones,pointerIndex);
+  const focusPivot=storyboard?.current.id==="OBSERVE"?null:(storyboard?.currentPivot??null);
+  const chapterId=storyboard?.current.id??"OBSERVE";
+  const chapterText=chapterId==="OBSERVE"
+    ?(ru?"Сначала наблюдаем закрытия и диапазон. Уровень появляется только после подтверждения."
+      :"First observe closed candles and range. No level is promoted before confirmation.")
+    :chapterId==="VERIFY"
+      ?(ru?"Опорная свеча получила подтверждение от двух следующих закрытий. Источник можно проверить."
+        :"Two subsequent closed candles confirm the observed pivot. Its evidence can be inspected.")
+      :chapterId==="TEST"
+        ?(ru?"Теперь сравниваем новые закрытия с уже известным уровнем — не угадываем будущую цену."
+          :"Compare later closed candles to an already-known level, without predicting the next move.")
+        :(ru?"Исторический эпизод завершён. Открой настоящий терминал и исследуй рыночный срез самостоятельно."
+          :"Historical example complete. Open the actual terminal to inspect market evidence yourself.");
+  const chapterTitle=chapterId==="OBSERVE"?(ru?"Наблюдение":"Observation"):
+    chapterId==="VERIFY"?(ru?"Подтверждение структуры":"Structure confirmed"):
+      chapterId==="TEST"?(ru?"Проверка уровня":"Level review"):
+        (ru?"Вывод и доказательство":"Evidence summary");
 
   return <div ref={hostRef} className="vc87-terminal"
+    onPointerMove={event=>{
+      // Move visual-only spotlight without triggering React renders or touching price data.
+      if(event.pointerType!=="mouse")return;
+      const rect=event.currentTarget.getBoundingClientRect();
+      if(!rect.width||!rect.height)return;
+      event.currentTarget.style.setProperty("--vc91-pointer-x",
+        ((event.clientX-rect.left)/rect.width*100).toFixed(1)+"%");
+      event.currentTarget.style.setProperty("--vc91-pointer-y",
+        ((event.clientY-rect.top)/rect.height*100).toFixed(1)+"%");
+    }}
+    onPointerLeave={event=>{
+      event.currentTarget.style.removeProperty("--vc91-pointer-x");
+      event.currentTarget.style.removeProperty("--vc91-pointer-y");
+    }}
     data-v87-motion-chart="true" data-frame={frame}
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
+    data-v106-research-chart="confirmed-zones"
+    data-v107-proof-stage={research.stage}
+    data-v108-chart="intelligence-clean-motion"
+    data-v109-scene={chapterId}
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
         <div className="vc87-terminal-mark"><ChartCandlestick size={17}/></div>
         <div><strong>VETO <em>CHARTS</em></strong><small>RESEARCH STATION / PREVIEW</small></div>
       </div>
-      <div className="vc87-window-dots" aria-hidden="true"><i/><i/><i/></div>
+      <button type="button" className="vc93-expand" onClick={()=>void toggleFullscreen()}
+        aria-label={fullscreen?(ru?"Свернуть демонстрацию графика":"Exit full-screen chart")
+          :(ru?"Развернуть график на весь экран":"Expand chart to full screen")}
+        aria-pressed={fullscreen} title={ru?"Полный экран":"Full screen"}>
+        {fullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}
+        <span>{fullscreen?(ru?"Свернуть":"Close"):(ru?"Развернуть":"Expand")}</span>
+      </button>
     </div>
+    {fullscreenUnavailable&&<div className="vc93-fullscreen-note" role="status">
+      {ru?"Полный экран недоступен в этом браузере. График продолжает работать.":"Full screen is not supported here. The chart remains interactive."}
+    </div>}
     <div className="vc87-terminal-toolbar">
       <div className="vc87-market-meta">
         <div className="vc87-demo-name">MARKET INTELLIGENCE</div>
-        <strong>{ru?"Аналитическая модель":"Analytical model"} <span>· 01</span></strong>
+        <strong>{ru?"Структура рынка":"Market structure"} <span>· 01</span></strong>
         <small>{ru?"ДЕМО · НОРМАЛИЗОВАННЫЕ ДАННЫЕ":"DEMO · NORMALIZED DATA"}</small>
       </div>
       <div className="vc87-periods" role="group" aria-label={ru?"Масштаб демонстрации":"Demo chart scale"}>
@@ -151,8 +244,11 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         <i/><i/><i/>
       </div>
       <div className="vc87-chart-top-label">
-        <span><i/>{ru?"СЦЕНАРИЙ ВОСПРОИЗВЕДЕНИЯ":"REPLAY SCENARIO"}</span>
-        <span>{rounded(visibleCount/total*100)}%</span>
+        <span><i/>{ru?"НАБЛЮДАЕМАЯ СТРУКТУРА":"OBSERVED STRUCTURE"}</span>
+        <div className="vc108-replay-indicator">
+          <span>{rounded(visibleCount/total*100)}%</span>
+          <i aria-hidden="true"><b style={{width:(visibleCount/total*100)+"%"}}/></i>
+        </div>
       </div>
       <svg viewBox="0 0 680 355" preserveAspectRatio="xMidYMid meet"
         className="vc87-chart-svg" role="img"
@@ -164,8 +260,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             <stop offset="1" stopColor="#9aa9ba" stopOpacity=".85"/>
           </linearGradient>
           <linearGradient id="vc87PathFill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#e5364b" stopOpacity=".2"/>
-            <stop offset="1" stopColor="#e5364b" stopOpacity="0"/>
+            <stop offset="0" stopColor="#dee2e5" stopOpacity=".06"/>
+            <stop offset="1" stopColor="#dee2e5" stopOpacity="0"/>
           </linearGradient>
           <linearGradient id="vc87Scan" x1="0" x2="1">
             <stop offset="0" stopColor="#e9e9ec" stopOpacity="0"/>
@@ -180,7 +276,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <line x1="34" x2="646" y1={y} y2={y}
             stroke="#9aa9ba" strokeWidth=".7" strokeOpacity=".22"/>
           <text x="655" y={y+3} textAnchor="middle"
-            fill="#959ba5" fontSize="10" fontFamily="monospace">{90-i*17}</text>
+            fill="#959ba5" fontSize="10" fontFamily="monospace">{Math.round((PLOT.bottom-y)/2.35)}</text>
         </g>)}
         {[78,158,238,318,398,478,558,638].map(x=>
           <line key={x} x1={x} x2={x} y1="34" y2="325"
@@ -192,54 +288,58 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <text x="333" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-20</text>
           <text x="608" y="345" fontSize="10" fill="#959ba5" fontFamily="monospace">T-01</text>
         </g>
-        {showLevels&&visibleCount>=17&&<g className="vc87-level-lines">
-          <line x1="60" x2="640" y1={toY(58)} y2={toY(58)}
-            stroke="#e5364b" strokeWidth="1" strokeDasharray="6 5" strokeOpacity=".67"/>
-          <rect x="481" y={toY(58)-27} width="148" height="20" rx="5"
-            fill="#191b21" stroke="#5a1929" strokeWidth=".8"/>
-          <text x="489" y={toY(58)-13} fill="#e5364b" fontSize="10">
-            {ru?"УРОВЕНЬ · ДЕМО":"LEVEL · DEMO"}
-          </text>
-        </g>}
-        {showLevels&&visibleCount>=30&&<g className="vc87-level-lines">
-          <line x1="60" x2="640" y1={toY(76)} y2={toY(76)}
-            stroke="#9aa9ba" strokeWidth="1" strokeDasharray="4 6" strokeOpacity=".36"/>
-        </g>}
-        {showStructure&&played.length>1&&<g>
-          <path d={graphLine} fill="none" stroke="#dce5ed" strokeWidth="10"
-            strokeLinecap="round" strokeLinejoin="round" opacity=".19"
+        {showLevels&&visibleZones.map(zone=>{
+          const x=toX(zone.fromIndex);
+          const yc=toY(zone.price);
+          const resist=zone.kind==="RESISTANCE";
+          const color=resist?"#8e6268":"#588c7d";
+          return <g key={zone.id} className="vc87-level-lines vc106-zone vc108-quiet-zone"
+            data-v106-zone={zone.kind}
+            data-confirmed-at={zone.confirmedAt}
+            aria-label={ru
+              ?(resist?"Подтверждённое сопротивление · демо":"Подтверждённая поддержка · демо")
+              :(resist?"Confirmed resistance · demo":"Confirmed support · demo")}>
+            <title>{(resist?(ru?"Сопротивление":"Resistance"):(ru?"Поддержка":"Support"))
+              +" "+zone.price.toFixed(1)+" · "+(ru?"учебные данные":"demo")}</title>
+            <rect x={x} y={toY(zone.upper)}
+              width={Math.max(0,PLOT.right-x)}
+              height={Math.max(2,toY(zone.lower)-toY(zone.upper))}
+              fill={color} fillOpacity=".065" stroke={color} strokeOpacity=".15"/>
+            <line x1={x} x2={PLOT.right} y1={yc} y2={yc}
+              stroke={color} strokeWidth="1.1" strokeDasharray="5 7" strokeOpacity=".67"/>
+            <circle cx={x} cy={yc} r="3" fill="#08090a"
+              stroke={color} strokeWidth="1.2"/>
+          </g>;
+        })}
+        {showStructure&&played.length>1&&<g className="vc106-structure-path">
+          <path d={graphLine} fill="none" stroke="#c4c8d0" strokeWidth="5"
+            strokeLinecap="round" strokeLinejoin="round" opacity=".075"
             filter="url(#vc87Glowy)"/>
           <path d={graphLine} fill="none" stroke="url(#vc87StructureGradient)"
-            strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+            strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"
             className="vc87-structure-trail"/>
         </g>}
-        {showStructure&&pivots.slice(-4).map(pivot=>{
-          const x=toX(pivot.index);
-          const y=toY(pivot.value);
+        {showStructure&&pivots.slice(-3).map((pivot,i)=>{
+          const x=toX(pivot.index),y=toY(pivot.value);
           const isHigh=pivot.kind==="high";
-          const label=ru?(isHigh?"МАКС · ДЕМО":"МИН · ДЕМО"):
-            (isHigh?"SWING H · DEMO":"SWING L · DEMO");
-          const labelY=Math.min(270,Math.max(42,y+(isHigh?-13:18)));
-          return <g key={`${pivot.index}-${pivot.kind}`}
-            className="vc89-pivot" data-v89-confirmed-at={pivot.confirmedAt}
-            aria-label={label}>
-            <circle cx={x} cy={y} r="11" fill="none"
-              stroke="#e5364b" strokeWidth=".8" opacity=".36"/>
-            <circle cx={x} cy={y} r="4.4" fill="#0e1014"
-              stroke="#e9e9ec" strokeWidth="1.3"/>
-            <line x1={x} y1={y} x2={x} y2={labelY+(isHigh?3:-8)}
-              stroke="#959ba5" strokeWidth=".8" strokeDasharray="2 3"/>
-            <text x={Math.min(542,Math.max(44,x+9))} y={labelY}
-              fontSize="9" fill="#e5364b" letterSpacing=".6">
-              {label}
-            </text>
+          const label=ru?(isHigh?"Подтверждённый максимум":"Подтверждённый минимум"):
+            (isHigh?"Confirmed swing high":"Confirmed swing low");
+          return <g key={pivot.index+"-"+pivot.kind}
+            className="vc89-pivot vc108-pivot" data-v89-confirmed-at={pivot.confirmedAt}
+            aria-label={label+" "+pivot.value.toFixed(1)}>
+            <title>{label+" "+pivot.value.toFixed(1)}</title>
+            <circle cx={x} cy={y} r={i===2?"8":"6"}
+              fill="none" stroke="#b4b7bc" strokeWidth=".7"
+              opacity={i===2?".53":".24"}/>
+            <circle cx={x} cy={y} r="3.1" fill="#090a0c"
+              stroke="#bcc1c5" strokeWidth="1.15"/>
           </g>;
         })}
         {played.map((c,i)=>{
           const x=toX(i),bull=c.close>=c.open,upper=toY(Math.max(c.close,c.open));
           const h=Math.max(2,Math.abs(toY(c.close)-toY(c.open)));
           // Reuse VETO terminal bull/bear ink, not the unrelated V87 palette.
-          const shade=bull?"#3acb9e":"#e5364b";
+          const shade=bull?"#3acb9e":"#ff553d";
           return <g key={i} className="vc87-candle" style={{animationDelay:"0ms"}}>
             <line x1={x} x2={x} y1={toY(c.high)} y2={toY(c.low)}
               stroke={shade} strokeWidth="1.5"/>
@@ -262,11 +362,11 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           </g>;
         })}
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
-          <rect x={latestX-18} y="35" width="36" height="288" fill="url(#vc87Scan)"/>
+          <rect x={latestX-11} y="35" width="22" height="288" fill="url(#vc87Scan)" opacity=".32"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#e5364b" strokeWidth="1" strokeOpacity=".38" strokeDasharray="3 5"/>
-          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="7"
-            fill="#e5364b" opacity=".16" filter="url(#vc87Glowy)"/>
+            stroke="#ff553d" strokeWidth="1" strokeOpacity=".16" strokeDasharray="3 5"/>
+          <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="5"
+            fill="#ff553d" opacity=".065" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
@@ -275,6 +375,33 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             stroke="#9aa9ba" strokeDasharray="3 5" opacity=".24"/>
           <circle cx={selectedX} cy={selectedY} r="4.5" fill="#e9e9ec"
             stroke="#07080b" strokeWidth="2"/>
+        </g>}
+        {showLevels&&research.zone&&<g className="vc107-proof-arc"
+          data-v107-proof-at={research.zone.confirmedAt} aria-hidden="true">
+          <path d={"M "+toX(research.zone.fromIndex)+" "+(toY(research.zone.price)-7)
+            +" Q "+((toX(research.zone.fromIndex)+toX(research.zone.confirmedAt))/2)
+            +" "+Math.max(24,toY(research.zone.price)-37)
+            +" "+toX(research.zone.confirmedAt)+" "+(toY(research.zone.price)-7)}
+            fill="none" stroke="#946976" strokeWidth="1"
+            strokeDasharray="3 5" opacity=".48"/>
+          <circle cx={toX(research.zone.confirmedAt)}
+            cy={toY(research.zone.price)-7} r="4"
+            fill="#171219" stroke="#aa8593" strokeWidth="1.2"/>
+        </g>}
+        {showStructure&&focusPivot&&<g key={focusPivot.index+"-"+focusPivot.confirmedAt}
+          className="vc109-proof-highlight" data-v109-confirmed-at={focusPivot.confirmedAt}
+          pointerEvents="none" aria-hidden="true">
+          <rect x={toX(focusPivot.confirmedAt)-11} y={PLOT.top}
+            width="22" height={PLOT.bottom-PLOT.top}
+            fill="#c1c9cf" fillOpacity=".025" stroke="none"/>
+          <line x1={toX(focusPivot.confirmedAt)} x2={toX(focusPivot.confirmedAt)}
+            y1={PLOT.top} y2={PLOT.bottom}
+            stroke="#bec4ca" strokeWidth=".9" strokeDasharray="3 8" opacity=".3"/>
+          <circle cx={toX(focusPivot.index)} cy={toY(focusPivot.value)}
+            r="12" fill="none" stroke="#c9d0d4" strokeWidth="1.2"
+            className="vc109-proof-pulse"/>
+          <circle cx={toX(focusPivot.index)} cy={toY(focusPivot.value)}
+            r="3.3" fill="#f2f3f4" stroke="#121315" strokeWidth="1.3"/>
         </g>}
       </svg>
       {showStructure&&latestPivot&&<div className="vc89-evidence" aria-live="off">
@@ -294,6 +421,140 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <b>L</b> {selected.low} <b>C</b> {selected.close}</div>
       </div>}
     </div>
+    <div className="vc108-chart-summary"
+      aria-label={ru?"Текущие значения учебного графика":"Current normalized demo chart values"}>
+      <div className="vc108-summary-last">
+        <span>{ru?"ПОСЛЕДНЕЕ ЗАКРЫТИЕ":"LAST CLOSED"}</span>
+        <strong>{visibleCount>0?candles[lastIndex]!.close.toFixed(1):"—"} <small>NORM</small></strong>
+      </div>
+      <div className="vc108-summary-levels">
+        {(["RESISTANCE","SUPPORT"] as const).map(kind=>{
+          const zone=visibleZones.find(item=>item.kind===kind);
+          return <div key={kind} data-v108-zone={kind}>
+            <span>{kind==="RESISTANCE"
+              ?(ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE")
+              :(ru?"ПОДДЕРЖКА":"SUPPORT")}</span>
+            <strong>{showLevels&&zone?zone.price.toFixed(1):"—"}</strong>
+          </div>;
+        })}
+      </div>
+      <span className="vc108-demo-flag">{ru?"ДЕМО · НЕ КОТИРОВКИ":"DEMO · NOT QUOTES"}</span>
+    </div>
+    <section className="vc107-research-panel"
+      aria-label={ru?"Сведения о демонстрационном исследовании":"Demonstration research evidence"}
+      data-v107-chart-research="live-readout">
+      <div className="vc107-research-heading">
+        <div><span>VETO / RESEARCH CONSOLE</span>
+          <strong>{ru?"От наблюдения к доказательству":"From observation to evidence"}</strong></div>
+        <span className="vc107-research-count">
+          {String(research.closedCount).padStart(2,"0")} / {research.totalCount}
+          <small>{ru?"СВЕЧЕЙ":"CANDLES"}</small>
+        </span>
+      </div>
+      <div className="vc109-chapter-nav" role="group"
+        aria-label={ru?"Этапы воспроизведения исследования":"Evidence replay chapters"}>
+        {chapters.map((chapter,i)=>
+          <button key={chapter.id} type="button" className="vc109-chapter-button"
+            aria-pressed={chapterId===chapter.id}
+            onClick={()=>jumpChapter(chapter.id)}
+            data-v109-chapter={chapter.id}>
+            <small>0{i+1}</small>
+            <span>{chapter.id==="OBSERVE"?(ru?"Контекст":"Context"):
+              chapter.id==="VERIFY"?(ru?"Структура":"Structure"):
+                chapter.id==="TEST"?(ru?"Проверка":"Review"):
+                  (ru?"Итог":"Summary")}</span>
+          </button>
+        )}
+      </div>
+      <div className="vc109-chapter-narration" key={chapterId}
+        data-v109-narration={chapterId}>
+        <div className="vc109-narration-text">
+          <span>{ru?"ЭТАП ИССЛЕДОВАНИЯ":"RESEARCH CHAPTER"} / {chapterId}</span>
+          <strong>{chapterTitle}</strong>
+          <p>{chapterText}</p>
+        </div>
+        <div className="vc109-narration-proof">
+          {focusPivot?
+            <div>
+              <small>{ru?"ПОДТВЕРЖДЕНО ПОСЛЕ СВЕЧИ №":"VERIFIED AFTER CANDLE #"} {focusPivot.confirmedAt+1}</small>
+              <strong>{focusPivot.value.toFixed(1)} <i>NORM</i></strong>
+              <span>{focusPivot.kind==="high"?(ru?"Локальный максимум":"Swing high"):
+                (ru?"Локальный минимум":"Swing low")}</span>
+            </div>:
+            <div>
+              <small>{ru?"ПОДТВЕРЖДЕНИЕ":"CONFIRMATION"}</small>
+              <strong>—</strong>
+              <span>{ru?"Ожидаем закрытий":"Awaiting closed candles"}</span>
+            </div>}
+          {storyboard?.next?
+            <button type="button" className="vc109-scene-next"
+              onClick={()=>jumpChapter(storyboard.next!.id)}>
+              {ru?"Следующий этап":"Next chapter"}<ArrowUpRight size={15}/>
+            </button>:
+            <Link to="/veto-charts" className="vc109-scene-next">
+              {ru?"Открыть реальный график":"Open real market chart"}<ArrowUpRight size={15}/>
+            </Link>}
+        </div>
+      </div>
+      <details className="vc109-deep-dive">
+        <summary>{ru?"Доказательства и метод проверки":"Evidence and verification details"}</summary>
+        <div className="vc109-deep-dive-body">
+      <div className="vc107-research-tabs" role="group"
+        aria-label={ru?"Разделы анализа графика":"Chart research views"}>
+        {(["OBSERVE","EVIDENCE","RULE"] as const).map(tab=>
+          <button type="button" key={tab} aria-pressed={researchTab===tab}
+            onClick={()=>setResearchTab(tab)}>
+            {tab==="OBSERVE"?(ru?"Свеча":"Candle"):
+              tab==="EVIDENCE"?(ru?"Уровень":"Evidence"):
+                (ru?"Проверка":"Rules")}
+          </button>
+        )}
+      </div>
+      <div className="vc107-research-body" key={researchTab} aria-live="off">
+        {researchTab==="OBSERVE"&&<>
+          <div><small>{ru?"ЗАКРЫТАЯ СВЕЧА":"CLOSED CANDLE"}</small>
+            <strong>{research.candle?research.candle.close.toFixed(1):"—"} <i>NORM</i></strong></div>
+          <p>{research.candle
+            ?(ru
+              ?("Свеча №"+((research.candleIndex??0)+1)+": O "+research.candle.open+
+                ", H "+research.candle.high+", L "+research.candle.low+
+                ", C "+research.candle.close+". Только учебные значения.")
+              :("Candle #"+((research.candleIndex??0)+1)+": O "+research.candle.open+
+                ", H "+research.candle.high+", L "+research.candle.low+
+                ", C "+research.candle.close+". Illustration only."))
+            :(ru?"Закрытых свечей пока нет.":"No closed candles yet.")}</p>
+        </>}
+        {researchTab==="EVIDENCE"&&<>
+          <div><small>{ru?"ПОДТВЕРЖДЁННАЯ ОПОРА":"VERIFIED ANCHOR"}</small>
+            <strong>{research.zone?research.zone.price.toFixed(1):"—"} <i>NORM</i></strong></div>
+          <p>{research.zone
+            ?(ru
+              ?((research.zone.kind==="RESISTANCE"?"Сопротивление":"Поддержка")+
+                " образовано свечой №"+(research.zone.fromIndex+1)+
+                ". Подтверждение только после закрытия свечи №"+research.confirmedOnCandle+
+                ". Проверенных пивотов: "+research.confirmedPivots+".")
+              :((research.zone.kind==="RESISTANCE"?"Resistance":"Support")+
+                " anchored at candle #"+(research.zone.fromIndex+1)+
+                ". Confirmed only after candle #"+research.confirmedOnCandle+
+                " closed. Verified pivots: "+research.confirmedPivots+"." ))
+            :(ru?"Подтверждённого уровня пока нет. Будущие свечи не используются."
+              :"No verified level yet. Future candles are not used.")}</p>
+        </>}
+        {researchTab==="RULE"&&<>
+          <div><small>{ru?"ПРАВИЛО ПОДТВЕРЖДЕНИЯ":"EVIDENCE RULE"}</small>
+            <strong>{research.stage==="STRUCTURE_VERIFIED"?"2 CLOSES":"WAIT"} <i>{ru?"ПОСЛЕ":"AFTER"}</i></strong></div>
+          <p>{ru
+            ?"Пивот признаётся только после двух следующих закрытых свечей. Учебные уровни — не сигнал BUY/SELL, не прогноз и не настоящие котировки."
+            :"A pivot is verified only after two later candle closes. These normalized example levels are not live quotes, trade signals or forecasts."}</p>
+        </>}
+      </div>
+      <div className="vc107-research-foot">
+        <span><i aria-hidden="true"/>{ru?"ИСТОЧНИК: УЧЕБНАЯ ПОСЛЕДОВАТЕЛЬНОСТЬ":"SOURCE: DETERMINISTIC DEMO"}</span>
+        <span>{ru?"Не рыночный прогноз":"Not a market forecast"}</span>
+      </div>
+        </div>
+      </details>
+    </section>
     <div className="vc89-scrubber">
       <div className="vc89-scrubber-meta">
         <span>{ru?"ВРЕМЕННАЯ ШКАЛА · ДЕМО":"RESEARCH TIMELINE · DEMO"}</span>

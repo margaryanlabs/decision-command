@@ -1,0 +1,41 @@
+/* V101: keep mobile chart gestures owned by the actual canvas.
+ * The scenario strip is in normal document flow, never a fixed pointer
+ * overlay. Controls accept discrete taps; swipes on candles remain native. */
+.v10-workspace[data-theme] .v97-scenario-focus[data-v100-density="compact"]{
+  position:relative;
+  overflow:visible;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button,
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button,
+.v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button:focus-visible,
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button:focus-visible,
+.v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control:focus-visible{
+  outline:2px solid var(--v97-red);
+  outline-offset:2px;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button[aria-pressed="true"]{
+  background:rgba(195,91,99,.14);
+  border-color:var(--v97-red);
+  color:var(--v97-red);
+}
+@media(max-width:390px){
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button{
+    min-width:44px;width:44px;flex-basis:44px;
+    height:44px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-summary>span{
+    font-size:8px;letter-spacing:0;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button,
+  .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
+    transition:none!important;
+  }
+}

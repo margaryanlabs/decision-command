@@ -15,13 +15,13 @@ const cssFiles=[
 ];
 const palette=new Set([
   "#07080b","#0e1014","#111317","#191b21","#24262a",
-  "#29282a","#34373e","#241319","#5a1929",
+  "#29282a","#34373e","#200b09","#35140e",
   "#e9e9ec","#f0eeed","#959ba5","#737982",
-  "#e5364b","#af3447","#ff5367","#ef4055","#b91e36","#d14659",
+  "#ff553d","#c83628","#ff6a55","#ff624c","#b92c1f","#ff6a55",
   "#3acb9e","#9aa9ba","#dce5ed","#858d98",
-  "#000000","#ffffff","#101217","#47343f","#48404a","#49434b","#79303d",
-  "#953244","#9e3043","#a9afb9","#ad3448","#c91f39","#df364b",
-  "#f04455","#f1f2f5","#f5e9ec",
+  "#000000","#ffffff","#101217","#443838","#494040","#4d4343","#823227",
+  "#a03b2d","#a03b2d","#a9afb9","#b94134","#d43c2d","#e94a37",
+  "#ff624c","#f1f2f5","#f5eded",
 ]);
 function rgbHex(input){
   const x=input.slice(1).toLowerCase();
@@ -52,7 +52,7 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
     const source=read(path);
     if(path.endsWith("veto-charts-v88-brand.css")){
       assert.match(source,/--vc88-bull:#3acb9e/);
-      assert.match(source,/--vc88-bear:#e5364b/);
+      assert.match(source,/--vc88-bear:#ff553d/);
       const declarations=source.replace(/\/\*[\s\S]*?\*\//g,"");
       assert.doesNotMatch(declarations.replace("--vc88-bull:#3acb9e",""),/#3acb9e/);
     }else{
@@ -61,8 +61,8 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
     assert.doesNotMatch(source,/#dca886|#edc09c|#c38d72|#f0d6c3|#bc927c|#efbc8d/i);
   }
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(chart,/const shade=bull\?"#3acb9e":"#e5364b"/);
-  assert.match(chart,/stroke="#e5364b"/);
+  assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
+  assert.match(chart,/stroke="#ff553d"/);
 });
 
 test("V89 confirms an annotation only once its next two demo candles exist",()=>{
@@ -99,7 +99,7 @@ test("V89 scrubbing and replay speed preserve bounded deterministic state",()=>{
   const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(source,/data-v89-scrubber="true"/);
   assert.match(source,/v89ClampVisibleCandles\(count,total\)/);
-  assert.match(source,/v89ReplayDelayMs\(playbackSpeed\)/);
+  assert.match(source,/v109ReplayDelay\(visibleCount,chapters,playbackSpeed\)/);
   assert.match(source,/v89ConfirmedDemoPivots\(candles,visibleCount\)/);
   assert.match(source,/setPageVisible\(document\.visibilityState==="visible"\)/);
   assert.match(source,/setPlaybackSpeed\(/);

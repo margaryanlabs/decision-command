@@ -1,0 +1,93 @@
+/* V98 — fast verified-scenario navigation over the same live chart.
+   No new trading logic; selected line is the engine's real selected object. */
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:11px;padding:10px 0;
+  border-top:1px solid var(--v97-line);
+  border-bottom:1px solid var(--v97-line);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher>span {
+  flex:0 1 125px;min-width:0;
+  font:850 10px/1.4 ui-monospace,monospace;
+  color:var(--v97-muted);letter-spacing:.055em;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher>div {
+  display:flex;align-items:stretch;justify-content:flex-end;
+  gap:7px;flex:1;min-width:0;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button {
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-width:0;min-height:44px;flex:1 1 130px;
+  padding:8px 10px;border-radius:9px;
+  background:var(--v97-surface);border:1px solid var(--v97-line);
+  color:var(--v97-ink);cursor:pointer;touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button svg {
+  flex:none;color:var(--v97-muted);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button>span {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  gap:5px;min-width:0;
+  color:inherit;font:750 11px/1.35 ui-sans-serif,system-ui,sans-serif;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button strong {
+  font:850 12px/1.3 ui-monospace,monospace;
+  letter-spacing:-.025em;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button[aria-pressed="true"] {
+  background:rgba(195,91,99,.12);border-color:rgba(195,91,99,.35);
+  color:var(--v97-ink);box-shadow:inset 0 -2px 0 var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button[aria-pressed="true"] svg {
+  color:var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button:hover {
+  border-color:rgba(195,91,99,.48);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v97-focus-actions .v98-focus-level[aria-pressed="true"] {
+  border-color:var(--v97-red);background:rgba(195,91,99,.19);
+  box-shadow:inset 3px 0 0 var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v97-focus-actions .v98-focus-level[aria-pressed="true"] svg {
+  color:var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v97-focus-actions button{
+  flex:1 1 138px;min-height:44px;
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher {
+    align-items:stretch;flex-direction:column;gap:8px;padding:8px 0 11px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher>span{
+    flex:none;letter-spacing:.04em;font-size:9px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher>div{
+    width:100%;justify-content:stretch;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button{
+    flex:1 1 0;min-height:47px;padding:7px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button>span{
+    font-size:10px;gap:4px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button strong{
+    font-size:11px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v97-focus-actions button{
+    flex:1 1 125px;min-height:47px;
+  }
+}
+@media(max-width:365px) {
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button{
+    gap:4px;padding:6px 4px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button strong{
+    font-size:10px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v97-scenario-focus .v98-scenario-switcher button{
+    transition:none!important;
+  }
+}

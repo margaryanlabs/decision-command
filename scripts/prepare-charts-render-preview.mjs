@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // authenticated VETO app, alter its routes, or require a Nitro service.
 const output = new URL("../dist/charts-review/", import.meta.url);
 const index = new URL("index.html", output);
-const publicPaths = ["veto-charts", "terms", "privacy", "risk-disclosure", "support"];
+const publicPaths = ["veto-charts", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
 const html = await readFile(index, "utf8");
 assert.match(html, /<div id="root"><\/div>/);
 assert.match(html, /\/assets\/[^" ]+\.js/);
@@ -34,7 +34,7 @@ for (const path of publicPaths) {
   await mkdir(dir, { recursive: true });
   await copyFile(index, new URL("index.html", dir));
 }
-console.log("VETO Charts V45 Review-ready artifact:");
+console.log("VETO Charts V91 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
 for (const path of publicPaths) console.log("  route: /" + path + "/");

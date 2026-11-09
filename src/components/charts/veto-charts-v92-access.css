@@ -1,0 +1,211 @@
+/* V92 access: coherent VETO visual system.
+   This is UI-only; Supabase auth, RLS and OTP code remain unchanged. */
+.vc92-auth{
+  background:#000;color:#fff;
+  background-image:
+    radial-gradient(ellipse 34% 40% at 6% 28%,rgba(255,85,61,.10),transparent 75%),
+    radial-gradient(ellipse 42% 42% at 92% 78%,rgba(255,85,61,.055),transparent 80%);
+}
+.vc92-auth .vc73-top {
+  height:74px;border-color:rgba(255,85,61,.2);
+  max-width:1550px;margin:auto;
+}
+.vc92-auth .vc73-back{font-size:13px;letter-spacing:.15em}
+.vc92-auth .vc73-back svg{color:#ff553d}
+.vc92-auth .vc92-auth-build {
+  font:850 10px/1.4 ui-monospace,monospace;
+  letter-spacing:.11em;color:#ff553d;
+  padding:8px 12px;border:1px solid rgba(255,85,61,.32);
+  border-radius:999px;background:rgba(255,85,61,.075)
+}
+.vc92-auth .vc73-frame {
+  max-width:1450px;grid-template-columns:minmax(0,1fr) minmax(0,510px);
+  align-items:center;gap:clamp(38px,7vw,115px);
+  padding:clamp(42px,6vw,100px) 0;
+}
+.vc92-auth .vc73-story{max-width:740px;padding-left:clamp(0px,3vw,48px)}
+.vc92-auth .vc73-story::before{
+  content:"";display:block;width:95px;height:2px;
+  background:linear-gradient(90deg,#ff553d,transparent);
+  margin:0 0 38px;
+}
+.vc92-auth .vc73-overline{font-size:11px;letter-spacing:.19em}
+.vc92-auth .vc73-symbol{
+  font-size:clamp(128px,18vw,260px);line-height:.82;letter-spacing:-.13em;
+  font-weight:950;color:#fff;margin:48px 0;
+  text-shadow:0 0 90px rgba(255,85,61,.16)
+}
+.vc92-auth .vc73-symbol span{color:#ff553d}
+.vc92-auth .vc73-story h1 {
+  max-width:720px;font-size:clamp(47px,4.8vw,76px);
+  font-weight:900;line-height:1.06;letter-spacing:-.065em;
+  text-transform:uppercase;
+}
+.vc92-auth .vc73-story h1 em{color:#ff553d}
+.vc92-auth .vc73-story>p{
+  max-width:490px;font-size:15px;line-height:1.85;color:#b8b8b8
+}
+.vc92-auth .vc73-story-metrics{margin-top:43px;gap:9px}
+.vc92-auth .vc73-story-metrics span{
+  padding:12px 15px;min-height:43px;
+  border-radius:10px;border:1px solid rgba(255,255,255,.12);
+  background:#080808;font-size:11px;color:#dedede;
+}
+.vc92-auth .vc73-footnote{font-size:10px;letter-spacing:.09em;color:#666;margin-top:23px}
+.vc92-auth .vc73-card{
+  position:relative;overflow:hidden;width:100%;
+  padding:32px clamp(21px,3vw,40px) 38px;
+  background:linear-gradient(145deg,#111 0%,#050505 46%,#020202 100%);
+  border:1px solid rgba(255,85,61,.38);
+  border-radius:22px;
+  box-shadow:0 45px 120px rgba(0,0,0,.82),
+    0 0 100px rgba(255,85,61,.08),
+    inset 0 1px 0 rgba(255,255,255,.09);
+}
+.vc92-auth .vc73-card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent 0%,#ff553d 45%,rgba(255,85,61,.12) 100%);
+  pointer-events:none;
+}
+.vc92-auth .vc92-access-crest{
+  display:flex;align-items:center;gap:14px;
+  padding:0 0 25px;margin-bottom:19px;
+  border-bottom:1px solid rgba(255,255,255,.12)
+}
+.vc92-auth .vc92-access-emblem{
+  width:55px;height:55px;flex:none;border-radius:13px;
+  display:grid;place-items:center;
+  font:950 25px/1 system-ui,sans-serif;letter-spacing:-.13em;
+  color:#fff;background:#190806;border:1px solid rgba(255,85,61,.4);
+  box-shadow:0 0 35px rgba(255,85,61,.11);
+}
+.vc92-auth .vc92-access-emblem span{color:#ff553d}
+.vc92-auth .vc92-access-crest-copy{display:grid;gap:6px;min-width:0}
+.vc92-auth .vc92-access-crest-copy strong{
+  color:#fff;font-weight:900;font-size:15px;letter-spacing:.16em
+}
+.vc92-auth .vc92-access-crest-copy span{
+  color:#969696;font:750 9px/1.5 ui-monospace,monospace;letter-spacing:.05em
+}
+.vc92-auth .vc92-access-index{
+  color:#ff553d;margin-left:auto;flex:none;
+  font:850 10px/1.3 ui-monospace,monospace;letter-spacing:.07em
+}
+.vc92-auth .vc73-card-top{display:none}
+.vc92-auth .vc73-card-title{padding:4px 0 26px}
+.vc92-auth .vc73-avatar{display:none}
+.vc92-auth .vc73-card-title h2{
+  font-size:clamp(28px,2.8vw,37px);
+  letter-spacing:-.05em;font-weight:900;margin-bottom:7px;color:#fff
+}
+.vc92-auth .vc73-card-title p{
+  font-size:13px;line-height:1.5;color:#aaa
+}
+.vc92-auth .vc73-authflow{gap:15px}
+.vc92-auth .vc73-modes{
+  gap:5px;padding:5px;border:1px solid rgba(255,255,255,.16);
+  background:#020202;border-radius:12px;
+}
+.vc92-auth .vc73-modes button{
+  min-height:48px;border-radius:9px;font-size:13px;font-weight:800;
+  color:#989898;transition:color .17s,background .17s,border-color .17s
+}
+.vc92-auth .vc73-modes button[aria-pressed=true]{
+  background:rgba(255,85,61,.13);
+  border:1px solid rgba(255,85,61,.45);
+  color:#fff;box-shadow:0 0 25px rgba(255,85,61,.06)
+}
+.vc92-auth .vc73-auth-hint{
+  font-size:12px;color:#c2c2c2;margin:3px 0 0;font-weight:700
+}
+.vc92-auth .vc73-authflow label{
+  font-size:10px;letter-spacing:.15em;color:#b9b9b9
+}
+.vc92-auth .vc73-input-wrap{
+  min-height:58px;padding:0 16px;
+  border-radius:12px;border:1px solid rgba(255,255,255,.2);
+  background:#030303
+}
+.vc92-auth .vc73-input-wrap input{
+  min-height:56px;height:56px;font-size:16px;color:#fff
+}
+.vc92-auth .vc73-input-wrap:focus-within{
+  border-color:#ff553d;box-shadow:0 0 0 4px rgba(255,85,61,.11)
+}
+.vc92-auth .vc73-primary{
+  min-height:56px;padding:13px 20px;border-radius:11px;
+  background:linear-gradient(110deg,#ff6753,#ff553d 55%,#e13c2b);
+  color:#190706;font-size:14px;font-weight:900;
+  box-shadow:0 10px 35px rgba(255,85,61,.16);
+}
+.vc92-auth .vc73-primary:hover{
+  background:linear-gradient(110deg,#ff806d,#ff6652);
+  transform:translateY(-1px)
+}
+.vc92-auth .vc73-primary:disabled{
+  opacity:.45;transform:none;box-shadow:none;
+}
+.vc92-auth .vc86-email-beta-note{
+  display:grid;grid-template-columns:auto minmax(0,1fr);
+  gap:7px 10px;padding:12px 13px;border-radius:10px;
+  border:1px solid rgba(255,85,61,.24);
+  background:rgba(255,85,61,.055);
+  font-size:11px;line-height:1.55;color:#aaa;
+}
+.vc92-auth .vc86-email-beta-note>svg{color:#ff553d;margin-top:2px}
+.vc92-auth .vc86-email-beta-note strong{color:#fff}
+.vc92-auth .vc86-email-beta-note>a{
+  grid-column:2;min-height:30px;padding:4px 0;justify-self:start;
+  border:0;border-radius:0;background:none;color:#ff6a55;
+  font-size:11px;text-decoration:underline;text-underline-offset:3px;
+}
+.vc92-auth .vc73-auth-trust,.vc92-auth .vc73-policy{
+  font-size:11px;line-height:1.65;color:#999
+}
+.vc92-auth .vc73-bottom{max-width:1450px;margin:auto}
+@media(max-width:920px){
+  .vc92-auth .vc73-frame{
+    display:flex;flex-direction:column;align-items:stretch;
+    gap:34px;max-width:560px;padding:23px 0 45px
+  }
+  .vc92-auth .vc73-card{order:0}
+  .vc92-auth .vc73-story{order:1;padding:15px 6px 0}
+  .vc92-auth .vc73-story::before{margin-bottom:20px}
+  .vc92-auth .vc73-story h1{font-size:clamp(30px,6.5vw,48px)}
+  .vc92-auth .vc73-symbol{display:none}
+  .vc92-auth .vc73-story>p{font-size:13px}
+  .vc92-auth .vc73-story-metrics{margin-top:19px}
+  .vc92-auth .vc73-topmark{display:none}
+}
+@media(max-width:550px){
+  .vc92-auth{padding:0 11px}
+  .vc92-auth .vc73-top{height:64px}
+  .vc92-auth .vc73-back{font-size:12px}
+  .vc92-auth .vc92-auth-build{padding:6px 9px;font-size:9px}
+  .vc92-auth .vc73-frame{padding:12px 0 34px;gap:25px}
+  .vc92-auth .vc73-card{
+    padding:20px 17px 23px;border-radius:15px;
+    box-shadow:0 25px 70px rgba(0,0,0,.8)
+  }
+  .vc92-auth .vc92-access-crest{gap:10px;padding-bottom:18px;margin-bottom:17px}
+  .vc92-auth .vc92-access-emblem{width:44px;height:44px;font-size:20px;border-radius:10px}
+  .vc92-auth .vc92-access-crest-copy strong{font-size:12px}
+  .vc92-auth .vc92-access-crest-copy span{font-size:8px;letter-spacing:0}
+  .vc92-auth .vc92-access-index{font-size:8px}
+  .vc92-auth .vc73-card-title{padding:0 0 18px}
+  .vc92-auth .vc73-card-title h2{font-size:27px}
+  .vc92-auth .vc73-card-title p{font-size:12px}
+  .vc92-auth .vc73-modes button{min-height:44px;font-size:12px}
+  .vc92-auth .vc73-authflow{gap:11px}
+  .vc92-auth .vc73-auth-hint{font-size:11px;margin:0}
+  .vc92-auth .vc73-input-wrap{min-height:52px}
+  .vc92-auth .vc73-input-wrap input{min-height:50px;height:50px}
+  .vc92-auth .vc73-primary{min-height:53px;font-size:13px}
+  .vc92-auth .vc73-story h1{font-size:31px}
+  .vc92-auth .vc73-story-metrics span{font-size:10px}
+  .vc92-auth .vc73-bottom{font-size:8px;letter-spacing:.06em}
+}
+@media(prefers-reduced-motion:reduce) {
+  .vc92-auth .vc73-primary,
+  .vc92-auth .vc73-modes button{transition:none}
+}
