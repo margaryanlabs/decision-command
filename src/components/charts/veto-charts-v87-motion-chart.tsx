@@ -335,9 +335,9 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         {visibleCount>0&&<g className="vc87-scan-head" aria-hidden="true">
           <rect x={latestX-11} y="35" width="22" height="288" fill="url(#vc87Scan)" opacity=".32"/>
           <line x1={latestX} x2={latestX} y1="35" y2="323"
-            stroke="#85505b" strokeWidth="1" strokeOpacity=".26" strokeDasharray="3 5"/>
+            stroke="#ff553d" strokeWidth="1" strokeOpacity=".16" strokeDasharray="3 5"/>
           <circle cx={latestX} cy={toY(candles[lastIndex]!.close)} r="5"
-            fill="#bd6d77" opacity=".13" filter="url(#vc87Glowy)"/>
+            fill="#ff553d" opacity=".065" filter="url(#vc87Glowy)"/>
         </g>}
         {visibleCount>0&&<g aria-hidden="true">
           <line x1={selectedX} x2={selectedX} y1="35" y2="322"
