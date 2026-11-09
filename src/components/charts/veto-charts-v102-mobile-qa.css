@@ -114,6 +114,11 @@
 .v10-workspace[data-theme] .vc102-qa button:focus-visible{
   outline:2px solid var(--v102-red);outline-offset:2px;
 }
+/* Fix a real V100 issue exposed by the measured minimum-target check:
+   the compact direction buttons were 43 CSS px tall, not the intended 44. */
+.v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
+  min-height:44px;
+}
 @media(min-width:901px){
   .v10-workspace[data-theme] .vc102-qa{
     bottom:18px;right:18px;
