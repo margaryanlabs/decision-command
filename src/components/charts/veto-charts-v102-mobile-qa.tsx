@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChartViewport } from "@/domain/chart-viewport";
 import { Activity, Check, ClipboardCopy, Eye, EyeOff, MousePointer2, X } from "lucide-react";
 import {
   evaluateV102VisualQa,
   type V102Rect,
   type V102VisualQaResult,
 } from "@/domain/veto-charts-v102-visual-qa";
+import {
+  emptyV103GestureCounts, summarizeV103Gesture, verifyV103Gesture,
+  type V103GestureCounts, type V103GestureSnapshot,
+} from "@/domain/veto-charts-v103-gesture-proof";
 
-type GestureCounts = { started: number; moved: number; completed: number; canceled: number };
-const emptyGesture = (): GestureCounts => ({started:0,moved:0,completed:0,canceled:0});
+
 const rect = (node: Element | null): V102Rect | null => {
   if (!node) return null;
   const r = node.getBoundingClientRect();
@@ -33,14 +37,25 @@ const checkLayout = (): V102VisualQaResult => {
 
 /** Opt-in, preview-only QA instrument. No telemetry, storage or automatic
  * collection. Only aggregate gesture counts; no mouse coordinates survive. */
-export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
+export function VetoChartsV102MobileQa({ru, viewport, sliceKey, ready}:{
+  ru:boolean;
+  viewport:ChartViewport;
+  sliceKey:string;
+  ready:boolean;
+}) {
   const [open,setOpen] = useState(false);
   const [tracking,setTracking] = useState(false);
   const [report,setReport] = useState<V102VisualQaResult|null>(null);
-  const [gestures,setGestures] = useState<GestureCounts>(emptyGesture);
+  const [gestures,setGestures] = useState<V103GestureCounts>(emptyV103GestureCounts);
   const [message,setMessage] = useState("");
-  const counts = useRef<GestureCounts>(emptyGesture());
-  const positions = useRef<Map<number,{x:number;y:number;moved:boolean}>>(new Map());
+  const counts = useRef<V103GestureCounts>(emptyV103GestureCounts());
+  const currentProbe = useRef<V103GestureSnapshot>({viewport, sliceKey, ready});
+  currentProbe.current = {viewport, sliceKey, ready};
+  const positions = useRef<Map<number,{
+    x:number;y:number;moved:boolean;start:V103GestureSnapshot;
+  }>>(new Map());
+  const gestureSummary = summarizeV103Gesture(gestures);
+  const [manualCopy,setManualCopy] = useState("");
 
   useEffect(()=>{
     if (!tracking) return;
@@ -49,7 +64,10 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
     const down=(event:Event)=>{
       const e=event as PointerEvent;
       if(e.pointerType!=="touch")return;
-      positions.current.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:false});
+      positions.current.set(e.pointerId,{
+        x:e.clientX,y:e.clientY,moved:false,
+        start:{...currentProbe.current,viewport:{...currentProbe.current.viewport}},
+      });
       counts.current.started++;
     };
     const move=(event:Event)=>{
@@ -63,10 +81,25 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
     };
     const finish=(event:Event)=>{
       const e=event as PointerEvent;
-      if(!positions.current.has(e.pointerId))return;
+      const pos=positions.current.get(e.pointerId);
+      if(!pos)return;
       positions.current.delete(e.pointerId);
-      if(e.type==="pointercancel")counts.current.canceled++;
-      else counts.current.completed++;
+      if(e.type==="pointercancel"){
+        counts.current.canceled++;
+        if(pos.moved)counts.current.inconclusive++;
+        return;
+      }
+      counts.current.completed++;
+      if(!pos.moved)return;
+      // Let the chart complete React state updates from pointer handlers
+      // before comparing its authoritative viewport. We never alter it.
+      window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>{
+        const proof=verifyV103Gesture(pos.start,currentProbe.current,true);
+        if(proof.proof==="VIEW_CHANGED")counts.current.viewportChanged++;
+        else if(proof.proof==="NO_VIEW_CHANGE")counts.current.viewportUnchanged++;
+        else counts.current.inconclusive++;
+        setGestures({...counts.current});
+      }));
     };
     // Passive capture observes before the chart's own drag handler.
     // Never preventDefault, capturePointer, or change chart state.
@@ -84,34 +117,52 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
   },[tracking]);
 
   const collect=()=>{
-    setReport(checkLayout());
+    // Hide our own overlay during the synchronous geometry inspection.
+    // Otherwise an open QA sheet can occlude the very chart it measures.
+    const panel=document.querySelector(".vc102-qa-panel") as HTMLElement|null;
+    if(panel)panel.style.visibility="hidden";
+    const measured=checkLayout();
+    if(panel)panel.style.visibility="";
+    setReport(measured);
     setGestures({...counts.current});
-    setMessage("");
+    setMessage(ru?"Проверена геометрия сайта без перекрытия окном QA.":"Layout measured with QA sheet visually hidden.");
   };
   const start=()=>{
     positions.current.clear();
-    counts.current=emptyGesture();
-    setGestures(emptyGesture());
+    counts.current=emptyV103GestureCounts();
+    setGestures(emptyV103GestureCounts());
     setTracking(true);
-    setMessage(ru?"Проведи пальцем по свечам и останови запись.":"Swipe the candles, then stop recording.");
+    setOpen(false);
+    setManualCopy("");
+    setMessage(ru
+      ?"Запись включена. Проведи по свечам, затем снова открой QA V103 и нажми «Стоп»."
+      :"Recording. Swipe candles, reopen QA V103, then press Stop.");
   };
   const stop=()=>{
     setTracking(false);
     setGestures({...counts.current});
-    setMessage(ru?"Касания записаны локально. Запусти проверку геометрии.":"Local touch counts captured. Run layout check.");
+    setMessage(ru
+      ?"Жесты проверены локально. Измерь геометрию, затем скопируй отчёт."
+      :"Local gestures assessed. Measure layout, then copy the report.");
   };
   const copy=async()=>{
     if(!report)return;
     const safe={
       ...report,
       gestureCounts:gestures,
-      description:"Observed browser geometry and local touch counts; no screenshot or user data.",
+      gestureProof:gestureSummary,
+      description:"Measured browser geometry and touch-to-viewport evidence; no screenshot, raw pointer path, market or user data.",
     };
+    const serialized=JSON.stringify(safe,null,2);
     try{
-      await navigator.clipboard.writeText(JSON.stringify(safe,null,2));
+      await navigator.clipboard.writeText(serialized);
+      setManualCopy("");
       setMessage(ru?"Отчёт скопирован. Можно вставить в чат.":"Report copied. Paste it into chat.");
     }catch{
-      setMessage(ru?"Буфер недоступен. Можно переписать показатели вручную.":"Clipboard unavailable. Read the figures above.");
+      setManualCopy(serialized);
+      setMessage(ru
+        ?"Буфер недоступен. Выдели текст отчёта ниже и скопируй вручную."
+        :"Clipboard unavailable. Select and copy the report text below.");
     }
   };
 
@@ -120,7 +171,7 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
     <button type="button" className="vc102-qa-toggle"
       aria-expanded={open} aria-controls="vc102-qa-detail"
       onClick={()=>setOpen(value=>!value)}>
-      <Activity size={15} aria-hidden="true"/> QA V102
+      <Activity size={15} aria-hidden="true"/> QA V103{tracking?" · REC":""}
       {open?<EyeOff size={15} aria-hidden="true"/>:<Eye size={15} aria-hidden="true"/>}
     </button>
     {open&&<section className="vc102-qa-panel" id="vc102-qa-detail">
@@ -131,8 +182,8 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
           onClick={()=>setOpen(false)}><X size={17}/></button>
       </header>
       <p>{ru
-        ?"Открой сценарий на графике, нажми «Измерить». Для жестов включи запись, проведи по свечам, затем останови."
-        :"Open a chart scenario and press Measure. For touch events, record, swipe the candles, then stop."}</p>
+        ?"Открой сценарий, нажми «Измерить». Затем включи «Касания» (окно QA свернётся), проведи по свечам, снова открой QA и нажми «Стоп». Только изменение области графика считается подтверждением жеста."
+        :"Select a scenario and Measure. Start Touches (QA closes), swipe candles, reopen QA and Stop. Only an actual viewport change proves a gesture."}</p>
       <div className="vc102-qa-actions">
         <button type="button" onClick={collect}><Check size={14}/>{ru?"Измерить":"Measure"}</button>
         <button type="button" onClick={tracking?stop:start} aria-pressed={tracking}>
@@ -159,10 +210,29 @@ export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
         <span>{ru?"Замечания":"Issues"}: {report.problems.length?
           report.problems.join(", "):(ru?"нет":"none")}</span>
       </div>}
-      <small className="vc102-qa-gesture">
-        {ru?"Касания":"Touch probe"}: {gestures.started} / {gestures.moved} / {gestures.completed} / {gestures.canceled}
-        {" · "}{ru?"начало / движение / завершение / отмена":"down / moved / up / cancel"}
-      </small>
+      <div className="vc103-gesture-proof" role="status" aria-live="polite"
+        data-v103-gesture-proof={gestureSummary.status}>
+        <strong>{ru?"Результат жестов":"Gesture result"}: {
+          gestureSummary.status==="CONFIRMED"
+            ?(ru?"Изменение графика подтверждено":"Chart viewport changed")
+            :gestureSummary.status==="UNVERIFIED"
+              ?(ru?"Палец двигался, график не изменился":"Finger moved; viewport unchanged")
+              :gestureSummary.status==="INCONCLUSIVE"
+                ?(ru?"Недостаточно достоверных данных":"Source/session inconclusive")
+                :(ru?"Жесты ещё не проверены":"Gestures not yet tested")
+        }</strong>
+        <small>{ru
+          ?"Без изменения графика жест не считается подтверждённым. У края истории движение может быть ограничено."
+          :"A pointer move alone proves nothing. Pan may be clamped at the edge of history."}</small>
+        <span>{ru?"Начало / движение / конец / отмена":"Down / moved / up / cancel"}:
+          {" "}{gestures.started} / {gestures.moved} / {gestures.completed} / {gestures.canceled}</span>
+        <span>{ru?"Изменился / не изменился / неясно":"Changed / unchanged / inconclusive"}:
+          {" "}{gestures.viewportChanged} / {gestures.viewportUnchanged} / {gestures.inconclusive}</span>
+      </div>
+      {manualCopy&&<textarea readOnly value={manualCopy}
+        aria-label={ru?"Отчёт QA для ручного копирования":"QA report for manual copy"}
+        rows={7} onFocus={e=>e.currentTarget.select()}/>}
+
       {message&&<small className="vc102-qa-message" role="status">{message}</small>}
       <small className="vc102-qa-note">{ru
         ?"PASS означает только проверку измеряемой геометрии, не реальную скорость FPS или успешность торговли."
