@@ -169,6 +169,7 @@ import "./veto-charts-v97-scenario-focus.css";
 import "./veto-charts-v98-scenario-switcher.css";
 import "./veto-charts-v99-scenario-distance.css";
 import "./veto-charts-v100-compact-scenario.css";
+import "./veto-charts-v101-touch-focus.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
