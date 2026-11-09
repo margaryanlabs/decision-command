@@ -39,6 +39,7 @@ export function buildV99ScenarioDistance(
     scenario.trigger <= 0 ||
     last == null || context.result.lastCloseTime == null ||
     !Number.isSafeInteger(context.result.lastCloseTime) ||
+    !Number.isFinite(new Date(context.result.lastCloseTime).getTime()) ||
     last.closeTime !== context.result.lastCloseTime ||
     !Number.isFinite(context.asOf) || last.closeTime > context.asOf ||
     !Number.isFinite(last.close) || last.close <= 0 ||
