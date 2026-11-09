@@ -371,6 +371,25 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <b>L</b> {selected.low} <b>C</b> {selected.close}</div>
       </div>}
     </div>
+    <div className="vc108-chart-summary"
+      aria-label={ru?"Текущие значения учебного графика":"Current normalized demo chart values"}>
+      <div className="vc108-summary-last">
+        <span>{ru?"ПОСЛЕДНЕЕ ЗАКРЫТИЕ":"LAST CLOSED"}</span>
+        <strong>{research.candle?research.candle.close.toFixed(1):"—"} <small>NORM</small></strong>
+      </div>
+      <div className="vc108-summary-levels">
+        {(["RESISTANCE","SUPPORT"] as const).map(kind=>{
+          const zone=visibleZones.find(item=>item.kind===kind);
+          return <div key={kind} data-v108-zone={kind}>
+            <span>{kind==="RESISTANCE"
+              ?(ru?"СОПРОТИВЛЕНИЕ":"RESISTANCE")
+              :(ru?"ПОДДЕРЖКА":"SUPPORT")}</span>
+            <strong>{showLevels&&zone?zone.price.toFixed(1):"—"}</strong>
+          </div>;
+        })}
+      </div>
+      <span className="vc108-demo-flag">{ru?"ДЕМО · НЕ КОТИРОВКИ":"DEMO · NOT QUOTES"}</span>
+    </div>
     <section className="vc107-research-panel"
       aria-label={ru?"Сведения о демонстрационном исследовании":"Demonstration research evidence"}
       data-v107-chart-research="live-readout">
