@@ -23,7 +23,7 @@ test("V106: no lookahead, all observed demo bands emerge only after confirmed pi
         assert.ok(zone.fromIndex+2<=zone.confirmedAt);
         assert.ok(zone.fromIndex<visible);
         assert.ok(zone.price>0);
-        assert.equal(zone.upper-zone.lower,3.3);
+        assert.ok(Math.abs((zone.upper-zone.lower)-3.3)<1e-9);
         assert.ok(pivots.some(p=>p.index===zone.fromIndex&&p.value===zone.price
           &&(p.kind==="high"?"RESISTANCE":"SUPPORT")===zone.kind));
       }
