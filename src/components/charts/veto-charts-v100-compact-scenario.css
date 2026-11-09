@@ -109,6 +109,11 @@
 .v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control svg{
   color:var(--v97-red);transform:rotate(180deg);
 }
+.v10-workspace[data-theme] .v97-scenario-focus .v100-scenario-compact button:focus-visible,
+.v10-workspace[data-theme] .v97-scenario-focus .v100-collapse-control:focus-visible {
+  outline:2px solid var(--v97-red);
+  outline-offset:2px;
+}
 @media(max-width:900px){
   .v10-workspace[data-theme] .v97-scenario-focus[data-v100-density="compact"]{
     margin:6px 7px;padding:10px 11px;
