@@ -34,7 +34,7 @@ const checkLayout = (): V102VisualQaResult => {
 /** Opt-in, preview-only QA instrument. No telemetry, storage or automatic
  * collection. Only aggregate gesture counts; no mouse coordinates survive. */
 export function VetoChartsV102MobileQa({ru}:{ru:boolean}) {
-  const [open,setOpen] = useState(true);
+  const [open,setOpen] = useState(false);
   const [tracking,setTracking] = useState(false);
   const [report,setReport] = useState<V102VisualQaResult|null>(null);
   const [gestures,setGestures] = useState<GestureCounts>(emptyGesture);
