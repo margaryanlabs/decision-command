@@ -14,7 +14,7 @@ import "./veto-charts-v87-motion-chart.css";
 
 import {buildV87DemoCandles,EXAMPLE_PATHS,type Frame,type DemoCandle} from "@/domain/veto-charts-v87-demo-candles";
 import {
-  v89ClampVisibleCandles,v89ConfirmedDemoPivots,v89ReplayDelayMs,
+  v89ClampVisibleCandles,v89ConfirmedDemoPivots,
   type V89ReplaySpeed,
 } from "@/domain/veto-charts-v89-hero-scene";
 import "./veto-charts-v89-hero-scene.css";
@@ -388,6 +388,21 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
             cy={toY(research.zone.price)-7} r="4"
             fill="#171219" stroke="#aa8593" strokeWidth="1.2"/>
         </g>}
+        {showStructure&&focusPivot&&<g key={focusPivot.index+"-"+focusPivot.confirmedAt}
+          className="vc109-proof-highlight" data-v109-confirmed-at={focusPivot.confirmedAt}
+          pointerEvents="none" aria-hidden="true">
+          <rect x={toX(focusPivot.confirmedAt)-11} y={PLOT.top}
+            width="22" height={PLOT.bottom-PLOT.top}
+            fill="#c1c9cf" fillOpacity=".025" stroke="none"/>
+          <line x1={toX(focusPivot.confirmedAt)} x2={toX(focusPivot.confirmedAt)}
+            y1={PLOT.top} y2={PLOT.bottom}
+            stroke="#bec4ca" strokeWidth=".9" strokeDasharray="3 8" opacity=".3"/>
+          <circle cx={toX(focusPivot.index)} cy={toY(focusPivot.value)}
+            r="12" fill="none" stroke="#c9d0d4" strokeWidth="1.2"
+            className="vc109-proof-pulse"/>
+          <circle cx={toX(focusPivot.index)} cy={toY(focusPivot.value)}
+            r="3.3" fill="#f2f3f4" stroke="#121315" strokeWidth="1.3"/>
+        </g>}
       </svg>
       {showStructure&&latestPivot&&<div className="vc89-evidence" aria-live="off">
         <span className="vc89-evidence-label">
@@ -436,6 +451,54 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <small>{ru?"СВЕЧЕЙ":"CANDLES"}</small>
         </span>
       </div>
+      <div className="vc109-chapter-nav" role="group"
+        aria-label={ru?"Этапы воспроизведения исследования":"Evidence replay chapters"}>
+        {chapters.map((chapter,i)=>
+          <button key={chapter.id} type="button" className="vc109-chapter-button"
+            aria-pressed={chapterId===chapter.id}
+            onClick={()=>jumpChapter(chapter.id)}
+            data-v109-chapter={chapter.id}>
+            <small>0{i+1}</small>
+            <span>{chapter.id==="OBSERVE"?(ru?"Контекст":"Context"):
+              chapter.id==="VERIFY"?(ru?"Структура":"Structure"):
+                chapter.id==="TEST"?(ru?"Проверка":"Review"):
+                  (ru?"Итог":"Summary")}</span>
+          </button>
+        )}
+      </div>
+      <div className="vc109-chapter-narration" key={chapterId}
+        data-v109-narration={chapterId}>
+        <div className="vc109-narration-text">
+          <span>{ru?"ЭТАП ИССЛЕДОВАНИЯ":"RESEARCH CHAPTER"} / {chapterId}</span>
+          <strong>{chapterTitle}</strong>
+          <p>{chapterText}</p>
+        </div>
+        <div className="vc109-narration-proof">
+          {focusPivot?
+            <div>
+              <small>{ru?"ИЗВЕСТНО С ПОСЛЕ":"KNOWN AFTER"} {focusPivot.confirmedAt+1}</small>
+              <strong>{focusPivot.value.toFixed(1)} <i>NORM</i></strong>
+              <span>{focusPivot.kind==="high"?(ru?"Локальный максимум":"Swing high"):
+                (ru?"Локальный минимум":"Swing low")}</span>
+            </div>:
+            <div>
+              <small>{ru?"ПОДТВЕРЖДЕНИЕ":"CONFIRMATION"}</small>
+              <strong>—</strong>
+              <span>{ru?"Ожидаем закрытий":"Awaiting closed candles"}</span>
+            </div>}
+          {storyboard?.next?
+            <button type="button" className="vc109-scene-next"
+              onClick={()=>jumpChapter(storyboard.next!.id)}>
+              {ru?"Следующий этап":"Next chapter"}<ArrowUpRight size={15}/>
+            </button>:
+            <Link to="/veto-charts" className="vc109-scene-next">
+              {ru?"Открыть реальный график":"Open real market chart"}<ArrowUpRight size={15}/>
+            </Link>}
+        </div>
+      </div>
+      <details className="vc109-deep-dive">
+        <summary>{ru?"Доказательства и метод проверки":"Evidence and verification details"}</summary>
+        <div className="vc109-deep-dive-body">
       <div className="vc107-research-tabs" role="group"
         aria-label={ru?"Разделы анализа графика":"Chart research views"}>
         {(["OBSERVE","EVIDENCE","RULE"] as const).map(tab=>
@@ -489,6 +552,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         <span><i aria-hidden="true"/>{ru?"ИСТОЧНИК: УЧЕБНАЯ ПОСЛЕДОВАТЕЛЬНОСТЬ":"SOURCE: DETERMINISTIC DEMO"}</span>
         <span>{ru?"Не рыночный прогноз":"Not a market forecast"}</span>
       </div>
+        </div>
+      </details>
     </section>
     <div className="vc89-scrubber">
       <div className="vc89-scrubber-meta">
