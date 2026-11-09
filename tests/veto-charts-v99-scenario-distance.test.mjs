@@ -106,7 +106,7 @@ test("V99 is integrated into the original chart focus, responsive and transparen
   const component=read("src/components/charts/veto-charts-v97-scenario-focus.tsx");
   const css=read("src/components/charts/veto-charts-v99-scenario-distance.css");
   const terminal=read("src/components/charts/veto-charts-experience.tsx");
-  assert.match(component,/VETO \/ SCENARIO FOCUS · V101/);
+  assert.match(component,/VETO \/ SCENARIO FOCUS · V104/);
   assert.match(component,/buildV99ScenarioDistance\(context, scenario\)/);
   assert.match(component,/distance.status === "OBSERVED"/);
   assert.match(component,/distance.lastClosedPrice/);
