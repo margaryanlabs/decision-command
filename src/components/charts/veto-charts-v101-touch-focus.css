@@ -20,7 +20,7 @@
   outline-offset:2px;
 }
 .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-controls>button[aria-pressed="true"]{
-  background:rgba(255,85,61,.14);
+  background:rgba(195,91,99,.14);
   border-color:var(--v97-red);
   color:var(--v97-red);
 }
