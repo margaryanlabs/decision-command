@@ -52,7 +52,17 @@ export function buildV99ScenarioDistance(
     record => record.scenario?.id === scenario.id &&
       record.scenario.contextKey === scenario.contextKey,
   );
-  if (!item || explainV96Scenario(item, context, false).status !== "SOURCE_BACKED")
+  if (!item || !item.scenario ||
+      item.scenario.direction !== scenario.direction ||
+      item.scenario.trigger !== scenario.trigger ||
+      item.scenario.invalidation !== scenario.invalidation ||
+      item.scenario.confirmation !== scenario.confirmation ||
+      item.scenario.source !== scenario.source ||
+      item.scenario.evidenceObjectId !== scenario.evidenceObjectId ||
+      item.scenario.opposingEvidenceObjectId !== scenario.opposingEvidenceObjectId ||
+      item.scenario.horizonBars !== scenario.horizonBars ||
+      item.scenario.createdAt !== scenario.createdAt ||
+      explainV96Scenario(item, context, false).status !== "SOURCE_BACKED")
     return unavailable;
 
   const difference = last.close - scenario.trigger;
