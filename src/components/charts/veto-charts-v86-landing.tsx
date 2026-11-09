@@ -112,7 +112,7 @@ export function VetoChartsLanding(){
           <div className="vc92-release-rail">
             <span className="vc92-beacon" aria-hidden="true"/>
             <span>VETO / MARKET INTELLIGENCE</span>
-            <b>V93 · CHART FIRST</b>
+            <b>V106 · REBUILT</b>
           </div>
           <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
             VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
