@@ -81,7 +81,7 @@ test("V108 replay must wait for visible chart rather than complete behind hero h
 });
 
 test("V108 theme loads AFTER old landing styles and never repaints VETO Intelligence app",()=>{
-  assert.match(landing,/V108 · INTELLIGENCE/);
+  assert.match(landing,/V109 · RESEARCH CINEMA/);
   assert.match(landing,/import "\.\/veto-charts-v108-intelligence-ui.css"/);
   assert.ok(landing.indexOf("veto-charts-v108-intelligence-ui.css") >
     landing.indexOf("veto-charts-v107-research-motion.css"));
