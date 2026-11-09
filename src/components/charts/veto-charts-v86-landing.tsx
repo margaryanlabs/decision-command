@@ -8,6 +8,7 @@ import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
 import "./veto-charts-v88-brand.css";
 import "./veto-charts-v91-intelligence-brand.css";
+import "./veto-charts-v92-cinematic.css";
 
 const content={
   ru:{
@@ -15,9 +16,9 @@ const content={
     navOverview:"Возможности",navMethod:"Как это работает",
     access:"ДОСТУПЕН ПУБЛИЧНЫЙ ПРОСМОТР ГРАФИКОВ",
     kicker:"VETO CHARTS / MARGARYAN LABS",
-    lead:"Рынок не обязан быть понятным.",
-    leadAccent:"Анализ — обязан.",
-    intro:"Проверяй цену, структуру и исторические рыночные уровни в одном исследовательском терминале. Каждый вывод должен опираться на наблюдаемые данные, а не на обещания прибыли.",
+    lead:"ВИДЕТЬ ЦЕНУ — МАЛО.",
+    leadAccent:"ВИДЬ СТРУКТУРУ.",
+    intro:"График показывает движение. VETO помогает исследовать структуру, уровни и подтверждения. Перемещайся по истории, проверяй гипотезы и сохраняй свой анализ.",
     explore:"Исследовать графики",create:"Создать аккаунт",
     authNote:"Email-регистрация пока в тестировании: доставка кодов для всех адресов заработает после подключения SMTP. Графики можно открыть без аккаунта.",
     observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
@@ -42,9 +43,9 @@ const content={
     navOverview:"Capabilities",navMethod:"How it works",
     access:"PUBLIC CHART VIEWING IS OPEN",
     kicker:"VETO CHARTS / MARGARYAN LABS",
-    lead:"Markets don't have to be clear.",
-    leadAccent:"Research should be.",
-    intro:"Verify prices, structure and historical market levels in one research terminal. Every conclusion should rest on observable evidence, not promises of profit.",
+    lead:"PRICE IS ONLY THE START.",
+    leadAccent:"SEE THE STRUCTURE.",
+    intro:"The chart shows movement. VETO helps you examine structure, levels and evidence. Replay history, challenge assumptions and keep your analysis.",
     explore:"Explore charts",create:"Create account",
     authNote:"Email registration remains in testing: sending verification codes to everyone requires custom SMTP. You can view charts without an account.",
     observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
@@ -79,7 +80,7 @@ export function VetoChartsLanding(){
     {title:t.f5,description:t.f5body,Icon:Bookmark,number:"05"},
     {title:t.f6,description:t.f6body,Icon:ShieldCheck,number:"06"},
   ];
-  return <div className="vc86-landing" data-v86-landing="true">
+  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
@@ -97,26 +98,52 @@ export function VetoChartsLanding(){
       </div>
     </header>
     <main>
-      <section className="vc86-hero" aria-labelledby="vc86-main-heading">
-        <div className="vc86-hero-copy">
-          <div className="vc88-brand-symbol" aria-label="VETO">
-            VET<span>O</span><small>CHARTS / MARGARYAN LABS</small>
+      <section className="vc86-hero vc92-hero" aria-labelledby="vc86-main-heading">
+        <div className="vc92-scene" aria-hidden="true">
+          <span className="vc92-orbital vc92-orbital-a"/>
+          <span className="vc92-orbital vc92-orbital-b"/>
+          <span className="vc92-orbital vc92-orbital-c"/>
+          <span className="vc92-scene-line"/>
+          <span className="vc92-scene-cross">+</span>
+        </div>
+        <div className="vc86-hero-copy vc92-hero-copy">
+          <div className="vc92-release-rail">
+            <span className="vc92-beacon" aria-hidden="true"/>
+            <span>VETO / MARKET INTELLIGENCE</span>
+            <b>V92 · REBUILT</b>
+          </div>
+          <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
+            VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
           </div>
           <div className="vc86-kicker"><span className="vc86-live-dot"/>{t.kicker}</div>
-          <div className="vc86-live-line"><ShieldCheck size={13}/>{t.access}</div>
-          <h1 id="vc86-main-heading">{t.lead}<br/><em>{t.leadAccent}</em></h1>
+          <h1 id="vc86-main-heading"><span>{t.lead}</span><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
-          <div className="vc86-actions">
+          <div className="vc86-actions vc92-actions">
             <Link to="/veto-charts" className="vc86-cta-primary">
-              {t.explore}<ArrowUpRight size={19}/>
+              {t.explore}<ArrowUpRight size={20}/>
             </Link>
             <Link to="/register" className="vc86-cta-secondary">
-              {t.create}<ArrowRight size={17}/>
+              {t.create}<ArrowRight size={18}/>
             </Link>
+          </div>
+          <div className="vc92-hero-evidence" aria-label={ru?"Этапы аналитики":"Research steps"}>
+            <span><b>01</b>{ru?"НАБЛЮДАЙ":"OBSERVE"}</span>
+            <span><b>02</b>{ru?"ПРОВЕРЯЙ":"VERIFY"}</span>
+            <span><b>03</b>{ru?"ОБЪЯСНЯЙ":"EXPLAIN"}</span>
           </div>
           <div className="vc86-email-note"><LockKeyhole size={16}/><span>{t.authNote}</span></div>
         </div>
-        <VetoV87MotionChart ru={ru}/>
+        <div className="vc92-visual-shell">
+          <div className="vc92-visual-topline">
+            <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
+            <strong>V92 / CHART ENGINE</strong>
+          </div>
+          <VetoV87MotionChart ru={ru}/>
+          <div className="vc92-visual-footer">
+            <span>VETO // RESEARCH VIEW</span>
+            <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
+          </div>
+        </div>
       </section>
       <div className="vc86-pillar-band">
         <span><ShieldCheck size={16}/>{t.data}</span>
