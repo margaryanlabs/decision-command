@@ -73,7 +73,7 @@ test("V107 chart actually explains exact candles, confirmed zones and limits in 
   assert.match(chart,/research.confirmedOnCandle/);
   assert.match(chart,/Только учебные значения/);
   assert.match(chart,/не настоящие котировки/);
-  assert.match(chart,/Math.round\(v89ReplayDelayMs\(playbackSpeed\)\*1\.6\)/);
+  assert.match(chart,/v109ReplayDelay\(visibleCount,chapters,playbackSpeed\)/);
   assert.match(chart,/IntersectionObserver/);
   assert.match(chart,/prefers-reduced-motion: reduce/);
   assert.match(chart,/setPageVisible\(document.visibilityState==="visible"\)/);
