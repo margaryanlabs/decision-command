@@ -13,7 +13,7 @@ test("review routes dynamically import chart runtime and bilingual legal pages",
   assert.match(src, /<Outlet \/><\/Suspense>/);
   // Router route declarations may format `path:"/"` without a space.
   // Check their semantics rather than a formatter-specific substring.
-  const compact=src.replace(/\\s/g,"");
+  const compact=src.replace(/\s/g,"");
   for(const page of ["/", "/veto-charts", "/account", "/register", "/login",
     "/terms", "/privacy", "/risk-disclosure", "/support"]) {
     assert.ok(compact.includes('path:"' + page + '"'), "actual page route required " + page);
