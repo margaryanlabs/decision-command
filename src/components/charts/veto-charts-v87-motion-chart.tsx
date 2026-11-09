@@ -476,7 +476,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         <div className="vc109-narration-proof">
           {focusPivot?
             <div>
-              <small>{ru?"ИЗВЕСТНО С ПОСЛЕ":"KNOWN AFTER"} {focusPivot.confirmedAt+1}</small>
+              <small>{ru?"ПОДТВЕРЖДЕНО ПОСЛЕ СВЕЧИ №":"VERIFIED AFTER CANDLE #"} {focusPivot.confirmedAt+1}</small>
               <strong>{focusPivot.value.toFixed(1)} <i>NORM</i></strong>
               <span>{focusPivot.kind==="high"?(ru?"Локальный максимум":"Swing high"):
                 (ru?"Локальный минимум":"Swing low")}</span>
