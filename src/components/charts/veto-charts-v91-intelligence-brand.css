@@ -299,7 +299,8 @@
   .vc73-auth .vc73-story-metrics{gap:7px}
   .vc73-auth .vc73-story-metrics span{font-size:10px}
 }
-\n@keyframes vc91-aura{
+
+@keyframes vc91-aura{
   from{opacity:.52;transform:translate3d(0,0,0) scale(.94)}
   to{opacity:1;transform:translate3d(-40px,18px,0) scale(1.12)}
 }
