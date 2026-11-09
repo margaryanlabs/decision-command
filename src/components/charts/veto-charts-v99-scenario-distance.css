@@ -8,8 +8,8 @@
   color:var(--v97-ink);
 }
 .v10-workspace[data-theme="dark"] .v97-scenario-focus .v99-observed-distance {
-  background:linear-gradient(108deg,rgba(255,85,61,.08),#0c0c0c 68%);
-  border-color:rgba(255,85,61,.26);
+  background:linear-gradient(108deg,rgba(195,91,99,.08),#0c0c0c 68%);
+  border-color:rgba(195,91,99,.26);
 }
 .v10-workspace[data-theme] .v97-scenario-focus .v99-observed-distance-metrics {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;
