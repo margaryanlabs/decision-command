@@ -1969,16 +1969,17 @@ export function VetoChartsCanvas({
                 pointerEvents="none"
                 data-conditional-scenario={visibleScenario.id}
                 data-scenario-overlay="true"
+                data-v104-current-slice-only="true"
               >
                 <line
                   x1={g.futureBars > 0 ? g.x(g.end) + (g.right - g.left) / g.span / 2 : g.left}
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}
-                  stroke={CHART_INK.candidate}
+                  stroke={CHART_INK.conditionalSelected}
                   strokeDasharray="8 5"
-                  strokeWidth={g.futureBars > 0 ? ".8" : "1.6"}
-                  opacity={g.futureBars > 0 ? ".45" : "1"}
+                  strokeWidth={g.futureBars > 0 ? "2.4" : "2.2"}
+                  opacity=".96"
                 />
                 {g.futureBars === 0 && <rect
                   x={g.left + 6}
