@@ -7,8 +7,8 @@ const read=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("V91 mobile signup opens with a Russian-language, accessible card above brand copy",()=>{
   const page=read("src/components/charts/veto-charts-account.tsx");
   const css=read("src/components/charts/veto-charts-v91-intelligence-brand.css");
-  assert.match(page,/Понимай рынок/);
-  assert.match(page,/Проверяй каждый вывод/);
+  assert.match(page,/ТВОЙ РЫНОК/);
+  assert.match(page,/ТВОЙ АНАЛИЗ/);
   assert.match(css,/\.vc73-auth \.vc73-card\{order:0\}/);
   assert.match(css,/\.vc73-auth \.vc73-story\{order:1/);
   assert.match(page,/type="email"/);
