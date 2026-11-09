@@ -42,14 +42,14 @@ export function VetoChartsV97ScenarioFocus({
     ? explanation.evidence.find(object => object.id === scenario.evidenceObjectId) : undefined;
   const sourceHighlighted = !!evidenceObject && selectedEvidenceId === evidenceObject.id;
   const [mobile, setMobile] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(max-width:700px)").matches);
+    typeof window !== "undefined" && window.matchMedia("(max-width:900px)").matches);
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
 
   // Use responsive state rather than CSS-only hiding: hidden expanded
   // controls must be removed from keyboard navigation on small screens.
   useEffect(() => {
-    const query = window.matchMedia("(max-width:700px)");
+    const query = window.matchMedia("(max-width:900px)");
     const update = () => setMobile(query.matches);
     update();
     query.addEventListener("change", update);
