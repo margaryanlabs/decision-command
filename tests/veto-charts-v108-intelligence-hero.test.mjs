@@ -26,7 +26,7 @@ test("V108 reuses original VETO Intelligence semantic palette, not the rosy rebr
   assert.match(css,/background:#000/);
   assert.match(css,/\.vc92-hero-copy h1>em/);
   assert.match(css,/linear-gradient\(120deg,#fff 0%,#d6d9dc/);
-  assert.match(css,/\.vc108-candle/);
+  assert.match(css,/\.vc87-candle/);
 });
 
 test("V108 screenshot blocker: verified plot has zero overlapping SVG price/pivot labels",()=>{
