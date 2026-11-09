@@ -4,6 +4,7 @@ import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildScenarioResearch } from "@/domain/chart-scenario-research";
 import { explainV96Scenario } from "@/domain/veto-charts-v96-scenario-explanation";
 import { buildV98ScenarioNavigation } from "@/domain/veto-charts-v98-scenario-navigation";
+import { buildV99ScenarioDistance } from "@/domain/veto-charts-v99-scenario-distance";
 
 type Props = {
   scenario: ChartScenario;
@@ -32,6 +33,7 @@ export function VetoChartsV97ScenarioFocus({
   const explanation = item ? explainV96Scenario(item, context, ru) : null;
   const verified = explanation?.status === "SOURCE_BACKED";
   const navigation = buildV98ScenarioNavigation(context, scenario);
+  const distance = buildV99ScenarioDistance(context, scenario);
   const displayDirection = scenario.direction === "ABOVE"
     ? (ru ? "ВЫШЕ" : "ABOVE")
     : (ru ? "НИЖЕ" : "BELOW");
@@ -50,7 +52,7 @@ export function VetoChartsV97ScenarioFocus({
         <div className="v97-focus-title">
           <span className="v97-focus-symbol" aria-hidden="true"><GitBranch size={18}/></span>
           <div>
-            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V98</span>
+            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V99</span>
             <strong>{ru ? "Выбранное условие" : "Selected condition"}
               <small>{context.symbol} · {context.interval.toUpperCase()}</small>
             </strong>
@@ -67,6 +69,47 @@ export function VetoChartsV97ScenarioFocus({
           <X size={18}/>
         </button>
       </div>
+      {verified && distance.status === "OBSERVED" && (
+        <div className="v99-observed-distance"
+          role="region"
+          aria-label={ru ? "Положение последней закрытой свечи" : "Last closed candle versus scenario boundary"}
+          data-v99-market-position={distance.position}
+          data-v99-replay={distance.historical ? "historical" : "observed"}>
+          <div className="v99-observed-distance-metrics">
+            <div>
+              <span>{distance.historical
+                ? (ru ? "ЗАКРЫТИЕ В REPLAY" : "CLOSE IN REPLAY")
+                : (ru ? "ПОСЛЕДНЕЕ ЗАКРЫТИЕ" : "LATEST CLOSED CANDLE")}</span>
+              <strong>{price(distance.lastClosedPrice)}</strong>
+            </div>
+            <div>
+              <span>{ru ? "РАССТОЯНИЕ ОТ ГРАНИЦЫ" : "DISTANCE FROM BOUNDARY"}</span>
+              <strong>{price(distance.absoluteDifference)}
+                <small> · {distance.percentFromBoundary.toFixed(2)}%</small></strong>
+            </div>
+          </div>
+          <p className="v99-observed-distance-context">
+            {distance.position === "AT"
+              ? (ru ? "Закрытие точно на границе." : "The candle closed exactly at the boundary.")
+              : (ru ? "Закрытие " : "Closed ") +
+                (distance.position === "ABOVE"
+                  ? (ru ? "выше " : "above ")
+                  : (ru ? "ниже " : "below ")) +
+                (ru ? "выбранной границы." : "the selected boundary.")}
+            {" "}
+            {distance.beyondSelectedBoundary
+              ? (ru
+                  ? "Граница пересечена на этом срезе, но это не подтверждает два будущих закрытия."
+                  : "The last close is beyond the boundary, but the two future closes are not confirmed.")
+              : (ru
+                  ? "Условие двух будущих закрытий ещё не подтверждено."
+                  : "The two-future-close condition is not yet confirmed.")}
+            <small>{new Date(distance.lastCloseTime).toISOString().replace("T", " ").slice(0,19)} UTC · {ru
+              ? "Закрытая свеча, не текущая котировка и не сигнал сделки."
+              : "Closed candle, not a live quote or trade signal."}</small>
+          </p>
+        </div>
+      )}
       {verified && navigation.options.length > 1 && (
         <nav className="v98-scenario-switcher"
           aria-label={ru ? "Переключение проверенных сценариев" : "Switch verified scenarios"}>
