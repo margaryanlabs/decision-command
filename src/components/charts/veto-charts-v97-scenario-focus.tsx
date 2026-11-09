@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, ClipboardCheck, Crosshair, GitBranch, ShieldCheck, X } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import type { ChartScenario } from "@/domain/chart-scenarios";
@@ -45,6 +45,22 @@ export function VetoChartsV97ScenarioFocus({
     typeof window !== "undefined" && window.matchMedia("(max-width:900px)").matches);
   const [expanded, setExpanded] = useState(false);
   const detailId = useId();
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const focusAfterToggleRef = useRef(false);
+  const toggleExpanded = (value: boolean) => {
+    focusAfterToggleRef.current = true;
+    setExpanded(value);
+  };
+  // After the triggering button unmounts, restore keyboard focus to its
+  // replacement. Never steal focus from candle gestures or market updates.
+  useEffect(() => {
+    if (!focusAfterToggleRef.current) return;
+    focusAfterToggleRef.current = false;
+    if (!mobile) return;
+    (expanded ? collapseButtonRef.current : expandButtonRef.current)
+      ?.focus({ preventScroll: true });
+  }, [expanded, mobile]);
 
   // Use responsive state rather than CSS-only hiding: hidden expanded
   // controls must be removed from keyboard navigation on small screens.
@@ -68,7 +84,7 @@ export function VetoChartsV97ScenarioFocus({
         <div className="v100-scenario-compact" data-v100-compact-bar
           aria-label={ru ? "Краткий обзор условия" : "Condensed scenario"}>
           <div className="v100-compact-summary">
-            <span>VETO / SCENARIO · V100 · {context.symbol} {context.interval.toUpperCase()}</span>
+            <span>VETO / SCENARIO · V101 · {context.symbol} {context.interval.toUpperCase()}</span>
             {verified && scenario.trigger != null ? (
               <strong>
                 {scenario.direction === "ABOVE" ? "↑" : "↓"} {price(scenario.trigger)}
@@ -92,7 +108,7 @@ export function VetoChartsV97ScenarioFocus({
               title={ru ? "Показать уровень" : "Highlight level"}>
               <Crosshair size={17} aria-hidden="true"/>
             </button>
-            <button type="button" onClick={() => setExpanded(true)}
+            <button ref={expandButtonRef} type="button" onClick={() => toggleExpanded(true)}
               aria-expanded={false} aria-controls={detailId}
               aria-label={ru ? "Развернуть подробности сценария" : "Expand scenario details"}
               title={ru ? "Подробности" : "Details"}>
@@ -125,9 +141,9 @@ export function VetoChartsV97ScenarioFocus({
         </div>
       )}
       {mobile && expanded && (
-        <button className="v100-collapse-control" type="button"
+        <button ref={collapseButtonRef} className="v100-collapse-control" type="button"
           aria-expanded={true} aria-controls={detailId}
-          onClick={() => setExpanded(false)}>
+          onClick={() => toggleExpanded(false)}>
           <ChevronDown size={15} aria-hidden="true"/>
           {ru ? "Свернуть до компактного вида" : "Collapse to compact view"}
         </button>
@@ -137,7 +153,7 @@ export function VetoChartsV97ScenarioFocus({
         <div className="v97-focus-title">
           <span className="v97-focus-symbol" aria-hidden="true"><GitBranch size={18}/></span>
           <div>
-            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V100</span>
+            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V101</span>
             <strong>{ru ? "Выбранное условие" : "Selected condition"}
               <small>{context.symbol} · {context.interval.toUpperCase()}</small>
             </strong>
