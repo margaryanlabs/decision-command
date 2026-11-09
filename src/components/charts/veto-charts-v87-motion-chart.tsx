@@ -40,7 +40,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [frame,setFrame]=useState<Frame>("4H");
   const [visibleCount,setVisibleCount]=useState(14);
   const [playing,setPlaying]=useState(true);
-  const [inView,setInView]=useState(true);
+  const [inView,setInView]=useState(false);
   const [pageVisible,setPageVisible]=useState(true);
   const [playbackSpeed,setPlaybackSpeed]=useState<V89ReplaySpeed>(1);
   const [reducedMotion,setReducedMotion]=useState(false);
@@ -105,10 +105,16 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   };
 
   useEffect(()=>{
-    if(!hostRef.current||typeof IntersectionObserver==="undefined")return;
+    if(!hostRef.current)return;
+    if(typeof IntersectionObserver==="undefined"){
+      // Old browsers have no visibility observer. Keep the demo usable.
+      setInView(true);
+      return;
+    }
     const observer=new IntersectionObserver(
-      entries=>setInView(entries.some(entry=>entry.isIntersecting)),
-      {threshold:.06},
+      entries=>setInView(entries.some(entry=>
+        entry.isIntersecting&&entry.intersectionRatio>=.43)),
+      {threshold:[0,.43,.75]},
     );
     observer.observe(hostRef.current);
     return()=>observer.disconnect();
