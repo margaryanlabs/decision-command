@@ -1,9 +1,10 @@
-import { ArrowUpRight, BellRing } from "lucide-react";
+import { ArrowUpRight, BellRing, CheckCircle2, ChevronDown, CircleHelp, ShieldCheck } from "lucide-react";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import { chartObjectLabel, chartSliceKey } from "@/domain/chart-intelligence";
 import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import { buildScenarioResearch } from "@/domain/chart-scenario-research";
+import { explainV96Scenario } from "@/domain/veto-charts-v96-scenario-explanation";
 
 const price = (value: number | null) =>
   value == null ? "—" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(value);
@@ -22,9 +23,9 @@ export function VetoChartsScenarioLab({
   onSelect: (id: string) => void;
 }) {
   return (
-    <section className="v11-scenario-lab" aria-label="Scenario Lab">
+    <section className="v11-scenario-lab v96-scenario-lab" aria-label="Scenario Lab" data-v96="source-bound-scenario-logic">
       <div className="v11-research-intro">
-        <span>SCENARIO LAB</span>
+        <span>SCENARIO LAB · V96</span>
         <h3>{ru ? "Три условия. Одна структура." : "Three conditions. One structure."}</h3>
         <p>
           {ru
@@ -35,8 +36,10 @@ export function VetoChartsScenarioLab({
       {buildScenarioResearch(context).map((item, index) => {
         const s = item.scenario;
         const neutral = item.direction === "neutral";
-        const available = item.state === "CONDITIONAL";
-        const watchTarget = s
+        const explanation = explainV96Scenario(item, context, ru);
+        const available = item.state === "CONDITIONAL" &&
+          explanation.status === "SOURCE_BACKED";
+        const watchTarget = s && available
           ? resolveChartScenarioWatchPrefill(
               s, context.result, chartSliceKey(context), context.replaying,
             )
@@ -46,7 +49,8 @@ export function VetoChartsScenarioLab({
             className="v10-scenario"
             key={item.direction}
             data-research-direction={item.direction}
-            data-research-state={item.state}
+            data-research-state={available ? item.state : "UNAVAILABLE"}
+            data-v96-explanation={explanation.status}
           >
             <span className="v12-scenario-kicker" data-v47-scenario-status={item.state}>
               {String(index + 1).padStart(2, "0")} · {available
@@ -79,6 +83,56 @@ export function VetoChartsScenarioLab({
               </p>
             ) : (
               <>
+                <section className="v96-scenario-decision-map"
+                  aria-label={ru?"План проверки сценария":"Scenario verification plan"}>
+                  <div className="v96-scenario-decision-heading">
+                    <span><CircleHelp size={15} aria-hidden="true"/> VETO / CONDITIONAL LOGIC</span>
+                    <strong>{context.replaying
+                      ? (ru?"REPLAY · ИСТОРИЯ":"REPLAY · HISTORICAL")
+                      : (ru?"ГИПОТЕЗА · НЕ АКТИВНА":"HYPOTHESIS · NOT ACTIVE")}</strong>
+                  </div>
+                  <ol className="v96-scenario-steps">
+                    {([
+                      [ru?"Условие":"Condition",explanation.condition],
+                      [ru?"Подтверждение":"Confirmation",explanation.confirmation],
+                      [ru?"Отмена гипотезы":"Invalidation",explanation.invalidation],
+                    ] as const).map(([label,description],step)=>
+                      <li key={label}>
+                        <span className="v96-step-number">{String(step+1).padStart(2,"0")}</span>
+                        <div><strong>{label}</strong><p>{description}</p></div>
+                      </li>
+                    )}
+                  </ol>
+                  <div className="v96-scenario-context">
+                    <span>{explanation.horizon}</span>
+                    <small>{explanation.watchMeaning}</small>
+                  </div>
+                  <details className="v96-scenario-proof">
+                    <summary>
+                      <ShieldCheck size={16} aria-hidden="true"/>
+                      <span>{ru?"Проверить исходные уровни":"Inspect source boundaries"}
+                        <small>{ru?"Подтверждённые объекты: ":"Verified objects: "}{explanation.evidence.length}</small>
+                      </span>
+                      <ChevronDown size={15} aria-hidden="true"/>
+                    </summary>
+                    <div className="v96-scenario-proof-body">
+                      {explanation.evidence.map(object=>
+                        <button type="button" key={object.id}
+                          className="v96-scenario-proof-source"
+                          onClick={()=>onSelect(object.id)}>
+                          <CheckCircle2 size={15} aria-hidden="true"/>
+                          <span>
+                            <strong>{chartObjectLabel(context.objects.find(o=>o.id===object.id)!,ru)} · {price(object.price)}</strong>
+                            <small>{new Date(object.confirmedAt).toISOString().replace("T"," ").slice(0,19)} UTC · {object.source}</small>
+                          </span>
+                          <ArrowUpRight size={14} aria-hidden="true"/>
+                        </button>
+                      )}
+                      <small className="v96-scenario-method">{explanation.provenance}</small>
+                    </div>
+                  </details>
+                  <p className="v96-scenario-caution">{explanation.limitations}</p>
+                </section>
                 <p>
                   {neutral
                     ? ru
