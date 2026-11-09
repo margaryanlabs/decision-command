@@ -26,7 +26,7 @@ test("V94 makes research explanations opt-in without fabricating returns",()=>{
   assert.match(inspector,/READY означает наличие наблюдаемых данных/);
   assert.match(inspector,/context\.replaying&&<span className="v94-replay-label"/);
   assert.match(inspector,/context\.result\.status\.toLowerCase\(\)/);
-  assert.match(inspector,/onClose=\{onClose\}/);
+  assert.match(inspector,/onClick=\{onClose\}/);
   assert.doesNotMatch(style,/fakePnl|guaranteedReturn|simulationProfit/);
 });
 
