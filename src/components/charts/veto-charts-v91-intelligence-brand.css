@@ -257,7 +257,49 @@
 .v10-workspace[data-theme] .vc86-terminal-signup:focus-visible{
   outline:2px solid #ff6a55
 }
-@keyframes vc91-aura{
+/* V91 mobile UX: reduce stacked cards and make account access the primary task. */
+.vc86-landing .vc86-features-toggle{display:none}
+@media(max-width:920px){
+  .vc73-auth .vc73-frame{gap:22px;align-items:stretch}
+  .vc73-auth .vc73-card{order:0}
+  .vc73-auth .vc73-story{order:1;max-width:530px;padding:5px 4px 0}
+  .vc73-auth .vc73-story h1{font-size:clamp(24px,5.5vw,32px)}
+  .vc73-auth .vc73-story-metrics{margin-top:13px}
+}
+@media(max-width:550px){
+  .vc86-landing .vc86-hero{padding:30px 16px 38px;gap:22px}
+  .vc86-landing .vc86-intro{font-size:14px;line-height:1.65}
+  .vc86-landing .vc86-cta-primary,.vc86-landing .vc86-cta-secondary{
+    min-height:48px;font-size:12px;line-height:1.25
+  }
+  .vc86-landing .vc86-section{padding:53px 18px}
+  .vc86-landing .vc86-section-head h2{font-size:clamp(27px,7.2vw,34px);line-height:1.13}
+  .vc86-landing .vc86-cards{gap:10px;margin-top:24px}
+  .vc86-landing .vc86-card{min-height:0;padding:18px 20px 19px}
+  .vc86-landing .vc86-card h3{margin:12px 0 6px;font-size:17px}
+  .vc86-landing .vc86-card p{font-size:13px;line-height:1.57}
+  .vc86-landing .vc86-cards[data-expanded="false"]>.vc86-card:nth-child(n+4){display:none}
+  .vc86-landing .vc86-features-toggle{
+    display:inline-flex;align-items:center;justify-content:center;gap:11px;
+    min-height:46px;margin-top:14px;padding:10px 15px;width:100%;
+    background:#080808;color:#fff;border:1px solid rgba(255,85,61,.34);
+    border-radius:10px;font-size:12px;font-weight:750;letter-spacing:.01em
+  }
+  .vc86-landing .vc86-features-toggle svg{color:var(--vc91-red)}
+  .vc86-landing .vc86-features-toggle:focus-visible{outline:2px solid var(--vc91-red-bright)}
+  .vc73-auth .vc73-frame{padding:15px 0 35px}
+  .vc73-auth .vc73-card{padding:17px 16px 19px;border-radius:13px}
+  .vc73-auth .vc73-card-top{padding-bottom:11px}
+  .vc73-auth .vc73-card-title{padding:13px 0 17px}
+  .vc73-auth .vc73-card-title h2{font-size:22px}
+  .vc73-auth .vc73-authflow{gap:11px}
+  .vc73-auth .vc73-story{padding:8px 2px 0}
+  .vc73-auth .vc73-story h1{font-size:clamp(26px,7.2vw,34px);margin-bottom:10px}
+  .vc73-auth .vc73-story>p{font-size:13px;line-height:1.65}
+  .vc73-auth .vc73-story-metrics{gap:7px}
+  .vc73-auth .vc73-story-metrics span{font-size:10px}
+}
+\n@keyframes vc91-aura{
   from{opacity:.52;transform:translate3d(0,0,0) scale(.94)}
   to{opacity:1;transform:translate3d(-40px,18px,0) scale(1.12)}
 }
