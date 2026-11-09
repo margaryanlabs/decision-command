@@ -11,6 +11,7 @@ import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-cinematic.css";
 import "./veto-charts-v93-chart-first.css";
 import "./veto-charts-v106-landing-rebuild.css";
+import "./veto-charts-v107-research-motion.css";
 
 const content={
   ru:{
@@ -143,7 +144,7 @@ export function VetoChartsLanding(){
           <div className="vc92-release-rail">
             <span className="vc92-beacon" aria-hidden="true"/>
             <span>VETO / MARKET INTELLIGENCE</span>
-            <b>V106 · REBUILT</b>
+            <b>V107 · EVIDENCE IN MOTION</b>
           </div>
           <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
             VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
@@ -169,11 +170,11 @@ export function VetoChartsLanding(){
         <div className="vc92-visual-shell vc106-visual-shell">
           <div className="vc92-visual-topline">
             <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
-            <strong>V106 / RESEARCH IN MOTION</strong>
+            <strong>V107 / EXPLAINABLE REPLAY</strong>
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // V106 INTELLIGENCE VIEW</span>
+            <span>VETO // V107 EVIDENCE VIEW</span>
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
