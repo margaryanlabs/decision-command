@@ -38,7 +38,7 @@ function averageLine(candles:readonly DemoCandle[],visible:number):string{
 
 export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [frame,setFrame]=useState<Frame>("4H");
-  const [visibleCount,setVisibleCount]=useState(24);
+  const [visibleCount,setVisibleCount]=useState(14);
   const [playing,setPlaying]=useState(true);
   const [inView,setInView]=useState(true);
   const [pageVisible,setPageVisible]=useState(true);
@@ -172,6 +172,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     data-rendered-candles={visibleCount} data-v89-evidence-count={pivots.length}
     data-v106-research-chart="confirmed-zones"
     data-v107-proof-stage={research.stage}
+    data-v108-chart="intelligence-clean-motion"
     aria-label={ru?"Интерактивная демонстрация графика VETO":"Interactive VETO chart illustration"}>
     <div className="vc87-terminal-chrome">
       <div className="vc87-terminal-name">
@@ -209,7 +210,10 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
       </div>
       <div className="vc87-chart-top-label">
         <span><i/>{ru?"НАБЛЮДАЕМАЯ СТРУКТУРА":"OBSERVED STRUCTURE"}</span>
-        <span>{rounded(visibleCount/total*100)}%</span>
+        <div className="vc108-replay-indicator">
+          <span>{rounded(visibleCount/total*100)}%</span>
+          <i aria-hidden="true"><b style={{width:(visibleCount/total*100)+"%"}}/></i>
+        </div>
       </div>
       <svg viewBox="0 0 680 355" preserveAspectRatio="xMidYMid meet"
         className="vc87-chart-svg" role="img"
