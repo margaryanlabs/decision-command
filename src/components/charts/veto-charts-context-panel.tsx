@@ -31,6 +31,7 @@ import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
 import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
+import { explainV95ChartObject } from "@/domain/veto-charts-v95-rationale";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { buildChartEventStudy } from "@/domain/chart-event-study";
 import { guardReplayRecordedHistory, isRecordedChartHistoryQuestion, isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
@@ -118,6 +119,10 @@ export function VetoChartsContextPanel({
   fullscreen: boolean;
 }) {
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
+  const v95Rationale = explainV95ChartObject(selected, {
+    asOf: context.asOf, status: context.result.status,
+    symbol: context.symbol, interval: context.interval,
+  }, ru);
   const eventStudy =
     selected && context.result.status === "READY"
       ? buildChartEventStudy(selected, context.result.rows)
@@ -580,6 +585,7 @@ export function VetoChartsContextPanel({
       data-v46-space={space}
       data-v46-tab={tab}
       data-v94-inspector="chapter-clarity"
+      data-v95-rationale="source-bound"
       aria-label={ru ? "VETO: панель анализа рынка" : "VETO: market intelligence inspector"}
       data-context-key={key}
     >
@@ -954,6 +960,21 @@ export function VetoChartsContextPanel({
         )}
         {space === "charts" && tab === "structure" && (
           <>
+            {selected && v95Rationale.availability==="OK" && (
+              <section className="v95-structure-preview" data-v95-selected={selected.id}
+                aria-label={ru?"Объяснение выбранного построения":"Selected construction explanation"}>
+                <div className="v95-structure-preview-top">
+                  <span>{ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}</span>
+                  <b>{selected.state}</b>
+                </div>
+                <strong>{chartObjectLabel(selected,ru)} · {fmt(selected.price)}</strong>
+                <p>{v95Rationale.why}</p>
+                <button type="button" onClick={()=>setTab("evidence")}>
+                  {ru?"Проверить опоры и правило отмены":"Inspect anchors and invalidation"}
+                  <ArrowUpRight size={16}/>
+                </button>
+              </section>
+            )}
             <p className="v10-note">
               {ru
                 ? "Нажмите на построение: график и Inspector используют один объект и одни опоры."
@@ -999,6 +1020,25 @@ export function VetoChartsContextPanel({
                   <dd>{selected.source}</dd>
                 </div>
               </dl>
+              <section className="v95-object-explanation"
+                data-v95-rationale-status={v95Rationale.availability}
+                aria-label={ru?"Почему VETO построил объект":"Why VETO drew this object"}>
+                <div className="v95-explanation-kicker">
+                  <Info size={16} aria-hidden="true"/>
+                  {ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}
+                </div>
+                <p className="v95-explanation-main">{v95Rationale.why}</p>
+                {v95Rationale.availability==="OK"&&<>
+                  <strong className="v95-explanation-state">{v95Rationale.confirmation}</strong>
+                  <div className="v95-explanation-evidence">
+                    <span>{ru?"ПРОВЕРЯЕМЫЕ ОСНОВАНИЯ":"INSPECTABLE BASIS"}</span>
+                    <ul>{v95Rationale.evidence.map((evidence,i)=>
+                      <li key={i}>{evidence}</li>
+                    )}</ul>
+                  </div>
+                </>}
+                <p className="v95-explanation-boundary">{v95Rationale.uncertainty}</p>
+              </section>
               <p className="v10-note">{describeChartObject(selected, ru).conclusion}</p>
               {selected.kind === "structure_event" && selected.anchors.length === 2 && (
                 <section
