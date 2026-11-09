@@ -119,6 +119,43 @@
 .v10-workspace[data-theme] .v97-scenario-focus .v100-compact-switch>button{
   min-height:44px;
 }
+/* V103: a viewport-change proof, not a count of finger movements. */
+.v10-workspace[data-theme] .vc103-gesture-proof {
+  display:grid;gap:6px;min-width:0;
+  padding:10px 11px;
+  color:var(--v102-ink);
+  border:1px solid var(--v102-line);
+  border-radius:9px;
+  background:rgba(127,127,127,.04);
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>strong {
+  font:800 11px/1.5 ui-sans-serif,system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>small {
+  color:var(--v102-muted);font-size:10px;line-height:1.55;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof>span {
+  color:var(--v102-muted);
+  font:650 10px/1.5 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+.v10-workspace[data-theme] .vc103-gesture-proof[data-v103-gesture-proof="UNVERIFIED"] {
+  border-color:rgba(255,85,61,.55);
+}
+.v10-workspace[data-theme] .vc103-gesture-proof[data-v103-gesture-proof="UNVERIFIED"]>strong {
+  color:var(--v102-red);
+}
+.v10-workspace[data-theme] .vc102-qa-panel>textarea[readonly] {
+  width:100%;max-width:100%;min-height:120px;
+  box-sizing:border-box;
+  background:rgba(128,128,128,.075);
+  border:1px solid var(--v102-line);
+  color:var(--v102-ink);
+  border-radius:9px;padding:9px;
+  font:550 10px/1.5 ui-monospace,monospace;
+  overflow:auto;user-select:text;-webkit-user-select:text;
+}
 @media(min-width:901px){
   .v10-workspace[data-theme] .vc102-qa{
     bottom:18px;right:18px;
