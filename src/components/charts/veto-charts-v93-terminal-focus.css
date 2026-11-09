@@ -14,20 +14,20 @@
     display:inline-flex;align-items:center;justify-content:center;gap:7px;
     order:-1;flex:0 0 auto;
     padding:9px 11px;min-height:43px;
-    border:1px solid rgba(255,85,61,.45);border-radius:9px;
-    background:rgba(255,85,61,.12);color:#ff6a55;
+    border:1px solid rgba(195,91,99,.45);border-radius:9px;
+    background:rgba(195,91,99,.12);color:var(--v105-red,#c35b63);
     font-size:11px;font-weight:800;
     touch-action:manipulation;
   }
   .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus svg{
-    color:#ff553d;flex:none;
+    color:var(--v105-red,#c35b63);flex:none;
   }
   .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus[aria-pressed="true"]{
-    background:rgba(255,85,61,.24);color:#fff;
-    border-color:#ff553d;
+    background:rgba(195,91,99,.24);color:#fff;
+    border-color:var(--v105-red,#c35b63);
   }
   .v10-workspace[data-v93-ux="quick-focus"] .vc93-mobile-focus:focus-visible{
-    outline:2px solid #ff553d;outline-offset:2px;
+    outline:2px solid var(--v105-red,#c35b63);outline-offset:2px;
   }
   .v10-workspace[data-v93-ux="quick-focus"] .v10-chart-toolbar h1{
     flex:1;min-width:100px;
