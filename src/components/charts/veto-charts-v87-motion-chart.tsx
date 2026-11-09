@@ -351,6 +351,18 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <circle cx={selectedX} cy={selectedY} r="4.5" fill="#e9e9ec"
             stroke="#07080b" strokeWidth="2"/>
         </g>}
+        {showLevels&&research.zone&&<g className="vc107-proof-arc"
+          data-v107-proof-at={research.zone.confirmedAt} aria-hidden="true">
+          <path d={"M "+toX(research.zone.fromIndex)+" "+(toY(research.zone.price)-7)
+            +" Q "+((toX(research.zone.fromIndex)+toX(research.zone.confirmedAt))/2)
+            +" "+Math.max(24,toY(research.zone.price)-37)
+            +" "+toX(research.zone.confirmedAt)+" "+(toY(research.zone.price)-7)}
+            fill="none" stroke="#946976" strokeWidth="1"
+            strokeDasharray="3 5" opacity=".48"/>
+          <circle cx={toX(research.zone.confirmedAt)}
+            cy={toY(research.zone.price)-7} r="4"
+            fill="#171219" stroke="#aa8593" strokeWidth="1.2"/>
+        </g>}
       </svg>
       {showStructure&&latestPivot&&<div className="vc89-evidence" aria-live="off">
         <span className="vc89-evidence-label">
