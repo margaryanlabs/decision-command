@@ -86,6 +86,7 @@ export function VetoChartsV97ScenarioFocus({
           </div>
           <div className="v100-compact-controls">
             <button type="button" disabled={!evidenceObject}
+              aria-pressed={sourceHighlighted}
               onClick={() => { if (evidenceObject) onFocusEvidence(evidenceObject.id); }}
               aria-label={ru ? "Выделить исходный уровень на графике" : "Highlight source level on chart"}
               title={ru ? "Показать уровень" : "Highlight level"}>
