@@ -8,7 +8,7 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Link} from "@tanstack/react-router";
 import {
-  ArrowUpRight,ChartCandlestick,Layers3,Pause,Play,RotateCcw,ScanLine,
+  ArrowUpRight,ChartCandlestick,Layers3,Maximize2,Minimize2,Pause,Play,RotateCcw,ScanLine,
 } from "lucide-react";
 import "./veto-charts-v87-motion-chart.css";
 
@@ -44,6 +44,8 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
   const [reducedMotion,setReducedMotion]=useState(false);
   const [hovered,setHovered]=useState<number|null>(null);
   const [pinned,setPinned]=useState<number|null>(null);
+  const [fullscreen,setFullscreen]=useState(false);
+  const [fullscreenUnavailable,setFullscreenUnavailable]=useState(false);
   const [showLevels,setShowLevels]=useState(true);
   const [showStructure,setShowStructure]=useState(true);
   const hostRef=useRef<HTMLDivElement|null>(null);
@@ -72,6 +74,31 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     document.addEventListener("visibilitychange",onVisibility);
     return()=>document.removeEventListener("visibilitychange",onVisibility);
   },[]);
+
+  useEffect(()=>{
+    const sync=()=>setFullscreen(document.fullscreenElement===hostRef.current);
+    document.addEventListener("fullscreenchange",sync);
+    return()=>document.removeEventListener("fullscreenchange",sync);
+  },[]);
+
+  const toggleFullscreen=async()=>{
+    const host=hostRef.current;
+    if(!host)return;
+    try{
+      if(document.fullscreenElement===host){
+        await document.exitFullscreen();
+      }else if(typeof host.requestFullscreen==="function"){
+        await host.requestFullscreen();
+        setFullscreenUnavailable(false);
+      }else{
+        setFullscreenUnavailable(true);
+      }
+    }catch{
+      // Fullscreen may be unavailable in embedded WebViews.
+      // The interactive chart remains usable without claiming success.
+      setFullscreenUnavailable(true);
+    }
+  };
 
   useEffect(()=>{
     if(!hostRef.current||typeof IntersectionObserver==="undefined")return;
@@ -144,8 +171,17 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
         <div className="vc87-terminal-mark"><ChartCandlestick size={17}/></div>
         <div><strong>VETO <em>CHARTS</em></strong><small>RESEARCH STATION / PREVIEW</small></div>
       </div>
-      <div className="vc87-window-dots" aria-hidden="true"><i/><i/><i/></div>
+      <button type="button" className="vc93-expand" onClick={()=>void toggleFullscreen()}
+        aria-label={fullscreen?(ru?"Свернуть демонстрацию графика":"Exit full-screen chart")
+          :(ru?"Развернуть график на весь экран":"Expand chart to full screen")}
+        aria-pressed={fullscreen} title={ru?"Полный экран":"Full screen"}>
+        {fullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}
+        <span>{fullscreen?(ru?"Свернуть":"Close"):(ru?"Развернуть":"Expand")}</span>
+      </button>
     </div>
+    {fullscreenUnavailable&&<div className="vc93-fullscreen-note" role="status">
+      {ru?"Полный экран недоступен в этом браузере. График продолжает работать.":"Full screen is not supported here. The chart remains interactive."}
+    </div>}
     <div className="vc87-terminal-toolbar">
       <div className="vc87-market-meta">
         <div className="vc87-demo-name">MARKET INTELLIGENCE</div>
