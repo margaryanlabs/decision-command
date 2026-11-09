@@ -99,7 +99,7 @@ test("V89 scrubbing and replay speed preserve bounded deterministic state",()=>{
   const source=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(source,/data-v89-scrubber="true"/);
   assert.match(source,/v89ClampVisibleCandles\(count,total\)/);
-  assert.match(source,/v89ReplayDelayMs\(playbackSpeed\)/);
+  assert.match(source,/v109ReplayDelay\(visibleCount,chapters,playbackSpeed\)/);
   assert.match(source,/v89ConfirmedDemoPivots\(candles,visibleCount\)/);
   assert.match(source,/setPageVisible\(document\.visibilityState==="visible"\)/);
   assert.match(source,/setPlaybackSpeed\(/);
