@@ -37,6 +37,12 @@
 .v10-workspace[data-theme] .v10-panel[data-v94-inspector] .v94-inspector-heading strong em {
   color:var(--v94-red);font-style:normal;
 }
+.v10-workspace[data-theme] .v10-panel[data-v94-inspector] .v94-inspector-edition {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-height:24px;padding:3px 7px;border-radius:6px;
+  border:1px solid rgba(255,85,61,.38);background:rgba(255,85,61,.08);
+  color:var(--v94-red);font:850 9px/1 ui-monospace,monospace;letter-spacing:.08em;
+}
 .v10-workspace[data-theme] .v10-panel[data-v94-inspector] .v94-inspector-heading small {
   color:var(--v94-muted);letter-spacing:.11em;
   font:750 9px/1.3 ui-monospace,monospace;
