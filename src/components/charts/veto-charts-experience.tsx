@@ -165,6 +165,7 @@ import "./veto-charts-v94-inspector.css";
 import "./veto-charts-v95-rationale.css";
 import "./veto-charts-v96-scenario-proof.css";
 import "./veto-charts-v97-scenario-focus.css";
+import "./veto-charts-v98-scenario-switcher.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1172,6 +1173,30 @@ export function VetoChartsExperience() {
     // the pointer release rather than creating a history entry each frame.
     if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => String(p.price)));
   }
+  const focusScenarioLevel = (id: string) => {
+    // A focus request must belong to the exact selected scenario and the
+    // currently verified candle revision. Reuse existing selection/viewport
+    // primitives so the real chart highlights the actual level, not a decal.
+    if (!ready || !scenario || scenario.contextKey !== activeChartSliceKey ||
+        scenario.evidenceObjectId !== id) return;
+    const object = objects.find(item => item.id === id);
+    if (!object || object.symbol !== symbol || object.interval !== interval ||
+        object.confirmedAt > context.asOf ||
+        object.source !== "Hyperliquid/candleSnapshot") return;
+    setView({
+      selectedId: id,
+      layers: [...new Set([...view.layers, chartObjectLayer(object)])],
+      mode: view.mode === "clean" ? "intelligence" : view.mode,
+      viewport: chartObjectFocusViewport(
+        result.rows, view.viewport,
+        object.anchors.map(anchor => anchor.time), true,
+      ),
+    });
+    setSelectedDrawingId(null);
+    setLensOpen(false);
+    setPanelOpen(false);
+    setMoreOpen(false);
+  };
   const showScenarioOnChart = (candidate: ChartScenario) => {
     // Reject stale cards before they can become selected. The rendering
     // resolver still independently validates the precise candle revision.
@@ -1187,6 +1212,7 @@ export function VetoChartsExperience() {
         : { id: candidate.id, contextKey: candidate.contextKey },
     );
     setView({
+      selectedId: null,
       mode: view.mode === "scenarios" ? "scenarios" : "intelligence",
       // A current-slice hypothesis belongs at the latest observed candle.
       viewport: {
@@ -1330,7 +1356,7 @@ export function VetoChartsExperience() {
       data-theme={terminalTheme}
       data-mobile-ux-version="v46"
       data-v92-terminal="visual-refresh" data-v93-ux="quick-focus"
-      data-v97-scenario-ux="chart-bridge"
+      data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
         <button type="button" className="v26-quick-trigger"
@@ -1439,7 +1465,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V97 preview">V97 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V98 preview">V98 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -1928,6 +1954,9 @@ export function VetoChartsExperience() {
                 onDismiss={()=>setSelectedScenario(null)}
                 onOpenScenarios={()=>openTab("scenarios")}
                 onOpenEvidence={(id)=>inspect(id,false,true)}
+                onFocusEvidence={focusScenarioLevel}
+                onSelectScenario={showScenarioOnChart}
+                selectedEvidenceId={selected?.id ?? null}
               />
             )}
             <div className="v17-lens-stage" data-veto-lens-stage>
