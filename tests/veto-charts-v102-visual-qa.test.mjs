@@ -73,9 +73,9 @@ test("V102 diagnostic UI is strictly opt-in, passive and privacy preserving",()=
   const style=read("src/components/charts/veto-charts-v102-mobile-qa.css");
   assert.match(app,/const mobileQaPreview=standaloneReview&&typeof window!=="undefined"&&/);
   assert.match(app,/new URLSearchParams\(window.location.search\).get\("qa"\)==="1"/);
-  assert.match(app,/mobileQaPreview && <VetoChartsV102MobileQa ru=\{ru\}\/>/);
+  assert.match(app,/mobileQaPreview && <VetoChartsV102MobileQa ru=\{ru\} viewport=\{view.viewport\}/);
   assert.match(app,/import "\.\/veto-charts-v102-mobile-qa.css"/);
-  assert.match(app,/V102 · RESEARCH/);
+  assert.match(app,/V103 · RESEARCH/);
   assert.match(component,/useState\(false\)/);
   assert.match(component,/evaluateV102VisualQa/);
   assert.match(component,/querySelector\("\.v10-canvas"\)/);
@@ -83,8 +83,8 @@ test("V102 diagnostic UI is strictly opt-in, passive and privacy preserving",()=
   assert.match(component,/addEventListener\("pointerdown",down,\{capture:true,passive:true\}\)/);
   assert.match(component,/addEventListener\("pointercancel",finish,\{capture:true,passive:true\}\)/);
   assert.match(component,/Math.hypot\(e.clientX-pos.x,e.clientY-pos.y\)>=12/);
-  assert.match(component,/navigator.clipboard.writeText\(JSON.stringify\(safe,null,2\)\)/);
-  assert.match(component,/no screenshot or user data/);
+  assert.match(component,/navigator.clipboard.writeText\(serialized\)/);
+  assert.match(component,/no screenshot, raw pointer path, market or user data/);
   assert.doesNotMatch(component,/localStorage|sessionStorage|sendBeacon|fetch\(|WebSocket|preventDefault\(|setPointerCapture\(/);
   assert.match(style,/pointer-events:none/);
   assert.match(style,/pointer-events:auto/);
