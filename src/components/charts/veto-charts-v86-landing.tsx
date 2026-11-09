@@ -10,6 +10,7 @@ import "./veto-charts-v88-brand.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-cinematic.css";
 import "./veto-charts-v93-chart-first.css";
+import "./veto-charts-v106-landing-rebuild.css";
 
 const content={
   ru:{
@@ -17,15 +18,15 @@ const content={
     navOverview:"Возможности",navMethod:"Как это работает",
     access:"ДОСТУПЕН ПУБЛИЧНЫЙ ПРОСМОТР ГРАФИКОВ",
     kicker:"VETO CHARTS / MARGARYAN LABS",
-    lead:"ВИДЕТЬ ЦЕНУ — МАЛО.",
-    leadAccent:"ВИДЬ СТРУКТУРУ.",
-    intro:"График показывает движение. VETO помогает исследовать структуру, уровни и подтверждения. Перемещайся по истории, проверяй гипотезы и сохраняй свой анализ.",
+    lead:"РЫНОК НЕ ОБЯЗАН БЫТЬ ПОНЯТНЫМ.",
+    leadAccent:"АНАЛИЗ ОБЯЗАН.",
+    intro:"VETO соединяет график, структуру рынка, доказательства и проверяемые сценарии. Не угадывай следующее движение — исследуй то, что известно.",
     explore:"Исследовать графики",create:"Создать аккаунт",
     authNote:"Email-регистрация пока в тестировании: доставка кодов для всех адресов заработает после подключения SMTP. Графики можно открыть без аккаунта.",
     observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
     visual:"Схематичное изображение, не актуальные котировки.",
     data:"Подтверждение источника",layers:"Слои анализа",memory:"Исторический контекст",
-    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"От графика — к проверяемому решению.",
+    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"Не ещё один график. Инструмент исследования.",
     sectionText:"Инструменты аналитики уже работают внутри терминала. Начните без регистрации, а аккаунт используйте для персональных настроек после подтверждения почты.",
     f1:"Рыночные данные",f1body:"Каталог рынков Hyperliquid, исторические свечи и статусы загрузки. Никаких выдуманных цен при недоступном источнике.",
     f2:"Структура и уровни",f2body:"Рыночная структура, зоны и объяснения наблюдаемых объектов прямо на графике.",
@@ -34,7 +35,7 @@ const content={
     f5:"Персональное пространство",f5body:"Избранные рынки и добровольная облачная копия настроек после входа в аккаунт.",
     f6:"Ответственный анализ",f6body:"Информация для исследований, не исполнение сделок и не гарантия доходности.",
     stepsTitle:"Начать просто",step1:"Открой график",step1b:"Без обязательной регистрации.",step2:"Проверь данные",step2b:"Исследуй свечи, уровни и объяснения.",step3:"Сохрани свою работу",step3b:"Создай аккаунт, когда доставка email-кодов будет готова.",
-    finalKicker:"НЕ СИГНАЛ. ДОКАЗАТЕЛЬСТВО.",finalHead:"Смотри глубже, чем свеча.",
+    finalKicker:"НЕ СИГНАЛ. ДОКАЗАТЕЛЬСТВО.",finalHead:"Войди в рынок подготовленным.",
     finalBody:"VETO Charts — публичный аналитический инструмент. Обучающие исследования не заменяют самостоятельную оценку риска.",
     privacy:"Приватность",terms:"Условия",risk:"Риски",support:"Поддержка",
     beta:"EMAIL ACCESS · LIMITED BETA",
@@ -44,15 +45,15 @@ const content={
     navOverview:"Capabilities",navMethod:"How it works",
     access:"PUBLIC CHART VIEWING IS OPEN",
     kicker:"VETO CHARTS / MARGARYAN LABS",
-    lead:"PRICE IS ONLY THE START.",
-    leadAccent:"SEE THE STRUCTURE.",
-    intro:"The chart shows movement. VETO helps you examine structure, levels and evidence. Replay history, challenge assumptions and keep your analysis.",
+    lead:"THE MARKET OWES NO CLARITY.",
+    leadAccent:"YOUR ANALYSIS DOES.",
+    intro:"One research workspace for candles, market structure, evidence and conditional scenarios. Do not guess the next move. Verify what is known.",
     explore:"Explore charts",create:"Create account",
     authNote:"Email registration remains in testing: sending verification codes to everyone requires custom SMTP. You can view charts without an account.",
     observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
     visual:"Schematic visual, not a live price feed.",
     data:"Source verification",layers:"Analytical layers",memory:"Historical context",
-    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"From price charts to defensible decisions.",
+    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"Not another chart. A research instrument.",
     sectionText:"These research tools are already available inside the terminal. Start without registration; use an account for personal preferences once your email is confirmed.",
     f1:"Market data",f1body:"Hyperliquid market catalog, observed candles and honest feed status. No invented prices when a source is unavailable.",
     f2:"Structure and levels",f2body:"Market structure, evidence zones and explanations of observed chart objects.",
@@ -61,7 +62,7 @@ const content={
     f5:"Personal workspace",f5body:"Saved markets and optional cloud preferences once you have signed in.",
     f6:"Responsible research",f6body:"Information for research, not execution or promised returns.",
     stepsTitle:"Start in three steps",step1:"Open charts",step1b:"No required registration.",step2:"Verify evidence",step2b:"Explore candles, levels and explanations.",step3:"Keep your workspace",step3b:"Create an account when verification email delivery is ready.",
-    finalKicker:"NOT A SIGNAL. EVIDENCE.",finalHead:"See beyond the candle.",
+    finalKicker:"NOT A SIGNAL. EVIDENCE.",finalHead:"Go to market with evidence.",
     finalBody:"VETO Charts is a public research tool. Educational analytics do not replace your own risk assessment.",
     privacy:"Privacy",terms:"Terms",risk:"Risk",support:"Support",
     beta:"EMAIL ACCESS · LIMITED BETA",
@@ -81,7 +82,7 @@ export function VetoChartsLanding(){
     {title:t.f5,description:t.f5body,Icon:Bookmark,number:"05"},
     {title:t.f6,description:t.f6body,Icon:ShieldCheck,number:"06"},
   ];
-  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first">
+  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
@@ -127,21 +128,21 @@ export function VetoChartsLanding(){
               {t.create}<ArrowRight size={18}/>
             </Link>
           </div>
-          <div className="vc92-hero-evidence" aria-label={ru?"Этапы аналитики":"Research steps"}>
+          <div className="vc92-hero-evidence vc106-hero-evidence" aria-label={ru?"Этапы аналитики":"Research steps"}>
             <span><b>01</b>{ru?"НАБЛЮДАЙ":"OBSERVE"}</span>
             <span><b>02</b>{ru?"ПРОВЕРЯЙ":"VERIFY"}</span>
             <span><b>03</b>{ru?"ОБЪЯСНЯЙ":"EXPLAIN"}</span>
           </div>
           <div className="vc86-email-note"><LockKeyhole size={16}/><span>{t.authNote}</span></div>
         </div>
-        <div className="vc92-visual-shell">
+        <div className="vc92-visual-shell vc106-visual-shell">
           <div className="vc92-visual-topline">
             <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
-            <strong>V92 / CHART ENGINE</strong>
+            <strong>V106 / RESEARCH IN MOTION</strong>
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // V93 RESEARCH VIEW</span>
+            <span>VETO // V106 INTELLIGENCE VIEW</span>
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
@@ -162,6 +163,7 @@ export function VetoChartsLanding(){
             <div className="vc86-card-top"><item.Icon size={22}/><small>{item.number} / VETO</small></div>
             <h3>{item.title}</h3>
             <p>{item.description}</p>
+            <div className={`vc106-card-art vc106-card-art-${item.number}`} aria-hidden="true"><span/><i/><b/></div>
           </article>
         )}</div>
         <button type="button" className="vc86-features-toggle" aria-expanded={showAllFeatures}
@@ -172,6 +174,28 @@ export function VetoChartsLanding(){
           <ArrowRight size={16}/>
         </button>
       </section>
+      <section className="vc106-process" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
+        <div className="vc106-process-head">
+          <small>THE EVIDENCE CHAIN / 001</small>
+          <h2>{ru?"От свечи к обоснованию.":"From observation to evidence."}</h2>
+          <p>{ru
+            ?"Каждый этап можно проверить. Сценарии остаются условными: VETO не рисует будущее как свершившийся факт."
+            :"Every stage is inspectable. Scenarios remain conditional; VETO does not draw the future as fact."}</p>
+        </div>
+        <div className="vc106-process-grid">
+          {[
+            [ru?"Рыночный срез":"Market snapshot",ru?"Закрытые свечи и источник":"Closed candles and source","SOURCE"],
+            [ru?"Структура":"Structure",ru?"Наблюдаемые объекты и опоры":"Observed objects and anchors","EVIDENCE"],
+            [ru?"Сценарий":"Scenario",ru?"Условия и отмена гипотезы":"Conditions and invalidation","CONDITIONAL"],
+          ].map(([head,description,code],i)=>
+            <div className="vc106-process-step" key={code}>
+              <small>0{i+1} / {code}</small>
+              <strong>{head}</strong><p>{description}</p>
+              <div className="vc106-process-track" aria-hidden="true"><span/></div>
+            </div>
+          )}
+        </div>
+      </section>
       <section id="workflow" className="vc86-workflow" aria-label={t.stepsTitle}>
         <div className="vc86-workflow-head"><span>RESEARCH FLOW</span><h2>{t.stepsTitle}</h2></div>
         <div className="vc86-steps">
@@ -180,9 +204,12 @@ export function VetoChartsLanding(){
           )}
         </div>
       </section>
-      <section className="vc86-final">
+      <section className="vc86-final vc106-final">
         <div><small>{t.finalKicker}</small><h2>{t.finalHead}</h2><p>{t.finalBody}</p></div>
-        <Link to="/veto-charts" className="vc86-cta-primary">{t.terminal}<ArrowUpRight size={19}/></Link>
+        <div className="vc106-final-actions">
+          <Link to="/veto-charts" className="vc86-cta-secondary">{t.terminal}<ArrowUpRight size={19}/></Link>
+          <Link to="/register" className="vc86-cta-primary">{t.create}<ArrowRight size={19}/></Link>
+        </div>
       </section>
     </main>
     <footer className="vc86-footer">
