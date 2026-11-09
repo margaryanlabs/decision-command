@@ -73,6 +73,7 @@ export function VetoChartsLanding(){
   const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
     navigator.language.toLowerCase().startsWith("ru"));
   const [showAllFeatures,setShowAllFeatures]=useState(false);
+  const [activeMethod,setActiveMethod]=useState(0);
   const t=ru?content.ru:content.en;
   const cards=[
     {title:t.f1,description:t.f1body,Icon:Database,number:"01"},
@@ -82,6 +83,36 @@ export function VetoChartsLanding(){
     {title:t.f5,description:t.f5body,Icon:Bookmark,number:"05"},
     {title:t.f6,description:t.f6body,Icon:ShieldCheck,number:"06"},
   ];
+  const walkthrough=[
+    {
+      code:"SOURCE",head:ru?"Свеча и источник":"Candle and source",
+      short:ru?"Сначала данные, затем интерпретация":"Data before interpretation",
+      detail:ru
+        ?"Терминал запрашивает историю Hyperliquid и показывает закрытые свечи, выбранный рынок и таймфрейм. Если источник недоступен, нельзя подменять его красивой выдуманной ценой."
+        :"The terminal requests Hyperliquid history and shows closed candles, market and timeframe. An unavailable source must never be replaced by attractive invented prices.",
+      proof:ru?"Что проверить: статус данных и границу последней закрытой свечи.":"Inspect: source status and the latest closed-candle boundary.",
+      limit:ru?"Что неизвестно: следующая цена и направление будущего движения.":"Unknown: the next price and future direction.",
+    },
+    {
+      code:"STRUCTURE",head:ru?"Структура и доказательство":"Structure and evidence",
+      short:ru?"Откуда взялся уровень?":"Where did this level come from?",
+      detail:ru
+        ?"AutoCharts привязывает рыночные объекты к опорным свечам. Для объяснения уровня важны его тип, момент появления и исходные наблюдения — не просто цветная линия."
+        :"AutoCharts ties observed objects to anchor candles. A defensible level needs its type, known-at time and originating observations, not just a colored line.",
+      proof:ru?"Что проверить: опорные свечи и момент подтверждения.":"Inspect: anchor candles and when confirmation became available.",
+      limit:ru?"Что неизвестно: выдержит ли уровень следующее касание.":"Unknown: whether the level will hold on the next test.",
+    },
+    {
+      code:"CONDITIONAL",head:ru?"Сценарий и отмена":"Condition and invalidation",
+      short:ru?"Проверяй гипотезу, не угадывай результат":"Test the hypothesis, don't predict outcomes",
+      detail:ru
+        ?"Сценарий описывает условия наблюдения и отмены гипотезы. При просмотре истории VETO отделяет известное на тот момент от последующих событий."
+        :"A scenario expresses observed conditions and invalidation. During history review VETO separates what was known then from subsequent events.",
+      proof:ru?"Что проверить: подтверждение, отмену и доказательства.":"Inspect: confirmation, invalidation and evidence.",
+      limit:ru?"Чего это не даёт: гарантии прибыли или готового сигнала BUY/SELL.":"It does not provide guaranteed returns or a BUY/SELL signal.",
+    },
+  ];
+  const method=walkthrough[activeMethod]??walkthrough[0]!;
   return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
@@ -183,17 +214,30 @@ export function VetoChartsLanding(){
             :"Every stage is inspectable. Scenarios remain conditional; VETO does not draw the future as fact."}</p>
         </div>
         <div className="vc106-process-grid">
-          {[
-            [ru?"Рыночный срез":"Market snapshot",ru?"Закрытые свечи и источник":"Closed candles and source","SOURCE"],
-            [ru?"Структура":"Structure",ru?"Наблюдаемые объекты и опоры":"Observed objects and anchors","EVIDENCE"],
-            [ru?"Сценарий":"Scenario",ru?"Условия и отмена гипотезы":"Conditions and invalidation","CONDITIONAL"],
-          ].map(([head,description,code],i)=>
-            <div className="vc106-process-step" key={code}>
-              <small>0{i+1} / {code}</small>
-              <strong>{head}</strong><p>{description}</p>
+          {walkthrough.map((item,i)=>
+            <button type="button" className="vc106-process-step" key={item.code}
+              aria-pressed={activeMethod===i} aria-controls="vc107-method-detail"
+              onClick={()=>setActiveMethod(i)}>
+              <small>0{i+1} / {item.code}</small>
+              <strong>{item.head}</strong><p>{item.short}</p>
               <div className="vc106-process-track" aria-hidden="true"><span/></div>
-            </div>
+            </button>
           )}
+        </div>
+        <div className="vc107-method-detail" id="vc107-method-detail"
+          data-v107-method={method.code}>
+          <div className="vc107-method-copy" key={method.code}>
+            <span>{ru?"ЛОГИКА ИССЛЕДОВАНИЯ":"RESEARCH METHODOLOGY"} / {method.code}</span>
+            <h3>{method.head}</h3>
+            <p>{method.detail}</p>
+          </div>
+          <div className="vc107-method-checks">
+            <div><Check size={16} aria-hidden="true"/><span>{method.proof}</span></div>
+            <div><ShieldCheck size={16} aria-hidden="true"/><span>{method.limit}</span></div>
+            <Link to="/veto-charts" className="vc107-method-cta">
+              {ru?"Проверить в терминале":"Inspect in terminal"}<ArrowUpRight size={16}/>
+            </Link>
+          </div>
         </div>
       </section>
       <section id="workflow" className="vc86-workflow" aria-label={t.stepsTitle}>
