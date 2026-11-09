@@ -71,7 +71,7 @@ test("V108 replay must wait for visible chart rather than complete behind hero h
   assert.match(chart,/if\(!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
   assert.match(chart,/typeof IntersectionObserver==="undefined"/);
   assert.match(chart,/setInView\(true\)/);
-  assert.match(chart,/useState\(14\)/);
+  assert.match(chart,/useState\(11\)/);
   assert.match(chart,/className="vc108-replay-indicator"/);
   assert.match(chart,/style=\{\{width:\(visibleCount\/total\*100\)\+"%"\}\}/);
   assert.match(css,/@keyframes vc108-zone-stroke/);
