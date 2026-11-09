@@ -298,7 +298,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       <div className="vc73-story">
         <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
         <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
-        <h1>Read the market.<br/><em>Keep the evidence.</em></h1>
+        <h1>Понимай рынок.<br/><em>Проверяй каждый вывод.</em></h1>
         <p>Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.</p>
         <div className="vc73-story-metrics">
           <span><ShieldCheck size={16}/> Проверяемые источники</span>
