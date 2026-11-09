@@ -605,6 +605,7 @@ export function VetoChartsContextPanel({
         <span className="v94-inspector-heading">
           <i aria-hidden="true"/>
           <strong>VETO <em>INTELLIGENCE</em></strong>
+          <b className="v94-inspector-edition">V94</b>
           <small>{ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL ANALYSIS"}</small>
         </span>
         <button
