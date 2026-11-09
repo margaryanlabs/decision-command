@@ -88,7 +88,7 @@ export function VetoChartsV97ScenarioFocus({
         <div className="v100-scenario-compact" data-v100-compact-bar
           aria-label={ru ? "Краткий обзор условия" : "Condensed scenario"}>
           <div className="v100-compact-summary">
-            <span>VETO / SCENARIO · V101 · {context.symbol} {context.interval.toUpperCase()}</span>
+            <span>VETO / SCENARIO · V104 · {context.symbol} {context.interval.toUpperCase()}</span>
             {verified && scenario.trigger != null ? (
               <strong>
                 {scenario.direction === "ABOVE" ? "↑" : "↓"} {price(scenario.trigger)}
@@ -172,7 +172,7 @@ export function VetoChartsV97ScenarioFocus({
         <div className="v97-focus-title">
           <span className="v97-focus-symbol" aria-hidden="true"><GitBranch size={18}/></span>
           <div>
-            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V101</span>
+            <span className="v97-focus-kicker">VETO / SCENARIO FOCUS · V104</span>
             <strong>{ru ? "Выбранное условие" : "Selected condition"}
               <small>{context.symbol} · {context.interval.toUpperCase()}</small>
             </strong>
