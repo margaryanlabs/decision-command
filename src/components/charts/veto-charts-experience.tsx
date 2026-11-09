@@ -124,6 +124,7 @@ import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
+import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
@@ -170,6 +171,7 @@ import "./veto-charts-v98-scenario-switcher.css";
 import "./veto-charts-v99-scenario-distance.css";
 import "./veto-charts-v100-compact-scenario.css";
 import "./veto-charts-v101-touch-focus.css";
+import "./veto-charts-v102-mobile-qa.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -222,6 +224,8 @@ export function VetoChartsExperience() {
   // local browser-frame cadence, and no telemetry leaves the device.
   const perfProbe=standaloneReview&&typeof window!=="undefined"&&
     new URLSearchParams(window.location.search).get("perf")==="1";
+  const mobileQaPreview=standaloneReview&&typeof window!=="undefined"&&
+    new URLSearchParams(window.location.search).get("qa")==="1";
   const [rendererMode,setRendererMode]=useState<V81RendererMode>(()=>
     v81RequestedRenderer(typeof window!=="undefined"?window.location.search:"",standaloneReview));
   const changeDiagnosticRenderer=useCallback((mode:V81RendererMode)=>{
@@ -1475,7 +1479,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V101 preview">V101 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V102 preview">V102 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -2828,6 +2832,7 @@ export function VetoChartsExperience() {
           </button>
         ))}
       </nav>
+      {mobileQaPreview && <VetoChartsV102MobileQa ru={ru}/>}
     </div>
   );
 }
