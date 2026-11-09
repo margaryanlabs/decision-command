@@ -123,6 +123,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
@@ -163,6 +164,7 @@ import "./veto-charts-v93-terminal-focus.css";
 import "./veto-charts-v94-inspector.css";
 import "./veto-charts-v95-rationale.css";
 import "./veto-charts-v96-scenario-proof.css";
+import "./veto-charts-v97-scenario-focus.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -1171,6 +1173,14 @@ export function VetoChartsExperience() {
     if (selectedDrawingId === drawingId) setEditPrices(proposed.points.map((p) => String(p.price)));
   }
   const showScenarioOnChart = (candidate: ChartScenario) => {
+    // Reject stale cards before they can become selected. The rendering
+    // resolver still independently validates the precise candle revision.
+    if (candidate.state !== "CONDITIONAL" ||
+        candidate.contextKey !== activeChartSliceKey ||
+        !buildChartScenarios(context).some(record =>
+          record.id === candidate.id &&
+          record.contextKey === candidate.contextKey &&
+          record.state === "CONDITIONAL")) return;
     setSelectedScenario((previous) =>
       previous?.id === candidate.id && previous.contextKey === candidate.contextKey
         ? null
@@ -1320,6 +1330,7 @@ export function VetoChartsExperience() {
       data-theme={terminalTheme}
       data-mobile-ux-version="v46"
       data-v92-terminal="visual-refresh" data-v93-ux="quick-focus"
+      data-v97-scenario-ux="chart-bridge"
     >
       <VetoTerminalHeader actions={<>
         <button type="button" className="v26-quick-trigger"
@@ -1428,7 +1439,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V93 preview">V93 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V97 preview">V97 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -1908,6 +1919,17 @@ export function VetoChartsExperience() {
                 const candidate=quickScenarios.find(item=>item.id===id);
                 if(candidate)showScenarioOnChart(candidate);
               }}/>
+            {scenario && (
+              <VetoChartsV97ScenarioFocus
+                key={scenario.id}
+                scenario={scenario}
+                context={context}
+                ru={ru}
+                onDismiss={()=>setSelectedScenario(null)}
+                onOpenScenarios={()=>openTab("scenarios")}
+                onOpenEvidence={(id)=>inspect(id,false,true)}
+              />
+            )}
             <div className="v17-lens-stage" data-veto-lens-stage>
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
