@@ -16,7 +16,7 @@ test("V97 mounts a real, independently source-verified focus bridge next to the 
   assert.match(terminal, /onOpenScenarios=\{\(\)=>openTab\("scenarios"\)\}/);
   assert.match(terminal, /onOpenEvidence=\{\(id\)=>inspect\(id,false,true\)\}/);
   assert.match(terminal, /data-v97-scenario-ux="chart-bridge"/);
-  assert.match(terminal, /V102 · RESEARCH/);
+  assert.match(terminal, /V103 · RESEARCH/);
   assert.ok(terminal.indexOf('<VetoChartsV97ScenarioFocus') <
     terminal.indexOf('<div className="v17-lens-stage"'));
   assert.match(terminal,/import "\.\/veto-charts-v97-scenario-focus.css"/);
