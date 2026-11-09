@@ -10,6 +10,7 @@ import {
 import "./veto-charts-account.css";
 import "./veto-charts-v86-entry.css";
 import "./veto-charts-v91-intelligence-brand.css";
+import "./veto-charts-v92-access.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
@@ -287,18 +288,19 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   };
   const authenticated=!!member||!!telegram;
   const favoriteItems=member?.favorites??telegram?.favorites??[];
-  return <main className="vc73-auth" data-v73-account>
+  return <main className="vc73-auth vc92-auth" data-v73-account data-v92-access="rebuilt">
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
     <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
     <header className="vc73-top">
       <Link to="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></Link>
       <span className="vc73-topmark">MARGARYAN LABS <i/> INTELLIGENCE</span>
+      <span className="vc92-auth-build">V92 // ACCESS</span>
     </header>
     <div className="vc73-frame">
       <div className="vc73-story">
         <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
         <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
-        <h1>Понимай рынок.<br/><em>Проверяй каждый вывод.</em></h1>
+        <h1>ТВОЙ РЫНОК.<br/><em>ТВОЙ АНАЛИЗ.</em></h1>
         <p>Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.</p>
         <div className="vc73-story-metrics">
           <span><ShieldCheck size={16}/> Проверяемые источники</span>
@@ -308,12 +310,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         <div className="vc73-footnote">Evidence first. Execution never implied.</div>
       </div>
       <section className="vc73-card" aria-label="VETO Charts account">
+        <div className="vc92-access-crest">
+          <div className="vc92-access-emblem" aria-hidden="true">V<span>Λ</span></div>
+          <div className="vc92-access-crest-copy"><strong>VETO ACCESS</strong><span>PRIVATE RESEARCH WORKSPACE</span></div>
+          <span className="vc92-access-index">V92 / 01</span>
+        </div>
         <div className="vc73-card-top"><span>MEMBER ACCESS</span>
           <span className="vc73-folio">01 / VC</span></div>
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
-          <div><h2>{authenticated?"Ваш терминал":"Добро пожаловать"}</h2>
-            <p>{authenticated?"Аккаунт и персональное пространство":"Регистрация и вход в VETO Charts"}</p></div>
+          <div><h2>{authenticated?"Ваш терминал":mode==="register"?"Создать пространство":"Вход в VETO"}</h2>
+            <p>{authenticated?"Аккаунт и персональное пространство":"Личный исследовательский терминал · Без пароля"}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
