@@ -9,6 +9,7 @@ import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
 import "./veto-charts-v88-brand.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-cinematic.css";
+import "./veto-charts-v93-chart-first.css";
 
 const content={
   ru:{
@@ -80,7 +81,7 @@ export function VetoChartsLanding(){
     {title:t.f5,description:t.f5body,Icon:Bookmark,number:"05"},
     {title:t.f6,description:t.f6body,Icon:ShieldCheck,number:"06"},
   ];
-  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild">
+  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
@@ -110,7 +111,7 @@ export function VetoChartsLanding(){
           <div className="vc92-release-rail">
             <span className="vc92-beacon" aria-hidden="true"/>
             <span>VETO / MARKET INTELLIGENCE</span>
-            <b>V92 · REBUILT</b>
+            <b>V93 · CHART FIRST</b>
           </div>
           <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
             VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
@@ -140,7 +141,7 @@ export function VetoChartsLanding(){
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // RESEARCH VIEW</span>
+            <span>VETO // V93 RESEARCH VIEW</span>
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
