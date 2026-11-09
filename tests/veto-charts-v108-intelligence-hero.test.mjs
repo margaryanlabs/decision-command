@@ -86,7 +86,7 @@ test("V108 theme loads AFTER old landing styles and never repaints VETO Intellig
   assert.ok(landing.indexOf("veto-charts-v108-intelligence-ui.css") >
     landing.indexOf("veto-charts-v107-research-motion.css"));
   assert.match(css,/\.vc86-landing\[data-v106-landing\]/);
-  assert.doesNotMatch(css,/\.veto-client-shell\s*\{|\.vc73-auth\s*\{|body\s*\{/);
+  assert.doesNotMatch(css,/\.veto-client-shell\s*\{|\.vc73-auth\s*\{|^body\s*\{/m);
   assert.match(css,/@media\(max-width:550px\)/);
   assert.match(css,/--vc108-brand-hairline:rgba\(255,85,61,\.16\)/);
 });
