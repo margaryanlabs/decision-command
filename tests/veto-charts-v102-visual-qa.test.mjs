@@ -75,7 +75,7 @@ test("V102 diagnostic UI is strictly opt-in, passive and privacy preserving",()=
   assert.match(app,/new URLSearchParams\(window.location.search\).get\("qa"\)==="1"/);
   assert.match(app,/mobileQaPreview && <VetoChartsV102MobileQa ru=\{ru\} viewport=\{view.viewport\}/);
   assert.match(app,/import "\.\/veto-charts-v102-mobile-qa.css"/);
-  assert.match(app,/V103 · RESEARCH/);
+  assert.match(app,/V104 · RESEARCH/);
   assert.match(component,/useState\(false\)/);
   assert.match(component,/evaluateV102VisualQa/);
   assert.match(component,/querySelector\("\.v10-canvas"\)/);
