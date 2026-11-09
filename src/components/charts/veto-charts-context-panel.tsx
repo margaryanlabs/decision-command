@@ -1,7 +1,13 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
+  Activity,
   ArrowUpRight,
   BookmarkPlus,
+  GitBranch,
+  Info,
+  Layers3,
+  ShieldCheck,
+  ChevronDown,
   ChevronRight,
   Clock3,
   MessageSquare,
@@ -126,6 +132,7 @@ export function VetoChartsContextPanel({
   const [watchPrefill, setWatchPrefill] = useState<WatchPrefill | null>(null);
   const handledFollowNonceRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   // Parent callbacks may be recreated when live market data refreshes. A
   // stable ref prevents dialog focus/scroll from resetting on each render.
   const onCloseRef = useRef(onClose);
@@ -196,6 +203,21 @@ export function VetoChartsContextPanel({
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+  // Five chapters are wider than a phone. Bring the selected chapter into
+  // view after a tap, keyboard arrow or programmatic navigation, without
+  // scrolling the candle chart or changing the active research context.
+  useLayoutEffect(() => {
+    if (!open || !mobile || space !== "charts") return;
+    const strip = tabsRef.current;
+    const active = strip?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!strip || !active) return;
+    const stripBox = strip.getBoundingClientRect();
+    const tabBox = active.getBoundingClientRect();
+    const offset = (tabBox.left + tabBox.width / 2) -
+      (stripBox.left + stripBox.width / 2);
+    strip.scrollLeft = Math.max(0, strip.scrollLeft + offset);
+  }, [open, mobile, space, tab]);
+
   useEffect(() => {
     if (!open || (!mobile && !fullscreen)) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -504,6 +526,21 @@ export function VetoChartsContextPanel({
         evidence: "Evidence",
         ask: "Ask VETO",
       };
+  const chapterGuides: Record<ContextTab, string> = ru
+    ? {
+        overview: "Сначала проверь источник и закрытую свечу. Статус READY означает наличие наблюдаемых данных, а не торговую рекомендацию.",
+        structure: "Изучай подтверждённые уровни, объекты и их время появления. Движение после выбранной свечи не учитывается как известное заранее.",
+        scenarios: "Сценарии — условные исследования, не прогноз доходности. Проверь условия, отмену гипотезы и качество источника.",
+        evidence: "Сопоставляй объект на графике с основаниями, исходными свечами и историческим контекстом.",
+        ask: "Задавай вопросы по текущему рынку и таймфрейму. Ответы относятся к выбранному срезу и не заменяют самостоятельный анализ.",
+      }
+    : {
+        overview: "Check the source and latest closed candle first. READY confirms observed data, not a trade recommendation.",
+        structure: "Inspect confirmed levels, objects and their confirmation times. Later candles are not treated as prior knowledge.",
+        scenarios: "Scenarios are conditional research, not return forecasts. Review conditions, invalidation and source quality.",
+        evidence: "Match each chart object with source candles, context and inspectable evidence.",
+        ask: "Ask about the selected symbol and timeframe. Answers apply to this chart slice, not a trading instruction.",
+      };
   const heading =
     space === "charts"
       ? titles[tab]
@@ -542,7 +579,8 @@ export function VetoChartsContextPanel({
       data-sheet-size={mobile ? sheetSize : undefined}
       data-v46-space={space}
       data-v46-tab={tab}
-      aria-label="VETO Intelligence"
+      data-v94-inspector="chapter-clarity"
+      aria-label={ru ? "VETO: панель анализа рынка" : "VETO: market intelligence inspector"}
       data-context-key={key}
     >
       <header
@@ -564,8 +602,10 @@ export function VetoChartsContextPanel({
           sheetGesture.current = null;
         }}
       >
-        <span>
-          <i /> {ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL INTELLIGENCE"}
+        <span className="v94-inspector-heading">
+          <i aria-hidden="true"/>
+          <strong>VETO <em>INTELLIGENCE</em></strong>
+          <small>{ru ? "КОНТЕКСТНЫЙ АНАЛИЗ" : "CONTEXTUAL ANALYSIS"}</small>
         </span>
         <button
           type="button"
@@ -628,6 +668,7 @@ export function VetoChartsContextPanel({
       </header>
       <div
         className="v10-tabs"
+        ref={tabsRef}
         role="tablist"
         aria-label={ru ? "Анализ графика" : "Chart analysis"}
       >
@@ -662,7 +703,12 @@ export function VetoChartsContextPanel({
                 ?.focus();
             }}
           >
-            {titles[name]}
+            {name==="overview"?<Activity size={15} aria-hidden="true"/>:
+              name==="structure"?<Layers3 size={15} aria-hidden="true"/>:
+              name==="scenarios"?<GitBranch size={15} aria-hidden="true"/>:
+              name==="evidence"?<ShieldCheck size={15} aria-hidden="true"/>:
+              <MessageSquare size={15} aria-hidden="true"/>}
+            <span>{titles[name]}</span>
           </button>
         ))}
       </div>
@@ -672,8 +718,13 @@ export function VetoChartsContextPanel({
             {context.symbol} · {context.interval.toUpperCase()}
           </small>
           <h2>{heading}</h2>
+          {context.replaying&&<span className="v94-replay-label">
+            <Clock3 size={12} aria-hidden="true"/>
+            {ru?"ИСТОРИЧЕСКИЙ СРЕЗ":"HISTORICAL SLICE"}
+          </span>}
         </div>
-        <span className={"v10-status " + context.result.status.toLowerCase()}>
+        <span className={"v10-status " + context.result.status.toLowerCase()}
+          aria-label={(ru?"Статус источника: ":"Source status: ")+context.result.status}>
           {context.result.status}
         </span>
       </div>
@@ -683,6 +734,14 @@ export function VetoChartsContextPanel({
         role={space === "charts" ? "tabpanel" : "region"}
         aria-labelledby={"v10-tab-" + tab}
       >
+        {space==="charts"&&<details className="v94-chapter-guide" key={tab}>
+          <summary>
+            <Info size={15} aria-hidden="true"/>
+            <span>{ru?"Как читать этот раздел":"How to use this chapter"}</span>
+            <ChevronDown size={15} aria-hidden="true"/>
+          </summary>
+          <p>{chapterGuides[tab]}</p>
+        </details>}
         {space === "radar" && (
           <Suspense fallback={<p className="v10-note" role="status">
             {ru ? "Открываем рыночный радар…" : "Loading market radar…"}
