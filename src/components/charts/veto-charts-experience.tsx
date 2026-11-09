@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
 import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BookOpen,
   BellRing,
+  Bot,
   ChartCandlestick,
   ChevronDown,
   ChevronLeft,
@@ -175,6 +176,12 @@ import "./veto-charts-v101-touch-focus.css";
 import "./veto-charts-v102-mobile-qa.css";
 import "./veto-charts-v104-scenario-visibility.css";
 import "./veto-charts-v105-muted-red.css";
+import "./veto-autotrade.css";
+
+// Separate public observer / owner-scoped server Paper Engine; never real orders.
+// Lazy loading keeps the main chart bundle and first fold unchanged.
+const VetoPrivateAutoTrade = lazy(() =>
+  import("./veto-auto-paper-live").then(m => ({default:m.VetoAutoPaperLive})));
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -222,6 +229,7 @@ function readyScenarioCandidates(context: ChartContext): ChartScenario[] {
 export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
+  const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   // Diagnostics never run for ordinary visitors. The overlay measures only
   // local browser-frame cadence, and no telemetry leaves the device.
@@ -1377,6 +1385,19 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
+        <button type="button" className="v74-auto-trade-entry"
+          aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
+          aria-expanded={autoTradeOpen}
+          aria-controls="v74-auto-trade-native"
+          data-v74-auto-trade-entry
+          onClick={() => {
+            setAutoTradeOpen(v=>!v);
+            setMoreOpen(false);
+            setPanelOpen(false);
+            setTimelineOpen(false);
+          }}>
+          <Bot size={15}/><span>PAPER BOT</span><ArrowUpRight size={13}/>
+        </button>
         <button type="button" className="v26-quick-trigger"
           aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
           aria-keyshortcuts="Control+K Meta+K"
@@ -2842,6 +2863,11 @@ export function VetoChartsExperience() {
       </nav>
       {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
         sliceKey={activeChartSliceKey} ready={ready}/>}
+      {autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
+        <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
+          <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol} onClose={() => setAutoTradeOpen(false)}/>
+        </Suspense>
+      </div>}
     </div>
   );
 }
