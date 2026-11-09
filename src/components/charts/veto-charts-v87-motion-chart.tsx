@@ -119,7 +119,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
     if(visibleCount>=total){setPlaying(false);return;}
     const id=window.setTimeout(
       ()=>setVisibleCount(count=>Math.min(total,count+1)),
-      visibleCount===0?260:v89ReplayDelayMs(playbackSpeed),
+      visibleCount===0?260:Math.round(v89ReplayDelayMs(playbackSpeed)*1.6),
     );
     return()=>window.clearTimeout(id);
   },[playing,inView,pageVisible,reducedMotion,visibleCount,total,playbackSpeed]);
