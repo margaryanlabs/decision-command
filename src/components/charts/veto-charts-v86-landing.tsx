@@ -69,6 +69,7 @@ const content={
 export function VetoChartsLanding(){
   const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
     navigator.language.toLowerCase().startsWith("ru"));
+  const [showAllFeatures,setShowAllFeatures]=useState(false);
   const t=ru?content.ru:content.en;
   const cards=[
     {title:t.f1,description:t.f1body,Icon:Database,number:"01"},
@@ -128,13 +129,20 @@ export function VetoChartsLanding(){
           <h2>{t.sectionTitle}</h2>
           <p>{t.sectionText}</p>
         </div>
-        <div className="vc86-cards">{cards.map(item=>
+        <div id="vc86-feature-grid" className="vc86-cards" data-expanded={showAllFeatures}>{cards.map(item=>
           <article className="vc86-card" key={item.number}>
             <div className="vc86-card-top"><item.Icon size={22}/><small>{item.number} / VETO</small></div>
             <h3>{item.title}</h3>
             <p>{item.description}</p>
           </article>
         )}</div>
+        <button type="button" className="vc86-features-toggle" aria-expanded={showAllFeatures}
+          aria-controls="vc86-feature-grid" onClick={()=>setShowAllFeatures(v=>!v)}>
+          {showAllFeatures
+            ?(ru?"Свернуть возможности":"Show fewer features")
+            :(ru?"Показать все 6 возможностей":"Explore all 6 capabilities")}
+          <ArrowRight size={16}/>
+        </button>
       </section>
       <section id="workflow" className="vc86-workflow" aria-label={t.stepsTitle}>
         <div className="vc86-workflow-head"><span>RESEARCH FLOW</span><h2>{t.stepsTitle}</h2></div>
