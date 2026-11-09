@@ -124,6 +124,7 @@ import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
+import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
@@ -1208,9 +1209,9 @@ export function VetoChartsExperience() {
           record.id === candidate.id &&
           record.contextKey === candidate.contextKey &&
           record.state === "CONDITIONAL")) return;
-    const switchingInSameSlice =
-      selectedScenario?.contextKey === activeChartSliceKey &&
-      scenario !== null && scenario.id !== candidate.id;
+    const switchingInSameSlice = preserveViewportForScenarioSwitch(
+      selectedScenario, scenario, candidate, activeChartSliceKey,
+    );
     setSelectedScenario((previous) =>
       previous?.id === candidate.id && previous.contextKey === candidate.contextKey
         ? null
