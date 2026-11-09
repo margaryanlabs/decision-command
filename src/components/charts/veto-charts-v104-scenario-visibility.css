@@ -1,0 +1,60 @@
+/* V104: selected, source-based research threshold reads as VETO crimson.
+   Bull and bear candles retain their existing true market palette.
+   The rendering engine still withholds current conditions on historical panes. */
+.v10-workspace[data-theme] .v10-canvas {
+  --v19-ink-conditional-selected:#ff553d;
+}
+.v10-workspace[data-theme] .v10-canvas [data-v104-current-slice-only="true"] line{
+  stroke-linecap:round;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice {
+  display:flex;justify-content:space-between;align-items:center;
+  gap:11px;min-width:0;padding:11px 12px;
+  border:1px solid rgba(255,85,61,.48);
+  border-radius:10px;
+  background:rgba(255,85,61,.075);
+  color:var(--v97-ink);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>div{
+  flex:1 1 150px;display:grid;gap:4px;min-width:0;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice strong{
+  font:850 12px/1.4 ui-sans-serif,system-ui,sans-serif;
+  color:var(--v97-ink);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice span{
+  font:570 11px/1.5 ui-sans-serif,system-ui,sans-serif;
+  color:var(--v97-muted);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>button{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  flex:0 0 auto;min-height:44px;padding:9px 12px;
+  border:1px solid rgba(255,85,61,.58);
+  border-radius:9px;background:rgba(255,85,61,.13);
+  color:var(--v97-ink);
+  font:820 11px/1.35 ui-sans-serif,system-ui,sans-serif;
+  touch-action:manipulation;
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>button svg{
+  flex:none;color:var(--v97-red);
+}
+.v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>button:focus-visible{
+  outline:2px solid var(--v97-red);
+  outline-offset:3px;
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice{
+    flex-direction:column;align-items:stretch;gap:9px;padding:10px;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>div{
+    flex:1 1 auto;
+  }
+  .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice>button{
+    min-height:44px;align-self:stretch;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] .v97-scenario-focus .v104-history-notice button{
+    transition:none!important;
+  }
+}
