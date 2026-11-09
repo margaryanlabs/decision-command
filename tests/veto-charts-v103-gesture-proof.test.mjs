@@ -68,7 +68,7 @@ test("V103 proof is actually wired to real chart viewport and active candle sour
   const css=read("src/components/charts/veto-charts-v102-mobile-qa.css");
   assert.match(experience,/VetoChartsV102MobileQa ru=\{ru\} viewport=\{view.viewport\}/);
   assert.match(experience,/sliceKey=\{activeChartSliceKey\} ready=\{ready\}/);
-  assert.match(experience,/V103 · RESEARCH/);
+  assert.match(experience,/V104 · RESEARCH/);
   assert.match(component,/currentProbe.current = \{viewport, sliceKey, ready\}/);
   assert.match(component,/start:\{\.\.\.currentProbe.current,viewport:\{\.\.\.currentProbe.current.viewport\}\}/);
   assert.match(component,/window.requestAnimationFrame\(\(\)=>window.requestAnimationFrame\(\(\)=>/);
