@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send} from "lucide-react";
@@ -62,6 +62,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [otpRetryAt,setOtpRetryAt]=useState(0);
   const [otpClock,setOtpClock]=useState(()=>Date.now());
   const [busy,setBusy]=useState(false);
+  // Prevent two rapid Enter/touch events from launching overlapping OTP requests.
+  const otpInFlight=useRef(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
@@ -147,7 +149,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   },[]);
 
   const sendOtp=async()=>{
-    if(!client)return;
+    if(!client||busy||otpInFlight.current)return;
+    otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
       const emailValue=normalizeVetoMemberEmail(email);
@@ -163,10 +166,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setOtpClock(Date.now());
       setNotice("Если письмо может быть доставлено на этот адрес, в нём будет шестизначный код.");
     }catch(e){setError(deliveryError(e));}
-    finally{setBusy(false);}
+    finally{otpInFlight.current=false;setBusy(false);}
   };
   const verifyOtp=async()=>{
-    if(!client)return;
+    if(!client||busy||otpInFlight.current)return;
+    otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
       if(!/^\d{6}$/.test(code.trim()))throw Error("Введите шесть цифр из письма.");
@@ -179,7 +183,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setNotice("Email подтверждён. Добро пожаловать в VETO Charts.");
       setCode("");
     }catch(e){setError(message(e));}
-    finally{setBusy(false);}
+    finally{otpInFlight.current=false;setBusy(false);}
   };
   const saveName=async()=>{
     if(!client||!member)return;
@@ -347,7 +351,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <div className="vc73-input-wrap"><Mail size={17}/>
               <input id="vc73-email" type="email" autoComplete="email"
                 placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}
-                onKeyDown={e=>{if(e.key==="Enter")void sendOtp();}}/></div>
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&otpSeconds===0&&normalizeVetoMemberEmail(email))void sendOtp();}}}/></div>
             <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0||!normalizeVetoMemberEmail(email)}
               onClick={()=>void sendOtp()}>
               {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>Продолжить с email</span>}
@@ -360,7 +364,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 pattern="[0-9]*" maxLength={6} autoComplete="one-time-code"
                 value={code} placeholder="••••••"
                 onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
-                onKeyDown={e=>{if(e.key==="Enter")void verifyOtp();}}/></div>
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&/^\d{6}$/.test(code.trim()))void verifyOtp();}}}/></div>
             <button type="button" className="vc73-primary" disabled={busy||!client||code.length!==6}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
