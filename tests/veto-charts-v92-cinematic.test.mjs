@@ -12,7 +12,7 @@ const terminalCSS=read("src/components/charts/veto-charts-v92-terminal.css");
 
 test("V92 preview is visually distinct and preserves the real interactive chart",()=>{
   assert.ok(landing.includes('data-v92-release="cinematic-rebuild"'));
-  assert.ok(landing.includes("V93 · CHART FIRST"));
+  assert.ok(landing.includes("V106 · REBUILT"));
   assert.ok(landing.includes("vc92-visual-shell"));
   assert.ok(landing.includes('<VetoV87MotionChart ru={ru}/>'));
   assert.ok(landing.includes('to="/veto-charts"'));
