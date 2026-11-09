@@ -126,6 +126,7 @@ import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
+import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
@@ -172,6 +173,7 @@ import "./veto-charts-v99-scenario-distance.css";
 import "./veto-charts-v100-compact-scenario.css";
 import "./veto-charts-v101-touch-focus.css";
 import "./veto-charts-v102-mobile-qa.css";
+import "./veto-charts-v104-scenario-visibility.css";
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -769,6 +771,7 @@ export function VetoChartsExperience() {
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
   const displayedWindow = chartWindow(result.rows, view.viewport);
+  const v104PlotVisibility = v104ScenarioPlotVisibility(displayedWindow.end, result.rows.length, result.status === "READY");
   const context: ChartContext = {
     symbol,
     interval,
@@ -1479,7 +1482,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V103 preview">V103 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts V104 preview">V104 · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")
@@ -1970,6 +1973,10 @@ export function VetoChartsExperience() {
                 onFocusEvidence={focusScenarioLevel}
                 onSelectScenario={showScenarioOnChart}
                 selectedEvidenceId={selected?.id ?? null}
+                chartShowingHistorical={v104PlotVisibility === "HISTORICAL"}
+                onReturnToLatest={() => setView({
+                  viewport: v104ReturnToLatestViewport(view.viewport),
+                })}
               />
             )}
             <div className="v17-lens-stage" data-veto-lens-stage>
