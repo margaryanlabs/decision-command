@@ -110,7 +110,7 @@ export function VetoChartsLanding(){
         ?"Сценарий описывает условия наблюдения и отмены гипотезы. При просмотре истории VETO отделяет известное на тот момент от последующих событий."
         :"A scenario expresses observed conditions and invalidation. During history review VETO separates what was known then from subsequent events.",
       proof:ru?"Что проверить: подтверждение, отмену и доказательства.":"Inspect: confirmation, invalidation and evidence.",
-      limit:ru?"Чего это не даёт: гарантии прибыли или готового сигнала BUY/SELL.":"It does not provide guaranteed returns or a BUY/SELL signal.",
+      limit:ru?"Чего это не даёт: гарантии прибыли или готового сигнала BUY/SELL.":"It does not promise financial results or provide a BUY/SELL signal.",
     },
   ];
   const method=walkthrough[activeMethod]??walkthrough[0]!;
