@@ -177,19 +177,36 @@ export function classifyLevelOutcome(
 function checkedBars(raw: readonly Candle[], interval: AutoChartInterval): Candle[] | null {
   if(!Array.isArray(raw)||raw.length<MIN_AUTO_CHART_READY_BARS+2*LEVEL_BENCHMARK_HORIZON||
      raw.length>MAX_BARS) return null;
-  const last=raw.at(-1);
-  if(!last || !Number.isSafeInteger(last.closeTime) || last.closeTime<1) return null;
-  const validated=closedAutoChartCandles(raw,interval,last.closeTime+1);
-  if(validated.length!==raw.length)return null;
   const span=AUTO_CHART_INTERVALS[interval];
-  for(let i=0;i<validated.length;i++){
-    const a=validated[i]!,b=raw[i]!;
-    if(a.openTime!==b.openTime||a.closeTime!==b.closeTime ||
-       a.open!==b.open || a.high!==b.high || a.low!==b.low ||
-       a.close!==b.close || a.volume!==b.volume || a.trades!==b.trades ||
-       a.closeTime!==a.openTime+span-1) return null;
+  const last=raw.at(-1);
+  if(!span||!last||!Number.isSafeInteger(last.closeTime)||last.closeTime<1)return null;
+
+  // AutoChart intentionally keeps only the most recent 240 candles. Benchmark
+  // reconstruction may need up to MAX_BARS historical origins: validate ALL
+  // provider bars before using the research history instead of comparing a
+  // truncated 240-bar slice against the full 241+ input and withholding it.
+  for(let i=0;i<raw.length;i++){
+    const b=raw[i]!;
+    if(!b||!Number.isSafeInteger(b.openTime)||b.openTime<1||
+       !Number.isSafeInteger(b.closeTime)||b.closeTime!==b.openTime+span-1||
+       ![b.open,b.high,b.low,b.close].every(x=>Number.isFinite(x)&&x>0)||
+       b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)||
+       b.low>b.high||!Number.isFinite(b.volume)||b.volume<0||
+       !Number.isFinite(b.trades)||b.trades<0||
+       (i>0&&b.openTime!==raw[i-1]!.closeTime+1))return null;
   }
-  return validated;
+  // Cross-check the final window against the canonical candle validator; the
+  // earlier portion was already strictly checked above, without downsampling.
+  const recent=raw.slice(-240);
+  const validated=closedAutoChartCandles(recent,interval,last.closeTime+1);
+  if(validated.length!==recent.length)return null;
+  for(let i=0;i<recent.length;i++){
+    const a=validated[i]!,b=recent[i]!;
+    if(a.openTime!==b.openTime||a.closeTime!==b.closeTime||
+       a.open!==b.open||a.high!==b.high||a.low!==b.low||
+       a.close!==b.close||a.volume!==b.volume||a.trades!==b.trades)return null;
+  }
+  return [...raw];
 }
 
 /**
