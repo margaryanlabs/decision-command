@@ -369,6 +369,71 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
           <b>L</b> {selected.low} <b>C</b> {selected.close}</div>
       </div>}
     </div>
+    <section className="vc107-research-panel"
+      aria-label={ru?"Сведения о демонстрационном исследовании":"Demonstration research evidence"}
+      data-v107-chart-research="live-readout">
+      <div className="vc107-research-heading">
+        <div><span>VETO / RESEARCH CONSOLE</span>
+          <strong>{ru?"От наблюдения к доказательству":"From observation to evidence"}</strong></div>
+        <span className="vc107-research-count">
+          {String(research.closedCount).padStart(2,"0")} / {research.totalCount}
+          <small>{ru?"СВЕЧЕЙ":"CANDLES"}</small>
+        </span>
+      </div>
+      <div className="vc107-research-tabs" role="group"
+        aria-label={ru?"Разделы анализа графика":"Chart research views"}>
+        {(["OBSERVE","EVIDENCE","RULE"] as const).map(tab=>
+          <button type="button" key={tab} aria-pressed={researchTab===tab}
+            onClick={()=>setResearchTab(tab)}>
+            {tab==="OBSERVE"?(ru?"Свеча":"Candle"):
+              tab==="EVIDENCE"?(ru?"Уровень":"Evidence"):
+                (ru?"Проверка":"Rules")}
+          </button>
+        )}
+      </div>
+      <div className="vc107-research-body" key={researchTab} aria-live="off">
+        {researchTab==="OBSERVE"&&<>
+          <div><small>{ru?"ЗАКРЫТАЯ СВЕЧА":"CLOSED CANDLE"}</small>
+            <strong>{research.candle?research.candle.close.toFixed(1):"—"} <i>NORM</i></strong></div>
+          <p>{research.candle
+            ?(ru
+              ?("Свеча №"+((research.candleIndex??0)+1)+": O "+research.candle.open+
+                ", H "+research.candle.high+", L "+research.candle.low+
+                ", C "+research.candle.close+". Только учебные значения.")
+              :("Candle #"+((research.candleIndex??0)+1)+": O "+research.candle.open+
+                ", H "+research.candle.high+", L "+research.candle.low+
+                ", C "+research.candle.close+". Illustration only."))
+            :(ru?"Закрытых свечей пока нет.":"No closed candles yet.")}</p>
+        </>}
+        {researchTab==="EVIDENCE"&&<>
+          <div><small>{ru?"ПОДТВЕРЖДЁННАЯ ОПОРА":"VERIFIED ANCHOR"}</small>
+            <strong>{research.zone?research.zone.price.toFixed(1):"—"} <i>NORM</i></strong></div>
+          <p>{research.zone
+            ?(ru
+              ?((research.zone.kind==="RESISTANCE"?"Сопротивление":"Поддержка")+
+                " образовано свечой №"+(research.zone.fromIndex+1)+
+                ". Подтверждение только после закрытия свечи №"+research.confirmedOnCandle+
+                ". Проверенных пивотов: "+research.confirmedPivots+".")
+              :((research.zone.kind==="RESISTANCE"?"Resistance":"Support")+
+                " anchored at candle #"+(research.zone.fromIndex+1)+
+                ". Confirmed only after candle #"+research.confirmedOnCandle+
+                " closed. Verified pivots: "+research.confirmedPivots+"." ))
+            :(ru?"Подтверждённого уровня пока нет. Будущие свечи не используются."
+              :"No verified level yet. Future candles are not used.")}</p>
+        </>}
+        {researchTab==="RULE"&&<>
+          <div><small>{ru?"ПРАВИЛО ПОДТВЕРЖДЕНИЯ":"EVIDENCE RULE"}</small>
+            <strong>{research.stage==="STRUCTURE_VERIFIED"?"2 CLOSES":"WAIT"} <i>{ru?"ПОСЛЕ":"AFTER"}</i></strong></div>
+          <p>{ru
+            ?"Пивот признаётся только после двух следующих закрытых свечей. Учебные уровни — не сигнал BUY/SELL, не прогноз и не настоящие котировки."
+            :"A pivot is verified only after two later candle closes. These normalized example levels are not live quotes, trade signals or forecasts."}</p>
+        </>}
+      </div>
+      <div className="vc107-research-foot">
+        <span><i aria-hidden="true"/>{ru?"ИСТОЧНИК: УЧЕБНАЯ ПОСЛЕДОВАТЕЛЬНОСТЬ":"SOURCE: DETERMINISTIC DEMO"}</span>
+        <span>{ru?"Не рыночный прогноз":"Not a market forecast"}</span>
+      </div>
+    </section>
     <div className="vc89-scrubber">
       <div className="vc89-scrubber-meta">
         <span>{ru?"ВРЕМЕННАЯ ШКАЛА · ДЕМО":"RESEARCH TIMELINE · DEMO"}</span>
