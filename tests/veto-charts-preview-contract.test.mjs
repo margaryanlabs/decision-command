@@ -76,7 +76,7 @@ test("V79 batched and diagnostic SVG candle geometry stay memoized outside hover
     "V79 batch geometry and opt-in legacy fallback must each be memoized");
   const batch = canvas.slice(batchStart, candlesStart);
   const legacyCandles = canvas.slice(candlesStart, volumesStart);
-  const legacyVolume = canvas.slice(volumesStart, emaStart);
+  const legacyVolume = canvas.slice(volumesStart, canvas.indexOf("  // EMA polylines", volumesStart));
   // The normal path renders direction-grouped SVG paths, not hundreds of
   // per-candle rects. Legacy per-candle DOM is only for explicit A/B QA.
   assert.match(batch, /rendererMode==="batch"\?v79BatchCandlePaths\(g\.rows/);
