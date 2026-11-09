@@ -61,7 +61,7 @@ test("V106: graph is genuinely rebuilt, not merely CSS covering an unchanged SVG
   assert.match(chart,/data-confirmed-at=\{zone.confirmedAt\}/);
   assert.match(chart,/zone\.price\.toFixed\(1\)/);
   assert.match(chart,/Math.round\(\(PLOT.bottom-y\)\/2\.35\)/);
-  assert.match(chart,/useState\(24\)/);
+  assert.match(chart,/useState\(14\)/);
   assert.doesNotMatch(chart,/toY\(58\)|toY\(76\)/);
   assert.match(chart,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(chart,/data-v89-scrubber="true"/);
