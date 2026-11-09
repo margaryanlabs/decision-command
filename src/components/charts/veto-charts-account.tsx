@@ -328,13 +328,6 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
-          {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
-            <LockKeyhole size={17}/>
-            <span><strong>Регистрация в тестовом режиме.</strong>
-            {" "}Отправка кодов на любые адреса пока недоступна: сначала нужно настроить SMTP в Supabase.
-            {" "}Графики можно просматривать без аккаунта.</span>
-            <Link to="/veto-charts">Графики <ArrowRight size={13}/></Link>
-          </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
             <button type="button" aria-pressed={mode==="register"}
@@ -381,6 +374,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </button>
             </div>
           </>}
+          {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
+            <LockKeyhole size={17}/>
+            <span><strong>Email-доступ: тестовый режим.</strong>
+            {" "}До настройки SMTP коды доступны только разрешённым адресам команды.
+            {" "}Графики открываются без входа.</span>
+            <Link to="/veto-charts">Смотреть графики <ArrowRight size={13}/></Link>
+          </div>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
             {emailPublicReady?"Подтверждение email: одноразовый код, без пароля.":
               "Тестовый доступ: до настройки SMTP письма доступны только разрешённым адресам команды проекта."}</p>
