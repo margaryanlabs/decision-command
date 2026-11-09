@@ -375,7 +375,7 @@ export function VetoV87MotionChart({ru}:{ru:boolean}){
       aria-label={ru?"Текущие значения учебного графика":"Current normalized demo chart values"}>
       <div className="vc108-summary-last">
         <span>{ru?"ПОСЛЕДНЕЕ ЗАКРЫТИЕ":"LAST CLOSED"}</span>
-        <strong>{research.candle?research.candle.close.toFixed(1):"—"} <small>NORM</small></strong>
+        <strong>{visibleCount>0?candles[lastIndex]!.close.toFixed(1):"—"} <small>NORM</small></strong>
       </div>
       <div className="vc108-summary-levels">
         {(["RESISTANCE","SUPPORT"] as const).map(kind=>{
