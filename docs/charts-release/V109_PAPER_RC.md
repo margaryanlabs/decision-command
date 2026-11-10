@@ -1,6 +1,21 @@
 # VETO Charts V109 + Forward Paper — isolated release candidate
 **2026-11-09 · status: DRAFT / NOT PRODUCTION**
 
+## 2026-11-10 V109 browser QA progress
+
+- The legacy V11 browser suite is not a valid V109 smoke gate: it navigates `/` expecting a chart, while `/` is now the landing and the terminal is `/veto-charts/`; it also expects per-candle `rect` elements removed by the V79 SVG batching.
+- New `tests/veto-charts-v109-release-browser.mjs` opens **real routes** and checks landing, terminal, closed Hyperliquid BTC/4h fixture provenance, V79 batched SVG paths, theme switching/persistence, Paper Bot modal, login/register, privacy page, no uncaught browser errors and chart viewport fit at **360/390/768/1440px**.
+- At 390px an intercepted `/auth/v1/otp` request exercises the real UI duplicate-request mutex, 60s resend cooldown and short-code block **without sending any email**. This does **not** verify external SMTP delivery.
+- The Render `build:charts-render` Chromium probe runs that V109 smoke suite and writes `dist/charts-review/qa-status.json` with the actual Git SHA. **Any FAIL/UNAVAILABLE now exits nonzero and blocks the new Render release**. The prior LIVE artifact remains until a successful deployment.
+- Chromium smoke PASS is **not** Production certification: historic full browser regression, physical Android/iOS QA, real OTP inbox delivery, two-account RLS authorization tests, payments/entitlements, external market SLA and legal/compliance remain open.
+- Read-only Supabase inspection: all exposed consumer/profile and paper tables audited have RLS enabled; paper tables have no direct client policies. Anonymous API execute is denied for paper control/dashboard, while observer/public-runs intentionally expose only `public_observer` agents. Public SECURITY DEFINER RPC warnings remain for a dedicated security review. At 2026-11-10 06:52 UTC, three public paper agents were RUNNING and a server tick had been recorded less than a minute earlier. No personal paper agent existed; cross-account denial is therefore **unverified**.
+
+**How to run the RC smoke gate (after `npm run build:charts-review`):**
+```bash
+node tests/veto-charts-v109-release-browser.mjs
+node scripts/charts-browser-qa-probe.mjs
+```
+
 ## Source provenance
 - Charts/landing V109 source: `feature/veto-charts-v91-intelligence-red-audit-20261109`, commit `a80b462493290153b6b94c71b9a898d1058b757a` (PR #755).
 - Server-forward Paper sources and SQL: `feature/veto-charts-v74-auto-trade-lab-20261108`, commit `b481be37a272ba74dabf590344a5c754b464e30b` (PR #753).
