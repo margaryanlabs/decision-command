@@ -233,6 +233,35 @@ forged JWT, expired JWT, guessed receipt UUID, logout during a fetch,
 historical source tampering, partial outcomes and a real mobile-browser run.
 GitHub Actions and Vercel QA currently fail before these can be certified.
 
+## V123 — production preflight and two-account security gates (implemented in PR)
+
+The connected **Charts** Supabase project is ACTIVE_HEALTHY but the two
+prospective Market Memory tables are absent as of the 2026-11-10 UTC
+inspection. The separate institutional Intelligence production project
+reported `PAUSING`. This is a **release blocker**, not a code-only task.
+
+- No SQL migration was applied. New fail-closed `MEMORY_NOT_READY` status
+  prevents a missing table/service environment from looking like a
+  successfully empty decision archive.
+- Browser Market Memory and V122 Passport now display a clear setup-needed
+  state after an authenticated server response. No fabricated records.
+- V122 auth listener now binds BEFORE the asynchronous token request;
+  a subsequent account switch aborts and clears the private passport.
+- Pure classifier test: 19 local Node assertion cases passed. Full repo
+  testing, React mounting and browser QA are still **NOT** verified.
+- Added `qa:charts-owner-isolation-v123`, a strictly READ-ONLY two-account
+  security acceptance script. It requires supplied staging QA tokens and
+  one genuine owner receipt. It fails rather than skips when fixtures
+  are absent or the endpoint is unavailable.
+- Live read-only SQL inspected security-definer SQL, grants and table
+  presence; do not automatically weaken current table RLS to fix warnings.
+- See `docs/VETO_CHARTS_V123_PRODUCTION_PREFLIGHT_20261111.md` for
+  observed data, exact blockers, owner checklist, advisor URLs and
+  explicit acceptance requirements.
+
+**No production mutation, real trades, cross-account permission grant,
+new RLS policy or payment activation has been made by V123.**
+
 ## Capability placement / gates
 
 | Stage | User-facing Charts | Internal Intelligence | Owner gate |
