@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
-import {fileURLToPath} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
 
 const PROJECT="zomtqhwbkzvgbaxfzxvs";
 const REPO="margaryanlabs/decision-command";
@@ -114,6 +114,18 @@ async function priorState(c){
  assert.equal(s.schema_version,1,"INVALID_PRIOR_STATE");
  assert.ok(Array.isArray(s.runs),"INVALID_PRIOR_RUNS");
  assert.match(s.last_manifest_sha256,HEX64,"INVALID_PRIOR_MANIFEST");
+ assert.ok(typeof s.checkpoint_path==="string"&&
+   /^checkpoints\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/[a-zA-Z0-9_.-]+\\.json$/.test(s.checkpoint_path),
+   "INVALID_PREVIOUS_CHECKPOINT_PATH");
+ // An operator can still rewrite both GitHub data and its state, but we
+ // refuse accidentally corrupted/mismatched state even across re-runs.
+ const prior=await github(c,"GET",
+   `/contents/${s.checkpoint_path}?ref=${encodeURIComponent(AUDIT_BRANCH)}`);
+ assert.equal(prior.encoding,"base64","INVALID_PREVIOUS_CHECKPOINT_ENCODING");
+ const checkpoint=JSON.parse(Buffer.from(prior.content.replace(/\\s/g,""),"base64").toString("utf8"));
+ const {manifest_sha256:storedHash,...body}=checkpoint;
+ assert.equal(storedHash,s.last_manifest_sha256,"PREVIOUS_MANIFEST_HASH_MISMATCH");
+ assert.equal(sha256(JSON.stringify(body)),storedHash,"PREVIOUS_MANIFEST_TAMPERED");
  return s;
 }
 const baseline=JSON.parse(readFileSync(BASELINE,"utf8"));
@@ -231,8 +243,6 @@ export async function runCheckpoint(){
   independent_immutable_archive:false}));
  return created;
 }
-if(process.argv[1]&&import.meta.url===new URL("file://"+fileURLToPath(import.meta.url)).href
-  &&process.argv[1]===fileURLToPath(import.meta.url)){
- // Use top-level bootstrap only when this file is invoked as executable.
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  await runCheckpoint();
 }
