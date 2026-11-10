@@ -70,7 +70,7 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(account,/<Link to="\/veto-charts" className="vc73-primary"/);
   assert.match(chart,/className="v18-signin vc86-terminal-signup"/);
-  assert.match(chart,/to="\/register" data-v73-account-link/);
+  assert.match(chart,/to=\{memberSignedIn\?"\/account":"\/register"\} data-v73-account-link/);
   assert.match(chart,/standaloneReview/);
 });
 
