@@ -39,6 +39,15 @@ export function VetoChartsV121EvidenceBridge({symbol,replaying,ru}:{
   setReadout(null);setPhase("IDLE");
   return()=>{requestId.current++;active.current?.abort();active.current=null;};
  },[symbol,replaying]);
+ // Observed status is a timestamped snapshot, not a permanently live badge.
+ // Expire it on the client even if the user leaves the Research drawer open.
+ useEffect(()=>{
+  if(phase!=="OBSERVED"||!readout?.checkedAt)return;
+  const age=Date.now()-Date.parse(readout.checkedAt);
+  const left=Math.max(0,20_000-age);
+  const timer=setTimeout(()=>{setReadout(null);setPhase("IDLE");},left);
+  return()=>clearTimeout(timer);
+ },[phase,readout]);
  const check=useCallback(async()=>{
   if(!isVetoPublicBridgeSymbol(symbol)||replaying)return;
   requestId.current++;
