@@ -208,6 +208,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
           <div><span>VETO / DECISION MEMORY EVIDENCE</span>
             <h4>{ru?"Результаты за последние 20 серверных записей":"Results across the latest 20 server records"}</h4></div>
           <span>{review.state==="EMPTY"?(ru?"Нет записей":"No records"):
+            review.state==="PENDING"?(ru?"Ожидает исходов":"Pending outcomes"):
             (ru?"Описание":"Descriptive")}</span>
         </div>
         <div className="v120-memory-review-grid">
