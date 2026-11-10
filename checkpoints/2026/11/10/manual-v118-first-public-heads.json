@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "type": "VETO_PUBLIC_PAPER_MANUAL_EXTERNAL_CHECKPOINT_V118",
+  "captured_at_utc": "2026-11-10T20:16:06.933204+00:00",
+  "source": "Supabase RLS-protected public-only chain headers",
+  "destination": "GitHub branch audit/veto-paper-checkpoints",
+  "public_event_hashes_available": 1006,
+  "private_event_hashes_exported": 0,
+  "head_records": [
+    {
+      "slot": "2026-11-10T20:16:00+00:00",
+      "run_id": "12d77697-bfaa-4158-a1df-ae2472b15d39",
+      "symbol": "BTC",
+      "strategy": "BASELINE_DCA",
+      "head_sha256": "2d73923c89bda9f5746ba720a8cf19470c9824cc16879f5fd1144ea683b85ba9",
+      "head_sequence": 328,
+      "previous_sha256": "603b81ead145b19c3f82dd5f5949d089d9e8e11331fdeda1d31640f618588044",
+      "evaluator_source_tag": "e4502f767cdf",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4"
+    },
+    {
+      "slot": "2026-11-10T20:16:00+00:00",
+      "run_id": "0b78941c-c8d0-4562-8dd0-82c2eb646a40",
+      "symbol": "BTC",
+      "strategy": "MOMENTUM",
+      "head_sha256": "595347ba0afeb4fb4757ec825508943a6c263b6fbdd8ef3d76875de093741880",
+      "head_sequence": 341,
+      "previous_sha256": "2e4987cce82f17c943dc8f35f3000133127d74206834d5571a6b905b2373ec50",
+      "evaluator_source_tag": "e4502f767cdf",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4"
+    },
+    {
+      "slot": "2026-11-10T20:16:00+00:00",
+      "run_id": "fcd5fbbe-34f8-48d1-90c8-72aa3b3e3715",
+      "symbol": "BTC",
+      "strategy": "VETO_GUARDED",
+      "head_sha256": "6ffde489e478e41f5a16ba8543fe978b6437e6600d186e9001437ed8d75f040a",
+      "head_sequence": 337,
+      "previous_sha256": "499c1b338a4155da04f8f548b13ac5996d568c70edc7a50c61e65bc3723fed84",
+      "evaluator_source_tag": "e4502f767cdf",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4"
+    }
+  ],
+  "immutable_archive": false,
+  "automated_run_verified": false,
+  "limitations": [
+    "Manual external head checkpoint; not an automated daily execution.",
+    "Admins can rewrite GitHub commits.",
+    "Raw event payloads remain within Supabase.",
+    "Daily GitHub Actions have startup failures pending investigation."
+  ]
+}
