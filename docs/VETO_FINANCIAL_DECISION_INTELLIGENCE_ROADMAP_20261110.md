@@ -129,7 +129,7 @@ npm run typecheck:charts
 npm run build:charts-render
 npm run qa:charts:production
 cd services/veto_intelligence
-python -m unittest tests.test_research_trial_protocol -v
+python -m unittest discover -s tests -p 'test_research_trial_protocol.py' -v
 ```
 Review: existing `V109_PAPER_RC.md`; browser QA at source SHA; external SMTP;
 cross-user Supabase RLS/API; public worker service; signed source transparency;
