@@ -73,10 +73,6 @@ export function VetoChartsPaperSurveillance({runId,publicObserver}:{
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const sequence=useRef(0);
- useEffect(()=>{
-  let current=true;
-  return()=>{current=false;sequence.current++;};
- },[]);
  const refresh=async()=>{
   const n=++sequence.current;setLoading(true);setError("");
   try{
