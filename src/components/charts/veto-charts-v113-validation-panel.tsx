@@ -5,6 +5,7 @@ import {fetchCandles} from "@/data/market/market-intelligence";
 import {fetchHyperliquidFundingHistory} from "@/data/market/hyperliquid-funding-history";
 import {VALIDATION_COST_PRESETS,validateStrategies,type ValidationReport,
  type ValidationReadout} from "@/domain/veto-charts-v113-validation";
+import {buildVetoProofDesk} from "@/domain/veto-proof-desk";
 import "./veto-charts-v113-validation.css";
 type Coin="BTC"|"ETH"|"SOL";
 type Interval="1h"|"4h";
@@ -85,6 +86,7 @@ export function VetoChartsValidationPanel(){
   finally{window.clearTimeout(timeout);
    if(epoch.current===n){setLoading(false);abortRef.current=null;}}
  };
+ const proof=report?buildVetoProofDesk(report):null;
  const costs=VALIDATION_COST_PRESETS[preset];
  return <section className="vc113-validation" data-v113-validation-engine>
   <header className="vc113-header"><div><span><FlaskConical size={16}/> VETO / HISTORICAL VALIDATION</span>
@@ -131,6 +133,23 @@ export function VetoChartsValidationPanel(){
      "Условная ставка из выбранного сценария"}</small></div>
     <strong>{report.status}</strong></div>
    {report.status==="RESEARCH_ONLY"?<>
+   {proof?.state==="HISTORICAL_DESCRIPTIVE"&&<section className="vc118-proof" data-v118-proof-desk>
+     <header><span>VETO / RELATIVE EVIDENCE</span><h5>Сравнение с контролем · BUY & HOLD</h5>
+       <p>Те же три исторических окна и допущения об издержках. Разница выражена в процентных пунктах доходности окна, а не в доказанной альфе.</p></header>
+     <div className="vc118-proof-grid">{proof.entries.map(row=><div key={row.strategy} className="vc118-proof-card" data-v118-proof-status={row.status}>
+       <strong>{labels[row.strategy]}</strong>
+       <span>С контролем: <b data-negative={row.meanDeltaVsControlPp<0}>{row.meanDeltaVsControlPp>=0?"+":""}{fmt(row.meanDeltaVsControlPp)} п.п.</b></span>
+       <small>Лучше контроля: {row.betterThanControlFolds}/{row.matchedFolds} окон · {row.closedTrades} закрытий</small>
+       <small>{row.status==="INSUFFICIENT_SAMPLE"?"Недостаточно закрытых сделок":
+         row.status==="NO_CONTROL_ADVANTAGE"?"Среднее преимущество отсутствует":
+         row.status==="MIXED_FOLDS"?"Разные результаты между окнами":
+         "Только историческое описание — не сертификация"}</small>
+     </div>)}</div>
+     <p className="vc118-proof-boundary">Ни один результат не подтверждает прибыльность вне выборки. Параметры уже были известны при исследовании, и стратегия не зарегистрирована заранее для независимого future-теста. Real Trading заблокирован.</p>
+   </section>}
+   {proof?.state==="WITHHELD"&&<p className="vc113-error" data-v118-proof-withheld>
+     <AlertTriangle size={16}/>Сопоставимое подтверждение с контролем отсутствует: {proof.reason}. Рейтинг не строится.</p>}
+
      <div className="vc113-results">{report.results.map(r=><Result key={r.strategy} r={r}/>)}</div>
      <div className="vc113-warning"><AlertTriangle size={19}/><p>
       <strong>Не доказательство альфы или пригодности для реальных денег.</strong>
