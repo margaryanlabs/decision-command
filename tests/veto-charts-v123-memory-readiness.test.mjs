@@ -48,6 +48,16 @@ test("V123 code wiring is owner-authenticated and fail-closed",()=>{
  assert.match(evidence,/publicMemoryFailureCode\(result\.status\)/);
  assert.match(panel,/data-v123-memory-readiness/);
  assert.match(passport,/MEMORY_NOT_READY/);
+ const qa=read("scripts/veto-charts-v123-owner-isolation-qa.mjs");
+ assert.match(qa,/B cannot enumerate A receipt/);
+ assert.match(qa,/Forged bearer is rejected/);
+ assert.match(qa,/Duplicate receipt query rejected/);
+ assert.match(qa,/No bearer token is rejected/);
+ assert.match(qa,/No bearer token is rejected/);
+ assert.ok(passport.indexOf("const subscription=supabase?.auth.onAuthStateChange")<
+           passport.indexOf("void inspect();"),
+   "must subscribe before awaiting the first private response");
+
  assert.doesNotMatch(evidence,/POST:|DELETE:/);
  assert.doesNotMatch(panel,/SERVICE_ROLE_KEY|ADMIN_JWT/);
 });
