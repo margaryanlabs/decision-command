@@ -13,8 +13,8 @@ type Outcome="CENSORED"|"TRIGGERED"|"TRIGGERED_THEN_INVALIDATED"|
 export type MemoryReviewResult={
  version:typeof VETO_MEMORY_REVIEW_VERSION;
  scope:typeof VETO_MEMORY_REVIEW_SCOPE;
- state:"EMPTY"|"DESCRIPTIVE"|"WITHHELD";
- reason:"NO_RECORDS"|"SERVER_RECEIPTS_ONLY"|"INVALID_ARCHIVE"|"PARTIAL_OUTCOME_SET";
+ state:"EMPTY"|"PENDING"|"DESCRIPTIVE"|"WITHHELD";
+ reason:"NO_RECORDS"|"AWAITING_ASSESSMENT"|"SERVER_RECEIPTS_ONLY"|"INVALID_ARCHIVE"|"PARTIAL_OUTCOME_SET";
  receiptCount:number;
  hypothesisCount:number;
  assessedCount:number;
@@ -131,5 +131,6 @@ export function reviewProspectiveDecisionMemory(input:unknown):MemoryReviewResul
    if(outcome==="RANGE_BROKEN")review.rangeBrokenCount++;
   }
  }
- return {...review,state:"DESCRIPTIVE",reason:"SERVER_RECEIPTS_ONLY"};
+ return {...review,state:review.assessedCount>0||review.censoredCount>0?"DESCRIPTIVE":"PENDING",
+  reason:review.assessedCount>0||review.censoredCount>0?"SERVER_RECEIPTS_ONLY":"AWAITING_ASSESSMENT"};
 }
