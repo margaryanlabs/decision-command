@@ -15,6 +15,8 @@ import "./veto-charts-v112-trading-lab.css";
 
 const VetoChartsValidationPanel=lazy(()=>import("./veto-charts-v113-validation-panel")
  .then(module=>({default:module.VetoChartsValidationPanel})));
+const VetoChartsPaperEvidence=lazy(()=>import("./veto-charts-v115-evidence")
+ .then(module=>({default:module.VetoChartsPaperEvidence})));
 const api=vetoChartsSupabase();
 const localKey="veto-v112-hyperliquid-readonly-address";
 const money=(n:number|undefined|null):string=>
@@ -187,14 +189,18 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
           <Metric name="Закрытых исполнений" value={String(closed.length)}/>
           <Metric name="Реализованный P&L" value={plus(run.realized)} negative={run.realized<0}/>
         </div>
-        <h4>Серверный журнал · {run.strategy}</h4>
+        <h4>Последние исполнения · {run.strategy} (до 60 записей)</h4>
         {fills.length?<div className="vc112-scroll"><table><thead><tr><th>UTC</th><th>Действие</th>
           <th>Цена</th><th>Объём</th><th>P&L</th><th>Причина</th></tr></thead><tbody>
           {fills.map(f=><tr key={f.id}><td>{time(f.recorded_at)}</td><td>{f.action}</td>
             <td>{money(f.modeled_price)}</td><td>{money(f.notional_usd)}</td>
             <td data-negative={f.pnl_usd<0}>{plus(f.pnl_usd)}</td><td>{f.reason}</td>
           </tr>)}</tbody></table></div>:<p className="vc112-emptyline">Наблюдения есть, но виртуальных исполнений пока нет.</p>}
-        <p className="vc112-note">Учтены моделируемые комиссии и проскальзывание; реальные сделки могут иметь иные затраты. Число записей ограничено серверным окном.</p>
+        <p className="vc112-note">Выше показана только быстрая сводка недавних событий. Полная история
+          и статистика по всем сохранённым событиям — в разделе ниже.</p>
+        <Suspense fallback={<p className="vc112-emptyline">Загружаем серверную историю…</p>}>
+          <VetoChartsPaperEvidence key={run.id} runId={run.id} publicObserver={false}/>
+        </Suspense>
       </>}
     </>}
     <p className="vc112-disclaimer"><ShieldCheck size={15}/> Личные записи загружаются через серверный RPC, фильтрующий данные по владельцу. Real Trading выключен.</p>
@@ -203,6 +209,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
 
 export function VetoChartsQuantLab(){
   const [runs,setRuns]=useState<Run[]>([]);
+  const [evidenceRun,setEvidenceRun]=useState<string|null>(null);
   const [busy,setBusy]=useState(true),[error,setError]=useState("");
   const epoch=useRef(0);
   const load=useCallback(async()=>{
@@ -235,6 +242,27 @@ export function VetoChartsQuantLab(){
         </div>):<div className="vc112-no-observation"><CloudOff size={15}/> Нет публичного forward-прогона</div>}
       </article>;
     })}</div>
+    <section className="vc115-public-selector" data-v115-public-proof>
+      <div className="vc115-public-heading">
+        <h4>Полные результаты серверного Paper</h4>
+        <p>Выбери публичного бота: метрики по всей сохранённой истории и
+          последовательная загрузка старых сделок. Это не backtest.</p>
+      </div>
+      <div className="vc115-public-tabs">
+        {runs.map(r=><button key={r.id} type="button"
+          aria-pressed={evidenceRun===r.id}
+          onClick={()=>setEvidenceRun(previous=>previous===r.id?null:r.id)}>
+          {r.symbol} / {r.strategy} · {evidenceRun===r.id?"Скрыть":"История"}
+        </button>)}
+      </div>
+      {evidenceRun&&runs.some(r=>r.id===evidenceRun)&&
+        <Suspense fallback={<p className="vc112-emptyline">Читаем историю наблюдений…</p>}>
+          <VetoChartsPaperEvidence key={evidenceRun} runId={evidenceRun} publicObserver={true}/>
+        </Suspense>}
+      {!runs.length&&!busy&&<p className="vc112-emptyline">
+        Публичные наблюдения временно недоступны. Историю невозможно подтвердить без серверных данных.
+      </p>}
+    </section>
     <article className="vc112-pipeline"><small>RESEARCH ONLY · НЕ ДОПУЩЕНЫ К СЕРВЕРНОЙ ТОРГОВЛЕ</small>
       <h4>Ещё 9 гипотез из экспериментальной ветки</h4>
       <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью Paper Bot.</p>
