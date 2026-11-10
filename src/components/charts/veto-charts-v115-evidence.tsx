@@ -174,7 +174,7 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
      <VetoChartsPaperSurveillance key={runId} runId={runId} publicObserver={publicObserver}/>
    </Suspense>
    <Suspense fallback={<p className="vc115-loading">Читаем V117 SHA-256 журнал…</p>}>
-     <VetoChartsPaperAudit key={runId} runId={runId} publicObserver={publicObserver}/>
+     <VetoChartsPaperAudit key={runId} runId={runId} publicObserver={publicObserver} evidenceSummary={data}/>
    </Suspense>
    <div className="vc115-sample">
     <span>{data.forward_sample_minimums_met?"Минимальная длительность и выборка набраны":"Недостаточная выборка для допуска"}</span>
