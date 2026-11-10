@@ -36,7 +36,7 @@ const installed = call("INSTALL",
   process.execPath, ["node_modules/playwright/cli.js", "install", "chromium"],
   160_000);
 const test = installed.success
-  ? call("TEST", process.execPath, ["tests/veto-charts-v11-browser.mjs"], 150_000)
+  ? call("TEST", process.execPath, ["tests/veto-charts-v109-release-browser.mjs"], 150_000)
   : null;
 const missingLibrary = /error while loading shared libraries|libnspr4[.]so|libnss3[.]so|libatk-1[.]0/i
   .test(test?.record.outputTail ?? "");
@@ -55,10 +55,14 @@ if (reason) console.log("@@CHARTS_BROWSER_REASON " + reason);
 const report = {
   schemaVersion: 1,
   artifact: "veto-charts-review",
-  sourceSha: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? null,
+  sourceSha: process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? (() => {
+    const git=spawnSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8",timeout:5000});
+    const sha=git.status===0?git.stdout.trim():"";
+    return /^[0-9a-f]{40}$/.test(sha)?sha:null;
+  })(),
   builtAt: new Date().toISOString(),
   buildStage: "STATIC_PREVIEW_BUILT",
-  browserProbe: { verdict, reason },
+  browserProbe: { verdict, reason, scope: "V109_RELEASE_CHROMIUM_SMOKE" },
   productionQa: "NOT_CERTIFIED",
   // The mandatory qa:charts:production command remains the release gate.
   qaCommand: "npm run qa:charts:production",
