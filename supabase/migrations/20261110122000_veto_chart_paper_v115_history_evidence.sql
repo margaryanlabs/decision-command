@@ -103,8 +103,8 @@ BEGIN
     );
     v_coverage := round(100*v_tick_count::numeric/
       nullif(v_expected_minutes,0),2);
-    v_observed_days := round(pg_catalog.date_part('epoch',
-      v_last_tick-v_first_tick)/86400,3);
+    v_observed_days := round((pg_catalog.date_part('epoch',
+      v_last_tick-v_first_tick)/86400)::numeric,3);
   END IF;
   v_feed_fresh := v_run.last_observed_at IS NOT NULL
     AND v_run.last_observed_at<=pg_catalog.clock_timestamp()+interval '5 seconds'
