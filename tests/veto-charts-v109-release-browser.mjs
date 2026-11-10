@@ -188,6 +188,76 @@ try{
     await page.locator("main").first().waitFor({state:"visible",timeout:15000});
     assert.ok((await page.locator("main").first().innerText()).length>200,
       "Privacy must contain real policy content");
+    if(width===390){
+      // Authenticated member QA uses a synthetic session and intercepted API
+      // responses. No real customer tokens, accounts or database writes.
+      const fakeUserId="00000000-0000-4000-a000-000000000123";
+      const fakeUser={
+        id:fakeUserId, aud:"authenticated",role:"authenticated",
+        email:"veto-mobile-qa@example.test", email_confirmed_at:"2026-01-01T00:00:00Z",
+        created_at:"2026-01-01T00:00:00Z",
+        app_metadata:{provider:"email",providers:["email"]},user_metadata:{},
+      };
+      const allowCors={
+        "access-control-allow-origin":"*",
+        "access-control-allow-headers":"apikey, authorization, content-type, x-client-info, accept-profile, content-profile, prefer",
+        "access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS",
+      };
+      await ctx.route(/\/auth\/v1\/user(?:\?.*)?$/,async route=>{
+        if(route.request().method()==="OPTIONS")
+          return route.fulfill({status:204,headers:allowCors});
+        await route.fulfill({status:200,headers:allowCors,
+          contentType:"application/json",body:JSON.stringify(fakeUser)});
+      });
+      await ctx.route(/\/rest\/v1\/vc_(profiles|watchlist|entitlements|chart_presets)(?:\?.*)?$/,async route=>{
+        if(route.request().method()==="OPTIONS")
+          return route.fulfill({status:204,headers:allowCors});
+        const pathname=new URL(route.request().url()).pathname;
+        let payload;
+        if(route.request().method()==="POST")payload={};
+        else if(pathname.endsWith("/vc_profiles"))
+          payload={display_name:"QA Researcher",locale:"ru"};
+        else if(pathname.endsWith("/vc_watchlist"))
+          payload=[{symbol:"BTC"},{symbol:"ETH"}];
+        else if(pathname.endsWith("/vc_entitlements"))
+          payload={tier:"FREE",active_until:null};
+        else payload={symbol:"BTC",interval:"4h",theme:"dark",mode:"intelligence",
+          layers:["levels","structure"],updated_at:"2026-11-09T10:00:00Z"};
+        await route.fulfill({status:200,headers:allowCors,
+          contentType:"application/json",body:JSON.stringify(payload)});
+      });
+      const exp=Math.floor(captured/1000)+86400;
+      const fakeJwt="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."+
+        Buffer.from(JSON.stringify({sub:fakeUserId,role:"authenticated",exp})).toString("base64url")+".qa";
+      await page.evaluate(({fakeJwt,exp,fakeUser})=>{
+        localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token",JSON.stringify({
+          access_token:fakeJwt,token_type:"bearer",
+          refresh_token:"qa-refresh-token",expires_in:86400,expires_at:exp,user:fakeUser,
+        }));
+        localStorage.setItem("veto-charts-workspace-v10",JSON.stringify({
+          symbol:"BTC",interval:"4h",
+          views:{"BTC:4h":{mode:"intelligence",layers:["levels","structure"]}},
+        }));
+        localStorage.setItem("veto-terminal-v19-theme","dark");
+      },{fakeJwt,exp,fakeUser});
+      await page.goto(address+"/account/");
+      const memberArea=page.locator("[data-v111-member-shell]");
+      await memberArea.waitFor({state:"visible",timeout:15000});
+      assert.match(await memberArea.innerText(),/QA Researcher/,
+        "signed-in dashboard must use persisted profile, not synthetic UI stats");
+      assert.match(await memberArea.innerText(),/BTC \/ 4H/,
+        "continue-chart card reads the actual device's saved preferences");
+      assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
+        "member area exposes functional bottom navigation on phones");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Облако"}).click();
+      await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
+      assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
+        "cloud is a separate preference-only area, never a fake full trade sync");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Рынки"}).click();
+      assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
+        "owner watchlist remains accessible after account redesign");
+      console.log("PASS V111 authenticated member mobile navigation (intercepted QA session)");
+    }
     assert.deepEqual(errors,[],"no uncaught React errors at "+width+"px");
     evidence.push(measured);
     console.log("PASS V109 RELEASE "+width+"px "+JSON.stringify(measured));
