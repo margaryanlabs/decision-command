@@ -31,11 +31,11 @@ export async function fetchHyperliquidFundingHistory(
   for(const row of values){
    if(!row||typeof row!=="object")throw Error("INVALID_FUNDING_SOURCE");
    const x=row as Record<string,unknown>;
-   if(x.coin!==coin||!Number.isSafeInteger(x.time)||
-      typeof x.fundingRate!=="string"||!x.fundingRate.trim())
+   if(x['coin']!==coin||!Number.isSafeInteger(x['time'])||
+      typeof x['fundingRate']!=="string"||!x['fundingRate'].trim())
     throw Error("INVALID_FUNDING_SOURCE");
-   const at=x.time as number;
-   const rate=Number(x.fundingRate);
+   const at=x['time'] as number;
+   const rate=Number(x['fundingRate']);
    if(at<cursor||at>upper||at%HOUR!==0||at<=previous||
      !Number.isFinite(rate)||Math.abs(rate)>0.04)
     throw Error("INVALID_FUNDING_SOURCE");
