@@ -50,14 +50,14 @@ test("V91: standalone route wiring for landing, terminal, signup and legal",()=>
   }
   assert.match(root,/component:VetoChartsHome/);
   assert.match(root,/component:\s*VetoChartsExperience/);
-  assert.match(landing,/<Link to="\/register"/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
 });
 
 test("V91: email signup retains verification + protective input gates",()=>{
   assert.match(account,/normalizeVetoMemberEmail\(email\)/);
   assert.match(account,/disabled=\{busy\|\|!client\|\|otpSeconds>0\|\|!normalizeVetoMemberEmail\(email\)\}/);
-  assert.match(account,/disabled=\{busy\|\|!client\|\|code.length!==6\}/);
+  assert.match(account,/disabled=\{busy\|\|!client\|\|!isValidVetoEmailOtp\(code\)\}/);
   assert.match(account,/shouldCreateUser:mode==="register"/);
   assert.match(account,/auth\.verifyOtp\(/);
   assert.match(account,/type:"email"/);
