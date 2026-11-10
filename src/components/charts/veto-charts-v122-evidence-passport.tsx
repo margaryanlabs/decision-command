@@ -69,13 +69,14 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
     if(!controller.signal.aborted){setPassport(null);setStatus("UNAVAILABLE");}
    }
   }
-  void inspect();
+  // Subscribe before awaiting session validation to prevent a logout race.
   const subscription=supabase?.auth.onAuthStateChange(event=>{
     // INITIAL_SESSION may arrive during the very first authenticated fetch;
     // only a real identity/session transition invalidates the current view.
     if(event==="INITIAL_SESSION")return;
     controller.abort();setPassport(null);setStatus("AUTH_REQUIRED");
   });
+  void inspect();
   return()=>{controller.abort();subscription?.data.subscription.unsubscribe();};
  },[receiptId]);
  return <section className="vc122-passport" data-v122-owner-passport
