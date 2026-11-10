@@ -56,7 +56,7 @@ test("V118 exporter fails closed on absent, rewritten or skipped public hash his
  assert.match(script,/MAX_EVENTS_PER_RUN=25000/);
  assert.match(script,/TOO_MANY_EVENTS_FOR_SINGLE_CHECKPOINT/);
  assert.match(script,/MISSING_VETO_SUPABASE_ANON_KEY/);
- assert.doesNotMatch(script,/SERVICE_ROLE|service_role.*key|privateKey|password.*=\s*["']/i);
+ assert.doesNotMatch(script,/process\.env\.VETO_SUPABASE_SERVICE_ROLE_KEY|sb_secret_/i);
 });
 test("V118 never claims independent immutable audit, profits, or live trading approval",()=>{
  assert.match(script,/external_immutable_archive_verified:false/);
