@@ -27,8 +27,8 @@ ALTER TABLE public.veto_chart_paper_audit_chain ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.veto_chart_paper_audit_chain FROM PUBLIC,anon,authenticated;
 -- No direct RLS policy; only narrowly scoped SECURITY DEFINER read RPC.
 CREATE OR REPLACE FUNCTION public.veto_chart_paper_audit_event()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET TimeZone='UTC'
+AS $
 DECLARE
  v_type text;
  v_payload jsonb;
@@ -46,7 +46,7 @@ BEGIN
  THEN RAISE EXCEPTION 'V117_INVALID_AUDIT_EVENT'; END IF;
  v_type:=CASE WHEN TG_TABLE_NAME='veto_chart_paper_ticks' THEN 'TICK' ELSE 'FILL' END;
  v_payload:=to_jsonb(NEW);
- v_source:=pg_catalog.substring(NEW.reason FROM 'PV:([0-9a-f]{12})');
+ v_source:=substring(NEW.reason FROM 'PV:([0-9a-f]{12})');
  -- Fingerprint of the exact server SQL execution and risk policy
  -- at the moment of recording, including fees, slippage and stops.
  v_policy:=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
@@ -62,7 +62,7 @@ BEGIN
  v_seq:=coalesce(v_seq,1);
  v_previous:=coalesce(v_previous,repeat('0',64));
  v_key:=NEW.run_id::text||'|'||v_seq::text||'|'||v_type||'|'||
-    NEW.slot::text||'|'||coalesce(v_source,'UNATTESTED');
+    (pg_catalog.date_part('epoch',NEW.slot)::numeric*1000000)::bigint::text||'|'||coalesce(v_source,'UNATTESTED');
  v_hash:=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
    v_previous||'|'||v_key||'|'||v_policy||'|'||v_payload::text,
    'UTF8')),'hex');
@@ -88,8 +88,8 @@ CREATE TRIGGER veto_chart_paper_audit_fill_v117 AFTER INSERT
 
 CREATE OR REPLACE FUNCTION public.veto_chart_paper_audit_status(p_run_id uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path=''
-AS $$
+SET search_path='' SET TimeZone='UTC'
+AS $
 DECLARE
  v_uid uuid := (SELECT auth.uid());
  v_run public.veto_chart_paper_agents%ROWTYPE;
@@ -121,7 +121,7 @@ BEGIN
     (a.event_hash=pg_catalog.encode(pg_catalog.sha256(
        pg_catalog.convert_to(
          a.previous_hash||'|'||a.run_id::text||'|'||a.seq::text||'|'||
-         a.event_type||'|'||a.event_slot::text||'|'||
+         a.event_type||'|'||(pg_catalog.date_part('epoch',a.event_slot)::numeric*1000000)::bigint::text||'|'||
          coalesce(a.evaluator_source_tag,'UNATTESTED')||'|'||
          a.execution_policy_hash||'|'||a.payload::text,
        'UTF8')),'hex')
