@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
+const VetoChartsV122EvidencePassport=lazy(()=>import("./veto-charts-v122-evidence-passport")
+  .then(m=>({default:m.VetoChartsV122EvidencePassport})));
 
 type RecordItem = {
   receipt_id: string;
@@ -40,6 +42,8 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   context: ChartContext; ru: boolean;
 }) {
   const [records, setRecords] = useState<RecordItem[]>([]);
+  const [selectedPassport,setSelectedPassport]=useState<string|null>(null);
+  const revision=useRef(0);
   const [review, setReview] = useState<MemoryReviewResult|null>(null);
   const [state, setState] = useState<MemoryState>("loading");
   const [busy, setBusy] = useState(false);
@@ -47,9 +51,10 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   const [message, setMessage] = useState("");
   const captureSupported = isSupportedProspectiveCaptureSymbol(context.symbol);
   const load = useCallback(async (signal?: AbortSignal) => {
+    const request=++revision.current;
     try {
       const token = await getToken();
-      if (!token) { if (!signal?.aborted) {
+      if (!token) { if (!signal?.aborted && request===revision.current) {
         setRecords([]);setReview(null);setWriteEnabled(false);setState("auth");
       } return; }
       const response = await fetch("/api/charts-memory", {
@@ -68,13 +73,13 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       if(derived.state==="WITHHELD"||!payload.review||
           JSON.stringify(derived)!==JSON.stringify(payload.review))
         throw Error("MEMORY_REVIEW_INTEGRITY_FAILED");
-      if (signal?.aborted) return;
+      if (signal?.aborted||request!==revision.current) return;
       setRecords(payload.receipts as RecordItem[]);
       setReview(derived);
       setWriteEnabled((data as {writeEnabled?: unknown}).writeEnabled === true);
       setState("ready");
     } catch {
-      if (!signal?.aborted) {
+      if (!signal?.aborted&&request===revision.current) {
         setRecords([]);setReview(null);setWriteEnabled(false);
         setState("unavailable");
       }
@@ -83,7 +88,16 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
-    return () => controller.abort();
+    const subscription=supabase?.auth.onAuthStateChange(event=>{
+      if(event==="INITIAL_SESSION")return;
+      revision.current++;
+      controller.abort();
+      setRecords([]);setReview(null);setWriteEnabled(false);
+      setSelectedPassport(null);setState("auth");
+      // A fresh authenticated GET is always required after a session change.
+      void load();
+    });
+    return () => {revision.current++;controller.abort();subscription?.data.subscription.unsubscribe();};
   }, [load]);
   async function capture() {
     if (!captureSupported || !writeEnabled || busy || context.replaying || context.result.status !== "READY") return;
@@ -246,6 +260,17 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
               ? r.hypotheses.map((h) => h.direction).join(" · ") : "—"
           }</p>
           <small>SHA-256: {r.receipt_sha256.slice(0, 16)}…</small>
+          <button type="button" data-v122-open-passport
+            onClick={()=>setSelectedPassport(prev=>prev===r.receipt_id?null:r.receipt_id)}
+            aria-expanded={selectedPassport===r.receipt_id}>
+            {selectedPassport===r.receipt_id?
+              ru?"Скрыть паспорт":"Hide passport":
+              ru?"Открыть паспорт доказательств":"Open evidence passport"}
+          </button>
+          {selectedPassport===r.receipt_id&&<Suspense fallback={<p role="status">
+            {ru?"Загрузка паспорта…":"Loading evidence passport…"}</p>}>
+            <VetoChartsV122EvidencePassport receiptId={r.receipt_id} ru={ru}/>
+          </Suspense>}
           {Array.isArray(r.outcomes) && r.outcomes.length > 0 ? (
             <div className="v11-prospective-assessed">
               {r.outcomes.map((o) => (
