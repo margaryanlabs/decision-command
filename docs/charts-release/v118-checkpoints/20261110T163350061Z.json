@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "type": "VETO_PUBLIC_PAPER_HEADS_V118",
+  "captured_at_utc": "2026-11-10T16:33:50.061Z",
+  "source": "Supabase VETO public Paper audit chain",
+  "scope": "PUBLIC_OBSERVERS_ONLY",
+  "independent_immutable_archive": false,
+  "current_head_only": true,
+  "run_count": 3,
+  "capture_method": "Manually verified via Supabase authorized connector; each old V117 GitHub seq=3 anchor still present and chain count matches latest sequence",
+  "runs": [
+    {
+      "run_id": "0b78941c-c8d0-4562-8dd0-82c2eb646a40",
+      "strategy": "MOMENTUM",
+      "symbol": "BTC",
+      "head_sequence": 107,
+      "head_sha256": "83b8f94d4769dd0b4be2ada4993c64a702b3fef93efe47d74adf928a5c85a355",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "head_recorded_at": "2026-11-10 16:33:01.547151+00"
+    },
+    {
+      "run_id": "12d77697-bfaa-4158-a1df-ae2472b15d39",
+      "strategy": "BASELINE_DCA",
+      "symbol": "BTC",
+      "head_sequence": 103,
+      "head_sha256": "fe51b700c954221700f609c85b482192fb80b55a9dfb3dfbccb7891025adb153",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "head_recorded_at": "2026-11-10 16:33:01.66594+00"
+    },
+    {
+      "run_id": "fcd5fbbe-34f8-48d1-90c8-72aa3b3e3715",
+      "strategy": "VETO_GUARDED",
+      "symbol": "BTC",
+      "head_sequence": 105,
+      "head_sha256": "2b0388f5821b7aff63d38fef456f82261b4af6229e029af85b9734cc1601da9c",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "head_recorded_at": "2026-11-10 16:33:01.744305+00"
+    }
+  ]
+}
