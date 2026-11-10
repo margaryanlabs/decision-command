@@ -2,12 +2,14 @@
 import {useEffect,useRef,useState} from "react";
 import {Activity,AlertTriangle,ArrowRight,CheckCircle2,FlaskConical,RefreshCw,ShieldCheck} from "lucide-react";
 import {fetchCandles} from "@/data/market/market-intelligence";
+import {fetchHyperliquidFundingHistory} from "@/data/market/hyperliquid-funding-history";
 import {VALIDATION_COST_PRESETS,validateStrategies,type ValidationReport,
  type ValidationReadout} from "@/domain/veto-charts-v113-validation";
 import "./veto-charts-v113-validation.css";
 type Coin="BTC"|"ETH"|"SOL";
 type Interval="1h"|"4h";
 type Preset=keyof typeof VALIDATION_COST_PRESETS;
+type FundingMode="assumed"|"historical";
 const labels:Record<ValidationReadout["strategy"],string>={
  MOMENTUM_PROXY:"Trend · SMA 5/20",REVERSION_PROXY:"Mean Reversion · Z-score",
  BREAKOUT_PROXY:"Breakout · диапазон 20",BUY_HOLD:"Контроль · удержание",
@@ -21,6 +23,9 @@ const reasons:Record<string,string>={
  INSUFFICIENT_FORWARD_WINDOWS:"Недостаточно данных для трёх последовательных тестовых окон.",
  UNSUPPORTED_RESEARCH_ASSET:"Выбранный рынок пока не поддерживается.",
  INVALID_COST_ASSUMPTIONS:"Некорректный сценарий издержек.",
+ FUNDING_SOURCE_GAP:"История funding неполная. Расчёт остановлен, пропуски не заполняются нулём.",
+ INVALID_FUNDING_RANGE:"История funding выходит за допустимый период.",
+ INVALID_FUNDING_SOURCE:"Некорректные исторические ставки funding.",
 };
 function Result({r}:{r:ValidationReadout}){
  return <article className="vc113-result">
@@ -39,7 +44,7 @@ function Result({r}:{r:ValidationReadout}){
    <span>{f.trades} сделок · DD {fmt(f.maxDrawdownPct)}%{f.halted?" · Risk stop":""}</span>
   </div>)}</div>
   <p className="vc113-details">Затраты по модели: комиссии $ {fmt(r.feesUsd)},
-   проскальзывание ~$ {fmt(r.slippageUsd)}, условный funding $ {fmt(r.estimatedFundingUsd)}.
+   проскальзывание ~$ {fmt(r.slippageUsd)}, оценка funding $ {fmt(r.estimatedFundingUsd)}.
    {r.winRatePct!==null?" Доля прибыльных сделок "+fmt(r.winRatePct)+"%.":" Недостаточно сделок для показателя win rate."}</p>
  </article>;
 }
@@ -47,6 +52,7 @@ export function VetoChartsValidationPanel(){
  const [coin,setCoin]=useState<Coin>("BTC");
  const [interval,setInterval]=useState<Interval>("4h");
  const [preset,setPreset]=useState<Preset>("base");
+ const [fundingMode,setFundingMode]=useState<FundingMode>("assumed");
  const [report,setReport]=useState<ValidationReport|null>(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState("");
  const epoch=useRef(0),abortRef=useRef<AbortController|null>(null);
@@ -56,15 +62,25 @@ export function VetoChartsValidationPanel(){
   const n=++epoch.current;abortRef.current?.abort();
   const controller=new AbortController();abortRef.current=controller;
   setLoading(true);setError("");setReport(null);
-  const timeout=window.setTimeout(()=>controller.abort(),14000);
+  const timeout=window.setTimeout(()=>controller.abort(),fundingMode==="historical"?30000:14000);
   try{
    const history=await fetchCandles(coin,interval,480,controller.signal);
    if(epoch.current!==n)return;
+   const now=Date.now();
+   const closed=history.filter(bar=>bar.closeTime<now);
+   const first=Math.max(200,Math.floor(closed.length*.5));
+   // Only fetched when explicitly requested; no wallet/API credentials.
+   const funding=fundingMode==="historical"&&closed.length>=280?
+     {mode:"OBSERVED_RATES" as const,
+      rates:await fetchHyperliquidFundingHistory(
+       coin,closed[first]!.openTime,closed.at(-1)!.closeTime,controller.signal)}:
+     {mode:"ASSUMED" as const};
+   if(epoch.current!==n)return;
    setReport(validateStrategies(history,{
-    symbol:coin,interval,asOf:Date.now(),costs:VALIDATION_COST_PRESETS[preset],
+    symbol:coin,interval,asOf:now,costs:VALIDATION_COST_PRESETS[preset],funding,
    }));
   }catch(e){if(epoch.current===n)setError(controller.signal.aborted?
-    "Запрос биржевой истории отменён или занял более 14 секунд.":
+    "Запрос биржевой истории отменён или превысил ограничение времени.":
     e instanceof Error?e.message:"Не удалось получить свечи.");}
   finally{window.clearTimeout(timeout);
    if(epoch.current===n){setLoading(false);abortRef.current=null;}}
@@ -84,24 +100,35 @@ export function VetoChartsValidationPanel(){
    <label>Сценарий издержек<select value={preset} onChange={e=>{setPreset(e.target.value as Preset);reset();}}>
     <option value="base">Base</option><option value="stress">Stress</option><option value="extreme">Extreme</option>
    </select></label>
+   <label>Источник funding<select aria-label="Источник funding" value={fundingMode}
+    onChange={e=>{setFundingMode(e.target.value as FundingMode);reset();}}>
+    <option value="assumed">Условная ставка</option>
+    <option value="historical">История Hyperliquid (почасовая)</option>
+   </select></label>
    <button type="button" disabled={loading} onClick={()=>void run()}><RefreshCw size={16}/>
     {loading?"Проверяем…":"Запустить проверку"}</button>
   </div>
   <div className="vc113-assumptions">
    <div><small>Комиссия за сторону</small><strong>{costs.feeBps} bps</strong></div>
    <div><small>Проскальзывание</small><strong>{costs.slippageBps} bps</strong></div>
-   <div><small>Условный funding / 8ч</small><strong>{costs.fundingBpsPer8h} bps</strong></div>
+   <div><small>Funding</small><strong>{fundingMode==="historical"?
+    "Hyperliquid 1h":costs.fundingBpsPer8h+" bps / 8h"}</strong></div>
    <div><small>Риск</small><strong>45% капитала · DD 8%</strong></div>
   </div>
   <p className="vc113-note">Только Long/Flat. Stop-first при одновременном касании стопа и цели.
-   Комиссия и проскальзывание — модельные допущения; funding не взят из исторических выплат.
+   Комиссия и проскальзывание — модельные допущения.
+   В историческом режиме используются реальные почасовые ставки funding, но платежи
+   оцениваются по номиналу входа без исторической цены оракула.
    Контрольная модель покупает один раз, затем удерживает долю капитала.</p>
   {error&&<p role="alert" className="vc113-error"><AlertTriangle size={16}/>{error}</p>}
   {loading&&<p role="status" className="vc113-loading"><Activity size={16}/>Получаем историю и считаем результаты…</p>}
   {report&&<div className="vc113-report">
    <div className="vc113-source"><div><small>ДАННЫЕ / COMPLETED CANDLES</small>
     <strong>{report.source.symbol} / {report.source.interval} · {report.source.bars} баров</strong>
-    <span>{day(report.source.firstAt)} — {day(report.source.lastAt)}</span></div>
+    <span>{day(report.source.firstAt)} — {day(report.source.lastAt)}</span>
+    <small>{report.fundingMethod==="OBSERVED_RATE_ESTIMATE"?
+     "Наблюдённые почасовые ставки · "+report.fundingRateCount+" записей · оценка платежей":
+     "Условная ставка из выбранного сценария"}</small></div>
     <strong>{report.status}</strong></div>
    {report.status==="RESEARCH_ONLY"?<>
      <div className="vc113-results">{report.results.map(r=><Result key={r.strategy} r={r}/>)}</div>
@@ -109,13 +136,13 @@ export function VetoChartsValidationPanel(){
       <strong>Не доказательство альфы или пригодности для реальных денег.</strong>
       Это исторические свечные прототипы, НЕ точные копии серверного VP-01 с L2.
       Окна хронологически разделены, но стратегии не регистрировались до просмотра истории,
-      нет независимой prospective-валидации, очереди ордеров и фактического funding.
+      нет независимой prospective-валидации, очереди ордеров и фактических выплат funding.
       Среднее по окнам не равно сложной суммарной доходности.</p></div>
     </>:<p className="vc113-error"><AlertTriangle size={16}/>{reasons[report.reason]??report.reason}</p>}
   </div>}
   {!report&&!loading&&!error&&<div className="vc113-empty">
    <Activity size={25}/><strong>Историческая проверка не запускалась</strong>
-   <p>Выберите рынок, период и сценарий затрат. Без биржевой истории прибыль не рисуется.</p></div>}
+   <p>Выберите рынок, период, издержки и funding. Без биржевой истории прибыль не рисуется.</p></div>}
   <footer className="vc113-footer"><CheckCircle2 size={15}/>
    Исторические результаты отделены от настоящих серверных Paper-исполнений.
    <ArrowRight size={14}/> Real Trading выключен.</footer>

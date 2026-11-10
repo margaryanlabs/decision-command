@@ -242,7 +242,52 @@ export function VetoChartsQuantLab(){
     <Suspense fallback={<p className="vc112-emptyline">Загружаем инструмент исторической проверки…</p>}>
       <VetoChartsValidationPanel/>
     </Suspense>
-    <div className="vc112-standards"><h4><ShieldCheck size={19}/> Проверка перед допуском</h4>
+    <section className="vc114-forward-evidence" data-v114-forward-evidence>
+   <div className="vc114-evidence-head"><span>VETO / PROOF DESK</span>
+    <h4>Историческая модель ≠ реальная Paper-стратегия</h4>
+    <p>Это две отдельные категории наблюдений. Ни один результат исторической свечной модели
+      не переносится в P&L серверного Paper Bot и не используется как доказательство прибыльности.</p>
+   </div>
+   <div className="vc114-evidence-grid">
+    {([
+      ["MOMENTUM","Trend / SMA","MOMENTUM_PROXY"],
+      ["MEAN_REVERSION","Mean Reversion","REVERSION_PROXY"],
+      ["BREAKOUT","Breakout","BREAKOUT_PROXY"],
+    ] as const).map(([strategy,label,prototype])=>{
+      const paper=runs.find(r=>r.strategy===strategy);
+      const age=paper?Date.now()-Date.parse(paper.created_at):0;
+      const timeSinceLast=paper?.last_observed_at?
+        Date.now()-Date.parse(paper.last_observed_at):Number.POSITIVE_INFINITY;
+      const fresh=!!paper&&Number.isFinite(timeSinceLast)&&
+        timeSinceLast>=-5000&&timeSinceLast<180000;
+      const closes=paper?.fills.filter(f=>f.action==="CLOSE").length??0;
+      const returnPct=paper&&paper.initial>0?100*(paper.equity/paper.initial-1):null;
+      return <div key={strategy} className="vc114-proof-row">
+        <div className="vc114-proof-identity"><strong>{label}</strong>
+          <span>История: {prototype} · свечной прототип</span>
+          <small>Paper: {strategy} · серверные минутные решения, иная логика/период</small></div>
+        <div className="vc114-proof-observation">
+          {paper?<><span>ПУБЛИЧНЫЙ FORWARD PAPER</span>
+            <strong data-negative={(returnPct??0)<0}>{returnPct===null?"—":
+              (returnPct>=0?"+":"")+returnPct.toFixed(2)+"%"}</strong>
+            <small>{closes} закрытий из доступных 60 событий ·
+              с момента создания {Number.isFinite(age)&&age>=0?
+                Math.floor(age/86400000)+" дней":"—"} ·
+              {fresh?" свежие данные":" устаревшие данные"}</small>
+          </>:<><span>FORWARD PAPER</span><strong>Нет прогона</strong>
+            <small>Публичного непрерывного бота по этой гипотезе пока нет</small></>}</div>
+        <div className="vc114-proof-status"><ShieldCheck size={15}/>
+          Недостаточно независимых доказательств · Real Trading закрыт</div>
+      </div>;
+    })}
+   </div>
+   <p className="vc114-evidence-foot">Серверные результаты фактически наблюдаются, но
+     последние события ограничены по хранению; число закрытий в этом окне не означает
+     полный срок жизни стратегии. Для независимой проверки нужны заранее
+     зарегистрированные правила, исторически полная выборка и продолжительный
+     forward-прогон без изменений параметров.</p>
+  </section>
+  <div className="vc112-standards"><h4><ShieldCheck size={19}/> Проверка перед допуском</h4>
       <ol><li>Данные с проверкой целостности и без подсматривания в будущее.</li>
         <li>Независимый walk-forward и вневыборочные испытания.</li>
         <li>Комиссии, funding, ликвидность, проскальзывание и задержки.</li>

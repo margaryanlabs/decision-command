@@ -312,6 +312,15 @@ try{
       // The smoke fixture is deliberately isolated, never displayed as public results.
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
         const req=route.request().postDataJSON();
+        if(req.type==="fundingHistory"){
+          const hour=3600000;
+          const rows=Math.min(500,Math.floor((req.endTime-req.startTime)/hour)+1);
+          return route.fulfill({status:200,contentType:"application/json",
+            body:JSON.stringify(Array.from({length:rows},(_,i)=>({
+              coin:req.coin,time:req.startTime+i*hour,
+              fundingRate:"0.00003",premium:"0.00001",
+            })))});
+        }
         if(req.type!=="candleSnapshot"||req.req?.interval!=="4h")
           return route.fallback();
         const intervalMs=14400000;
@@ -335,9 +344,21 @@ try{
         "V113 displays four model-based research rows, never production bot executions");
       assert.equal(await validation.locator(".vc113-folds > div").count(),12,
         "each of four research rules has three disjoint chronological test windows");
-      assert.match(await validation.innerText(),/не исторически наблюдаемое финансирование|не взят из исторических выплат/i,
-        "modeled funding must be explicitly distinct from observed venue funding");
-      console.log("PASS V113 chronological-candle validation Chromium smoke (isolated OHLCV fixture)");
+      assert.match(await validation.innerText(),/модельные допущения|условная ставка/i,
+        "default funding must be clearly marked assumed, not observed");
+      await validation.getByLabel("Источник funding").selectOption("historical");
+      await validation.getByRole("button",{name:"Запустить проверку"}).click();
+      await validation.locator(".vc113-results").waitFor({state:"visible",timeout:20000});
+      assert.match(await validation.locator(".vc113-source").innerText(),
+        /Наблюдённые почасовые ставки.*записей/i,
+        "historical hourly venue funding receipt is distinct from flat assumption");
+      assert.match(await validation.innerText(),/исторической цены оракула/i,
+        "hourly funding rates are real, but settlement remains marked approximate");
+      assert.equal(await validation.locator(".vc113-result").count(),4,
+        "funding-aware historical research retains four gated strategies");
+      assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
+        "V114 presents server paper results without claiming historical equivalence");
+      console.log("PASS V114 actual hourly funding modeled receipt and Paper proof desk (isolated fixtures)");
       console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
     }
     assert.deepEqual(errors,[],"no uncaught React errors at "+width+"px");
