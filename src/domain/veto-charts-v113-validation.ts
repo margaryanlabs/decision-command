@@ -92,7 +92,7 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
  costs:ValidationCosts,start:number,end:number,foldIndex:number,spanMs:number){
  const feesRate=costs.feeBps/10000,slip=costs.slippageBps/10000;
  let cash=START,position:LivePosition|null=null,peak=START,dd=0,halted=false;
- let today=-1,dayAnchor=START,pendingRiskExit=false;
+ let today=-1,dayAnchor=START,pendingRiskExit=false,baselineEntered=false;
  const trades:ValidationTrade[]=[];
  function settle(price:number,at:number,reason:ValidationTrade["reason"],both=false){
   if(!position)return;
@@ -118,17 +118,20 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
   if(day!==today){today=day;dayAnchor=mark(c.open);}
   // Executable only at the next bar open after a CLOSED signal.
   if(position&&pendingRiskExit){settle(c.open,c.openTime,"RISK_EXIT");pendingRiskExit=false;}
-  if(!position&&!halted&&i>start&&signal(bars,i-1,strategy)){
+  if(!position&&!halted&&
+     (strategy==="BUY_HOLD"?i===start&&!baselineEntered:
+       i>start&&signal(bars,i-1,strategy))){
     const grossBudget=cash*ALLOC;
     const entryFill=c.open*(1+slip);
     const qty=grossBudget/(entryFill*(1+feesRate));
     const gross=qty*entryFill,fee=gross*feesRate;
     cash-=gross+fee;
+    baselineEntered=true;
     position={entryAt:c.openTime,entryPrice:entryFill,qty,entryNotional:gross,
       entryFee:fee,entrySlip:qty*c.open*slip,
       stop:entryFill*(1-ONE_TRADE_STOP),target:entryFill*(1+ONE_TRADE_TARGET)};
   }
-  if(position){
+  if(position&&strategy!=="BUY_HOLD"){
     const hitStop=c.low<=position.stop,hitTarget=c.high>=position.target;
     if(hitStop||hitTarget){
       // If one OHLC bar touched both thresholds, the stop always wins.
