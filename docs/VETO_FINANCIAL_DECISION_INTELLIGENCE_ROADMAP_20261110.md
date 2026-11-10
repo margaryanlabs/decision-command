@@ -54,6 +54,40 @@ used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
   `locked_comparison.py`, `model_passport.py` and `strategy_sample_status.py`.
   Those modules are not reimplemented or wired into consumer order admission.
 
+## V119 extension — cross-system Paper Proof Gate (implemented in this PR)
+- No new database schema, credentials, migrations, or third-party data feed.
+- Existing V115 owner/public Paper evidence (full sample and coverage) is paired
+  **only for the same run ID and visibility scope** with existing V117
+  same-database SHA-256 integrity status.
+- `src/domain/veto-paper-proof-gate.ts` has 10 explicit status gates:
+  identity, source freshness, 30-day observation window, 100 closed
+  virtual trades, 95% minute coverage, server research sample policy,
+  in-DB chain health, evaluator versioning, external attestation and
+  real-execution representativeness.
+- Any audit payload mismatch or chain break overrides favorable performance.
+  Missing and unversioned events are reported, never replaced with fake proof.
+- This gate appears inside the existing V117 Paper Audit component, reached
+  from the V115 Paper Evidence screen for public and owner-scoped bots.
+- `tests/veto-paper-proof-gate-v119.test.mjs` covers missing/mismatched
+  identities, corrupted links, quantitative thresholds, stale feed, old
+  evaluator records and the invariant `eligible_for_real_trading=false`.
+- This is a RESEARCH diagnostic. It is not a pre-registered trial, not an
+  independently anchored record, not actual exchange PnL and not an
+  authorization to change the live-trading lock.
+- V119 has not been certified by a successful full build or Chromium QA.
+
+### Existing persisted facilities discovered after the initial roadmap
+- The repository ALREADY has an isolated `db/migrations/20261105_v210_chart_prospective_memory.sql`
+  for prospective chart receipts, a server-owned `/api/charts-memory` endpoint
+  with an explicit write flag, and future outcome evaluation. Reuse and audit
+  these instead of creating a second personal Memory ledger.
+- The paper subsystem already has
+  `supabase/migrations/20261110192000_veto_chart_paper_v117_audit_chain.sql`
+  and a read-only `veto_chart_paper_audit_status` RPC. V119 simply combines
+  available V115 and V117 data; it does not claim a durable new registry.
+- Future independent third-party checkpointing, signed publication and an
+  externally trusted pre-commit timestamp are still NOT implemented.
+
 ## Capability placement / gates
 
 | Stage | User-facing Charts | Internal Intelligence | Owner gate |
@@ -125,6 +159,7 @@ used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
 npm ci
 npm run test:charts-validation-v113
 npm run test:charts-decision-passport-v72
+npm run test:charts-audit-v117
 npm run typecheck:charts
 npm run build:charts-render
 npm run qa:charts:production
