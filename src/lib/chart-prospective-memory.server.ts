@@ -369,6 +369,7 @@ export async function readOwnedChartDecisionEvidence(ownerId:string,receiptId:st
   if(outcomes.length&&outcomes.length!==snapshot.hypotheses.length)
     return {status:"OUTCOME_INTEGRITY_FAILED" as const};
   const observed=new Map<string,{result:string;at:string;observationSha256:string}>();
+  let commonFutureSha:string|null=null;
   const originalHorizon=snapshot.observedCloseMs+
     snapshot.horizonBars*VETO_MEMORY_INTERVAL_MS[snapshot.interval];
   for(const record of outcomes){
@@ -407,6 +408,9 @@ export async function readOwnedChartDecisionEvidence(ownerId:string,receiptId:st
     // An internal stored SHA alone is insufficient: recompute the SHA from
     // those exact future bars and the assessment rule from the frozen hypothesis.
     const recomputedSha=shaRecordSource(rows as ProspectiveSnapshot["sourceBars"]);
+    if(commonFutureSha!==null&&commonFutureSha!==recomputedSha)
+      return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    commonFutureSha=recomputedSha;
     if(recomputedSha!==record["observation_sha256"]||
       assessProspectiveHypothesis({snapshot,hypothesis,
         futureBars:rows as ProspectiveSnapshot["sourceBars"],
