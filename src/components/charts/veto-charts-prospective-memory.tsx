@@ -18,7 +18,7 @@ type RecordItem = {
   hypotheses: Array<{direction: string; trigger: number | null; lower: number | null; upper: number | null}>;
   outcomes?: Array<{direction: string; result: string; evaluated_through: string}>;
 };
-type MemoryState = "loading" | "ready" | "auth" | "unavailable";
+type MemoryState = "loading" | "ready" | "auth" | "not-ready" | "unavailable";
 const displayTime = (s: string) =>
   new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
 const getToken = async () => {
@@ -63,6 +63,15 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
         cache: "no-store",
       });
       const data: unknown = await response.json();
+      if(response.status===503 && data&&typeof data==="object"&&
+         !Array.isArray(data) &&
+         (data as Record<string,unknown>)["code"]==="MEMORY_NOT_READY"){
+        if(!signal?.aborted&&request===revision.current){
+          setRecords([]);setReview(null);setWriteEnabled(false);
+          setSelectedPassport(null);setState("not-ready");
+        }
+        return;
+      }
       if (!response.ok || !data || typeof data !== "object" ||
           !Array.isArray((data as {receipts?: unknown}).receipts))
         throw Error("MEMORY_UNAVAILABLE");
@@ -188,7 +197,9 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
         <span className="v11-prospective-state" data-state={state}>
           {state === "ready" ? (ru ? "Сервер" : "Server")
             : state === "auth" ? (ru ? "Нужен вход" : "Sign in")
-            : state === "loading" ? "…" : (ru ? "Недоступно" : "Unavailable")}
+            : state === "loading" ? "…" : state==="not-ready"?
+               (ru?"Не подключено":"Setup required"):
+               (ru ? "Недоступно" : "Unavailable")}
         </span>
       </header>
       <p>
@@ -212,7 +223,10 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
         ? "Серверная история доступна только для чтения. Фиксация и проверка исходов будут включены после технической приёмки."
         : "History is read-only. Capture and outcome verification will be enabled after technical acceptance."}</p>}
       {state === "auth" && <p role="status">{ru ? "Войдите в VETO для серверной памяти." : "Sign in to VETO to use server memory."}</p>}
-      {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
+      {state === "not-ready" && <p role="status" data-v123-memory-readiness>{ru
+         ? "Серверная память ещё не подготовлена. Требуется настройка базы и проверка миграции; история не подменяется демоданными."
+         : "Server memory setup is incomplete. Database provisioning and migration verification are required; no demo records are substituted."}</p>}
+       {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
       {context.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
       {message && <p role="status">{message}</p>}
 
