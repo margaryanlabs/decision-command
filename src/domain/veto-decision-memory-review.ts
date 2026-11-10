@@ -77,7 +77,7 @@ export function reviewProspectiveDecisionMemory(input:unknown):MemoryReviewResul
   const recorded=iso(value.recorded_at),closed=iso(value.observed_close_at);
   if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||
     unique.has(id)||!["BTC","ETH","SOL"].includes(String(symbol))||
-    typeof interval!=="string"||!(interval in step)||
+    typeof interval!=="string"||!Object.hasOwn(step,interval)||
     recorded===null||closed===null||recorded<=closed||
     typeof value.receipt_sha256!=="string"||!/^[a-f0-9]{64}$/.test(value.receipt_sha256)||
     typeof value.observed_price!=="number"||!Number.isFinite(value.observed_price)||
