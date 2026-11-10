@@ -265,6 +265,39 @@ try{
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({runs:[qaPublic,qaRun]})}));
+      // V115 server receipts: synthetic, strict owner/public visibility and
+      // two cursor pages. This fixture is NEVER used in production code.
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_evidence(?:\?.*)?$/,async route=>{
+        const input=route.request().postDataJSON();
+        const isPublic=input.p_run_id==="qa-public-run";
+        const older=!!input.p_before;
+        const lastSlot=older?"2026-11-02T11:58:00Z":"2026-11-02T11:59:00Z";
+        const firstFill={id:"qa-paper-fill-v115-1",slot:older?lastSlot:"2026-11-02T12:00:00Z",
+          action:"CLOSE",symbol:"BTC",modeled_price:100,
+          market_price:100,notional_usd:100,fee_usd:0.5,pnl_usd:-1,
+          reason:older?"QA_OLDER_PAGE":"QA_LATEST_HISTORY",recorded_at:"2026-11-02T12:00:00Z"};
+        const payload={schema_version:1,mode:"FORWARD_PAPER_EVIDENCE",
+          id:input.p_run_id,public_observer:isPublic,
+          symbol:"BTC",strategy:isPublic?"VETO_GUARDED":"MOMENTUM",status:"RUNNING",
+          created_at:"2026-11-01T12:00:00Z",last_observed_at:"2026-11-02T12:00:00Z",
+          initial_usd:1000,equity_usd:isPublic?988:999,realized_usd:-1,fees_usd:8,
+          full_fill_count:128,full_closed_count:64,full_profitable_closed_count:26,
+          closed_pnl_usd:-22,closed_win_rate_pct:40.63,closed_profit_factor:0.73,
+          tick_count:2799,observed_since:"2026-11-01T12:00:00Z",
+          observed_until:"2026-11-02T12:00:00Z",observed_days:1,
+          minute_coverage_pct:98,largest_gap_minutes:12,
+          max_observed_drawdown_pct:3.15,feed_fresh:false,
+          forward_sample_minimums_met:false,
+          eligible_for_real_trading:false,independent_performance_proof:false,
+          equity_samples:[{at:"2026-11-01T12:00:00Z",equity:1000},
+            {at:"2026-11-02T12:00:00Z",equity:isPublic?988:999}],
+          fills:older?[firstFill]:[firstFill,
+            {...firstFill,id:"qa-paper-fill-v115-2",slot:lastSlot,
+              reason:"QA_LATEST_SECOND",action:"BUY",pnl_usd:0}],
+          has_more:!older,next_before:older?null:lastSlot};
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
@@ -272,6 +305,18 @@ try{
         "paper journal shows actual owner-scoped server receipts");
       assert.doesNotMatch(await journal.innerText(),/VETO_GUARDED/,
         "owner journal rejects public observer rows");
+      const proof=journal.locator("[data-v115-paper-evidence]");
+      await proof.locator(".vc115-metrics").waitFor({state:"visible",timeout:14000});
+      assert.match(await proof.innerText(),/2 799|2799/,
+        "owner full-run evidence reads all historical observed marks");
+      assert.match(await proof.innerText(),/64/,
+        "owner evidence uses all closed fills beyond previous 60 cap");
+      assert.equal(await proof.locator(".vc115-table tbody tr").count(),2,
+        "first cursor page contains only server-supplied fills");
+      await proof.getByRole("button",{name:"Загрузить более ранние сделки"}).click();
+      await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
+      assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
+        "second cursor page appends previously inaccessible history");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
@@ -279,6 +324,14 @@ try{
         "Quant Lab includes actual public strategy hypotheses");
       assert.doesNotMatch(await quant.innerText(),/qa-paper-run/,
         "Quant Lab does not expose private run IDs");
+      const publicProof=quant.locator("[data-v115-public-proof]");
+      await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
+      await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await publicProof.innerText(),/Публичный исследовательский бот/,
+        "public evidence is clearly distinguished from user-owned paper fills");
+      assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
+        "full history never unlocks real money");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
       await page.locator(".vc112-mobile-more").getByRole("button",{name:"Синхронизация"}).click();
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
@@ -358,6 +411,7 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
       console.log("PASS V114 actual hourly funding modeled receipt and Paper proof desk (isolated fixtures)");
       console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
     }
