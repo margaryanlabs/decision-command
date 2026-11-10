@@ -131,6 +131,49 @@ used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
   service-role secrets or raw client journals. Separate consent/revocation
   and cross-account adversarial access tests are required.
 
+## V121 extension — PUBLIC Intelligence Evidence Bridge (implemented in this PR)
+
+This is the **first public-read-only bridge**, NOT access to institutional private
+decisions, portfolio holdings, account identity, analyst traces or an execution
+API. It reuses the already established `/api/veto-public-readout?symbol=`
+with its allowlisted public model views and existing read backpressure.
+
+- `src/domain/veto-charts-v121-intelligence-evidence.ts`: strict decoder
+  refuses unsupported/mismatched symbols, fabricated authorization, invalid
+  source schema, stale or future-dated timestamps, implausible quality/safety
+  scores, untrusted reason strings or internal mismatches. Outputs only
+  model state, data quality, public risk status and observation timestamps.
+- Crucially, **never** projects `publishedModelAdmissions` or any
+  `ENTER_LONG`, `ENTER_SHORT`, forecast confidence, estimated edge,
+  user identifier or strategy execution capability into Charts. A published
+  worker `READY` is not a trade instruction or proof of live suitability.
+- `src/components/charts/veto-charts-v121-evidence-bridge.tsx`: explicit
+  user-click read; no background polling, no exchange key, no third-party
+  fetch URL, no private Supabase query, request-abort and identity reset
+  on symbol/replay changes, 20-second client-side snapshot expiry.
+- Integrated behind existing Charts **Research** space as a lazily loaded
+  isolated component. Replay cannot request today's readout or attach
+  observations to historical candles.
+- `tests/veto-charts-v121-intelligence-evidence.test.mjs` covers
+  unsupported symbols, stale clock, safety veto, model output leakage,
+  malicious snippets, response capability escalation and user-click
+  wiring. Script `test:charts-intelligence-bridge-v121` also runs existing
+  `veto-public-readout.test.mjs`. The V91 Charts release QA includes V121.
+- Entire implementation is **read only** and reuses guest-safe public models.
+  Does not change guest grants, RLS, database schema, process credentials,
+  billing, order placement or live-capital admission. Data-source
+  commercial rights and end-to-end live browser availability still require QA.
+
+### Still needed for institutional-private integration (NOT implemented)
+- Canonical principal/tenant ID mapping and consent across Charts and
+  Intelligence, signed/provenance-bound decision IDs, time-scoped scopes and
+  per-owner independently enforced access checks in server handlers.
+- Third-party trusted-time anchoring for registered trials; stable
+  cross-project read projection with full revocation and deletion handling.
+- Threat model and adversarial tests: IDOR/cross-tenant, guessed IDs,
+  replay/corrected decisions, fake freshness, source/clock divergence.
+- No new read grant for private `decision_memory` or raw ClickHouse.
+
 ## Capability placement / gates
 
 | Stage | User-facing Charts | Internal Intelligence | Owner gate |
@@ -204,6 +247,7 @@ npm run test:charts-validation-v113
 npm run test:charts-decision-passport-v72
 npm run test:charts-audit-v117
 npm run test:charts-memory
+npm run test:charts-intelligence-bridge-v121
 npm run typecheck:charts
 npm run build:charts-render
 npm run qa:charts:production
