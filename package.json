@@ -123,7 +123,7 @@
     "test:charts-liquidity-browser-v71": "node tests/veto-charts-v71-liquidity-browser.mjs",
     "test:charts-account-v111": "node --test tests/veto-charts-v111-member.test.mjs",
     "test:charts-trading-v112": "node --test tests/veto-charts-v112-trading-lab.test.mjs",
-    "test:charts-validation-v113": "node --experimental-strip-types --test tests/veto-charts-v113-validation.test.mjs",
+    "test:charts-validation-v113": "node --experimental-strip-types --test tests/veto-charts-v113-validation.test.mjs tests/veto-proof-desk-v118.test.mjs",
     "test:charts-validation-v114": "node --experimental-strip-types --test tests/veto-charts-v114-funding-proof.test.mjs",
     "test:charts-evidence-v115": "node --test tests/veto-charts-v115-evidence.test.mjs",
     "test:charts-surveillance-v116": "node --test tests/veto-charts-v116-surveillance.test.mjs",
