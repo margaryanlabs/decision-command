@@ -11,8 +11,11 @@ test("isolated V10 Vite review does not publish the main application's public tr
   assert.match(config, /publicDir:\s*fileURLToPath\(new URL\("\.\/public"/);
   assert.doesNotMatch(config, /publicDir:[^\n]*"\.\.\/\.\.\/public"/);
   const files = readdirSync(fileURLToPath(new URL("review/charts/public/", root)));
-  assert.deepEqual(files, ["veto-mark.svg"],
-    "only the approved brand mark belongs in the public V10 review build");
+  assert.deepEqual(files, ["veto-email-mark.png","veto-mark.svg"],
+    "only the approved logo assets belong in the public V10 review build");
+  const emailMark = readFileSync(new URL("review/charts/public/veto-email-mark.png", root));
+  assert.equal(emailMark.subarray(0,8).toString("hex"),"89504e470d0a1a0a",
+    "email brand mark must be a real PNG, not executable content");
   const mark = text("review/charts/public/veto-mark.svg");
   assert.match(mark, /<svg[\s>]/);
   assert.equal(mark, text("public/veto-mark.svg"),
