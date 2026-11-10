@@ -80,7 +80,7 @@ export function buildVetoProofDesk(report:ValidationReport):VetoProofDeskResult{
     const status:RelativeEvidenceStatus=!enough?"INSUFFICIENT_SAMPLE":
       meanDelta<=0?"NO_CONTROL_ADVANTAGE":
       better<3?"MIXED_FOLDS":"DESCRIPTIVE_ONLY";
-    return {strategy:r.strategy,closedTrades:r.closedTrades,matchedFolds:3,
+    return {strategy:r.strategy as Exclude<ValidationStrategy,"BUY_HOLD">,closedTrades:r.closedTrades,matchedFolds:3,
       betterThanControlFolds:better,meanDeltaVsControlPp:meanDelta,
       worstDeltaVsControlPp:Math.min(...differences),status,eligibleForLive:false};
   });
