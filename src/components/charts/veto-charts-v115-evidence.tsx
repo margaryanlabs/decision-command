@@ -31,6 +31,8 @@ type Evidence={
 };
 const VetoChartsPaperSurveillance=lazy(()=>import("./veto-charts-v116-surveillance")
  .then(module=>({default:module.VetoChartsPaperSurveillance})));
+const VetoChartsPaperAudit=lazy(()=>import("./veto-charts-v117-audit")
+ .then(module=>({default:module.VetoChartsPaperAudit})));
 const client=vetoChartsSupabase();
 const number=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n);
 const money=(n:number|null)=>n===null||!number(n)?"—":
@@ -170,6 +172,9 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
    </div>
    <Suspense fallback={<p className="vc115-loading">Загружаем монитор стратегии…</p>}>
      <VetoChartsPaperSurveillance key={runId} runId={runId} publicObserver={publicObserver}/>
+   </Suspense>
+   <Suspense fallback={<p className="vc115-loading">Читаем V117 SHA-256 журнал…</p>}>
+     <VetoChartsPaperAudit key={runId} runId={runId} publicObserver={publicObserver}/>
    </Suspense>
    <div className="vc115-sample">
     <span>{data.forward_sample_minimums_met?"Минимальная длительность и выборка набраны":"Недостаточная выборка для допуска"}</span>
