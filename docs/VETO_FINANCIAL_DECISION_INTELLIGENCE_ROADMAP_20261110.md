@@ -174,6 +174,65 @@ with its allowlisted public model views and existing read backpressure.
   replay/corrected decisions, fake freshness, source/clock divergence.
 - No new read grant for private `decision_memory` or raw ClickHouse.
 
+## V122 extension — authenticated single-receipt evidence passport (implemented in PR)
+
+This slice adds an **actual owner-scoped, READ-ONLY API** backed by the already
+existing VETO Charts prospective memory. It is NOT a private institutional
+Intelligence engine endpoint; that cross-tenant identity boundary remains
+intentionally disconnected.
+
+- `GET /api/charts-decision-evidence?receiptId=<UUID>` requires a verified
+  Supabase session on the existing Charts authentication project. Unknown or
+  foreign receipt IDs both return HTTP 404. Multiple, extra or malformed
+  query parameters are rejected. No POST, admin key or arbitrary RPC path.
+- All responses include `Cache-Control: private, no-store`,
+  `Vary: Authorization`, `Referrer-Policy: no-referrer` and no raw owner ID.
+- `readOwnedChartDecisionEvidence` in the existing server-only memory module
+  applies **both** exact `owner_id` and `receipt_id` database predicates.
+  It reconstructs and recomputes the original receipt/source hashes rather
+  than trusting an incoming browser hash or client-provided market value.
+- Where stored future outcomes exist, the server requires a complete
+  hypothesis set and checks its exact 12 future closed-bar timestamps,
+  modeled OHLC bounds, same future-bar SHA across hypotheses and recomputes
+  the conditional outcome from the *original frozen hypothesis*. Any
+  inconsistency returns an unavailable response, not a success score.
+- `src/domain/veto-charts-v122-evidence-passport.ts` validates the
+  **private owner-only API response** again and strips unknown properties.
+- `src/components/charts/veto-charts-v122-evidence-passport.tsx` is a lazy,
+  explicitly opened receipt-level inspector within Charts → Market Memory,
+  with source labels, timestamps, SHA-256 checksums, conditions and later
+  observations. Requests are aborted on unmount/session transition.
+- The parent Market Memory now invalidates in-flight responses and clears
+  sensitive displays on account changes. A same-account re-read is required
+  for each new session.
+- `tests/veto-charts-v122-decision-evidence.test.mjs` verifies schema,
+  negative authorization, partial-outcome rejection, absence of trading
+  commands, same-owner DB filters and the UI identity lifecycle.
+- No new Supabase grants, tables, RLS policy, paid entitlements, real capital
+  orders or changes to the chart writer rollout flag.
+
+### Proof boundary
+A server-verified SHA-256 and re-executed historical conditional rule are
+**internal consistency checks**, NOT independently trusted timestamping,
+external price/feed attestation, profits, calibration or execution permission.
+The passport intentionally reports
+`institutionalLink.state="NOT_CONNECTED"`,
+`independentlyAttested=false`, `tradingReturnsMeasured=false`,
+`authorizesTrade=false` at every stage.
+
+### Production acceptance gate
+```sh
+npm ci
+npm run test:charts-decision-evidence-v122
+npm run test:charts-memory
+npm run typecheck:charts
+npm run build:charts-render
+```
+Then perform hostile cross-account access tests (two logged-in accounts),
+forged JWT, expired JWT, guessed receipt UUID, logout during a fetch,
+historical source tampering, partial outcomes and a real mobile-browser run.
+GitHub Actions and Vercel QA currently fail before these can be certified.
+
 ## Capability placement / gates
 
 | Stage | User-facing Charts | Internal Intelligence | Owner gate |
