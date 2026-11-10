@@ -53,3 +53,9 @@
  .v72-ledger-record>div{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.v72-passport *{scroll-behavior:auto}}
+
+/* V118: compact, historical observation-only twin; no trading colors or orders. */
+.v72-twin{display:grid;gap:6px;padding:11px 12px;border:1px solid #594045;border-radius:9px;background:rgba(74,30,39,.16);min-width:0}
+.v72-twin strong{font-size:10px;font-weight:800;letter-spacing:.08em;color:#d6a19b}
+.v72-twin span{font-size:11px;color:#ede0df;font-variant-numeric:tabular-nums}
+.v72-twin small,.v72-twin-note{font-size:10px;color:#bbb0b3;line-height:1.5}
