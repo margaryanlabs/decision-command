@@ -16,7 +16,8 @@ test("V92 preview is visually distinct and preserves the real interactive chart"
   assert.ok(landing.includes("vc92-visual-shell"));
   assert.ok(landing.includes('<VetoV87MotionChart ru={ru}/>'));
   assert.ok(landing.includes('to="/veto-charts"'));
-  assert.ok(landing.includes('to="/register"'));
+  assert.ok(landing.includes('signedIn?"/account":"/register"'));
+  assert.ok(landing.includes('signedIn?"/account":"/login"'));
   assert.ok(heroCSS.includes(".vc92-cinematic .vc92-visual-shell"));
   assert.ok(heroCSS.includes(".vc92-cinematic .vc92-scene"));
   assert.ok(heroCSS.includes("#ff553d"));
@@ -27,7 +28,8 @@ test("V92 preview is visually distinct and preserves the real interactive chart"
 
 test("V92 puts email input ahead of the test-only SMTP notice",()=>{
   assert.ok(account.includes('data-v92-access="rebuilt"'));
-  assert.ok(account.includes("V92 // ACCESS"));
+  assert.ok(account.includes("MEMBER SPACE"));
+  assert.ok(account.includes("SECURE ACCESS"));
   assert.ok(account.includes("vc92-access-crest"));
   assert.ok(accessCSS.includes(".vc92-auth .vc73-card"));
   assert.ok(accessCSS.includes("@media(max-width:550px)"));
