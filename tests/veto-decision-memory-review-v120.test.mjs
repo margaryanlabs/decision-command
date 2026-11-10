@@ -66,6 +66,8 @@ test("V120 fail-closed on invalid, duplicate, cross-receipt and partial outcomes
   [receipt(1,["bullish"],[["bullish","RANGE_HELD"]])],
   [{...ok,receipt_sha256:"bad"}],
   [{...ok,observed_price:NaN}],
+  [{...ok,timeframe:"constructor"}],
+  [{...ok,timeframe:"__proto__"}],
   [{...ok,recorded_at:observed}],
   [{...ok,hypotheses:[hyp("bullish"),hyp("bullish")]}],
   [{...ok,outcomes:[{...result(2,"bullish","TRIGGERED")}]}],
