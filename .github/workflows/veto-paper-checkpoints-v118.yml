@@ -1,0 +1,54 @@
+name: VETO Paper public chain checkpoints V118
+
+on:
+  schedule:
+    # Every six hours, away from the top-of-hour queue. UTC.
+    - cron: "17 1,7,13,19 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/veto-paper-checkpoints-v118.yml"
+      - "scripts/veto_paper_checkpoint_v118.py"
+      - "scripts/test_veto_paper_checkpoint_v118.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veto-paper-public-checkpoints-v118
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: true
+          fetch-depth: 1
+
+      - name: Verify the archival gate without network
+        run: python3 -m unittest -v scripts/test_veto_paper_checkpoint_v118.py
+
+      - name: Fetch new public heads and VERIFY all historical anchors
+        run: python3 scripts/veto_paper_checkpoint_v118.py
+
+      - name: Store immutable-in-name snapshot in Git history
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "veto-paper-audit-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- docs/charts-release/v118-checkpoints/
+          if git diff --cached --quiet; then
+            echo "::error::No new snapshot was created; fail closed."
+            exit 1
+          fi
+          git commit -m "audit(veto): checkpoint public Paper heads (V118)"
+          git push origin HEAD:main
