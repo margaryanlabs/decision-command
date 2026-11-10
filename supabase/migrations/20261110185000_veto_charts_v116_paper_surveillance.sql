@@ -117,13 +117,13 @@ BEGIN
     count(DISTINCT tag)
   INTO v_tagged,v_untagged,v_versions
   FROM (
-    SELECT pg_catalog.substring(t.reason FROM 'PV:([0-9a-f]{12})') tag
+    SELECT substring(t.reason FROM 'PV:([0-9a-f]{12})') tag
     FROM public.veto_chart_paper_ticks t
     WHERE t.run_id=p_run_id AND t.slot>=v_now-interval '48 hours'
       AND t.slot<v_now
   ) version_scan;
 
-  SELECT pg_catalog.substring(t.reason FROM 'PV:([0-9a-f]{12})')
+  SELECT substring(t.reason FROM 'PV:([0-9a-f]{12})')
   INTO v_latest_version
   FROM public.veto_chart_paper_ticks t
   WHERE t.run_id=p_run_id ORDER BY t.slot DESC LIMIT 1;
