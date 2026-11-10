@@ -118,7 +118,7 @@ class VetoCheckpointTests(unittest.TestCase):
             folder = Path(d)
             with patch.object(mod, "fetch_json", return_value=snapshot()):
                 mod.archive_snapshot(directory=folder, dry_run=True)
-            self.assertFalse(folder.exists())
+            self.assertEqual(list(folder.glob("*.json")), [])
 
 if __name__ == "__main__":
     unittest.main()
