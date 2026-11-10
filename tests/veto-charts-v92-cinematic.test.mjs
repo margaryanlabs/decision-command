@@ -32,7 +32,7 @@ test("V92 puts email input ahead of the test-only SMTP notice",()=>{
   assert.ok(accessCSS.includes(".vc92-auth .vc73-card"));
   assert.ok(accessCSS.includes("@media(max-width:550px)"));
   assert.ok(account.indexOf('id="vc73-email"') < account.indexOf('className="vc86-email-beta-note"'));
-  assert.ok(account.includes("до настройки SMTP") || account.includes("До настройки SMTP"));
+  assert.ok(account.includes("Email-доступ проходит финальную проверку."));
   assert.ok(account.includes("signInWithOtp"));
   assert.ok(account.includes("verifyOtp"));
 });
