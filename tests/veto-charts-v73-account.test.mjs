@@ -98,3 +98,14 @@ test("V73 mobile account and isolated public release are routed, without changin
   assert.match(css,/@media\(max-width:450px\)/);
   assert.doesNotMatch(css,/\.v10-chart\s*\{/);
 });
+
+test("email branding keeps OTP-only auth and avoids localhost confirmation links",()=>{
+  const email=read("docs/charts-v73/emails/confirm-otp.html");
+  const account=read("src/components/charts/veto-charts-account.tsx");
+  assert.match(email,/\{\{ \.Token \}\}/);
+  assert.doesNotMatch(email,/\{\{ \.ConfirmationURL \}\}|localhost|promptence\.tech/);
+  assert.match(email,/href="https:\/\/vetointelligence\.com\/account"/);
+  assert.match(email,/veto-email-mark\.png/);
+  assert.match(account,/emailRedirectTo:/);
+  assert.match(account,/type:"email"/);
+});
