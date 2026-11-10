@@ -5,7 +5,7 @@ import {decodeV122OwnerEvidence,type V122OwnerEvidence}
  from "@/domain/veto-charts-v122-evidence-passport";
 import "./veto-charts-v122-evidence-passport.css";
 
-type Status="LOADING"|"READY"|"AUTH_REQUIRED"|"NOT_FOUND"|"UNAVAILABLE";
+type Status="LOADING"|"READY"|"AUTH_REQUIRED"|"NOT_FOUND"|"NOT_READY"|"UNAVAILABLE";
 const stamp=(value:string,ru:boolean)=>new Date(value).toLocaleString(
  ru?"ru-RU":"en-US",{timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const translations:Record<string,[string,string]>={
@@ -43,6 +43,18 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
     if(controller.signal.aborted)return;
     if(response.status===401){setStatus("AUTH_REQUIRED");return;}
     if(response.status===404){setStatus("NOT_FOUND");return;}
+    if(response.status===503){
+      try{
+        const failure:unknown=await response.json();
+        if(controller.signal.aborted)return;
+        if(failure&&typeof failure==="object"&&!Array.isArray(failure)&&
+           (failure as Record<string,unknown>)["code"]==="MEMORY_NOT_READY"){
+          setStatus("NOT_READY");return;
+        }
+      }catch{/* treat as unavailable */}
+      if(!controller.signal.aborted)setStatus("UNAVAILABLE");
+      return;
+    }
     if(!response.ok){setStatus("UNAVAILABLE");return;}
     const raw:unknown=await response.json();
     if(controller.signal.aborted)return;
@@ -77,6 +89,8 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
        ru?"Для просмотра требуется активный вход.":"An active sign-in is required.":
        status==="NOT_FOUND"?
        ru?"Запись не найдена или недоступна этому аккаунту.":"Receipt not found or not accessible to this account.":
+       status==="NOT_READY"?
+       ru?"Серверная память ещё не подключена. Паспорт не может быть загружен.":"Server memory has not been provisioned; passport cannot be loaded.":
        ru?"Доказательства не удалось подтвердить. Данные скрыты.":"Evidence could not be verified; no data is shown."}</p>}
    {status==="READY"&&passport&&<>
      <div className="vc122-passport-grid">
