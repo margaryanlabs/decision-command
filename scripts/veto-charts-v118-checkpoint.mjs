@@ -56,7 +56,8 @@ export function verifySegment(previous,rows,expectedHead){
 
 function config(){
  const url=process.env.VETO_SUPABASE_URL??`https://${PROJECT}.supabase.co`;
- const key=process.env.VETO_SUPABASE_ANON_KEY??"";
+ const key=process.env.VETO_SUPABASE_PUBLISHABLE_KEY??
+  process.env.VETO_SUPABASE_ANON_KEY??"";
  const token=process.env.GITHUB_TOKEN??"";
  const repository=process.env.GITHUB_REPOSITORY??REPO;
  assert.equal(repository,REPO,"WRONG_GITHUB_REPOSITORY");
@@ -70,7 +71,9 @@ async function supabaseGet(c,table,search){
  const url=new URL(`${c.url}/rest/v1/${table}`);
  for(const [k,v] of Object.entries(search))url.searchParams.set(k,String(v));
  const response=await fetch(url,{headers:{
-  "apikey":c.key,"Authorization":`Bearer ${c.key}`,
+  "apikey":c.key,
+  ...(c.key.startsWith("eyJ")?{"Authorization":`Bearer ${c.key}`}:{}),
+  // sb_publishable_ is a public API key, NOT a bearer user JWT.
   "Accept":"application/json"
  },signal:AbortSignal.timeout(25000)});
  if(!response.ok)throw Error(`PUBLIC_PROOF_API_${response.status}`);
