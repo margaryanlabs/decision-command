@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
 import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v84NextVisibleDrawingId} from "@/domain/veto-charts-v84-gesture-drawings";
@@ -231,6 +232,20 @@ export function VetoChartsExperience() {
   const ru = locale === "ru";
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  const [memberSignedIn,setMemberSignedIn]=useState(false);
+  useEffect(()=>{
+    if(!standaloneReview)return;
+    const auth=vetoChartsSupabase();
+    if(!auth)return;
+    let mounted=true;
+    void auth.auth.getUser().then(({data,error})=>{
+      if(mounted)setMemberSignedIn(!!data.user&&!error);
+    }).catch(()=>{if(mounted)setMemberSignedIn(false);});
+    const {data:{subscription}}=auth.auth.onAuthStateChange((_event,session)=>{
+      if(mounted)setMemberSignedIn(!!session?.user);
+    });
+    return()=>{mounted=false;subscription.unsubscribe();};
+  },[standaloneReview]);
   // Diagnostics never run for ordinary visitors. The overlay measures only
   // local browser-frame cadence, and no telemetry leaves the device.
   const perfProbe=standaloneReview&&typeof window!=="undefined"&&
@@ -1447,11 +1462,11 @@ export function VetoChartsExperience() {
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {standaloneReview ? <Link className="v18-signin vc86-terminal-signup"
-          to="/register" data-v73-account-link
-          aria-label={ru?"Регистрация или вход в VETO Charts":"Create account or sign in"}>
+          to={memberSignedIn?"/account":"/register"} data-v73-account-link
+          aria-label={memberSignedIn?(ru?"Мой кабинет VETO":"My VETO account"):(ru?"Регистрация или вход в VETO Charts":"Create account or sign in")}>
           <UserRound size={16}/>
-          <span className="vc86-signup-desktop">{ru?"Регистрация":"Sign up"}</span>
-          <span className="vc86-signup-mobile">{ru?"Войти":"Login"}</span>
+          <span className="vc86-signup-desktop">{memberSignedIn?(ru?"Кабинет":"My account"):(ru?"Регистрация":"Sign up")}</span>
+          <span className="vc86-signup-mobile">{memberSignedIn?(ru?"Кабинет":"Account"):(ru?"Войти":"Login")}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
         </a>}
@@ -2790,7 +2805,7 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
-          {standaloneReview && <Link className="v45-more-legal" to="/register">
+          {standaloneReview && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
             <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}
           <Link className="v45-more-legal" to="/support">
