@@ -49,7 +49,7 @@
     "test:charts-legal-browser": "node tests/veto-charts-legal-browser.mjs",
     "test:charts-institutional-browser": "node tests/veto-charts-institutional-browser.mjs",
     "qa:charts-v10:browser": "npm run qa:charts-v10 && npm run test:charts-review-browser",
-    "test:charts-memory": "node --experimental-strip-types --test tests/veto-charts-prospective-memory.test.mjs tests/veto-charts-prospective-memory-security.test.mjs tests/veto-charts-historical-window.test.mjs tests/veto-charts-receipt-integrity.test.mjs",
+    "test:charts-memory": "node --experimental-strip-types --test tests/veto-charts-prospective-memory.test.mjs tests/veto-charts-prospective-memory-security.test.mjs tests/veto-charts-historical-window.test.mjs tests/veto-charts-receipt-integrity.test.mjs tests/veto-decision-memory-review-v120.test.mjs",
     "test:charts-auth-v49": "node --test tests/veto-charts-v49-auth-on-demand.test.mjs",
     "audit:charts-deps-v49": "node scripts/charts-v49-audit-report.mjs",
     "test:charts-recovery-v50": "node --test tests/veto-charts-v50-recovery.test.mjs",
