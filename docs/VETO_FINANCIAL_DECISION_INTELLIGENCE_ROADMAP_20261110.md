@@ -1,0 +1,139 @@
+# VETO Financial Decision Intelligence — staged integration plan
+**2026-11-10 · DRAFT IMPLEMENTATION · NOT A PRODUCTION RELEASE**
+
+## Architecture decision
+VETO Charts remains the low-friction market terminal and research workbench. VETO
+Intelligence remains the institutionally governed source of decision, risk,
+counterfactual, market-state, model, outcome and data-quality evidence. The same
+repository already contains both systems. Do not duplicate the Python decision
+authority in TypeScript or expose the institutional DB to the public browser.
+
+`Charts → typed, read-only projection API → versioned Intelligence models`
+
+No direct frontend access to ClickHouse raw tables, Supabase service credentials,
+exchange private keys or execution RPCs. Different Supabase projects are already
+used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
+
+## In this review branch — actual code, no release assertion
+
+### Charts
+- `src/domain/veto-proof-desk.ts`: independently computes descriptive
+  matched-window strategy-minus-BUY_HOLD differences from the existing V113
+  historical model. Exact interval, fold dates and candle counts must match or
+  all relative results are withheld. No model is approved for real trading.
+- `src/components/charts/veto-charts-v113-validation-panel.tsx`: adds
+  PROOF DESK comparison to historical Strategy Validation; never compares
+  historical P&L to actual forward Paper Bot.
+- `src/components/charts/veto-charts-context-panel.tsx`: exposes the
+  existing historical module behind a user-opened Research accordion.
+  No market requests occur before the user presses the existing Run button.
+- UI follows existing burgundy/graphite visual tokens and stacks on mobile.
+- `tests/veto-proof-desk-v118.test.mjs`: paired-control, source rejection,
+  misaligned folds, no authority, and future-only decision-twin checks.
+
+### Decision research bridge
+- `src/domain/veto-decision-twin.ts` and the existing
+  `veto-charts-v72-decision-passport.tsx`: compare a *frozen observed market
+  direction* with subsequent four-bar market movement, opposite direction and
+  a flat/no-exposure 0% reference. This is **not** a hypothetical trade P&L:
+  no entry fills, stops, costs, funding or sizing are modeled here. Without a
+  clean, future-only outcome there is NO twin result.
+- V72 passport state is ephemeral and explicitly NOT a signed persistent
+  institutional decision; do not market this as customer performance history.
+
+### Intelligence, offline-only
+- `services/veto_intelligence/veto_intelligence/research_trial_protocol.py`:
+  deterministic manifest and exact-cadence paired forward-window reviewer.
+  No DB calls or public publishing. Digest is reproducibility metadata, NOT
+  independent trusted-time attestation. Complete output stays descriptive.
+- `services/veto_intelligence/tests/test_research_trial_protocol.py`: reject
+  future leakage, gaps, duplicates, expired/pre-window declarations, altered
+  hashes and accidental promotion.
+- Reuse existing production-grade `decision_evidence_passport.py`,
+  `counterfactual_simulation.py`, `research_experiment.py`,
+  `locked_comparison.py`, `model_passport.py` and `strategy_sample_status.py`.
+  Those modules are not reimplemented or wired into consumer order admission.
+
+## Capability placement / gates
+
+| Stage | User-facing Charts | Internal Intelligence | Owner gate |
+| --- | --- | --- | --- |
+| P0 source clarity | Source receipts, L2/CVD, evidence veto | Provider health, gaps, lineage | Real-time source, rate limit & licensing |
+| P0 decision proof | Research Passport; observed Twin | Decision Passport, immutable evidence | Confirm exact predecision source SHA + trusted UTC |
+| P0 strategies | Costed V113 historical validation vs passive control | Walk-forward, adjusted benchmarks, lookahead protections | Full CI + real browser checks |
+| P1 forward trial | Public Paper readout *only if backed by durable data* | Prepared protocol, trusted-time commit, paired evidence | Auth/RLS, append-only records, independent clock |
+| P1 paper risk | Risk state, pause, journal, observer | Paper independent engine, fill/model reconciliation | Two-account hostile RPC test + supervisor heartbeat |
+| P1 memory | Opt-in personal journal + outcome follow-up | Owner-scoped evidence ledger and corrections | Consent, retention, export, deletion |
+| P2 market regimes | Simple observable regime and 'WAIT' rationale | Cross-venue multi-timeframe regime engine | Versioning, calibration and drift monitor |
+| P2 macro / on-chain | Selected verified highlights | Licensed vendor adapters, alternative data plane | Cost and commercial data rights |
+| P3 real capital | Locked until external compliance & reliability | Separate execution authorization, exchange vault | Legal, KYC if required, revocation, reconciliation |
+| P3 HFT | Do NOT market HFT performance | Offline microstructure/queue research | Dedicated latency & exchange terms |
+
+## The next six build slices
+
+### Slice 1 — release/technical correctness
+- Build against exact new branch SHA; verify install, TS, research suite,
+  browser at 360/390/768/1440 and Galaxy Fold, OTP real inbox, and all existing
+  paper-control security gates.
+- Do **not** move institutional VETO `main`, run SQL migrations or promote the
+  standalone V109 RC until its existing prerelease gates are green.
+
+### Slice 2 — publishable trial registry (NOT implemented here)
+- Create an append-only, server-owned research trial ledger and audit records:
+  immutable `trial_id`, protocol digest, precommitted UTC registration, source
+  rights, status changes, complete account-independent return stream, invalidation,
+  funding/fees/slippage and signed publication projection.
+- Client receives published, redacted read-only snapshot with source links.
+- No public INSERT or paper worker promotion rights.
+- Paired benchmark must have same market, window, strategy version, costs,
+  source health and exact timestamps. Declare multiple-testing correction and
+  non-independence explicitly. A complete paper result is NOT a live guarantee.
+
+### Slice 3 — Intelligence projection contract
+- Versioned, tenant-safe read APIs for `decision_passport`, outcome and
+  `counterfactual`; forbid privileged DB calls from Charts. Preserve status
+  separation: source gap ≠ bearish forecast, observation ≠ decision.
+- Provenance IDs, decision horizon, confidence calibration and data age visible.
+- Avoid exporting personally identifiable journals to public pages.
+
+### Slice 4 — strategy research improvement
+- Frozen preregistered hypothesis IDs; purge/embargo walk-forward; realistic
+  fees, spreads, funding, queue impact and venue-specific latency. Preserve
+  failed trials, use out-of-time and cross-regime cohorts.
+- Review trend-following/vol-scaled, breakout+flow, range reversion and funding
+  basis as separate families. Do not invent winning strategy scores.
+- Reconcile server paper receipt with model and orderbook evidence; prohibit
+  paper profitability claims when incomplete.
+
+### Slice 5 — product/UX
+- Compact Passport on the chart; detailed proof in secondary inspector.
+- Personal decision journal with explicit opt-in and safe account boundaries.
+- Progressive detail instead of rendering Bloomberg-scale panels by default.
+- English translation of the currently Russian-only V113 detailed lab.
+
+### Slice 6 — commercial
+- First 20–50 external beta users: measure activation, 7/30-day retention,
+  source failure, time-to-insight, ratio of evidence vetoes, usefulness of
+  follow-up observations, buyer willingness to pay and support burden.
+- Verify payment merchant, webhooks, entitlements, refunds and contract/data
+  rights BEFORE enabling PRO payment acceptance.
+- Pricing is a test hypothesis; no revenue or alpha projections may be claimed
+  to have been achieved.
+
+## Reviewer checklist (mandatory before merging)
+```sh
+npm ci
+npm run test:charts-validation-v113
+npm run test:charts-decision-passport-v72
+npm run typecheck:charts
+npm run build:charts-render
+npm run qa:charts:production
+cd services/veto_intelligence
+python -m unittest tests.test_research_trial_protocol -v
+```
+Review: existing `V109_PAPER_RC.md`; browser QA at source SHA; external SMTP;
+cross-user Supabase RLS/API; public worker service; signed source transparency;
+funding/fee methodology; human trading/regulatory compliance.
+
+**No code in this slice places orders, has authority to promote models, modifies
+production data, or certifies an economically profitable strategy.**
