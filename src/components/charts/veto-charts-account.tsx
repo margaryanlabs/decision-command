@@ -1,7 +1,7 @@
-import {useCallback,useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3} from "lucide-react";
+  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -21,8 +21,14 @@ import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
   VETO_EMAIL_OTP_RETRY_MS,VETO_EMAIL_OTP_LENGTH,normalizeVetoEmailOtp,isValidVetoEmailOtp,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
 
+const VetoChartsExchangeReadOnly=lazy(()=>import("./veto-charts-v112-trading-lab")
+  .then(x=>({default:x.VetoChartsExchangeReadOnly})));
+const VetoChartsPaperJournal=lazy(()=>import("./veto-charts-v112-trading-lab")
+  .then(x=>({default:x.VetoChartsPaperJournal})));
+const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
+  .then(x=>({default:x.VetoChartsQuantLab})));
 type Mode="register"|"login";
-type AccountTab="overview"|"profile"|"watchlist"|"cloud";
+type AccountTab="overview"|"profile"|"watchlist"|"cloud"|"journal"|"exchange"|"quant";
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
@@ -83,6 +89,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
   const [tab,setTab]=useState<AccountTab>("overview");
+  const [mobileMore,setMobileMore]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
@@ -434,6 +441,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <nav className="vc111-side-nav" aria-label="Разделы личного кабинета">
                 <button type="button" data-active={tab==="overview"} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={18}/>Обзор</button>
                 <button type="button" data-active={tab==="watchlist"} aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={18}/>Мои рынки <span>{favoriteItems.length}</span></button>
+                <button type="button" data-active={tab==="journal"} aria-pressed={tab==="journal"} onClick={()=>setTab("journal")}><BookOpen size={18}/>Дневник Paper</button>
+                <button type="button" data-active={tab==="quant"} aria-pressed={tab==="quant"} onClick={()=>setTab("quant")}><FlaskConical size={18}/>Strategy Lab</button>
+                <button type="button" data-active={tab==="exchange"} aria-pressed={tab==="exchange"} onClick={()=>setTab("exchange")}><Wallet size={18}/>Мои биржи</button>
                 <Link to="/veto-charts"><ChartCandlestick size={18}/>Терминал <ExternalLink size={13}/></Link>
                 <button type="button" data-active={tab==="cloud"} aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={18}/>Синхронизация</button>
                 <button type="button" data-active={tab==="profile"} aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={18}/>Аккаунт</button>
@@ -446,12 +456,20 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             </aside>
             <div className="vc111-content">
             <nav className="vc111-mobile-nav" aria-label="Разделы кабинета">
-              <button type="button" aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={20}/><span>Обзор</span></button>
-              <button type="button" aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={20}/><span>Рынки</span></button>
+              <button type="button" aria-pressed={tab==="overview"} onClick={()=>{setTab("overview");setMobileMore(false);}}><LayoutDashboard size={20}/><span>Обзор</span></button>
               <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
-              <button type="button" aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={20}/><span>Облако</span></button>
-              <button type="button" aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={20}/><span>Профиль</span></button>
+              <button type="button" aria-pressed={tab==="journal"} onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={20}/><span>Дневник</span></button>
+              <button type="button" aria-pressed={tab==="quant"} onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={20}/><span>Lab</span></button>
+              <button type="button" aria-expanded={mobileMore} aria-controls="vc112-mobile-more" onClick={()=>setMobileMore(x=>!x)}>
+                {mobileMore?<X size={20}/>:<Menu size={20}/>}<span>Ещё</span></button>
             </nav>
+            {mobileMore&&<div className="vc112-mobile-more" id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
+              <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
+              <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
+              <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Подключение биржи</button>
+              <button type="button" onClick={()=>{setTab("cloud");setMobileMore(false);}}><Cloud size={18}/>Синхронизация</button>
+              <button type="button" onClick={()=>{setTab("profile");setMobileMore(false);}}><Settings2 size={18}/>Аккаунт</button>
+            </div>}
             <div className="vc73-member-line"><div><small>ACCOUNT</small><strong>
               {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
@@ -495,6 +513,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" className="vc110-shortcut" onClick={()=>setTab("watchlist")}>
                   <Bookmark size={22}/><strong>Мои рынки</strong>
                   <span>{favoriteItems.length?"Открыть избранное":"Добавить рынки для наблюдения"}</span><ChevronRight size={17}/></button>
+                <button type="button" className="vc110-shortcut" onClick={()=>setTab("journal")}>
+                  <BookOpen size={22}/><strong>Дневник торговли</strong>
+                  <span>Серверный журнал виртуальных исполнений</span><ChevronRight size={17}/></button>
+                <button type="button" className="vc110-shortcut" onClick={()=>setTab("quant")}>
+                  <FlaskConical size={22}/><strong>Quant Strategy Lab</strong>
+                  <span>Гипотезы и наблюдаемая эффективность</span><ChevronRight size={17}/></button>
+                <button type="button" className="vc110-shortcut" onClick={()=>setTab("exchange")}>
+                  <Wallet size={22}/><strong>Подключить биржу</strong>
+                  <span>Hyperliquid · только чтение по адресу</span><ChevronRight size={17}/></button>
               </div>
               {favoriteItems.length>0&&<div className="vc111-favorites-preview">
                 <div className="vc111-section-label"><strong>ВАШИ РЫНКИ</strong><button type="button" onClick={()=>setTab("watchlist")}>Все рынки <ArrowRight size={13}/></button></div>
@@ -511,7 +538,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
               </div>}
-            </div>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
+            </div>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем торговый дневник…</p>}>
+              {member?<VetoChartsPaperJournal userId={member.user.id}/>:
+                <div className="vc111-empty-hint">Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
+            </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
+              <VetoChartsQuantLab/>
+            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем подключение биржи…</p>}>
+              <VetoChartsExchangeReadOnly/>
+            </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
                 <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
                   <p>Сохраняйте раскладку графика для переноса на другое устройство. Это не синхронизация сделок, рисунков или торговых ботов.</p></div></div>
