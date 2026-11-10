@@ -42,15 +42,16 @@ test("previous public chart deep-links do not get mistaken for the landing",()=>
 test("landing provides truthful product features and working signup/chart CTAs",()=>{
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   assert.match(landing,/data-v86-landing="true"/);
-  assert.match(landing,/<Link to="\/register"/);
-  assert.match(landing,/<Link to="\/login"/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
+  assert.match(landing,/signedIn\?"\/account":"\/login"/);
+  assert.match(landing,/Кабинет/);
   assert.match(landing,/<Link to="\/veto-charts"/);
   const motion=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
   assert.match(motion,/Интерактивная визуализация/);
   assert.match(motion,/не котировки и не торговый сигнал/i);
-  assert.match(landing,/SMTP/);
-  assert.match(landing,/без аккаунта/);
+  assert.match(landing,/Вход по email с одноразовым кодом/);
+  assert.match(landing,/Без обязательной регистрации/);
   assert.match(landing,/<Link to="\/privacy"/);
   assert.match(landing,/<Link to="\/risk-disclosure"/);
   assert.doesNotMatch(landing,/guaranteed profit|100% profit|100% win|guaranteed returns/i);

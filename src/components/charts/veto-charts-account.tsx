@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,LayoutDashboard,ChartCandlestick,Settings2,ChevronRight} from "lucide-react";
+  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -395,14 +395,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </>}
           {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
             <LockKeyhole size={17}/>
-            <span><strong>Email-доступ: тестовый режим.</strong>
-            {" "}До настройки SMTP коды доступны только разрешённым адресам команды.
+            <span><strong>Email-доступ проходит финальную проверку.</strong>
+            {" "}Письма отправляются через настроенный SMTP; доставку и вход для новых адресов ещё проверяем.
             {" "}Графики открываются без входа.</span>
             <Link to="/veto-charts">Смотреть графики <ArrowRight size={13}/></Link>
           </div>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
             {emailPublicReady?"Подтверждение email: одноразовый код, без пароля.":
-              "Тестовый доступ: до настройки SMTP письма доступны только разрешённым адресам команды проекта."}</p>
+              "Доставка email-кодов проверяется. Если письма нет, проверьте папку «Спам»."}</p>
           <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
         </div>:<>
           <div className="vc73-member">
