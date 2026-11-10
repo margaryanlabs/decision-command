@@ -18,6 +18,9 @@ const goodNumber = (v: unknown): number | null => {
   return Number.isFinite(n) && n > 0 && n < 1e10 ? n : null;
 };
 import { evaluatePaperHypothesis, type PaperHypothesis, type PaperBar, type PaperBookEvidence } from "./strategy.ts";
+// Fingerprint of the EXACT strategy.ts Git blob deployed with this worker.
+// Only evaluator source provenance: SQL execution and risk policy are unversioned.
+const PAPER_EVALUATOR_SOURCE = "e4502f767cdf" as const;
 type Run = { id: string; symbol: string; strategy: PaperHypothesis };
 type Bar = PaperBar;
 
@@ -155,7 +158,10 @@ Deno.serve(async (req: Request) => {
     );
     const result = await db.rpc("veto_chart_paper_worker_record", {
       p_id: run.id, p_price: price, p_at: new Date(decisionTime).toISOString(),
-      p_signal: signal.signal, p_reason: signal.reason,
+      p_signal: signal.signal,
+      // Persist the source marker on every new minute observation. Never
+      // backfill historic observations without a verifiable deployment receipt.
+      p_reason: (`PV:${PAPER_EVALUATOR_SOURCE} | ` + signal.reason).slice(0,300),
     });
     if (result.error) { out.failures++; continue; }
     const payload = result.data as { state?: string; action?: string } | null;
