@@ -149,9 +149,11 @@ try{
       // Intercept the auth API only for this test. No verification email is
       // delivered; this checks the real UI request mutex, not SMTP readiness.
       let otpRequests=0;
-      await ctx.route("**/auth/v1/otp",async route=>{
+      await ctx.route(/\/auth\/v1\/otp(?:\?.*)?$/,async route=>{
         if(route.request().method()!=="POST")return route.continue();
         otpRequests++;
+        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),address+"/account",
+          "OTP confirmation must return to the requesting site, never localhost defaults");
         await new Promise(resolve=>setTimeout(resolve,250));
         await route.fulfill({status:200,contentType:"application/json",
           headers:{"access-control-allow-origin":"*"},body:"{}"});
