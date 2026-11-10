@@ -1,0 +1,47 @@
+# VETO Charts V118 — GitHub-hosted checkpoint of public Paper audit chains.
+# This file must live on the DEFAULT branch so GitHub's cron actually runs.
+# The checked-out script is pinned to an exact repository commit.
+# Supabase key below is a PUBLISHABLE public client key, not a secret.
+# Never place a service_role key or a credential-bearing database URL here.
+name: VETO Paper — Public Chain Checkpoints V118
+
+on:
+  schedule:
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/veto-charts-v118-checkpoint.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veto-paper-v118-external-checkpoint
+  cancel-in-progress: false
+
+jobs:
+  capture-public-paper-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      VETO_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+      VETO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_X6mI9jBbihaIGDMwqV23hA_jKDsKHjt"
+      VETO_CHECKPOINT_BRANCH: audit/veto-paper-checkpoints
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout audited, immutable V118 exporter source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: "3848aa63cc182f2688e2452f39ad5c5348b759f0"
+          persist-credentials: false
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - name: Verify archive security and chain-continuity rules
+        run: node --test tests/veto-charts-v118-checkpoint.test.mjs
+      - name: Commit new public chain segment to external GitHub audit branch
+        run: node scripts/veto-charts-v118-checkpoint.mjs
