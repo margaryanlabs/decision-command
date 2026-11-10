@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
+import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
 import "./veto-charts-prospective-memory.css";
 
 type RecordItem = {
@@ -39,6 +40,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   context: ChartContext; ru: boolean;
 }) {
   const [records, setRecords] = useState<RecordItem[]>([]);
+  const [review, setReview] = useState<MemoryReviewResult|null>(null);
   const [state, setState] = useState<MemoryState>("loading");
   const [busy, setBusy] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState(false);
@@ -47,7 +49,9 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       const token = await getToken();
-      if (!token) { if (!signal?.aborted) setState("auth"); return; }
+      if (!token) { if (!signal?.aborted) {
+        setRecords([]);setReview(null);setWriteEnabled(false);setState("auth");
+      } return; }
       const response = await fetch("/api/charts-memory", {
         headers: { Authorization: `Bearer ${token}` },
         ...(signal ? { signal } : {}),
@@ -57,12 +61,23 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       if (!response.ok || !data || typeof data !== "object" ||
           !Array.isArray((data as {receipts?: unknown}).receipts))
         throw Error("MEMORY_UNAVAILABLE");
+      // Independently re-derive the safe, capped projection from the
+      // authenticated receipts. Never display stale or mismatched statistics.
+      const payload=data as {receipts:unknown[];review?:unknown;writeEnabled?:unknown};
+      const derived=reviewProspectiveDecisionMemory(payload.receipts);
+      if(derived.state==="WITHHELD"||!payload.review||
+          JSON.stringify(derived)!==JSON.stringify(payload.review))
+        throw Error("MEMORY_REVIEW_INTEGRITY_FAILED");
       if (signal?.aborted) return;
-      setRecords((data as {receipts: RecordItem[]}).receipts);
+      setRecords(payload.receipts as RecordItem[]);
+      setReview(derived);
       setWriteEnabled((data as {writeEnabled?: unknown}).writeEnabled === true);
       setState("ready");
     } catch {
-      if (!signal?.aborted) setState("unavailable");
+      if (!signal?.aborted) {
+        setRecords([]);setReview(null);setWriteEnabled(false);
+        setState("unavailable");
+      }
     }
   }, []);
   useEffect(() => {
@@ -186,6 +201,37 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       {state === "unavailable" && <p role="status">{ru ? "Сервер или база недоступны. Никакие результаты не подставлены." : "The server or database is unavailable. No results are simulated."}</p>}
       {context.replaying && <p role="status">{ru ? "Replay: сохранение новых гипотез отключено." : "Replay: prospective capture disabled."}</p>}
       {message && <p role="status">{message}</p>}
+
+      {state==="ready"&&review&&<section className="v120-memory-review" data-v120-memory-review
+        data-v120-state={review.state}>
+        <div className="v120-memory-review-head">
+          <div><span>VETO / DECISION MEMORY EVIDENCE</span>
+            <h4>{ru?"Результаты за последние 20 серверных записей":"Results across the latest 20 server records"}</h4></div>
+          <span>{review.state==="EMPTY"?(ru?"Нет записей":"No records"):
+            (ru?"Описание":"Descriptive")}</span>
+        </div>
+        <div className="v120-memory-review-grid">
+          <div><small>{ru?"Записей":"Receipts"}</small><strong>{review.receiptCount}</strong></div>
+          <div><small>{ru?"Гипотез":"Hypotheses"}</small><strong>{review.hypothesisCount}</strong></div>
+          <div><small>{ru?"Исход подтверждён":"Outcomes observed"}</small><strong>{review.assessedCount}</strong></div>
+          <div><small>{ru?"Ожидают проверки":"Pending"}</small><strong>{review.pendingCount}</strong></div>
+          <div><small>{ru?"Недостаточно данных":"Censored"}</small><strong>{review.censoredCount}</strong></div>
+        </div>
+        <details className="v120-memory-review-detail">
+          <summary>{ru?"Что именно произошло с условиями?":"What happened to the conditions?"}</summary>
+          <div><span>{ru?"Условие пробоя подтверждалось":"Directional triggers observed"}</span>
+            <strong>{review.conditionalTriggerCount}</strong></div>
+          <div><span>{ru?"Условие отменено (включая отмену после пробоя)":"Invalidated conditions (including post-trigger)"}</span>
+            <strong>{review.invalidatedCount}</strong></div>
+          <div><span>{ru?"Пробой не наступил":"Trigger not observed"}</span>
+            <strong>{review.notTriggeredCount}</strong></div>
+          <div><span>{ru?"Диапазон сохранился / нарушился":"Range held / broken"}</span>
+            <strong>{review.rangeHeldCount} / {review.rangeBrokenCount}</strong></div>
+        </details>
+        <p>{ru
+          ?"Это анализ только последней ограниченной выборки из 20 серверных записей. Исходы относятся к рыночным условиям, а не к сделкам. Ни точность прогнозов, ни прибыльность, ни независимая аттестация не подтверждены."
+          :"Only the latest capped 20 server receipts are reviewed. Outcomes describe market conditions, not executed trades. No accuracy, profitability or independent attestation is established."}</p>
+      </section>}
       {state === "ready" && records.length === 0 && <p>{ru ? "Серверных записей пока нет." : "No server receipts yet."}</p>}
       {state === "ready" && records.map((r) => (
         <article className="v11-prospective-receipt" key={r.receipt_id}>
