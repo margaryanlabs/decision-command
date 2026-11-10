@@ -387,7 +387,7 @@ export async function readOwnedChartDecisionEvidence(ownerId:string,receiptId:st
     for(let i=0;i<rows.length;i++){
       const b=rows[i] as Record<string,unknown>|null;
       if(!b||typeof b!=="object"||Array.isArray(b)||
-        b["openTime"]!==snapshot.observedCloseMs+i*step||
+        b["openTime"]!==snapshot.sourceBars.at(-1)!.openTime+(i+1)*step||
         b["closeTime"]!==snapshot.observedCloseMs+(i+1)*step||
         !["open","high","low","close"].every(key=>
           typeof b[key]==="number"&&Number.isFinite(b[key])&&(b[key] as number)>0)||
