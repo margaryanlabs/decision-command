@@ -14,6 +14,7 @@ import {
   type MemoryInterval,
   type MemorySymbol,
   type MemoryHypothesis,
+  VETO_MEMORY_INTERVAL_MS,
 } from "../domain/chart-prospective-memory";
 
 
@@ -328,4 +329,126 @@ export async function assessRecordedChartHypotheses(ownerId: string, receiptId: 
   }
   if (inserted.status !== "OK") return { status: inserted.status };
   return { status: "ASSESSED" as const, outcomes: results };
+}
+
+
+/**
+ * V122: owner-bound, read-only evidence passport for ONE exact receipt.
+ * The existing privileged storage credentials never leave this server file,
+ * and the auth layer supplies ownerId from a verified Supabase session.
+ *
+ * No "institutional" linkage is inferred from matching symbols/timestamps.
+ */
+export async function readOwnedChartDecisionEvidence(ownerId:string,receiptId:string){
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if(!uuid.test(ownerId)||!uuid.test(receiptId))return {status:"INVALID_REQUEST" as const};
+  if(!readConfig())return {status:"NOT_CONFIGURED" as const};
+  const stored=await storageRequest(
+    "veto_chart_prospective_receipts?"+new URLSearchParams({
+      select:"receipt_id,owner_id,recorded_at,issued_at_ms,observed_close_at,symbol,timeframe,source,methodology,horizon_bars,observed_price,source_bars,source_sha256,hypotheses,receipt_sha256",
+      owner_id:"eq."+ownerId,receipt_id:"eq."+receiptId,limit:"1",
+    }),"GET",
+  );
+  if(stored.status!=="OK")return {status:stored.status};
+  const row=stored.rows[0] as Record<string,unknown>|undefined;
+  // A guessed receipt belonging to someone else is deliberately indistinguishable
+  // from a nonexistent receipt. No owner ID is ever returned to the browser.
+  if(!row)return {status:"NOT_FOUND" as const};
+  if(row["owner_id"]!==ownerId||row["receipt_id"]!==receiptId)
+    return {status:"RECEIPT_INTEGRITY_FAILED" as const};
+  const snapshot=reconstructStoredSnapshot(row);
+  if(!snapshot)return {status:"RECEIPT_INTEGRITY_FAILED" as const};
+  const assessed=await storageRequest(
+    "veto_chart_prospective_outcomes?"+new URLSearchParams({
+      select:"receipt_id,direction,result,recorded_at,evaluated_through,observed_source,observation_sha256,future_bars,methodology",
+      receipt_id:"eq."+receiptId,order:"recorded_at.asc",limit:"4",
+    }),"GET",
+  );
+  if(assessed.status!=="OK")return {status:assessed.status};
+  const outcomes=assessed.rows as Array<Record<string,unknown>>;
+  if(outcomes.length&&outcomes.length!==snapshot.hypotheses.length)
+    return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+  const observed=new Map<string,{result:string;at:string;observationSha256:string}>();
+  const originalHorizon=snapshot.observedCloseMs+
+    snapshot.horizonBars*VETO_MEMORY_INTERVAL_MS[snapshot.interval];
+  for(const record of outcomes){
+    const direction=record["direction"];
+    if(record["receipt_id"]!==receiptId||typeof direction!=="string"||
+       observed.has(direction)||record["observed_source"]!==snapshot.source||
+       record["methodology"]!=="veto-market-memory-evaluator/1.0")
+      return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    const hypothesis=snapshot.hypotheses.find(x=>x.direction===direction);
+    if(!hypothesis)return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    const rows=record["future_bars"];
+    if(!Array.isArray(rows)||rows.length!==snapshot.horizonBars)
+      return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    const step=VETO_MEMORY_INTERVAL_MS[snapshot.interval];
+    for(let i=0;i<rows.length;i++){
+      const b=rows[i] as Record<string,unknown>|null;
+      if(!b||typeof b!=="object"||Array.isArray(b)||
+        b["openTime"]!==snapshot.observedCloseMs+i*step||
+        b["closeTime"]!==snapshot.observedCloseMs+(i+1)*step||
+        !["open","high","low","close"].every(key=>
+          typeof b[key]==="number"&&Number.isFinite(b[key])&&(b[key] as number)>0)||
+        typeof b["volume"]!=="number"||!Number.isFinite(b["volume"])||
+        (b["volume"] as number)<0||
+        (b["high"] as number)<Math.max(b["open"] as number,b["close"] as number)||
+        (b["low"] as number)>Math.min(b["open"] as number,b["close"] as number))
+        return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    }
+    const recordedAt=Date.parse(String(record["recorded_at"]??""));
+    const evaluatedThrough=Date.parse(String(record["evaluated_through"]??""));
+    if(!Number.isFinite(recordedAt)||!Number.isFinite(evaluatedThrough)||
+      recordedAt<originalHorizon||recordedAt<evaluatedThrough||
+      evaluatedThrough!==originalHorizon||
+      typeof record["observation_sha256"]!=="string"||
+      !/^[a-f0-9]{64}$/.test(record["observation_sha256"]))
+      return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    // An internal stored SHA alone is insufficient: recompute the SHA from
+    // those exact future bars and the assessment rule from the frozen hypothesis.
+    const recomputedSha=shaRecordSource(rows as ProspectiveSnapshot["sourceBars"]);
+    if(recomputedSha!==record["observation_sha256"]||
+      assessProspectiveHypothesis({snapshot,hypothesis,
+        futureBars:rows as ProspectiveSnapshot["sourceBars"],
+        evaluatedAtMs:recordedAt})!==record["result"])
+      return {status:"OUTCOME_INTEGRITY_FAILED" as const};
+    observed.set(direction,{
+      result:record["result"] as string,
+      at:new Date(evaluatedThrough).toISOString(),
+      observationSha256:recomputedSha,
+    });
+  }
+  const recordedAt=row["recorded_at"];
+  if(typeof recordedAt!=="string"||!Number.isFinite(Date.parse(recordedAt))||
+    typeof row["source_sha256"]!=="string"||
+    typeof row["receipt_sha256"]!=="string")
+    return {status:"RECEIPT_INTEGRITY_FAILED" as const};
+  return {
+    status:"OK" as const,
+    evidence:{
+      kind:"VETO_CHART_OWNER_EVIDENCE_V1" as const,
+      scope:"OWNER_CHART_PROSPECTIVE_ONLY" as const,
+      receiptId,symbol:snapshot.symbol,interval:snapshot.interval,
+      recordedAt,observedCloseAt:new Date(snapshot.observedCloseMs).toISOString(),
+      observedPrice:snapshot.observedPrice,
+      source:snapshot.source,methodology:snapshot.method,
+      horizonBars:snapshot.horizonBars,
+      receiptSha256:row["receipt_sha256"],
+      sourceSha256:row["source_sha256"],
+      receiptIntegrityVerified:true as const,
+      outcomeState:outcomes.length?"OBSERVED" as const:"PENDING" as const,
+      hypotheses:snapshot.hypotheses.map(h=>{
+        const outcome=observed.get(h.direction);
+        return {
+          direction:h.direction,trigger:h.trigger,invalidation:h.invalidation,
+          lower:h.lower,upper:h.upper,evidenceIds:h.evidenceIds,
+          outcome:outcome??null,
+        };
+      }),
+      institutionalLink:{state:"NOT_CONNECTED" as const,decisionId:null},
+      independentlyAttested:false as const,
+      tradingReturnsMeasured:false as const,
+      authorizesTrade:false as const,
+    },
+  };
 }
