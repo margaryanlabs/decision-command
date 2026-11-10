@@ -47,8 +47,8 @@ test("V106: rebuilt HOME is actual React and preserves real links and both langu
   assert.match(landing,/vc106-card-art-\$\{item.number\}/);
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
   assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/<Link to="\/register"/);
-  assert.match(landing,/email.*SMTP|SMTP/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
+  assert.match(landing,/Вход по email с одноразовым кодом/);
   assert.match(landing,/ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ/);
   assert.doesNotMatch(landing,/120K\+|99,98%|< 50 мс/);
 });
