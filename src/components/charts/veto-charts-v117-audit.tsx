@@ -4,6 +4,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {AlertTriangle,CheckCircle2,Database,FileCheck2,LockKeyhole,RefreshCcw} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {evaluatePaperProofGate,type PaperProofSummary} from "@/domain/veto-paper-proof-gate";
 import "./veto-charts-v117-audit.css";
 
 type AuditStatus={
@@ -39,7 +40,9 @@ function decode(v:unknown,runId:string,publicObserver:boolean):AuditStatus{
 const when=(v:string|null)=>v&&Number.isFinite(Date.parse(v))?
  new Date(v).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",
  minute:"2-digit",timeZone:"UTC"})+" UTC":"—";
-export function VetoChartsPaperAudit({runId,publicObserver}:{runId:string;publicObserver:boolean}){
+export function VetoChartsPaperAudit({runId,publicObserver,evidenceSummary}:{
+ runId:string;publicObserver:boolean;evidenceSummary:PaperProofSummary;
+}){
  const [status,setStatus]=useState<AuditStatus|null>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -57,6 +60,7 @@ export function VetoChartsPaperAudit({runId,publicObserver}:{runId:string;public
   }}finally{if(request===epoch.current)setBusy(false);}
  },[runId,publicObserver]);
  useEffect(()=>{void load();return()=>{epoch.current++;};},[load]);
+ const combined=evaluatePaperProofGate(evidenceSummary,status);
  const mismatch=status?.local_integrity==="MISMATCH_DETECTED";
  const verified=status?.local_integrity==="IN_DATABASE_CHAIN_MATCHES";
  return <section className="vc117-audit" data-v117-audit>
@@ -70,6 +74,27 @@ export function VetoChartsPaperAudit({runId,publicObserver}:{runId:string;public
   </header>
   {error&&<p role="alert" className="vc117-error"><AlertTriangle size={17}/>{error}</p>}
   {busy&&!status&&!error&&<p role="status" className="vc117-wait">Проверяем цепочку SHA-256 и исходные записи…</p>}
+  <section className="vc119-proof-gate" data-v119-paper-proof-gate data-v119-state={combined.state}>
+   <div className="vc119-gate-title"><ShieldCheck size={17}/><div>
+     <small>VETO / RESEARCH ADMISSION GATES</small>
+     <h5>Проверка полноты Paper-доказательств</h5>
+   </div></div>
+   <div className="vc119-gate-state" data-state={combined.state}>
+     {combined.state==="DESCRIPTIVE_ONLY"?"Данные пригодны лишь для описательного исследования":
+      combined.state==="INTEGRITY_BLOCKED"?"Блокировка: противоречие или нарушение целостности":
+      combined.state==="SOURCE_DEGRADED"?"Источник устарел — заключение отложено":
+      combined.state==="EARLY_SAMPLE"?"Недостаточная выборка — заключение отложено":
+      "Недостаточно подтверждённых данных"}
+   </div>
+   <div className="vc119-gate-list">{combined.gates.map(check=>
+     <div key={check.id} data-gate-state={check.state}>
+       <span><i aria-hidden="true"/>{check.id.replaceAll("_"," ")}</span>
+       <strong>{check.state}</strong>
+     </div>)}</div>
+   <p>Временные окна, число закрытий, доля рыночных наблюдений и внутренняя цепочка
+      проверяются совместно. Даже когда все доступные внутренние проверки пройдены,
+      это не независимая аттестация, не подтверждённая прибыльность и не допуск к реальной торговле.</p>
+  </section>
   {status&&<>
    <div className="vc117-result" data-integrity={status.local_integrity}>
     {verified?<CheckCircle2 size={20}/>:mismatch?<AlertTriangle size={20}/>:<Database size={20}/>}
