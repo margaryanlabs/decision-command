@@ -1,4 +1,5 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
@@ -25,7 +26,7 @@ const content={
     leadAccent:"АНАЛИЗ ОБЯЗАН.",
     intro:"VETO соединяет график, структуру рынка, доказательства и проверяемые сценарии. Не угадывай следующее движение — исследуй то, что известно.",
     explore:"Исследовать графики",create:"Создать аккаунт",
-    authNote:"Email-регистрация пока в тестировании: доставка кодов для всех адресов заработает после подключения SMTP. Графики можно открыть без аккаунта.",
+    authNote:"Вход по email с одноразовым кодом. После подтверждения откроется ваш личный кабинет.",
     observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
     visual:"Схематичное изображение, не актуальные котировки.",
     data:"Подтверждение источника",layers:"Слои анализа",memory:"Исторический контекст",
@@ -37,7 +38,7 @@ const content={
     f4:"Собственные линии",f4body:"Строй уровни и трендовые линии, отменяй изменения и храни рисунки локально.",
     f5:"Персональное пространство",f5body:"Избранные рынки и добровольная облачная копия настроек после входа в аккаунт.",
     f6:"Ответственный анализ",f6body:"Информация для исследований, не исполнение сделок и не гарантия доходности.",
-    stepsTitle:"Начать просто",step1:"Открой график",step1b:"Без обязательной регистрации.",step2:"Проверь данные",step2b:"Исследуй свечи, уровни и объяснения.",step3:"Сохрани свою работу",step3b:"Создай аккаунт, когда доставка email-кодов будет готова.",
+    stepsTitle:"Начать просто",step1:"Открой график",step1b:"Без обязательной регистрации.",step2:"Проверь данные",step2b:"Исследуй свечи, уровни и объяснения.",step3:"Сохрани свою работу",step3b:"Подтверди email и открой личный кабинет.",
     finalKicker:"НЕ СИГНАЛ. ДОКАЗАТЕЛЬСТВО.",finalHead:"Войди в рынок подготовленным.",
     finalBody:"VETO Charts — публичный аналитический инструмент. Обучающие исследования не заменяют самостоятельную оценку риска.",
     privacy:"Приватность",terms:"Условия",risk:"Риски",support:"Поддержка",
@@ -52,7 +53,7 @@ const content={
     leadAccent:"YOUR ANALYSIS DOES.",
     intro:"One research workspace for candles, market structure, evidence and conditional scenarios. Do not guess the next move. Verify what is known.",
     explore:"Explore charts",create:"Create account",
-    authNote:"Email registration remains in testing: sending verification codes to everyone requires custom SMTP. You can view charts without an account.",
+    authNote:"Sign in using a one-time email code. Your personal dashboard opens after verification.",
     observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
     visual:"Schematic visual, not a live price feed.",
     data:"Source verification",layers:"Analytical layers",memory:"Historical context",
@@ -64,7 +65,7 @@ const content={
     f4:"Manual drawings",f4body:"Mark levels and trend lines, undo edits and keep drawings on your device.",
     f5:"Personal workspace",f5body:"Saved markets and optional cloud preferences once you have signed in.",
     f6:"Responsible research",f6body:"Information for research, not execution or promised returns.",
-    stepsTitle:"Start in three steps",step1:"Open charts",step1b:"No required registration.",step2:"Verify evidence",step2b:"Explore candles, levels and explanations.",step3:"Keep your workspace",step3b:"Create an account when verification email delivery is ready.",
+    stepsTitle:"Start in three steps",step1:"Open charts",step1b:"No required registration.",step2:"Verify evidence",step2b:"Explore candles, levels and explanations.",step3:"Keep your workspace",step3b:"Confirm your email to access your dashboard.",
     finalKicker:"NOT A SIGNAL. EVIDENCE.",finalHead:"Go to market with evidence.",
     finalBody:"VETO Charts is a public research tool. Educational analytics do not replace your own risk assessment.",
     privacy:"Privacy",terms:"Terms",risk:"Risk",support:"Support",
@@ -77,6 +78,19 @@ export function VetoChartsLanding(){
     navigator.language.toLowerCase().startsWith("ru"));
   const [showAllFeatures,setShowAllFeatures]=useState(false);
   const [activeMethod,setActiveMethod]=useState(0);
+  const [signedIn,setSignedIn]=useState(false);
+  useEffect(()=>{
+    const auth=vetoChartsSupabase();
+    if(!auth)return;
+    let live=true;
+    void auth.auth.getUser().then(({data,error})=>{
+      if(live)setSignedIn(!!data.user&&!error);
+    }).catch(()=>{if(live)setSignedIn(false);});
+    const {data:{subscription}}=auth.auth.onAuthStateChange((_event,session)=>{
+      if(live)setSignedIn(!!session?.user);
+    });
+    return()=>{live=false;subscription.unsubscribe();};
+  },[]);
   const t=ru?content.ru:content.en;
   const cards=[
     {title:t.f1,description:t.f1body,Icon:Database,number:"01"},
@@ -129,8 +143,8 @@ export function VetoChartsLanding(){
       <div className="vc86-head-actions">
         <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
-        <Link to="/login" className="vc86-signin">{t.logIn}</Link>
-        <Link to="/register" className="vc86-head-cta">{t.signUp}<ArrowUpRight size={15}/></Link>
+        <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
+        <Link to={signedIn?"/account":"/register"} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):t.signUp}<ArrowUpRight size={15}/></Link>
       </div>
     </header>
     <main>
@@ -158,8 +172,8 @@ export function VetoChartsLanding(){
             <Link to="/veto-charts" className="vc86-cta-primary">
               {t.explore}<ArrowUpRight size={20}/>
             </Link>
-            <Link to="/register" className="vc86-cta-secondary">
-              {t.create}<ArrowRight size={18}/>
+            <Link to={signedIn?"/account":"/register"} className="vc86-cta-secondary">
+              {signedIn?(ru?"Личный кабинет":"Dashboard"):t.create}<ArrowRight size={18}/>
             </Link>
           </div>
           <div className="vc92-hero-evidence vc106-hero-evidence" aria-label={ru?"Этапы аналитики":"Research steps"}>
@@ -247,7 +261,7 @@ export function VetoChartsLanding(){
         <div><small>{t.finalKicker}</small><h2>{t.finalHead}</h2><p>{t.finalBody}</p></div>
         <div className="vc106-final-actions">
           <Link to="/veto-charts" className="vc86-cta-secondary">{t.terminal}<ArrowUpRight size={19}/></Link>
-          <Link to="/register" className="vc86-cta-primary">{t.create}<ArrowRight size={19}/></Link>
+          <Link to={signedIn?"/account":"/register"} className="vc86-cta-primary">{signedIn?(ru?"Мой кабинет":"Dashboard"):t.create}<ArrowRight size={19}/></Link>
         </div>
       </section>
     </main>

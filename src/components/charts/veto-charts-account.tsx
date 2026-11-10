@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send} from "lucide-react";
+  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,LayoutDashboard,ChartCandlestick,Settings2,ChevronRight} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -11,14 +11,16 @@ import "./veto-charts-account.css";
 import "./veto-charts-v86-entry.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-access.css";
+import "./veto-charts-v110-account.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
-  VETO_EMAIL_OTP_RETRY_MS,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
+  VETO_EMAIL_OTP_RETRY_MS,VETO_EMAIL_OTP_LENGTH,normalizeVetoEmailOtp,isValidVetoEmailOtp,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
 
 type Mode="register"|"login";
+type AccountTab="overview"|"profile"|"watchlist";
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
@@ -37,6 +39,12 @@ function deliveryError(error:unknown):string{
   if(/rate.limit|too many requests|429/i.test(original))
     return "Лимит отправки email-кодов достигнут. Повторите попытку позднее.";
   return original;
+}
+function otpVerificationError(error:unknown):string {
+  const raw=message(error);
+  if(/token has expired|token.*invalid|expired.*token|otp expired|invalid.*otp|invalid.*token/i.test(raw))
+    return "Этот код недействителен, истёк или уже использован. Если вы нажали кнопку в письме, аккаунт мог открыться в другом окне. Иначе запросите новый код.";
+  return raw;
 }
 function telegramError(code:string):string{
   if(code==="TELEGRAM_LOGIN_NOT_CONFIGURED")
@@ -71,7 +79,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [name,setName]=useState("");
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
-  const [tab,setTab]=useState<"profile"|"watchlist">("profile");
+  const [tab,setTab]=useState<AccountTab>("overview");
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
   useEffect(()=>{
@@ -169,7 +177,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setEmail(emailValue);setCode("");setCodeSent(true);
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
-      setNotice("Если письмо может быть доставлено на этот адрес, в нём будет шестизначный код.");
+      setNotice("Письмо отправлено. Введите полный восьмизначный код. Если подтвердите вход по кнопке из письма, код станет недействителен.");
     }catch(e){setError(deliveryError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -178,16 +186,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
-      if(!/^\d{6}$/.test(code.trim()))throw Error("Введите шесть цифр из письма.");
+      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите все восемь цифр из письма.");
       const {data,error:authError}=await client.auth.verifyOtp({
         email,token:code.trim(),type:"email",
       });
       if(authError)throw authError;
       if(!data.user)throw Error("Не удалось подтвердить пользователя.");
       await loadMember(data.user);
-      setNotice("Email подтверждён. Добро пожаловать в VETO Charts.");
+      setTab("overview");
+      setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
       setCode("");
-    }catch(e){setError(message(e));}
+    }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
   const saveName=async()=>{
@@ -297,13 +306,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   };
   const authenticated=!!member||!!telegram;
   const favoriteItems=member?.favorites??telegram?.favorites??[];
-  return <main className="vc73-auth vc92-auth" data-v73-account data-v92-access="rebuilt">
+  return <main className={"vc73-auth vc92-auth vc110-auth"+(authenticated?" vc110-member-mode":"")} data-v73-account data-v92-access="rebuilt">
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
     <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
     <header className="vc73-top">
       <Link to="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></Link>
       <span className="vc73-topmark">MARGARYAN LABS <i/> INTELLIGENCE</span>
-      <span className="vc92-auth-build">V92 // ACCESS</span>
+      <span className="vc92-auth-build">{authenticated?"MEMBER SPACE":"SECURE ACCESS"}</span>
     </header>
     <div className="vc73-frame">
       <div className="vc73-story">
@@ -320,16 +329,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       </div>
       <section className="vc73-card" aria-label="VETO Charts account">
         <div className="vc92-access-crest">
-          <div className="vc92-access-emblem" aria-hidden="true">V<span>Λ</span></div>
+          <div className="vc92-access-emblem" aria-hidden="true"><img src="/veto-mark.svg" width={43} height={43} alt=""/></div>
           <div className="vc92-access-crest-copy"><strong>VETO ACCESS</strong><span>PRIVATE RESEARCH WORKSPACE</span></div>
-          <span className="vc92-access-index">V92 / 01</span>
+          <span className="vc92-access-index">{authenticated?"ACTIVE":"EMAIL OTP"}</span>
         </div>
         <div className="vc73-card-top"><span>MEMBER ACCESS</span>
           <span className="vc73-folio">01 / VC</span></div>
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
-          <div><h2>{authenticated?"Ваш терминал":mode==="register"?"Создать пространство":"Вход в VETO"}</h2>
-            <p>{authenticated?"Аккаунт и персональное пространство":"Личный исследовательский терминал · Без пароля"}</p></div>
+          <div><h2>{authenticated?"Личный кабинет":mode==="register"?"Создать пространство":"Вход в VETO"}</h2>
+            <p>{authenticated?"Ваши рынки, настройки и статус доступа":"Личный исследовательский терминал · Без пароля"}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -348,7 +357,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </div>
           <div className="vc73-auth-hint">
             {codeSent
-              ?"Проверка почты · один код, без пароля"
+              ?"Проверка почты · восемь цифр, без пароля"
               :mode==="register"?"Создать бесплатный аккаунт":"Войти в существующий аккаунт"}
           </div>
           {!codeSent?<>
@@ -366,11 +375,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <label htmlFor="vc73-code">КОД ПОДТВЕРЖДЕНИЯ</label>
             <div className="vc73-input-wrap"><KeyRound size={17}/>
               <input id="vc73-code" type="text" inputMode="numeric"
-                pattern="[0-9]*" maxLength={6} autoComplete="one-time-code"
-                value={code} placeholder="••••••"
-                onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))}
-                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&/^\d{6}$/.test(code.trim()))void verifyOtp();}}}/></div>
-            <button type="button" className="vc73-primary" disabled={busy||!client||code.length!==6}
+                pattern="[0-9]*" maxLength={VETO_EMAIL_OTP_LENGTH} autoComplete="one-time-code"
+                value={code} placeholder="••••••••" aria-describedby="vc110-code-help"
+                onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
+            <p className="vc110-code-help" id="vc110-code-help">В письме восемь цифр. Вставьте код полностью или подтвердите по ссылке — повторно использовать его нельзя.</p>
+            <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
@@ -400,12 +410,46 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
-            <div className="vc73-tabs">
+            <div className="vc73-tabs" role="group" aria-label="Раздел личного кабинета">
+              <button type="button" aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>Обзор</button>
               <button type="button" aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}>Профиль</button>
               <button type="button" aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}>
                 Избранное ({favoriteItems.length})</button>
             </div>
-            {tab==="profile"?<div className="vc73-profile">
+            {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
+              <div className="vc110-welcome">
+                <span>VETO / PERSONAL WORKSPACE</span>
+                <h3>{member?.displayName?"С возвращением, "+member.displayName:"Добро пожаловать в VETO"}</h3>
+                <p>Это ваше персональное пространство. Здесь хранятся настройки профиля, избранные рынки и статус доступа к аналитике.</p>
+              </div>
+              <div className="vc110-stats">
+                <div><ShieldCheck size={19}/><small>Аккаунт</small>
+                  <strong>{member?"Подтверждён":"Активен"}</strong><span>{member?"Email":"Telegram"}</span></div>
+                <div><Bookmark size={19}/><small>Мои рынки</small>
+                  <strong>{favoriteItems.length}</strong><span>В избранном</span></div>
+                <div><Star size={19}/><small>Подписка</small>
+                  <strong>{member?.plan??"FREE"}</strong><span>{member?.plan==="PRO"?"Активный доступ":"Базовый доступ"}</span></div>
+              </div>
+              <div className="vc110-section-head"><strong>Быстрый доступ</strong><span>Ваши инструменты</span></div>
+              <div className="vc110-shortcuts">
+                <Link to="/veto-charts" className="vc110-shortcut">
+                  <ChartCandlestick size={22}/><strong>Открыть терминал</strong>
+                  <span>Графики и исследования</span><ChevronRight size={17}/></Link>
+                <button type="button" className="vc110-shortcut" onClick={()=>setTab("watchlist")}>
+                  <Bookmark size={22}/><strong>Избранные рынки</strong>
+                  <span>{favoriteItems.length?"Перейти к списку":"Добавить первые рынки"}</span><ChevronRight size={17}/></button>
+                <button type="button" className="vc110-shortcut" onClick={()=>setTab("profile")}>
+                  <Settings2 size={22}/><strong>Мои настройки</strong>
+                  <span>Имя и облачный пресет</span><ChevronRight size={17}/></button>
+              </div>
+              <div className="vc110-plan">
+                <div><small>ВАШ ТАРИФ</small><strong>{member?.plan??"FREE"}</strong>
+                  <p>{member?.plan==="PRO"?"Расширенный доступ активен.":"Бесплатный доступ к аналитическому терминалу. Оплата Pro пока не открыта."}</p></div>
+                <ShieldCheck size={23}/></div>
+              {member?.user.created_at&&<div className="vc110-created">
+                Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
+              </div>}
+            </div>:tab==="profile"?<div className="vc73-profile">
               <div className="vc73-member-hero"><ShieldCheck size={20}/>
                 <span>{member?"Подтверждённый email":"Подтверждённый Telegram"}</span></div>
               {member?<><label htmlFor="vc73-name">ОТОБРАЖАЕМОЕ ИМЯ</label>
@@ -443,7 +487,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
             </div>}
             <div className="vc73-account-actions">
-              <Link to="/veto-charts" className="vc73-primary">Открыть графики <ArrowRight size={17}/></Link>
+              <Link to="/veto-charts" className="vc73-primary">Перейти к графикам <ArrowRight size={17}/></Link>
               <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?"Завершаем сеанс…":"Выйти"}</button>
             </div>
           </div>

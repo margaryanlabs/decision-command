@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {
   VETO_EMAIL_OTP_RETRY_MS,VETO_MEMBER_WATCHLIST_LIMIT,
   normalizeVetoMemberEmail,otpRetrySeconds,watchlistPrecheck,
+  VETO_EMAIL_OTP_LENGTH,isValidVetoEmailOtp,normalizeVetoEmailOtp,
   isVerifiedWatchlistMarket,
 } from "../src/domain/veto-charts-v75-account-guard.ts";
 import {FALLBACK_MARKETS} from "../src/domain/veto-market-catalog.ts";
@@ -45,6 +46,15 @@ test("exchange source receipt is required, not just a matching ticker",()=>{
     venue:"Hyperliquid",label:"DUMMY / USDC"};
   assert.equal(isVerifiedWatchlistMarket("DUMMY",[spot],true,false),false);
   assert.equal(isVerifiedWatchlistMarket("DUMMY",[spot],false,true),true);
+});
+test("email verification consumes the full configured eight-digit token",()=>{
+  assert.equal(VETO_EMAIL_OTP_LENGTH,8);
+  assert.equal(normalizeVetoEmailOtp("9309 3928"),"93093928");
+  assert.equal(normalizeVetoEmailOtp("930939281234"),"93093928");
+  assert.equal(isValidVetoEmailOtp("93093928"),true);
+  assert.equal(isValidVetoEmailOtp("930939"),false);
+  assert.equal(isValidVetoEmailOtp("930939281"),false);
+  assert.equal(isValidVetoEmailOtp("abcdefgh"),false);
 });
 test("account routes OTP and watchlist writes through guards",()=>{
   const page=read("src/components/charts/veto-charts-account.tsx");

@@ -1,0 +1,82 @@
+/* V110 / member experience: graphite-first VETO, deliberate red accents.
+ * Overrides V91/V92 without weakening accessible focus or auth security. */
+.vc73-auth.vc110-auth{background-color:#060607;background-image:radial-gradient(ellipse 55% 32% at 2% -10%,rgba(174,65,55,.035),transparent 80%);}
+.vc73-auth.vc110-auth .vc73-aura{opacity:.18}
+.vc73-auth.vc110-auth .vc73-card{background:linear-gradient(155deg,#101113,#090a0b 73%);border:1px solid #303034;box-shadow:0 24px 76px rgba(0,0,0,.60);border-radius:18px}
+.vc73-auth.vc110-auth .vc73-card::before{height:1px;background:linear-gradient(90deg,transparent,#964138 35%,#c24c40 65%,transparent);opacity:.66}
+.vc73-auth.vc110-auth .vc92-access-crest{border-color:#2c2d31}
+.vc73-auth.vc110-auth .vc92-access-emblem{background:#101113;border:1px solid #2e2f33;box-shadow:none;padding:0}
+.vc73-auth.vc110-auth .vc92-access-emblem img{width:100%;height:100%;object-fit:cover;border-radius:11px}
+.vc73-auth.vc110-auth .vc92-auth-build{border-color:#303034;color:#a9a9ae;background:#101113}
+.vc73-auth.vc110-auth .vc92-access-index{color:#99999f}
+.vc73-auth.vc110-auth .vc73-modes,.vc73-auth.vc110-auth .vc73-tabs{background:#0b0c0e;border:1px solid #292a2d;border-radius:12px}
+.vc73-auth.vc110-auth .vc73-modes button[aria-pressed=true],.vc73-auth.vc110-auth .vc73-tabs button[aria-pressed=true]{background:#222326;border:1px solid #404146;box-shadow:none;color:#f1f1f3}
+.vc73-auth.vc110-auth .vc73-input-wrap{background:#0b0c0e;border:1px solid #38393d;border-radius:11px;transition:border-color .2s,box-shadow .2s}
+.vc73-auth.vc110-auth .vc73-input-wrap:focus-within{border-color:#717179;box-shadow:0 0 0 1px rgba(196,196,206,.18)}
+/* Native mobile keyboard focus should not draw an extra red rectangle. */
+.vc73-auth.vc110-auth .vc73-input-wrap input:focus,
+.vc73-auth.vc110-auth .vc73-input-wrap input:focus-visible{outline:none!important;box-shadow:none!important;border:0}
+.vc73-auth.vc110-auth :is(button,a):focus-visible{outline:2px solid #b4b4bb;outline-offset:3px}
+.vc73-auth.vc110-auth .vc73-primary{background:#cb4b40;color:#fff!important;border:1px solid #cb4b40;box-shadow:none;font-weight:800}
+.vc73-auth.vc110-auth .vc73-primary:hover{background:#df5548;filter:none}
+.vc73-auth.vc110-auth .vc73-alert{background:#211412;border-color:#5c302b;color:#f3b4a8;font-size:13px;line-height:1.55}
+.vc73-auth.vc110-auth .vc73-notice{font-size:12px}
+.vc73-auth.vc110-auth .vc73-authflow label,.vc73-auth.vc110-auth .vc73-profile label{letter-spacing:.12em}
+.vc110-code-help{font-size:12px;line-height:1.6;color:#a5a5ad;margin:-5px 0 0}
+/* A signed-in user sees a full-width dashboard, not a tiny login card. */
+.vc73-auth.vc110-member-mode .vc73-frame{display:block;max-width:1000px;padding:35px 0 65px;min-height:auto}
+.vc73-auth.vc110-member-mode .vc73-story{display:none}
+.vc73-auth.vc110-member-mode .vc73-card{max-width:none;padding:clamp(19px,3.5vw,40px)}
+.vc73-auth.vc110-member-mode .vc73-card-title{padding-bottom:23px}
+.vc73-auth.vc110-member-mode .vc73-card-title h2{font-size:clamp(26px,4vw,36px)}
+.vc73-auth.vc110-member-mode .vc73-member{gap:25px}
+.vc73-auth.vc110-member-mode .vc73-member-line{background:#111215;border:1px solid #34353a;border-radius:13px;padding:17px 20px}
+.vc73-auth.vc110-member-mode .vc73-member-line small{color:#9a9aa4}
+.vc73-auth.vc110-member-mode .vc73-member-line strong{font-size:clamp(12px,2vw,16px);color:#f5f5f6}
+.vc73-auth.vc110-member-mode .vc73-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.vc73-auth.vc110-member-mode .vc73-tabs button{min-height:43px;font-size:13px}
+.vc110-overview{display:grid;gap:23px}
+.vc110-welcome{padding:7px 0 4px}
+.vc110-welcome>span{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#b75f58}
+.vc110-welcome h3{margin:12px 0 8px;color:#fff;font-size:clamp(23px,3.4vw,35px);font-weight:800;letter-spacing:-.05em;line-height:1.14}
+.vc110-welcome p{margin:0;color:#adaeb5;font-size:13px;line-height:1.7;max-width:650px}
+.vc110-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vc110-stats>div{background:#111215;border:1px solid #2f3034;border-radius:14px;padding:18px 16px;display:grid;gap:7px}
+.vc110-stats svg{color:#d16a5d;margin-bottom:7px}
+.vc110-stats small{color:#a5a5ac;font-size:11px}
+.vc110-stats strong{font-size:21px;color:#f4f4f4;line-height:1.24;overflow-wrap:anywhere}
+.vc110-stats span{font-size:10px;color:#85858e}
+.vc110-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.vc110-section-head strong{color:#f2f2f3;font-size:17px}
+.vc110-section-head span{color:#919199;font-size:11px}
+.vc110-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vc110-shortcut{min-width:0;position:relative;min-height:159px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;text-align:left;text-decoration:none!important;background:#111215;border:1px solid #313236;color:#f2f2f4!important;border-radius:14px;padding:19px 16px;cursor:pointer;transition:background .2s,border-color .2s}
+.vc110-shortcut>svg:first-child{color:#d36a5d;margin-bottom:6px}
+.vc110-shortcut>svg:last-child{position:absolute;right:15px;bottom:15px;color:#7a7a83}
+.vc110-shortcut strong{font-size:13px;line-height:1.35}
+.vc110-shortcut span{font-size:11px;color:#9b9ba3;line-height:1.45;padding-right:9px}
+.vc110-shortcut:hover{background:#1c1d20;border-color:#57575d}
+.vc110-plan{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:21px 22px;border-radius:14px;background:linear-gradient(110deg,#1a1617,#111214);border:1px solid #383238}
+.vc110-plan small{display:block;font-size:10px;color:#b8a7a8;letter-spacing:.12em}
+.vc110-plan strong{display:block;margin-top:8px;font-size:25px;color:#fff;letter-spacing:-.03em}
+.vc110-plan p{max-width:480px;margin:8px 0 0;color:#a8a0a5;font-size:12px;line-height:1.6}
+.vc110-plan svg{color:#bd6760;flex-shrink:0}
+.vc110-created{font-size:11px;color:#85858d}
+.vc73-auth.vc110-member-mode .vc73-account-actions{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px;border-top:1px solid #2c2c31;padding-top:19px}
+.vc73-auth.vc110-member-mode .vc73-account-actions .vc73-link{min-width:70px;color:#a5a5ac;text-decoration:none}
+.vc73-auth.vc110-member-mode .vc73-account-actions .vc73-primary{max-width:335px}
+@media(max-width:650px){
+ .vc73-auth.vc110-member-mode .vc73-frame{padding:13px 0 45px}
+ .vc73-auth.vc110-member-mode .vc73-card{padding:20px 16px}
+ .vc110-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .vc110-stats>div:last-child{grid-column:1/-1}
+ .vc110-shortcuts{grid-template-columns:1fr;gap:9px}
+ .vc110-shortcut{min-height:93px;padding:14px 48px 13px 62px;justify-content:center}
+ .vc110-shortcut>svg:first-child{position:absolute;left:18px;top:50%;transform:translateY(-50%);margin:0}
+ .vc110-shortcut>svg:last-child{right:15px;top:50%;bottom:auto;transform:translateY(-50%)}
+ .vc73-auth.vc110-member-mode .vc73-account-actions{grid-template-columns:1fr;gap:10px}
+ .vc73-auth.vc110-member-mode .vc73-account-actions .vc73-primary{max-width:none}
+ .vc73-auth.vc110-member-mode .vc73-tabs button{font-size:11px;padding:10px 2px}
+}
+@media(max-width:400px){.vc110-stats>div{padding:13px 11px}.vc110-stats strong{font-size:18px}.vc73-auth.vc110-auth .vc92-access-index{display:none}}
+@media(prefers-reduced-motion:reduce){.vc110-shortcut{transition:none}}

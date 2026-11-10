@@ -74,7 +74,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.match(page,/vc_entitlements/);
   assert.match(page,/data-v73-account/);
   assert.match(page,/disabled=\{busy\|\|!client\|\|otpSeconds>0\|\|!normalizeVetoMemberEmail\(email\)\}/);
-  assert.match(page,/disabled=\{busy\|\|!client\|\|code.length!==6\}/);
+  assert.match(page,/disabled=\{busy\|\|!client\|\|!isValidVetoEmailOtp\(code\)\}/);
   assert.match(page,/readTelegramInitData/);
 });
 test("V73 mobile account and isolated public release are routed, without changing parent VETO Auth",()=>{

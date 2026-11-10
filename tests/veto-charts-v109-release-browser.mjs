@@ -168,8 +168,17 @@ try{
       assert.equal(await account.getByRole("button",{name:"Отправить код повторно"}).count(),0,
         "60-second resend cooldown is active immediately after success");
       await code.fill("123");
+      assert.equal(await code.getAttribute("maxlength"),"8",
+        "OTP input must never cut an eight-digit email token to six digits");
       assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
         "short OTP cannot be submitted for verification");
+      await code.fill("12345678");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+        "complete eight-digit OTP is accepted without sending it in QA");
+      await page.goto(address+"/account/");
+      await account.waitFor({state:"visible",timeout:15000});
+      assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
+        "private dashboard is never displayed without a verified session");
     }
     await page.goto(address+"/login/");
     await account.waitFor({state:"visible",timeout:15000});
