@@ -68,6 +68,11 @@ used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
   Missing and unversioned events are reported, never replaced with fake proof.
 - This gate appears inside the existing V117 Paper Audit component, reached
   from the V115 Paper Evidence screen for public and owner-scoped bots.
+- **Access limitation:** existing V117 audit RPC checks `auth.uid()` even on
+  public observer runs. Without an authenticated session the Proof Gate must
+  remain `EVIDENCE_MISSING`; it cannot pretend an anonymous audit passed.
+  A separate guest-safe, public-only projection requires its own security review
+  and hostile owner/private-run isolation tests before public activation.
 - `tests/veto-paper-proof-gate-v119.test.mjs` covers missing/mismatched
   identities, corrupted links, quantitative thresholds, stale feed, old
   evaluator records and the invariant `eligible_for_real_trading=false`.
