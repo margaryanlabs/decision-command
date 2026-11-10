@@ -56,3 +56,19 @@
 @media(max-width:980px){.vc113-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.vc113-results{grid-template-columns:1fr}}
 @media(max-width:470px){.vc113-validation{padding:16px 12px}.vc113-header{flex-direction:column;gap:13px}.vc113-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.vc113-controls>button{grid-column:1/-1}.vc113-assumptions{grid-template-columns:repeat(2,minmax(0,1fr))}.vc113-result{padding:13px}.vc113-numbers strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.vc113-validation :is(button,select){transition:none}}
+
+/* V118 research comparisons — subordinate to original VETO research surface. */
+.vc118-proof{display:grid;gap:13px;background:#151315;border:1px solid #59393a;border-radius:12px;padding:16px;min-width:0}
+.vc118-proof header{display:grid;gap:7px}
+.vc118-proof header>span{color:#c98b83;font:750 10px/1.5 ui-monospace,monospace;letter-spacing:.12em}
+.vc118-proof h5{font-size:17px;color:#f4e9e8;letter-spacing:-.025em;margin:0}
+.vc118-proof header p,.vc118-proof-boundary{font-size:11px;line-height:1.65;color:#b4a9ad;margin:0}
+.vc118-proof-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vc118-proof-card{display:grid;align-content:start;gap:9px;background:#1c191b;border:1px solid #403639;padding:13px;border-radius:10px;min-width:0}
+.vc118-proof-card>strong{font-size:12px;color:#f0e6e5}
+.vc118-proof-card>span{display:grid;gap:5px;color:#bca9a9;font-size:10px}
+.vc118-proof-card b{font-size:19px;line-height:1.2;color:#e4c0bb;font-variant-numeric:tabular-nums}
+.vc118-proof-card b[data-negative=true]{color:#e7968b}
+.vc118-proof-card>small{font-size:10px;color:#9c969a;line-height:1.5}
+.vc118-proof-boundary{border-top:1px solid #403639;padding-top:11px}
+@media(max-width:850px){.vc118-proof-grid{grid-template-columns:1fr}}
