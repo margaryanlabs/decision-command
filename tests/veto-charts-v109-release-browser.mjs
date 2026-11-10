@@ -305,6 +305,7 @@ try{
       assert.match(await exchange.innerText(),/READ ONLY/);
       await exchange.locator("#vc112-address").fill("0x"+"1".repeat(40));
       await exchange.getByRole("button",{name:"Подключить"}).click();
+      await exchange.locator(".vc112-metrics").first().waitFor({state:"visible",timeout:12000});
       assert.match(await exchange.innerText(),/\$100\.00/,
         "readonly Hyperliquid connects with public address and displays observed balance");
       console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
