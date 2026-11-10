@@ -2,7 +2,7 @@
  * VETO Charts V112: Trading Journal, Hyperliquid observer and Quant Lab.
  * READ ONLY. No exchange order API and no secret keys.
  */
-import {useCallback,useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
 import {Activity,ArrowRight,BookOpen,ChartNoAxesCombined,CheckCircle2,
   CircleAlert,CloudOff,FlaskConical,History,LockKeyhole,RefreshCw,
@@ -13,6 +13,8 @@ import {buildJournalAnalytics} from "@/domain/journal";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-v112-trading-lab.css";
 
+const VetoChartsValidationPanel=lazy(()=>import("./veto-charts-v113-validation-panel")
+ .then(module=>({default:module.VetoChartsValidationPanel})));
 const api=vetoChartsSupabase();
 const localKey="veto-v112-hyperliquid-readonly-address";
 const money=(n:number|undefined|null):string=>
@@ -237,6 +239,9 @@ export function VetoChartsQuantLab(){
       <h4>Ещё 9 гипотез из экспериментальной ветки</h4>
       <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью Paper Bot.</p>
       <div>{research.map(x=><span key={x}>{x}</span>)}</div></article>
+    <Suspense fallback={<p className="vc112-emptyline">Загружаем инструмент исторической проверки…</p>}>
+      <VetoChartsValidationPanel/>
+    </Suspense>
     <div className="vc112-standards"><h4><ShieldCheck size={19}/> Проверка перед допуском</h4>
       <ol><li>Данные с проверкой целостности и без подсматривания в будущее.</li>
         <li>Независимый walk-forward и вневыборочные испытания.</li>
