@@ -49,6 +49,8 @@ const VetoChartsDecisionDelta = lazy(() =>
   import("./veto-charts-decision-delta").then(m => ({default: m.VetoChartsDecisionDelta})));
 const VetoChartsValidationPanel = lazy(() =>
   import("./veto-charts-v113-validation-panel").then(m => ({default:m.VetoChartsValidationPanel})));
+const VetoChartsV121EvidenceBridge = lazy(() =>
+  import("./veto-charts-v121-evidence-bridge").then(m => ({default:m.VetoChartsV121EvidenceBridge})));
 import { VetoChartsScenarioWatch, type WatchPrefill } from "./veto-charts-scenario-watch";
 import { VetoChartsScenarioLab } from "./veto-charts-scenario-lab";
 const VetoChartsProspectiveMemory = lazy(() =>
@@ -779,6 +781,15 @@ export function VetoChartsContextPanel({
                 interval={context.interval}
                 ready={ready}
                 onSelectLevel={onSelectLevel}
+              />
+            </Suspense>
+            <Suspense fallback={<p className="v10-note" role="status">
+              {ru?"Загрузка моста Intelligence…":"Loading Intelligence evidence bridge…"}
+            </p>}>
+              <VetoChartsV121EvidenceBridge
+                symbol={context.symbol}
+                replaying={context.replaying}
+                ru={ru}
               />
             </Suspense>
             <details className="v118-research-lab" data-v118-research-lab>
