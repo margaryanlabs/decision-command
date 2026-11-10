@@ -1,0 +1,51 @@
+name: VETO Charts | Public Paper SHA-256 Checkpoints
+
+# Schedules only run from GitHub's DEFAULT branch (main).
+# The exporter itself is checked out from the maintained Charts release branch.
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veto-public-paper-checkpoint
+  cancel-in-progress: false
+
+jobs:
+  public-paper-checkpoint:
+    name: Verify and archive public Paper chain headers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VETO_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+      # This is a PUBLIC Supabase anon key. Never use service_role.
+      VETO_SUPABASE_ANON_KEY: ${{ secrets.VETO_CHARTS_SUPABASE_ANON_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      VETO_CHECKPOINT_BRANCH: audit/veto-paper-checkpoints
+    steps:
+      - name: Checkout VETO Charts research release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: release/veto-charts-v109-paper-rc-20261109
+          persist-credentials: false
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - name: Validate publishable key configuration
+        shell: bash
+        run: |
+          if [ -z "$VETO_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Configure repository Actions secret VETO_CHARTS_SUPABASE_ANON_KEY (the Supabase anon/publishable key; NEVER service_role)."
+            exit 1
+          fi
+      - name: Verify public-only chain and commit external checkpoint
+        run: node scripts/veto-charts-v118-checkpoint.mjs
+      - name: Display source and trust boundaries
+        run: |
+          echo "Archived public Paper event hashes only; no wallet/API secrets or private account records."
+          echo "GitHub commits are NOT immutable WORM storage. Real Trading remains disabled."
