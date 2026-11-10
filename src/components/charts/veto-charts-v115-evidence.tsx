@@ -3,7 +3,7 @@
  * Only user-authenticated, read-only RPC access; never creates orders.
  * Public observations remain visibly distinct from personal Paper runs.
  */
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Activity,AlertTriangle,BookOpen,ChartNoAxesCombined,
   ChevronDown,Clock3,RefreshCw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -29,6 +29,8 @@ type Evidence={
   equity_samples:EquitySample[];fills:PaperFill[];
   has_more:boolean;next_before:string|null;
 };
+const VetoChartsPaperSurveillance=lazy(()=>import("./veto-charts-v116-surveillance")
+ .then(module=>({default:module.VetoChartsPaperSurveillance})));
 const client=vetoChartsSupabase();
 const number=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n);
 const money=(n:number|null)=>n===null||!number(n)?"—":
@@ -166,6 +168,9 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
     <div><small>Всего событий</small><strong>{data.tick_count}</strong></div>
     <div><small>Все комиссии</small><strong>{money(data.fees_usd)}</strong></div>
    </div>
+   <Suspense fallback={<p className="vc115-loading">Загружаем монитор стратегии…</p>}>
+     <VetoChartsPaperSurveillance key={runId} runId={runId} publicObserver={publicObserver}/>
+   </Suspense>
    <div className="vc115-sample">
     <span>{data.forward_sample_minimums_met?"Минимальная длительность и выборка набраны":"Недостаточная выборка для допуска"}</span>
     <strong>Real Trading: ЗАКРЫТ</strong>
