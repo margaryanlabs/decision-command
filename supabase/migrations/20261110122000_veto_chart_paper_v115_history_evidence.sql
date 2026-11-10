@@ -92,18 +92,18 @@ BEGIN
         nullif(running_peak,0)*100)
     ),0),
     coalesce(max(greatest(
-      0,pg_catalog.extract(epoch FROM slot-previous_slot)/60-1
+      0,pg_catalog.date_part('epoch', slot-previous_slot)/60-1
     )),0)
   INTO v_tick_count,v_first_tick,v_last_tick,v_max_dd,v_largest_gap
   FROM observed;
 
   IF v_tick_count>0 THEN
     v_expected_minutes := 1+floor(
-      pg_catalog.extract(epoch FROM v_last_tick-v_first_tick)/60
+      pg_catalog.date_part('epoch', v_last_tick-v_first_tick)/60
     );
     v_coverage := round(100*v_tick_count::numeric/
       nullif(v_expected_minutes,0),2);
-    v_observed_days := round(pg_catalog.extract(epoch FROM
+    v_observed_days := round(pg_catalog.date_part('epoch',
       v_last_tick-v_first_tick)/86400,3);
   END IF;
   v_feed_fresh := v_run.last_observed_at IS NOT NULL
