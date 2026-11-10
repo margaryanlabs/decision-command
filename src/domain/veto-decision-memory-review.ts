@@ -73,43 +73,43 @@ export function reviewProspectiveDecisionMemory(input:unknown):MemoryReviewResul
  let review=base();const unique=new Set<string>();
  for(const value of input){
   if(!isRecord(value))return invalid("INVALID_ARCHIVE");
-  const id=value.receipt_id,symbol=value.symbol,interval=value.timeframe;
-  const recorded=iso(value.recorded_at),closed=iso(value.observed_close_at);
+  const id=value["receipt_id"],symbol=value["symbol"],interval=value["timeframe"];
+  const recorded=iso(value["recorded_at"]),closed=iso(value["observed_close_at"]);
   if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||
     unique.has(id)||!["BTC","ETH","SOL"].includes(String(symbol))||
     typeof interval!=="string"||!Object.hasOwn(step,interval)||
     recorded===null||closed===null||recorded<=closed||
-    typeof value.receipt_sha256!=="string"||!/^[a-f0-9]{64}$/.test(value.receipt_sha256)||
-    typeof value.observed_price!=="number"||!Number.isFinite(value.observed_price)||
-    value.observed_price<=0||!Array.isArray(value.hypotheses)||
-    value.hypotheses.length===0||value.hypotheses.length>3||
-    !Array.isArray(value.outcomes)||value.outcomes.length>3)
+    typeof value["receipt_sha256"]!=="string"||!/^[a-f0-9]{64}$/.test(value["receipt_sha256"])||
+    typeof value["observed_price"]!=="number"||!Number.isFinite(value["observed_price"])||
+    value["observed_price"]<=0||!Array.isArray(value["hypotheses"])||
+    value["hypotheses"].length===0||value["hypotheses"].length>3||
+    !Array.isArray(value["outcomes"])||value["outcomes"].length>3)
     return invalid("INVALID_ARCHIVE");
   unique.add(id);
   const hypotheses=new Set<Direction>();
-  for(const hyp of value.hypotheses){
-   if(!isRecord(hyp)||!isDirection(hyp.direction)||hypotheses.has(hyp.direction))
+  for(const hyp of value["hypotheses"]){
+   if(!isRecord(hyp)||!isDirection(hyp["direction"])||hypotheses.has(hyp["direction"]))
     return invalid("INVALID_ARCHIVE");
-   hypotheses.add(hyp.direction);
+   hypotheses.add(hyp["direction"]);
   }
   const resolved=new Map<Direction,Outcome>();
-  for(const outcome of value.outcomes){
-   if(!isRecord(outcome)||outcome.receipt_id!==id||
-      !isDirection(outcome.direction)||!hypotheses.has(outcome.direction)||
-      resolved.has(outcome.direction)||!isOutcome(outcome.result))
+  for(const outcome of value["outcomes"]){
+   if(!isRecord(outcome)||outcome["receipt_id"]!==id||
+      !isDirection(outcome["direction"])||!hypotheses.has(outcome["direction"])||
+      resolved.has(outcome["direction"])||!isOutcome(outcome["result"]))
     return invalid("INVALID_ARCHIVE");
-   const assessedAt=iso(outcome.evaluated_through);
-   const savedAt=iso(outcome.recorded_at);
+   const assessedAt=iso(outcome["evaluated_through"]);
+   const savedAt=iso(outcome["recorded_at"]);
    const horizon=closed+12*step[interval]!;
    if(assessedAt===null||savedAt===null||assessedAt<horizon||
       savedAt<assessedAt||savedAt<recorded)
     return invalid("INVALID_ARCHIVE");
    // Neutral ranges can only have range outcomes. Directional triggers
    // must never be misrepresented by neutral conditional observations.
-   const isRange=outcome.result==="RANGE_HELD"||outcome.result==="RANGE_BROKEN";
-   if((outcome.direction==="neutral")!==isRange && outcome.result!=="CENSORED")
+   const isRange=outcome["result"]==="RANGE_HELD"||outcome["result"]==="RANGE_BROKEN";
+   if((outcome["direction"]==="neutral")!==isRange && outcome["result"]!=="CENSORED")
     return invalid("INVALID_ARCHIVE");
-   resolved.set(outcome.direction,outcome.result);
+   resolved.set(outcome["direction"],outcome["result"]);
   }
   // Existing server writes outcomes atomically by complete receipt;
   // partial result sets indicate an integrity incident, not success.
