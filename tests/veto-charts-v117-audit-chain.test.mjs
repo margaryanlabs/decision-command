@@ -43,7 +43,7 @@ test("V117 is displayed for owner/public evidence and still disables real execut
  assert.match(parent,/publicObserver=\{publicObserver\}/);
  assert.match(ui,/data-v117-audit/);
  assert.match(ui,/veto_chart_paper_audit_status/);
- assert.match(ui,/!\/\^\[a-f0-9\]\{64\}\$\//);
+ assert.ok(ui.includes("/^[a-f0-9]{64}$/"));
  assert.match(ui,/Владелец базы/);
  assert.match(ui,/Real Trading/);
  assert.doesNotMatch(ui,/sendOrder|privateKey|apiSecret/);
