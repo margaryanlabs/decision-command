@@ -102,6 +102,7 @@ test("V122 server route enforces auth, strict UUID, owner-filter and no data wri
  assert.match(server,/shaRecordSource\(rows as ProspectiveSnapshot/);
  assert.match(server,/assessProspectiveHypothesis\(\{snapshot,hypothesis/);
  assert.match(server,/commonFutureSha!==recomputedSha/);
+ assert.match(server,/snapshot\.sourceBars\.at\(-1\)!\.openTime\+\(i\+1\)\*step/);
  assert.match(server,/institutionalLink:\{state:"NOT_CONNECTED"/);
  assert.match(route,/GET:async/);
  assert.doesNotMatch(route,/POST:|PUT:|DELETE:/);
