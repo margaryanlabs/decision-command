@@ -1,0 +1,123 @@
+/** Real Hyperliquid OHLCV research, no trade execution. */
+import {useEffect,useRef,useState} from "react";
+import {Activity,AlertTriangle,ArrowRight,CheckCircle2,FlaskConical,RefreshCw,ShieldCheck} from "lucide-react";
+import {fetchCandles} from "@/data/market/market-intelligence";
+import {VALIDATION_COST_PRESETS,validateStrategies,type ValidationReport,
+ type ValidationReadout} from "@/domain/veto-charts-v113-validation";
+import "./veto-charts-v113-validation.css";
+type Coin="BTC"|"ETH"|"SOL";
+type Interval="1h"|"4h";
+type Preset=keyof typeof VALIDATION_COST_PRESETS;
+const labels:Record<ValidationReadout["strategy"],string>={
+ MOMENTUM_PROXY:"Trend · SMA 5/20",REVERSION_PROXY:"Mean Reversion · Z-score",
+ BREAKOUT_PROXY:"Breakout · диапазон 20",BUY_HOLD:"Контроль · удержание",
+};
+const fmt=(n:number|null|undefined)=>n!==null&&n!==undefined&&Number.isFinite(n)?n.toFixed(2):"—";
+const day=(ms:number|null)=>ms===null?"—":new Date(ms).toLocaleDateString("ru-RU",
+ {timeZone:"UTC",day:"2-digit",month:"short",year:"numeric"});
+const reasons:Record<string,string>={
+ CORRUPT_OR_GAPPED_OHLCV:"История биржи неполная или повреждена. Расчёт остановлен.",
+ NEED_280_CONSECUTIVE_COMPLETED_BARS:"Необходимо 280 последовательных закрытых свечей.",
+ INSUFFICIENT_FORWARD_WINDOWS:"Недостаточно данных для трёх последовательных тестовых окон.",
+ UNSUPPORTED_RESEARCH_ASSET:"Выбранный рынок пока не поддерживается.",
+ INVALID_COST_ASSUMPTIONS:"Некорректный сценарий издержек.",
+};
+function Result({r}:{r:ValidationReadout}){
+ return <article className="vc113-result">
+  <header><div><small>HISTORICAL / CANDLE PROXY</small><h5>{labels[r.strategy]}</h5></div>
+   <span className="vc113-evidence">{r.closedTrades>=30?"30+ закрытий":"Малая выборка"}</span></header>
+  <div className="vc113-numbers">
+   <div><small>Среднее 3 окон</small><strong data-negative={r.meanFoldReturnPct<0}>
+    {r.meanFoldReturnPct>=0?"+":""}{fmt(r.meanFoldReturnPct)}%</strong></div>
+   <div><small>Макс. просадка</small><strong>{fmt(r.maxDrawdownPct)}%</strong></div>
+   <div><small>Сделки</small><strong>{r.closedTrades}</strong></div>
+   <div><small>Положительные окна</small><strong>{r.positiveFolds}/3</strong></div>
+  </div>
+  <div className="vc113-folds">{r.folds.map(f=><div key={f.index}>
+   <span>Окно {f.index}<small>{day(f.startAt)} — {day(f.endAt)}</small></span>
+   <strong data-negative={f.returnPct<0}>{f.returnPct>=0?"+":""}{fmt(f.returnPct)}%</strong>
+   <span>{f.trades} сделок · DD {fmt(f.maxDrawdownPct)}%{f.halted?" · Risk stop":""}</span>
+  </div>)}</div>
+  <p className="vc113-details">Затраты по модели: комиссии $ {fmt(r.feesUsd)},
+   проскальзывание ~$ {fmt(r.slippageUsd)}, условный funding $ {fmt(r.estimatedFundingUsd)}.
+   {r.winRatePct!==null?" Доля прибыльных сделок "+fmt(r.winRatePct)+"%.":" Недостаточно сделок для показателя win rate."}</p>
+ </article>;
+}
+export function VetoChartsValidationPanel(){
+ const [coin,setCoin]=useState<Coin>("BTC");
+ const [interval,setInterval]=useState<Interval>("4h");
+ const [preset,setPreset]=useState<Preset>("base");
+ const [report,setReport]=useState<ValidationReport|null>(null);
+ const [loading,setLoading]=useState(false),[error,setError]=useState("");
+ const epoch=useRef(0),abortRef=useRef<AbortController|null>(null);
+ useEffect(()=>()=>{epoch.current++;abortRef.current?.abort();},[]);
+ const reset=()=>{++epoch.current;abortRef.current?.abort();setLoading(false);setError("");setReport(null);};
+ const run=async()=>{
+  const n=++epoch.current;abortRef.current?.abort();
+  const controller=new AbortController();abortRef.current=controller;
+  setLoading(true);setError("");setReport(null);
+  const timeout=window.setTimeout(()=>controller.abort(),14000);
+  try{
+   const history=await fetchCandles(coin,interval,480,controller.signal);
+   if(epoch.current!==n)return;
+   setReport(validateStrategies(history,{
+    symbol:coin,interval,asOf:Date.now(),costs:VALIDATION_COST_PRESETS[preset],
+   }));
+  }catch(e){if(epoch.current===n)setError(controller.signal.aborted?
+    "Запрос биржевой истории отменён или занял более 14 секунд.":
+    e instanceof Error?e.message:"Не удалось получить свечи.");}
+  finally{window.clearTimeout(timeout);
+   if(epoch.current===n){setLoading(false);abortRef.current=null;}}
+ };
+ const costs=VALIDATION_COST_PRESETS[preset];
+ return <section className="vc113-validation" data-v113-validation-engine>
+  <header className="vc113-header"><div><span><FlaskConical size={16}/> VETO / HISTORICAL VALIDATION</span>
+   <h4>Strategy Validation Engine</h4>
+   <p>Закрытые свечи Hyperliquid. Фиксированные правила, 3 непересекающихся временных окна,
+    вход не раньше следующей свечи и консервативный учёт издержек.</p></div>
+   <strong><ShieldCheck size={15}/> RESEARCH ONLY</strong></header>
+  <div className="vc113-controls">
+   <label>Рынок<select value={coin} onChange={e=>{setCoin(e.target.value as Coin);reset();}}>
+    <option>BTC</option><option>ETH</option><option>SOL</option></select></label>
+   <label>Период<select value={interval} onChange={e=>{setInterval(e.target.value as Interval);reset();}}>
+    <option value="1h">1 час</option><option value="4h">4 часа</option></select></label>
+   <label>Сценарий издержек<select value={preset} onChange={e=>{setPreset(e.target.value as Preset);reset();}}>
+    <option value="base">Base</option><option value="stress">Stress</option><option value="extreme">Extreme</option>
+   </select></label>
+   <button type="button" disabled={loading} onClick={()=>void run()}><RefreshCw size={16}/>
+    {loading?"Проверяем…":"Запустить проверку"}</button>
+  </div>
+  <div className="vc113-assumptions">
+   <div><small>Комиссия за сторону</small><strong>{costs.feeBps} bps</strong></div>
+   <div><small>Проскальзывание</small><strong>{costs.slippageBps} bps</strong></div>
+   <div><small>Условный funding / 8ч</small><strong>{costs.fundingBpsPer8h} bps</strong></div>
+   <div><small>Риск</small><strong>45% капитала · DD 8%</strong></div>
+  </div>
+  <p className="vc113-note">Только Long/Flat. Stop-first при одновременном касании стопа и цели.
+   Комиссия и проскальзывание — модельные допущения; funding не взят из исторических выплат.
+   Контрольная модель покупает один раз, затем удерживает долю капитала.</p>
+  {error&&<p role="alert" className="vc113-error"><AlertTriangle size={16}/>{error}</p>}
+  {loading&&<p role="status" className="vc113-loading"><Activity size={16}/>Получаем историю и считаем результаты…</p>}
+  {report&&<div className="vc113-report">
+   <div className="vc113-source"><div><small>ДАННЫЕ / COMPLETED CANDLES</small>
+    <strong>{report.source.symbol} / {report.source.interval} · {report.source.bars} баров</strong>
+    <span>{day(report.source.firstAt)} — {day(report.source.lastAt)}</span></div>
+    <strong>{report.status}</strong></div>
+   {report.status==="RESEARCH_ONLY"?<>
+     <div className="vc113-results">{report.results.map(r=><Result key={r.strategy} r={r}/>)}</div>
+     <div className="vc113-warning"><AlertTriangle size={19}/><p>
+      <strong>Не доказательство альфы или пригодности для реальных денег.</strong>
+      Это исторические свечные прототипы, НЕ точные копии серверного VP-01 с L2.
+      Окна хронологически разделены, но стратегии не регистрировались до просмотра истории,
+      нет независимой prospective-валидации, очереди ордеров и фактического funding.
+      Среднее по окнам не равно сложной суммарной доходности.</p></div>
+    </>:<p className="vc113-error"><AlertTriangle size={16}/>{reasons[report.reason]??report.reason}</p>}
+  </div>}
+  {!report&&!loading&&!error&&<div className="vc113-empty">
+   <Activity size={25}/><strong>Историческая проверка не запускалась</strong>
+   <p>Выберите рынок, период и сценарий затрат. Без биржевой истории прибыль не рисуется.</p></div>}
+  <footer className="vc113-footer"><CheckCircle2 size={15}/>
+   Исторические результаты отделены от настоящих серверных Paper-исполнений.
+   <ArrowRight size={14}/> Real Trading выключен.</footer>
+ </section>;
+}
