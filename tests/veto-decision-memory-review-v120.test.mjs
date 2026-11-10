@@ -80,6 +80,14 @@ test("V120 fail-closed on invalid, duplicate, cross-receipt and partial outcomes
  assert.equal(partial.reason,"PARTIAL_OUTCOME_SET");
  assert.equal(partial.assessedCount,0);
 });
+test("V120 pending-only memory never advertises assessed evidence",()=>{
+ const waiting=reviewProspectiveDecisionMemory([receipt(1,["bullish","neutral"])]);
+ assert.equal(waiting.state,"PENDING");
+ assert.equal(waiting.reason,"AWAITING_ASSESSMENT");
+ assert.equal(waiting.assessedCount,0);
+ assert.equal(waiting.pendingCount,2);
+ assert.equal(waiting.calibratedAccuracy,false);
+});
 test("V120 empty archive has no evidence, and CENSORED is not assessed",()=>{
  const empty=reviewProspectiveDecisionMemory([]);
  assert.equal(empty.state,"EMPTY");
