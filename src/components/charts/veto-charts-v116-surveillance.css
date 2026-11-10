@@ -1,0 +1,41 @@
+/* V116 graphite / aged burgundy paper research surveillance */
+.vc116-surveillance{display:grid;gap:15px;padding:18px;background:#141416;border:1px solid #39353a;border-radius:15px;color:#ecebef;min-width:0}
+.vc116-surveillance *{box-sizing:border-box}
+.vc116-surveillance>header{display:flex;align-items:start;justify-content:space-between;gap:13px}
+.vc116-surveillance>header>div>span{display:flex;gap:8px;align-items:center;font:750 10px/1.5 ui-monospace,monospace;letter-spacing:.13em;color:#c88076}
+.vc116-surveillance>header h4{font-size:20px;letter-spacing:-.03em;color:#fff;margin:8px 0}
+.vc116-surveillance>header p{font-size:11px;line-height:1.65;color:#adaab4;margin:0;max-width:670px}
+.vc116-surveillance>header button{display:flex;align-items:center;gap:7px;min-height:35px;white-space:nowrap;color:#e8dfdf;background:#252326;border:1px solid #53474d;border-radius:9px;font-size:11px;font-weight:700;padding:0 12px;cursor:pointer}
+.vc116-surveillance button:disabled{opacity:.5;cursor:wait}
+.vc116-flag{display:flex;gap:12px;align-items:center;border-radius:11px;padding:13px;border:1px solid #435047;background:#1c2721}
+.vc116-flag[data-review=true]{border-color:#63433d;background:#281d1c}
+.vc116-flag svg{flex:none;color:#9ac0a7}
+.vc116-flag[data-review=true] svg{color:#dc9186}
+.vc116-flag div{display:grid;gap:5px}
+.vc116-flag strong{color:#e6f1e9;font-size:12px}
+.vc116-flag[data-review=true] strong{color:#f2c1b9}
+.vc116-flag span{color:#bbbcbf;font-size:11px;line-height:1.65}
+.vc116-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vc116-windows article{display:grid;gap:11px;background:#101113;border:1px solid #343238;border-radius:12px;padding:15px;min-width:0}
+.vc116-window-head{display:grid;gap:5px}
+.vc116-window-head small{font-size:10px;letter-spacing:.08em;color:#c3877e;font-weight:760}
+.vc116-window-head span{font-size:10px;color:#9e9ba6}
+.vc116-windows article>strong{font-size:clamp(19px,3vw,26px);font-variant-numeric:tabular-nums;color:#b5d2c0}
+.vc116-windows article>strong[data-negative=true]{color:#e79b93}
+.vc116-window-grid{display:grid;gap:7px}
+.vc116-window-grid>span{display:flex;align-items:center;justify-content:space-between;gap:9px;border-top:1px solid #2d2c30;padding-top:7px;font-size:10px;color:#a8a6af}
+.vc116-window-grid b{font-variant-numeric:tabular-nums;font-weight:740;color:#dedde2}
+.vc116-provenance{display:grid;gap:9px;padding:15px;background:#191719;border:1px solid #40363b;border-radius:11px}
+.vc116-provenance>div:first-child{display:flex;align-items:center;gap:9px;color:#ddd7db;font-size:12px}
+.vc116-provenance>div:first-child svg{color:#bb8077}
+.vc116-provenance p{font-size:11px;color:#aba5ad;line-height:1.65;margin:0}
+.vc116-version{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #393237;padding-top:9px;font-size:11px;color:#a9a4ac}
+.vc116-version code{border:1px solid #52434a;background:#292024;border-radius:6px;padding:5px 8px;color:#e5c6bd;font-size:11px}
+.vc116-version strong{color:#e6e4e7;font-variant-numeric:tabular-nums}
+.vc116-disclosure{display:flex;align-items:start;gap:9px;font-size:11px;line-height:1.65;color:#a7a4ad;margin:0;border-top:1px solid #393339;padding-top:13px}
+.vc116-disclosure svg{flex:none;color:#b98c83}
+.vc116-error,.vc116-loading{display:flex;align-items:center;gap:8px;background:#251b1c;border:1px solid #67433e;padding:12px;border-radius:9px;font-size:11px;color:#ecb5ac}
+.vc116-loading{color:#b5bac0;background:#1c1c1d;border-color:#363438}
+.vc116-surveillance button:focus-visible{outline:2px solid #daaa9d;outline-offset:3px}
+@media(max-width:600px){.vc116-windows{grid-template-columns:1fr}.vc116-surveillance>header{flex-direction:column}.vc116-surveillance{padding:14px 11px}}
+@media(prefers-reduced-motion:reduce){.vc116-surveillance button{transition:none}}
