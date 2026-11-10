@@ -66,6 +66,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.doesNotMatch(client,/service_role|SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(client,/VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(page,/shouldCreateUser:mode==="register"/);
+  assert.match(page,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(page,/type:"email"/);
   assert.match(page,/vc_watchlist/);
   assert.match(page,/from\("vc_watchlist"\)\.insert\(/);
@@ -91,6 +92,9 @@ test("V73 mobile account and isolated public release are routed, without changin
   assert.match(render,/sb_publishable_/);
   assert.doesNotMatch(render,/VITE_SUPABASE_URL:/);
   assert.match(email,/\{\{ \.Token \}\}/);
+  assert.match(email,/\{\{ \.ConfirmationURL \}\}/);
+  assert.match(email,/#ff553d/i);
+  assert.match(email,/veto-email-mark\.png/);
   assert.match(css,/@media\(max-width:450px\)/);
   assert.doesNotMatch(css,/\.v10-chart\s*\{/);
 });

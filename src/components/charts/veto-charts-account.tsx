@@ -158,7 +158,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(otpRetrySeconds(otpRetryAt,Date.now())>0)
         throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
       const {error:authError}=await client.auth.signInWithOtp({
-        email:emailValue,options:{shouldCreateUser:mode==="register"},
+        email:emailValue,options:{
+          shouldCreateUser:mode==="register",
+          // The default Supabase SITE_URL can still point at localhost.
+          // Return to the exact HTTPS origin that initiated this login.
+          emailRedirectTo:new URL("/account",window.location.origin).toString(),
+        },
       });
       if(authError)throw authError;
       setEmail(emailValue);setCode("");setCodeSent(true);
