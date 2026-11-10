@@ -1,6 +1,7 @@
 name: VETO Charts | Public Paper SHA-256 Checkpoints
 
 # Schedules only run from GitHub's DEFAULT branch (main).
+# V118 initial end-to-end verification trigger; future runs stay daily.
 # The exporter itself is checked out from the maintained Charts release branch.
 on:
   schedule:
