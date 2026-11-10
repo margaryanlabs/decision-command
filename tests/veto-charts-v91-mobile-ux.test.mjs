@@ -13,7 +13,7 @@ test("V91 mobile signup opens with a Russian-language, accessible card above bra
   assert.match(css,/\.vc73-auth \.vc73-story\{order:1/);
   assert.match(page,/type="email"/);
   assert.match(page,/!normalizeVetoMemberEmail\(email\)/);
-  assert.match(page,/code.length!==6/);
+  assert.match(page,/isValidVetoEmailOtp\(code\)/);
 });
 
 test("V91 landing reveals all capability cards on demand for narrow screens",()=>{
