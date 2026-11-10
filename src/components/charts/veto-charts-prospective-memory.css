@@ -31,7 +31,7 @@
   font-size: 10px;
   letter-spacing: .12em;
   font-weight: 750;
-  color: var(--veto-primary, #8aa7ff);
+  color: var(--veto-primary, #b67b82);
 }
 .v11-prospective-state {
   font-size: 10px;
@@ -55,14 +55,14 @@
   border-radius: 8px;
   border: 1px solid var(--veto-border, #263244);
   color: var(--veto-text, #f2f5fa);
-  background: #222f42;
+  background: #242025;
   font-size: 12px;
   font-weight: 600;
   min-height: 38px;
 }
 .v11-prospective-actions button:first-child {
-  background: #384d84;
-  border-color: #536bb3;
+  background: #713842;
+  border-color: #96515d;
 }
 .v11-prospective-actions button:disabled {
   opacity: .48;
@@ -71,7 +71,7 @@
 .v11-prospective-receipt {
   display: grid;
   gap: 6px;
-  background: #0b111b;
+  background: #131215;
   border: 1px solid var(--veto-border, #263244);
   border-radius: 9px;
   padding: 10px;
@@ -101,7 +101,7 @@
   justify-self: start;
   border-radius: 8px;
   border: 1px solid var(--veto-border, #263244);
-  background: #1b2941;
+  background: #2b2027;
   color: var(--veto-text, #f2f5fa);
   min-height: 36px;
   padding: 7px 11px;
@@ -118,6 +118,30 @@
   padding-top: 8px;
 }
 .v11-prospective-assessed strong {
-  color: var(--veto-primary, #8aa7ff);
+  color: var(--veto-primary, #b67b82);
   font-size: 11px;
 }
+
+/* V120 / Evidence-only owner-scoped memory summary, graphite + muted burgundy. */
+.v120-memory-review{display:grid;gap:12px;min-width:0;padding:14px;border-radius:12px;
+ border:1px solid rgba(159,89,100,.55);background:linear-gradient(145deg,rgba(70,27,37,.32),rgba(20,20,23,.9))}
+.v120-memory-review-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.v120-memory-review-head>div{min-width:0}
+.v120-memory-review-head span{font:750 9px/1.5 ui-monospace,monospace;letter-spacing:.1em;color:#bc8388}
+.v120-memory-review-head h4{font-size:14px;line-height:1.35;letter-spacing:-.02em;
+ color:var(--veto-text,#f1eaeb);margin:5px 0 0}
+.v120-memory-review-head>span{white-space:nowrap;border:1px solid #64464b;border-radius:7px;padding:5px 7px}
+.v120-memory-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.v120-memory-review-grid>div{display:grid;gap:6px;min-width:0;padding:10px 8px;border:1px solid #393138;
+ border-radius:8px;background:rgba(10,9,13,.44)}
+.v120-memory-review-grid small{font-size:10px;line-height:1.4;color:#b8aaad}
+.v120-memory-review-grid strong{font-size:19px;line-height:1.15;color:#f0e6e7;font-variant-numeric:tabular-nums}
+.v120-memory-review-detail{border-top:1px solid #4b383d;padding-top:9px}
+.v120-memory-review-detail summary{cursor:pointer;font-size:11px;color:#dfb9bd;padding:5px 0}
+.v120-memory-review-detail summary:focus-visible{outline:2px solid #b67b82;outline-offset:2px}
+.v120-memory-review-detail>div{display:flex;justify-content:space-between;gap:10px;
+ padding:7px 0;border-top:1px solid #372d32;font-size:10px;line-height:1.6;color:#b8aaad}
+.v120-memory-review-detail>div strong{color:#e7c5c9;font-variant-numeric:tabular-nums}
+.v120-memory-review>p{border-top:1px solid #49383d;padding-top:10px;font-size:10px;line-height:1.65;color:#c2b2b5}
+@media(max-width:440px){.v120-memory-review{padding:11px}.v120-memory-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v120-memory-review-head{flex-direction:column}.v120-memory-review-head>span{align-self:flex-start}}
