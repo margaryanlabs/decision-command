@@ -107,8 +107,9 @@ export function evaluatePaperProofGate(
   gate("REAL_EXECUTION","PENDING","No real fills, funding/queue/capacity proof"),
  ];
  if(tampered)return result("INTEGRITY_BLOCKED","AUDIT_MISMATCH_OR_INVALID_LINK",gates);
- if(!thirty||!oneHundred||!cover||!sampleServer)return result("EARLY_SAMPLE","MINIMUM_FORWARD_EVIDENCE_NOT_MET",gates);
+ if(!thirty||!oneHundred||!cover)return result("EARLY_SAMPLE","MINIMUM_FORWARD_EVIDENCE_NOT_MET",gates);
  if(!fresh)return result("SOURCE_DEGRADED","MARKET_SOURCE_NOT_CURRENT",gates);
+ if(!sampleServer)return result("EARLY_SAMPLE","SERVER_RESEARCH_POLICY_NOT_MET",gates);
  if(!chain||!versioned)return result("EVIDENCE_MISSING","NO_COMPLETE_VERSIONED_LOCAL_AUDIT",gates);
  return result("DESCRIPTIVE_ONLY","NO_INDEPENDENT_PROOF_OR_REAL_EXECUTION",gates);
 }
