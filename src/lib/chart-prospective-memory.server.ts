@@ -1,5 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { shaRecordSource, shaIssuedReceipt, verifyRecordedReceipt } from "./chart-receipt-integrity";
+import { classifyMemoryStoreFailure } from "../domain/veto-charts-v123-memory-readiness";
 import { fetchCandles } from "../data/market/market-intelligence";
 import { resolvePublicSupabaseConfig } from "./supabase-public-config";
 import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
@@ -61,7 +62,24 @@ async function storageRequest(
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (response.status === 409) return { status: "ALREADY_RECORDED" as const };
-  if (!response.ok) return { status: "STORE_UNAVAILABLE" as const };
+  if (!response.ok) {
+    // A missing table is not an empty customer history. Only recognize the
+    // specific PostgREST missing-relation status for an allowlisted table.
+    let code:unknown=null;
+    if(response.status===404&&
+       (path.startsWith("veto_chart_prospective_receipts")||
+        path.startsWith("veto_chart_prospective_outcomes"))){
+      try{
+        const body=await response.text();
+        if(body.length<=1200){
+          const parsed:unknown=JSON.parse(body);
+          if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))
+            code=(parsed as Record<string,unknown>)["code"];
+        }
+      }catch{code=null;}
+    }
+    return {status:classifyMemoryStoreFailure(path,response.status,code)};
+  }
   const rows: unknown = await response.json();
   if (!Array.isArray(rows)) return { status: "STORE_UNAVAILABLE" as const };
   return { status: "OK" as const, rows };
