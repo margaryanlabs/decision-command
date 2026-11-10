@@ -34,3 +34,23 @@
 @media(max-width:850px){.vc117-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.vc117-audit{padding:14px 11px}.vc117-audit>header{flex-direction:column}.vc117-metrics>div{padding:12px 9px}.vc117-metrics strong{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.vc117-audit button{transition:none}}
+
+/* V119: combined forward evidence quality gate, visually subordinate to V117 SHA ledger */
+.vc119-proof-gate{display:grid;gap:12px;min-width:0;padding:16px;border:1px solid #58373a;border-radius:12px;background:linear-gradient(140deg,#201619,#101112);color:#e9e4e5}
+.vc119-gate-title{display:flex;align-items:center;gap:10px}
+.vc119-gate-title>svg{flex:none;color:#b97b75}
+.vc119-gate-title small{font-size:9px;font-weight:800;letter-spacing:.14em;color:#c68b82}
+.vc119-gate-title h5{font-size:14px;line-height:1.4;margin:4px 0 0;color:#f2e9e8}
+.vc119-gate-state{font-size:12px;line-height:1.5;color:#ddc2bc;background:#332122;border:1px solid #604042;border-radius:8px;padding:11px}
+.vc119-gate-state[data-state="INTEGRITY_BLOCKED"]{color:#ffd1c6;border-color:#a45a52}
+.vc119-gate-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vc119-gate-list>div{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;padding:9px 11px;border:1px solid #393236;background:rgba(10,10,12,.32);border-radius:7px}
+.vc119-gate-list span{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:9px;color:#c0b5b6;line-height:1.4}
+.vc119-gate-list i{width:6px;height:6px;background:#8d7676;border-radius:50%;flex:none}
+.vc119-gate-list [data-gate-state="PASS"] i{background:#8aa998}
+.vc119-gate-list [data-gate-state="FAIL"] i{background:#df8f82}
+.vc119-gate-list strong{font-size:9px;color:#a8a5a8;font-weight:700}
+.vc119-gate-list [data-gate-state="FAIL"] strong{color:#e59d92}
+.vc119-gate-list [data-gate-state="PASS"] strong{color:#a8c8b6}
+.vc119-proof-gate>p{margin:0;color:#b9b0b2;font-size:11px;line-height:1.6}
+@media(max-width:610px){.vc119-gate-list{grid-template-columns:1fr}.vc119-proof-gate{padding:12px}}
