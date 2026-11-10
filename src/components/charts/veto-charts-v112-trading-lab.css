@@ -107,3 +107,14 @@
  .vc114-proof-row{grid-template-columns:1fr}
  .vc114-proof-observation{border-left:0;border-top:1px solid #343238;padding-left:0;padding-top:12px}
 }
+
+/* V115 / public full-run navigator, separate from historical research. */
+.vc115-public-selector{display:grid;gap:12px;border:1px solid #35343a;border-radius:15px;background:#111213;padding:17px;min-width:0}
+.vc115-public-heading h4{font-size:17px;margin:0 0 6px;color:#f0eef1}
+.vc115-public-heading p{font-size:11px;line-height:1.65;margin:0;max-width:650px;color:#aaa8b0}
+.vc115-public-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.vc115-public-tabs button{display:inline-flex;min-height:36px;align-items:center;padding:7px 12px;border-radius:9px;background:#1c1c1f;border:1px solid #444047;color:#cbc8cc;font-size:11px;font-weight:700;cursor:pointer}
+.vc115-public-tabs button[aria-pressed=true]{background:#2c2325;border-color:#77534c;color:#fff}
+.vc115-public-tabs button:hover{border-color:#86615c}
+.vc115-public-tabs button:focus-visible{outline:2px solid #c8948c;outline-offset:3px}
+@media(max-width:430px){.vc115-public-selector{padding:12px}.vc115-public-tabs button{font-size:10px}}
