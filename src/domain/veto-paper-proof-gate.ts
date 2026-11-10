@@ -14,7 +14,7 @@ export type PaperGateName=
   "EVALUATOR_VERSION"|"EXTERNAL_ATTESTATION"|"REAL_EXECUTION";
 export type PaperGateItem={id:PaperGateName;state:ProofGateState;detail:string};
 export type PaperProofSummary={
-  id:string;public_observer:boolean;mode:"FORWARD_PAPER_EVIDENCE";schema_version:1;
+  id:string;public_observer:boolean;mode:string;schema_version:number;
   feed_fresh:boolean;forward_sample_minimums_met:boolean;
   observed_days:number;full_closed_count:number;minute_coverage_pct:number|null;
   last_observed_at:string|null;eligible_for_real_trading:false;
@@ -35,7 +35,7 @@ export type PaperProofGate={
   trial_registered:false;
 };
 const number=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x);
-const nat=(n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0;
+const nat=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
 const hex=(x:unknown)=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const result=(state:PaperProofGate["state"],reason:string,gates:PaperGateItem[]):PaperProofGate=>
  ({version:PAPER_PROOF_GATE_VERSION,state,reason,gates,
