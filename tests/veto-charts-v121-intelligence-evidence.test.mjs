@@ -103,6 +103,7 @@ test("V121 integration is on-demand same-origin, replay-safe and never queries p
  assert.match(ui,/!isVetoPublicBridgeSymbol\(symbol\)\|\|replaying/);
  assert.match(ui,/onClick=\{\(\)=>void check\(\)\}/);
  assert.match(ui,/data-v121-intelligence-bridge/);
+ assert.match(ui,/setTimeout\(\(\)=>\{setReadout\(null\);setPhase\("IDLE"\);\},left\)/);
  assert.match(context,/space === "research"/);
  assert.match(context,/VetoChartsV121EvidenceBridge/);
  assert.doesNotMatch(ui,/SUPABASE_SERVICE_ROLE_KEY|Authorization:|createOrder|sendOrder|PRIVATE_KEY/);
