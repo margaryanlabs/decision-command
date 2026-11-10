@@ -118,14 +118,14 @@ async function priorState(c){
  assert.ok(Array.isArray(s.runs),"INVALID_PRIOR_RUNS");
  assert.match(s.last_manifest_sha256,HEX64,"INVALID_PRIOR_MANIFEST");
  assert.ok(typeof s.checkpoint_path==="string"&&
-   /^checkpoints\\/\\d{4}\\/\\d{2}\\/\\d{2}\\/[a-zA-Z0-9_.-]+\\.json$/.test(s.checkpoint_path),
+   /^checkpoints\/\d{4}\/\d{2}\/\d{2}\/[a-zA-Z0-9_.-]+\.json$/.test(s.checkpoint_path),
    "INVALID_PREVIOUS_CHECKPOINT_PATH");
  // An operator can still rewrite both GitHub data and its state, but we
  // refuse accidentally corrupted/mismatched state even across re-runs.
  const prior=await github(c,"GET",
    `/contents/${s.checkpoint_path}?ref=${encodeURIComponent(AUDIT_BRANCH)}`);
  assert.equal(prior.encoding,"base64","INVALID_PREVIOUS_CHECKPOINT_ENCODING");
- const checkpoint=JSON.parse(Buffer.from(prior.content.replace(/\\s/g,""),"base64").toString("utf8"));
+ const checkpoint=JSON.parse(Buffer.from(prior.content.replace(/\s/g,""),"base64").toString("utf8"));
  const {manifest_sha256:storedHash,...body}=checkpoint;
  assert.equal(storedHash,s.last_manifest_sha256,"PREVIOUS_MANIFEST_HASH_MISMATCH");
  assert.equal(sha256(JSON.stringify(body)),storedHash,"PREVIOUS_MANIFEST_TAMPERED");
