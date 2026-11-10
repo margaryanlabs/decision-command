@@ -249,14 +249,65 @@ try{
         "continue-chart card reads the actual device's saved preferences");
       assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
         "member area exposes functional bottom navigation on phones");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Облако"}).click();
+      // Public and private Paper responses are isolated in QA; no real runs are touched.
+      const qaFill={id:"qa-paper-fill",action:"CLOSE",
+        recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
+        modeled_price:100,notional_usd:100,fee_usd:.5,pnl_usd:-1,reason:"QA_VERIFIED_PAPER"};
+      const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
+        strategy:"MOMENTUM",status:"RUNNING",created_at:"2026-11-01T12:00:00Z",
+        last_observed_at:"2026-11-02T12:00:00Z",initial:1000,equity:999,
+        realized:-1,fees:.5,fills:[qaFill]};
+      const qaPublic={...qaRun,id:"qa-public-run",public_observer:true,
+        strategy:"VETO_GUARDED",equity:988};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaRun,qaPublic]})}));
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaPublic,qaRun]})}));
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
+      const journal=page.locator("[data-v112-paper-journal]");
+      await journal.waitFor({state:"visible"});
+      assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
+        "paper journal shows actual owner-scoped server receipts");
+      assert.doesNotMatch(await journal.innerText(),/VETO_GUARDED/,
+        "owner journal rejects public observer rows");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      const quant=page.locator("[data-v112-quant-lab]");
+      await quant.waitFor({state:"visible"});
+      assert.match(await quant.innerText(),/VP-01/,
+        "Quant Lab includes actual public strategy hypotheses");
+      assert.doesNotMatch(await quant.innerText(),/qa-paper-run/,
+        "Quant Lab does not expose private run IDs");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Синхронизация"}).click();
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
       assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
-        "cloud is a separate preference-only area, never a fake full trade sync");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Рынки"}).click();
+        "cloud remains isolated preference backup");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Мои рынки"}).click();
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
-      console.log("PASS V111 authenticated member mobile navigation (intercepted QA session)");
+      await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
+        const request=route.request().postDataJSON();
+        const body=request.type==="clearinghouseState"?
+          {assetPositions:[],marginSummary:{accountValue:"100",totalNtlPos:"0",totalMarginUsed:"0"},withdrawable:"100"}:
+          request.type==="frontendOpenOrders"?[]:
+          request.type==="userFills"?[{coin:"BTC",side:"B",dir:"Open Long",px:"100",
+            sz:"0.01",closedPnl:"0",fee:"0.02",time:captured,hash:"qa-fill"}]:null;
+        await route.fulfill({status:body===null?400:200,contentType:"application/json",
+          body:JSON.stringify(body)});
+      });
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Подключение биржи"}).click();
+      const exchange=page.locator("[data-v112-exchange-readonly]");
+      await exchange.waitFor({state:"visible"});
+      assert.match(await exchange.innerText(),/READ ONLY/);
+      await exchange.locator("#vc112-address").fill("0x"+"1".repeat(40));
+      await exchange.getByRole("button",{name:"Подключить"}).click();
+      assert.match(await exchange.innerText(),/\$100\.00/,
+        "readonly Hyperliquid connects with public address and displays observed balance");
+      console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
     }
     assert.deepEqual(errors,[],"no uncaught React errors at "+width+"px");
     evidence.push(measured);
