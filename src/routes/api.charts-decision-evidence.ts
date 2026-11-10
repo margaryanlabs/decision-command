@@ -1,6 +1,7 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {verifySupabaseUser} from "@/lib/supabase-auth.server";
 import {readOwnedChartDecisionEvidence} from "@/lib/chart-prospective-memory.server";
+import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
 
 /**
  * VETO V122 / bounded owner-only receipt lookup.
@@ -35,7 +36,11 @@ export const Route=createFileRoute("/api/charts-decision-evidence")({
         const result=await readOwnedChartDecisionEvidence(user.id,receiptId);
         if(result.status==="NOT_FOUND")return reply({ok:false,code:"NOT_FOUND"},404);
         if(result.status==="INVALID_REQUEST")return reply({ok:false,code:"INVALID_REQUEST"},400);
-        if(result.status!=="OK")return reply({ok:false,code:"EVIDENCE_UNAVAILABLE"},503);
+        if(result.status!=="OK"){
+          const code=publicMemoryFailureCode(result.status);
+          return reply({ok:false,code:
+            code==="MEMORY_NOT_READY"?code:"EVIDENCE_UNAVAILABLE"},503);
+        }
         return reply({ok:true,evidence:result.evidence},200);
       }catch{
         // Never leak remote database errors, internal owner IDs, or credentials.
