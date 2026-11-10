@@ -11,6 +11,10 @@ import type {Candle} from "@/data/market/market-intelligence";
 
 export type ValidationStrategy="MOMENTUM_PROXY"|"REVERSION_PROXY"|"BREAKOUT_PROXY"|"BUY_HOLD";
 export type ValidationCosts={feeBps:number;slippageBps:number;fundingBpsPer8h:number};
+export type HistoricalFundingRate={time:number;rate:number};
+export type ValidationFundingInput=
+ | {mode:"ASSUMED"}
+ | {mode:"OBSERVED_RATES";rates:readonly HistoricalFundingRate[]};
 export type ValidationTrade={id:string;strategy:ValidationStrategy;fold:number;entryAt:number;
  exitAt:number;entryPrice:number;exitPrice:number;notional:number;grossUsd:number;
  feesUsd:number;slippageUsd:number;estimatedFundingUsd:number;netUsd:number;
@@ -23,13 +27,14 @@ export type ValidationReadout={strategy:ValidationStrategy;folds:ValidationFold[
  maxDrawdownPct:number;winRatePct:number|null;profitFactor:number|null;
  positiveFolds:number;closedTrades:number;worstFoldPct:number;feesUsd:number;
  slippageUsd:number;estimatedFundingUsd:number;status:"RESEARCH_ONLY"|"INSUFFICIENT_SAMPLE"};
-export type ValidationReport={status:"RESEARCH_ONLY"|"INVALID_SOURCE"|"INSUFFICIENT_HISTORY";
+export type ValidationReport={status:"RESEARCH_ONLY"|"INVALID_SOURCE"|"INSUFFICIENT_HISTORY"|"INVALID_FUNDING";
  reason:string;source:{symbol:string;interval:string;bars:number;firstAt:number|null;
  lastAt:number|null;spanMs:number;asOf:number};
  costs:ValidationCosts;results:ValidationReadout[];minTradesToConsider:number;
  eligibleForLive:false;independentProof:false;usesRealFunding:false;
+ fundingMethod:"FLAT_ASSUMPTION"|"OBSERVED_RATE_ESTIMATE";fundingRateCount:number;
  maxDailyLossPct:3;maxDrawdownHaltPct:8};
-const START=1000,ALLOC=.45,DAY=86_400_000,EIGHT_HOURS=28_800_000;
+const START=1000,ALLOC=.45,DAY=86_400_000,EIGHT_HOURS=28_800_000,HOUR=3_600_000;
 const WARMUP=40,MIN_BARS=280,MIN_CLOSES=30;
 const ONE_TRADE_STOP=.022,ONE_TRADE_TARGET=.044;
 const count=(a:readonly number[])=>a.reduce((x,y)=>x+y,0);
@@ -86,10 +91,31 @@ function signal(bars:readonly Candle[],i:number,strategy:ValidationStrategy):boo
  const previous=history.slice(-21,-1),range=Math.max(...previous.map(b=>b.high));
  return c.close>range*1.0005;
 }
+/** Every hourly rate needed in the testing horizon must exist and be ordered.
+ * Unknown funding is NOT silently converted into a free zero-cost fill. */
+export function verifyFundingCoverage(
+ rates:readonly HistoricalFundingRate[],firstOpen:number,lastClose:number,
+):{valid:boolean;reason:string;count:number}{
+ const first=firstOpen+HOUR,last=Math.floor(lastClose/HOUR)*HOUR;
+ if(!Number.isSafeInteger(firstOpen)||firstOpen%HOUR!==0||
+    !Number.isSafeInteger(lastClose)||lastClose<firstOpen||
+    !Array.isArray(rates)||rates.length>1100)
+  return {valid:false,reason:"INVALID_FUNDING_RANGE",count:0};
+ const expected=Math.max(0,Math.floor((last-first)/HOUR)+1);
+ if(rates.length!==expected)return {valid:false,reason:"FUNDING_SOURCE_GAP",count:rates.length};
+ for(let i=0;i<rates.length;i++){
+  const row=rates[i];
+  if(!row||!Number.isSafeInteger(row.time)||row.time!==first+i*HOUR||
+     !finite(row.rate)||Math.abs(row.rate)>0.04)
+   return {valid:false,reason:"INVALID_FUNDING_SOURCE",count:rates.length};
+ }
+ return {valid:true,reason:"OK",count:rates.length};
+}
 type LivePosition={entryAt:number;entryPrice:number;qty:number;entryNotional:number;
  entryFee:number;entrySlip:number;stop:number;target:number};
 function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
- costs:ValidationCosts,start:number,end:number,foldIndex:number,spanMs:number){
+ costs:ValidationCosts,start:number,end:number,foldIndex:number,spanMs:number,
+ fundingInput:ValidationFundingInput){
  const feesRate=costs.feeBps/10000,slip=costs.slippageBps/10000;
  let cash=START,position:LivePosition|null=null,peak=START,dd=0,halted=false;
  let today=-1,dayAnchor=START,pendingRiskExit=false,baselineEntered=false;
@@ -98,17 +124,22 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
   if(!position)return;
   const p=position,fill=price*(1-slip),notional=p.qty*fill;
   const fee=notional*feesRate;
-  const extraFunding=p.entryNotional*costs.fundingBpsPer8h/10000*
-     Math.max(0,(at-p.entryAt))/EIGHT_HOURS; // modeled flat rate sensitivity
-  const funding=Math.max(0,extraFunding);
+  // Funding ledger rates are observed, but payments below remain estimates:
+  // true venue settlements use position size * historical ORACLE price.
+  // OHLC candles alone have no contemporaneous oracle series.
+  const fundingUsd=fundingInput.mode==="OBSERVED_RATES"
+    ? p.entryNotional*count(fundingInput.rates.filter(r=>
+        r.time>p.entryAt&&r.time<=at).map(r=>r.rate))
+    : p.entryNotional*costs.fundingBpsPer8h/10000*
+        Math.max(0,at-p.entryAt)/EIGHT_HOURS;
   const slipUsd=p.qty*Math.max(0,price-fill)+p.entrySlip;
-  const pnl=notional-p.entryNotional-p.entryFee-fee-funding;
-  cash+=notional-fee-funding;
+  const pnl=notional-p.entryNotional-p.entryFee-fee-fundingUsd;
+  cash+=notional-fee-fundingUsd;
   trades.push({id:foldIndex+"-"+trades.length,fold:foldIndex,strategy,
    entryAt:p.entryAt,exitAt:at,entryPrice:p.entryPrice,exitPrice:fill,
    notional:p.entryNotional,grossUsd:notional-p.entryNotional,
    feesUsd:p.entryFee+fee,slippageUsd:slipUsd,
-   estimatedFundingUsd:funding,netUsd:pnl,reason,stopFirst:both});
+   estimatedFundingUsd:fundingUsd,netUsd:pnl,reason,stopFirst:both});
   position=null;
  }
  const mark=(price:number)=>cash+(position?position.qty*price:0);
@@ -160,7 +191,7 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
 }
 export function validateStrategies(
  candles:readonly Candle[],opts:{symbol:string;interval:"1h"|"4h";
- costs:ValidationCosts;asOf:number},
+ costs:ValidationCosts;asOf:number;funding?:ValidationFundingInput},
 ):ValidationReport{
  const span=opts.interval==="1h"?3_600_000:14_400_000;
  const source=validateValidationCandles(candles,span,opts.asOf);
@@ -170,6 +201,9 @@ export function validateStrategies(
  const base={source:record,costs:opts.costs,results:[] as ValidationReadout[],
   minTradesToConsider:MIN_CLOSES,eligibleForLive:false as const,
   independentProof:false as const,usesRealFunding:false as const,
+  fundingMethod:opts.funding?.mode==="OBSERVED_RATES"?"OBSERVED_RATE_ESTIMATE" as const:
+    "FLAT_ASSUMPTION" as const,
+  fundingRateCount:opts.funding?.mode==="OBSERVED_RATES"?opts.funding.rates.length:0,
   maxDailyLossPct:3 as const,maxDrawdownHaltPct:8 as const};
  if(!source.valid)return {...base,status:"INVALID_SOURCE",reason:source.reason};
  const {closed}=source;
@@ -187,9 +221,15 @@ export function validateStrategies(
  const step=Math.floor((closed.length-first)/3);
  if(step<26)return {...base,status:"INSUFFICIENT_HISTORY",reason:"INSUFFICIENT_FORWARD_WINDOWS"};
  const boundaries=[first,first+step,first+step*2,closed.length];
+ const funding=opts.funding??{mode:"ASSUMED" as const};
+ if(funding.mode==="OBSERVED_RATES"){
+  const coverage=verifyFundingCoverage(funding.rates,
+    closed[boundaries[0]!]!.openTime,closed.at(-1)!.closeTime);
+  if(!coverage.valid)return {...base,status:"INVALID_FUNDING",reason:coverage.reason};
+ }
  const results=RESEARCH_STRATEGIES.map(strategy=>{
   const parts=Array.from({length:3},(_,i)=>
-    backtestFold(closed,strategy,c,boundaries[i]!,boundaries[i+1]!,i+1,span));
+    backtestFold(closed,strategy,c,boundaries[i]!,boundaries[i+1]!,i+1,span,funding));
   const folds=parts.map(x=>x.stats),trades=parts.flatMap(x=>x.trades);
   const gains=count(trades.filter(x=>x.netUsd>0).map(x=>x.netUsd));
   const losses=-count(trades.filter(x=>x.netUsd<0).map(x=>x.netUsd));
