@@ -169,7 +169,7 @@ test("V33 production gate requires a real-browser Watch/Now persistence and sour
 
 test("VETO NOW preview title identifies the current product without a stale V28 label", () => {
   const html = text("review/charts/index.html");
-  assert.match(html, /<title>VETO Charts — VETO NOW &amp; Watch Center \| Preview<\/title>/);
+  assert.match(html, /<title>VETO Intelligence \| VETO Charts<\/title>/);
   assert.match(html, /name="robots" content="noindex,nofollow"/);
   assert.doesNotMatch(html, /Mobile Source Receipt|<title>VETO ONE V28/);
 });
