@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "type": "VETO_PUBLIC_PAPER_HASH_CHECKPOINT",
+  "captured_at_utc": "2026-11-10T14:55:17Z",
+  "database_project": "zomtqhwbkzvgbaxfzxvs",
+  "provenance_note": "One-time external-to-Supabase GitHub checkpoint. NOT independent immutable archival. Public Paper runs only; no customer data. Only chain heads at checkpoint time, no historical events backfilled.",
+  "hash_algorithm": "SHA-256",
+  "runs": [
+    {
+      "run_id": "12d77697-bfaa-4158-a1df-ae2472b15d39",
+      "strategy": "BASELINE_DCA",
+      "symbol": "BTC",
+      "head_sequence": 3,
+      "head_sha256": "1c0c69f5f07e2de4bce556fc5a3ef188d687970f816458467262141985e1ccb5",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf"
+    },
+    {
+      "run_id": "0b78941c-c8d0-4562-8dd0-82c2eb646a40",
+      "strategy": "MOMENTUM",
+      "symbol": "BTC",
+      "head_sequence": 3,
+      "head_sha256": "32bbe628983b8f22edf06d5b9982778993941367b1508ec92cf4778c2b79afb1",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf"
+    },
+    {
+      "run_id": "fcd5fbbe-34f8-48d1-90c8-72aa3b3e3715",
+      "strategy": "VETO_GUARDED",
+      "symbol": "BTC",
+      "head_sequence": 3,
+      "head_sha256": "669fd698e4876a7ed8bda37601b212729b0c1a2121a9ac943a0fa4fc87d93a31",
+      "execution_policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf"
+    }
+  ]
+}
