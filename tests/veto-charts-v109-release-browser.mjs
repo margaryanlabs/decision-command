@@ -272,7 +272,7 @@ try{
         const isPublic=input.p_run_id==="qa-public-run";
         const older=!!input.p_before;
         const lastSlot=older?"2026-11-02T11:58:00Z":"2026-11-02T11:59:00Z";
-        const firstFill={id:"qa-paper-fill-v115-1",slot:older?lastSlot:"2026-11-02T12:00:00Z",
+        const firstFill={id:older?"qa-paper-fill-v115-older":"qa-paper-fill-v115-1",slot:older?lastSlot:"2026-11-02T12:00:00Z",
           action:"CLOSE",symbol:"BTC",modeled_price:100,
           market_price:100,notional_usd:100,fee_usd:0.5,pnl_usd:-1,
           reason:older?"QA_OLDER_PAGE":"QA_LATEST_HISTORY",recorded_at:"2026-11-02T12:00:00Z"};
