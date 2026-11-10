@@ -145,6 +145,30 @@ try{
     const submit=account.getByRole("button",{name:"Продолжить с email"});
     assert.equal(await submit.isDisabled(),true,
       "empty signup cannot send an OTP request");
+    if(width===390){
+      // Intercept the auth API only for this test. No verification email is
+      // delivered; this checks the real UI request mutex, not SMTP readiness.
+      let otpRequests=0;
+      await ctx.route("**/auth/v1/otp",async route=>{
+        if(route.request().method()!=="POST")return route.continue();
+        otpRequests++;
+        await new Promise(resolve=>setTimeout(resolve,250));
+        await route.fulfill({status:200,contentType:"application/json",
+          headers:{"access-control-allow-origin":"*"},body:"{}"});
+      });
+      await account.locator("#vc73-email").fill("veto-qa@example.com");
+      await submit.click();
+      await account.locator("#vc73-email").press("Enter");
+      const code=account.locator("#vc73-code");
+      await code.waitFor({state:"visible",timeout:10000});
+      assert.equal(otpRequests,1,
+        "click followed by Enter must issue only one OTP request");
+      assert.equal(await account.getByRole("button",{name:"Отправить код повторно"}).count(),0,
+        "60-second resend cooldown is active immediately after success");
+      await code.fill("123");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+        "short OTP cannot be submitted for verification");
+    }
     await page.goto(address+"/login/");
     await account.waitFor({state:"visible",timeout:15000});
     assert.equal(await account.getByRole("button",{name:"Вход",exact:true})
