@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "type": "VETO_PUBLIC_PAPER_MANUAL_EXTERNAL_CHECKPOINT_V118",
+  "captured_at_utc": "2026-11-10 21:34:59.888759+00",
+  "source_project": "zomtqhwbkzvgbaxfzxvs",
+  "source": "Supabase SHA256 audit chain (public bots only)",
+  "destination": "GitHub private audit/veto-paper-checkpoints (separate from Supabase)",
+  "scheduled_automation_status": "GITHUB_ACTIONS_STARTUP_FAILURE_NOT_RUNNING",
+  "external_immutable_archive_verified": false,
+  "eligible_for_real_trading": false,
+  "disclaimer": "Manually verified out-of-database GitHub checkpoint. GitHub admin can rewrite history; this is NOT WORM, independent licensed audit or proof of profitable trading.",
+  "initial_external_anchor": "docs/charts-release/v117-public-chain-checkpoint-20261110.json",
+  "runs": [
+    {
+      "run_id": "12d77697-bfaa-4158-a1df-ae2472b15d39",
+      "strategy": "BASELINE_DCA",
+      "symbol": "BTC",
+      "sequence": 406,
+      "event_count": 406,
+      "head_sha256": "f60b05a68bb3122ec8da63c4944db107d76cba7092c164b5b88faa0beeab934e",
+      "policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "last_event_at": "2026-11-10 21:34:00+00",
+      "verified_hash_mismatches": 0,
+      "verified_link_mismatches": 0,
+      "verified_source_mismatches": 0,
+      "previous_external_anchor_at_seq_3": "1c0c69f5f07e2de4bce556fc5a3ef188d687970f816458467262141985e1ccb5"
+    },
+    {
+      "run_id": "0b78941c-c8d0-4562-8dd0-82c2eb646a40",
+      "strategy": "MOMENTUM",
+      "symbol": "BTC",
+      "sequence": 423,
+      "event_count": 423,
+      "head_sha256": "7b5e8baf988a4f8f1793e06309bfd212f31d9850eb756c639a1af06ee3444342",
+      "policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "last_event_at": "2026-11-10 21:34:00+00",
+      "verified_hash_mismatches": 0,
+      "verified_link_mismatches": 0,
+      "verified_source_mismatches": 0,
+      "previous_external_anchor_at_seq_3": "32bbe628983b8f22edf06d5b9982778993941367b1508ec92cf4778c2b79afb1"
+    },
+    {
+      "run_id": "fcd5fbbe-34f8-48d1-90c8-72aa3b3e3715",
+      "strategy": "VETO_GUARDED",
+      "symbol": "BTC",
+      "sequence": 421,
+      "event_count": 421,
+      "head_sha256": "98597b24e9e8a912d3d18d6058e7d2e2f78796a051fa1d0e91cfe6bb735395ae",
+      "policy_sha256": "b6bbb87165b43263d2d43e60dfef3a44417b36d08e3122e5facdf3bd97e495f4",
+      "evaluator_source_tag": "e4502f767cdf",
+      "last_event_at": "2026-11-10 21:34:00+00",
+      "verified_hash_mismatches": 0,
+      "verified_link_mismatches": 0,
+      "verified_source_mismatches": 0,
+      "previous_external_anchor_at_seq_3": "669fd698e4876a7ed8bda37601b212729b0c1a2121a9ac943a0fa4fc87d93a31"
+    }
+  ]
+}
