@@ -48,7 +48,7 @@ test("V88 styles ALL landing sections and no live terminal or auth globals",()=>
   assert.match(css,/\.vc86-landing\s*\{/);
   assert.doesNotMatch(css,/(^|\n)\s*\.v10-workspace\s*\{/);
   assert.doesNotMatch(css,/(^|\n)\s*\.vc73-auth\s*\{/);
-  assert.match(landing,/<Link to="\/register"/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
 });
 
