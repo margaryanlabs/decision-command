@@ -195,8 +195,12 @@ export function VetoChartsPaperEvidence({runId,publicObserver}:{
     onClick={()=>void fetchPage(data.next_before,false)}>
     <ChevronDown size={18}/>{moreBusy?"Читаем старые записи…":"Загрузить более ранние сделки"}
    </button>}
-   {!data.has_more&&data.full_fill_count>0&&<p className="vc115-done">
-     Показаны все {data.full_fill_count} сохранённых исполнений этого бота.</p>}
+   {!data.has_more&&data.full_fill_count>0&&
+    (data.fills.length===data.full_fill_count?
+     <p className="vc115-done">Показаны все {data.full_fill_count} сохранённых исполнений этого бота.</p>:
+     <p role="status" className="vc115-error"><AlertTriangle size={16}/>
+       Получено {data.fills.length} из {data.full_fill_count} событий.
+       История неполная — обновите страницу и повторите загрузку.</p>)}
    <p className="vc115-warning"><AlertTriangle size={16}/>
     Виртуальное исполнение отличается от биржевого. Кривая построена по серверным снимкам,
     без независимого неизменяемого архива. Funding, очередь заявок и реальное проскальзывание
