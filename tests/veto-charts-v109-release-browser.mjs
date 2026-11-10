@@ -308,6 +308,36 @@ try{
       await exchange.locator(".vc112-metrics").first().waitFor({state:"visible",timeout:12000});
       assert.match(await exchange.innerText(),/\$100\.00/,
         "readonly Hyperliquid connects with public address and displays observed balance");
+      // V113 must render RESEARCH ONLY from completed Hyperliquid-like OHLCV.
+      // The smoke fixture is deliberately isolated, never displayed as public results.
+      await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
+        const req=route.request().postDataJSON();
+        if(req.type!=="candleSnapshot"||req.req?.interval!=="4h")
+          return route.fallback();
+        const intervalMs=14400000;
+        const lastOpen=Math.floor(req.req.endTime/intervalMs)*intervalMs;
+        const bars=Array.from({length:480},(_,i)=>{
+          const t=lastOpen-(479-i)*intervalMs;
+          const open=100*(1+i*.0003),close=open*(1+.0001);
+          return {t,T:t+intervalMs-1,s:req.req.coin,i:req.req.interval,
+            o:String(open),h:String(close*1.002),l:String(open*.998),
+            c:String(close),v:"100.5",n:100};
+        });
+        await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
+      });
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      const validation=page.locator("[data-v113-validation-engine]");
+      await validation.waitFor({state:"visible"});
+      assert.match(await validation.innerText(),/RESEARCH ONLY/);
+      await validation.getByRole("button",{name:"Запустить проверку"}).click();
+      await validation.locator(".vc113-results").waitFor({state:"visible",timeout:16000});
+      assert.equal(await validation.locator(".vc113-result").count(),4,
+        "V113 displays four model-based research rows, never production bot executions");
+      assert.equal(await validation.locator(".vc113-folds > div").count(),12,
+        "each of four research rules has three disjoint chronological test windows");
+      assert.match(await validation.innerText(),/не исторически наблюдаемое финансирование|не взят из исторических выплат/i,
+        "modeled funding must be explicitly distinct from observed venue funding");
+      console.log("PASS V113 chronological-candle validation Chromium smoke (isolated OHLCV fixture)");
       console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
     }
     assert.deepEqual(errors,[],"no uncaught React errors at "+width+"px");
