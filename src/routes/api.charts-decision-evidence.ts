@@ -31,7 +31,7 @@ export const Route=createFileRoute("/api/charts-decision-evidence")({
       catch{return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);}
       if(!user)return reply({ok:false,code:"AUTH_REQUIRED"},401);
       try{
-        const receiptId=url.searchParams.get("receiptId")!;
+        const receiptId=url.searchParams.get("receiptId")!.toLowerCase();
         const result=await readOwnedChartDecisionEvidence(user.id,receiptId);
         if(result.status==="NOT_FOUND")return reply({ok:false,code:"NOT_FOUND"},404);
         if(result.status==="INVALID_REQUEST")return reply({ok:false,code:"INVALID_REQUEST"},400);
