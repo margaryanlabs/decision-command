@@ -323,6 +323,27 @@ try{
         await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify(payload)});
       });
+      // V117 is checked with synthetic isolated receipts: the browser cannot
+      // access real Paper accounts or edit the database during release QA.
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_audit_status(?:\?.*)?$/,async route=>{
+        const params=route.request().postDataJSON();
+        const publicObserver=params.p_run_id==="qa-public-run";
+        const payload={
+          schema_version:1,mode:"PAPER_AUDIT_CHAIN_V117",
+          run_id:params.p_run_id,public_observer:publicObserver,
+          recorded_events:6,first_recorded_slot:"2026-11-02T11:58:00Z",
+          last_recorded_slot:"2026-11-02T12:00:00Z",
+          chain_head_sha256:"a".repeat(64),
+          invalid_chain_links:0,source_payload_mismatches:0,
+          local_integrity:"IN_DATABASE_CHAIN_MATCHES",
+          execution_policy_versions:1,evaluator_source_versions:1,
+          tagged_events:6,unversioned_events:0,
+          historical_events_backfilled:false,
+          external_immutable_archive_verified:false,eligible_for_real_trading:false,
+        };
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
@@ -332,6 +353,12 @@ try{
         "owner journal rejects public observer rows");
       const proof=journal.locator("[data-v115-paper-evidence]");
       await proof.locator(".vc115-metrics").waitFor({state:"visible",timeout:14000});
+      const ownerAudit=proof.locator("[data-v117-audit]");
+      await ownerAudit.locator(".vc117-metrics").waitFor({state:"visible",timeout:13000});
+      assert.match(await ownerAudit.innerText(),/Внутренняя цепочка и исходные строки совпадают/,
+        "V117 owner receipts are displayed without inventing immutable third-party audit");
+      assert.match(await ownerAudit.innerText(),/не независимый неизменяемый архив/,
+        "V117 explicitly discloses the same-database trust limitation");
       const ownerMonitor=proof.locator("[data-v116-surveillance]");
       await ownerMonitor.locator(".vc116-windows").waitFor({state:"visible",timeout:12000});
       assert.equal(await ownerMonitor.locator(".vc116-windows article").count(),2,
@@ -362,6 +389,11 @@ try{
       await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
       await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
         .waitFor({state:"visible",timeout:15000});
+      await publicProof.locator("[data-v117-audit] .vc117-metrics")
+        .waitFor({state:"visible",timeout:13000});
+      assert.match(await publicProof.locator("[data-v117-audit]").innerText(),
+        /Цепочка доказательств V117/,
+        "V117 public run history has an integrity receipt");
       await publicProof.locator("[data-v116-surveillance] .vc116-windows")
         .waitFor({state:"visible",timeout:12000});
       assert.match(await publicProof.innerText(),/Контроль стратегии/,
@@ -450,6 +482,7 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      console.log("PASS V117 cryptographic chain receipt and disclosed limitation in mobile Paper views (QA fixtures)");
       console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
       console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
       console.log("PASS V114 actual hourly funding modeled receipt and Paper proof desk (isolated fixtures)");
