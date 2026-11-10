@@ -28,7 +28,7 @@ REVOKE ALL ON TABLE public.veto_chart_paper_audit_chain FROM PUBLIC,anon,authent
 -- No direct RLS policy; only narrowly scoped SECURITY DEFINER read RPC.
 CREATE OR REPLACE FUNCTION public.veto_chart_paper_audit_event()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' SET TimeZone='UTC'
-AS $
+AS $v117_trigger$
 DECLARE
  v_type text;
  v_payload jsonb;
@@ -74,7 +74,7 @@ BEGIN
   v_payload,v_source,v_policy,v_previous,v_hash);
  RETURN NEW;
 END
-$$;
+$v117_trigger$;
 REVOKE ALL ON FUNCTION public.veto_chart_paper_audit_event()
  FROM PUBLIC,anon,authenticated;
 DROP TRIGGER IF EXISTS veto_chart_paper_audit_tick_v117 ON public.veto_chart_paper_ticks;
@@ -89,7 +89,7 @@ CREATE TRIGGER veto_chart_paper_audit_fill_v117 AFTER INSERT
 CREATE OR REPLACE FUNCTION public.veto_chart_paper_audit_status(p_run_id uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path='' SET TimeZone='UTC'
-AS $
+AS $v117_status$
 DECLARE
  v_uid uuid := (SELECT auth.uid());
  v_run public.veto_chart_paper_agents%ROWTYPE;
@@ -178,7 +178,7 @@ BEGIN
   )
  );
 END
-$$;
+$v117_status$;
 REVOKE ALL ON FUNCTION public.veto_chart_paper_audit_status(uuid)
  FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.veto_chart_paper_audit_status(uuid)
