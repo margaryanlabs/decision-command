@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {Link} from "@tanstack/react-router";
+import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight} from "lucide-react";
+  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -13,6 +13,8 @@ import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-access.css";
 import "./veto-charts-v110-account.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
+import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
+  type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
@@ -20,7 +22,7 @@ import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
   VETO_EMAIL_OTP_RETRY_MS,VETO_EMAIL_OTP_LENGTH,normalizeVetoEmailOtp,isValidVetoEmailOtp,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
 
 type Mode="register"|"login";
-type AccountTab="overview"|"profile"|"watchlist";
+type AccountTab="overview"|"profile"|"watchlist"|"cloud";
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
@@ -61,6 +63,7 @@ function telegramError(code:string):string{
 }
 
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
+  const navigate=useNavigate();
   const [mode,setMode]=useState<Mode>(initialMode);
   const emailPublicReady=v86PublicEmailReadiness(
     import.meta.env["VITE_VETO_CHARTS_EMAIL_PUBLIC_READY"]);
@@ -80,8 +83,23 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
   const [tab,setTab]=useState<AccountTab>("overview");
+  const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
+  useEffect(()=>{
+    const load=()=>{
+      try{
+        setRecentChart(captureLocalChartPreset(
+          window.localStorage.getItem(VETO_CLOUD_WORKSPACE_KEY),
+          window.localStorage.getItem(VETO_CLOUD_THEME_KEY),
+        ));
+      }catch{setRecentChart(null);}
+    };
+    load();
+    window.addEventListener("focus",load);
+    window.addEventListener("storage",load);
+    return()=>{window.removeEventListener("focus",load);window.removeEventListener("storage",load);};
+  },[member?.user.id]);
   useEffect(()=>{
     if(otpSeconds===0)return;
     const timer=window.setTimeout(()=>setOtpClock(Date.now()),1_000);
@@ -195,6 +213,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       await loadMember(data.user);
       setTab("overview");
       setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
+      await navigate({to:"/account"});
       setCode("");
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
@@ -306,7 +325,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   };
   const authenticated=!!member||!!telegram;
   const favoriteItems=member?.favorites??telegram?.favorites??[];
-  return <main className={"vc73-auth vc92-auth vc110-auth"+(authenticated?" vc110-member-mode":"")} data-v73-account data-v92-access="rebuilt">
+  return <main className={"vc73-auth vc92-auth vc110-auth vc111-auth"+(authenticated?" vc110-member-mode":"")} data-v73-account data-v92-access="rebuilt">
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
     <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
     <header className="vc73-top">
@@ -405,42 +424,85 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               "Доставка email-кодов проверяется. Если письма нет, проверьте папку «Спам»."}</p>
           <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
         </div>:<>
-          <div className="vc73-member">
+          <div className="vc73-member vc111-shell" data-v111-member-shell>
+            <aside className="vc111-sidebar" aria-label="Личное пространство VETO">
+              <Link to="/" className="vc111-side-brand">
+                <img src="/veto-mark.svg" alt="" width={38} height={38}/>
+                <span><strong>VETO</strong><small>PERSONAL TERMINAL</small></span>
+              </Link>
+              <div className="vc111-side-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+              <nav className="vc111-side-nav" aria-label="Разделы личного кабинета">
+                <button type="button" data-active={tab==="overview"} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={18}/>Обзор</button>
+                <button type="button" data-active={tab==="watchlist"} aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={18}/>Мои рынки <span>{favoriteItems.length}</span></button>
+                <Link to="/veto-charts"><ChartCandlestick size={18}/>Терминал <ExternalLink size={13}/></Link>
+                <button type="button" data-active={tab==="cloud"} aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={18}/>Синхронизация</button>
+                <button type="button" data-active={tab==="profile"} aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={18}/>Аккаунт</button>
+              </nav>
+              <div className="vc111-side-foot">
+                <span className="vc111-plan-label">ТЕКУЩИЙ ПЛАН</span>
+                <strong>{member?.plan??"FREE"}</strong>
+                <p>{member?.plan==="PRO"?"Оплаченные функции активны":"Бесплатные исследовательские функции"}</p>
+              </div>
+            </aside>
+            <div className="vc111-content">
+            <nav className="vc111-mobile-nav" aria-label="Разделы кабинета">
+              <button type="button" aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={20}/><span>Обзор</span></button>
+              <button type="button" aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={20}/><span>Рынки</span></button>
+              <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
+              <button type="button" aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={20}/><span>Облако</span></button>
+              <button type="button" aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={20}/><span>Профиль</span></button>
+            </nav>
             <div className="vc73-member-line"><div><small>ACCOUNT</small><strong>
               {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
-            <div className="vc73-tabs" role="group" aria-label="Раздел личного кабинета">
-              <button type="button" aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}>Обзор</button>
-              <button type="button" aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}>Профиль</button>
-              <button type="button" aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}>
-                Избранное ({favoriteItems.length})</button>
-            </div>
+            <div className="vc111-page-kicker">VETO INTELLIGENCE <span/> PERSONAL WORKSPACE</div>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <div className="vc110-welcome">
-                <span>VETO / PERSONAL WORKSPACE</span>
-                <h3>{member?.displayName?"С возвращением, "+member.displayName:"Добро пожаловать в VETO"}</h3>
-                <p>Это ваше персональное пространство. Здесь хранятся настройки профиля, избранные рынки и статус доступа к аналитике.</p>
+                <span>ПЕРСОНАЛЬНЫЙ ТЕРМИНАЛ / VETO CHARTS</span>
+                <h3>{member?.displayName?"С возвращением, "+member.displayName:"Ваш рынок. Ваше пространство."}</h3>
+                <p>Персональная точка входа в аналитику VETO. Здесь ваши реальные настройки, избранные рынки и доступ к исследованиям.</p>
               </div>
+              <section className="vc111-resume" aria-label="Продолжить работу">
+                <div className="vc111-resume-copy">
+                  <span className="vc111-eyebrow">ПРОДОЛЖИТЬ ИССЛЕДОВАНИЕ</span>
+                  <h4>{recentChart?recentChart.symbol+" / "+recentChart.interval.toUpperCase():"Откройте свой первый график"}</h4>
+                  <p>{recentChart
+                    ?(recentChart.theme==="dark"?"Тёмная":"Светлая")+" тема · "+recentChart.layers.length+" аналитических слоёв · сохранено на этом устройстве"
+                    :"Последний выбранный рынок появится здесь, когда вы настроите терминал."}</p>
+                </div>
+                <Link className="vc111-resume-cta"
+                  to={recentChart&&chartLinkForSavedMarket(recentChart.symbol)?chartLinkForSavedMarket(recentChart.symbol)!:"/veto-charts"}>
+                  Открыть график <ArrowRight size={17}/>
+                </Link>
+              </section>
               <div className="vc110-stats">
-                <div><ShieldCheck size={19}/><small>Аккаунт</small>
-                  <strong>{member?"Подтверждён":"Активен"}</strong><span>{member?"Email":"Telegram"}</span></div>
-                <div><Bookmark size={19}/><small>Мои рынки</small>
-                  <strong>{favoriteItems.length}</strong><span>В избранном</span></div>
-                <div><Star size={19}/><small>Подписка</small>
+                <div><Bookmark size={19}/><small>Избранные рынки</small>
+                  <strong>{favoriteItems.length}</strong><span>Сохранены в вашем аккаунте</span></div>
+                <div><ShieldCheck size={19}/><small>Статус аккаунта</small>
+                  <strong>{member?"Verified":"Telegram"}</strong><span>Вход защищён</span></div>
+                <div><Star size={19}/><small>План доступа</small>
                   <strong>{member?.plan??"FREE"}</strong><span>{member?.plan==="PRO"?"Активный доступ":"Базовый доступ"}</span></div>
               </div>
               <div className="vc110-section-head"><strong>Быстрый доступ</strong><span>Ваши инструменты</span></div>
               <div className="vc110-shortcuts">
                 <Link to="/veto-charts" className="vc110-shortcut">
-                  <ChartCandlestick size={22}/><strong>Открыть терминал</strong>
-                  <span>Графики и исследования</span><ChevronRight size={17}/></Link>
+                  <ChartCandlestick size={22}/><strong>Торговый терминал</strong>
+                  <span>Hyperliquid, AutoCharts, сценарии и объяснения</span><ChevronRight size={17}/></Link>
+                <Link to="/veto-charts" className="vc110-shortcut">
+                  <Bot size={22}/><strong>Paper Trading</strong>
+                  <span>Виртуальные стратегии и журнал без реальных ордеров</span><ChevronRight size={17}/></Link>
                 <button type="button" className="vc110-shortcut" onClick={()=>setTab("watchlist")}>
-                  <Bookmark size={22}/><strong>Избранные рынки</strong>
-                  <span>{favoriteItems.length?"Перейти к списку":"Добавить первые рынки"}</span><ChevronRight size={17}/></button>
-                <button type="button" className="vc110-shortcut" onClick={()=>setTab("profile")}>
-                  <Settings2 size={22}/><strong>Мои настройки</strong>
-                  <span>Имя и облачный пресет</span><ChevronRight size={17}/></button>
+                  <Bookmark size={22}/><strong>Мои рынки</strong>
+                  <span>{favoriteItems.length?"Открыть избранное":"Добавить рынки для наблюдения"}</span><ChevronRight size={17}/></button>
+              </div>
+              {favoriteItems.length>0&&<div className="vc111-favorites-preview">
+                <div className="vc111-section-label"><strong>ВАШИ РЫНКИ</strong><button type="button" onClick={()=>setTab("watchlist")}>Все рынки <ArrowRight size={13}/></button></div>
+                <div>{favoriteItems.slice(0,5).map(m=><a key={m} href={chartLinkForSavedMarket(m)??"/veto-charts"}>
+                  <span>{m}</span><ArrowRight size={14}/></a>)}</div>
+              </div>}
+              <div className="vc111-research-note"><Layers3 size={19}/>
+                <p><strong>Исследования остаются в терминале.</strong> VETO показывает проверяемые данные и сценарии. До завершения облачного журнала здесь не отображаются выдуманные сделки, доходности или сигналы.</p>
               </div>
               <div className="vc110-plan">
                 <div><small>ВАШ ТАРИФ</small><strong>{member?.plan??"FREE"}</strong>
@@ -449,6 +511,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
               </div>}
+            </div>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
+              <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
+                <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
+                  <p>Сохраняйте раскладку графика для переноса на другое устройство. Это не синхронизация сделок, рисунков или торговых ботов.</p></div></div>
+              {member?<VetoChartsCloudPresetPanel userId={member.user.id}/>:<p className="vc111-empty-hint">Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.</p>}
             </div>:tab==="profile"?<div className="vc73-profile">
               <div className="vc73-member-hero"><ShieldCheck size={20}/>
                 <span>{member?"Подтверждённый email":"Подтверждённый Telegram"}</span></div>
@@ -458,7 +525,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                     onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
                 <button type="button" className="vc73-secondary" disabled={busy}
                   onClick={()=>void saveName()}>Сохранить профиль</button>
-                <VetoChartsCloudPresetPanel userId={member.user.id}/></>:<p>
+                <p className="vc111-profile-note"><Cloud size={16}/>Перенос настроек графика доступен в отдельном разделе «Синхронизация».</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
                   Платёжные права пока не активированы.</p>}
             </div>:<div className="vc73-profile">
@@ -487,8 +554,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {!favoriteItems.length&&<p>Добавьте первые рынки для персонального терминала.</p>}
             </div>}
             <div className="vc73-account-actions">
-              <Link to="/veto-charts" className="vc73-primary">Перейти к графикам <ArrowRight size={17}/></Link>
+              <Link to="/veto-charts" className="vc73-primary">Открыть VETO Charts <ArrowRight size={17}/></Link>
               <button type="button" className="vc73-link" disabled={busy} onClick={()=>void logout()}>{busy?"Завершаем сеанс…":"Выйти"}</button>
+            </div>
             </div>
           </div>
         </>}
