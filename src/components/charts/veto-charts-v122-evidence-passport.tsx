@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {ShieldCheck,ShieldAlert,Clock3,X,BookOpen} from "lucide-react";
+import {ShieldCheck,ShieldAlert,Clock3,BookOpen} from "lucide-react";
 import {supabase} from "@/lib/supabase";
 import {decodeV122OwnerEvidence,type V122OwnerEvidence}
  from "@/domain/veto-charts-v122-evidence-passport";
@@ -58,7 +58,10 @@ export function VetoChartsV122EvidencePassport({receiptId,ru}:{
    }
   }
   void inspect();
-  const subscription=supabase?.auth.onAuthStateChange(()=>{
+  const subscription=supabase?.auth.onAuthStateChange(event=>{
+    // INITIAL_SESSION may arrive during the very first authenticated fetch;
+    // only a real identity/session transition invalidates the current view.
+    if(event==="INITIAL_SESSION")return;
     controller.abort();setPassport(null);setStatus("AUTH_REQUIRED");
   });
   return()=>{controller.abort();subscription?.data.subscription.unsubscribe();};
