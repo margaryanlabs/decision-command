@@ -93,6 +93,44 @@ used for the consumer Paper Bot and institutional VETO. Preserve that boundary.
 - Future independent third-party checkpointing, signed publication and an
   externally trusted pre-commit timestamp are still NOT implemented.
 
+## V120 extension — owner-scoped Decision Memory review (implemented in this PR)
+
+**Existing service reused; not a new database or institutional Intelligence API.**
+- The current `/api/charts-memory` GET already authenticates users and reads
+  verified, immutable prospective receipts from the same Supabase project as
+  the session. It caps the response to the newest **20 owner receipts**.
+- The GET response now includes an additional `review` projection derived
+  server-side by `src/domain/veto-decision-memory-review.ts`.
+- `VetoChartsProspectiveMemory` independently recomputes the result from
+  the same owner-scoped records before display; if data is corrupt,
+  duplicated, partially assessed, or the projection differs, it hides all
+  statistics and reports unavailability. It never silently treats a missing
+  outcome as a success, return or model win.
+- V120 summary distinguishes `EMPTY`, `PENDING` and `DESCRIPTIVE`,
+  with explicit counts for conditional triggers, invalidation before or after
+  trigger, untriggered hypotheses, ranges held/broken, and censored records.
+- No annualized returns, win rate, confidence score, P&L, trading advice,
+  public visibility or full-history claim. An observed market condition
+  is NOT an executed trade. SHA strings in JSON are metadata, not an
+  independently verified third-party timestamp.
+- `tests/veto-decision-memory-review-v120.test.mjs` covers capped history,
+  missing/duplicate/alien outcomes, partial reviews, pending-only receipts,
+  neutral-vs-directional rule consistency and unchanged owner auth.
+- UI is placed inside **Charts → Memory → Prospective Memory**, with compact
+  muted-burgundy mobile cards and a deeper drill-down.
+
+### Planned, NOT implemented: the Intelligence read-model bridge
+- Define a versioned, individually authorized owner-scoped `decision-evidence`
+  projection from the institutional engine, with strict tenant filtering,
+  time provenance, source quality, and corrected/withheld outcome lifecycle.
+- Add explicit mapping between a consumer chart receipt and an institutional
+  decision ID only after both sides prove a compatible identity, time clock,
+  method version and market identifier. Do NOT equate client observations
+  with institutional decisions by symbol and timestamp alone.
+- A read-only bridge must never expose privileged ClickHouse queries,
+  service-role secrets or raw client journals. Separate consent/revocation
+  and cross-account adversarial access tests are required.
+
 ## Capability placement / gates
 
 | Stage | User-facing Charts | Internal Intelligence | Owner gate |
@@ -165,6 +203,7 @@ npm ci
 npm run test:charts-validation-v113
 npm run test:charts-decision-passport-v72
 npm run test:charts-audit-v117
+npm run test:charts-memory
 npm run typecheck:charts
 npm run build:charts-render
 npm run qa:charts:production
