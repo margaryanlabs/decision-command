@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
+import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
 import {
   issueProspectiveChartReceipt,
   listProspectiveChartReceipts,
@@ -70,9 +71,13 @@ export const Route = createFileRoute("/api/charts-memory")({
           const result = await listProspectiveChartReceipts(user.id);
           if (result.status !== "OK")
             return reply({ ok: false, code: result.status }, 503);
+          const review=reviewProspectiveDecisionMemory(result.receipts);
+          if(review.state==="WITHHELD")
+            return reply({ok:false,code:"MEMORY_REVIEW_INTEGRITY_FAILED",reason:review.reason},503);
           return reply({
             ok: true,
             receipts: result.receipts,
+            review,
             scope: "PROSPECTIVE_RECEIPTS_ONLY",
             calibration: null,
             writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
