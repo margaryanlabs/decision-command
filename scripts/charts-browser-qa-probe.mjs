@@ -71,3 +71,13 @@ const destination = new URL("../dist/charts-review/qa-status.json", import.meta.
 await mkdir(new URL("../dist/charts-review/", import.meta.url), { recursive: true });
 await writeFile(destination, JSON.stringify(report, null, 2) + "\n", "utf8");
 console.log("@@CHARTS_QA_RECEIPT " + JSON.stringify(report));
+
+// Render must not publish a fresh RC if Chromium fails or cannot run.
+// The previous LIVE deploy remains intact; an explicit new deploy is needed
+// after repair. The broader production QA suite is still NOT_CERTIFIED.
+if (verdict !== "PASS") {
+  console.error("@@CHARTS_BROWSER_GATE BLOCKED: " + (reason ?? verdict));
+  process.exitCode = 1;
+} else {
+  console.log("@@CHARTS_BROWSER_GATE PASS");
+}
