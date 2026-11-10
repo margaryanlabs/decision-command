@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "17 1 * * *"
   workflow_dispatch:
+  # Verify the automated exporter when its workflow definition is changed.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/veto-paper-public-checkpoints.yml"
 
 permissions:
   contents: write
