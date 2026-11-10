@@ -298,6 +298,31 @@ try{
         await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify(payload)});
       });
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_surveillance(?:\?.*)?$/,async route=>{
+        const data=route.request().postDataJSON();
+        const publicObserver=data.p_run_id==="qa-public-run";
+        const at="2026-11-02T12:00:00Z";
+        const windows=[0,1].map(i=>({
+          label:i===0?"LATEST_24H":"PRIOR_24H",
+          start_at:at,end_at:at,first_observed_at:at,last_observed_at:at,
+          observed_ticks:1435-i,coverage_pct:99.65-i/10,closed_trades:20-i,
+          first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
+          max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
+        }));
+        const payload={schema_version:1,mode:"PAPER_RESEARCH_SURVEILLANCE",
+          run_id:data.p_run_id,public_observer:publicObserver,
+          symbol:"BTC",strategy:publicObserver?"VETO_GUARDED":"MOMENTUM",
+          as_of:at,fresh:true,windows,review_reason:"INSUFFICIENT_CLOSED_TRADES",
+          needs_review:false,evaluator_source_version:null,
+          evaluator_source_version_status:"UNATTESTED_HISTORY",
+          versioned_ticks_48h:0,unversioned_ticks_48h:2799,
+          distinct_evaluator_versions_48h:0,
+          execution_risk_policy_version:"NOT_ATTESTED",
+          historical_strategy_changes_verified:false,
+          eligible_for_real_trading:false,statistical_significance_verified:false};
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
@@ -307,6 +332,15 @@ try{
         "owner journal rejects public observer rows");
       const proof=journal.locator("[data-v115-paper-evidence]");
       await proof.locator(".vc115-metrics").waitFor({state:"visible",timeout:14000});
+      const ownerMonitor=proof.locator("[data-v116-surveillance]");
+      await ownerMonitor.locator(".vc116-windows").waitFor({state:"visible",timeout:12000});
+      assert.equal(await ownerMonitor.locator(".vc116-windows article").count(),2,
+        "V116 shows two fixed 24h windows in owner Paper");
+      assert.match(await ownerMonitor.innerText(),/История без подтверждённой версии/,
+        "legacy Paper observations cannot gain invented strategy version receipts");
+      assert.match(await ownerMonitor.innerText(),/Real Trading|реальные сделки/i,
+        "V116 explicitly prohibits automatic live trading");
+
       assert.match(await proof.innerText(),/2 799|2799/,
         "owner full-run evidence reads all historical observed marks");
       assert.match(await proof.innerText(),/64/,
@@ -328,6 +362,11 @@ try{
       await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
       await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
         .waitFor({state:"visible",timeout:15000});
+      await publicProof.locator("[data-v116-surveillance] .vc116-windows")
+        .waitFor({state:"visible",timeout:12000});
+      assert.match(await publicProof.innerText(),/Контроль стратегии/,
+        "V116 runs for public observers without exposing private agent IDs");
+
       assert.match(await publicProof.innerText(),/Публичный исследовательский бот/,
         "public evidence is clearly distinguished from user-owned paper fills");
       assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
@@ -411,6 +450,7 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
       console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
       console.log("PASS V114 actual hourly funding modeled receipt and Paper proof desk (isolated fixtures)");
       console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
