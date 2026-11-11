@@ -32,7 +32,7 @@ export function VetoChartsV125DecisionSurface({context,ru,onScenario}:{
      <small>{delta===null?(ru?"Нет проверенной границы":"Boundary unavailable"):
        (delta>=0?"+":"")+delta.toFixed(2)+"% "+
        (ru?"от закрытия":"from close")}</small>
-     {valid&&scenario?.invalidation!==null&&scenario?.invalidation!==undefined&&
+     {valid&&scenario!==null&&scenario.invalidation!==null&&
        Number.isFinite(scenario.invalidation)&&scenario.invalidation>0&&
        <small className="v125-invalidation">{ru?"Отмена":"Invalidation"}:
        {" "}{formatVetoPrice(scenario.invalidation)}</small>}
