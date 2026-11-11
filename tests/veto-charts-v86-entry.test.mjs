@@ -61,7 +61,7 @@ test("signup entry defaults to registration, login direct route defaults to logi
   const account=read("src/components/charts/veto-charts-account.tsx");
   const chart=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(account,/initialMode="register"/);
-  assert.match(account,/useState<Mode>\(initialMode\)/);
+  assert.match(account,/useState<Mode>\(existingUserQa\?"login":initialMode\)/);
   assert.match(account,/v86PublicEmailReadiness\(/);
   assert.match(account,/!emailPublicReady&&<div className="vc86-email-beta-note"/);
   assert.match(account,/email address not authorized/i);
