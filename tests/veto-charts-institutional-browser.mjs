@@ -53,7 +53,7 @@ try {
       await page.keyboard.press("Control+k");
       const palette=page.locator("[data-v26-palette-overlay]");
       await palette.getByRole("combobox").fill("Scenarios");
-      await page.keyboard.press("Enter");
+      await palette.locator('[data-v26-action="workspace-scenarios"]').click();
     }} : page.getByRole("group", { name: "Chart mode", exact: true })
       .getByRole("button", { name, exact: true });
     const navigate=async(id,query)=>{
