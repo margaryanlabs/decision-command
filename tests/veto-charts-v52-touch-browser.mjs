@@ -60,7 +60,7 @@ try{
     });
     const page=await context.newPage();
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(address+"/");
+    await page.goto(address+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const plot=page.locator(".v10-chart");
     const bars=await plot.getAttribute("data-bars");

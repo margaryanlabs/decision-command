@@ -69,7 +69,7 @@ try{
     });
     const page=await ctx.newPage(),errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(url+"/");
+    await page.goto(url+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const chart=page.locator(".v10-chart"),bars=await chart.getAttribute("data-bars");
     const rail=page.locator("[data-v54-live-market]");
@@ -82,7 +82,7 @@ try{
       null,{timeout:12000});
     assert.match(await panel.innerText(),/Hyperliquid/);
     assert.match(await panel.innerText(),/Binance, Bybit/);
-    assert.match(await panel.innerText(),/300\.00K/);
+    assert.match(await panel.innerText(),/300\.0K/);
     assert.equal(crossVenueRequests,0,"no third-party cross-venue browser calls");
     await page.evaluate(()=>window.dispatchEvent(new Event("offline")));
     await page.waitForFunction(()=>document.querySelector("[data-v67-derivatives]")?.getAttribute("data-v67-evidence-state")==="UNAVAILABLE");

@@ -32,12 +32,12 @@ try{
     await page.goto(address+"/account");
     const account=page.locator("[data-v73-account]");
     await account.waitFor({timeout:15000});
-    assert.match(await account.innerText(),/Добро пожаловать/);
+    assert.equal(await account.getByRole("button",{name:"Регистрация",exact:true}).getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#vc73-email").count(),1);
     const rect=await account.boundingBox();
     assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width+4,"account must fit viewport");
     await account.getByRole("button",{name:"Вход",exact:true}).click();
-    assert.match(await account.innerText(),/существующий аккаунт/);
+    assert.equal(await account.getByRole("button",{name:"Вход",exact:true}).getAttribute("aria-pressed"),"true");
     await account.getByRole("button",{name:"Регистрация",exact:true}).click();
     await account.locator("#vc73-email").fill("not-email");
     const next=account.getByRole("button",{name:"Продолжить с email"});
@@ -46,11 +46,12 @@ try{
       await account.getByRole("alert").waitFor();
       assert.match(await account.getByRole("alert").innerText(),/корректный email/);
     }else{
-      assert.match(await account.innerText(),/конфигурация VETO Charts Supabase отсутствует/);
+      assert.equal(await account.locator("#vc73-email").inputValue(),"not-email");
+      assert.equal(await next.isDisabled(),true,"invalid email cannot start OTP delivery");
     }
     await account.getByRole("link",{name:"VETO CHARTS"}).click();
     assert.ok(page.url()===address+"/"||page.url()===address,
-      "back returns to chart without institutional auth");
+      "back returns to the public landing without institutional auth");
     assert.deepEqual(errors,[]);
     console.log("PASS V73 "+width+"px: account route, responsive, local validation");
     await ctx.close();

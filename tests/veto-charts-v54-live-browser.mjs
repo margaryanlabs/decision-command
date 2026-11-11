@@ -61,7 +61,7 @@ try{
     });
     const page=await context.newPage(),failures=[];
     page.on("pageerror",e=>failures.push(e.message));
-    await page.goto(address+"/");
+    await page.goto(address+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const chart=page.locator(".v10-chart"),bars=await chart.getAttribute("data-bars");
     const rail=page.locator("[data-v54-live-market]");

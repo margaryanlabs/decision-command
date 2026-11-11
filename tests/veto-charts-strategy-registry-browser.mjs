@@ -19,10 +19,19 @@ const captures = Object.fromEntries(
   ]),
 );
 const now = Math.max(...Object.values(captures).map((c) => c.request.req.endTime));
-const address = "http://127.0.0.1:4461",
+const address = process.env.VETO_STRATEGY_QA_ORIGIN || "http://127.0.0.1:4461",
   screens = process.env.VETO_STRATEGY_SCREENSHOTS || "/tmp/veto-strategy-qa";
+const remote=address!=="http://127.0.0.1:4461";
+assert.ok(!remote||address==="https://veto-charts-v123-release-qa.onrender.com",
+  "UI fixture may run only against local preview or the existing isolated static QA service");
+if(remote){
+  assert.match(process.env.VETO_EXPECTED_SHA||"",/^[a-f0-9]{40}$/);
+  const receipt=await (await fetch(address+"/qa-status.json",{cache:"no-store"})).json();
+  assert.equal(receipt.sourceSha,process.env.VETO_EXPECTED_SHA,"staging must serve the exact reviewed commit");
+  assert.equal(receipt.browserProbe.verdict,"PASS","remote build must have executed its Chromium gate");
+}
 mkdirSync(screens, { recursive: true });
-const server = spawn(
+const server = remote ? null : spawn(
   process.execPath,
   [
     root + "node_modules/vite/bin/vite.js",
@@ -38,9 +47,9 @@ const server = spawn(
   { cwd: root, stdio: "pipe" },
 );
 const serverErrors = [];
-server.stderr.on("data", (b) => serverErrors.push(String(b)));
-server.stdout.on("data", (b) => serverErrors.push(String(b)));
-server.on("error", (e) => serverErrors.push(e.message));
+server?.stderr.on("data", (b) => serverErrors.push(String(b)));
+server?.stdout.on("data", (b) => serverErrors.push(String(b)));
+server?.on("error", (e) => serverErrors.push(e.message));
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers":
@@ -266,9 +275,10 @@ try {
   }
   writeFileSync(
     `${screens}/results.json`,
-    JSON.stringify({ browser: browser.version(), evidence }, null, 2) + "\n",
+    JSON.stringify({ browser: browser.version(),origin:address,
+      expectedSha:process.env.VETO_EXPECTED_SHA??null,evidence }, null, 2) + "\n",
   );
 } finally {
   await browser?.close();
-  server.kill("SIGTERM");
+  server?.kill("SIGTERM");
 }

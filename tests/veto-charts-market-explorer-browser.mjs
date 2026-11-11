@@ -74,7 +74,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(url);
+    await page.goto(url+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
     const plot = page.locator(".v10-chart");
     const recordedBars = await plot.getAttribute("data-bars");
@@ -171,7 +171,7 @@ try {
   await missingCatalog.route("https://api.hyperliquid.xyz/info", route =>
     route.fulfill({ status: 503, body: "Provider metadata unavailable" }));
   const restoredPage = await missingCatalog.newPage();
-  await restoredPage.goto(url);
+  await restoredPage.goto(url+"/veto-charts/");
   await restoredPage.waitForFunction(() =>
     document.querySelector("[data-v43-market-picker] > summary")?.textContent?.includes("@107"));
   const restoredSummary = restoredPage.locator("[data-v43-market-picker] > summary");

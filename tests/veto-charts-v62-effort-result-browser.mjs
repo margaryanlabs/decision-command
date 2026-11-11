@@ -3,6 +3,7 @@ import {spawn} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
+import {clickObservedCandle} from "./charts-browser-helpers.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const fixture=JSON.parse(readFileSync(root+"tests/fixtures/charts-hyperliquid-request.json","utf8"));
@@ -52,7 +53,7 @@ try{
    });
    const page=await context.newPage(),errors=[];
    page.on("pageerror",err=>errors.push(err.message));
-   await page.goto(address+"/");
+   await page.goto(address+"/veto-charts/");
    await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
    const chart=page.locator(".v10-chart"),bars=await chart.getAttribute("data-bars");
    // data-bars is the VISIBLE window, not the 240-bar validated source history.
@@ -62,15 +63,7 @@ try{
    if(width===390)assert.ok(before&&before.y<350,"V61 may not shift first-fold chart down");
    assert.equal(await page.locator("[data-v62-effort]").count(),0,
      "effort-range detail must remain fully opt-in");
-   const bodies=chart.locator("[data-candle-geometry] rect");
-   const hit=await bodies.evaluateAll(nodes=>nodes.findIndex(node=>{
-     const b=node.getBoundingClientRect();
-     if(b.width<1||b.height<1)return false;
-     const x=b.left+b.width/2,y=b.top+b.height/2;
-     return document.elementFromPoint(x,y)===node;
-   }));
-   assert.ok(hit>=0,"find visible exchange candle to inspect");
-   await bodies.nth(hit).click({force:true});
+   await clickObservedCandle(page,chart);
    const ribbon=page.locator("[data-v21-candle-ribbon]");
    await ribbon.waitFor();
    assert.equal(await page.locator("[data-v62-effort]").count(),0,

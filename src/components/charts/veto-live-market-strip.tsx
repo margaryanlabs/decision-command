@@ -269,6 +269,7 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
                 </div>)}
               </div>)}
           </div>
+        </>}
           <div className="v71-liquidity" data-v71-liquidity
             data-v71-liquidity-state={liquidity.state}>
             <div className="v71-liquidity-head">
@@ -320,7 +321,6 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           <p>{ru?"L2-заявки могут быть отменены. Перекос не доказывает намерение участников.":
             "Resting L2 orders can be cancelled. Depth imbalance does not prove trader intent."}
             {ratio!==null && Number.isFinite(ratio)?" · Bid "+number(ratio*100,0)+"%":""}</p>
-        </>}
       </div>}
       <div className="v54-footer">
         <span><Waves size={13} aria-hidden="true"/> Hyperliquid · {ru?"Только чтение":"Read only"}</span>

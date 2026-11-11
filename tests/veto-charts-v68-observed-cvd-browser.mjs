@@ -60,7 +60,7 @@ try {
     });
     const page=await ctx.newPage(),errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(address+"/");
+    await page.goto(address+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const chart=page.locator(".v10-chart");
     const originalBars=await chart.getAttribute("data-bars");
@@ -93,7 +93,7 @@ try {
     await rail.getByRole("button",{name:"Контекст"}).click();
     await page.locator('[data-v68-cvd-chain="OBSERVED"]').waitFor();
     assert.match(await page.locator("[data-v68-cvd-chain]").innerText(),/15,000/);
-    await rail.getByRole("button",{name:"Поток"}).click();
+    await rail.getByRole("button",{name:"Поток",exact:true}).click();
     await ctx.setOffline(true);
     await page.waitForFunction(()=>document.querySelector("[data-v68-cvd]")?.getAttribute("data-v68-cvd-state")==="WITHHELD",
       null,{timeout:9000});

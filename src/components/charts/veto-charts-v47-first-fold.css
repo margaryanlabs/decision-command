@@ -12,6 +12,8 @@
   color:var(--v19-subtle);
 }
 @media(max-width:900px) {
+  /* Keep source controls intact while returning 6px to the observed chart. */
+  .v10-workspace[data-theme] .v18-market-meta {padding-bottom:2px}
   .v10-workspace[data-theme] .v18-insight-header {
     min-height:54px;padding:9px 2px;gap:8px;
   }

@@ -71,7 +71,7 @@ try {
     const page=await context.newPage();
     const pageErrors=[];
     page.on("pageerror",e=>pageErrors.push(e.message));
-    await page.goto(url+"/");
+    await page.goto(url+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const chart=page.locator(".v10-chart");
     const recordedBars=await chart.getAttribute("data-bars");
