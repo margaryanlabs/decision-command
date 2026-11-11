@@ -377,6 +377,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
+        {import.meta.env.VITE_VETO_CHARTS_SYNTHETIC_QA==="true"&&
+          <div className="vc125-qa-banner" role="status">
+            <ShieldAlert size={17}/>
+            <span><strong>RENDER QA · ISOLATED</strong> Тестовая сборка без реального ключа регистрации.
+              Личные аккаунты и серверные Paper-команды здесь недоступны.
+              Это не production VETO Charts.</span>
+          </div>}
         {!client&&<div className="vc73-alert" role="alert">
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}

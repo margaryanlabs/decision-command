@@ -71,3 +71,21 @@ npm run qa:charts:production
 Plus real-browser account/OTP and Paper authentication tests (owner A / owner B), source freshness, hosted Chromium, physical Android, fail-closed Supabase RPC privacy checks. V109 RC / V124 SSR / Strategy Registry are separate concurrent branches and must be reconciled, not overwritten.
 
 **V125 draft is not a production deploy or proof of finished end-to-end functionality.**
+
+## V126 continuation / Render deployment target
+
+The user-confirmed primary host for consumer Charts is **Render**. Do not assume Vercel is the release environment.
+
+Render Labssss workspace: `tea-dbo5kojm8hqs73fkdqv0`.
+Existing V109 RC: `srv-dbp27pbbc2fs73dsf9d0` (leave unchanged).
+Existing V124 SSR QA: `srv-dbq0vd15efls739b9c4g` (separate branch).
+Isolated V125 review: `srv-dbq4k66k1f9s73djpvq0`, static URL `https://veto-charts-v125-command-qa.onrender.com`, auto-deploy off.
+The V125 service uses a synthetic `.invalid` auth URL and nonfunctional `sb_publishable_qa_*` key **only** to let mock/intercepted Chromium UI tests run. No real customer auth is connected; an explicit account QA banner is rendered when `VITE_VETO_CHARTS_SYNTHETIC_QA=true`. Never turn that flag on in production.
+
+V126 code now:
+- Source-bound one-tap Scenario Watch prefill from the Decision Surface. The user must still confirm the local-only watch in existing scenario panel; no background notifications claimed.
+- Real, time-limited V55 trade-vs-L2 comparison exposed as Contradiction Radar on the VETO LIVE strip. Markers expire after silence, not merely on WebSocket events.
+- Clear stale indicator in top-level LIVE view. No invented confidence, market forecast, directional signal, Paper order or liquidity manipulation proof.
+- Paper account deep links, owner/public filtering and QA exercise of mobile Paper controls.
+
+Release gate remains required and must not be disabled. A successful Render static QA build with synthetic auth proves **UI only**; it does not prove real Supabase sign-in, private RLS or a deployable SSR API.
