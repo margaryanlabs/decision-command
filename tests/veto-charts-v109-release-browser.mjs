@@ -38,9 +38,10 @@ try{
     executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
     headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
   });
-  for(const width of [360,390,768,1440]){
+  for(const width of [360,390,768,829,1440]){
     const ctx=await browser.newContext({
-      viewport:{width,height:900},isMobile:width<700,hasTouch:width<700,
+      viewport:{width,height:width===829?690:900},isMobile:width<700||width===829,
+      hasTouch:width<700||width===829,deviceScaleFactor:width===829?2.625:1,
       reducedMotion:"reduce",locale:"en-US",
     });
     // Deterministic exchange fixture; never substitute a fabricated quotation.
