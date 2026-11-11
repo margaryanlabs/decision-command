@@ -19,7 +19,7 @@ export const Route=createFileRoute("/api/charts-server-health")({
      status:"ok",service:"veto-charts-api-v124",
      chartsIdentity:"CHARTS_ONLY",
      memoryStore:vetoChartsOwnerStorageConfig()?"CONFIGURED_UNVERIFIED":"NOT_CONFIGURED",
-     prospectiveWritesEnabled:false,
+     prospectiveWritesEnabled:process.env["VETO_CHART_MEMORY_WRITE_ENABLED"]==="true",
      institutionalPrivateLink:"NOT_CONNECTED",
      authorizesTrade:false,
    },{status:200,headers});
