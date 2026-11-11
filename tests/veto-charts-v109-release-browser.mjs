@@ -596,7 +596,7 @@ try{
         "Paper Dock shows only the current BTC market owner strategy");
       assert.match(await dock.innerText(),/WAITING FOR SERVER/,
         "old Paper heartbeat cannot be promoted to LIVE");
-      assert.match(await dock.innerText(),/\\$999\\.00/,
+      assert.ok((await dock.innerText()).includes("$999.00"),
         "virtual equity comes from the owner server run");
       assert.doesNotMatch(await dock.innerText(),/VETO_GUARDED/,
         "public observer must never appear as owner Paper");
