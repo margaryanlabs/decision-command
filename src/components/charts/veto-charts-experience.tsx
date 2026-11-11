@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {readRequestedChartMarket,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
+import {readRequestedChartMarket,readRequestedChartInterval,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
@@ -266,6 +266,10 @@ export function VetoChartsExperience() {
   const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
     standaloneReview && typeof window!=="undefined"
       ? readRequestedChartMarket(window.location.search) : null);
+  // Timeframe only accompanies a separately verified market identity.
+  const [requestedSavedInterval]=useState<AutoChartInterval|null>(()=>
+    standaloneReview&&typeof window!=="undefined"
+      ?readRequestedChartInterval(window.location.search):null);
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -665,12 +669,13 @@ export function VetoChartsExperience() {
     const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk);
     if(verified){
       setSymbol(verified);
+      if(requestedSavedInterval)setIntervalValue(requestedSavedInterval);
       setSavedMarketLinkError(false);
     }else{
       setSavedMarketLinkError(true);
     }
     setRequestedSavedMarket(null);
-  },[storageReady,requestedSavedMarket,catalogStatus,markets,perpOk,spotOk]);
+  },[storageReady,requestedSavedMarket,requestedSavedInterval,catalogStatus,markets,perpOk,spotOk]);
   useEffect(() => {
     let cancelled = false,
       busy = false;

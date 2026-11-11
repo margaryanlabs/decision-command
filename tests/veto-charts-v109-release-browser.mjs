@@ -286,6 +286,9 @@ try{
         "V127 shows the one source-valid saved device watch");
       assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
         "Watch Center reveals the observed instrument, not an inferred signal");
+      assert.match(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),
+        /market=BTC&interval=4h$/,
+        "a saved 4H watch opens the same verified market and timeframe");
       assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
         "Watch Center discloses that background monitoring is unavailable");
       const originalDeviceWatch=JSON.stringify([deviceWatch]);

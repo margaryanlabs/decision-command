@@ -5,7 +5,7 @@
  */
 import {useCallback,useEffect,useState} from "react";
 import {ArrowUpRight,BellRing,Clock3,RadioTower,ShieldAlert} from "lucide-react";
-import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
+import {chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
 import {readWatchArchive,VETO_WATCH_STORAGE_KEY,VETO_WATCH_ARCHIVE_LIMIT,
   type WatchArchiveFailure} from "@/domain/veto-watch-archive";
 import type {ScenarioWatch} from "@/domain/veto-charts-scenario-watch";
@@ -85,7 +85,7 @@ export function VetoChartsWatchCenter(){
          <a href="/veto-charts">Перейти к графику <ArrowUpRight size={14}/></a>
        </div>:<div className="vc127-watch-rows">
          {sorted.map(w=>{
-           const url=chartLinkForSavedMarket(w.symbol);
+           const url=chartLinkForSavedWatch(w.symbol,w.interval);
            return <article key={w.id} data-v127-status={w.status}>
              <div className="vc127-watch-row-title">
                <div><strong>{w.symbol} / {w.interval.toUpperCase()}</strong>

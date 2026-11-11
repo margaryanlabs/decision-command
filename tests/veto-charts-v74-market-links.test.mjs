@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {
-  chartLinkForSavedMarket,readRequestedChartMarket,verifyRequestedChartMarket,
+  chartLinkForSavedMarket,chartLinkForSavedWatch,readRequestedChartMarket,
+  readRequestedChartInterval,verifyRequestedChartMarket,
 } from "../src/domain/veto-charts-v74-market-links.ts";
 import {FALLBACK_MARKETS} from "../src/domain/veto-market-catalog.ts";
 
@@ -49,4 +50,22 @@ test("account links and terminal honor the verified selection contract",()=>{
   assert.match(chart,/setSavedMarketLinkError\(true\)/);
   assert.match(chart,/setRequestedSavedMarket\(null\)/);
   assert.match(chart,/v74-market-link-note/);
+});
+
+test("V127 Watch market links preserve exact validated bar interval, not arbitrary URL",()=>{
+ assert.equal(chartLinkForSavedWatch("BTC","4h"),"/veto-charts?market=BTC&interval=4h");
+ assert.equal(chartLinkForSavedWatch("ETH","15m"),"/veto-charts?market=ETH&interval=15m");
+ for(const bad of ["4H","2h","4h&market=SOL","../4h","","15m#foo"])
+   assert.equal(chartLinkForSavedWatch("BTC",bad),null);
+ assert.equal(chartLinkForSavedWatch("BTC/USDC","4h"),null);
+ assert.equal(readRequestedChartInterval("?market=BTC&interval=4h"),"4h");
+ assert.equal(readRequestedChartInterval("?market=BTC&interval=15m"),"15m");
+ assert.equal(readRequestedChartInterval("?market=BTC&interval=4h&interval=1h"),null);
+ assert.equal(readRequestedChartInterval("?market=BTC&interval=4H"),null);
+ assert.equal(readRequestedChartInterval("?market=BTC&interval=4h&extra="+"z".repeat(250)),null);
+ assert.equal(readRequestedChartInterval("?market=BTC"),null);
+ const account=read("src/components/charts/veto-charts-v127-watch-center.tsx");
+ const chart=read("src/components/charts/veto-charts-experience.tsx");
+ assert.match(account,/chartLinkForSavedWatch\(w.symbol,w.interval\)/);
+ assert.match(chart,/if\(requestedSavedInterval\)setIntervalValue\(requestedSavedInterval\)/);
 });
