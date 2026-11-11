@@ -22,7 +22,9 @@ test("Prospective server memory loads with its optional workspace, never imperso
  assert.match(s,/space === "memory"/);
  assert.match(s,/<VetoChartsProspectiveMemory context=\{context\} ru=\{ru\}/);
  const memory=src("src/components/charts/veto-charts-prospective-memory.tsx");
- assert.match(memory,/import \{ supabase \} from "@\/lib\/supabase"/);
+ assert.match(memory,/import \{ vetoChartsSupabase \} from "@\/lib\/veto-charts-identity"/);
+ assert.doesNotMatch(memory,/import \{ supabase \} from "@\/lib\/supabase"/);
+ assert.match(memory,/vetoChartsSupabase\(\)\?\.auth\.getSession\(\)/);
  assert.match(memory,/isSupportedProspectiveCaptureSymbol\(context\.symbol\)/);
  assert.match(memory,/Bearer \$\{token\}/);
 });

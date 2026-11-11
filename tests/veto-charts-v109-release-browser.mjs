@@ -587,6 +587,14 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      // V131: multiple owner runs on the SAME symbol are shown separately.
+      // QA fixture injected only after other personal Journal acceptance checks.
+      const qaBreakout={...qaRun,id:"qa-paper-run-breakout",
+        strategy:"BREAKOUT",status:"PAUSED",equity:975,
+        last_decision:"WAIT_ALT",last_reason:"QA_BREAKOUT_RESEARCH_WAIT"};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaRun,qaBreakout,qaPublic]})}));
       // V129: return to the exact verified BTC/4h fixture after the prior
       // funding-research test swapped Hyperliquid response handlers.
       // Otherwise the last research-only handler changes unrelated chart identity.
@@ -611,7 +619,25 @@ try{
       const dock=page.locator('[data-v129-paper-state="ready"]');
       await dock.waitFor({state:"visible",timeout:15000});
       assert.match(await dock.innerText(),/BTC · MOMENTUM/,
-        "Paper Dock shows only the current BTC market owner strategy");
+        "Paper Dock initially selects the current BTC market running strategy");
+      const selector=dock.locator("[data-v131-paper-switcher]");
+      assert.equal(await selector.locator("[data-v131-paper-run]").count(),2,
+        "V131 presents exactly two personal BTC runs, excluding public observer");
+      await selector.locator('[data-v131-paper-run="qa-paper-run-breakout"]').click();
+      assert.match(await dock.innerText(),/BTC · BREAKOUT/,
+        "V131 changes only the selected source-validated owner run");
+      assert.match(await dock.locator("[data-v131-paper-reason]").innerText(),
+        /QA_BREAKOUT_RESEARCH_WAIT/,
+        "V131 displays the selected bot's actual recorded server reason");
+      assert.match(await dock.innerText(),/PAUSED/,
+        "V131 paused bot cannot claim a live heartbeat");
+      assert.equal(await dock.getByRole("link",{name:/В кабинет|Command Center/})
+        .getAttribute("href"),"/account/?view=bots&run=qa-paper-run-breakout",
+        "V131 deep-link stays scoped to selected owner run");
+      await selector.locator('[data-v131-paper-run="qa-paper-run"]').click();
+      assert.equal(await selector.locator('[data-v131-paper-run="qa-paper-run"]')
+        .getAttribute("aria-pressed"),"true",
+        "V131 restores original owner selection with accessible pressed state");
       assert.match(await dock.innerText(),/WAITING FOR SERVER/,
         "old Paper heartbeat cannot be promoted to LIVE");
       assert.ok((await dock.innerText()).includes("$999.00"),

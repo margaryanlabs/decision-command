@@ -40,3 +40,34 @@
  .v129-paper-body>footer{flex-direction:column;align-items:stretch}
  .v129-paper-body>footer>div>*,.v129-paper-empty a{flex:1}}
 @media(prefers-reduced-motion:reduce){.v129-paper-dock *{animation:none!important;transition:none!important}}
+
+/* V131: choose among verified owner-only same-market runs; never mix ledger outcomes. */
+.v131-paper-switcher{display:flex;align-items:center;gap:9px;justify-content:space-between;
+ flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--v19-line,#453a43)}
+.v131-paper-switcher>span{font:760 9px ui-monospace,monospace;
+ letter-spacing:.045em;color:var(--v19-muted,#b8aab4);white-space:nowrap}
+.v131-paper-switch-buttons{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.v131-paper-switch-buttons button{min-height:40px;display:inline-flex;align-items:center;
+ gap:7px;padding:8px 10px;border-radius:8px;border:1px solid #574350;background:transparent;
+ color:var(--v19-text,#e9dfe8);font:720 10px ui-monospace,monospace;cursor:pointer}
+.v131-paper-switch-buttons button[aria-pressed="true"]{border-color:#aa7389;
+ background:#48313d;color:#fff0f4}
+.v131-paper-switch-buttons small{font:700 9px ui-monospace,monospace;opacity:.7}
+.v131-paper-switcher select{min-height:44px;max-width:100%;background:#332830;
+ color:#f0e3ea;border:1px solid #87586c;border-radius:8px;padding:8px 10px;
+ font:700 11px ui-monospace,monospace}
+.v131-paper-reason{display:grid;gap:5px;padding:10px 11px;border-radius:8px;
+ border:1px solid var(--v19-line,#473b45);background:var(--v19-control,#252129)}
+.v131-paper-reason>span{color:var(--v19-muted,#b5a8b0);
+ font:750 9px ui-monospace,monospace;letter-spacing:.045em}
+.v131-paper-reason>p{margin:0;font:600 11px/1.5 system-ui;
+ color:var(--v19-text,#f0e9ec);overflow-wrap:anywhere}
+.v131-paper-reason>small{color:var(--v19-muted,#ada2ab);
+ font:600 10px/1.35 system-ui}
+@media(max-width:700px){
+ .v131-paper-switcher{align-items:stretch;flex-direction:column}
+ .v131-paper-switch-buttons{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;
+  scrollbar-width:thin;padding-bottom:3px}
+ .v131-paper-switch-buttons button{flex-shrink:0}
+ .v131-paper-switcher select{width:100%}
+}
