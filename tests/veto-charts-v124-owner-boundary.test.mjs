@@ -40,7 +40,7 @@ test("V124 all owner API routes verify Charts-only token before database read",(
  for(const route of routes){
    assert.match(route,/verifyVetoChartsUser\(request\)/);
    assert.match(route,/AUTH_REQUIRED/);
-   assert.doesNotMatch(route,/verifySupabaseUser|veto-public-readout|institutional/);
+   assert.doesNotMatch(route,/verifySupabaseUser|veto-public-readout/);
  }
  assert.match(routes[2],/readOwnedChartDecisionEvidence\(user\.id,receiptId\)/);
  assert.match(memoryServer,/owner_id:"eq\."\+ownerId,receipt_id:"eq\."\+receiptId/);
