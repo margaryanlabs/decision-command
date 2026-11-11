@@ -430,6 +430,18 @@ try{
         "Command Center counts only owner-scoped Paper runs, not public observers");
       assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
         "stale Paper heartbeat remains visibly stale");
+      const botPreview=page.locator("[data-v128-bot-card]");
+      assert.equal(await botPreview.count(),1,
+        "V128 shows exactly one owner-scoped Paper run, not the public observer");
+      assert.match(await botPreview.innerText(),/MOMENTUM|Momentum 5\/20/,
+        "per-bot card shows its real server-side strategy");
+      assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
+        "stale Paper runs cannot look live in the dashboard");
+      await botPreview.getByRole("button",{name:"Открыть бота"}).click();
+      await page.locator(".v75-embedded[data-v75-forward-paper]")
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await page.locator(".v75-embedded[data-v75-forward-paper]").innerText(),/QA_WAIT/,
+        "V128 owner bot-card navigation selects a real owner run");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
