@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
 import type { ChartContext } from "@/domain/chart-intelligence";
 import { isSupportedProspectiveCaptureSymbol } from "@/domain/chart-prospective-memory";
 import {reviewProspectiveDecisionMemory, type MemoryReviewResult} from "@/domain/veto-decision-memory-review";
@@ -22,7 +22,7 @@ type MemoryState = "loading" | "ready" | "auth" | "not-ready" | "unavailable";
 const displayTime = (s: string) =>
   new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" }) + " UTC";
 const getToken = async () => {
-  const session = await supabase?.auth.getSession();
+  const session = await vetoChartsSupabase()?.auth.getSession();
   return session?.data.session?.access_token ?? null;
 };
 
@@ -96,8 +96,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal);
-    const subscription=supabase?.auth.onAuthStateChange(event=>{
+    const subscription=vetoChartsSupabase()?.auth.onAuthStateChange(event=>{
       if(event==="INITIAL_SESSION")return;
       revision.current++;
       controller.abort();
@@ -106,6 +105,7 @@ export function VetoChartsProspectiveMemory({ context, ru }: {
       // A fresh authenticated GET is always required after a session change.
       void load();
     });
+    void load(controller.signal);
     return () => {revision.current++;controller.abort();subscription?.data.subscription.unsubscribe();};
   }, [load]);
   async function capture() {
