@@ -2,7 +2,7 @@
  * An in-database SHA-256 chain is NOT an independently immutable archive.
  */
 import {useCallback,useEffect,useRef,useState} from "react";
-import {AlertTriangle,CheckCircle2,Database,FileCheck2,LockKeyhole,RefreshCcw} from "lucide-react";
+import {AlertTriangle,CheckCircle2,Database,FileCheck2,LockKeyhole,RefreshCcw,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {evaluatePaperProofGate,type PaperProofSummary} from "@/domain/veto-paper-proof-gate";
 import "./veto-charts-v117-audit.css";
