@@ -138,12 +138,13 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
             : seenEvent ? eventLabel(seenEvent,ru,quote)
             : !current ? (ru?"Поток приостановлен":"Feed paused")
             : live ? (ru?"Наблюдаю сделки и стакан · Hyperliquid":"Observing trades and book · Hyperliquid")
+            : state.status==="LIVE" ? (ru?"Поток подключён, но нет свежей пары сделок/L2":"Transport connected, fresh trades/L2 unavailable")
             : state.status==="DEGRADED" ? (ru?"Часть источников ещё не подтверждена":"Some sources not yet current")
             : (ru?"Подключение к бирже…":"Connecting to exchange…")}
         </small>
       </div>
       <span className={"v54-indicator"+(live?" is-live":"")} title={ru?"Статус подтверждения потока":"Live feed verification status"}>
-        <Radio size={12} aria-hidden="true"/>{live?"LIVE":enabled?state.status:"OFF"}
+        <Radio size={12} aria-hidden="true"/>{live?"LIVE":enabled&&state.status==="LIVE"?"STALE":enabled?state.status:"OFF"}
       </span>
       <button type="button" className="v54-expand" aria-expanded={expanded}
         onClick={()=>setExpanded(v=>!v)}
