@@ -1,0 +1,91 @@
+/** Compact Paper Bot on the chart, reusing the private Charts Paper dashboard. */
+import {useEffect,useState} from "react";
+import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {choosePaperDockRun,parsePaperDockOwnerRuns,paperDockOwnerRunLink,
+ paperDockRunStatus,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
+type State={kind:"loading"|"signed-out"|"ready"|"error";runs:PaperDockRun[];ownerId:string|null};
+const client=vetoChartsSupabase();
+const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",
+ currency:"USD",maximumFractionDigits:2}).format(n);
+export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
+ symbol:string;ru:boolean;onOpenPaper:(id:string)=>void;
+}){
+ const [state,setState]=useState<State>({kind:"loading",runs:[],ownerId:null});
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{
+  let active=true,version=0;
+  const load=async()=>{
+   const seq=++version;
+   try{
+    if(!client)throw Error("PAPER_NOT_CONFIGURED");
+    const auth=await client.auth.getUser();
+    if(!active||seq!==version)return;
+    if(auth.error||!auth.data.user){
+      setState({kind:"signed-out",runs:[],ownerId:null});return;
+    }
+    const ownerId=auth.data.user.id;
+    setState(previous=>previous.ownerId===ownerId?previous:
+      {kind:"loading",runs:[],ownerId:null});
+    const answer=await client.rpc("veto_chart_paper_dashboard");
+    if(!active||seq!==version)return;
+    if(answer.error)throw answer.error;
+    const verify=await client.auth.getUser();
+    if(!active||seq!==version)return;
+    if(verify.error||verify.data.user?.id!==ownerId)throw Error("PAPER_OWNER_CHANGED");
+    setState({kind:"ready",ownerId,runs:parsePaperDockOwnerRuns(answer.data)});
+   }catch{if(active&&seq===version)setState({kind:"error",ownerId:null,runs:[]});}
+  };
+  void load();
+  const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},45000);
+  const clock=window.setInterval(()=>setNow(Date.now()),10000);
+  const recheck=()=>{if(document.visibilityState==="visible")void load();};
+  document.addEventListener("visibilitychange",recheck);
+  window.addEventListener("focus",recheck);
+  const subscription=client?.auth.onAuthStateChange(()=>{
+    // A/B user swaps must clear A's data before the next server read completes.
+    version++;if(active)setState({kind:"loading",ownerId:null,runs:[]});
+    void load();
+  });
+  return()=>{active=false;version++;window.clearInterval(poll);window.clearInterval(clock);
+    document.removeEventListener("visibilitychange",recheck);
+    window.removeEventListener("focus",recheck);
+    subscription?.data.subscription.unsubscribe();};
+ },[]);
+ const run=state.kind==="ready"?choosePaperDockRun(state.runs,symbol):null;
+ const status=run?paperDockRunStatus(run,now):null;
+ const href=run?paperDockOwnerRunLink(run.id):null;
+ const change=run?run.equity-run.initial:null;
+ return <section className="v129-paper-dock" data-v129-paper-dock data-v129-paper-state={state.kind}
+  aria-label={ru?"Мой Paper Bot на графике":"Owner Paper Bot on chart"}>
+  <header><div><Bot size={15}/><span>VETO / PAPER DOCK</span></div>
+    <span className="v129-paper-flag">PAPER · NO REAL ORDERS</span></header>
+  {state.kind==="loading"?<p role="status">{ru?"Проверяем серверный журнал…":"Verifying server ledger…"}</p>:
+   state.kind==="error"?<p role="status"><ShieldAlert size={15}/>
+     {ru?"Сервер недоступен. Состояние ботов неизвестно.":"Server unavailable. Bot status unknown."}</p>:
+   state.kind==="signed-out"?<p role="status">{ru?"Войдите для просмотра личных ботов.":"Sign in for personal bots."}</p>:
+   !run?<div className="v129-paper-empty">
+     {ru?"Для этого рынка личный Paper-бот не найден.":"No personal Paper run for this market."}
+     <a href="/account/?view=bots">{ru?"Мои боты":"My bots"}<ArrowUpRight size={14}/></a></div>:
+   <div className="v129-paper-body">
+    <div className="v129-paper-meta"><strong>{run.symbol} · {run.strategy}</strong>
+      <span data-v129-heartbeat={status}><Activity size={13}/>
+        {status==="LIVE"?"HEARTBEAT OK":status==="STALE"?"WAITING FOR SERVER":
+        status==="PAUSED"?"PAUSED":status==="RISK_HALTED"?"RISK HALTED":run.status}</span></div>
+    <div className="v129-paper-metrics">
+      <div><small>{ru?"ВИРТУАЛЬНЫЙ EQUITY":"VIRTUAL EQUITY"}</small><strong>{money(run.equity)}</strong></div>
+      <div><small>{ru?"Δ ОТ СТАРТА":"CHANGE FROM START"}</small>
+        <strong data-v129-delta={change!==null&&change<0?"negative":"nonnegative"}>
+          {change!==null?(change>0?"+":"")+money(change):"—"}</strong></div>
+      <div><small>{ru?"РЕШЕНИЕ СЕРВЕРА":"SERVER DECISION"}</small><strong>{run.last_decision}</strong></div>
+    </div>
+    <footer><span><Clock3 size={13}/>{status==="LIVE"?
+      (ru?"Свежий серверный heartbeat":"Fresh server heartbeat"):
+      (ru?"Нет подтверждённого живого heartbeat":"No confirmed live heartbeat")}</span>
+      <div><button type="button" onClick={()=>onOpenPaper(run.id)}>
+        {ru?"Открыть Paper":"Paper details"}<ArrowUpRight size={14}/></button>
+        {href&&<a href={href}>{ru?"В кабинет":"Command Center"}<ArrowUpRight size={14}/></a>}</div>
+    </footer>
+   </div>}
+ </section>;
+}
