@@ -5,6 +5,9 @@ import {
 
 /** Only the tiny storage interface is needed: deterministic test doubles and
  * browsers use the same validation rules. This is not a signed server ledger. */
+/** One canonical device-only key for terminal and account views. Not a user-scoped server record. */
+export const VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1" as const;
+export const VETO_WATCH_ARCHIVE_LIMIT = 10 as const;
 export type WatchArchiveStore = Pick<Storage, "getItem" | "setItem">;
 export type WatchArchiveFailure = "UNAVAILABLE" | "CORRUPT" | "CONFLICT" | "INVALID";
 export type WatchArchiveRead =

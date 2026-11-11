@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+ parsePaperDockOwnerRuns,choosePaperDockRun,isFreshPaperDockHeartbeat,
+ paperDockOwnerRunLink,paperDockRunStatus,
+} from "../src/domain/veto-charts-v129-paper-dock.ts";
+const base=(partial={})=>({
+ id:"qa-owner",public_observer:false,symbol:"BTC",
+ strategy:"MOMENTUM",status:"RUNNING",
+ initial:1000,equity:999,last_observed_at:"2026-11-11T14:00:00Z",
+ last_decision:"WAIT",last_reason:"EVIDENCE_GAP",...partial,
+});
+test("V129 owner-only decoder rejects unknown, duplicate or corrupted runs",()=>{
+ assert.deepEqual(parsePaperDockOwnerRuns({runs:[base(),
+   base({id:"public",public_observer:true,equity:20000})]}),[base()]);
+ for(const broken of [
+  {runs:[base(),base()]},null,{runs:"bad"}, {runs:[{id:"spoofed"}]},
+  {runs:[base({public_observer:null})]},
+  {runs:[base({equity:"999"})]},
+  {runs:[base({last_observed_at:"yesterday"})]},
+  {runs:[base({id:"../../other"})]},
+  {runs:[base({status:"RUNNING/PAUSED"})]},
+ ])assert.throws(()=>parsePaperDockOwnerRuns(broken));
+});
+test("V129 expires heartbeat without depending on inbound server events",()=>{
+ const now=Date.parse("2026-11-11T14:01:00Z");
+ assert.equal(isFreshPaperDockHeartbeat(base().last_observed_at,now),true);
+ assert.equal(isFreshPaperDockHeartbeat(base().last_observed_at,now+160000),false);
+ assert.equal(isFreshPaperDockHeartbeat("2099-01-01T00:00:00Z",now),false);
+ assert.equal(isFreshPaperDockHeartbeat(null,now),false);
+ assert.equal(paperDockRunStatus(base(),now),"LIVE");
+ assert.equal(paperDockRunStatus(base(),now+160000),"STALE");
+ assert.equal(paperDockRunStatus(base({status:"PAUSED"}),now),"PAUSED");
+ assert.equal(paperDockRunStatus(base({status:"RISK_HALTED"}),now),"RISK_HALTED");
+});
+test("V129 keeps exact market identity and never sums different bots",()=>{
+ const owner=base(),eth=base({id:"eth",symbol:"ETH",equity:10});
+ assert.deepEqual(choosePaperDockRun([eth,owner],"BTC"),owner);
+ assert.equal(choosePaperDockRun([eth],"BTC"),null);
+ assert.equal(paperDockOwnerRunLink("qa-owner"),"/account/?view=bots&run=qa-owner");
+ assert.equal(paperDockOwnerRunLink("../bad"),null);
+ assert.equal(paperDockOwnerRunLink("X".repeat(129)),null);
+});

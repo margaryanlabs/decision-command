@@ -8,6 +8,7 @@ import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
  LockKeyhole,LogIn,Pause,Play,RefreshCw,Settings2,ShieldCheck,X} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
+import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
 
@@ -24,7 +25,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -33,7 +34,9 @@ const clock=(v:string|null|undefined,ru:boolean)=>v?
 const valid=(v:unknown):v is BotRun=>{
  if(!v||typeof v!=="object")return false;
  const r=v as Partial<BotRun>;
- return typeof r.id==="string"&&Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
+ return typeof r.id==="string"&&typeof r.public_observer==="boolean"&&
+  typeof r.symbol==="string"&&typeof r.strategy==="string"&&
+  Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
   Number.isFinite(Number(r.initial))&&typeof r.status==="string";
 };
 const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
@@ -151,7 +154,7 @@ function EquityPlot({run}:{run:BotRun}){
 }
 
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
@@ -181,7 +184,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(request!==generation.current)return;
    const userId=authError?null:user?.id??null;
-   if(userId!==formerOwner.current){formerOwner.current=userId;setRuns([]);setSelected("observer");}
+   const ownerChanged=userId!==formerOwner.current;
+   if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");}
    setOwner(userId);
    const obs=await supabase.rpc("veto_chart_paper_observer");
    if(request!==generation.current)return;
@@ -191,19 +195,31 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
    if(request!==generation.current)return;
    if(!publicResult.error){
      const values=(publicResult.data as {runs?:unknown}|null)?.runs;
-     setPublicRuns(Array.isArray(values)?values.filter(valid):[]);
+     setPublicRuns(Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===true):[]);
    }
    if(userId){
     const result=await supabase.rpc("veto_chart_paper_dashboard");
     if(request!==generation.current)return;
     if(result.error)throw result.error;
     const values=(result.data as {runs?:unknown}|null)?.runs;
-    setRuns(Array.isArray(values)?values.filter(valid):[]);
+    const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
+    setRuns(personal);
+    setSelected(previous=>{
+      if(ownerChanged){
+        const preferred=personal.find(item=>item.id===initialRunId);
+        return preferred?.id??personal[0]?.id??"observer";
+      }
+      if(initialRunId&&personal.some(item=>item.id===initialRunId))
+        return initialRunId;
+      if(previous.startsWith("public:"))return previous;
+      if(personal.some(item=>item.id===previous))return previous;
+      return embedded&&personal.length?personal[0]!.id:"observer";
+    });
    }else setRuns([]);
    setError("");
   }catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE");}
   finally{if(request===generation.current)setLoading(false);}
- },[]);
+ },[embedded,initialRunId]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
   let active=true;
@@ -229,16 +245,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   return()=>{abort.abort();window.clearInterval(timer);};
  },[asset]);
  useEffect(()=>{
+  // Inline workspace remains scrollable; only a nested modal locks body scroll.
+  if(embedded&&!settings&&!authDialog)return;
   const old=document.body.style.overflow;document.body.style.overflow="hidden";
   const exit=(e:KeyboardEvent)=>{
    if(e.key==="Escape"){
-    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else onClose();
+    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else if(!embedded)onClose();
    }
   };
   window.addEventListener("keydown",exit);
   return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
- },[authDialog,settings,onClose]);
- const isMyBot=Boolean(run&&!run.public_observer);
+ },[authDialog,settings,onClose,embedded]);
+ const isMyBot=Boolean(owner&&run&&run.public_observer===false&&runs.some(r=>r.id===run.id));
  const pnl=run?num(run.equity)-num(run.initial):0;
  const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
  const wins=closed.filter(f=>num(f.pnl_usd)>0).length;
@@ -288,14 +306,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   finally{setBusy(false);}
  }
  const headline=ru?"Серверная Paper-торговля":"Autonomous server Paper trading";
- return <div className="v74-at-overlay" data-v75-forward-paper>
-  <button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
-   aria-label={ru?"Закрыть":"Close"}/>
-  <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v75-title">
+ return <div className={embedded?"v74-at-overlay v75-embedded":"v74-at-overlay"} data-v75-forward-paper>
+  {!embedded&&<button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
+   aria-label={ru?"Закрыть":"Close"}/>}
+  <section className="v74-at-panel" role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
-     <button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>
+     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":"/register/"}>
+       <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
+     </a>}
+     {!embedded&&<button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>}
     </div>
    </header>
    <div className="v74-at-scroll">
@@ -338,6 +359,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
        <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
      </div>
      <div className="v75-live-actions">
+      {embedded&&<a className="v75-chart-return" href={chartLinkForSavedMarket(asset)??"/veto-charts"}>
+        {ru?"Рынок на графике":"Open chart"} <ChevronRight size={14}/>
+      </a>}
       {isMyBot&&run?<button type="button" className="v75-main-action"
        onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||run.status==="RISK_HALTED"}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}

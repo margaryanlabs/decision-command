@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchCandles } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
+import { classifyWatchArchiveStorageEvent, readWatchArchive, writeWatchArchive,
+  VETO_WATCH_STORAGE_KEY, VETO_WATCH_ARCHIVE_LIMIT, type WatchArchiveFailure } from "@/domain/veto-watch-archive";
 import { ArrowUpRight, BellRing, Clock3, Eye, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { closedAutoChartCandles, type AutoChartInterval, type AutoChartLevel, type AutoChartResult } from "@/domain/auto-chart-analysis";
 import { advanceWatchedMarket, canEvaluateLocalChartWatch, canEvaluateWatchedMarket, newlyConfirmedWatches, pendingWatchedMarkets, resolveWatchSelectedLevel } from "@/domain/veto-charts-watch-center";
@@ -10,8 +11,8 @@ import {
   scenarioWatchesForDisplay, type ScenarioWatch,
 } from "@/domain/veto-charts-scenario-watch";
 
-const STORAGE_KEY = "veto-charts-scenario-watches-v1";
-const LIMIT = 10;
+const STORAGE_KEY = VETO_WATCH_STORAGE_KEY;
+const LIMIT = VETO_WATCH_ARCHIVE_LIMIT;
 const fmt = formatVetoPrice;
 const stamp = (v: number, ru: boolean) => new Date(v).toLocaleString(
   ru ? "ru-RU" : "en-US",

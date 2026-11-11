@@ -1,0 +1,99 @@
+import test from "node:test";
+import "./veto-charts-v129-paper-dock.test.mjs";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(file)=>readFileSync(new URL(file,import.meta.url),"utf8");
+test("V125 conditional map remains source-bound and refuses replay/historical windows",()=>{
+ const s=read("../src/domain/veto-charts-v125-decision-surface.ts");
+ for(const phrase of ["context.replaying","result.status!==\"READY\"","HISTORICAL_PAN",
+   "chartSliceKey(context)","TWO_FUTURE_CONSECUTIVE_CLOSES","readV62EffortResult"])
+   assert.ok(s.includes(phrase),phrase);
+});
+test("owner Paper access reuses existing RPC and has no exchange orders",()=>{
+ const acc=read("../src/components/charts/veto-charts-account.tsx");
+ const pulse=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(acc,/member\?<Suspense/);
+ assert.match(acc,/embedded\s+initialRunId=\{selectedBotRunId\}\s+onClose/);
+ assert.match(pulse,/veto_chart_paper_dashboard/);
+ assert.match(paper,/veto_chart_paper_control/);
+ assert.doesNotMatch(pulse,/exchangeOrder|submitOrder|service_role/i);
+});
+test("clean chart mode does not force decision overlay",()=>{
+ const s=read("../src/components/charts/veto-charts-experience.tsx");
+ assert.match(s,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+});
+
+test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=>{
+ const surface=read("../src/components/charts/veto-charts-v125-decision-surface.tsx");
+ const risk=read("../src/components/charts/veto-charts-v125-risk-lens.tsx");
+ assert.match(surface,/VetoChartsV125RiskLens/);
+ assert.match(risk,/tradeRiskPreview/);
+ assert.match(risk,/<details className="v125-risk-lens"/);
+ assert.match(risk,/Number\(notional\)/);
+ assert.doesNotMatch(risk,/\.rpc\(|fetch\(|executeOrder|submitOrder/);
+});
+
+test("V126 Radar is source derived, expires on a timer, and opens real Flow evidence",()=>{
+ const strip=read("../src/components/charts/veto-live-market-strip.tsx");
+ const pulse=read("../src/domain/veto-live-pulse.ts");
+ assert.match(strip,/deriveVetoLivePulse/);
+ assert.match(strip,/setSourceClock\(Date\.now\(\)\)/);
+ assert.match(strip,/now:sourceClock/);
+ assert.match(strip,/setExpanded\(true\);setView\("flow"\)/);
+ assert.match(strip,/data-v126-radar=\{pulse\.kind\}/);
+ assert.match(pulse,/VETO_LIVE_FRESH_MS = 15_000/);
+});
+
+test("Paper workspace deep-links to the same authenticated account tab",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(account,/tab==="bots"\|\|tab==="watch"/);
+ assert.match(paper,/\/account\/\?view=bots/);
+ assert.doesNotMatch(paper,/exchange\.order|placeOrder/);
+});
+
+test("V127 Watch Center reads validated device archive only; no phantom background monitoring",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const center=read("../src/components/charts/veto-charts-v127-watch-center.tsx");
+ const watch=read("../src/components/charts/veto-charts-scenario-watch.tsx");
+ const archive=read("../src/domain/veto-watch-archive.ts");
+ assert.match(account,/tab==="watch"/);
+ assert.match(center,/readWatchArchive\(window\.localStorage/);
+ assert.match(center,/window\.addEventListener\("storage"/);
+ assert.match(center,/сохранены только в этом браузере/);
+ assert.match(center,/Работает только при открытом терминале/);
+ assert.doesNotMatch(center,/fetchCandles|setInterval\(|\.rpc\(|writeWatchArchive/);
+ assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
+ assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
+ assert.match(account,/params\.get\("view"\)/);
+});
+
+test("V128 personal Paper cards show per-run equity without implied portfolio P&L",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const pulse=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(pulse,/data-v128-bot-card/);
+ assert.match(pulse,/r\.equity-r\.initial/);
+ assert.match(pulse,/ordered\.slice\(0,3\)/);
+ assert.match(pulse,/onOpenBot\(r\.id\)/);
+ assert.match(pulse,/now-Date\.parse\(s\)<160000/);
+ assert.doesNotMatch(pulse,/reduce\(.*equity|reduce\(.*initial|submitOrder|placeOrder/);
+ assert.match(account,/setSelectedBotRunId\(runId\);setTab\("bots"\)/);
+ assert.match(account,/initialRunId=\{selectedBotRunId\}/);
+ assert.match(paper,/personal\.find\(item=>item\.id===initialRunId\)/);
+});
+
+test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const dock=read("../src/components/charts/veto-charts-v129-paper-dock.tsx");
+ assert.match(chart,/memberSignedIn&&!replaying&&/);
+ assert.match(chart,/VetoChartsV129PaperDock/);
+ assert.match(chart,/initialRunId=\{focusedPaperRunId\}/);
+ assert.match(account,/params\.getAll\("run"\)/);
+ assert.match(dock,/veto_chart_paper_dashboard/);
+ assert.match(dock,/verify\.data\.user\?\.id!==ownerId/);
+ assert.match(dock,/paperDockRunStatus\(run,now\)/);
+ assert.doesNotMatch(dock,/exchangeOrder|submitOrder|service_role|fakeFills|fetchCandles/);
+});

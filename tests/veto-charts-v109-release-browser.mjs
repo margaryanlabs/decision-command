@@ -96,6 +96,20 @@ try{
     assert.equal(await batch.locator("path").count(),4,
       "bull/bear bodies and wicks remain rendered as four paths");
 
+    // V125/V126 are actual chart-adjacent UI, never a decorative hidden screenshot.
+    // Synthetic candle-only fixtures cannot pretend independent trade/L2 evidence.
+    if(width===390){
+      const surface=page.locator("[data-v125-decision-surface]");
+      await surface.waitFor({state:"visible",timeout:15000});
+      assert.match(await surface.innerText(),/VETO \/ DECISION SURFACE/);
+      const radar=page.locator("[data-v126-radar]");
+      await radar.waitFor({state:"visible",timeout:15000});
+      assert.equal(await radar.getAttribute("data-v126-radar"),"UNAVAILABLE",
+        "without independent trade/L2 evidence Radar must be withheld");
+      await radar.click();
+      assert.equal(await page.locator(".v54-details").isVisible(),true,
+        "Radar drill-down opens the actual source-bound Flow panel");
+    }
     const theme=page.locator("[data-v43-theme-toggle]");
     await theme.waitFor();
     const workspace=page.locator(".v10-workspace");
@@ -249,6 +263,49 @@ try{
         "continue-chart card reads the actual device's saved preferences");
       assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
         "member area exposes functional bottom navigation on phones");
+      // V127: real React Watch Center reads the same validated browser archive.
+      // Neither the cabinet nor a mock server advances or writes the watch.
+      const watchSpan=14_400_000;
+      const watchAnchor=Math.floor(captured/watchSpan)*watchSpan-1;
+      const deviceWatch={
+        id:"qa-device-watch",symbol:"BTC",interval:"4h",
+        levelKind:"resistance",threshold:105.25,confirmationBars:2,
+        createdAt:watchAnchor+1000,anchorCloseTime:watchAnchor,
+        lastEvaluatedAt:watchAnchor,consecutiveCloses:0,confirmingBars:[],
+        status:"WATCHING",confirmedAt:null,source:"LOCAL_ONLY",
+      };
+      await page.evaluate(w=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
+      },deviceWatch);
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",
+        {name:"Watch Center · на устройстве"}).click();
+      const watchCenter=page.locator('[data-v127-watch-center="ready"]');
+      await watchCenter.waitFor({state:"visible",timeout:15000});
+      assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
+        "V127 shows the one source-valid saved device watch");
+      assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
+        "Watch Center reveals the observed instrument, not an inferred signal");
+      assert.match(await watchCenter.locator("a.vc127-chart-link").getAttribute("href"),
+        /market=BTC&interval=4h$/,
+        "a saved 4H watch opens the same verified market and timeframe");
+      assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
+        "Watch Center discloses that background monitoring is unavailable");
+      const originalDeviceWatch=JSON.stringify([deviceWatch]);
+      await page.evaluate(()=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1","{BROKEN");
+        window.dispatchEvent(new Event("focus"));
+      });
+      await page.locator('[data-v127-watch-center="blocked"]')
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await page.locator('[data-v127-watch-center="blocked"]').innerText(),/Архив наблюдений недоступен/,
+        "corrupt archive is withheld rather than silently replaced");
+      assert.equal(await page.evaluate(()=>
+        window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
+        "account read-only Watch Center never rewrites corrupt data");
+      await page.evaluate(raw=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
+      },originalDeviceWatch);
       // Public and private Paper responses are isolated in QA; no real runs are touched.
       const qaFill={id:"qa-paper-fill",action:"CLOSE",
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
@@ -256,9 +313,17 @@ try{
       const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
         strategy:"MOMENTUM",status:"RUNNING",created_at:"2026-11-01T12:00:00Z",
         last_observed_at:"2026-11-02T12:00:00Z",initial:1000,equity:999,
-        realized:-1,fees:.5,fills:[qaFill]};
+        realized:-1,fees:.5,high_water:1000,qty:0,basis:0,cash:999,
+        last_price:100,risk_mode:"balanced",last_decision:"WAIT",
+        last_reason:"QA_WAIT",tick_count:1,
+        ticks:[{slot:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
+          recorded_at:"2026-11-02T12:00:00Z",market_price:100,equity_usd:999,
+          decision:"WAIT",reason:"QA_WAIT",source:"QA_FIXTURE"}],fills:[qaFill]};
       const qaPublic={...qaRun,id:"qa-public-run",public_observer:true,
         strategy:"VETO_GUARDED",equity:988};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_observer(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({...qaPublic,id:"qa-primary-observer"})}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({runs:[qaRun,qaPublic]})}));
@@ -344,6 +409,44 @@ try{
         await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify(payload)});
       });
+      // V125 account separates the owner Paper control plane from the public observer.
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Боты"}).click();
+      const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await inlinePaper.waitFor({state:"visible",timeout:15000});
+      assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
+        "embedded Paper control is an accessible page section, not a modal");
+      const ownerRuns=inlinePaper.locator(".v75-select-run button")
+        .filter({hasText:"BTC / MOMENTUM"});
+      await ownerRuns.first().waitFor({state:"visible",timeout:15000});
+      assert.equal(await ownerRuns.count(),1,"owner run appears exactly once");
+      assert.equal(await inlinePaper.locator(".v75-public-arena-agent").count(),1,
+        "public run selector excludes server-owned nonpublic rows");
+      await ownerRuns.first().click();
+      assert.match(await inlinePaper.innerText(),/QA_WAIT/,
+        "Paper view explains the real owner-selected decision fixture");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Обзор"}).click();
+      await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
+        "Command Center counts only owner-scoped Paper runs, not public observers");
+      assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
+        "stale Paper heartbeat remains visibly stale");
+      const botPreview=page.locator("[data-v128-bot-card]");
+      assert.equal(await botPreview.count(),1,
+        "V128 shows exactly one owner-scoped Paper run, not the public observer");
+      assert.match(await botPreview.innerText(),/MOMENTUM|Momentum 5\/20/,
+        "per-bot card shows its real server-side strategy");
+      assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
+        "stale Paper runs cannot look live in the dashboard");
+      await botPreview.getByRole("button",{name:"Открыть бота"}).click();
+      const focusedPaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await focusedPaper.waitFor({state:"visible",timeout:15000});
+      // RPC is asynchronous: a visible workspace initially displays the
+      // public observer until the owner-scoped dashboard resolves.
+      await focusedPaper.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"})
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await focusedPaper.innerText(),/QA_WAIT/,
+        "V128 owner bot-card navigation selects a real owner run");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
@@ -378,7 +481,8 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -458,7 +562,8 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);
@@ -482,6 +587,49 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      // V129: return to the exact verified BTC/4h fixture after the prior
+      // funding-research test swapped Hyperliquid response handlers.
+      // Otherwise the last research-only handler changes unrelated chart identity.
+      await ctx.route("https://api.hyperliquid.xyz/info",route=>{
+        let req;
+        try{req=route.request().postDataJSON();}catch{
+          return route.fulfill({status:400,body:"invalid QA request"});
+        }
+        if(req?.type==="candleSnapshot"&&req.req?.coin==="BTC"&&req.req?.interval==="4h")
+          return route.fulfill({status:200,contentType:"application/json",body:raw});
+        return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
+      });
+      await page.goto(address+"/veto-charts/");
+      try{
+        await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
+      }catch(e){
+        console.error("V129_CHART_ROUTE_DIAGNOSTIC",
+          JSON.stringify({url:page.url(),body:(await page.locator("body").innerText()).slice(0,850),
+          pageErrors:errors.slice(-5)}));
+        throw e;
+      }
+      const dock=page.locator('[data-v129-paper-state="ready"]');
+      await dock.waitFor({state:"visible",timeout:15000});
+      assert.match(await dock.innerText(),/BTC · MOMENTUM/,
+        "Paper Dock shows only the current BTC market owner strategy");
+      assert.match(await dock.innerText(),/WAITING FOR SERVER/,
+        "old Paper heartbeat cannot be promoted to LIVE");
+      assert.ok((await dock.innerText()).includes("$999.00"),
+        "virtual equity comes from the owner server run");
+      assert.doesNotMatch(await dock.innerText(),/VETO_GUARDED/,
+        "public observer must never appear as owner Paper");
+      assert.equal(await dock.getByRole("link",{name:/В кабинет|Command Center/})
+        .getAttribute("href"),"/account/?view=bots&run=qa-paper-run",
+        "one selected server owner run is deep-linked without trading permissions");
+      await dock.getByRole("button",{name:/Открыть Paper|Paper details/}).click();
+      const ownerOverlay=page.locator(".v74-at-overlay:not(.v75-embedded)");
+      await ownerOverlay.waitFor({state:"visible",timeout:14000});
+      await ownerOverlay.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"}).waitFor({state:"visible",timeout:15000});
+      assert.match(await ownerOverlay.innerText(),/QA_WAIT/,
+        "Dock selects exact personal Paper run without executing orders");
+      await ownerOverlay.locator(".v74-at-dismiss").click();
+      console.log("PASS V129 owner-only chart Paper Dock, stale-heartbeat and deep link (QA fixtures)");
       console.log("PASS V117 cryptographic chain receipt and disclosed limitation in mobile Paper views (QA fixtures)");
       console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
       console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
