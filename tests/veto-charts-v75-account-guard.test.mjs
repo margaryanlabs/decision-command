@@ -47,12 +47,14 @@ test("exchange source receipt is required, not just a matching ticker",()=>{
   assert.equal(isVerifiedWatchlistMarket("DUMMY",[spot],true,false),false);
   assert.equal(isVerifiedWatchlistMarket("DUMMY",[spot],false,true),true);
 });
-test("email verification consumes the full configured eight-digit token",()=>{
+test("email verification accepts six- or eight-digit templates without truncation",()=>{
   assert.equal(VETO_EMAIL_OTP_LENGTH,8);
   assert.equal(normalizeVetoEmailOtp("9309 3928"),"93093928");
   assert.equal(normalizeVetoEmailOtp("930939281234"),"93093928");
   assert.equal(isValidVetoEmailOtp("93093928"),true);
-  assert.equal(isValidVetoEmailOtp("930939"),false);
+  assert.equal(isValidVetoEmailOtp("930939"),true);
+  assert.equal(isValidVetoEmailOtp("9309392"),false);
+  assert.equal(isValidVetoEmailOtp("93093"),false);
   assert.equal(isValidVetoEmailOtp("930939281"),false);
   assert.equal(isValidVetoEmailOtp("abcdefgh"),false);
 });

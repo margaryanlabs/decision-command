@@ -119,3 +119,11 @@ owner ID and generation still match. Auth state events synchronously
 revoke the old account view; network signout hides private cards before
 awaiting the server. Timers and subscriptions are cancelled on unmount.
 The UI guard supplements existing RLS; it is not an alternative to RLS.
+
+## V133 — OTP email template lengths
+
+The browser allows exactly six or eight numeric OTP digits: a standard
+Supabase six-digit email template or a customized eight-digit template.
+Seven-digit/malformed inputs remain disabled. Only the server verification
+via auth.verifyOtp authenticates; this does not prove email delivery,
+successful login or redirect allowlisting.

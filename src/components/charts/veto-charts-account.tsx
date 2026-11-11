@@ -261,7 +261,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setEmail(emailValue);setCode("");setCodeSent(true);
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
-      setNotice("Письмо отправлено. Введите полный восьмизначный код. Если подтвердите вход по кнопке из письма, код станет недействителен.");
+      setNotice("Письмо отправлено. Введите все цифры кода (6 или 8) из письма. После подтверждения по ссылке код может стать недействительным.");
     }catch(e){setError(deliveryError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -270,7 +270,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
-      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите все восемь цифр из письма.");
+      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите полный код из письма — 6 или 8 цифр.");
       const {data,error:authError}=await client.auth.verifyOtp({
         email,token:code.trim(),type:"email",
       });
@@ -464,7 +464,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </div>
           <div className="vc73-auth-hint">
             {codeSent
-              ?"Проверка почты · восемь цифр, без пароля"
+              ?"Проверка почты · 6 или 8 цифр, без пароля"
               :mode==="register"?"Создать бесплатный аккаунт":"Войти в существующий аккаунт"}
           </div>
           {!codeSent?<>
@@ -483,10 +483,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <div className="vc73-input-wrap"><KeyRound size={17}/>
               <input id="vc73-code" type="text" inputMode="numeric"
                 pattern="[0-9]*" maxLength={VETO_EMAIL_OTP_LENGTH} autoComplete="one-time-code"
-                value={code} placeholder="••••••••" aria-describedby="vc110-code-help"
+                value={code} placeholder="6 или 8 цифр" aria-describedby="vc110-code-help"
                 onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
-            <p className="vc110-code-help" id="vc110-code-help">В письме восемь цифр. Вставьте код полностью или подтвердите по ссылке — повторно использовать его нельзя.</p>
+            <p className="vc110-code-help" id="vc110-code-help">Введите ровно тот код, который пришёл в письме: 6 или 8 цифр. После подтверждения по ссылке код может стать недействительным.</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">

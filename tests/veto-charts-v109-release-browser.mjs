@@ -189,6 +189,12 @@ try{
       await code.fill("12345678");
       assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
         "complete eight-digit OTP is accepted without sending it in QA");
+      await code.fill("123456");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+        "valid six-digit OTP can also be submitted to Supabase Auth");
+      await code.fill("1234567");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+        "unsupported seven-digit OTP is withheld");
       await page.goto(address+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
       assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
