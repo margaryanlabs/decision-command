@@ -42,14 +42,22 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
   const recheck=()=>{if(document.visibilityState==="visible")void load();};
   document.addEventListener("visibilitychange",recheck);
   window.addEventListener("focus",recheck);
+  let deferredAuth:number|null=null;
   const subscription=client?.auth.onAuthStateChange(()=>{
-    // A/B user swaps must clear A's data before the next server read completes.
-    version++;if(active)setState({kind:"loading",ownerId:null,runs:[]});
-    void load();
+    // Clear the previous owner's information immediately, then defer
+    // getUser() until the auth callback releases the internal auth lock.
+    version++;
+    if(active)setState({kind:"loading",ownerId:null,runs:[]});
+    if(deferredAuth!==null)window.clearTimeout(deferredAuth);
+    deferredAuth=window.setTimeout(()=>{
+      deferredAuth=null;
+      if(active)void load();
+    },0);
   });
   return()=>{active=false;version++;window.clearInterval(poll);window.clearInterval(clock);
     document.removeEventListener("visibilitychange",recheck);
     window.removeEventListener("focus",recheck);
+    if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();};
  },[]);
  const run=state.kind==="ready"?choosePaperDockRun(state.runs,symbol):null;
