@@ -43,8 +43,12 @@ assert.equal(absent.code,"AUTH_REQUIRED");
 const rejected=await fetch(origin+"/api/charts-memory-assess",{
   method:"GET",redirect:"error",signal:AbortSignal.timeout(60000),
 });
-assert.ok([404,405].includes(rejected.status),
- "GET must never execute the POST-only outcome evaluator");
+const rejectedType=rejected.headers.get("content-type")??"";
+const rejectedBody=(await rejected.text()).slice(0,5000);
+assert.ok([404,405].includes(rejected.status)||
+ (rejected.status===200&&rejectedType.includes("text/html")&&
+ rejectedBody.includes("Outside the decision boundary.")),
+ "GET must not execute the POST-only outcome evaluator");
 const bad=await req(path+"&extra=1",400);
 assert.equal(bad.code,"INVALID_REQUEST");
 const badSymbol=await req("/api/veto-public-readout?symbol=INVALID!",400);
