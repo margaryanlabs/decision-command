@@ -1,0 +1,143 @@
+{
+  "kind": "LOCAL_OBSERVED_RELEASE_REVIEW_NOT_INDEPENDENT_ATTESTATION",
+  "observedAt": "2026-11-11T08:43:10.175985+00:00",
+  "sourceSha": "eeebee58639f8677a8b4561c3d0d841f6476d5f1",
+  "baseSha": "33d25f52fcad813111238ba4037f51b54c0e31cd",
+  "runtime": {
+    "node": "24.22.1",
+    "python": "3.12.14",
+    "chromium": "156.0.8078.79"
+  },
+  "checks": {
+    "newResearchTests": {
+      "status": "PASS",
+      "passed": 7
+    },
+    "existingPythonTrialProtocol": {
+      "status": "PASS",
+      "passed": 4
+    },
+    "fullChartsBuild": {
+      "command": "npm run build:charts-render",
+      "status": "PASS",
+      "v109BrowserSmoke": "PASS"
+    },
+    "newBrowser": {
+      "status": "PASS",
+      "path": "/account -> Lab",
+      "evidence": [
+        {
+          "width": 360,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 390,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 540,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 768,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 1440,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        }
+      ],
+      "additional390pxChecks": [
+        "CORRUPT_SOURCE_REFUSAL",
+        "INFLIGHT_MARKET_CHANGE_CANCELLATION",
+        "OFFLINE_REFUSAL",
+        "BAR_CLOSING_INFLIGHT_EXCLUDED"
+      ]
+    },
+    "strictProductionQa": {
+      "command": "npm run qa:charts:production",
+      "status": "FAIL",
+      "firstFailingScript": "tests/veto-charts-v11-browser.mjs:53",
+      "reason": "LEGACY_TEST_EXPECTS_CHART_ON_ROOT_LANDING_ROUTE",
+      "baselineReproduced": true,
+      "baselineSha": "33d25f52fcad813111238ba4037f51b54c0e31cd",
+      "laterBrowserSuites": "NOT_RUN_AFTER_FIRST_FAILURE"
+    },
+    "newTsTsxLintAndFormat": "PASS",
+    "touchedLegacySemanticLint": {
+      "errors": 0,
+      "preExistingRefCleanupWarnings": 2,
+      "formattingRuleDisabledForLegacyFiles": true
+    },
+    "productionDependencyAdvisories": 0,
+    "allDependencyAdvisories": {
+      "moderate": 7,
+      "high": 0,
+      "critical": 0
+    },
+    "physicalAndroid": "NOT_RUN",
+    "liveTwoAccountOwnerApiIsolation": "NOT_RUN_UI_AUTH_IS_FIXTURE_ONLY"
+  },
+  "signalParityAgainstPr754": {
+    "sourceCommit": "4504646bd10580cea21e713785981007f76d937a",
+    "comparedPrefixes": 960,
+    "longSignalDivergences": 0,
+    "scope": "BTC_ETH_RECORDED_1H_LONG_SIGNAL_ONLY_NOT_EXITS_OR_SIZING"
+  },
+  "hostedChecks": {
+    "github": {
+      "runId": 42988637787,
+      "conclusion": "startup_failure",
+      "jobs": 0,
+      "url": "https://github.com/margaryanlabs/decision-command/actions/runs/42988637787"
+    },
+    "vercel": {
+      "deploymentId": "dpl_AegQbbbvkmeQ8xDKhjQKwa7KYNjv",
+      "state": "ERROR",
+      "reason": "CHROMIUM_SYSTEM_LIBRARY_MISSING",
+      "missingLibrary": "libnspr4.so",
+      "typescriptAndStaticBuild": "COMPLETED_BEFORE_BROWSER_GATE",
+      "url": "https://vercel.com/labsmargaryan-5386/veto-charts-v28-isolated-qa/AegQbbbvkmeQ8xDKhjQKwa7KYNjv"
+    }
+  },
+  "reservedV124ChangedFileOverlap": [],
+  "artifactSizeBytes": {
+    "initialBootstrap": 281261,
+    "allJs": 1283092,
+    "downloadOrRenderTimingMeasured": false
+  },
+  "publication": {
+    "productionChanged": false,
+    "stagingCreated": false,
+    "paperBotsRestarted": 0,
+    "realOrders": 0,
+    "productionSourceSha": "33d25f52fcad813111238ba4037f51b54c0e31cd",
+    "newProductMetricChanges": "NONE_NOT_DEPLOYED"
+  },
+  "releaseEligibility": "BLOCKED_KEEP_PR_DRAFT"
+}

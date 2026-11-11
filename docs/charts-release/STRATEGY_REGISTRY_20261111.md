@@ -41,6 +41,8 @@ The institutional database is not merged into Charts. The browser catalogue is a
 
 The first five existing research modules read were V113 validation, V118 Proof Desk, Python `strategy_lab.py`, `meta_controller.py` and `research_trial_protocol.py`. Additional inspected sources include `research_factory.py`, `research_experiment.py`, `champion_switch.py`, `model_eligibility.py`, `hypothesis_memory.py` and `hierarchical_kill_switch.py`.
 
+Remote branch inventory: **838 heads** at the later verification. `main` was `5b235131`; release and merged proof-desk branch were both `33d25f52`; #754 remained `4504646b` and #760 remained `e01d199d`. No branch deletion, forced push or history rewrite occurred.
+
 ## Live readiness matrix
 
 | Layer | Evidence observed in this session | Readiness / limitation |
@@ -155,3 +157,31 @@ These are observations of the unchanged running system. They are not improvement
 5. Acceptance: absent/stale/contradictory evidence visibly withholds action; invalid stop blocks sizing; all cost changes affect risk; no raw LLM text grants authority; mobile reader can trace every displayed claim.
 
 Next engineering priority: complete source-SHA browser/release gates for this patch; then preregister an independent longer dataset/trial and inspect full drawdown/cost accounting before adapting the second strategy.
+
+## Completed stage and release decision
+
+[Draft PR #761](https://github.com/margaryanlabs/decision-command/pull/761), base `33d25f52`, application-code revision **`eeebee58639f8677a8b4561c3d0d841f6476d5f1`**. Implementation commits: `e197ac0d` (catalogue, adapter, passport, research and QA) and `eeebee58` (frozen cost assumptions within each passport). Subsequent audit-only documentation does not change application code.
+
+| Check | Actual result |
+| --- | --- |
+| New research tests | **7/7 PASS**: incompatible scope, closed/corrupt/gapped source, prior-channel confirmations, prefix invariance/next-open fills, all cost scenarios including losses, receipt identity/synthetic refusal, corrupted aggregates/control refusal |
+| Existing V113 / Proof Desk / V114 regression | **8/8, 5/5, 5/5 PASS** in direct targeted runs; included again in full Charts build |
+| Existing Python trial protocol | **4/4 PASS** from `services/veto_intelligence` |
+| Charts and full TypeScript | **PASS** after established route generation |
+| Existing `build:charts-render` | **PASS on eeebee58**: native regressions, security/dependencies, full TS, static build, bundle gate and V109 Chromium smoke |
+| New account → Lab Chromium | **PASS on eeebee58**, 360/390/540/768/1440px, Chromium 156.0.8078.79. Recorded real candles; explicitly synthetic intercepted UI auth. Corruption, offline, cancellation and closure-during-fetch tested |
+| Formatting/lint | New TS/TSX files **PASS**. Touched old files: zero semantic errors with formatting rule disabled, two existing ref cleanup warnings. Full-repository lint is not certified |
+| Strict `qa:charts:production` | **FAIL** at legacy V11 browser test line 53: waits for `.v10-chart` on `/`, now a landing. Reproduced the identical failure against untouched `33d25f52` in a detached temporary worktree. Later browser suites in that command were not run after the first failure |
+| GitHub hosted CI | Run [42988637787](https://github.com/margaryanlabs/decision-command/actions/runs/42988637787): **startup_failure, zero jobs**; not a successful CI run |
+| Vercel automatic QA preview | Deployment `dpl_AegQbbbvkmeQ8xDKhjQKwa7KYNjv`: **ERROR**. Source TS/static build completed, but the mandatory Chromium gate failed on missing **libnspr4.so**, `CHROMIUM_SYSTEM_LIBRARY_MISSING`. Gate preserved; no deployment/configuration workaround applied |
+| V124 collision check | **0 changed-file intersections** with the reserved #760 diff |
+| Physical Android / foldable hardware | **NOT RUN**. Touch/Android-user-agent viewport emulation is not device certification |
+| Live two-account server API isolation | **NOT RUN**. No real QA account credentials were provided; this patch adds no owner/API/schema changes |
+
+Machine-readable review: [QA evidence](evidence/strategy-registry-qa-20261111.json). Initial bootstrap 281,261 bytes; all JS 1,283,092 bytes in the local review build. These are artifact sizes, not measured field performance improvements.
+
+Status: **CODED + locally TESTED; production release BLOCKED; keep DRAFT**. No new staging service was created and nothing from #761 was deployed. Existing Render Static remains LIVE on `33d25f52`; existing V124 QA remains a separate staging workload. Public Paper metrics above are observations of the unchanged service, not improvements from this patch. No new real user, revenue, retention, trading or infrastructure performance gain is claimed.
+
+Changed implementation files: `src/domain/veto-charts-strategy-registry.ts`, `veto-charts-donchian-research.ts`, `veto-charts-strategy-passport.ts`, `veto-charts-v113-validation.ts`, `veto-proof-desk.ts`; UI `src/components/charts/veto-charts-strategy-passport.tsx`, `veto-charts-v112-trading-lab.tsx`, `veto-charts-v113-validation-panel.tsx`, `veto-charts-v113-validation.css`; reproduction script, two new test files, dedicated workflow, two public-data captures, two evidence JSONs and this runbook. Package/lockfile, all auth/SSR/Memory files, SQL migrations and running Paper sources are unchanged.
+
+Next release priority: repair the legacy acceptance harness against the actual landing/terminal routes and current SVG renderer, restore executable hosted CI/Chromium environment, and complete hardware/owner QA without weakening gates. Then apply the prepared Decision Card + Risk Budget design and preregister a longer independent strategy trial; do not promote or expand the strategies on this sample.
