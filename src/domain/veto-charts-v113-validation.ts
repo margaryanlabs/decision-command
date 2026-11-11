@@ -8,8 +8,11 @@
  * forward slices, NOT independently preregistered live/OOS proof.
  */
 import type {Candle} from "@/data/market/market-intelligence";
+import {observeDonchianResearch} from "./veto-charts-donchian-research.ts";
+import {DEFAULT_VALIDATION_IDS,HISTORICAL_STRATEGY_VERSIONS,V113_ENGINE_VERSION,
+ V113_RESEARCH_POLICY,canResearchDonchian,type HistoricalStrategyId} from "./veto-charts-strategy-registry.ts";
 
-export type ValidationStrategy="MOMENTUM_PROXY"|"REVERSION_PROXY"|"BREAKOUT_PROXY"|"BUY_HOLD";
+export type ValidationStrategy=HistoricalStrategyId;
 export type ValidationCosts={feeBps:number;slippageBps:number;fundingBpsPer8h:number};
 export type HistoricalFundingRate={time:number;rate:number};
 export type ValidationFundingInput=
@@ -28,20 +31,21 @@ export type ValidationReadout={strategy:ValidationStrategy;folds:ValidationFold[
  positiveFolds:number;closedTrades:number;worstFoldPct:number;feesUsd:number;
  slippageUsd:number;estimatedFundingUsd:number;status:"RESEARCH_ONLY"|"INSUFFICIENT_SAMPLE"};
 export type ValidationReport={status:"RESEARCH_ONLY"|"INVALID_SOURCE"|"INSUFFICIENT_HISTORY"|"INVALID_FUNDING";
+ engineVersion:typeof V113_ENGINE_VERSION;strategyVersions:Partial<Record<ValidationStrategy,string>>;
+ testedCandidateCount:number;multipleTestingCorrection:"NOT_APPLIED";
  reason:string;source:{symbol:string;interval:string;bars:number;firstAt:number|null;
  lastAt:number|null;spanMs:number;asOf:number};
  costs:ValidationCosts;results:ValidationReadout[];minTradesToConsider:number;
  eligibleForLive:false;independentProof:false;usesRealFunding:false;
  fundingMethod:"FLAT_ASSUMPTION"|"OBSERVED_RATE_ESTIMATE";fundingRateCount:number;
  maxDailyLossPct:3;maxDrawdownHaltPct:8};
-const START=1000,ALLOC=.45,DAY=86_400_000,EIGHT_HOURS=28_800_000,HOUR=3_600_000;
-const WARMUP=40,MIN_BARS=280,MIN_CLOSES=30;
-const ONE_TRADE_STOP=.022,ONE_TRADE_TARGET=.044;
+const START:number=V113_RESEARCH_POLICY.initialEquityUsd,ALLOC=V113_RESEARCH_POLICY.allocationPct/100;
+const DAY=86_400_000,EIGHT_HOURS=28_800_000,HOUR=3_600_000;
+const MIN_BARS=280,MIN_CLOSES=30;
+const ONE_TRADE_STOP=V113_RESEARCH_POLICY.stopPct/100,ONE_TRADE_TARGET=V113_RESEARCH_POLICY.targetPct/100;
 const count=(a:readonly number[])=>a.reduce((x,y)=>x+y,0);
 const finite=(x:unknown):x is number=>typeof x==="number"&&Number.isFinite(x);
-export const RESEARCH_STRATEGIES:readonly ValidationStrategy[]=[
- "MOMENTUM_PROXY","REVERSION_PROXY","BREAKOUT_PROXY","BUY_HOLD",
-];
+export const RESEARCH_STRATEGIES:readonly ValidationStrategy[]=DEFAULT_VALIDATION_IDS;
 export const VALIDATION_COST_PRESETS={
  base:{feeBps:7,slippageBps:5,fundingBpsPer8h:2},
  stress:{feeBps:12,slippageBps:15,fundingBpsPer8h:5},
@@ -77,6 +81,7 @@ function signal(bars:readonly Candle[],i:number,strategy:ValidationStrategy):boo
  const history=bars.slice(0,i+1); // candle i fully closed before next bar's OPEN
  const c=history.at(-1)!;
  if(strategy==="BUY_HOLD")return true;
+ if(strategy==="DONCHIAN_20")return observeDonchianResearch(history,c.closeTime+1).action==="LONG";
  if(strategy==="MOMENTUM_PROXY"){
   const avg=(n:number)=>count(history.slice(-n).map(b=>b.close))/n;
   return avg(5)>avg(20)*1.001&&c.close>avg(5);
@@ -191,14 +196,18 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
 }
 export function validateStrategies(
  candles:readonly Candle[],opts:{symbol:string;interval:"1h"|"4h";
- costs:ValidationCosts;asOf:number;funding?:ValidationFundingInput},
+ costs:ValidationCosts;asOf:number;funding?:ValidationFundingInput;includeDonchian?:boolean},
 ):ValidationReport{
  const span=opts.interval==="1h"?3_600_000:14_400_000;
  const source=validateValidationCandles(candles,span,opts.asOf);
  const record={symbol:opts.symbol,interval:opts.interval,bars:source.closed.length,
   firstAt:source.closed[0]?.openTime??null,lastAt:source.closed.at(-1)?.closeTime??null,
   spanMs:span,asOf:opts.asOf};
+ const selected:readonly ValidationStrategy[]=opts.includeDonchian?[...RESEARCH_STRATEGIES,"DONCHIAN_20"]:RESEARCH_STRATEGIES;
  const base={source:record,costs:opts.costs,results:[] as ValidationReadout[],
+  engineVersion:V113_ENGINE_VERSION,
+  strategyVersions:Object.fromEntries(selected.map(id=>[id,HISTORICAL_STRATEGY_VERSIONS[id]])),
+  testedCandidateCount:selected.length-1,multipleTestingCorrection:"NOT_APPLIED" as const,
   minTradesToConsider:MIN_CLOSES,eligibleForLive:false as const,
   independentProof:false as const,usesRealFunding:false as const,
   fundingMethod:opts.funding?.mode==="OBSERVED_RATES"?"OBSERVED_RATE_ESTIMATE" as const:
@@ -206,6 +215,8 @@ export function validateStrategies(
   fundingRateCount:opts.funding?.mode==="OBSERVED_RATES"?opts.funding.rates.length:0,
   maxDailyLossPct:3 as const,maxDrawdownHaltPct:8 as const};
  if(!source.valid)return {...base,status:"INVALID_SOURCE",reason:source.reason};
+ if(opts.includeDonchian&&!canResearchDonchian(opts.symbol,opts.interval))
+  return {...base,status:"INVALID_SOURCE",reason:"DONCHIAN_REQUIRES_BTC_ETH_1H"};
  const {closed}=source;
  if(closed.length<MIN_BARS)return {...base,status:"INSUFFICIENT_HISTORY",reason:"NEED_280_CONSECUTIVE_COMPLETED_BARS"};
  if(!/^(BTC|ETH|SOL|XRP|BNB|DOGE)$/.test(opts.symbol))
@@ -227,7 +238,7 @@ export function validateStrategies(
     closed[boundaries[0]!]!.openTime,closed.at(-1)!.closeTime);
   if(!coverage.valid)return {...base,status:"INVALID_FUNDING",reason:coverage.reason};
  }
- const results=RESEARCH_STRATEGIES.map(strategy=>{
+ const results=selected.map(strategy=>{
   const parts=Array.from({length:3},(_,i)=>
     backtestFold(closed,strategy,c,boundaries[i]!,boundaries[i+1]!,i+1,span,funding));
   const folds=parts.map(x=>x.stats),trades=parts.flatMap(x=>x.trades);

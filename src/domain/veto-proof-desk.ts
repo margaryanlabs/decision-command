@@ -6,6 +6,7 @@
  * No interpolation, no ranking on unavailable data, no cherry-picked winners.
  */
 import type {ValidationReport, ValidationFold, ValidationStrategy} from "./veto-charts-v113-validation.ts";
+import {DEFAULT_VALIDATION_IDS,canResearchDonchian} from "./veto-charts-strategy-registry.ts";
 
 export const VETO_PROOF_DESK_VERSION="veto-proof-desk/1.0" as const;
 export type RelativeEvidenceStatus=
@@ -69,7 +70,13 @@ export function buildVetoProofDesk(report:ValidationReport):VetoProofDeskResult{
   if(controls.length!==1)return withheld("CONTROL_MISSING");
   const control=controls[0]!;
   const candidates=report.results.filter(r=>r.strategy!=="BUY_HOLD");
-  if(candidates.length!==3||new Set(candidates.map(r=>r.strategy)).size!==3||
+  const expected=DEFAULT_VALIDATION_IDS.filter(id=>id!=="BUY_HOLD") as string[];
+  if(candidates.some(r=>r.strategy==="DONCHIAN_20")){
+    if(!canResearchDonchian(report.source.symbol,report.source.interval))return withheld("INVALID_COMPARISON");
+    expected.push("DONCHIAN_20");
+  }
+  if(candidates.length!==expected.length||new Set(candidates.map(r=>r.strategy)).size!==expected.length||
+     !candidates.every(r=>expected.includes(r.strategy))||
      !candidates.every(r=>compatible(r.folds,control.folds)))
     return withheld("INVALID_COMPARISON");
   const entries:StrategyRelativeEvidence[]=candidates.map(r=>{

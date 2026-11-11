@@ -6,15 +6,16 @@ import {fetchHyperliquidFundingHistory} from "@/data/market/hyperliquid-funding-
 import {VALIDATION_COST_PRESETS,validateStrategies,type ValidationReport,
  type ValidationReadout} from "@/domain/veto-charts-v113-validation";
 import {buildVetoProofDesk} from "@/domain/veto-proof-desk";
+import {CHARTS_RESEARCH_STRATEGIES,HISTORICAL_STRATEGY_LABELS as labels,
+ canResearchDonchian} from "@/domain/veto-charts-strategy-registry";
+import {createStrategyDatasetReceipt,buildStrategyResearchPassport,
+ type StrategyDatasetReceipt} from "@/domain/veto-charts-strategy-passport";
+import {VetoChartsStrategyPassport} from "./veto-charts-strategy-passport";
 import "./veto-charts-v113-validation.css";
 type Coin="BTC"|"ETH"|"SOL";
 type Interval="1h"|"4h";
 type Preset=keyof typeof VALIDATION_COST_PRESETS;
 type FundingMode="assumed"|"historical";
-const labels:Record<ValidationReadout["strategy"],string>={
- MOMENTUM_PROXY:"Trend · SMA 5/20",REVERSION_PROXY:"Mean Reversion · Z-score",
- BREAKOUT_PROXY:"Breakout · диапазон 20",BUY_HOLD:"Контроль · удержание",
-};
 const fmt=(n:number|null|undefined)=>n!==null&&n!==undefined&&Number.isFinite(n)?n.toFixed(2):"—";
 const day=(ms:number|null)=>ms===null?"—":new Date(ms).toLocaleDateString("ru-RU",
  {timeZone:"UTC",day:"2-digit",month:"short",year:"numeric"});
@@ -54,20 +55,24 @@ export function VetoChartsValidationPanel(){
  const [interval,setInterval]=useState<Interval>("4h");
  const [preset,setPreset]=useState<Preset>("base");
  const [fundingMode,setFundingMode]=useState<FundingMode>("assumed");
+ const [includeDonchian,setIncludeDonchian]=useState(false);
+ const [dataset,setDataset]=useState<StrategyDatasetReceipt|null>(null);
  const [report,setReport]=useState<ValidationReport|null>(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState("");
  const epoch=useRef(0),abortRef=useRef<AbortController|null>(null);
  useEffect(()=>()=>{epoch.current++;abortRef.current?.abort();},[]);
- const reset=()=>{++epoch.current;abortRef.current?.abort();setLoading(false);setError("");setReport(null);};
+ const reset=()=>{++epoch.current;abortRef.current?.abort();setLoading(false);setError("");setReport(null);setDataset(null);};
  const run=async()=>{
   const n=++epoch.current;abortRef.current?.abort();
   const controller=new AbortController();abortRef.current=controller;
-  setLoading(true);setError("");setReport(null);
+  setLoading(true);setError("");setReport(null);setDataset(null);
   const timeout=window.setTimeout(()=>controller.abort(),fundingMode==="historical"?30000:14000);
   try{
+   // A candle that closes while transport is in flight may contain an earlier
+   // partial snapshot. Keep the research cut-off fixed BEFORE requesting it.
+   const now=Date.now();
    const history=await fetchCandles(coin,interval,480,controller.signal);
    if(epoch.current!==n)return;
-   const now=Date.now();
    const closed=history.filter(bar=>bar.closeTime<now);
    const first=Math.max(200,Math.floor(closed.length*.5));
    // Only fetched when explicitly requested; no wallet/API credentials.
@@ -77,9 +82,14 @@ export function VetoChartsValidationPanel(){
        coin,closed[first]!.openTime,closed.at(-1)!.closeTime,controller.signal)}:
      {mode:"ASSUMED" as const};
    if(epoch.current!==n)return;
-   setReport(validateStrategies(history,{
+   const result=validateStrategies(history,{
     symbol:coin,interval,asOf:now,costs:VALIDATION_COST_PRESETS[preset],funding,
-   }));
+    includeDonchian:includeDonchian&&canResearchDonchian(coin,interval),
+   });
+   const receipt=result.status==="RESEARCH_ONLY"&&includeDonchian&&canResearchDonchian(coin,interval)?
+    await createStrategyDatasetReceipt(history,{source:"HYPERLIQUID_PUBLIC_INFO",symbol:coin,interval,asOf:now}):null;
+   if(epoch.current!==n)return;
+   setDataset(receipt);setReport(result);
   }catch(e){if(epoch.current===n)setError(controller.signal.aborted?
     "Запрос биржевой истории отменён или превысил ограничение времени.":
     e instanceof Error?e.message:"Не удалось получить свечи.");}
@@ -87,6 +97,7 @@ export function VetoChartsValidationPanel(){
    if(epoch.current===n){setLoading(false);abortRef.current=null;}}
  };
  const proof=report?buildVetoProofDesk(report):null;
+ const passport=report&&dataset?buildStrategyResearchPassport(report,dataset):null;
  const costs=VALIDATION_COST_PRESETS[preset];
  return <section className="vc113-validation" data-v113-validation-engine>
   <header className="vc113-header"><div><span><FlaskConical size={16}/> VETO / HISTORICAL VALIDATION</span>
@@ -94,12 +105,20 @@ export function VetoChartsValidationPanel(){
    <p>Закрытые свечи Hyperliquid. Фиксированные правила, 3 непересекающихся временных окна,
     вход не раньше следующей свечи и консервативный учёт издержек.</p></div>
    <strong><ShieldCheck size={15}/> RESEARCH ONLY</strong></header>
+  <details className="vc113-registry" data-charts-strategy-registry>
+   <summary>Strategy Registry · 9 исследовательских гипотез</summary>
+   <p>Одна адаптация доступна для исторической проверки. Остальные восемь остаются в исходной ветке.
+    Ни одна не подключена к серверному исполнению.</p>
+   <ul>{CHARTS_RESEARCH_STRATEGIES.map(spec=><li key={spec.id}>
+    <strong>{spec.title}</strong> · {spec.researchStatus} · <code>{spec.version??"версия адаптации отсутствует"}</code>
+   </li>)}</ul>
+  </details>
   <div className="vc113-controls">
-   <label>Рынок<select value={coin} onChange={e=>{setCoin(e.target.value as Coin);reset();}}>
+   <label>Рынок<select aria-label="Рынок" value={coin} onChange={e=>{setCoin(e.target.value as Coin);reset();}}>
     <option>BTC</option><option>ETH</option><option>SOL</option></select></label>
-   <label>Период<select value={interval} onChange={e=>{setInterval(e.target.value as Interval);reset();}}>
+   <label>Период<select aria-label="Период" value={interval} onChange={e=>{setInterval(e.target.value as Interval);reset();}}>
     <option value="1h">1 час</option><option value="4h">4 часа</option></select></label>
-   <label>Сценарий издержек<select value={preset} onChange={e=>{setPreset(e.target.value as Preset);reset();}}>
+   <label>Сценарий издержек<select aria-label="Сценарий издержек" value={preset} onChange={e=>{setPreset(e.target.value as Preset);reset();}}>
     <option value="base">Base</option><option value="stress">Stress</option><option value="extreme">Extreme</option>
    </select></label>
    <label>Источник funding<select aria-label="Источник funding" value={fundingMode}
@@ -110,6 +129,11 @@ export function VetoChartsValidationPanel(){
    <button type="button" disabled={loading} onClick={()=>void run()}><RefreshCw size={16}/>
     {loading?"Проверяем…":"Запустить проверку"}</button>
   </div>
+  <label className="vc113-research-choice"><input type="checkbox" checked={includeDonchian}
+    disabled={!canResearchDonchian(coin,interval)}
+    onChange={e=>{setIncludeDonchian(e.target.checked);reset();}}/>
+    Включить Donchian 20 · адаптация #754 · только BTC/ETH 1h
+  </label>
   <div className="vc113-assumptions">
    <div><small>Комиссия за сторону</small><strong>{costs.feeBps} bps</strong></div>
    <div><small>Проскальзывание</small><strong>{costs.slippageBps} bps</strong></div>
@@ -151,6 +175,7 @@ export function VetoChartsValidationPanel(){
      <AlertTriangle size={16}/>Сопоставимое подтверждение с контролем отсутствует: {proof.reason}. Рейтинг не строится.</p>}
 
      <div className="vc113-results">{report.results.map(r=><Result key={r.strategy} r={r}/>)}</div>
+     {passport&&<VetoChartsStrategyPassport passport={passport}/>}
      <div className="vc113-warning"><AlertTriangle size={19}/><p>
       <strong>Не доказательство альфы или пригодности для реальных денег.</strong>
       Это исторические свечные прототипы, НЕ точные копии серверного VP-01 с L2.

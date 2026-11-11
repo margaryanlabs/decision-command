@@ -11,6 +11,7 @@ import {fetchHyperliquidAccount,isHyperliquidAddress,
   type HyperliquidAccountSnapshot} from "@/data/account/hyperliquid-account";
 import {buildJournalAnalytics} from "@/domain/journal";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {CHARTS_RESEARCH_STRATEGIES} from "@/domain/veto-charts-strategy-registry";
 import "./veto-charts-v112-trading-lab.css";
 
 const VetoChartsValidationPanel=lazy(()=>import("./veto-charts-v113-validation-panel")
@@ -67,9 +68,7 @@ const models=[
   {id:"MEAN_REVERSION",label:"VP-03 · Mean Reversion",description:"Отклонение от средней с фильтрами волатильности.",risk:"Сильный тренд может продолжиться."},
   {id:"BREAKOUT",label:"VP-04 · Breakout",description:"Пробой предыдущего диапазона.",risk:"Ложный пробой, импульс, проскальзывание."},
 ] as const;
-const research=["Structure Break / BOS","EMA 9/21 Trend Rider","Donchian 20",
-  "MACD + ADX","Directional ADX","Bollinger Mean Reversion",
-  "RSI(2) Pullback","Volatility Squeeze","AUTO_REGIME"];
+const research=CHARTS_RESEARCH_STRATEGIES.map(spec=>spec.title);
 
 export function VetoChartsExchangeReadOnly(){
   const [address,setAddress]=useState(()=>{try{return localStorage.getItem(localKey)??"";}catch{return "";}});
@@ -265,7 +264,8 @@ export function VetoChartsQuantLab(){
     </section>
     <article className="vc112-pipeline"><small>RESEARCH ONLY · НЕ ДОПУЩЕНЫ К СЕРВЕРНОЙ ТОРГОВЛЕ</small>
       <h4>Ещё 9 гипотез из экспериментальной ветки</h4>
-      <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью Paper Bot.</p>
+      <p>Donchian 20 доступен ниже как отдельная историческая Long/Flat-адаптация для BTC/ETH 1h.
+        Остальные реализации остаются в исходной ветке. Backtest не считается реальной доходностью Paper Bot.</p>
       <div>{research.map(x=><span key={x}>{x}</span>)}</div></article>
     <Suspense fallback={<p className="vc112-emptyline">Загружаем инструмент исторической проверки…</p>}>
       <VetoChartsValidationPanel/>
