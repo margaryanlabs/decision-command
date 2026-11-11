@@ -438,9 +438,14 @@ try{
       assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
         "stale Paper runs cannot look live in the dashboard");
       await botPreview.getByRole("button",{name:"Открыть бота"}).click();
-      await page.locator(".v75-embedded[data-v75-forward-paper]")
+      const focusedPaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await focusedPaper.waitFor({state:"visible",timeout:15000});
+      // RPC is asynchronous: a visible workspace initially displays the
+      // public observer until the owner-scoped dashboard resolves.
+      await focusedPaper.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"})
         .waitFor({state:"visible",timeout:15000});
-      assert.match(await page.locator(".v75-embedded[data-v75-forward-paper]").innerText(),/QA_WAIT/,
+      assert.match(await focusedPaper.innerText(),/QA_WAIT/,
         "V128 owner bot-card navigation selects a real owner run");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
