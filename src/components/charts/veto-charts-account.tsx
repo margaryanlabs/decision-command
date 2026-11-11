@@ -80,7 +80,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   // *offer* self-signup; only pre-existing Charts accounts can request OTP.
   // This is a UI safety gate, not server enforcement of Supabase signups.
   const existingUserQa=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
-  const [mode,setMode]=useState<Mode>(existingUserQa?"login":initialMode);
+  // A controlled public launch permits existing sign-ins while new-account
+  // email flow and two-owner paper isolation await actual acceptance.
+  const existingUserOnly=existingUserQa||
+    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true";
+  const [mode,setMode]=useState<Mode>(existingUserOnly?"login":initialMode);
   const emailPublicReady=v86PublicEmailReadiness(
     import.meta.env["VITE_VETO_CHARTS_EMAIL_PUBLIC_READY"]);
   const [email,setEmail]=useState("");
@@ -251,7 +255,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{
-          shouldCreateUser:!existingUserQa&&mode==="register",
+          shouldCreateUser:!existingUserOnly&&mode==="register",
           // The default Supabase SITE_URL can still point at localhost.
           // Return to the exact HTTPS origin that initiated this login.
           emailRedirectTo:new URL("/account",window.location.origin).toString(),
@@ -449,13 +453,24 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             Никогда не вводите одноразовый код или токены в чат.
           </span>
         </div>}
+        {existingUserOnly&&!existingUserQa&&
+          <div className="vc125-qa-banner" data-v134-controlled-access role="status">
+            <ShieldAlert size={17}/>
+            <span><strong>VETO CHARTS · РАННИЙ ДОСТУП</strong>
+              Графики и открытые исследования доступны без регистрации.
+              Вход пока открыт только для существующих аккаунтов.
+              Новая регистрация и приватная Memory будут включены
+              после проверки email-доставки и изоляции двух владельцев.
+              Виртуальные Paper-боты не выполняют реальные ордера.
+            </span>
+          </div>}
         {!client&&<div className="vc73-alert" role="alert">
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
-            {!existingUserQa&&<button type="button" aria-pressed={mode==="register"}
+            {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
               Регистрация</button>}
             <button type="button" aria-pressed={mode==="login"}

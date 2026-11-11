@@ -12,8 +12,9 @@ if(env.VETO_CHARTS_PRODUCTION_CANDIDATE!=="true"){
    "Product/member features must remain active without review mode");
  assert.equal(env.VITE_VETO_CHARTS_SYNTHETIC_QA,"false",
    "No synthetic account fixtures in real Auth candidate");
- assert.equal(env.VITE_VETO_CHARTS_EXISTING_USER_QA,"true",
-   "Candidate must be login-only until real two-account release gate");
+ assert.ok(env.VITE_VETO_CHARTS_EXISTING_USER_QA==="true"||
+   env.VITE_VETO_CHARTS_EXISTING_USER_ONLY==="true",
+   "Candidate must restrict signup until the real two-account release gate");
  assert.equal(env.VITE_VETO_CHARTS_SUPABASE_URL,expected,
    "Only consumer Charts Supabase is allowed");
  assert.equal(env.VETO_CHARTS_SUPABASE_URL,expected,

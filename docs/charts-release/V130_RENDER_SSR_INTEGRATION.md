@@ -167,3 +167,14 @@ or production signups should be opened before real SMTP/OTP, redirect and
 two-owner A/B privacy acceptance. Owner Memory is excluded until a secure,
 dedicated Charts-only server credential and A/B validation are complete.
 This is a release candidate, NOT proof of full product production readiness.
+
+## V134 controlled public access (optional safe first phase)
+
+A limited public rollout may set `VITE_VETO_CHARTS_EXISTING_USER_ONLY=true`
+instead of the staging-only `VITE_VETO_CHARTS_EXISTING_USER_QA=true`.
+Both force login mode and `shouldCreateUser=false`, but the public mode
+renders an explicit **early access** banner, not a synthetic QA claim.
+Public charts can remain accessible while full signup, SSR owner Memory
+and unverified multi-account Paper workflows await the independent owner
+A/B + OTP release gates. The server Paper access remains subject to
+the existing `auth.uid()` checks. Never call this a complete paid launch.

@@ -103,7 +103,7 @@ test("V132 real-auth QA uses exact Charts publishable client and existing-user O
  const client=read("../src/lib/veto-charts-identity.ts");
  assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
  assert.match(account,/existingUserQa\?"login":initialMode/);
- assert.match(account,/shouldCreateUser:!existingUserQa&&mode==="register"/);
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
  assert.match(account,/\{!existingUserQa&&<button/);
  assert.match(account,/data-v132-real-auth-qa/);
  assert.match(client,/verifiedVetoChartsPublicConfig/);
@@ -140,7 +140,7 @@ test("V133 Paper overlay blocks stale private runs after owner switch",()=>{
 
 test("V134 production member experience is independent from developer-only review mode",()=>{
  const chart=read("../src/components/charts/veto-charts-experience.tsx");
- assert.match(chart,/VITE_VETO_CHARTS_MEMBER_EXPERIENCE === "true"/);
+ assert.match(chart,/VITE_VETO_CHARTS_MEMBER_EXPERIENCE"\] === "true"/);
  assert.match(chart,/if\(!memberExperienceEnabled\)return/);
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
@@ -148,4 +148,13 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
+});
+
+test("V134 controlled public access never creates accounts in browser",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
+ assert.match(account,/existingUserOnly\?"login":initialMode/);
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(account,/\{!existingUserOnly&&<button type="button"/);
+ assert.match(account,/data-v134-controlled-access/);
 });
