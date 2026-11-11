@@ -95,9 +95,14 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     if(audioRef.current)playChime(audioRef.current);
   },[enabled,sound,state.latestEvent]);
   const current=enabled && state.status!=="PAUSED";
-  const live=enabled && state.status==="LIVE";
+  // Transport "LIVE" alone is insufficient after a silent or stalled feed.
+  const live=enabled && state.status==="LIVE" &&
+    state.tradesCurrent && state.bookCurrent &&
+    state.tradesAt!==null && state.bookAt!==null &&
+    state.tradesAt<=sourceClock+5_000 && state.bookAt<=sourceClock+5_000 &&
+    sourceClock-state.tradesAt<=15_000 && sourceClock-state.bookAt<=15_000;
   const seenEvent=enabled && state.latestEvent &&
-    Date.now()-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
+    sourceClock-state.latestEvent.observedAt>=0 && sourceClock-state.latestEvent.observedAt<8_000 ? state.latestEvent:null;
   const total=state.buyQuote+state.sellQuote;
   const buyShare=total>0?state.buyQuote/total:0;
   const currentBook=state.bookCurrent ? state.book : null;
@@ -107,11 +112,11 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
   const sessionCvd=deriveObservedSessionCvd({
     startedAt:state.session.startedAt,latestTradeAt:state.tradesAt,
     buyQuote:state.session.buyQuote,sellQuote:state.session.sellQuote,
-    tradeCount:state.session.tradeCount,now:Date.now(),
+    tradeCount:state.session.tradeCount,now:sourceClock,
     feedCurrent:state.tradesCurrent,connected:enabled && state.status!=="PAUSED" && state.status!=="CONNECTING",
   });
   const liquidity=deriveVetoLiquidity({
-    symbol,quote,books:state.bookHistory,now:Date.now(),
+    symbol,quote,books:state.bookHistory,now:sourceClock,
     bookCurrent:enabled&&state.bookCurrent,
     connected:enabled&&state.status!=="PAUSED"&&state.status!=="CONNECTING",
   });
