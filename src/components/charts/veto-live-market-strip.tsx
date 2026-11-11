@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Activity, Bell, BellOff, ChevronDown, ChevronUp, MessageCircle, Radio, Waves } from "lucide-react";
+import { Activity, ArrowLeftRight, Bell, BellOff, ChevronDown, ChevronUp, MessageCircle, Radio, Waves } from "lucide-react";
 import {
   connectVetoLiveMarket, emptyVetoLiveMarket,
   type VetoLiveMarketState,
@@ -65,6 +65,19 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
 }) {
   const [state,setState]=useState<VetoLiveMarketState>(()=>emptyVetoLiveMarket(quote));
   const [expanded,setExpanded]=useState(false);
+  // A stale websocket must cease to look live even if it stops dispatching events.
+  const [sourceClock,setSourceClock]=useState(()=>Date.now());
+  useEffect(()=>{
+    const tick=()=>setSourceClock(Date.now());
+    const timer=window.setInterval(()=>{
+      if(document.visibilityState==="visible")tick();
+    },5_000);
+    document.addEventListener("visibilitychange",tick);
+    window.addEventListener("offline",tick);
+    return()=>{window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",tick);
+      window.removeEventListener("offline",tick);};
+  },[]);
   const [view,setView]=useState<"flow"|"trades"|"book"|"decision"|"derivatives"|"research">("flow");
   const [sound,setSound]=useState(false);
   const played=useRef<string|null>(null);
@@ -103,8 +116,10 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
     connected:enabled&&state.status!=="PAUSED"&&state.status!=="CONNECTING",
   });
   const pulse=deriveVetoLivePulse({tradeBuyQuote:state.buyQuote,tradeSellQuote:state.sellQuote,
-    tradeCount:state.tradeCount,tradesAt:state.tradesCurrent?state.tradesAt:null,
-    bookAt:state.bookCurrent?state.bookAt:null,book:currentBook,now:Date.now()});
+    tradeCount:state.tradeCount,
+    tradesAt:enabled&&state.tradesCurrent?state.tradesAt:null,
+    bookAt:enabled&&state.bookCurrent?state.bookAt:null,
+    book:enabled?currentBook:null,now:sourceClock});
   return <section className="v54-live" data-v54-live-market
     data-v54-feed-state={enabled?state.status:"DISABLED"}>
     <div className="v54-topline">
@@ -131,6 +146,22 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         {expanded?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
       </button>
     </div>
+    <button type="button" className="v126-contradiction-radar"
+      data-v126-radar={pulse.kind}
+      aria-label={ru?"Открыть проверку потока сделок и L2":"Inspect observed trades versus L2"}
+      onClick={()=>{setExpanded(true);setView("flow");}}>
+      <span className="v126-radar-title"><ArrowLeftRight size={15}/>
+        VETO / CONTRADICTION RADAR</span>
+      <strong>{pulse.kind==="UNAVAILABLE"?(ru?"НЕДОСТАТОЧНО ДАННЫХ":"DATA WITHHELD"):
+        pulse.kind==="DIVERGENT"?(ru?"ПОТОК И L2 РАСХОДЯТСЯ":"FLOW AND L2 DISAGREE"):
+        pulse.kind==="MIXED"?(ru?"НЕТ СОВПАДЕНИЯ":"MIXED OBSERVATIONS"):
+        (ru?"ИСТОЧНИКИ СОГЛАСОВАНЫ":"SOURCES ALIGNED")}</strong>
+      <small>{pulse.kind==="UNAVAILABLE"?
+        (ru?"Ожидаем свежих исполнений и стакана":"Waiting for fresh trades and book"):
+        (ru?"Сделки и лимитные заявки · 15-секундное окно":"Executions and resting quotes · 15s window")}
+        {" · "}{ru?"Не торговый сигнал":"Not a trading signal"}</small>
+      <ChevronDown size={15} aria-hidden="true"/>
+    </button>
     {expanded && <div className="v54-details">
       <div className="v54-details-head">
         <div className="v54-choices" role="group" aria-label={ru?"Представление потока":"Market flow view"}>

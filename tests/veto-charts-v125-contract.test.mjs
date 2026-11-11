@@ -32,3 +32,14 @@ test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=
  assert.match(risk,/Number\(notional\)/);
  assert.doesNotMatch(risk,/\.rpc\(|fetch\(|executeOrder|submitOrder/);
 });
+
+test("V126 Radar is source derived, expires on a timer, and opens real Flow evidence",()=>{
+ const strip=read("../src/components/charts/veto-live-market-strip.tsx");
+ const pulse=read("../src/domain/veto-live-pulse.ts");
+ assert.match(strip,/deriveVetoLivePulse/);
+ assert.match(strip,/setSourceClock\(Date\.now\(\)\)/);
+ assert.match(strip,/now:sourceClock/);
+ assert.match(strip,/setExpanded\(true\);setView\("flow"\)/);
+ assert.match(strip,/data-v126-radar=\{pulse\.kind\}/);
+ assert.match(pulse,/VETO_LIVE_FRESH_MS = 15_000/);
+});
