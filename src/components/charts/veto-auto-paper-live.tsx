@@ -14,6 +14,11 @@ import "./veto-auto-paper-live.css";
 
 // Isolated consumer auth: never reuse institutional Decision Command sessions.
 const supabase=vetoChartsSupabase();
+// No alternative magic-link or silent registration on a controlled launch.
+// Use the single VETO account email-code flow until redirect allowlist passes.
+const controlledAccountAccess=
+  import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true"||
+  import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true";
 
 type Tick={slot:string;observed_at:string;market_price:number;equity_usd:number;
  decision:string;reason:string;recorded_at:string;source:string};
@@ -315,10 +320,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     email:mail.trim(),options:{
       // Do not bypass the controlled public/login-only access gate through
       // the Paper Bot's separate email entry surface.
-      shouldCreateUser:!(
-        import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true"||
-        import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"
-      ),
+      shouldCreateUser:!controlledAccountAccess,
       emailRedirectTo:window.location.origin+"/veto-charts",
     },
    });
@@ -530,13 +532,21 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <section className="v75-login" role="dialog" aria-modal="true" aria-label="Paper account sign-in" onClick={e=>e.stopPropagation()}>
     <button className="close" type="button" onClick={()=>setAuthDialog(false)}><X size={18}/></button>
     <KeyRound size={27}/><h2>{ru?"Вход в Paper-аккаунт":"Paper account sign-in"}</h2>
-    <p>{mailSent?(ru?"Ссылка отправлена. Открой почту и вернись к VETO Chart.":
-     "Check your email and return to VETO Chart."):(ru?
+    <p>{controlledAccountAccess?
+      (ru?"Выполните вход существующего пользователя в кабинете VETO по коду из письма. Отдельные magic-link переходы здесь временно закрыты.":
+        "Use the existing-account email code in VETO's login page. Unverified magic-link redirects are disabled here."):
+      mailSent?(ru?"Ссылка отправлена. Открой почту и вернись к VETO Chart.":
+      "Check your email and return to VETO Chart."):(ru?
       "Для личных серверных позиций нужен вход. Одноразовая ссылка придёт на электронную почту.":
       "A one-time email link is required for your private server ledger.")}</p>
-    {!mailSent&&<><input type="email" placeholder="email@example.com" value={mail}
-      onChange={e=>setMail(e.target.value)}/><button type="button" disabled={busy}
-      onClick={()=>void sendMagicLink()}><LogIn size={16}/>{ru?"Отправить ссылку":"Send sign-in link"}</button></>}
+    {controlledAccountAccess?
+      <button type="button" data-v134-paper-login-route
+       onClick={()=>window.location.assign("/login/")}>
+        <LogIn size={16}/>{ru?"Войти по email-коду":"Continue with email code"}
+      </button>:
+      !mailSent&&<><input type="email" placeholder="email@example.com" value={mail}
+        onChange={e=>setMail(e.target.value)}/><button type="button" disabled={busy}
+        onClick={()=>void sendMagicLink()}><LogIn size={16}/>{ru?"Отправить ссылку":"Send sign-in link"}</button></>}
     {error&&<small role="alert">{error}</small>}
    </section></div>}
  </div>;

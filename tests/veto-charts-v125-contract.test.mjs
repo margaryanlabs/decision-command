@@ -163,8 +163,16 @@ test("V134 Paper overlay cannot bypass controlled-launch no-signup access",()=>{
  const account=read("../src/components/charts/veto-charts-account.tsx");
  const overlay=read("../src/components/charts/veto-auto-paper-live.tsx");
  assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
- assert.match(overlay,/shouldCreateUser:!\(/);
+ assert.match(overlay,/shouldCreateUser:!controlledAccountAccess/);
  assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
  assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
  assert.match(overlay,/emailRedirectTo:window.location.origin/);
+});
+
+test("V134 controlled Paper auth uses one account code flow, not unverified magic links",()=>{
+ const src=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(src,/data-v134-paper-login-route/);
+ assert.match(src,/window.location.assign\("\/login\/"\)/);
+ assert.match(src,/controlledAccountAccess\?/);
+ assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
 });

@@ -189,3 +189,13 @@ the same login-only gate as the main account: both staging's
 No alternative flow should silently create an account during the
 controlled launch. Supabase project settings remain authoritative;
 this is a client safety measure, not a project-wide signup shutdown.
+
+## V134 unified Paper authentication in controlled rollout
+
+The Paper Bot's separate magic-link dialog now displays a direct
+`/login/` button if either `VITE_VETO_CHARTS_EXISTING_USER_ONLY=true`
+or `VITE_VETO_CHARTS_EXISTING_USER_QA=true`. This routes visitors to the
+same six-/eight-digit email OTP entry used by the account, avoiding
+unverified Supabase magic-link redirects and a secondary signup bypass.
+In the open-registration future mode the original magic-link UI stays
+available only after separately verifying the allowed redirect origin.
