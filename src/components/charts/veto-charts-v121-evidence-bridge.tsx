@@ -96,7 +96,7 @@ export function VetoChartsV121EvidenceBridge({symbol,replaying,ru}:{
    </button>
   </header>
   {!supported&&<p className="vc121-evidence-note" role="status">
-   {ru?reasons.UNSUPPORTED_SYMBOL.ru:reasons.UNSUPPORTED_SYMBOL.en}</p>}
+   {ru?reasons["UNSUPPORTED_SYMBOL"]!.ru:reasons["UNSUPPORTED_SYMBOL"]!.en}</p>}
   {replaying&&<p className="vc121-evidence-note" role="status">
    {ru?"В Replay нельзя прикреплять сегодняшние наблюдения Intelligence к исторической свече.":
     "Current Intelligence evidence cannot be attached to historical replay candles."}</p>}
