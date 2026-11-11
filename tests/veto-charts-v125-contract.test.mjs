@@ -97,3 +97,15 @@ test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()
  assert.match(dock,/paperDockRunStatus\(run,now\)/);
  assert.doesNotMatch(dock,/exchangeOrder|submitOrder|service_role|fakeFills|fetchCandles/);
 });
+
+test("V132 real-auth QA uses exact Charts publishable client and existing-user OTP only",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const client=read("../src/lib/veto-charts-identity.ts");
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
+ assert.match(account,/existingUserQa\?"login":initialMode/);
+ assert.match(account,/shouldCreateUser:!existingUserQa&&mode==="register"/);
+ assert.match(account,/\{!existingUserQa&&<button/);
+ assert.match(account,/data-v132-real-auth-qa/);
+ assert.match(client,/verifiedVetoChartsPublicConfig/);
+ assert.doesNotMatch(account,/VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY/);
+});

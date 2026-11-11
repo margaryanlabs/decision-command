@@ -90,3 +90,23 @@ configured or printed here.
 - **No production cutover** before Render SSR and mobile real-session tests.
 - No Paper-to-live-trading enablement, no automatic orders, no fake P&L.
 - No cross-project access between consumer Charts and institutional Intelligence.
+
+## V132 — real Auth smoke staging (login-only)
+Separate Render staging uses the actual **public** publishable key for the
+same pinned consumer Charts project. Unlike mock-only QA, this can request a
+real OTP for an **already enrolled** account. Its frontend `VITE_VETO_CHARTS_EXISTING_USER_QA=true`
+forces Login mode and `shouldCreateUser=false`; no signup button appears.
+This is only a UI guard; anyone can call the public Supabase Auth REST API,
+so it does **not** disable project-wide signup. No account creation is attempted.
+
+**No automatic OTP email is sent by CI.** A trusted tester can initiate
+an actual login in the isolated browser with their own email/code, then
+verify session restore and private Paper reads. Never paste or log codes,
+JWTs or real personal information into the developer chat.
+
+Auth email-link redirect URLs must first be allowlisted by the project
+administrator for the exact staging origin. The email-code route is
+supported without clicking magic links. The Supabase email template must
+be inspected before changing the currently configured eight-digit input.
+Real two-owner authorization still needs distinct enrolled accounts and
+an existing private Paper run. Until then: NOT_PRODUCTION_CERTIFIED.

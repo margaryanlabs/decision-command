@@ -75,7 +75,11 @@ function telegramError(code:string):string{
 
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
   const navigate=useNavigate();
-  const [mode,setMode]=useState<Mode>(initialMode);
+  // V132: an explicit QA frontend with a real public Charts key must never
+  // *offer* self-signup; only pre-existing Charts accounts can request OTP.
+  // This is a UI safety gate, not server enforcement of Supabase signups.
+  const existingUserQa=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
+  const [mode,setMode]=useState<Mode>(existingUserQa?"login":initialMode);
   const emailPublicReady=v86PublicEmailReadiness(
     import.meta.env["VITE_VETO_CHARTS_EMAIL_PUBLIC_READY"]);
   const [email,setEmail]=useState("");
@@ -213,7 +217,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{
-          shouldCreateUser:mode==="register",
+          shouldCreateUser:!existingUserQa&&mode==="register",
           // The default Supabase SITE_URL can still point at localhost.
           // Return to the exact HTTPS origin that initiated this login.
           emailRedirectTo:new URL("/account",window.location.origin).toString(),
@@ -396,15 +400,26 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               Личные аккаунты и серверные Paper-команды здесь недоступны.
               Это не production VETO Charts.</span>
           </div>}
+        {existingUserQa&&<div className="vc125-qa-banner" data-v132-real-auth-qa role="status">
+          <ShieldAlert size={17}/>
+          <span><strong>RENDER QA / REAL CHARTS AUTH · NOT PRODUCTION</strong>
+            Тестовая среда подключена к настоящей авторизации Charts Supabase.
+            Здесь разрешён вход только в уже существующий аккаунт; создание
+            нового аккаунта через этот интерфейс отключено.
+            Для проверки используйте код из письма. Перенаправление по ссылке
+            пока не сертифицировано для данного Render-адреса.
+            Никогда не вводите одноразовый код или токены в чат.
+          </span>
+        </div>}
         {!client&&<div className="vc73-alert" role="alert">
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
-            <button type="button" aria-pressed={mode==="register"}
+            {!existingUserQa&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
-              Регистрация</button>
+              Регистрация</button>}
             <button type="button" aria-pressed={mode==="login"}
               onClick={()=>{setMode("login");setCodeSent(false);setError("");setNotice("");}}>
               Вход</button>
