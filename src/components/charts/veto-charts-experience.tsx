@@ -1996,7 +1996,16 @@ export function VetoChartsExperience() {
               </button>
             </section>
             {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
-              onScenario={showScenarioOnChart}/>}
+              onScenario={showScenarioOnChart}
+              onWatch={(candidate)=>{
+                if(replaying||!ready||candidate.state!=="CONDITIONAL"||
+                  candidate.contextKey!==chartSliceKey(context))return;
+                setWatchFollowRequest(previous=>({
+                  nonce:(previous?.nonce??0)+1,scenario:candidate,
+                }));
+                openTab("scenarios");
+                setWatchFocusNonce(n=>n+1);
+              }}/>} 
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{
