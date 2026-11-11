@@ -3,6 +3,7 @@ import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
+import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
@@ -90,6 +91,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [busy,setBusy]=useState(false);
   // Prevent two rapid Enter/touch events from launching overlapping OTP requests.
   const otpInFlight=useRef(false);
+  // Monotonic generation: every auth change revokes outstanding profile reads.
+  // An old request must never repopulate another person's workspace.
+  const authGenerationRef=useRef(0);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
@@ -140,6 +144,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
 
   const loadMember=useCallback(async(user:User)=>{
     if(!client)return;
+    const generation=authGenerationRef.current;
     // No trusted tier or telegram id is taken from editable user_metadata.
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
@@ -152,6 +157,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     if(profile.error)throw profile.error;
     if(watchlist.error)throw watchlist.error;
     if(entitlement.error)throw entitlement.error;
+    // Supabase RLS protects the database; this second identity check also
+    // prevents an obsolete async result from being painted into the UI.
+    const verified=await client.auth.getUser();
+    if(!isCurrentChartsMember(generation,authGenerationRef.current,
+        user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
     setMember({
@@ -167,16 +177,40 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   useEffect(()=>{
     if(!client)return;
     let active=true;
+    const generation=authGenerationRef.current;
+    let pending:number|null=null;
     void client.auth.getUser().then(({data,error:authError})=>{
-      if(active&&data.user&&!authError)void loadMember(data.user).catch(e=>setError(message(e)));
+      if(active&&generation===authGenerationRef.current&&data.user&&!authError)
+        void loadMember(data.user).catch(e=>{
+          if(active&&generation===authGenerationRef.current)setError(message(e));
+        });
     });
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
-      if(!session?.user){setMember(null);return;}
-      // Avoid awaiting other Supabase calls inside the auth callback.
-      setTimeout(()=>{if(active)void loadMember(session.user).catch(e=>setError(message(e)));},0);
+      const latest=++authGenerationRef.current;
+      // Reset the prior owner's details synchronously on logout or A/B switch.
+      setMember(previous=>previous?.user.id===session?.user?.id?previous:null);
+      if(!session?.user){
+        setName("");
+        setSelectedBotRunId(null);
+        return;
+      }
+      // Never await Supabase Auth reads under the Auth callback's lock.
+      if(pending!==null)window.clearTimeout(pending);
+      pending=window.setTimeout(()=>{
+        pending=null;
+        if(!active||latest!==authGenerationRef.current)return;
+        void loadMember(session.user).catch(e=>{
+          if(active&&latest===authGenerationRef.current)setError(message(e));
+        });
+      },0);
     });
-    return()=>{active=false;subscription.unsubscribe();};
+    return()=>{
+      active=false;
+      authGenerationRef.current++;
+      if(pending!==null)window.clearTimeout(pending);
+      subscription.unsubscribe();
+    };
   },[loadMember]);
 
   useEffect(()=>{
@@ -347,9 +381,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         setTelegram(null);
       }
       if(member&&client){
+        // Withdraw private UI immediately, before network sign-out completes.
+        authGenerationRef.current++;
+        setMember(null);
+        setName("");
+        setSelectedBotRunId(null);
         const {error:e}=await client.auth.signOut();
         if(e)throw e;
-        setMember(null);
       }
       setNotice("Вы вышли из аккаунта. Сессия завершена.");
     }catch(e){setError(message(e));}

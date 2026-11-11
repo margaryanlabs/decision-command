@@ -110,3 +110,12 @@ supported without clicking magic links. The Supabase email template must
 be inspected before changing the currently configured eight-digit input.
 Real two-owner authorization still needs distinct enrolled accounts and
 an existing private Paper run. Until then: NOT_PRODUCTION_CERTIFIED.
+
+## V133 — Account A/B UI race lock
+Account profile/watchlist/entitlement refreshes now carry a monotonic
+authentication generation, re-fetch the authoritative Charts Supabase user
+AFTER completing database reads, and display rows only if the verified
+owner ID and generation still match. Auth state events synchronously
+revoke the old account view; network signout hides private cards before
+awaiting the server. Timers and subscriptions are cancelled on unmount.
+The UI guard supplements existing RLS; it is not an alternative to RLS.

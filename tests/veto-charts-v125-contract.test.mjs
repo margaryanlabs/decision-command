@@ -109,3 +109,10 @@ test("V132 real-auth QA uses exact Charts publishable client and existing-user O
  assert.match(client,/verifiedVetoChartsPublicConfig/);
  assert.doesNotMatch(account,/VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("V133 real Charts account revokes stale owner data after session switch",()=>{
+ const src=read("../src/components/charts/veto-charts-account.tsx");
+ assert.match(src,/isCurrentChartsMember\(generation,authGenerationRef.current/);
+ assert.match(src,/authGenerationRef.current\+\+/);
+ assert.match(src,/setMember\(previous=>previous\?\.user.id===session\?\.user\?\.id\?previous:null\)/);
+});
