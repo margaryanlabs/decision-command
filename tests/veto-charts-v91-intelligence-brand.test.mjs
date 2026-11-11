@@ -58,7 +58,7 @@ test("V91: email signup retains verification + protective input gates",()=>{
   assert.match(account,/normalizeVetoMemberEmail\(email\)/);
   assert.match(account,/disabled=\{busy\|\|!client\|\|otpSeconds>0\|\|!normalizeVetoMemberEmail\(email\)\}/);
   assert.match(account,/disabled=\{busy\|\|!client\|\|!isValidVetoEmailOtp\(code\)\}/);
-  assert.match(account,/shouldCreateUser:mode==="register"/);
+  assert.match(account,/shouldCreateUser:!existingUserQa&&mode==="register"/);
   assert.match(account,/auth\.verifyOtp\(/);
   assert.match(account,/type:"email"/);
   assert.match(account,/VETO_EMAIL_OTP_RETRY_MS/);

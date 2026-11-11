@@ -65,7 +65,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.doesNotMatch(page,/initDataUnsafe/);
   assert.doesNotMatch(client,/service_role|SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(client,/VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(page,/shouldCreateUser:mode==="register"/);
+  assert.match(page,/shouldCreateUser:!existingUserQa&&mode==="register"/);
   assert.match(page,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(page,/type:"email"/);
   assert.match(page,/vc_watchlist/);

@@ -66,7 +66,7 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/!emailPublicReady&&<div className="vc86-email-beta-note"/);
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
-  assert.match(account,/shouldCreateUser:mode==="register"/);
+  assert.match(account,/shouldCreateUser:!existingUserQa&&mode==="register"/);
   assert.match(account,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(account,/<Link to="\/veto-charts" className="vc73-primary"/);
   assert.match(chart,/className="v18-signin vc86-terminal-signup"/);
