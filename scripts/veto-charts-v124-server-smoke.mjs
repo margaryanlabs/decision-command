@@ -5,12 +5,13 @@
  * Set VETO_CHARTS_V124_QA_ORIGIN to the exact staging HTTPS origin.
  */
 import assert from "node:assert/strict";
-const origin=process.env["VETO_CHARTS_V124_QA_ORIGIN"];
+const origin=process.env["VETO_CHARTS_V130_QA_ORIGIN"]||
+  process.env["VETO_CHARTS_V124_QA_ORIGIN"];
 if(!origin)throw Error("V124_QA_ORIGIN_REQUIRED");
 const parsed=new URL(origin);
 assert.equal(parsed.protocol,"https:");
 assert.equal(parsed.origin,origin);
-assert.match(parsed.hostname,/^veto-charts-v124-[a-z0-9-]+\.onrender\.com$/);
+assert.match(parsed.hostname,/^veto-charts-v(?:124|130)-[a-z0-9-]+\.onrender\.com$/);
 const req=async(path,expected,authorization)=>{
  const r=await fetch(origin+path,{
   method:"GET",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(60000),
