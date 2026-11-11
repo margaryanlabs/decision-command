@@ -13,7 +13,7 @@ test("owner Paper access reuses existing RPC and has no exchange orders",()=>{
  const pulse=read("../src/components/charts/veto-charts-paper-pulse.tsx");
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
  assert.match(acc,/member\?<Suspense/);
- assert.match(acc,/embedded onClose/);
+ assert.match(acc,/embedded\s+initialRunId=\{selectedBotRunId\}\s+onClose/);
  assert.match(pulse,/veto_chart_paper_dashboard/);
  assert.match(paper,/veto_chart_paper_control/);
  assert.doesNotMatch(pulse,/exchangeOrder|submitOrder|service_role/i);
