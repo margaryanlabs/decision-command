@@ -263,6 +263,46 @@ try{
         "continue-chart card reads the actual device's saved preferences");
       assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
         "member area exposes functional bottom navigation on phones");
+      // V127: real React Watch Center reads the same validated browser archive.
+      // Neither the cabinet nor a mock server advances or writes the watch.
+      const watchSpan=14_400_000;
+      const watchAnchor=Math.floor(captured/watchSpan)*watchSpan-1;
+      const deviceWatch={
+        id:"qa-device-watch",symbol:"BTC",interval:"4h",
+        levelKind:"resistance",threshold:105.25,confirmationBars:2,
+        createdAt:watchAnchor+1000,anchorCloseTime:watchAnchor,
+        lastEvaluatedAt:watchAnchor,consecutiveCloses:0,confirmingBars:[],
+        status:"WATCHING",confirmedAt:null,source:"LOCAL_ONLY",
+      };
+      await page.evaluate(w=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
+      },deviceWatch);
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",
+        {name:"Watch Center · на устройстве"}).click();
+      const watchCenter=page.locator('[data-v127-watch-center="ready"]');
+      await watchCenter.waitFor({state:"visible",timeout:15000});
+      assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
+        "V127 shows the one source-valid saved device watch");
+      assert.match(await watchCenter.innerText(),/BTC \/ 4H/,
+        "Watch Center reveals the observed instrument, not an inferred signal");
+      assert.match(await watchCenter.innerText(),/Работает только при открытом терминале/,
+        "Watch Center discloses that background monitoring is unavailable");
+      const originalDeviceWatch=JSON.stringify([deviceWatch]);
+      await page.evaluate(()=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1","{BROKEN");
+        window.dispatchEvent(new Event("focus"));
+      });
+      await page.locator('[data-v127-watch-center="blocked"]')
+        .waitFor({state:"visible",timeout:15000});
+      assert.match(await watchCenter.locator("..").innerText(),/Архив наблюдений недоступен/,
+        "corrupt archive is withheld rather than silently replaced");
+      assert.equal(await page.evaluate(()=>
+        window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
+        "account read-only Watch Center never rewrites corrupt data");
+      await page.evaluate(raw=>{
+        window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
+      },originalDeviceWatch);
       // Public and private Paper responses are isolated in QA; no real runs are touched.
       const qaFill={id:"qa-paper-fill",action:"CLOSE",
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
