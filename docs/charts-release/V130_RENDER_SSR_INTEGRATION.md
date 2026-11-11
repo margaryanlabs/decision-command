@@ -127,3 +127,12 @@ Supabase six-digit email template or a customized eight-digit template.
 Seven-digit/malformed inputs remain disabled. Only the server verification
 via auth.verifyOtp authenticates; this does not prove email delivery,
 successful login or redirect allowlisting.
+
+## V133 — Personal Paper Pulse A/B owner safety
+
+Command Center Paper Pulse verifies the currently authenticated consumer
+Charts user BOTH before and after its private dashboard RPC. If user A
+signs out while a network response is pending, the response is rejected
+and any prior equity is hidden immediately upon Auth state change.
+Rows share the strict V129 validator; no unverified server balance is
+accepted as a new owner result.

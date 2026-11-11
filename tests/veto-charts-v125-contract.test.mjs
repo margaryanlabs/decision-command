@@ -116,3 +116,15 @@ test("V133 real Charts account revokes stale owner data after session switch",()
  assert.match(src,/authGenerationRef.current\+\+/);
  assert.match(src,/setMember\(previous=>previous\?\.user.id===session\?\.user\?\.id\?previous:null\)/);
 });
+
+test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{
+ const src=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(src,/const first=await client.auth.getUser\(\)/);
+ assert.match(src,/first\.data\.user\?\.id!==userId/);
+ assert.match(src,/const second=await client.auth.getUser\(\)/);
+ assert.match(src,/second\.data\.user\?\.id!==userId/);
+ assert.match(src,/parsePaperDockOwnerRuns\(data\)/);
+ assert.match(src,/auth.onAuthStateChange/);
+ assert.match(src,/version\+\+;\s*if\(active\)setState\(\{kind:"loading",runs:\[\]\}\)/);
+ assert.doesNotMatch(src,/function verified\(/);
+});
