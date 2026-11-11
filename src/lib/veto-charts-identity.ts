@@ -4,22 +4,25 @@
  * Only a browser-safe publishable key is allowed here.
  */
 import {createClient, type SupabaseClient} from "@supabase/supabase-js";
-const url=import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL?.trim()??"";
-const key=import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY?.trim()??"";
+import {verifiedVetoChartsPublicConfig} from "@/domain/veto-charts-public-origin";
+const config=verifiedVetoChartsPublicConfig(
+  import.meta.env.VITE_VETO_CHARTS_SUPABASE_URL,
+  import.meta.env.VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY,
+);
 let singleton:SupabaseClient|null=null;
 export function vetoChartsSupabase():SupabaseClient|null {
-  if (!url.startsWith("https://") || !key.startsWith("sb_publishable_")) return null;
-  singleton??=createClient(url,key,{
+  if (!config) return null;
+  singleton??=createClient(config.url,config.publishableKey,{
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
     global:{headers:{"X-Client-Info":"veto-charts-v73"}},
   });
   return singleton;
 }
 export function vetoChartsTelegramEndpoint():string|null {
-  if(!url.startsWith("https://"))return null;
-  return url+"/functions/v1/veto-charts-telegram";
+  if(!config)return null;
+  return config.url+"/functions/v1/veto-charts-telegram";
 }
-export function vetoChartsPublishableKey():string {return key;}
+export function vetoChartsPublishableKey():string {return config?.publishableKey??"";}
 export function readTelegramInitData():string {
   if(typeof window==="undefined")return "";
   const maybe=window as Window&{Telegram?:{WebApp?:{initData?:string,ready?:()=>void,expand?:()=>void}}};
