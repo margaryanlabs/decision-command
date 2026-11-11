@@ -66,7 +66,7 @@ test("V124 backend liveness is not a trading or owner authorization",()=>{
  assert.match(health,/createFileRoute\("\/api\/charts-server-health"\)/);
  assert.match(health,/vetoChartsPublicServerConfig/);
  assert.match(health,/memoryStore/);
- assert.match(health,/prospectiveWritesEnabled:false/);
+ assert.match(health,/prospectiveWritesEnabled:process\.env\["VETO_CHART_MEMORY_WRITE_ENABLED"\]==="true"/);
  assert.match(health,/authorizesTrade:false/);
  assert.match(health,/institutionalPrivateLink:"NOT_CONNECTED"/);
  assert.doesNotMatch(health,/return \{.*serviceRoleKey|process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
