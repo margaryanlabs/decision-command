@@ -140,6 +140,11 @@ test("real recorded gains and losses survive all three cost scenarios; samples s
     );
     assert.ok(passports[0].results.netUsd > passports[1].results.netUsd);
     assert.ok(passports[1].results.netUsd > passports[2].results.netUsd);
+    passports.forEach((p, i) => {
+      assert.deepEqual(p.assumptions.costs, Object.values(VALIDATION_COST_PRESETS)[i]);
+      assert.equal(p.assumptions.fundingMethod, "FLAT_ASSUMPTION");
+      assert.equal(p.assumptions.usesRealFunding, false);
+    });
     assert.equal(passports[0].results.netUsd > 0, symbol === "ETH");
     assert.ok(
       passports[0].results.folds.some((f) => f.returnPct < 0),

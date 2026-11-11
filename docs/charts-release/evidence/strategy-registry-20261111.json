@@ -113,6 +113,17 @@
               ],
               "authorizesTrade": false
             },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 7,
+                "slippageBps": 5,
+                "fundingBpsPer8h": 2
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,
             "testedCandidateCount": 4,
@@ -315,6 +326,17 @@
               ],
               "authorizesTrade": false
             },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 12,
+                "slippageBps": 15,
+                "fundingBpsPer8h": 5
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,
             "testedCandidateCount": 4,
@@ -516,6 +538,17 @@
                 "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
               ],
               "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 20,
+                "slippageBps": 30,
+                "fundingBpsPer8h": 10
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
             },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,
@@ -736,6 +769,17 @@
               ],
               "authorizesTrade": false
             },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 7,
+                "slippageBps": 5,
+                "fundingBpsPer8h": 2
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,
             "testedCandidateCount": 4,
@@ -937,6 +981,17 @@
               ],
               "authorizesTrade": false
             },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 12,
+                "slippageBps": 15,
+                "fundingBpsPer8h": 5
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,
             "testedCandidateCount": 4,
@@ -1137,6 +1192,17 @@
                 "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
               ],
               "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 20,
+                "slippageBps": 30,
+                "fundingBpsPer8h": 10
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
             },
             "researchStage": "HISTORICAL_TEST",
             "independentlyRegisteredAt": null,

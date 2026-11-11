@@ -58,6 +58,14 @@ export function VetoChartsStrategyPassport({
           в момент сигнала.
         </p>
         <p>
+          Издержки расчёта: комиссия {p.assumptions.costs.feeBps} bps за сторону, проскальзывание{" "}
+          {p.assumptions.costs.slippageBps} bps за сторону.
+          {p.assumptions.fundingMethod === "FLAT_ASSUMPTION"
+            ? ` Funding: допущение ${p.assumptions.costs.fundingBpsPer8h} bps / 8h.`
+            : ` Funding: ${p.assumptions.fundingRateCount} наблюдённых ставок; платежи оценены по номиналу входа.`}
+          Фактические выплаты биржи не подтверждены.
+        </p>
+        <p>
           As-of: {new Date(p.dataset.asOf).toISOString()}
           <br />
           SHA-256 нормализованного набора:

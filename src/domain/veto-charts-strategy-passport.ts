@@ -77,6 +77,13 @@ export type StrategyResearchPassport = {
   reason: string;
   dataset: StrategyDatasetReceipt;
   spec: typeof DONCHIAN_RESEARCH_SPEC;
+  assumptions: {
+    engineVersion: typeof V113_ENGINE_VERSION;
+    costs: Readonly<ValidationReport["costs"]>;
+    fundingMethod: ValidationReport["fundingMethod"];
+    fundingRateCount: number;
+    usesRealFunding: false;
+  };
   researchStage: "HISTORICAL_TEST";
   independentlyRegisteredAt: null;
   testedCandidateCount: number;
@@ -127,6 +134,13 @@ export function buildStrategyResearchPassport(
     strategyVersion: DONCHIAN_RESEARCH_SPEC.version,
     dataset,
     spec: DONCHIAN_RESEARCH_SPEC,
+    assumptions: {
+      engineVersion: V113_ENGINE_VERSION,
+      costs: Object.freeze({ ...report.costs }),
+      fundingMethod: report.fundingMethod,
+      fundingRateCount: report.fundingRateCount,
+      usesRealFunding: false as const,
+    },
     researchStage: "HISTORICAL_TEST" as const,
     independentlyRegisteredAt: null,
     testedCandidateCount: report.testedCandidateCount,
