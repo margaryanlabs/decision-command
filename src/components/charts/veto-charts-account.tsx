@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -377,7 +377,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
-        {import.meta.env.VITE_VETO_CHARTS_SYNTHETIC_QA==="true"&&
+        {import.meta.env["VITE_VETO_CHARTS_SYNTHETIC_QA"]==="true"&&
           <div className="vc125-qa-banner" role="status">
             <ShieldAlert size={17}/>
             <span><strong>RENDER QA · ISOLATED</strong> Тестовая сборка без реального ключа регистрации.
