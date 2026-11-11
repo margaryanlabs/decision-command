@@ -67,3 +67,18 @@ test("V127 Watch Center reads validated device archive only; no phantom backgrou
  assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
  assert.match(account,/params\.get\("view"\)/);
 });
+
+test("V128 personal Paper cards show per-run equity without implied portfolio P&L",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const pulse=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(pulse,/data-v128-bot-card/);
+ assert.match(pulse,/r\.equity-r\.initial/);
+ assert.match(pulse,/ordered\.slice\(0,3\)/);
+ assert.match(pulse,/onOpenBot\(r\.id\)/);
+ assert.match(pulse,/now-Date\.parse\(s\)<160000/);
+ assert.doesNotMatch(pulse,/reduce\(.*equity|reduce\(.*initial|submitOrder|placeOrder/);
+ assert.match(account,/setSelectedBotRunId\(runId\);setTab\("bots"\)/);
+ assert.match(account,/initialRunId=\{selectedBotRunId\}/);
+ assert.match(paper,/personal\.find\(item=>item\.id===initialRunId\)/);
+});

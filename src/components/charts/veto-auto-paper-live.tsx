@@ -25,7 +25,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -154,7 +154,7 @@ function EquityPlot({run}:{run:BotRun}){
 }
 
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
@@ -205,7 +205,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
     setRuns(personal);
     setSelected(previous=>{
-      if(ownerChanged)return personal[0]?.id??"observer";
+      if(ownerChanged){
+        const preferred=personal.find(item=>item.id===initialRunId);
+        return preferred?.id??personal[0]?.id??"observer";
+      }
+      if(initialRunId&&personal.some(item=>item.id===initialRunId))
+        return initialRunId;
       if(previous.startsWith("public:"))return previous;
       if(personal.some(item=>item.id===previous))return previous;
       return embedded&&personal.length?personal[0]!.id:"observer";
@@ -214,7 +219,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setError("");
   }catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE");}
   finally{if(request===generation.current)setLoading(false);}
- },[embedded]);
+ },[embedded,initialRunId]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
   let active=true;

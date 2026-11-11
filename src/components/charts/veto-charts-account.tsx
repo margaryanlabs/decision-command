@@ -101,6 +101,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const tab=params.get("view");
     return tab==="bots"||tab==="watch"?tab:"overview";
   });
+  const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(null);
   const [mobileMore,setMobileMore]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
@@ -518,7 +519,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 </Link>
               </section>
               {member?<Suspense fallback={<section className="vc125-pulse">Проверяем серверный Paper Ledger…</section>}>
-                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} onOpenBots={()=>setTab("bots")}/>
+                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id}
+                  onOpenBots={()=>setTab("bots")}
+                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");}}/>
               </Suspense>:<p className="vc111-empty-hint">Личный Paper Bot доступен после входа по email.</p>}
               <div className="vc110-stats">
                 <div><Bookmark size={19}/><small>Избранные рынки</small>
@@ -574,7 +577,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
-                <VetoAutoPaperLive ru={member.locale!=="en"} embedded onClose={()=>setTab("overview")}/>
+                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
+                  initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
               <VetoChartsWatchCenter/>
