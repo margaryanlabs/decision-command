@@ -24,7 +24,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -151,7 +151,7 @@ function EquityPlot({run}:{run:BotRun}){
 }
 
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
@@ -229,6 +229,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   return()=>{abort.abort();window.clearInterval(timer);};
  },[asset]);
  useEffect(()=>{
+  if(embedded)return;
   const old=document.body.style.overflow;document.body.style.overflow="hidden";
   const exit=(e:KeyboardEvent)=>{
    if(e.key==="Escape"){
@@ -237,7 +238,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   };
   window.addEventListener("keydown",exit);
   return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
- },[authDialog,settings,onClose]);
+ },[authDialog,settings,onClose,embedded]);
  const isMyBot=Boolean(run&&!run.public_observer);
  const pnl=run?num(run.equity)-num(run.initial):0;
  const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
@@ -288,14 +289,14 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC"}:Props){
   finally{setBusy(false);}
  }
  const headline=ru?"Серверная Paper-торговля":"Autonomous server Paper trading";
- return <div className="v74-at-overlay" data-v75-forward-paper>
-  <button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
-   aria-label={ru?"Закрыть":"Close"}/>
-  <section className="v74-at-panel" role="dialog" aria-modal="true" aria-labelledby="v75-title">
+ return <div className={embedded?"v74-at-overlay v75-embedded":"v74-at-overlay"} data-v75-forward-paper>
+  {!embedded&&<button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
+   aria-label={ru?"Закрыть":"Close"}/>}
+  <section className="v74-at-panel" role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
-     <button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>
+     {!embedded&&<button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>}
     </div>
    </header>
    <div className="v74-at-scroll">
