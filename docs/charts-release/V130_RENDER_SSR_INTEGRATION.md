@@ -145,3 +145,25 @@ clear private runs, selected receipt and owner ID; they invalidate any
 in-flight load generation. Public observer output remains separate and
 read-only. The authoritative server `auth.uid()` owner checks still apply
 for control commands, and the code never bypasses RLS.
+
+## V134 — Production candidate, not a production signoff
+
+The charts-facing account, header Paper Bot, contextual Paper Dock, mobile
+account navigation and personal workspace no longer rely on the developer-only
+`VITE_CHARTS_REVIEW=true` switch. Public releases can set
+`VITE_CHARTS_REVIEW=false`, `VITE_VETO_CHARTS_MEMBER_EXPERIENCE=true`.
+Developer performance/mocked QA diagnostics remain behind the review flag.
+
+The V134 candidate preflight is **opt-in** on isolated Render only:
+`VETO_CHARTS_PRODUCTION_CANDIDATE=true`. In that mode the build requires
+actual consumer Charts public credentials, NO synthetic QA, review mode OFF,
+member UX ON, existing-user-only Auth, prospective Memory writes OFF, and
+a strict `npm run audit:charts:gate` pass (no HIGH/CRITICAL npm advisories
+and valid npm advisory service response). It fails closed otherwise.
+The user-facing production URL and V109 original are unchanged.
+
+The temporary existing-user-only guard is intentional: no new account emails
+or production signups should be opened before real SMTP/OTP, redirect and
+two-owner A/B privacy acceptance. Owner Memory is excluded until a secure,
+dedicated Charts-only server credential and A/B validation are complete.
+This is a release candidate, NOT proof of full product production readiness.

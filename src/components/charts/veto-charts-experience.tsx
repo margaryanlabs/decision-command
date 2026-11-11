@@ -237,9 +237,13 @@ export function VetoChartsExperience() {
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  // Production members must not disappear when developer-only review mode
+  // is OFF. Release configuration opts into the same secured Charts features.
+  const memberExperienceEnabled = standaloneReview ||
+    import.meta.env.VITE_VETO_CHARTS_MEMBER_EXPERIENCE === "true";
   const [memberSignedIn,setMemberSignedIn]=useState(false);
   useEffect(()=>{
-    if(!standaloneReview)return;
+    if(!memberExperienceEnabled)return;
     const auth=vetoChartsSupabase();
     if(!auth)return;
     let mounted=true;
@@ -250,7 +254,7 @@ export function VetoChartsExperience() {
       if(mounted)setMemberSignedIn(!!session?.user);
     });
     return()=>{mounted=false;subscription.unsubscribe();};
-  },[standaloneReview]);
+  },[memberExperienceEnabled]);
   // Diagnostics never run for ordinary visitors. The overlay measures only
   // local browser-frame cadence, and no telemetry leaves the device.
   const perfProbe=standaloneReview&&typeof window!=="undefined"&&
@@ -1410,7 +1414,7 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
-        {standaloneReview && <button type="button" className="v74-auto-trade-entry"
+        {memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
           aria-expanded={autoTradeOpen}
           aria-controls="v74-auto-trade-native"
@@ -1471,7 +1475,7 @@ export function VetoChartsExperience() {
           aria-label={ru ? "Switch to English" : "Переключить на русский"}
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
-        {standaloneReview ? <Link className="v18-signin vc86-terminal-signup"
+        {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
           to={memberSignedIn?"/account":"/register"} data-v73-account-link
           aria-label={memberSignedIn?(ru?"Мой кабинет VETO":"My VETO account"):(ru?"Регистрация или вход в VETO Charts":"Create account or sign in")}>
           <UserRound size={16}/>
@@ -2014,7 +2018,7 @@ export function VetoChartsExperience() {
                 openTab("scenarios");
                 setWatchFocusNonce(n=>n+1);
               }}/>} 
-            {standaloneReview&&memberSignedIn&&!replaying&&
+            {memberExperienceEnabled&&memberSignedIn&&!replaying&&
               (view.viewport.endTime===null||result.lastCloseTime===null||
                 view.viewport.endTime>=result.lastCloseTime)&&
               <VetoChartsV129PaperDock symbol={symbol} ru={ru}
@@ -2834,7 +2838,7 @@ export function VetoChartsExperience() {
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
           </button>
-          {standaloneReview && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
+          {memberExperienceEnabled && <Link className="v45-more-legal" to={memberSignedIn?"/account":"/register"}>
             <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}
           <Link className="v45-more-legal" to="/support">
@@ -2907,7 +2911,7 @@ export function VetoChartsExperience() {
       </nav>
       {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
         sliceKey={activeChartSliceKey} ready={ready}/>}
-      {standaloneReview && autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
+      {memberExperienceEnabled && autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
              initialRunId={focusedPaperRunId}

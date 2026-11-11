@@ -137,3 +137,15 @@ test("V133 Paper overlay blocks stale private runs after owner switch",()=>{
  assert.match(src,/setOwner\(null\)/);
  assert.match(src,/setSelected\("observer"\)/);
 });
+
+test("V134 production member experience is independent from developer-only review mode",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ assert.match(chart,/VITE_VETO_CHARTS_MEMBER_EXPERIENCE === "true"/);
+ assert.match(chart,/if\(!memberExperienceEnabled\)return/);
+ assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
+ assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
+ assert.match(chart,/memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
+ assert.match(chart,/const perfProbe=standaloneReview&&/);
+ assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
+});
