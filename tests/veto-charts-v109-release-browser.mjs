@@ -587,9 +587,27 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
-      // V129: confirmed owner session mounts only the same-market Paper Dock.
+      // V129: return to the exact verified BTC/4h fixture after the prior
+      // funding-research test swapped Hyperliquid response handlers.
+      // Otherwise the last research-only handler changes unrelated chart identity.
+      await ctx.route("https://api.hyperliquid.xyz/info",route=>{
+        let req;
+        try{req=route.request().postDataJSON();}catch{
+          return route.fulfill({status:400,body:"invalid QA request"});
+        }
+        if(req?.type==="candleSnapshot"&&req.req?.coin==="BTC"&&req.req?.interval==="4h")
+          return route.fulfill({status:200,contentType:"application/json",body:raw});
+        return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
+      });
       await page.goto(address+"/veto-charts/");
-      await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
+      try{
+        await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
+      }catch(e){
+        console.error("V129_CHART_ROUTE_DIAGNOSTIC",
+          JSON.stringify({url:page.url(),body:(await page.locator("body").innerText()).slice(0,850),
+          pageErrors:errors.slice(-5)}));
+        throw e;
+      }
       const dock=page.locator('[data-v129-paper-state="ready"]');
       await dock.waitFor({state:"visible",timeout:15000});
       assert.match(await dock.innerText(),/BTC · MOMENTUM/,
