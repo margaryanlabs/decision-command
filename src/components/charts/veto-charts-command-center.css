@@ -37,3 +37,8 @@ max-height:none;box-shadow:none;border-radius:14px;overflow:visible;min-height:0
  .vc125-bots .v75-embedded .v74-at-panel{border-radius:10px;border:1px solid #39333e}
 }
 @media(prefers-reduced-motion:reduce){.vc125-pulse *{animation:none!important;transition:none!important}}
+
+.vc125-bots .v75-chart-return{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+min-height:44px;padding:9px 12px;background:#2a202b;color:#eadbe2;border:1px solid #69485c;
+border-radius:8px;font-weight:700;font-size:11px;text-decoration:none}
+.vc125-bots .v75-chart-return:hover{background:#3b2a39}

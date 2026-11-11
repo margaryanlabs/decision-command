@@ -8,6 +8,7 @@ import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
  LockKeyhole,LogIn,Pause,Play,RefreshCw,Settings2,ShieldCheck,X} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
+import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
 
@@ -339,6 +340,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
      </div>
      <div className="v75-live-actions">
+      {embedded&&<a className="v75-chart-return" href={chartLinkForSavedMarket(asset)??"/veto-charts"}>
+        {ru?"Рынок на графике":"Open chart"} <ChevronRight size={14}/>
+      </a>}
       {isMyBot&&run?<button type="button" className="v75-main-action"
        onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||run.status==="RISK_HALTED"}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}

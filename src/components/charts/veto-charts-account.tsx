@@ -463,13 +463,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <button type="button" aria-pressed={tab==="overview"} onClick={()=>{setTab("overview");setMobileMore(false);}}><LayoutDashboard size={20}/><span>Обзор</span></button>
               <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
               <button type="button" aria-pressed={tab==="bots"} onClick={()=>{setTab("bots");setMobileMore(false);}}><Bot size={20}/><span>Боты</span></button>
-              <button type="button" aria-pressed={tab==="quant"} onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={20}/><span>Lab</span></button>
+              <button type="button" aria-pressed={tab==="journal"} onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={20}/><span>Дневник</span></button>
               <button type="button" aria-expanded={mobileMore} aria-controls="vc112-mobile-more" onClick={()=>setMobileMore(x=>!x)}>
                 {mobileMore?<X size={20}/>:<Menu size={20}/>}<span>Ещё</span></button>
             </nav>
             {mobileMore&&<div className="vc112-mobile-more" id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
               <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
-              <button type="button" onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={18}/>Дневник Paper</button>
+              <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
               <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
               <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Подключение биржи</button>
               <button type="button" onClick={()=>{setTab("cloud");setMobileMore(false);}}><Cloud size={18}/>Синхронизация</button>
@@ -500,7 +500,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 </Link>
               </section>
               {member?<Suspense fallback={<section className="vc125-pulse">Проверяем серверный Paper Ledger…</section>}>
-                <VetoChartsPaperPulse userId={member.user.id} onOpenBots={()=>setTab("bots")}/>
+                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} onOpenBots={()=>setTab("bots")}/>
               </Suspense>:<p className="vc111-empty-hint">Личный Paper Bot доступен после входа по email.</p>}
               <div className="vc110-stats">
                 <div><Bookmark size={19}/><small>Избранные рынки</small>

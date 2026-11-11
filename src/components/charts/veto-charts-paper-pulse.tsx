@@ -12,14 +12,18 @@ function verified(data:unknown):Run[]{
  const value=(data as {runs?:unknown}|null)?.runs;
  if(!Array.isArray(value))throw Error("PAPER_LEDGER_INVALID");
  return value.filter((candidate):candidate is Run=>{
-  if(!candidate||typeof candidate!=="object")return false;
+  if(!candidate||typeof candidate!=="object")throw Error("PAPER_RUN_INVALID");
   const r=candidate as Partial<Run>;
-  return r.public_observer===false&&typeof r.id==="string"&&
+  if(r.public_observer===true)return false;
+  if(r.public_observer!==false)throw Error("PAPER_RUN_INVALID");
+  const verified=typeof r.id==="string"&&
    typeof r.symbol==="string"&&typeof r.strategy==="string"&&
    typeof r.status==="string"&&typeof r.last_decision==="string"&&
    typeof r.equity==="number"&&Number.isFinite(r.equity)&&
    typeof r.initial==="number"&&Number.isFinite(r.initial)&&
    (r.last_observed_at===null||typeof r.last_observed_at==="string");
+  if(!verified)throw Error("PAPER_RUN_INVALID");
+  return verified;
  });
 }
 const currency=(n:number)=>new Intl.NumberFormat("en-US",{
