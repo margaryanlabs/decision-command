@@ -34,7 +34,9 @@ const clock=(v:string|null|undefined,ru:boolean)=>v?
 const valid=(v:unknown):v is BotRun=>{
  if(!v||typeof v!=="object")return false;
  const r=v as Partial<BotRun>;
- return typeof r.id==="string"&&Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
+ return typeof r.id==="string"&&typeof r.public_observer==="boolean"&&
+  typeof r.symbol==="string"&&typeof r.strategy==="string"&&
+  Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
   Number.isFinite(Number(r.initial))&&typeof r.status==="string";
 };
 const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
@@ -249,7 +251,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   window.addEventListener("keydown",exit);
   return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
  },[authDialog,settings,onClose,embedded]);
- const isMyBot=Boolean(run&&!run.public_observer);
+ const isMyBot=Boolean(owner&&run&&run.public_observer===false&&runs.some(r=>r.id===run.id));
  const pnl=run?num(run.equity)-num(run.initial):0;
  const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
  const wins=closed.filter(f=>num(f.pnl_usd)>0).length;
