@@ -2,7 +2,7 @@ import type { Candle } from "../data/market/market-intelligence";
 import {
   VETO_MEMORY_INTERVAL_MS,
   type ProspectiveSnapshot,
-} from "../domain/chart-prospective-memory";
+} from "../domain/chart-prospective-memory.ts";
 
 /**
  * Exact 13-bar historical window for source-bound *outcome observation*.
