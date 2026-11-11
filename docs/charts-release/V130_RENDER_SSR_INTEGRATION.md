@@ -136,3 +136,12 @@ signs out while a network response is pending, the response is rejected
 and any prior equity is hidden immediately upon Auth state change.
 Rows share the strict V129 validator; no unverified server balance is
 accepted as a new owner result.
+
+## V133 — Paper overlay A/B run isolation
+
+The existing Paper Bot overlay now rechecks Charts Auth after its personal
+ledger RPC before rendering a private run. Auth state changes immediately
+clear private runs, selected receipt and owner ID; they invalidate any
+in-flight load generation. Public observer output remains separate and
+read-only. The authoritative server `auth.uid()` owner checks still apply
+for control commands, and the code never bypasses RLS.

@@ -128,3 +128,12 @@ test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{
  assert.match(src,/version\+\+;\s*if\(active\)setState\(\{kind:"loading",runs:\[\]\}\)/);
  assert.doesNotMatch(src,/function verified\(/);
 });
+
+test("V133 Paper overlay blocks stale private runs after owner switch",()=>{
+ const src=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(src,/const verifiedUser=await supabase.auth.getUser\(\)/);
+ assert.match(src,/verifiedUser\.data\.user\?\.id!==userId/);
+ assert.match(src,/generation.current\+\+;\s*formerOwner.current=null;\s*setRuns\(\[\]\)/);
+ assert.match(src,/setOwner\(null\)/);
+ assert.match(src,/setSelected\("observer"\)/);
+});

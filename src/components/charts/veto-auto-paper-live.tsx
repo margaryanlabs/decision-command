@@ -201,6 +201,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     const result=await supabase.rpc("veto_chart_paper_dashboard");
     if(request!==generation.current)return;
     if(result.error)throw result.error;
+    // Personal ledger RPC may outlive an A->B session switch.
+    // Re-check authenticated identity before displaying any private bot.
+    const verifiedUser=await supabase.auth.getUser();
+    if(request!==generation.current)return;
+    if(verifiedUser.error||verifiedUser.data.user?.id!==userId)
+      throw Error("PAPER_OWNER_CHANGED");
     const values=(result.data as {runs?:unknown}|null)?.runs;
     const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
     setRuns(personal);
@@ -225,7 +231,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   let active=true;
   const timer=window.setInterval(()=>{if(active&&document.visibilityState==="visible")void refresh(true);},20000);
   const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{
-   if(active)setAuthRevision(x=>x+1);
+   if(!active)return;
+   // Revoke owner-only evidence immediately, not after a slow RPC.
+   generation.current++;
+   formerOwner.current=null;
+   setRuns([]);
+   setOwner(null);
+   setSelected("observer");
+   setPicked(null);
+   setAuthRevision(x=>x+1);
   });
   return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
  },[refresh]);
