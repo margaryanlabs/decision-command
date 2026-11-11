@@ -312,7 +312,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   setBusy(true);setError("");
   try{
    const {error:failure}=await supabase.auth.signInWithOtp({
-    email:mail.trim(),options:{emailRedirectTo:window.location.origin+"/veto-charts"},
+    email:mail.trim(),options:{
+      // Do not bypass the controlled public/login-only access gate through
+      // the Paper Bot's separate email entry surface.
+      shouldCreateUser:!(
+        import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true"||
+        import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"
+      ),
+      emailRedirectTo:window.location.origin+"/veto-charts",
+    },
    });
    if(failure)throw failure;
    setMailSent(true);

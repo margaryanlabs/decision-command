@@ -158,3 +158,13 @@ test("V134 controlled public access never creates accounts in browser",()=>{
  assert.match(account,/\{!existingUserOnly&&<button type="button"/);
  assert.match(account,/data-v134-controlled-access/);
 });
+
+test("V134 Paper overlay cannot bypass controlled-launch no-signup access",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const overlay=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(overlay,/shouldCreateUser:!\(/);
+ assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
+ assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
+ assert.match(overlay,/emailRedirectTo:window.location.origin/);
+});

@@ -178,3 +178,14 @@ Public charts can remain accessible while full signup, SSR owner Memory
 and unverified multi-account Paper workflows await the independent owner
 A/B + OTP release gates. The server Paper access remains subject to
 the existing `auth.uid()` checks. Never call this a complete paid launch.
+
+## V134 Paper Bot alternate Auth entry guard
+
+The Paper Bot overlay includes a second email entry. It now respects
+the same login-only gate as the main account: both staging's
+`VITE_VETO_CHARTS_EXISTING_USER_QA=true` and limited public access'
+`VITE_VETO_CHARTS_EXISTING_USER_ONLY=true` force
+`signInWithOtp(... options.shouldCreateUser=false)` in that dialog.
+No alternative flow should silently create an account during the
+controlled launch. Supabase project settings remain authoritative;
+this is a client safety measure, not a project-wide signup shutdown.
