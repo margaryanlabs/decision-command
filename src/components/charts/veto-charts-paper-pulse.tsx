@@ -51,7 +51,8 @@ export function VetoChartsPaperPulse({userId,onOpenBots}:{userId:string;onOpenBo
  },[userId]);
  const active=state.runs.filter(r=>r.status==="RUNNING"&&fresh(r.last_observed_at)).length;
  const stale=state.runs.filter(r=>r.status==="RUNNING"&&!fresh(r.last_observed_at)).length;
- const recent=[...state.runs].sort((a,b)=>Date.parse(b.last_observed_at??"")-Date.parse(a.last_observed_at??""))[0];
+ const time=(s:string|null)=>s&&Number.isFinite(Date.parse(s))?Date.parse(s):0;
+ const recent=[...state.runs].sort((a,b)=>time(b.last_observed_at)-time(a.last_observed_at))[0];
  return <section className="vc125-pulse" aria-label="Мои Paper-боты" data-v125-pulse={state.kind}>
   <header><div><small>VETO / PAPER CONTROL</small><h4>Мои Paper-боты</h4>
     <p>Виртуальные стратегии и реальный серверный журнал наблюдений.</p></div>

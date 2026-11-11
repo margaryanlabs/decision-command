@@ -182,7 +182,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    const {data:{user},error:authError}=await supabase.auth.getUser();
    if(request!==generation.current)return;
    const userId=authError?null:user?.id??null;
-   if(userId!==formerOwner.current){formerOwner.current=userId;setRuns([]);setSelected("observer");}
+   const ownerChanged=userId!==formerOwner.current;
+   if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");}
    setOwner(userId);
    const obs=await supabase.rpc("veto_chart_paper_observer");
    if(request!==generation.current)return;
@@ -199,12 +200,19 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     if(request!==generation.current)return;
     if(result.error)throw result.error;
     const values=(result.data as {runs?:unknown}|null)?.runs;
-    setRuns(Array.isArray(values)?values.filter(valid):[]);
+    const personal=Array.isArray(values)?values.filter(valid):[];
+    setRuns(personal);
+    setSelected(previous=>{
+      if(ownerChanged)return personal[0]?.id??"observer";
+      if(previous.startsWith("public:"))return previous;
+      if(personal.some(item=>item.id===previous))return previous;
+      return embedded&&personal.length?personal[0]!.id:"observer";
+    });
    }else setRuns([]);
    setError("");
   }catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE");}
   finally{if(request===generation.current)setLoading(false);}
- },[]);
+ },[embedded]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
   let active=true;
@@ -230,11 +238,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   return()=>{abort.abort();window.clearInterval(timer);};
  },[asset]);
  useEffect(()=>{
-  if(embedded)return;
+  // Inline workspace remains scrollable; only a nested modal locks body scroll.
+  if(embedded&&!settings&&!authDialog)return;
   const old=document.body.style.overflow;document.body.style.overflow="hidden";
   const exit=(e:KeyboardEvent)=>{
    if(e.key==="Escape"){
-    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else onClose();
+    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else if(!embedded)onClose();
    }
   };
   window.addEventListener("keydown",exit);
