@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - "release/veto-charts-*"
       - feature/veto-one-precision-ui-v25-20261105
       # Stacked V58+ PRs target their preceding feature branch rather than
       # main, and must not silently skip the Chromium release gate.
@@ -19,6 +20,7 @@ on:
       - "scripts/charts-*.mjs"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
+      - "tests/charts-browser-helpers.mjs"
       - "tests/veto-watch-archive.test.mjs"
       - "tests/fixtures/charts-hyperliquid-*.json"
       - "package.json"
@@ -41,6 +43,9 @@ jobs:
     env:
       CI: "true"
       VETO_SCREENSHOT_DIR: docs/charts-v11-institutional/screenshots
+      # Public identity fixture; browser tests intercept session responses.
+      VITE_VETO_CHARTS_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+      VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ui_fixture_not_valid
     steps:
       - name: Checkout exact pull request revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

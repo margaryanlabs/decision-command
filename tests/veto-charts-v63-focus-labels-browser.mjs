@@ -57,7 +57,7 @@ try {
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
-    await page.goto(address + "/");
+    await page.goto(address + "/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 14000 });
     const chart = page.locator(".v10-chart");
     const before = await chart.boundingBox();

@@ -73,7 +73,7 @@ try {
     const page=await context.newPage();
     const failures=[];
     page.on("pageerror",e=>failures.push(e.message));
-    await page.goto(url+"/");
+    await page.goto(url+"/veto-charts/");
     const summary=page.locator("[data-v43-market-picker] > summary");
     const chart=page.locator(".v10-chart");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:15000});

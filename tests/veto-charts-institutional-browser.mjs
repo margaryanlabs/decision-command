@@ -38,7 +38,7 @@ try {
         ? route.fulfill({ contentType: "application/json", body: raw })
         : route.fulfill({ status: 503, body: "QA source is captured BTC/4h only" });
     });
-    await page.goto(host);
+    await page.goto(host+"/veto-charts/");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
@@ -48,17 +48,30 @@ try {
     // "Workspace modes", and clicking its "Chart" tab does not select the
     // Clean chart rendering mode. Open the real advanced toolbar first.
     await page.getByRole("button", { name: "Tools and indicators", exact: true }).click();
-    const modeButton = (name) => name === "Scenario Lab"
-      ? page.getByRole("navigation", { name: "Workspace sections", exact: true })
-          .getByRole("button", { name: "Scenarios", exact: true })
-      : page.getByRole("group", { name: "Chart mode", exact: true })
-          .getByRole("button", { name, exact: true });
+    const modeButton = (name) => name === "Scenario Lab" ? {click:async()=>{
+      // One existing, accessible navigation command works at every breakpoint.
+      await page.keyboard.press("Control+k");
+      const palette=page.locator("[data-v26-palette-overlay]");
+      await palette.getByRole("combobox").fill("Scenarios");
+      await palette.locator('[data-v26-action="workspace-scenarios"]').click();
+    }} : page.getByRole("group", { name: "Chart mode", exact: true })
+      .getByRole("button", { name, exact: true });
+    const navigate=async(id,query)=>{
+      await page.keyboard.press("Control+k");
+      const palette=page.locator("[data-v26-palette-overlay]");
+      await palette.getByRole("combobox").fill(query);
+      await palette.locator(`[data-v26-action="${id}"]`).click();
+    };
     await modeButton("Clean").click();
     assert.equal(await page.locator(".v10-workspace").getAttribute("data-workspace-mode"), "clean");
-    assert.equal(await chart.locator("[data-v13-scenario-rail]").count(), 0);
-    assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0);
+    assert.equal(await chart.locator("[data-v13-scenario-condition]").count(), 0,
+      "Clean removes all rendered scenario conditions; an empty SVG group is not an overlay");
+    assert.equal(await chart.locator("[data-v13-scenario-hit]").count(), 0,
+      "Clean leaves no invisible interactive scenario hit targets");
     assert.deepEqual(await viewport(), original);
-    await modeButton("Intelligence").click();
+    // V60 exposes the existing intelligence rendering mode as Smart.
+    await modeButton("Smart").click();
+    assert.equal(await page.locator(".v10-workspace").getAttribute("data-workspace-mode"), "intelligence");
     assert.ok(await chart.locator("[data-v13-scenario-rail]").count());
     assert.deepEqual(await viewport(), original);
     assert.equal(await page.evaluate((target) => document.documentElement.scrollWidth > target, width), false,
@@ -70,7 +83,7 @@ try {
     assert.equal(await panel.locator("[data-research-direction]").count(), 3);
     assert.equal(await panel.locator("[data-research-state=CONDITIONAL]").count(), 3);
     const thesis = panel.locator("[data-research-direction=bullish]");
-    await thesis.locator("summary").click();
+    await thesis.locator("summary").filter({hasText:"Conditions and evidence"}).click();
     const sourceId = await thesis.locator("[data-scenario-evidence]").first().getAttribute("data-evidence-id");
     assert.ok(sourceId.startsWith("BTC:4h:"));
     if (width === 390 || width === 1440)
@@ -88,9 +101,11 @@ try {
     const cited = await panel.locator(".v10-citation").count();
     assert.ok(cited >= 1);
     await panel.getByRole("button", { name: "Expand analysis", exact: true }).click();
+    await page.locator(".analysis-fullscreen").waitFor({state:"attached"});
     assert.equal(await panel.getAttribute("aria-modal"), "true");
     const full = await panel.boundingBox();
-    assert.ok(full.width >= width - 4 && full.height >= 850, "analysis actually occupies the viewport");
+    assert.ok(full.width >= width - 4 && full.height >= 850,
+      "analysis actually occupies the viewport "+JSON.stringify({width,full}));
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".analysis-fullscreen").count(), 0);
     if (width <= 900) {
@@ -102,7 +117,7 @@ try {
     }
     // Exercise actual market controls and source abstention. ETH/1h are not
     // represented by the single captured QA source; no generated candles.
-    await page.getByRole("group", { name: "Asset", exact: true }).getByRole("button", { name: "ETH", exact: true }).click();
+    await navigate("market-ETH","ETH");
     await page.locator('[data-source-state="error"]').waitFor();
     assert.equal(await page.locator("[data-v13-market-thesis]").count(), 0);
     await modeButton("Scenario Lab").click();
@@ -115,11 +130,11 @@ try {
     assert.match(await panel.locator(".v10-transcript").innerText(), /cannot be verified/);
     assert.equal(await panel.locator(".v10-citation:not(:disabled)").count(), 0);
     await panel.locator(".v10-panel-close").click();
-    await page.getByRole("group", { name: "Asset", exact: true }).getByRole("button", { name: "BTC", exact: true }).click();
+    await navigate("market-BTC","BTC");
     await chart.waitFor();
-    await page.getByRole("group", { name: "Timeframe", exact: true }).getByRole("button", { name: "1H", exact: true }).click();
+    await navigate("tf-1h","1H");
     await page.locator('[data-source-state="error"]').waitFor();
-    await page.getByRole("group", { name: "Timeframe", exact: true }).getByRole("button", { name: "4H", exact: true }).click();
+    await navigate("tf-4h","4H");
     await chart.waitFor();
     assert.equal(await chart.getAttribute("data-end"), original[0]);
     assert.equal(await page.evaluate((target) => document.documentElement.scrollWidth > target, width), false);

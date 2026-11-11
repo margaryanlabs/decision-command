@@ -68,7 +68,7 @@ try {
   assert.ok(!initialChunks.some(uri=>uri.includes("veto-charts-market-radar-")),
     "A privacy-only visitor must not download market radar");
 
-  await page.goto(url+"/");
+  await page.goto(url+"/veto-charts/");
   await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:16000});
   assert.ok(exchangeRequests>0,"Real source requests start only on chart route");
   const chart=page.locator(".v10-chart");

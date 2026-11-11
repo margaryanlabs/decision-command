@@ -53,7 +53,7 @@ try{
     });
     const page=await context.newPage(),errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(address+"/");
+    await page.goto(address+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:14000});
     const chart=page.locator(".v10-chart");
     const count=Number(await chart.getAttribute("data-bars"));
@@ -85,7 +85,12 @@ try{
     if(width===390){
       // Mixed stream: one-finger pan begins, second contact arrives before
       // the next viewport frame, then both fingers change distance.
+      // Selecting a level now fits its viewport and may reach the 20-bar
+      // minimum. Start the pinch away from that boundary using real controls.
+      await page.getByRole("button",{name:"Уменьшить масштаб",exact:true}).click();
+      await page.getByRole("button",{name:"Уменьшить масштаб",exact:true}).click();
       const beforeCount=Number(await chart.getAttribute("data-bars"));
+      assert.ok(beforeCount>20,"pinch starts above the minimum zoom boundary");
       await chart.scrollIntoViewIfNeeded();
       const rect=await chart.boundingBox();
       assert.ok(rect && rect.height>250);

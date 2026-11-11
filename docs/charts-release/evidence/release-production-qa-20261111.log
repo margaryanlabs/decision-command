@@ -1,0 +1,1588 @@
+
+> qa:charts:production
+> npm run audit:charts:gate && node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts && npm run test:auto-charts && npm run test:charts-security && npm run test:charts-launch && npm run test:charts-mobile-v46 && npm run test:charts-first-fold-v47 && npm run test:charts-performance-v48 && npm run test:charts-auth-v49 && npm run test:charts-recovery-v50 && npm run test:charts-freshness-v51 && npm run test:charts-touch-v52 && npm run test:charts-market-price-v53 && npm run test:charts-live-v54 && npm run test:charts-pulse-v55 && npm run test:charts-chain-v56 && npm run test:charts-sentinel-v57 && npm run test:charts-clarity-v58 && npm run test:charts-market-map-v59 && npm run test:charts-display-v60 && npm run test:charts-candle-context-v61 && npm run test:charts-effort-v62 && npm run test:charts-focus-v63 && npm run test:charts-mobile-flow-v64 && npm run test:charts-touch-lens-v65 && npm run test:charts-preview-release-v66 && npm run test:charts-derivatives-v67 && npm run test:charts-observed-cvd-v68 && npm run test:charts-level-benchmark-v69 && npm run test:charts-lens-passport-v70 && npm run test:charts-liquidity-v71 && npm run test:charts-decision-passport-v72 && npm run test:charts-account-v73 && npm run build:charts-review && npm run test:charts-bundle-v48 && node scripts/prepare-charts-render-preview.mjs && npm run test:charts-v11-browser && npm run test:charts-watch-browser && npm run test:charts-market-browser && npm run test:charts-legal-browser && npm run test:charts-mobile-browser && npm run test:charts-browser-v48 && npm run test:charts-recovery-browser-v50 && npm run test:charts-freshness-browser-v51 && npm run test:charts-touch-browser-v52 && npm run test:charts-mid-browser-v53 && npm run test:charts-live-browser-v54 && npm run test:charts-pulse-browser-v55 && npm run test:charts-chain-browser-v56 && npm run test:charts-clarity-browser-v58 && npm run test:charts-market-map-browser-v59 && npm run test:charts-display-browser-v60 && npm run test:charts-candle-context-browser-v61 && npm run test:charts-effort-browser-v62 && npm run test:charts-focus-browser-v63 && npm run test:charts-mobile-flow-browser-v64 && npm run test:charts-touch-lens-browser-v65 && npm run test:charts-derivatives-browser-v67 && npm run test:charts-cvd-browser-v68 && npm run test:charts-level-benchmark-browser-v69 && npm run test:charts-lens-passport-browser-v70 && npm run test:charts-liquidity-browser-v71 && npm run test:charts-decision-passport-browser-v72 && npm run test:charts-account-browser-v73 && npm run test:charts-institutional-browser
+
+
+> audit:charts:gate
+> node scripts/charts-security-audit.mjs --strict
+
+VETO Charts dependency security audit (npm registry / installed lockfile):
+  all-installed-dependencies: 7 advisories; 0 HIGH/CRITICAL
+  runtime-dependencies: 0 advisories; 0 HIGH/CRITICAL
+  verdict: PASS
+
+> typecheck
+> tsc --noEmit --pretty false
+
+
+> typecheck:charts
+> tsc --noEmit --pretty false -p tsconfig.charts-v10.json
+
+
+> test:auto-charts
+> node --experimental-strip-types --test tests/auto-chart-analysis.test.mjs tests/veto-charts-replay.test.mjs tests/veto-charts-assistant.test.mjs tests/veto-charts-radar.test.mjs tests/veto-charts-decision-delta.test.mjs tests/veto-charts-scenario-watch.test.mjs tests/veto-charts-watch-center.test.mjs tests/veto-charts-now.test.mjs tests/veto-charts-now-recorded-market.test.mjs tests/veto-watch-archive.test.mjs tests/veto-market-catalog.test.mjs tests/veto-price-format.test.mjs tests/veto-charts-structure.test.mjs tests/veto-charts-structure-chat.test.mjs tests/veto-charts-v10.test.mjs tests/veto-charts-preview-contract.test.mjs tests/charts-market-source.test.mjs tests/charts-poll-deadline.test.mjs tests/veto-charts-institutional.test.mjs
+
+✔ inclusive exchange candle end must not be counted as closed until T plus 1ms (3.570347ms)
+✔ rejects an incomplete current bar, malformed prices and future candles (0.458792ms)
+✔ normalizes out-of-order duplicate bars and preserves only the latest contiguous segment (0.433393ms)
+✔ closed-candle engine supplies observed only math and bounded support/resistance (0.750727ms)
+✔ stale data never becomes an authorized current scenario (0.879721ms)
+✔ Hyperliquid candle source rejects malformed 200 OK payloads before analysis (34.198721ms)
+✔ Hyperliquid source rejects HTTP failure and recovers on a verified response (1.550348ms)
+✔ Hyperliquid candle source rejects unsupported timeframe and preserves abort cancellation (0.872905ms)
+✔ Hyperliquid source keeps a genuine zero-volume string without fabricating missing volume (0.484555ms)
+✔ Hyperliquid candle source rejects wrong-asset and wrong-interval responses atomically (1.040625ms)
+✔ Hyperliquid candle source rejects forged interval duration and fractional timestamps (1.331714ms)
+✔ Hyperliquid source rejects future, out-of-window, unaligned and unordered candles (1.083168ms)
+✔ market candle source remains importable by native Node without Vite alias resolution (0.612109ms)
+✔ a never-settling transport cannot keep the chart loading or poll busy forever (4.930631ms)
+✔ a late response after deadline never overwrites failed source provenance (1.875021ms)
+✔ a healthy source finishes before deadline and releases its timer (3.196997ms)
+✔ unmount/market switch cannot publish an old request's late resolution (0.826914ms)
+✔ a bar that closes while fetch is in flight is not promoted to verified history (1.157535ms)
+✔ a same-market retry enters pending and cannot reverify cached bars before success (1.050624ms)
+✔ a failed retry retains old observations as untrusted and a market switch clears them (0.936901ms)
+✔ routes Russian and English questions to grounded intents (1.506081ms)
+✔ support and resistance answer references observed levels and produces action (12.227695ms)
+✔ decision delta can be opened from an evidence question (0.162987ms)
+✔ watch action opens setup but cannot execute an order or create a watch (0.122738ms)
+✔ rejects stale snapshot instead of claiming live confidence (0.233518ms)
+✔ never manufactures probability or position sizing (0.739575ms)
+✔ missing side produces abstention (1.040335ms)
+✔ delta reconstructs a genuinely earlier analysis, not last analysis with older timestamp (3.881162ms)
+✔ future candles cannot affect a historical delta ending at the same historical cutoff (4.168117ms)
+✔ future mutation after the earlier cutoff cannot rewrite reconstructed previous state (4.740041ms)
+✔ stale, invalid offsets and insufficient input abstain (0.619682ms)
+✔ matching distinguishes truly new/not-detected levels from matched updated levels (0.39862ms)
+✔ the same level on opposite sides is never incorrectly paired (0.244104ms)
+✔ reported snapshots never contain future unfinished candles (0.584323ms)
+✔ three scenario research contracts cite observed boundaries and never invent performance (12.583304ms)
+✔ missing/stale/one-sided scenario data abstains without inventing opposite invalidation (4.36377ms)
+✔ scenario boundary guard rejects foreign, unconfirmed, future and missing reference objects (5.235845ms)
+✔ historical scenario research is prefix-invariant and excludes later confirmations (5.407853ms)
+✔ panning and active scenario changes retire Ask actions without changing market slice identity (5.645264ms)
+✔ Ask VETO scopes answers to the selected scenario and cites its exact evidence (3.955603ms)
+✔ Ask distinguishes visible history from full-slice analysis and refuses invented hourly data (1.963429ms)
+✔ future padding preserves the actual candle under wheel and moving pinch anchors (1.431941ms)
+✔ recorded Hyperliquid BTC/4h runs as a closed-candle evidence pipeline (9.240717ms)
+✔ recorded BTC conditions connect exactly through AutoStructure, scenario evidence, NOW and Watch (11.472541ms)
+✔ stale recorded market source withholds VETO NOW and fresh Watch creation (1.575421ms)
+✔ recorded candle corrections retire previously observed scenario context (8.400737ms)
+✔ VETO NOW uses only observed closed-candle evidence and the nearest approaching condition (2.597923ms)
+✔ already crossed boundaries are NOT presented as a pending breakout (0.312215ms)
+✔ historical replay stays explicitly historical, never a live follow action (0.22774ms)
+✔ stale/insufficient data must withhold both conclusions and condition (0.241712ms)
+✔ invalid price, missing or inconsistent last candle cannot produce VETO NOW (0.563516ms)
+✔ abstains from unverified, future-created, invalid-price and fabricated conditions (1.406419ms)
+✔ deduplicates equal evidence thresholds and works when ATR is unavailable (0.363727ms)
+✔ VETO NOW is wired to live source, contextual prefill and history guard (2.772402ms)
+✔ foreign and revised candle slices cannot surface an apparently current condition (0.290773ms)
+✔ non-finite overflow distances never become a displayed level (0.790057ms)
+✔ out-of-range yet safe-integer candle time abstains without crashing the date formatter (0.266663ms)
+✔ VETO NOW Follow is available only for a source-verified exact pivot (0.320975ms)
+✔ VETO NOW disables Follow for a missing or corrected exact pivot (0.271424ms)
+✔ future or unverified pivot evidence cannot enable VETO NOW Follow (0.29897ms)
+✔ VETO NOW Follow request waits for the actual open Scenario sheet (0.710015ms)
+✔ VETO NOW preserves nearest research boundary while identifying the next source-verified watchable one (0.468215ms)
+✔ VETO NOW follows the nearest when verified; does not manufacture an alternative (0.89418ms)
+✔ a forged or future-confirmed alternative cannot enable VETO NOW Follow (0.253553ms)
+✔ isolated V10 Vite review does not publish the main application's public tree (4.096766ms)
+✔ V10 static build has the real React experience as its entry point (0.684681ms)
+✔ publishing must fail if dynamic chart, event study or real source code is missing (0.534894ms)
+✔ V10 event study runtime imports resolve under Node strip-types (0.828492ms)
+✔ V79 batched and diagnostic SVG candle geometry stay memoized outside hover (1.00425ms)
+✔ standard chart release gates actually execute polling recovery regressions (0.836957ms)
+✔ V28 Vercel review build cannot bypass TypeScript, chart and security gates (0.50497ms)
+✔ V33 production gate requires a real-browser Watch/Now persistence and source-failure journey (2.148045ms)
+✔ VETO NOW preview title identifies the current product without a stale V28 label (0.388707ms)
+✔ VETO NOW real-candle fixture integration is part of the standard production build gate (3.876418ms)
+✔ VETO Charts static preview carries a machine-readable exact-SHA browser QA receipt (0.51668ms)
+✔ VETO Charts dedicated release workflow launches real Chromium with Linux deps (0.485453ms)
+✔ VETO Charts V43 market explorer and theme are release-gated (1.981017ms)
+✔ nearby level uses ATR distance and observed evidence only (0.964589ms)
+✔ stale or incomplete observations do not expose fake scores or levels (0.195593ms)
+✔ missing pivot levels never imply proximity or opportunity (0.155485ms)
+✔ rank near verified observations first and errors last (0.816379ms)
+✔ malformed or wrong-side pivot levels are ignored (0.264746ms)
+✔ full-catalog chart can open the intentionally scoped BTC/ETH/SOL radar (2.019934ms)
+✔ Time Machine controls never navigate into a prefix too short for chart analysis (5.638317ms)
+✔ replay cannot reveal a candle at its inclusive close-time boundary (1.559374ms)
+✔ replay freezes candle values, not only the array (1.582395ms)
+✔ replay stops at a closed candle and never reads later observations (0.989642ms)
+✔ future mutation cannot change a historical replay (3.238438ms)
+✔ replay handles missing or malformed cursor without inventing candles (0.837541ms)
+✔ unfinished newest exchange candle is excluded from historical replay (0.439468ms)
+✔ replay cannot clamp to a closed prefix if the requested cursor is not one trailing unfinished candle (0.494674ms)
+✔ malformed closed OHLCV invalidates replay instead of silently rewriting historical evidence (1.467699ms)
+✔ replay rejects mixed candle durations and overlapping observed history (1.801219ms)
+✔ conflicting duplicates cannot be hidden by replay normalization (1.479377ms)
+✔ recorded-history archive is not historical replay evidence (1.314001ms)
+✔ Ask VETO rejects future archive before network and hides stale live turns in Replay (0.623877ms)
+✔ Time Capsule Ask seed belongs only to its exact historical candle prefix (0.149896ms)
+✔ Ask draft clears before paint when Replay cursor changes and parent retires stale seed (1.342046ms)
+✔ an in-flight server archive lookup is aborted when the chart context changes (0.837596ms)
+✔ Ask VETO retires a timed-out archive when the market changes before its finally runs (1.002597ms)
+✔ server archive timeout releases loading state without treating a timeout as navigation (1.046405ms)
+✔ replay canvas never displays live transport pending/error as historical status (1.033452ms)
+✔ confirmation requires exactly two consecutive new closed candles after creation (2.700962ms)
+✔ before-created history and anchor candle can never trigger a watch (2.634951ms)
+✔ failed closes reset streak, including close exactly on boundary (0.294037ms)
+✔ support watches confirm below, not above, selected threshold (0.441983ms)
+✔ missing candle interval becomes permanent data gap instead of false confirmation (0.425317ms)
+✔ historical replay may not backfill after a gap and trigger false proof (0.229315ms)
+✔ confirmed records are monotonic and not retroactively cancelled (0.458124ms)
+✔ duplicate and out-of-order observations are safely ordered and counted once (0.323059ms)
+✔ creation and storage validation reject invalid thresholds and forged records (0.439875ms)
+✔ a watch never counts a candle already closed before the user's creation time (0.370515ms)
+✔ stored watch validation rejects forged confirmations and inconsistent chronology (0.38007ms)
+✔ watch creation requires a latest-close anchor that predates no already-due candle (0.139118ms)
+✔ local watch archive rejects foreign fields, unsafe clocks and off-grid evidence (0.315455ms)
+✔ future confirming candles must have a full provider bar duration (0.316882ms)
+✔ Watch creation domain refuses unverified, future and malformed pivot provenance (0.313218ms)
+✔ validated exchange spot and perp symbols survive Watch persistence (0.39757ms)
+✔ RU/EN queries distinguish line explanations from generic structure or risks (3.266368ms)
+✔ trendline answer cites real anchor prices, dates and exact targeted line (28.880415ms)
+✔ BOS/Shift explains last confirmed event with observed swing and closed date (0.819536ms)
+✔ missing level events or candidate trendline refuse drawing imaginary evidence (0.491769ms)
+✔ stale source cannot generate line actions despite existing structure data (0.552715ms)
+✔ scenario explanation includes actual structure evidence but no made-up confidence (0.50019ms)
+✔ confirmed pivots have explicit right-wing delay and HH/HL/LH structure labels (2.12497ms)
+✔ trendlines expose exactly two source anchors and price per bar, not confidence (2.740997ms)
+✔ two closed bars past the support line mark a breach, not a forecast (1.222662ms)
+✔ cannot claim a structure break before the relevant pivot has 3 right-side confirmations (2.48448ms)
+✔ historical as-of snapshot cannot include events from an appended future (2.602427ms)
+✔ stale and insufficient sources never draw structure or trendlines (0.335652ms)
+✔ implausibly steep trendlines are withheld rather than projected (0.618918ms)
+✔ mobile gesture scheduler coalesces rapid pointer moves to one viewport commit per frame (5.215535ms)
+✔ V13 touch pan into empty future time persists futureBars through the frame scheduler (9.08368ms)
+✔ mobile gesture cancellation prevents stale viewport resurrection and permits fresh gestures (0.444462ms)
+✔ V13 scenario labels show usable numbers without changing precision evidence (0.572776ms)
+✔ V13 conditional future scenario rail references only observed source-backed levels (40.911963ms)
+✔ V13 future scenario projection abstains on no space or unsupported evidence (3.207144ms)
+✔ V13 future-space navigation reserves real empty time slots without inventing candles (2.609801ms)
+✔ V13 pinch with future-space preserves closed-candle anchor without projecting future OHLCV (2.929832ms)
+✔ a malformed conflicting closed-bar version invalidates the source in either order (1.098737ms)
+✔ captured exchange fixture has a source request, distinct unfinished bar and no invented price (3.448189ms)
+✔ canonical objects carry exact candle references, confirmation times and unique scoped IDs (2.651105ms)
+✔ every historical object, scenario and assistant answer is invariant to future mutation (30.077214ms)
+✔ BOS tolerance and prior swing labels cannot be rewritten by later high volatility (5.837905ms)
+✔ replay before an event excludes it; confirmation bar includes it (5.558264ms)
+✔ Time Machine confirmation markers use only observed closed candles and correct object IDs (2.649106ms)
+✔ Time Machine markers use only the frozen historical prefix (34.823212ms)
+✔ Fibonacci uses two confirmed swings with three closed right-hand bars (4.46706ms)
+✔ Clean has no auto objects, Intelligence has at most four and Forensic keeps enabled evidence (2.080751ms)
+✔ display ranking is deterministic and does not change when objects are merely selected (3.981943ms)
+✔ typed actions reject stale context, absent objects and arbitrary trading commands (4.234757ms)
+✔ Ask VETO uses selected object, exact evidence IDs and immutable snapshot metadata (3.174636ms)
+✔ unavailable timeframe comparison abstains instead of manufacturing a second market slice (2.440423ms)
+✔ stale/insufficient slices have no objects or actionable AI response (5.03907ms)
+✔ scenario records distinguish conditional hypotheses, abstention and unverified outcomes (1.960664ms)
+✔ scenario evidence abstains without an opposite confirmed zone (1.720449ms)
+✔ replay sorts and deduplicates observed bars before applying the cursor (0.396855ms)
+✔ replay rejects invalid cursor positions instead of exposing the last known future bar (0.440785ms)
+✔ malformed candle duration cannot pass closed-candle validation (0.67742ms)
+✔ viewport zoom/pan preserves candle timestamps and clamps bounds without changing analysis (3.228852ms)
+✔ pinch zoom preserves the time anchor under moving fingers without future bars (2.486059ms)
+✔ manual history is separated, undoable, editable, deletable and resets redo after a new edit (0.592748ms)
+✔ a source correction at the same timestamp disables prior answer actions (8.003681ms)
+✔ manual A/B anchor edits snap to observed closed candles, preserve independent undo and reject invalid moves (0.73169ms)
+✔ manual drawings never appear as historical evidence merely because their anchors predate Replay (0.236656ms)
+✔ crosshair defaults to the last visible candle when panning into history (2.615327ms)
+✔ RVOL20 uses only preceding bars and handles no baseline without Infinity (2.651904ms)
+✔ local present-day watches are not presented as historical Replay observations (0.218256ms)
+✔ contextual Intelligence shows distinct available evidence layers before duplicates (2.162197ms)
+✔ changing the selected evidence object retires prior Ask VETO actions (3.306363ms)
+✔ server tool boundary rejects unknown, hostile and unbounded LLM arguments (0.532223ms)
+✔ selected-object invalidation questions quote that object's own rule and anchor evidence (2.229159ms)
+✔ direct tool execution validates runtime requests and absent replay timestamps (1.274667ms)
+✔ scenario IDs and hypotheses remain unchanged when only chart selection changes (3.331902ms)
+✔ BOS tool and Ask VETO distinguish confirmed breaks from SHIFT? candidates (2.110224ms)
+✔ scenario evidence IDs include only zones actually used by conditions (1.550066ms)
+✔ manual drawing Undo/Redo is isolated by market and timeframe without losing legacy local storage (0.426983ms)
+✔ contextual overlays treat support and resistance as different evidence families (29.950387ms)
+✔ SHIFT? structure changes remain CANDIDATE rather than a confirmed trend reversal (2.327781ms)
+✔ drawing persistence does not silently discard other markets after 100 total lines (0.85763ms)
+✔ an early historical viewport never reveals candles later than its endTime (1.79628ms)
+✔ OHLCV inspection never leaks a candle outside the visible viewport (1.586966ms)
+✔ automatic constructions confirmed later cannot leak onto a panned earlier chart (2.121838ms)
+✔ horizontal user levels survive rolling out of their anchor candle without falsifying trendlines (0.320376ms)
+✔ drawing storage rejects duplicate IDs and per-market overflow without silent truncation (1.24927ms)
+✔ selected scenario is retired on same-timestamp OHLCV revisions but survives focus changes (5.361558ms)
+✔ Market Memory rejects partial or forged local records without silent loss (0.987909ms)
+✔ Scenario Watch fails closed on contradictory/invalid future candles, not false confirmations (1.649283ms)
+✔ corrupt saved viewport counts and bounds cannot fabricate OHLCV (3.87425ms)
+✔ RVOL20 abstains on invalid predecessor or current volume instead of inventing a ratio (2.034403ms)
+✔ contradictory same-time provider candles cannot become market evidence (0.295678ms)
+✔ on-canvas evidence selection never jumps the viewport; explicit inspector focus finds anchors (2.344457ms)
+✔ explicit focus ignores stale analysis indices and reads close timestamps (2.044078ms)
+✔ dense S/R chart labels are spaced without changing price evidence (0.811358ms)
+✔ S/R label on the exact plot boundary stays visible and within screen bounds (0.217742ms)
+✔ shared Fibonacci and S/R labels never overlap while preserving the price source (0.411682ms)
+✔ narrow charts keep the selected label, dropping lower-priority collisions (0.88382ms)
+✔ BOS/SHIFT badges avoid price labels and each other without moving actual events (1.088314ms)
+✔ BOS chart geometry ties a real confirmed pivot to its observed event close (1.714878ms)
+✔ BOS/SHIFT chart depiction abstains before event or when anchors are missing (1.715079ms)
+✔ SHIFT candidate stays distinct from confirmed BOS without changing engine labels (2.200829ms)
+✔ event-study checkpoints replay before and at a BOS/SHIFT without future evidence (2.79654ms)
+✔ event-study action rejects future phases, stale context, and unverified events (6.153385ms)
+✔ future candles cannot rewrite an event-study checkpoint or its historical analysis (4.505332ms)
+✔ event-study side-by-side comparison uses two independent closed prefixes (4.5794ms)
+✔ retrospective comparison does not change when only future candles change (4.745928ms)
+✔ event comparison fails closed if the selected event evidence is revised (7.682544ms)
+✔ recreated conditional triggers in comparison match exactly each historical prefix (5.941298ms)
+✔ event-study rejects nonadjacent candles and absent pivot confirmation (1.042755ms)
+✔ retrospective comparisons abstain when raw source contains conflicting duplicates (5.240098ms)
+✔ candle A/B comparison reads two observed closed bars and computes signed measurements (0.432366ms)
+✔ candle A/B comparison rejects absent, same, reversed or future-prefix anchors (0.222286ms)
+✔ keyboard candle selection follows only actual visible closed bars (0.183491ms)
+✔ keyboard navigation rejects out-of-bounds and unavailable future replay bars (0.104813ms)
+✔ command palette ranks exact and prefixed matches without arbitrary commands (0.83101ms)
+✔ command search requires all tokens and keeps deterministic command order (0.325139ms)
+✔ source receipt prioritizes historical replay and failures without claiming a live tick (0.437393ms)
+✔ source receipt rejects missing/future/invalid fetch timestamps (0.25011ms)
+✔ source receipt never calls an unprovable or future-timestamp snapshot verified (0.174264ms)
+✔ source receipt expires after missed 60-second polling windows even when candle analysis is READY (0.134749ms)
+✔ expired source receipts suppress live analysis and cannot show a verified market badge (1.295588ms)
+✔ chart polling must reject a late resolved response after the 15s abort deadline (0.728916ms)
+✔ poll a unique remote market once even with multiple watches (2.633231ms)
+✔ never advance watches on stale or missing source candles (0.580887ms)
+✔ live closed bars confirm only correct market and two future closes (0.502283ms)
+✔ newly loaded confirmed record is not a new notification (0.277022ms)
+✔ a missing bar marks DATA_GAP, never a fake breakthrough (0.260576ms)
+✔ a snapshot crossing candle close uses frozen request clock (0.146648ms)
+✔ a DATA_GAP transition does not emit a confirmation notice (0.188835ms)
+✔ chart shell actually wires in-app confirmation notices and scenario prefill (1.257018ms)
+✔ Watch CTA lands on setup and an invalid boundary does not survive market changes (1.149252ms)
+✔ a Watch level must be explicitly selected; never choose the first available (0.371421ms)
+✔ corrected and ambiguous source levels fail closed instead of changing a saved threshold (0.173064ms)
+✔ Watch UI discloses stale selections and resumes promptly after visibility races (0.428675ms)
+✔ Watch rejects future, forged and inconsistent pivot evidence (0.150076ms)
+✔ active chart Watch refuses cached READY data that have gone stale (0.119789ms)
+✔ local Watch waits for tab visibility and uses the verified source guard (0.318316ms)
+✔ Watch Center refuses a hidden future bar even when the last candle looks fresh (0.254118ms)
+✔ scenario-to-Watch handoff requires the same exact current candle slice (0.391157ms)
+✔ NOW and Scenario Lab both route through the same verified handoff gate (0.696892ms)
+✔ exchange-listed perp universe replaces the artificial three-coin selector (1.677235ms)
+✔ invalid, malformed or injected exchange symbols cannot enter saved chart state (0.237361ms)
+✔ HyperCore spot indices map to real API candleSnapshot identifiers (0.458351ms)
+✔ spot parser rejects unknown token pairs, invalid indices and duplicates (0.233335ms)
+✔ search supports spot/perp distinctions and exact ticker first (7.360591ms)
+✔ partial source coverage is explicit: fallback is never presented as the global universe (2.206881ms)
+✔ picker ranks all exchange rows before limiting the first 100 results (0.571871ms)
+✔ market picker shows a truthful visible/total count for clipped catalogs (0.264686ms)
+✔ restored market identity is never invented when catalog coverage is unavailable (0.473461ms)
+✔ very small genuine crypto quotes never display as zero (11.970072ms)
+✔ BTC-size, small-cap, zero and unavailable values remain readable (0.436349ms)
+✔ market and Watch both use the same precision, without changing research numbers (1.350219ms)
+✔ a missing Watch archive is empty without an implicit write (2.630765ms)
+✔ a valid archive retains its exact original bytes until a deliberate change (0.576331ms)
+✔ empty-string archive is CORRUPT rather than being interpreted as [] (0.240783ms)
+✔ invalid JSON, future schemas and duplicate IDs fail closed (0.283142ms)
+✔ valid new Watch state commits only if stored bytes still match (0.312858ms)
+✔ another tab's update cannot be overwritten by a stale snapshot (0.36878ms)
+✔ quota exceeded, blocked storage and unacknowledged writes fail closed (0.388165ms)
+✔ invalid/oversized candidate archives cannot overwrite valid stored data (0.3559ms)
+✔ corrupt external change cannot be repaired by an unaware tab (0.366544ms)
+✔ the Watch component persists before announcing, suspends conflicting tabs, and never saves mere hydration (0.769715ms)
+✔ cross-tab storage change classifier ignores irrelevant and unchanged events (0.357912ms)
+✔ cross-tab storage mutations and clear events stop the stale Watch tab (0.128709ms)
+✔ revoked or forbidden browser storage becomes UNAVAILABLE without exceptions (0.216037ms)
+ℹ tests 265
+ℹ suites 0
+ℹ pass 265
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3066.882682
+
+> test:charts-security
+> node --test tests/charts-security-audit.test.mjs
+
+✔ dependency security audit identifies release blockers with actual packages (9.712139ms)
+✔ release security gate fails closed if npm audit is unavailable or malformed (0.361973ms)
+✔ security audit maps advisories to exact lockfile copies without mutating dependency pins (0.601421ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 127.232393
+
+> test:charts-launch
+> node --experimental-strip-types --test tests/veto-charts-legal-launch.test.mjs
+
+✔ VETO Charts has separate accessible Terms, Privacy, Risk and Support pages (1.815829ms)
+✔ isolated review serves the actual legal pages instead of chart on those paths (1.294835ms)
+✔ signup requires Terms acknowledgment without treating Privacy notice as analytics opt-in (0.315343ms)
+✔ analytics is opt-in and disabling deletes browser history and session ID (4.196947ms)
+✔ isolated static preview and Vercel both serve policy deep links (0.375884ms)
+✔ browser data export and deletion are exact-key scoped; never clear unrelated app storage (0.556452ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 114.117003
+
+> test:charts-mobile-v46
+> node --test tests/veto-charts-v46-mobile-ux.test.mjs
+
+✔ V46 mobile visual pass is last in the chart CSS stack and uses authentic source data (2.738561ms)
+✔ proof card offers clear reason, invalidation and a click-through to source evidence (0.873508ms)
+✔ mobile analysis sheet has an explicit, reversible expansion control (0.539454ms)
+✔ the context never invents a USD quote for an @spot instrument (1.171652ms)
+✔ Ask VETO suggests questions without claiming LLM and is finger-accessible (0.744454ms)
+✔ Watch onboarding states open-page limitation and preserves original logic (0.571473ms)
+✔ light theme receives independent contrast treatment without modifying market color logic (0.242176ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.862571
+
+> test:charts-first-fold-v47
+> node --test tests/veto-charts-v47-first-fold.test.mjs
+
+✔ V47 compact market context is opt-in on phones, visible on desktop (2.341154ms)
+✔ the existing factual market data stays available through the disclosed region (0.568711ms)
+✔ mobile first-fold VETO NOW remains safe and concise (0.374158ms)
+✔ V47 scenario cards localize conditionality, never pretend to forecast (0.542008ms)
+✔ V47 mobile layout retains comfortable hit targets and dark/light tokens (0.867799ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.971462
+
+> test:charts-performance-v48
+> node --test tests/veto-charts-v48-lazy-performance.test.mjs
+
+✔ review routes dynamically import chart runtime and bilingual legal pages (1.235434ms)
+✔ Radar, Research and Prospective Memory import only when their workspace is requested (1.328635ms)
+✔ in-page Watch MUST stay eagerly mounted and continue checking new closed candles (0.555634ms)
+✔ freshness and source safety guard remain independent of code splitting (1.075933ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67.680566
+
+> test:charts-auth-v49
+> node --test tests/veto-charts-v49-auth-on-demand.test.mjs
+
+✔ Ask VETO server history auth is dynamically imported only after explicit recorded-history question (5.274177ms)
+✔ Prospective server memory loads with its optional workspace, never impersonates local archive (0.570771ms)
+✔ Main real chart and always-active closed-candle Watch still exist (1.761783ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.242185
+
+> test:charts-recovery-v50
+> node --test tests/veto-charts-v50-recovery.test.mjs
+
+✔ V50 retries a failed catalog only as unverified until new metadata confirms identities (1.654631ms)
+✔ Android resume and reconnection wake stale source and catalog without event storms (0.925703ms)
+✔ market picker has a real retry button and never labels missing Spot as verified (1.444875ms)
+✔ existing source and replay integrity guarantees are not weakened by resuming (0.703353ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67.530872
+
+> test:charts-freshness-v51
+> node --experimental-strip-types --test tests/veto-charts-v51-catalog-freshness.test.mjs
+
+✔ verified market catalog expires after 15 minutes, not permanently (0.924812ms)
+✔ partial/unverified catalog retries at bounded 2-minute intervals (0.207108ms)
+✔ focus storms are throttled, genuine connectivity recovery is not (0.117881ms)
+✔ invalid clock inputs fail closed and do not schedule runaway timers (0.244913ms)
+✔ real V51 React effects keep cancellation, visibility and source credibility (1.176306ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100.034885
+
+> test:charts-touch-v52
+> node --test tests/veto-charts-v52-mobile-touch.test.mjs
+
+✔ a touch tap no longer triggers the full-chart keyboard focus rectangle (1.413669ms)
+✔ dragging diagonally or starting on an evidence line can pan rather than freeze (0.762733ms)
+✔ all verified listed market rows have a symbol-scoped icon with honest fallback (1.236385ms)
+✔ market summary uses only the existing verified VETO NOW evidence (1.004195ms)
+✔ V52 is additive to V46/V47 styles, source recovery and timeline controls (0.548255ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65.451738
+
+> test:charts-market-price-v53
+> node --experimental-strip-types --test tests/veto-charts-v53-market-price.test.mjs
+
+✔ Hyperliquid allMids quote comes from the exact venue symbol (2.188632ms)
+✔ missing, malformed and zero-price mids fail closed (2.565569ms)
+✔ price polling does not mutate closed-candle analysis, replay or selected asset (1.15485ms)
+✔ trade guide shows causal scenario conditions and no fake stop-loss or BUY orders (1.343091ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.348148
+
+> test:charts-live-v54
+> node --experimental-strip-types --test tests/veto-charts-v54-live-market.test.mjs
+
+✔ live trades accept only matching venue symbol, fresh positive source observations (1.565977ms)
+✔ genuine spot @index remains independent of similarly named perpetual (0.209828ms)
+✔ L2 requires exact coin, monotone levels, non-crossing prices, fresh timestamps (0.925398ms)
+✔ V54 surface only mounts outside chart SVG and disables itself on Replay (2.059227ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121.164299
+
+> test:charts-pulse-v55
+> node --experimental-strip-types --test tests/veto-charts-v55-pulse.test.mjs
+
+✔ V55 pulse requires independent fresh trade + L2 evidence and 3 prints (1.267773ms)
+✔ V55 never converts conflict, agreement or mixed order flow into an entry (0.356484ms)
+✔ V55 restores exact supported genesis spot without accepting arbitrary slash symbols (0.511387ms)
+✔ V55 keeps replay and current decision insulated from live observations (1.569801ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.6756
+
+> test:charts-chain-v56
+> node --experimental-strip-types --test tests/veto-charts-v56-chain.test.mjs
+
+✔ V56 public source is exact-symbol, immutable read-only health with bounded time (1.365112ms)
+✔ V56 missing, partial or contradictory processing stages cannot become CURRENT (0.308849ms)
+✔ V56 chain never confuses parallel pipeline health with trading authority (0.912264ms)
+✔ V56 public transport is GET, same-origin, opt-in, response MIME-checked and teardown-safe (1.197856ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.458773
+
+> test:charts-sentinel-v57
+> node --experimental-strip-types --test tests/veto-sentinel-v57.test.mjs
+
+[VETO_SENTINEL] STARTED
+[VETO_SENTINEL] SOURCE_CONNECTED
+✔ V57 major prints reject future, delayed, snapshot and duplicate trades (1.849628ms)
+✔ V57 resting-book pressure needs valid source, 3 distinct consecutive L2 snapshots (0.725414ms)
+✔ V57 public heartbeat is not LIVE on old/replayed source; event receipt scoped (0.59485ms)
+✔ V57 server keys stay in backend only; persistence returns seen/unseen and cannot notify before persistence (5.298939ms)
+[VETO_SENTINEL] STOPPED
+✔ V57 isolated runner has own WebSocket, resets on disconnect and never uses browser-local Watches (4.900035ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 141.215583
+
+> test:charts-clarity-v58
+> node --experimental-strip-types --test tests/veto-charts-v58-clarity.test.mjs
+
+✔ V58 chooses nearest real support BELOW and resistance ABOVE last verified closed price (1.213712ms)
+✔ V58 refuses stale, foreign, future-confirmed and broken levels (0.312025ms)
+✔ V58 scenario is only same-slice two-future-close conditional, never a trade target (0.805111ms)
+✔ V58 leaves the proven chart semantics intact and explains actual symbols (1.544266ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 108.998284
+
+> test:charts-market-map-v59
+> node --experimental-strip-types --test tests/veto-charts-v59-market-map.test.mjs
+
+✔ V59 shows confirmed HH and HL only when 3 right-hand bars exist (1.33393ms)
+✔ V59 never projects unconfirmed future swing as established (0.210239ms)
+✔ V59 rejects scenario crossing revisions, missing source, wrong direction and unconfirmed close (1.370148ms)
+✔ V59 represents BOS and candidate SHIFT only when event matches real candle plus registry (1.294743ms)
+✔ V59 withholds both scenarios on missing or historical-source mismatch (0.228689ms)
+✔ V59 UI is opt-in and never adds chart overlay or trade execution (1.060974ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.711865
+
+> test:charts-display-v60
+> node --experimental-strip-types --test tests/veto-charts-v60-display.test.mjs
+
+✔ V60 retains original modes; Smart is the existing default Intelligence (1.375257ms)
+✔ V60 chart mode control is in original tools, not a new mobile first-fold row (1.16417ms)
+✔ V60 does not mutate candle source, replay or drawing histories when changing appearance (0.730265ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.364651
+
+> test:charts-candle-context-v61
+> node --experimental-strip-types --test tests/veto-charts-v61-candle-context.test.mjs
+
+✔ V61 measures selected closed candle vs median of exactly twenty preceding bars (2.324066ms)
+✔ V61 is strictly hindsight-free: future bars including huge spikes never affect the selected receipt (1.18471ms)
+✔ V61 rejects insufficient prior history and gaps rather than extrapolate (0.247076ms)
+✔ V61 rejects invalid source prices and volumes before presenting measured context (0.535591ms)
+✔ V61 handles zero-range prior observations without dividing by zero (0.352454ms)
+✔ V61 correctly distinguishes compressed range and a close below previous lows (0.208265ms)
+✔ V61 UI is inside existing opt-in Candle X-Ray and NEVER on chart SVG (1.441372ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 121.741156
+
+> test:charts-effort-v62
+> node --experimental-strip-types --test tests/veto-charts-v62-effort-result.test.mjs
+
+✔ V62 matches high volume and expanded range from 20 prior contiguous OHLCV bars (1.219845ms)
+✔ V62 shows high volume with compressed price range descriptively, never absorption claim (0.261172ms)
+✔ V62 withholds comparison if source has gaps, malformed bars, wrong interval or insufficient baseline (1.47983ms)
+✔ V62 is strictly no-lookahead even when following bars have extreme volume or range (0.752527ms)
+✔ V62 accurately distinguishes low/normal/high RVOL and compressed/typical/expanded historical range (0.380842ms)
+✔ V62 UI sits inside opt-in X-Ray and cannot infer direction, trader orders or price targets (0.902343ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117.489677
+
+> test:charts-focus-v63
+> node --experimental-strip-types --test tests/veto-charts-v63-focus-labels.test.mjs
+
+✔ V63 displaces only badge baseline, never scenario trigger price (0.981744ms)
+✔ V63 keeps source evidence untouched and chooses nearest free badge (0.16089ms)
+✔ V63 prioritizes selected scenario and keeps multi-scenario tags separate (0.815932ms)
+✔ V63 withholds a crowded tag rather than covering level evidence (1.012831ms)
+✔ V63 fails closed for missing geometry and honors off-rail obstacles (0.220618ms)
+✔ V63 canvas renders the original conditional price line independently of the tag (0.795697ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.816258
+
+> test:charts-mobile-flow-v64
+> node --experimental-strip-types --test tests/veto-charts-v64-mobile-flow.test.mjs
+
+✔ V64 highlights Chart only when the actual chart is the active mobile surface (0.860626ms)
+✔ V64 identifies Ask, Scenarios and Memory with no false cross-space highlight (0.152197ms)
+✔ V64 More menu takes priority without pretending Chart or Scenarios are active (0.098545ms)
+✔ V64 keeps Overview compact and interactive workflows at half height (0.171967ms)
+✔ V64 is layout-only: main chart source, Replay and stored drawings stay in place (1.677272ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116.690814
+
+> test:charts-touch-lens-v65
+> node --experimental-strip-types --test tests/veto-charts-v65-touch-lens.test.mjs
+
+✔ V65 latest sees a queued frame before React renders the one-finger pan (2.160588ms)
+✔ V65 rebase on second finger keeps queued pan as pinch origin (0.23209ms)
+✔ V65 ignores stale frame callbacks after rebase and cancellation (0.306763ms)
+✔ V65 no queued motion returns an independent immutable view snapshot (0.160403ms)
+✔ V65 keeps touch evidence, source prices, mobile readout and pointer safety (1.521514ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.189057
+
+> test:charts-preview-release-v66
+> node --test tests/veto-charts-v66-preview-release.test.mjs
+
+✔ V66 isolated preview preserves all TS/security/source/unit gates (1.99175ms)
+✔ V66 real Chromium suite stays mandatory for production releases (0.472795ms)
+✔ V66 fail-closed QA receipt never certifies a preview as production-ready (0.258929ms)
+✔ V66 strict Linux browser workflow runs for stacked chart PR branches (0.195839ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63.790521
+
+> test:charts-derivatives-v67
+> node --experimental-strip-types --test tests/veto-charts-v67-derivatives.test.mjs
+
+✔ Hyperliquid metadata index matches its own asset context, including negative funding (1.174104ms)
+✔ Binance exact USDT identity and two independent exchange timestamps (0.410061ms)
+✔ Bybit uses venue-reported quote OI not a fabricated standard contract multiplier (0.295534ms)
+✔ client validates source/identity/replay/authorization and never accepts a forged venue (0.5809ms)
+✔ read-only collector fails closed per venue; never invents cross-exchange values (28.632819ms)
+✔ gates: no live orders; server multi-venue data needs explicit rights approval (1.409274ms)
+✔ funding signs are explanatory context only; never compare absolute periods (0.411292ms)
+✔ panel retires stale/offline receipts, not indefinitely live market facts (0.26575ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 161.816326
+
+> test:charts-observed-cvd-v68
+> node --experimental-strip-types --test tests/veto-charts-v68-observed-cvd.test.mjs
+
+✔ observed session CVD is exact signed quote volume and never trade authority (1.000935ms)
+✔ stale, disconnected, invalid and missing inputs fail closed rather than fabricate a zero (0.371803ms)
+✔ source parser independently eliminates snapshot, replayed packet and wrong symbol (0.545436ms)
+✔ stream resets session on disconnect and offline; CVD never reaches Decision Engine (2.047707ms)
+✔ observed CVD is read-only context in V56 and not a new source vote (0.692539ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.155607
+
+> test:charts-level-benchmark-v69
+> node --experimental-strip-types --test tests/veto-charts-v69-level-benchmark.test.mjs
+
+✔ outcome definitions use touch only after origin and subsequent CLOSED price (1.48677ms)
+✔ historical BTC closed OHLCV yields deterministic paired reconstruction, not fictional live predictions (22.06659ms)
+✔ future tail edits cannot change previously reconstructed source levels (22.602714ms)
+✔ any gap, duplicate, conflicting, malformed or out-of-order source fails closed (1.973667ms)
+✔ review release keeps historical benchmark isolated from decision authority and Supabase (0.460619ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 183.66818
+
+> test:charts-lens-passport-v70
+> node --experimental-strip-types --test tests/veto-charts-v70-lens-passport.test.mjs
+
+✔ V70 verifies actual registered Hyperliquid object from source's closed-bar prefix (7.276356ms)
+✔ CANDIDATE SHIFT? stays a candidate, never a reversal verdict (3.493449ms)
+✔ Replay is an explicit reconstruction, not a previously issued forecast (4.122284ms)
+✔ wrong market, timeframe, selected id, as-of and stale source must abstain (3.138257ms)
+✔ corrected candles, ghost anchors, future references and invalid provenance refuse proof (2.435218ms)
+✔ V70 is read-only chart UX; no forecasting, new privileged source or trading API (0.917746ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146.025927
+
+> test:charts-liquidity-v71
+> node --experimental-strip-types --test tests/veto-charts-v71-liquidity.test.mjs
+
+✔ V71 only derives quote-near-mid depth from 3 validated, increasing L2 snapshots (1.90305ms)
+✔ a one-off large L2 order is NOT called persistent after 3 snapshots (0.564493ms)
+✔ stale, duplicate, reordered, unsupported quote and network interruption all withhold (0.553928ms)
+✔ parser refuses wrong coin, crossed book and stale exchange times (0.186692ms)
+✔ no historical projection, stops, unsupported extra feeds, or privileged engine votes (1.048103ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116.496964
+
+> test:charts-decision-passport-v72
+> node --experimental-strip-types --test tests/veto-charts-v72-decision-passport.test.mjs
+
+✔ V72 constructs a source-bound observation, never a trading verdict (1.011166ms)
+✔ Replay, wrong instrument and stale close block passport; no cached figures leak (0.227103ms)
+✔ a missing or stale L2 source, invalid share and flow disagreement cannot authorize review (0.172735ms)
+✔ prospective receipt is created only from matching final closed candle (1.986159ms)
+✔ ledger refuses future candles before they actually close (0.7588ms)
+✔ corrected anchor, missing bar, wrong market or bad clock invalidate history (0.52196ms)
+✔ V72 appears only in existing Context surface; source and authority remain separated (0.84151ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 113.400401
+
+> test:charts-account-v73
+> node --experimental-strip-types --test tests/veto-charts-v73-account.test.mjs && npm run test:charts-market-links-v74 && npm run test:charts-account-guard-v75 && npm run test:charts-cloud-preset-v76 && npm run test:charts-touch-v77 && npm run test:charts-render-index-v78 && npm run test:charts-svg-v79 && npm run test:charts-perf-v80 && npm run test:charts-renderer-v81 && npm run test:charts-pointer-v82 && npm run test:charts-drawing-v83 && npm run test:charts-gestures-v84 && npm run test:charts-mobile-v85 && npm run test:charts-entry-v86 && npm run test:charts-motion-v87 && npm run test:charts-brand-v88 && npm run test:charts-hero-v89 && npm run test:charts-red-v90 && npm run audit:charts-production-v77 && npm run audit:charts-dev-v78 && npm run test:charts-intelligence-v91 && npm run test:charts-paper-rc
+
+✔ valid Telegram HMAC-SHA256 grants ONLY verified signed identity (19.518998ms)
+✔ tampered user ID and repeated keys are rejected (3.363518ms)
+✔ expired, future-dated and missing user are rejected (2.750547ms)
+✔ no signed browser claims or client privileged secrets (1.436798ms)
+✔ V73 mobile account and isolated public release are routed, without changing parent VETO Auth (1.245936ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.754768
+
+> test:charts-market-links-v74
+> node --experimental-strip-types --test tests/veto-charts-v74-market-links.test.mjs
+
+✔ only canonical DB-compatible saved markets produce links (0.811507ms)
+✔ duplicated, oversized and malformed market deep-links fail closed (0.296139ms)
+✔ selection is impossible without live exchange catalog verification (0.180658ms)
+✔ account links and terminal honor the verified selection contract (0.943045ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109.843143
+
+> test:charts-account-guard-v75
+> node --experimental-strip-types --test tests/veto-charts-v75-account-guard.test.mjs
+
+✔ email is normalized and invalid or unbounded values rejected (1.091175ms)
+✔ 60 second retry window never becomes negative (0.187869ms)
+✔ favorites are bounded and duplicate markets do not consume quota (0.294807ms)
+✔ exchange source receipt is required, not just a matching ticker (0.20568ms)
+✔ email verification consumes the full configured eight-digit token (0.17977ms)
+✔ account routes OTP and watchlist writes through guards (1.77695ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.019224
+
+> test:charts-cloud-preset-v76
+> node --experimental-strip-types --test tests/veto-charts-v76-cloud-preset.test.mjs
+
+✔ V76 only reads the active local chart, not historical drawings (2.1659ms)
+✔ V76 sanitizes imported preferences and ignores untrusted fields (0.199487ms)
+✔ restoring cloud prefs preserves existing other-market visual work (0.36874ms)
+✔ empty device can receive preset without large desktop viewport (0.41864ms)
+✔ invalid local state refuses cloud restore instead of losing user work (0.25542ms)
+✔ cloud UI requires explicit backup/restore and retains RLS boundaries (2.136515ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.581362
+
+> test:charts-touch-v77
+> node --experimental-strip-types --test tests/veto-charts-v77-touch-persistence.test.mjs
+
+✔ identical pan frames never require another React viewport update (0.714451ms)
+✔ coalesced touch persistence is decoupled from manual drawing ledger (0.822331ms)
+✔ no gesture frame makes the trade view execute order or modify research data (0.80864ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.86496
+
+> test:charts-render-index-v78
+> node --experimental-strip-types --test tests/veto-charts-v78-render-index.test.mjs
+
+✔ one immutable candle index handles mouse pin and replay timestamps (1.407559ms)
+✔ nearest eligible historical zone never leaks future confirmations (0.400799ms)
+✔ linear selection matches legacy stable sort on equal distances and dates (7.240592ms)
+✔ renderer does not rebuild receipt indices or forensic context each hover (0.943306ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.998427
+
+> test:charts-svg-v79
+> node --experimental-strip-types --test tests/veto-charts-v79-svg-telemetry.test.mjs
+
+✔ six path batches preserve every source candle and its direction (1.097381ms)
+✔ rounded paths preserve bounds without producing phantom candles (0.294981ms)
+✔ diagnostic sampling reports measured frames, not invented 60 FPS (0.320876ms)
+✔ normal app does not mount the expensive HUD without opt-in (1.192333ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.002768
+
+> test:charts-perf-v80
+> node --experimental-strip-types --test tests/veto-charts-v80-perf-session.test.mjs
+
+✔ ignore short or invalid gesture probes; never pretend one frame is FPS (2.884113ms)
+✔ rolling 12-swipe sample never accumulates unbounded history (0.584295ms)
+✔ session reports medians and honest weighted long-frame estimate (0.349278ms)
+✔ copied report contains no browser identity, market symbol, user or secrets (0.64665ms)
+✔ rAF runs only during tracked touch or final release, never idle (1.155893ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109.633333
+
+> test:charts-renderer-v81
+> node --experimental-strip-types --test tests/veto-charts-v81-renderer-comparison.test.mjs
+
+✔ legacy mode is never active in the ordinary VETO chart (0.917818ms)
+✔ A/B report requires real samples and never invents an FPS improvement (1.52186ms)
+✔ normal charts remain batched; legacy DOM is created only when selected (1.255809ms)
+✔ batched candle SVG uses ellipse arc to match old rect rx geometry (0.284097ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.011764
+
+> test:charts-pointer-v82
+> node --experimental-strip-types --test tests/veto-charts-v82-mobile-pointer-recovery.test.mjs
+
+✔ V82 interruption reliably abandons tracked pointer capture, not normal pointerup (1.42735ms)
+✔ V82 tab backgrounding and Android window blur abort pending pan (0.609109ms)
+✔ real pending gesture callbacks cannot revive canceled touch motion (0.908724ms)
+✔ zero-sized viewport never produces Infinity or NaN touch coordinates (0.518911ms)
+✔ V82 performance telemetry stops on lost capture and can copy a completed partial comparison (0.389664ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.837302
+
+> test:charts-drawing-v83
+> node --experimental-strip-types --test tests/veto-charts-v83-manual-drawing-touch.test.mjs
+
+✔ V83 never snaps a tap on empty future slots into a real candle (1.418562ms)
+✔ V83 keeps last valid observed points and rejects corrupt pointer geometry (0.272289ms)
+✔ V83 anchor release uses only verified observed candle timestamps (0.501803ms)
+✔ V83 updates final anchor coordinate before one-commit Undo, but rejects future-slot taps (0.922956ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.442744
+
+> test:charts-gestures-v84
+> node --experimental-strip-types --test tests/veto-charts-v84-precision-gestures.test.mjs
+
+✔ V84 ignores corrupted touch distances and out-of-range fractions (1.165663ms)
+✔ V84 uses source gesture baseline and discards duplicate quantized zoom frames (0.585785ms)
+✔ V84 supports tiny but real midpoint movements instead of 1% dead zone (0.718257ms)
+✔ V84 cycles only visible drawings, including wrap-around and missing selection (0.936111ms)
+✔ V84 chart and editor use shared safe gesture and drawing contracts (4.320575ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.725826
+
+> test:charts-mobile-v85
+> node --experimental-strip-types --test tests/veto-charts-v85-one-hand-controls.test.mjs
+
+✔ V85 manual hit-line can start panning while an anchor retains its own capture (2.827731ms)
+✔ V85 one-hand tools share exactly the original drawing state and Undo timeline (1.291763ms)
+✔ V85 saved drawings remain the existing owned list and are reachable from the footer (2.023897ms)
+✔ V85 bigger Android hit targets do not cover or resize candle SVG (1.984751ms)
+✔ V85 manual tool actions do not bypass authorization or Replay integrity (2.133674ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71.366195
+
+> test:charts-entry-v86
+> node --experimental-strip-types --test tests/veto-charts-v86-entry.test.mjs
+
+✔ V86 has one coherent landing/signup/login/chart navigation (1.931003ms)
+✔ previous public chart deep-links do not get mistaken for the landing (0.466826ms)
+✔ landing provides truthful product features and working signup/chart CTAs (2.409152ms)
+✔ signup entry defaults to registration, login direct route defaults to login (0.806553ms)
+✔ SMTP readiness flag does not create a fake success state (0.369718ms)
+✔ V86 mobile stylesheet restores the hidden account action (0.591989ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.52479
+
+> test:charts-motion-v87
+> node --experimental-strip-types --test tests/veto-charts-v87-motion-landing.test.mjs
+
+✔ V87 storyboard is deterministic, bounded, and never asserts fabricated live prices (4.199807ms)
+✔ V87 has real interactions rather than a decorative raster image (2.773655ms)
+✔ animation is bounded, pauses when offscreen, and respects accessibility (4.752654ms)
+✔ new visual keeps VETO identity and strong links to auth and genuine terminal (0.29286ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 159.835299
+
+> test:charts-brand-v88
+> node --experimental-strip-types --test tests/veto-charts-v88-brand-fidelity.test.mjs
+
+✔ V88 uses exact registered VETO identity, not a competing made-up palette (1.987114ms)
+✔ V88 keeps authentic VETO candle bull/bear inks and factual demo label (0.362368ms)
+✔ V88 styles ALL landing sections and no live terminal or auth globals (0.400898ms)
+✔ V88 remains Android-first and does not force animation on reduced-motion devices (0.178962ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68.029965
+
+> test:charts-hero-v89
+> node --experimental-strip-types --test tests/veto-charts-v89-hero-scene.test.mjs
+
+✔ V89 strips old brand colors from every legacy CSS layer, not only the final override (3.396969ms)
+✔ V90 reserves green for bullish candles; all branded UI is crimson red (0.717628ms)
+✔ V89 confirms an annotation only once its next two demo candles exist (1.162348ms)
+✔ V89 scrubbing and replay speed preserve bounded deterministic state (0.577713ms)
+✔ V89 keeps all new animation scoped, touch-friendly and explicitly nonlive (0.693249ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.180446
+
+> test:charts-red-v90
+> node --experimental-strip-types --test tests/veto-charts-v90-red-landing.test.mjs && node --experimental-strip-types --test tests/veto-charts-v90-crimson-brand.test.mjs
+
+✔ V90 removes orange and yellow ink from every existing landing layer, not just last CSS (3.167403ms)
+✔ V90 primary interface is RED with proper text contrast and dark surfaces (0.343154ms)
+✔ V90 demo chart renders red down candles, green up candles and RED research accents (0.497172ms)
+✔ V90 mobile presentation remains functional, honest and reduced-motion-safe (3.154784ms)
+✔ V90 other projects and separate auth UX are not styled by homepage rules (0.307749ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 86.975301
+✔ V90: no orange, yellow, gold or copper in any legacy landing stylesheet (2.332597ms)
+✔ V90: the actual logo assets are red, not the previous orange emblem (0.46582ms)
+✔ V90: hero, chart, playback and CTA share one red-black brand (0.645783ms)
+✔ V90: responsive red brand does not change the real trading terminal or signup logic (0.635801ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67.584307
+
+> audit:charts-production-v77
+> node scripts/veto-charts-v77-dependency-audit.mjs
+
+[VETO Charts production dependencies] {"info":0,"low":0,"moderate":0,"high":0,"critical":0}
+
+> audit:charts-dev-v78
+> node scripts/veto-charts-v78-dev-advisory-report.mjs
+
+[V78 full dependency audit] {"info":0,"low":0,"moderate":7,"high":0,"critical":0,"total":7}
+[V78 advisory] {"package":"@typescript-eslint/eslint-plugin","severity":"moderate","direct":false,"affectedRange":"6.16.0 - 8.72.2","fix":true,"via":["@typescript-eslint/type-utils","@typescript-eslint/utils"]}
+[V78 advisory] {"package":"@typescript-eslint/parser","severity":"moderate","direct":false,"affectedRange":"6.16.0 - 8.72.2","fix":{"name":"typescript-eslint","version":"8.36.0","isSemVerMajor":true},"via":["@typescript-eslint/typescript-estree"]}
+[V78 advisory] {"package":"@typescript-eslint/type-utils","severity":"moderate","direct":false,"affectedRange":"6.16.0 - 8.72.2","fix":true,"via":["@typescript-eslint/typescript-estree","@typescript-eslint/utils"]}
+[V78 advisory] {"package":"@typescript-eslint/typescript-estree","severity":"moderate","direct":false,"affectedRange":"6.16.0 - 8.72.2","fix":{"name":"typescript-eslint","version":"8.36.0","isSemVerMajor":true},"via":["minimatch"]}
+[V78 advisory] {"package":"@typescript-eslint/utils","severity":"moderate","direct":false,"affectedRange":"6.16.0 - 8.72.2","fix":{"name":"typescript-eslint","version":"8.36.0","isSemVerMajor":true},"via":["@typescript-eslint/typescript-estree"]}
+[V78 advisory] {"package":"minimatch","severity":"moderate","direct":false,"affectedRange":"7.0.0 - 11.0.0","fix":{"name":"typescript-eslint","version":"8.36.0","isSemVerMajor":true},"via":[{"title":"minimatch has potential denial of service via globparts amplification","range":">=7.0.0 <11.0.1","url":"https://github.com/advisories/GHSA-g3hv-75wg-m249"}]}
+[V78 advisory] {"package":"typescript-eslint","severity":"moderate","direct":true,"affectedRange":"<=8.72.2","fix":{"name":"typescript-eslint","version":"8.36.0","isSemVerMajor":true},"via":["@typescript-eslint/eslint-plugin","@typescript-eslint/parser","@typescript-eslint/typescript-estree","@typescript-eslint/utils"]}
+
+> test:charts-intelligence-v91
+> node --test tests/veto-charts-v91-intelligence-brand.test.mjs tests/veto-charts-v91-mobile-ux.test.mjs tests/veto-charts-v92-cinematic.test.mjs tests/veto-charts-v93-mobile-focus.test.mjs tests/veto-charts-v94-inspector.test.mjs tests/veto-charts-v97-scenario-focus.test.mjs && node --experimental-strip-types --test tests/veto-charts-v95-rationale.test.mjs tests/veto-charts-v96-scenario-proof.test.mjs tests/veto-charts-v98-scenario-navigation.test.mjs tests/veto-charts-v99-scenario-distance.test.mjs tests/veto-charts-v100-compact-scenario.test.mjs tests/veto-charts-v101-mobile-continuity.test.mjs tests/veto-charts-v102-visual-qa.test.mjs tests/veto-charts-v103-gesture-proof.test.mjs tests/veto-charts-v104-scenario-visibility.test.mjs tests/veto-charts-v105-muted-red.test.mjs tests/veto-charts-v106-landing-rebuild.test.mjs tests/veto-charts-v107-burgundy-research-motion.test.mjs tests/veto-charts-v108-intelligence-hero.test.mjs tests/veto-charts-v109-cinematic-storyboard.test.mjs tests/veto-charts-v121-intelligence-evidence.test.mjs
+
+✔ V91: VETO Intelligence is the sole public brand-red source of truth (1.335037ms)
+✔ V91: last-loaded scoped override wins old CSS without touching institutional app (0.299814ms)
+✔ V91: standalone route wiring for landing, terminal, signup and legal (0.219751ms)
+✔ V91: email signup retains verification + protective input gates (0.295726ms)
+✔ V91: interactive chart keeps real user controls, bounded motion and honest demo (0.365285ms)
+✔ V91 mobile signup opens with a Russian-language, accessible card above brand copy (2.252917ms)
+✔ V91 landing reveals all capability cards on demand for narrow screens (0.419673ms)
+✔ V91 preview still keeps all private account routes and research chart (0.252973ms)
+✔ V92 preview is visually distinct and preserves the real interactive chart (1.612762ms)
+✔ V92 puts email input ahead of the test-only SMTP notice (0.222748ms)
+✔ V92 terminal is a visual-only refinement of real source-backed candles (0.213269ms)
+✔ V93 mobile puts the playable chart before lengthy copy without duplicating candles (1.190748ms)
+✔ V93 Fullscreen button uses browser native API, is keyboard-readable, and fails gracefully (0.271095ms)
+✔ V93 terminal exposes existing focus logic on mobile, no fake feed or new engine (0.268592ms)
+✔ V94 preserves existing source-backed inspector while exposing navigable chapters (0.928944ms)
+✔ V94 makes research explanations opt-in without fabricating returns (0.276391ms)
+✔ V94 respects phone sheet stops, light mode, source statuses, keyboard and motion preferences (0.227706ms)
+✔ V97 mounts a real, independently source-verified focus bridge next to the canvas (1.548938ms)
+✔ V97 selected scenario must match the current closed-candle slice before presenting (0.409183ms)
+✔ V97 clearly distinguishes a watched condition from a trade signal (0.279181ms)
+✔ V97 fits phone fold, supports light/dark, reduced motion and keyboard use (0.233185ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 348.677782
+✔ V100 opens the source-bound scenario as a compact, readable mobile bar (1.097385ms)
+✔ V100 hides full details from keyboard navigation, not just visually (0.362196ms)
+✔ V100 follows existing mobile sheet breakpoint, also on unfolded Fold, without storage (0.258212ms)
+✔ V100 compact actions reuse current verified scenario, source highlight and same chart (0.629552ms)
+✔ V101 preserves the exact existing candle viewport only for an active same-slice switch (1.117455ms)
+✔ V101 highlights real source without changing pan, zoom, or replay cursor (0.55234ms)
+✔ V101 does not remount a scenario card on verified switching, keeping user's expanded state (0.292976ms)
+✔ V101 restores focus only on explicit expand or collapse, not on poll or resize (0.231181ms)
+✔ V101 retains 44px touch targets and lets chart own its own gestures (0.149627ms)
+✔ V102 uses measured viewport geometry and marks complete clean layout only (1.783997ms)
+✔ V102 detects actual horizontal overflow, missing chart and short touch targets (0.345884ms)
+✔ V102 does not claim PASS before a real scenario is selected (0.166711ms)
+✔ V102 independently checks scenario/candle overlap with real coordinates (0.32073ms)
+✔ V102 diagnostic UI is strictly opt-in, passive and privacy preserving (1.548151ms)
+✔ V103 proves a real pan or zoom only when the immutable chart viewport changes (1.346489ms)
+✔ V103 refuses fabricated gesture success when no swipe, stale candles, or a changed source (0.210831ms)
+✔ V103 summaries never turn mere pointer movements into a passing QA (0.238749ms)
+✔ V103 proof is actually wired to real chart viewport and active candle source (1.180211ms)
+✔ V103 respects chart gestures: capture/passive input, no pointer capture or custom fake counters (0.505941ms)
+✔ V104 distinguishes latest closed candle, older panned chart, and missing source (0.701887ms)
+✔ V104 jump to latest preserves user zoom, future padding, and does not synthesize candles (0.769188ms)
+✔ V104 shows an honest chart-history notice in collapsed and expanded scenarios (1.232528ms)
+✔ V104 draws the selected observed trigger visibly only at latest chart revision (1.470333ms)
+✔ V105 reduces brightness and saturation without switching VETO to orange/yellow (1.503634ms)
+✔ V105 has one scoped, last-loaded accent theme for the entire terminal, both color modes (0.558954ms)
+✔ V105 removes bright scarlet literals across all imported terminal feature layers (0.644482ms)
+✔ V105 fills all registration CTAs with deep ruby and WHITE legible text (0.322138ms)
+✔ V105 does NOT recolor market candles, buy/sell semantics or public brand logo (0.442554ms)
+✔ V106: no lookahead, all observed demo bands emerge only after confirmed pivots (4.112708ms)
+✔ V106: rebuilt HOME is actual React and preserves real links and both languages (0.464656ms)
+✔ V106: graph is genuinely rebuilt, not merely CSS covering an unchanged SVG (0.354562ms)
+✔ V106: landing palette is black, muted garnet, legible, scoped and mobile-first (0.285841ms)
+✔ V107 research readout uses only actually displayed normalized candles and confirmed pivots (4.10186ms)
+✔ V107 pinned candle readout cannot reveal a candle outside the current replay window (0.284614ms)
+✔ V107 chart actually explains exact candles, confirmed zones and limits in three functional views (0.713717ms)
+✔ V107 replaced passive steps with a three-part interactive methodology, not fake performance data (0.368732ms)
+✔ V107 motion reveals a real proof moment in dark burgundy with reduced-motion safety (0.332384ms)
+✔ V108 reuses original VETO Intelligence semantic palette, not the rosy rebrand (0.799513ms)
+✔ V108 screenshot blocker: verified plot has zero overlapping SVG price/pivot labels (1.132033ms)
+✔ V108 changes candle geometry, not just CSS, while retaining deterministic causal replay (2.339175ms)
+✔ V108 replay must wait for visible chart rather than complete behind hero headline (0.316537ms)
+✔ V108 theme loads AFTER old landing styles and never repaints VETO Intelligence app (0.247646ms)
+✔ V109 cinematic keyframes are chronological and each proof arrives only after its candle (3.301758ms)
+✔ V109 never leaks future pivot values in a manually scrubbed chart (3.525002ms)
+✔ V109 replay deliberately holds at meaningful chapters, with speed and fallback (0.409445ms)
+✔ V109 chart renders source-bound focus cues, manual chapters and an inspectable real terminal link (0.943745ms)
+✔ V109 reduces first-screen clutter and mobile duplicate scroll while preserving accessible details (0.453807ms)
+✔ V121 safely projects existing public readout without admissions or secrets (4.053384ms)
+✔ V121 READINESS is an observed model label, never permission (0.636076ms)
+✔ V121 refuses spoofed symbols and unsupported trading pairs (1.197473ms)
+✔ V121 refuses stale, future-dated and unverified model evidence (0.576747ms)
+✔ V121 refuses unauthorized/contradictory payloads and untrusted markup (0.450298ms)
+✔ V121 integration is on-demand same-origin, replay-safe and never queries private DB (0.756797ms)
+✔ V95 explains confirmed geometric lines without forecasting or fabricating odds (1.566112ms)
+✔ V95 distinguishes SHIFT candidate, BOS history, dynamic zone and Fibonacci (0.271939ms)
+✔ V95 fails closed with stale source, wrong context, unconfirmed/future anchors or missing object (0.810338ms)
+✔ V95 is integrated in both Structure and Evidence, backed by the same selected object (2.395955ms)
+✔ V96 derives three distinct scenario explanations only from confirmed zones (15.99533ms)
+✔ V96 refuses stale status, repaired/relabelled snapshots, future pivots and fake scenario conditions (0.725079ms)
+✔ V96 warns when the opposing zone is absent rather than inventing invalidation (0.513249ms)
+✔ V96 preserves historical Replay semantics without enabling a watch (0.571731ms)
+✔ V96 panel displays visible decision map with inspectable object links but leaves Watch guard intact (1.102606ms)
+✔ V98 offers only two source-verified conditional directions from the current chart (14.066649ms)
+✔ V98 refuses stale, alternate market, tampered ID, candidate and invalid source shortcuts (1.403471ms)
+✔ V98 with one confirmed boundary shows one candidate but no false opposite (0.29766ms)
+✔ V98 uses original selectedId and viewport focus, preserving candles and Replay safeguards (1.442228ms)
+✔ V99 presents exact closed candle gap with no made-up activation progress (14.588363ms)
+✔ V99 distinguishes an already-crossed last close from two FUTURE confirmations (0.83612ms)
+✔ V99 refuses an unverified candle, instrument, timestamp, source, or scenario revision (1.207327ms)
+✔ V99 labels Replay as historical, not a current quote (0.509595ms)
+✔ V99 is integrated into the original chart focus, responsive and transparent (1.045797ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1547.920678
+
+> test:charts-paper-rc
+> node --experimental-strip-types --test tests/veto-autotrade-v74.test.mjs tests/veto-charts-paper-isolation-rc.test.mjs
+
+✔ Chart Auto Trade loads forward server bot, never its old backdated replay (1.208291ms)
+✔ paper fills are prospective with authenticated owner-scoped runs and explicit fees (0.395431ms)
+✔ worker authenticates scheduler and never writes exchange orders or historical fills (0.176328ms)
+✔ paper UI reports stale state honestly and never animates fake ledger entries (0.123593ms)
+✔ VP-01 requires validated completed history and never emits a claim from future bars (0.921394ms)
+✔ VP-01 positive multi-factor paper setup uses only closed 1m evidence (0.527464ms)
+✔ Downward regime can veto/exit but cannot open short in long-only paper account (0.297026ms)
+✔ Missing 1m candle or stale quote fail closed (0.314667ms)
+✔ High volatility and dislocation are vetoes for all timed strategies (0.377308ms)
+✔ Distinct strategies issue properly separated hypothesis IDs (1.024087ms)
+✔ Baseline paper is explicitly non-predictive and cannot bypass invalid prices (0.291232ms)
+✔ VP-01 fails closed when L2 order book is missing or crossed (0.268219ms)
+✔ VP-01 rejects new long entries and marks a protective sell when L2 turns bearish (0.200066ms)
+✔ Auto Trade launches native VETO Paper Bot without any retrospective mode (0.304162ms)
+✔ Professional Paper Bot supports real owner controls, risks, ledger and hypotheses (0.432707ms)
+✔ Responsive styling retains authentic VETO design tokens and mobile chart (0.222999ms)
+✔ VETO Paper VP-01 is actually displayed and engine readiness is explicit (0.273771ms)
+✔ VETO arena presents truly separate public VP-01 and baseline forward ledgers (0.236935ms)
+✔ V109 lazily opens the real forward Paper observer, not a backfilled demo (1.426941ms)
+✔ Paper Bot uses consumer identity, never institutional Decision Command session (0.493031ms)
+✔ Public Paper records and personal controls remain separate (0.479797ms)
+✔ Email OTP cannot be submitted twice by pressing Enter through disabled UI (0.201121ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 203.060239
+
+> build:charts-review
+> vite build --config review/charts/vite.config.ts && node scripts/prepare-charts-render-preview.mjs
+
+vite v8.3.5 building client environment for production...
+[2K
+transforming...✓ 443 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/charts-review/index.html                                                0.83 kB │ gzip:   0.55 kB
+dist/charts-review/assets/veto-level-benchmark-panel-DC8bpHXb.css            1.58 kB │ gzip:   0.62 kB
+dist/charts-review/assets/veto-derivatives-panel-HKKVOphL.css                1.89 kB │ gzip:   0.68 kB
+dist/charts-review/assets/veto-charts-v74-market-links-0sN7qPry.css          2.00 kB │ gzip:   0.68 kB
+dist/charts-review/assets/veto-sentinel-journal-BPTUE5-s.css                 2.51 kB │ gzip:   0.87 kB
+dist/charts-review/assets/veto-charts-v122-evidence-passport-C29RDR7t.css    2.52 kB │ gzip:   0.81 kB
+dist/charts-review/assets/veto-charts-v121-evidence-bridge-D5XX3gHE.css      3.25 kB │ gzip:   1.03 kB
+dist/charts-review/assets/veto-charts-v116-surveillance-CL20ZJqs.css         3.76 kB │ gzip:   1.19 kB
+dist/charts-review/assets/veto-autotrade-Ix6z4pjH.css                        3.78 kB │ gzip:   1.29 kB
+dist/charts-review/assets/veto-charts-prospective-memory-Dvi9ko6e.css        4.39 kB │ gzip:   1.26 kB
+dist/charts-review/assets/veto-charts-v115-evidence-jnncNq-V.css             4.83 kB │ gzip:   1.56 kB
+dist/charts-review/assets/veto-charts-v117-audit-D44u79Rc.css                4.88 kB │ gzip:   1.53 kB
+dist/charts-review/assets/veto-charts-legal-DU1MkRH0.css                     5.00 kB │ gzip:   1.64 kB
+dist/charts-review/assets/veto-charts-v113-validation-panel-D1HhYLDQ.css     7.92 kB │ gzip:   2.14 kB
+dist/charts-review/assets/veto-charts-v112-trading-lab-DMNN8zBZ.css          9.96 kB │ gzip:   2.61 kB
+dist/charts-review/assets/veto-charts-v91-intelligence-brand-C6EACMxN.css   12.94 kB │ gzip:   3.17 kB
+dist/charts-review/assets/veto-auto-paper-live-RWitORk2.css                 18.42 kB │ gzip:   3.86 kB
+dist/charts-review/assets/veto-charts-account-DiWWsB3y.css                  36.78 kB │ gzip:   8.15 kB
+dist/charts-review/assets/veto-charts-v86-landing-rg-x-zk1.css             111.18 kB │ gzip:  20.09 kB
+dist/charts-review/assets/veto-charts-experience-CHLI62KG.css              346.87 kB │ gzip:  56.72 kB
+dist/charts-review/assets/instrument-identity-CSMdr4EI.js                    0.08 kB │ gzip:   0.10 kB
+dist/charts-review/assets/chevron-down-DuTy4Mkb.js                           0.14 kB │ gzip:   0.15 kB
+dist/charts-review/assets/clock-3-DDfWDuFz.js                                0.18 kB │ gzip:   0.18 kB
+dist/charts-review/assets/supabase-public-config-B9Xzj6Ra.js                 0.21 kB │ gzip:   0.19 kB
+dist/charts-review/assets/bookmark-FfedviGl.js                               0.24 kB │ gzip:   0.21 kB
+dist/charts-review/assets/activity-Co8H-bw-.js                               0.25 kB │ gzip:   0.21 kB
+dist/charts-review/assets/history-CtfOuDEh.js                                0.25 kB │ gzip:   0.21 kB
+dist/charts-review/assets/database-BJCrZwax.js                               0.26 kB │ gzip:   0.21 kB
+dist/charts-review/assets/circle-alert-D3hruwK1.js                           0.26 kB │ gzip:   0.20 kB
+dist/charts-review/assets/lock-keyhole-DPKzL5QB.js                           0.27 kB │ gzip:   0.23 kB
+dist/charts-review/assets/veto-autotrade-DPLmzt62.js                         0.27 kB │ gzip:   0.21 kB
+dist/charts-review/assets/triangle-alert-B3IjOrlZ.js                         0.28 kB │ gzip:   0.22 kB
+dist/charts-review/assets/wallet-CPChwL-V.js                                 0.30 kB │ gzip:   0.22 kB
+dist/charts-review/assets/supabase-Cmrm-0B2.js                               0.30 kB │ gzip:   0.24 kB
+dist/charts-review/assets/flask-conical-BAEFunbd.js                          0.32 kB │ gzip:   0.24 kB
+dist/charts-review/assets/refresh-cw-BKfykcvj.js                             0.33 kB │ gzip:   0.24 kB
+dist/charts-review/assets/shield-alert-DdWDZaHk.js                           0.37 kB │ gzip:   0.27 kB
+dist/charts-review/assets/chart-no-axes-combined-D3WgUXYx.js                 0.39 kB │ gzip:   0.26 kB
+dist/charts-review/assets/radar-Bn-9my57.js                                  0.52 kB │ gzip:   0.31 kB
+dist/charts-review/assets/settings-2-JpZMsOkT.js                             0.57 kB │ gzip:   0.35 kB
+dist/charts-review/assets/veto-charts-legal-links-DC4qVcRb.js                0.62 kB │ gzip:   0.44 kB
+dist/charts-review/assets/radio-Ba4c4Db1.js                                  0.70 kB │ gzip:   0.41 kB
+dist/charts-review/assets/rotate-ccw-J6jRURtb.js                             1.04 kB │ gzip:   0.52 kB
+dist/charts-review/assets/veto-charts-decision-delta-D4NVJpxB.js             2.43 kB │ gzip:   1.10 kB
+dist/charts-review/assets/veto-charts-strategy-registry-CnVX1pay.js          3.16 kB │ gzip:   1.76 kB
+dist/charts-review/assets/auto-chart-analysis-BWTfRydI.js                    4.17 kB │ gzip:   1.73 kB
+dist/charts-review/assets/veto-charts-decision-delta-D0kHiJ2Y.js             6.90 kB │ gzip:   2.90 kB
+dist/charts-review/assets/veto-charts-market-radar-Dtas4fAH.js               7.09 kB │ gzip:   2.96 kB
+dist/charts-review/assets/veto-charts-v74-market-links-Cq_kikLL.js           7.16 kB │ gzip:   3.05 kB
+dist/charts-review/assets/veto-charts-v116-surveillance-BRvvABHp.js          7.64 kB │ gzip:   3.27 kB
+dist/charts-review/assets/veto-sentinel-journal-CGvxzcy4.js                  9.87 kB │ gzip:   4.43 kB
+dist/charts-review/assets/veto-charts-v122-evidence-passport-GwlhC9dF.js     9.91 kB │ gzip:   4.13 kB
+dist/charts-review/assets/veto-level-benchmark-panel-DYrZdqNl.js            10.13 kB │ gzip:   4.61 kB
+dist/charts-review/assets/veto-charts-v121-evidence-bridge-BvT87Prz.js      10.72 kB │ gzip:   4.23 kB
+dist/charts-review/assets/veto-charts-v117-audit-CdFFIFw6.js                11.98 kB │ gzip:   4.85 kB
+dist/charts-review/assets/veto-derivatives-panel-anq59jXZ.js                12.12 kB │ gzip:   4.72 kB
+dist/charts-review/assets/veto-charts-v115-evidence-7RlGii4M.js             12.56 kB │ gzip:   4.65 kB
+dist/charts-review/assets/veto-charts-prospective-memory-CoUMypoG.js        17.50 kB │ gzip:   6.41 kB
+dist/charts-review/assets/veto-auto-paper-live-Czeqm956.js                  27.30 kB │ gzip:   9.43 kB
+dist/charts-review/assets/veto-charts-v112-trading-lab-V9zOq-U0.js          27.90 kB │ gzip:   9.30 kB
+dist/charts-review/assets/veto-charts-legal-DZb9ra2x.js                     34.80 kB │ gzip:  12.14 kB
+dist/charts-review/assets/veto-charts-v113-validation-panel-BNeBb_ZY.js     38.82 kB │ gzip:  13.13 kB
+dist/charts-review/assets/veto-charts-account-F_BWHZgF.js                   44.37 kB │ gzip:  13.34 kB
+dist/charts-review/assets/veto-charts-v86-landing-SUado2qp.js               48.13 kB │ gzip:  15.67 kB
+dist/charts-review/assets/veto-charts-v91-intelligence-brand-BwqYkIRf.js   210.12 kB │ gzip:  54.83 kB
+dist/charts-review/assets/index-D5ac7BH5.js                                281.26 kB │ gzip:  92.97 kB
+dist/charts-review/assets/veto-charts-experience-lXepGPvz.js               430.14 kB │ gzip: 131.59 kB
+
+✓ built in 517ms
+VETO Charts V91 Review-ready artifact:
+  publishPath: dist/charts-review
+  root: /
+  route: /veto-charts/
+  route: /register/
+  route: /login/
+  route: /account/
+  route: /terms/
+  route: /privacy/
+  route: /risk-disclosure/
+  route: /support/
+  source: exact React charts plus bilingual legal routes; no mock market feed
+
+> test:charts-bundle-v48
+> node tests/veto-charts-v48-built-assets.mjs
+
+@@VETO_V48_BUNDLE {"verdict":"PASS","initialBootstrapBytes":281261,"allJsBytes":1284534,"deferredAssets":[{"name":"veto-charts-experience-lXepGPvz.js","bytes":430147},{"name":"veto-charts-v91-intelligence-brand-BwqYkIRf.js","bytes":210126},{"name":"veto-charts-v86-landing-SUado2qp.js","bytes":48134},{"name":"veto-charts-account-F_BWHZgF.js","bytes":44374},{"name":"veto-charts-v113-validation-panel-BNeBb_ZY.js","bytes":38821},{"name":"veto-charts-legal-DZb9ra2x.js","bytes":34804},{"name":"veto-charts-v112-trading-lab-V9zOq-U0.js","bytes":27901},{"name":"veto-auto-paper-live-Czeqm956.js","bytes":27308},{"name":"veto-charts-prospective-memory-CoUMypoG.js","bytes":17506},{"name":"veto-charts-v115-evidence-7RlGii4M.js","bytes":12565},{"name":"veto-derivatives-panel-anq59jXZ.js","bytes":12122},{"name":"veto-charts-v117-audit-CdFFIFw6.js","bytes":11980},{"name":"veto-charts-v121-evidence-bridge-BvT87Prz.js","bytes":10727},{"name":"veto-level-benchmark-panel-DYrZdqNl.js","bytes":10130},{"name":"veto-charts-v122-evidence-passport-GwlhC9dF.js","bytes":9915},{"name":"veto-sentinel-journal-CGvxzcy4.js","bytes":9876},{"name":"veto-charts-v116-surveillance-BRvvABHp.js","bytes":7641},{"name":"veto-charts-v74-market-links-Cq_kikLL.js","bytes":7169},{"name":"veto-charts-market-radar-Dtas4fAH.js","bytes":7096},{"name":"veto-charts-decision-delta-D0kHiJ2Y.js","bytes":6901},{"name":"auto-chart-analysis-BWTfRydI.js","bytes":4176},{"name":"veto-charts-strategy-registry-CnVX1pay.js","bytes":3167},{"name":"veto-charts-decision-delta-D4NVJpxB.js","bytes":2437},{"name":"rotate-ccw-J6jRURtb.js","bytes":1040},{"name":"radio-Ba4c4Db1.js","bytes":704},{"name":"veto-charts-legal-links-DC4qVcRb.js","bytes":627},{"name":"settings-2-JpZMsOkT.js","bytes":572},{"name":"radar-Bn-9my57.js","bytes":520},{"name":"chart-no-axes-combined-D3WgUXYx.js","bytes":398},{"name":"shield-alert-DdWDZaHk.js","bytes":371},{"name":"refresh-cw-BKfykcvj.js","bytes":339},{"name":"flask-conical-BAEFunbd.js","bytes":320},{"name":"supabase-Cmrm-0B2.js","bytes":308},{"name":"wallet-CPChwL-V.js","bytes":304},{"name":"triangle-alert-B3IjOrlZ.js","bytes":283},{"name":"veto-autotrade-DPLmzt62.js","bytes":274},{"name":"lock-keyhole-DPKzL5QB.js","bytes":273},{"name":"circle-alert-D3hruwK1.js","bytes":268},{"name":"database-BJCrZwax.js","bytes":261},{"name":"history-CtfOuDEh.js","bytes":255},{"name":"activity-Co8H-bw-.js","bytes":252},{"name":"bookmark-FfedviGl.js","bytes":248},{"name":"supabase-public-config-B9Xzj6Ra.js","bytes":213},{"name":"clock-3-DDfWDuFz.js","bytes":187},{"name":"chevron-down-DuTy4Mkb.js","bytes":146},{"name":"instrument-identity-CSMdr4EI.js","bytes":87}],"note":"Filesize only. Download and render timing require field/lab measurement."}
+VETO Charts V91 Review-ready artifact:
+  publishPath: dist/charts-review
+  root: /
+  route: /veto-charts/
+  route: /register/
+  route: /login/
+  route: /account/
+  route: /terms/
+  route: /privacy/
+  route: /risk-disclosure/
+  route: /support/
+  source: exact React charts plus bilingual legal routes; no mock market feed
+
+> test:charts-v11-browser
+> node tests/veto-charts-v11-browser.mjs
+
+PASS V23 360px: new layout, price canvas, scenarios, evidence, Replay, Inspector
+PASS V23 390px: new layout, price canvas, scenarios, evidence, Replay, Inspector
+PASS V23 768px: new layout, price canvas, scenarios, evidence, Replay, Inspector
+PASS V23 1440px: new layout, price canvas, scenarios, evidence, Replay, Inspector
+PASS V23 1920px: new layout, price canvas, scenarios, evidence, Replay, Inspector
+{
+  "browser": "156.0.8078.79",
+  "qaSource": "captured Hyperliquid BTC/4H, pinned capture clock",
+  "metrics": [
+    {
+      "width": 360,
+      "chartTop": 344.6875,
+      "chartHeight": 510
+    },
+    {
+      "width": 390,
+      "chartTop": 347.5,
+      "chartHeight": 510
+    },
+    {
+      "width": 768,
+      "chartTop": 342.828125,
+      "chartHeight": 480
+    },
+    {
+      "width": 1440,
+      "chartTop": -774.9375,
+      "chartHeight": 549.5625
+    },
+    {
+      "width": 1920,
+      "chartTop": -874.734375,
+      "chartHeight": 650
+    }
+  ]
+}
+
+> test:charts-watch-browser
+> node tests/veto-charts-watch-now-browser.mjs
+
+PASS VETO NOW/Watch review 390px
+PASS VETO NOW/Watch review 1440px
+
+> test:charts-market-browser
+> node tests/veto-charts-market-explorer-browser.mjs
+
+PASS VETO V43 market explorer 390px
+PASS VETO V43 market explorer 1440px
+PASS VETO V44 unverified restored Spot market identity
+
+> test:charts-legal-browser
+> node tests/veto-charts-legal-browser.mjs
+
+PASS VETO Charts V45 legal/analytics 390px
+PASS VETO Charts V45 legal/analytics 1440px
+
+> test:charts-mobile-browser
+> node tests/veto-charts-v46-mobile-browser.mjs
+
+PASS V46 chart UX 390px
+PASS V46 chart UX 1440px
+
+> test:charts-browser-v48
+> node tests/veto-charts-v48-lazy-browser.mjs
+
+PASS V48 legal-first loading, lazy Radar/Research/Memory and chart integrity
+
+> test:charts-recovery-browser-v50
+> node tests/veto-charts-v50-recovery-browser.mjs
+
+PASS V50 390px: degraded -> manual retry -> online recovery; no fabricated data
+PASS V50 1440px: degraded -> manual retry -> online recovery; no fabricated data
+
+> test:charts-freshness-browser-v51
+> node tests/veto-charts-v51-freshness-browser.mjs
+
+PASS V51 390px: fast real reconnect, 15m TTL revalidation, no false market identity
+PASS V51 1440px: fast real reconnect, 15m TTL revalidation, no false market identity
+
+> test:charts-touch-browser-v52
+> node tests/veto-charts-v52-touch-browser.mjs
+
+PASS V52 390px: chart pan, touch focus, authentic logo fallback and verified market briefing
+PASS V52 1440px: chart pan, touch focus, authentic logo fallback and verified market briefing
+
+> test:charts-mid-browser-v53
+> node tests/veto-charts-v53-live-mid-browser.mjs
+
+PASS V53 390px: actual mids up/down, fail-closed source and conditional trade plan
+PASS V53 1440px: actual mids up/down, fail-closed source and conditional trade plan
+
+> test:charts-live-browser-v54
+> node tests/veto-charts-v54-live-browser.mjs
+
+PASS V54 390px: read-only WS, flow, trades, book, event, stable OHLCV
+PASS V54 1440px: read-only WS, flow, trades, book, event, stable OHLCV
+
+> test:charts-pulse-browser-v55
+> node tests/veto-charts-v55-pulse-browser.mjs
+
+PASS V55 390px: aligned/divergent source evidence, stale L2 ignored, reconnection revokes health, chart stable
+PASS V55 1440px: aligned/divergent source evidence, stale L2 ignored, reconnection revokes health, chart stable
+
+> test:charts-chain-browser-v56
+> node tests/veto-charts-v56-chain-browser.mjs
+
+PASS V56 390px: verified closed candles + observed flow + read-only health, source-scoped, no order rights
+PASS V56 1440px: verified closed candles + observed flow + read-only health, source-scoped, no order rights
+
+> test:charts-clarity-browser-v58
+> node tests/veto-charts-v58-clarity-browser.mjs
+
+PASS V58 390px: verified levels, guide, tap-to-prove, close-label clearance, unchanged candles
+PASS V58 1440px: verified levels, guide, tap-to-prove, close-label clearance, unchanged candles
+
+> test:charts-market-map-browser-v59
+> node tests/veto-charts-v59-market-map-browser.mjs
+
+PASS V59 390px: same-bar market map, optional two-sided scenarios, untouched OHLCV, preserved mobile fold
+PASS V59 1440px: same-bar market map, optional two-sided scenarios, untouched OHLCV, preserved mobile fold
+
+> test:charts-display-browser-v60
+> node tests/veto-charts-v60-display-browser.mjs
+
+PASS V60 390px: clean/smart/pro, live exact candles, persistence, keyboard and mobile height
+PASS V60 1440px: clean/smart/pro, live exact candles, persistence, keyboard and mobile height
+
+> test:charts-candle-context-browser-v61
+> node tests/veto-charts-v61-candle-context-browser.mjs
+
+PASS V61 390px: source-stamped 20-prior context in X-Ray, unchanged chart and first fold
+PASS V61 1440px: source-stamped 20-prior context in X-Ray, unchanged chart and first fold
+
+> test:charts-effort-browser-v62
+> node tests/veto-charts-v62-effort-result-browser.mjs
+
+PASS V62 390px: captured exact 20-bar venue ratios, closeTime proof, X-Ray-only and unchanged chart
+PASS V62 1440px: captured exact 20-bar venue ratios, closeTime proof, X-Ray-only and unchanged chart
+
+> test:charts-focus-browser-v63
+> node tests/veto-charts-v63-focus-labels-browser.mjs
+
+PASS V63 390px: shared badge rails, unchanged price geometry, progressive evidence help
+PASS V63 1440px: shared badge rails, unchanged price geometry, progressive evidence help
+
+> test:charts-mobile-flow-browser-v64
+> node tests/veto-charts-v64-mobile-flow-browser.mjs
+
+PASS V64 390px: chart / More / overview peek / Ask / scenarios / memory / Time Machine
+PASS V64 1440px: chart / More / overview peek / Ask / scenarios / memory / Time Machine
+
+> test:charts-touch-lens-browser-v65
+> node tests/veto-charts-v65-touch-lens-browser.mjs
+
+PASS V65 390px: evidence expansion and (mobile) pan to pinch
+PASS V65 1440px: evidence expansion and (mobile) pan to pinch
+
+> test:charts-derivatives-browser-v67
+> node tests/veto-charts-v67-derivatives-browser.mjs
+
+PASS V67 390px: Hyperliquid-only fallback; missing venues visible; chart unchanged
+PASS V67 1440px: Hyperliquid-only fallback; missing venues visible; chart unchanged
+
+> test:charts-cvd-browser-v68
+> node tests/veto-charts-v68-observed-cvd-browser.mjs
+
+PASS V68 390px: dedup/snapshot, observed CVD, offline abstention, chart invariant
+PASS V68 1440px: dedup/snapshot, observed CVD, offline abstention, chart invariant
+
+> test:charts-level-benchmark-browser-v69
+> node tests/veto-charts-v69-level-benchmark-browser.mjs
+
+PASS V69 390px: lazy historical report, source labels, unchanged chart
+PASS V69 1440px: lazy historical report, source labels, unchanged chart
+
+> test:charts-lens-passport-browser-v70
+> node tests/veto-charts-v70-lens-passport-browser.mjs
+
+PASS V70 390px: verified passport, provenance, intact candle chart
+PASS V70 1440px: verified passport, provenance, intact candle chart
+
+> test:charts-liquidity-browser-v71
+> node tests/veto-charts-v71-liquidity-browser.mjs
+
+PASS V71 390px: 3-source L2 snapshots, no one-off wall, offline fail-close
+PASS V71 1440px: 3-source L2 snapshots, no one-off wall, offline fail-close
+
+> test:charts-decision-passport-browser-v72
+> node tests/veto-charts-v72-decision-passport-browser.mjs
+
+PASS V72 390px: live-only capture, one pending receipt, offline withheld, chart intact
+PASS V72 1440px: live-only capture, one pending receipt, offline withheld, chart intact
+
+> test:charts-account-browser-v73
+> node tests/veto-charts-v73-account-browser.mjs
+
+PASS V73 390px: account route, responsive, local validation
+PASS V73 1440px: account route, responsive, local validation
+
+> test:charts-institutional-browser
+> node tests/veto-charts-institutional-browser.mjs
+
+PASS institutional 320px
+PASS institutional 360px
+PASS institutional 390px
+PASS institutional 430px
+PASS institutional 768px
+PASS institutional 1024px
+PASS institutional 1440px

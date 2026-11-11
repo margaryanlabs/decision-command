@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import {openChartsFromLanding,observedCandlePaints,clickObservedCandle} from "./charts-browser-helpers.mjs";
 
 // Actual product component, built review artifact, explicitly captured exchange
 // data and capture clock. No product fixture fallback or current-price claim.
@@ -48,13 +49,15 @@ try {
         ? route.fulfill({ contentType: "application/json", body: raw })
         : route.fulfill({ status: 503, body: "QA capture only supports BTC/4H" });
     });
-    await page.goto("http://127.0.0.1:4323");
+    await openChartsFromLanding(page,"http://127.0.0.1:4323");
     const chart = page.locator(".v10-chart");
     await chart.waitFor();
     // V27: the existing feed is a real disclosure of source provenance.
     await page.waitForFunction(() =>
       document.querySelector('[data-v27-source-state="ready"]') !== null,
       { timeout: 6000 });
+    // Measure first paint before scrolling to inspectors and secondary controls.
+    const chartAtFirstPaint = await chart.boundingBox();
     const sourceReceipt = page.locator("[data-v27-source-receipt]");
     const sourceSummary = sourceReceipt.locator("summary");
     const beforeReceipt = await chart.getAttribute("data-end");
@@ -134,10 +137,8 @@ try {
     }
     assert.equal(await chart.getAttribute("data-v15-chart-ink"), "obsidian",
       "the real chart SVG uses the Obsidian canvas renderer");
-    const candleColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
-      (nodes) => nodes.map((node) => getComputedStyle(node).fill),
-    );
-    assert.ok(candleColors.length >= 20 && candleColors.every(
+    const darkPaint = await observedCandlePaints(chart),candleColors=darkPaint.colors;
+    assert.ok(darkPaint.candles >= 20 && candleColors.length===2 && candleColors.every(
       (color) => ["rgb(58, 203, 158)", "rgb(225, 109, 127)"].includes(color)),
       "closed candles use approved black-mode paints (computed SVG presentation)");
     const themeToggle = page.locator("[data-v43-theme-toggle]");
@@ -154,13 +155,11 @@ try {
       "mobile browser chrome must reflect light theme");
     assert.equal(await themeToggle.getAttribute("data-v43-theme-toggle"), "light");
     assert.equal(await chart.getAttribute("data-v19-chart-theme"), "light");
-    const lightColors = await chart.locator("[data-candle-geometry] rect").evaluateAll(
-      (nodes) => nodes.map((node) => getComputedStyle(node).fill),
-    );
+    const lightPaint=await observedCandlePaints(chart),lightColors=lightPaint.colors;
     // V46 deliberately strengthens light-mode candle contrast. Assert the
     // approved visible paints rather than the obsolete V19 light palette.
     const approvedLightInks = ["rgb(8, 115, 94)", "rgb(173, 54, 75)"];
-    assert.ok(lightColors.length >= 20 && lightColors.every((color) => approvedLightInks.includes(color)),
+    assert.ok(lightPaint.candles >= 20 && lightColors.length===2 && lightColors.every((color) => approvedLightInks.includes(color)),
       "light chart must use the V46 higher-contrast candle inks, not dark-theme paint");
     const contrastAgainstWhite = (css) => {
       const channels = css.match(/\d+/g).map(Number).map(n => {
@@ -201,16 +200,7 @@ try {
     assert.equal(await page.locator(".v10-canvas").evaluate(
       (el) => getComputedStyle(el).backgroundColor), "rgb(0, 0, 0)",
       "SVG plot canvas itself must be pure black");
-    const bodies = chart.locator("[data-candle-geometry] rect");
-    const hitIndex = await bodies.evaluateAll((nodes) => nodes.findIndex((node) => {
-      const bounds = node.getBoundingClientRect();
-      if (bounds.width < 1 || bounds.height < 1) return false;
-      const x = bounds.left + bounds.width / 2;
-      const y = bounds.top + bounds.height / 2;
-      return document.elementFromPoint(x, y) === node;
-    }));
-    assert.ok(hitIndex >= 0, "find a visible, unobstructed exchange candle body");
-    await bodies.nth(hitIndex).click({ force: true });
+    await clickObservedCandle(page,chart);
     const ribbon = page.locator("[data-v21-candle-ribbon]");
     await ribbon.waitFor();
     const xr = page.locator("[data-v20-candle-inspector]");
@@ -322,11 +312,11 @@ try {
     await toolControl.click();
     assert.equal(await advanced.isVisible(), false,
       "tools can collapse without shifting market data");
-    const chartAtFirstPaint = await chart.boundingBox();
     if (width <= 900) {
       assert.ok(chartAtFirstPaint.y < 350 && chartAtFirstPaint.height >= 400,
-        "large chart remains visible near first fold on mobile and tablet");
+        "large chart remains visible near first fold on mobile and tablet: "+JSON.stringify({width,...chartAtFirstPaint}));
     }
+    await chart.scrollIntoViewIfNeeded();
     const viewport = async () => [await chart.getAttribute("data-end"), await chart.getAttribute("data-bars")];
     const original = await viewport();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

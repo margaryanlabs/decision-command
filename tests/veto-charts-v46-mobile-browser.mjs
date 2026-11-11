@@ -62,7 +62,7 @@ try {
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", e => pageErrors.push(e.message));
-    await page.goto(url);
+    await page.goto(url+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:12000});
     const workspace = page.locator(".v10-workspace");
     assert.equal(await workspace.getAttribute("data-mobile-ux-version"), "v46");

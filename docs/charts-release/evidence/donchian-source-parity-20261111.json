@@ -1,0 +1,40 @@
+{
+  "upstreamCommit": "4504646bd10580cea21e713785981007f76d937a",
+  "upstreamFile": "src/lib/paper/strategies.ts",
+  "upstreamSha256": "2bb1330d6664bb6a2bc71ce50aab93c739d81d7dd076808a377396e4b69e6554",
+  "status": "LONG_SIGNAL_PARITY_ONLY",
+  "cases": [
+    {
+      "symbol": "BTC",
+      "path": "tests/fixtures/strategy-registry/hyperliquid-btc-1h-20261111.json",
+      "prefixes": 480,
+      "longSignals": 3,
+      "divergences": 0
+    },
+    {
+      "symbol": "BTC",
+      "path": "tests/fixtures/strategy-registry-expanded/btc-1h-20260601-20261019.json",
+      "prefixes": 3360,
+      "longSignals": 54,
+      "divergences": 0
+    },
+    {
+      "symbol": "ETH",
+      "path": "tests/fixtures/strategy-registry/hyperliquid-eth-1h-20261111.json",
+      "prefixes": 480,
+      "longSignals": 4,
+      "divergences": 0
+    },
+    {
+      "symbol": "ETH",
+      "path": "tests/fixtures/strategy-registry-expanded/eth-1h-20260601-20261019.json",
+      "prefixes": 3360,
+      "longSignals": 51,
+      "divergences": 0
+    }
+  ],
+  "limitations": [
+    "DOES_NOT_COMPARE_SHORTS_SIZING_EXITS_OR_PERFORMANCE",
+    "NOT_INDEPENDENT_STRATEGY_QUALIFICATION"
+  ]
+}

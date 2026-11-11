@@ -1279,7 +1279,8 @@ export function VetoChartsContextPanel({
                     : " · scenario selected"
                   : ""}
               </span>
-              <button type="button" onClick={onFullscreen}>
+              {/* Keep the composer's focus from moving the sheet between pointerdown and click. */}
+              <button type="button" onPointerDown={event=>event.preventDefault()} onClick={onFullscreen}>
                 {ru ? "Развернуть анализ" : "Expand analysis"}
               </button>
             </div>

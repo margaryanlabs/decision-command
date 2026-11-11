@@ -70,7 +70,7 @@ try {
     });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(host);
+    await page.goto(host+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
 
     const expectIntelligence = async target => {
@@ -141,7 +141,7 @@ try {
     // first tab must halt the second tab instead of silently overwriting it.
     const other = await context.newPage();
     other.on("pageerror", error => errors.push(error.message));
-    await other.goto(host);
+    await other.goto(host+"/veto-charts/");
     await other.locator('[data-v27-source-state="ready"]').waitFor({ timeout: 9000 });
     await expectIntelligence(other);
     await other.locator("[data-v30-follow-condition]").click();

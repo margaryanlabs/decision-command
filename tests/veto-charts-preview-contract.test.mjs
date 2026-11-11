@@ -221,7 +221,11 @@ test("VETO Charts dedicated release workflow launches real Chromium with Linux d
   assert.doesNotMatch(workflow, /continue-on-error:[ ]*true/);
   const browser = text("tests/veto-charts-institutional-browser.mjs");
   assert.match(browser, /name: "Tools and indicators"/);
-  assert.match(browser, /name: "Workspace sections"/);
+  // The current shared command palette is reachable at all breakpoints;
+  // the historical Workspace sections nav is no longer mounted everywhere.
+  assert.match(browser, /keyboard[.]press\("Control\+k"\)/);
+  assert.match(browser, /data-v26-palette-overlay/);
+  assert.match(browser, /fill\("Scenarios"\)/);
   assert.match(browser, /name: "Chart mode"/);
   assert.match(browser, /await modeButton\("Clean"\)[.]click\(\)/);
   assert.doesNotMatch(browser, /name: "Workspace modes"/);

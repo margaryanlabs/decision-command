@@ -58,7 +58,7 @@ try{
     });
     const page=await context.newPage(),errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    await page.goto(url+"/");
+    await page.goto(url+"/veto-charts/");
     await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:15000});
     const chart=page.locator(".v10-chart");
     const count=await chart.getAttribute("data-bars");

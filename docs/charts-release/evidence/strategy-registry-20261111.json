@@ -1,0 +1,1326 @@
+{
+  "kind": "EXPLORATORY_RECORDED_MARKET_RESEARCH",
+  "strategyVersion": "pr754-donchian20-long-v113/1.0",
+  "selection": "BTC_AND_ETH_480_HOURS_ALL_THREE_COST_PRESETS_NO_WINNER_FILTER",
+  "limitations": [
+    "RETROSPECTIVE_DATA_NOT_POINT_IN_TIME_ARCHIVE",
+    "FIRST_HALF_WARMUP_THREE_LATER_FIXED_WINDOWS",
+    "NO_INDEPENDENT_OOS",
+    "NO_PARAMETER_ROBUSTNESS",
+    "NO_MULTIPLE_TESTING_CORRECTION",
+    "FUNDING_ASSUMED",
+    "BAR_CLOSE_DRAWDOWN_ONLY",
+    "NO_EXECUTION_OR_PROFIT_CERTIFICATION"
+  ],
+  "datasets": [
+    {
+      "symbol": "BTC",
+      "fixture": "tests/fixtures/strategy-registry/hyperliquid-btc-1h-20261111.json",
+      "receipt": {
+        "source": "HYPERLIQUID_PUBLIC_INFO",
+        "symbol": "BTC",
+        "interval": "1h",
+        "asOf": 1794384676482,
+        "bars": 480,
+        "firstAt": 1792656000000,
+        "lastAt": 1794383999999,
+        "sha256": "0397959ee467aeb2e4046987c9af07aedc3c30c698d950be51a14884ff06abeb",
+        "timestampAttestation": "NONE"
+      },
+      "scenarios": [
+        {
+          "name": "base",
+          "costs": {
+            "feeBps": 7,
+            "slippageBps": 5,
+            "fundingBpsPer8h": 2
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "BTC",
+              "interval": "1h",
+              "asOf": 1794384676482,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "0397959ee467aeb2e4046987c9af07aedc3c30c698d950be51a14884ff06abeb",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 7,
+                "slippageBps": 5,
+                "fundingBpsPer8h": 2
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "NON_POSITIVE_NET_RESULT",
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 1,
+              "netUsd": -10.9827780172629,
+              "expectancyUsd": -10.9827780172629,
+              "profitFactor": null,
+              "worstFoldPct": -1.0982778017262995,
+              "maxBarCloseDrawdownPct": 1.1570166590168744,
+              "meanDeltaVsBuyHoldPp": 0.5572944972404459,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.0982778017262995,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 0.6224802288398121,
+              "slippageUsd": 0.4446263177994003,
+              "estimatedFundingUsd": 0.24732686806735285
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -48.893439631515015,
+              "meanFoldReturnPct": -1.6297813210505014,
+              "worstFoldPct": -2.1711510693331326,
+              "maxBarCloseDrawdownPct": 2.5099928634749755,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 6,
+              "sumNetUsd": -19.08842324571055,
+              "meanFoldReturnPct": -0.6362807748570121,
+              "worstFoldPct": -1.360945366318056,
+              "maxBarCloseDrawdownPct": 1.9427568768123695,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": -2.208641475233838,
+              "meanFoldReturnPct": -0.0736213825077936,
+              "worstFoldPct": -0.2208641475233808,
+              "maxBarCloseDrawdownPct": 1.4352344690283119,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -27.701612934476497,
+              "meanFoldReturnPct": -0.923387097815879,
+              "worstFoldPct": -2.664469547641646,
+              "maxBarCloseDrawdownPct": 2.87157612985123,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 1,
+              "sumNetUsd": -10.9827780172629,
+              "meanFoldReturnPct": -0.3660926005754332,
+              "worstFoldPct": -1.0982778017262995,
+              "maxBarCloseDrawdownPct": 1.1570166590168744,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        },
+        {
+          "name": "stress",
+          "costs": {
+            "feeBps": 12,
+            "slippageBps": 15,
+            "fundingBpsPer8h": 5
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "BTC",
+              "interval": "1h",
+              "asOf": 1794384676482,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "0397959ee467aeb2e4046987c9af07aedc3c30c698d950be51a14884ff06abeb",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 12,
+                "slippageBps": 15,
+                "fundingBpsPer8h": 5
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "NON_POSITIVE_NET_RESULT",
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 1,
+              "netUsd": -12.231549952244766,
+              "expectancyUsd": -12.231549952244766,
+              "profitFactor": null,
+              "worstFoldPct": -1.2231549952244958,
+              "maxBarCloseDrawdownPct": 1.2231549952244904,
+              "meanDeltaVsBuyHoldPp": 0.7827632801784445,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.2231549952244958,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 1.0660485617259288,
+              "slippageUsd": 1.3325399685130552,
+              "estimatedFundingUsd": 0.6180083821289453
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -58.162258434166496,
+              "meanFoldReturnPct": -1.9387419478055559,
+              "worstFoldPct": -2.3980516805106378,
+              "maxBarCloseDrawdownPct": 2.7790282694340425,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 6,
+              "sumNetUsd": -28.41061960928716,
+              "meanFoldReturnPct": -0.9470206536429012,
+              "worstFoldPct": -1.6793514415948008,
+              "maxBarCloseDrawdownPct": 2.0500629739458986,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": -5.300155821672164,
+              "meanFoldReturnPct": -0.1766718607224068,
+              "worstFoldPct": -0.5300155821672203,
+              "maxBarCloseDrawdownPct": 1.5947296062771872,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -35.71444835759822,
+              "meanFoldReturnPct": -1.190481611919943,
+              "worstFoldPct": -2.926348636074416,
+              "maxBarCloseDrawdownPct": 2.869213836156858,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 1,
+              "sumNetUsd": -12.231549952244766,
+              "meanFoldReturnPct": -0.4077183317414986,
+              "worstFoldPct": -1.2231549952244958,
+              "maxBarCloseDrawdownPct": 1.2231549952244904,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        },
+        {
+          "name": "extreme",
+          "costs": {
+            "feeBps": 20,
+            "slippageBps": 30,
+            "fundingBpsPer8h": 10
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "BTC",
+              "interval": "1h",
+              "asOf": 1794384676482,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "0397959ee467aeb2e4046987c9af07aedc3c30c698d950be51a14884ff06abeb",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 20,
+                "slippageBps": 30,
+                "fundingBpsPer8h": 10
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "NON_POSITIVE_NET_RESULT",
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 1,
+              "netUsd": -14.206945493388227,
+              "expectancyUsd": -14.206945493388227,
+              "profitFactor": null,
+              "worstFoldPct": -1.42069454933883,
+              "maxBarCloseDrawdownPct": 1.4206945493388274,
+              "meanDeltaVsBuyHoldPp": 1.143381483045754,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.42069454933883,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 1.774011377245509,
+              "slippageUsd": 2.66094023319266,
+              "estimatedFundingUsd": 1.2350299245259482
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -72.23031498166279,
+              "meanFoldReturnPct": -2.4076771660554255,
+              "worstFoldPct": -2.7547971539027327,
+              "maxBarCloseDrawdownPct": 3.1769630301106186,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 8,
+              "sumNetUsd": -59.233166456657926,
+              "meanFoldReturnPct": -1.974438881888596,
+              "worstFoldPct": -3.2643322354530047,
+              "maxBarCloseDrawdownPct": 3.2643322354530024,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": -9.694674284210254,
+              "meanFoldReturnPct": -0.32315580947367417,
+              "worstFoldPct": -0.9694674284210225,
+              "maxBarCloseDrawdownPct": 1.8207162281063574,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -48.508389984760846,
+              "meanFoldReturnPct": -1.6169463328253642,
+              "worstFoldPct": -3.3448466715742864,
+              "maxBarCloseDrawdownPct": 2.8655960921695653,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 1,
+              "sumNetUsd": -14.206945493388227,
+              "meanFoldReturnPct": -0.47356484977961005,
+              "worstFoldPct": -1.42069454933883,
+              "maxBarCloseDrawdownPct": 1.4206945493388274,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "symbol": "ETH",
+      "fixture": "tests/fixtures/strategy-registry/hyperliquid-eth-1h-20261111.json",
+      "receipt": {
+        "source": "HYPERLIQUID_PUBLIC_INFO",
+        "symbol": "ETH",
+        "interval": "1h",
+        "asOf": 1794384676977,
+        "bars": 480,
+        "firstAt": 1792656000000,
+        "lastAt": 1794383999999,
+        "sha256": "1c14f86fff62b28ee5373894a19333e2fc116163ef4195f79d0d1d4c88d934e6",
+        "timestampAttestation": "NONE"
+      },
+      "scenarios": [
+        {
+          "name": "base",
+          "costs": {
+            "feeBps": 7,
+            "slippageBps": 5,
+            "fundingBpsPer8h": 2
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "ETH",
+              "interval": "1h",
+              "asOf": 1794384676977,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "1c14f86fff62b28ee5373894a19333e2fc116163ef4195f79d0d1d4c88d934e6",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 7,
+                "slippageBps": 5,
+                "fundingBpsPer8h": 2
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 2,
+              "netUsd": 7.857937914709753,
+              "expectancyUsd": 3.9289689573548765,
+              "profitFactor": null,
+              "worstFoldPct": -1.0982778017262995,
+              "maxBarCloseDrawdownPct": 1.0982778017262944,
+              "meanDeltaVsBuyHoldPp": 1.6270560691717246,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 1.8840715931972785,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.0982778017262995,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 1.2657255271310084,
+              "slippageUsd": 0.9040922478702021,
+              "estimatedFundingUsd": 0.31477964799640257
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -27.849612255407074,
+              "meanFoldReturnPct": -0.9283204085135685,
+              "worstFoldPct": -2.2935332497223904,
+              "maxBarCloseDrawdownPct": 2.5275326310990747,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 8,
+              "sumNetUsd": -30.844655224582393,
+              "meanFoldReturnPct": -1.0281551741527377,
+              "worstFoldPct": -2.532457118416709,
+              "maxBarCloseDrawdownPct": 3.46032260311902,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": 7.124474227283857,
+              "meanFoldReturnPct": 0.23748247424280056,
+              "worstFoldPct": 0,
+              "maxBarCloseDrawdownPct": 1.9582380838803333,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -40.95374416044213,
+              "meanFoldReturnPct": -1.3651248053480651,
+              "worstFoldPct": -3.615735612084381,
+              "maxBarCloseDrawdownPct": 4.503597799580336,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 2,
+              "sumNetUsd": 7.857937914709753,
+              "meanFoldReturnPct": 0.26193126382365967,
+              "worstFoldPct": -1.0982778017262995,
+              "maxBarCloseDrawdownPct": 1.0982778017262944,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        },
+        {
+          "name": "stress",
+          "costs": {
+            "feeBps": 12,
+            "slippageBps": 15,
+            "fundingBpsPer8h": 5
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "ETH",
+              "interval": "1h",
+              "asOf": 1794384676977,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "1c14f86fff62b28ee5373894a19333e2fc116163ef4195f79d0d1d4c88d934e6",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 12,
+                "slippageBps": 15,
+                "fundingBpsPer8h": 5
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 2,
+              "netUsd": 5.570722968063354,
+              "expectancyUsd": 2.785361484031677,
+              "profitFactor": null,
+              "worstFoldPct": -1.2231549952244958,
+              "maxBarCloseDrawdownPct": 1.2231549952244904,
+              "meanDeltaVsBuyHoldPp": 1.7850722296778863,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 1.7802272920308226,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.2231549952244958,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 2.1676410107870554,
+              "slippageUsd": 2.7095765411011863,
+              "estimatedFundingUsd": 0.7865561170345585
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -37.45601393196258,
+              "meanFoldReturnPct": -1.2485337977320914,
+              "worstFoldPct": -2.6479907326775076,
+              "maxBarCloseDrawdownPct": 2.8122018369172905,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 8,
+              "sumNetUsd": -60.16920277742204,
+              "meanFoldReturnPct": -2.005640092580733,
+              "worstFoldPct": -4.692553572484803,
+              "maxBarCloseDrawdownPct": 4.692553572484803,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": 4.038649330388939,
+              "meanFoldReturnPct": 0.13462164434629997,
+              "worstFoldPct": 0,
+              "maxBarCloseDrawdownPct": 2.1566314145561245,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -47.98144392227328,
+              "meanFoldReturnPct": -1.5993814640757773,
+              "worstFoldPct": -3.874765175813011,
+              "maxBarCloseDrawdownPct": 4.564237286897333,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 2,
+              "sumNetUsd": 5.570722968063354,
+              "meanFoldReturnPct": 0.18569076560210895,
+              "worstFoldPct": -1.2231549952244958,
+              "maxBarCloseDrawdownPct": 1.2231549952244904,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        },
+        {
+          "name": "extreme",
+          "costs": {
+            "feeBps": 20,
+            "slippageBps": 30,
+            "fundingBpsPer8h": 10
+          },
+          "passport": {
+            "version": "charts-strategy-passport/1.0",
+            "registryVersion": "charts-strategy-registry/1.0",
+            "strategyId": "DONCHIAN_20",
+            "strategyVersion": "pr754-donchian20-long-v113/1.0",
+            "dataset": {
+              "source": "HYPERLIQUID_PUBLIC_INFO",
+              "symbol": "ETH",
+              "interval": "1h",
+              "asOf": 1794384676977,
+              "bars": 480,
+              "firstAt": 1792656000000,
+              "lastAt": 1794383999999,
+              "sha256": "1c14f86fff62b28ee5373894a19333e2fc116163ef4195f79d0d1d4c88d934e6",
+              "timestampAttestation": "NONE"
+            },
+            "spec": {
+              "id": "DONCHIAN_20",
+              "title": "Donchian 20",
+              "source": {
+                "repository": "margaryanlabs/decision-command",
+                "commit": "4504646bd10580cea21e713785981007f76d937a",
+                "file": "src/lib/paper/strategies.ts",
+                "pr": 754
+              },
+              "version": "pr754-donchian20-long-v113/1.0",
+              "ideaAt": null,
+              "independentlyRegisteredAt": null,
+              "implementation": "src/domain/veto-charts-donchian-research.ts",
+              "markets": [
+                "BTC",
+                "ETH"
+              ],
+              "timeframe": "1h",
+              "parameters": {
+                "channelBars": 20,
+                "confirmationCloses": 2,
+                "historyBars": 120,
+                "minimumBars": 85,
+                "emaFast": 21,
+                "emaSlow": 55,
+                "adxPeriod": 14,
+                "minimumAdx": 23,
+                "minimumAtrPct": 0.06,
+                "maximumAtrPct": 8,
+                "highVolAtrPct": 5,
+                "highVolStdPct": 5
+              },
+              "entryRules": "Two closed prices above the prior 20-bar high (excluding both confirmation bars); EMA21>EMA55, ADX14>=23; original volatility veto.",
+              "exitRules": "V113: 2.2% stop, 4.4% target, fold flush, daily/drawdown halt. Stop-first; adverse stop gaps; risk exit at next open.",
+              "riskPolicy": {
+                "version": "v113-long-flat-risk/1.0",
+                "initialEquityUsd": 1000,
+                "allocationPct": 45,
+                "stopPct": 2.2,
+                "targetPct": 4.4,
+                "dailyLossHaltPct": 3,
+                "drawdownHaltPct": 8,
+                "execution": "NEXT_BAR_OPEN_STOP_FIRST",
+                "drawdownMeasurement": "BAR_CLOSE_EQUITY",
+                "funding": "ASSUMPTION_OR_OBSERVED_RATE_ESTIMATE"
+              },
+              "costModel": "Selected V113 fees/slippage per side; funding assumption or observed-rate estimate; no oracle settlement, queue or market impact.",
+              "adaptations": [
+                "LONG_FLAT_ONLY",
+                "V113_EXITS_NOT_PR754_ATR_PARTIALS",
+                "V113_ALLOCATION_NOT_PR754_RISK_SIZING",
+                "NO_CLIENT_LIVE_ENGINE"
+              ],
+              "researchStatus": "HISTORICAL_ONLY",
+              "backtestStatus": "RUN_REQUIRED_PER_DATASET",
+              "forwardPaperStatus": "NOT_CONNECTED",
+              "rejectionReason": "NO_PREREGISTERED_OOS_OR_FORWARD_EVIDENCE",
+              "evidenceLinks": [
+                "docs/charts-release/STRATEGY_REGISTRY_20261111.md"
+              ],
+              "authorizesTrade": false
+            },
+            "assumptions": {
+              "engineVersion": "charts-historical-v113/1.0",
+              "costs": {
+                "feeBps": 20,
+                "slippageBps": 30,
+                "fundingBpsPer8h": 10
+              },
+              "fundingMethod": "FLAT_ASSUMPTION",
+              "fundingRateCount": 0,
+              "usesRealFunding": false
+            },
+            "researchStage": "HISTORICAL_TEST",
+            "independentlyRegisteredAt": null,
+            "testedCandidateCount": 4,
+            "inventoriedPr754Candidates": 9,
+            "multipleTestingCorrection": "NOT_APPLIED",
+            "independentOos": "MISSING",
+            "parameterRobustness": "NOT_TESTED",
+            "forwardPaper": "NOT_CONNECTED",
+            "forwardPaperPlan": {
+              "state": "BLOCKED",
+              "target": "EXISTING_CHARTS_PAPER_WORKER",
+              "workerStrategy": null,
+              "balance": "SEPARATE_NEW_EXPERIMENT_REQUIRED",
+              "canStart": false
+            },
+            "authorizesTrade": false,
+            "state": "HISTORICAL_DESCRIPTIVE",
+            "reason": "EXPLORATORY_HISTORY_NOT_QUALIFICATION",
+            "blockers": [
+              "INSUFFICIENT_TRADE_SAMPLE",
+              "NO_INDEPENDENT_PREREGISTRATION",
+              "NO_INDEPENDENT_OOS",
+              "MULTIPLE_TESTING_UNCORRECTED",
+              "PARAMETER_ROBUSTNESS_NOT_TESTED",
+              "UNCERTAINTY_NOT_ESTIMATED",
+              "NO_FORWARD_PAPER",
+              "SERVER_ADAPTER_AND_RISK_REVIEW_REQUIRED"
+            ],
+            "results": {
+              "closedTrades": 2,
+              "netUsd": 2.089280869511029,
+              "expectancyUsd": 1.0446404347555145,
+              "profitFactor": null,
+              "worstFoldPct": -1.4094670044286328,
+              "maxBarCloseDrawdownPct": 1.4094670044286317,
+              "meanDeltaVsBuyHoldPp": 2.04101825168916,
+              "betterThanControlFolds": 2,
+              "folds": [
+                {
+                  "index": 1,
+                  "startAt": 1793520000000,
+                  "endAt": 1793807999999,
+                  "returnPct": 1.6183950913797318,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 2,
+                  "startAt": 1793808000000,
+                  "endAt": 1794095999999,
+                  "returnPct": -1.4094670044286328,
+                  "trades": 1,
+                  "halted": false
+                },
+                {
+                  "index": 3,
+                  "startAt": 1794096000000,
+                  "endAt": 1794383999999,
+                  "returnPct": 0,
+                  "trades": 0,
+                  "halted": false
+                }
+              ],
+              "feesUsd": 3.60712634730539,
+              "slippageUsd": 5.410802622073831,
+              "estimatedFundingUsd": 1.4595808071357284
+            }
+          },
+          "allResults": [
+            {
+              "strategy": "MOMENTUM_PROXY",
+              "closedTrades": 7,
+              "sumNetUsd": -52.362112532634654,
+              "meanFoldReturnPct": -1.7454037510878297,
+              "worstFoldPct": -3.192421278454005,
+              "maxBarCloseDrawdownPct": 3.2502665684074823,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "REVERSION_PROXY",
+              "closedTrades": 8,
+              "sumNetUsd": -75.65060677954521,
+              "meanFoldReturnPct": -2.521686892651509,
+              "worstFoldPct": -5.342205159537993,
+              "maxBarCloseDrawdownPct": 5.342205159537991,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BREAKOUT_PROXY",
+              "closedTrades": 2,
+              "sumNetUsd": -0.8751989148885464,
+              "meanFoldReturnPct": -0.02917329716295436,
+              "worstFoldPct": -0.08751989148886308,
+              "maxBarCloseDrawdownPct": 2.476721101671164,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "BUY_HOLD",
+              "closedTrades": 3,
+              "sumNetUsd": -59.141266681164055,
+              "meanFoldReturnPct": -1.9713755560387938,
+              "worstFoldPct": -4.288910495292342,
+              "maxBarCloseDrawdownPct": 4.6569452751516565,
+              "status": "INSUFFICIENT_SAMPLE"
+            },
+            {
+              "strategy": "DONCHIAN_20",
+              "closedTrades": 2,
+              "sumNetUsd": 2.089280869511029,
+              "meanFoldReturnPct": 0.06964269565036633,
+              "worstFoldPct": -1.4094670044286328,
+              "maxBarCloseDrawdownPct": 1.4094670044286317,
+              "status": "INSUFFICIENT_SAMPLE"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
