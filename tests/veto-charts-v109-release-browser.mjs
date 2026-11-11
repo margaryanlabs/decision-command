@@ -256,9 +256,17 @@ try{
       const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
         strategy:"MOMENTUM",status:"RUNNING",created_at:"2026-11-01T12:00:00Z",
         last_observed_at:"2026-11-02T12:00:00Z",initial:1000,equity:999,
-        realized:-1,fees:.5,fills:[qaFill]};
+        realized:-1,fees:.5,high_water:1000,qty:0,basis:0,cash:999,
+        last_price:100,risk_mode:"balanced",last_decision:"WAIT",
+        last_reason:"QA_WAIT",tick_count:1,
+        ticks:[{slot:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
+          recorded_at:"2026-11-02T12:00:00Z",market_price:100,equity_usd:999,
+          decision:"WAIT",reason:"QA_WAIT",source:"QA_FIXTURE"}],fills:[qaFill]};
       const qaPublic={...qaRun,id:"qa-public-run",public_observer:true,
         strategy:"VETO_GUARDED",equity:988};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_observer(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(qaPublic)}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({runs:[qaRun,qaPublic]})}));
@@ -344,6 +352,27 @@ try{
         await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify(payload)});
       });
+      // V125 account separates the owner Paper control plane from the public observer.
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Боты"}).click();
+      const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
+      await inlinePaper.waitFor({state:"visible",timeout:15000});
+      assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
+        "embedded Paper control is an accessible page section, not a modal");
+      const ownerRuns=inlinePaper.locator(".v75-select-run button")
+        .filter({hasText:"BTC / MOMENTUM"});
+      await ownerRuns.first().waitFor({state:"visible",timeout:15000});
+      assert.equal(await ownerRuns.count(),1,"owner run appears exactly once");
+      assert.equal(await inlinePaper.locator(".v75-public-arena-agent").count(),1,
+        "public run selector excludes server-owned nonpublic rows");
+      await ownerRuns.first().click();
+      assert.match(await inlinePaper.innerText(),/QA_WAIT/,
+        "Paper view explains the real owner-selected decision fixture");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Обзор"}).click();
+      await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
+        "Command Center counts only owner-scoped Paper runs, not public observers");
+      assert.match(await page.locator("[data-v125-pulse]").innerText(),/ОЖИДАЮТ СЕРВЕР/,
+        "stale Paper heartbeat remains visibly stale");
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
@@ -378,7 +407,8 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -458,7 +488,8 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);

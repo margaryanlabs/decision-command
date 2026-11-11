@@ -193,14 +193,14 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(request!==generation.current)return;
    if(!publicResult.error){
      const values=(publicResult.data as {runs?:unknown}|null)?.runs;
-     setPublicRuns(Array.isArray(values)?values.filter(valid):[]);
+     setPublicRuns(Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===true):[]);
    }
    if(userId){
     const result=await supabase.rpc("veto_chart_paper_dashboard");
     if(request!==generation.current)return;
     if(result.error)throw result.error;
     const values=(result.data as {runs?:unknown}|null)?.runs;
-    const personal=Array.isArray(values)?values.filter(valid):[];
+    const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
     setRuns(personal);
     setSelected(previous=>{
       if(ownerChanged)return personal[0]?.id??"observer";
