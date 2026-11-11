@@ -55,3 +55,49 @@ font:600 11px/1.6 Inter,system-ui,sans-serif}
 .vc125-qa-banner svg{flex:none;margin-top:2px}
 .vc125-qa-banner strong{display:block;font:760 10px ui-monospace,monospace;
 letter-spacing:.1em;margin-bottom:3px;color:#f6e4e9}
+
+/* V127 Watch Center — device-only, no server-Paper authority. */
+.vc127-watch{display:grid;gap:18px;color:var(--v19-text,#f4f1f2);min-width:0}
+.vc127-watch-head{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.vc127-watch-head small{font:750 10px ui-monospace,monospace;color:#b58492;letter-spacing:.12em}
+.vc127-watch-head h3{font-size:clamp(25px,4vw,38px);letter-spacing:-.048em;margin:8px 0}
+.vc127-watch-head p{color:#b1aab0;font-size:12px;line-height:1.6;margin:0}
+.vc127-open-chart,.vc127-watch-empty a{display:inline-flex;align-items:center;justify-content:center;
+gap:8px;border:1px solid #75495b;border-radius:9px;background:#392631;color:#f3e5ec;
+text-decoration:none;padding:10px 13px;font:740 11px system-ui;min-height:44px;white-space:nowrap}
+.vc127-warning{display:flex;gap:12px;align-items:flex-start;border:1px solid #493840;
+background:#231b21;border-radius:11px;padding:14px;color:#cdbdc5}
+.vc127-warning svg{flex:none;margin-top:3px}
+.vc127-warning p{font-size:11px;line-height:1.65;margin:0}
+.vc127-warning strong{color:#f5dfe7}
+.vc127-watch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vc127-watch-metrics>div{display:flex;flex-direction:column;gap:10px;border:1px solid #363037;
+background:#18171b;border-radius:10px;padding:15px;min-width:0}
+.vc127-watch-metrics span{color:#b2a7b1;font:730 9px/1.5 ui-monospace,monospace}
+.vc127-watch-metrics strong{font:740 clamp(21px,3vw,30px) ui-monospace,monospace;color:#eee9ed}
+.vc127-info{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #593c49;
+background:#241c23;border-radius:10px;font-size:12px;line-height:1.65;color:#decbd4}
+.vc127-watch-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;
+border:1px dashed #4a3b47;border-radius:13px;background:#1c1a20;padding:22px}
+.vc127-watch-empty>svg{color:#b77e90}
+.vc127-watch-empty p{color:#aca5af;font-size:12px;line-height:1.6;max-width:62ch;margin:0}
+.vc127-watch-rows{display:grid;gap:10px}
+.vc127-watch-rows article{display:grid;gap:12px;border:1px solid #39323d;background:#17171b;
+padding:16px;border-radius:12px;min-width:0}
+.vc127-watch-row-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.vc127-watch-row-title>div{display:grid;gap:5px}
+.vc127-watch-row-title strong{font:740 15px ui-monospace,monospace}
+.vc127-watch-row-title span{font-size:12px;color:#b9aeb7}
+.vc127-watch-row-title .vc127-watch-status{font:730 10px/1.5 ui-monospace,monospace;
+color:#e0c9d1;background:#322530;border:1px solid #594251;border-radius:7px;padding:5px 9px}
+.vc127-watch-rows article[data-v127-status="DATA_GAP"] .vc127-watch-status{
+border-color:#77574e;color:#e0baa7}
+.vc127-watch-receipt{display:flex;flex-wrap:wrap;gap:9px 18px;color:#aba3ad;font-size:11px}
+.vc127-watch-receipt span{display:inline-flex;align-items:center;gap:5px}
+.vc127-chart-link{display:inline-flex;align-items:center;gap:8px;width:max-content;
+color:#e3b8c9;font-size:11px;text-decoration:none;min-height:34px}
+.vc127-chart-unavailable{font-size:11px;color:#b9aab2}
+.vc127-watch-footnote{font-size:11px;line-height:1.55;color:#aaa2aa;margin:0}
+@media(max-width:850px){.vc127-watch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.vc127-watch-head{align-items:stretch;flex-direction:column}
+.vc127-watch-row-title{flex-direction:column}.vc127-open-chart{width:100%}}

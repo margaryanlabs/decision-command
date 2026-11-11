@@ -51,3 +51,19 @@ test("Paper workspace deep-links to the same authenticated account tab",()=>{
  assert.match(paper,/\/account\/\?view=bots/);
  assert.doesNotMatch(paper,/exchange\.order|placeOrder/);
 });
+
+test("V127 Watch Center reads validated device archive only; no phantom background monitoring",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const center=read("../src/components/charts/veto-charts-v127-watch-center.tsx");
+ const watch=read("../src/components/charts/veto-charts-scenario-watch.tsx");
+ const archive=read("../src/domain/veto-watch-archive.ts");
+ assert.match(account,/tab==="watch"/);
+ assert.match(center,/readWatchArchive\(window\.localStorage/);
+ assert.match(center,/window\.addEventListener\("storage"/);
+ assert.match(center,/сохранены только в этом браузере/);
+ assert.match(center,/Работает только при открытом терминале/);
+ assert.doesNotMatch(center,/fetchCandles|setInterval\(|\.rpc\(|writeWatchArchive/);
+ assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
+ assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
+ assert.match(account,/params\.get\("view"\)/);
+});

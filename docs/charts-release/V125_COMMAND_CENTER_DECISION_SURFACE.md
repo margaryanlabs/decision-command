@@ -89,3 +89,18 @@ V126 code now:
 - Paper account deep links, owner/public filtering and QA exercise of mobile Paper controls.
 
 Release gate remains required and must not be disabled. A successful Render static QA build with synthetic auth proves **UI only**; it does not prove real Supabase sign-in, private RLS or a deployable SSR API.
+
+## V127 — Device-only Watch Center in personal workspace
+
+Account adds a **Watch Center** tab (desktop and mobile More) and Overview shortcut.
+Its read-only view uses the identical validated `veto-charts-scenario-watches-v1`
+archive consumed by the terminal, with a single exported storage-key constant
+and ten-item limit. It shows saved WAITING / CONFIRMED / DATA_GAP states,
+observation timestamps, level and market links, and specifically discloses:
+**it is browser-local, shared across users on the same device, not synchronized,
+and only the open terminal polls new market data**.
+
+The account NEVER creates, modifies, re-evaluates or persists Watch entries.
+A corrupt archive remains intact and is surfaced as an error with an instruction
+to export via the terminal. This deliberately avoids claiming 24/7 server alerts.
+Cloud per-user watches require a later owner-scoped database and worker design.
