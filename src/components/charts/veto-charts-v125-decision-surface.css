@@ -26,3 +26,26 @@ font:730 9px ui-monospace,monospace;letter-spacing:.035em;color:var(--v19-muted,
 @media(max-width:700px){.v125-surface-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .v125-effort{grid-column:1/-1}.v125-boundary,.v125-effort{padding:10px}
 .v125-boundary strong{font-size:16px}.v125-surface-title{font-size:9px;flex-wrap:wrap}}
+
+/* Explicitly optional Risk Lens, expanded only when the trader requests it. */
+.v125-risk-lens{border-top:1px solid var(--v19-line,#39323c);margin-top:12px;padding-top:10px}
+.v125-risk-lens summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;
+font:730 10px/1.45 ui-monospace,monospace;color:var(--v19-text,#f3eff2);list-style:none}
+.v125-risk-lens summary::-webkit-details-marker{display:none}
+.v125-risk-lens summary>span{display:inline-flex;gap:7px;align-items:center}
+.v125-risk-lens summary>span:last-child{color:var(--v19-muted,#a9a4ae);font-weight:600;text-align:right}
+.v125-risk-content>p{font-size:11px;line-height:1.6;color:var(--v19-muted,#aaa)}
+.v125-risk-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:13px}
+.v125-risk-fields label{display:flex;flex-direction:column;gap:7px;font-size:10px;line-height:1.35;color:var(--v19-muted,#aaa)}
+.v125-risk-fields :is(select,input){font:650 12px ui-monospace,monospace;min-height:40px;width:100%;
+background:var(--v19-control,#26222a);color:var(--v19-text,#eee);
+border:1px solid var(--v19-line-strong,#473b46);border-radius:7px;padding:8px;min-width:0}
+.v125-risk-output{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.v125-risk-output>div{display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--v19-control,#28232b);border-radius:7px}
+.v125-risk-output small{font:730 9px/1.35 ui-monospace,monospace;color:var(--v19-muted,#aaa)}
+.v125-risk-output strong{font:720 15px ui-monospace,monospace;color:var(--v19-text,#eee)}
+.v125-risk-unavailable,.v125-risk-disclaimer{font-size:10px;line-height:1.6;color:var(--v19-muted,#aaa)}
+.v125-risk-disclaimer{display:flex;align-items:flex-start;gap:8px;margin-top:12px}
+.v125-risk-disclaimer svg{flex:none}
+@media(max-width:900px){.v125-risk-fields,.v125-risk-output{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.v125-risk-lens summary{flex-wrap:wrap}.v125-risk-output strong{font-size:13px}}

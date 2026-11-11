@@ -3,6 +3,7 @@ import {ArrowDown,ArrowUp,Compass,Info,ShieldAlert} from "lucide-react";
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
+import {VetoChartsV125RiskLens} from "./veto-charts-v125-risk-lens";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 
 export function VetoChartsV125DecisionSurface({context,ru,onScenario}:{
@@ -59,6 +60,8 @@ export function VetoChartsV125DecisionSurface({context,ru,onScenario}:{
        (ru?"Нужно 21 закрытая свеча":"Requires 21 closed candles")}</small>
     </div>
    </div>}
+   {data.state==="READY"&&<VetoChartsV125RiskLens ru={ru}
+     above={data.above} below={data.below}/>}
    <footer>{ru?"Условия требуют двух последующих закрытий. Не ордер и не прогноз прибыли.":
      "Conditions require two subsequent closed bars. Not an order or profit forecast."}</footer>
  </section>;
