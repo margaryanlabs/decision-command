@@ -32,12 +32,13 @@ Condition validity: exact `chartSliceKey`, `READY` OHLCV, 2 future consecutive c
 - Account-side embedded Paper Bot, old terminal overlay preserved.
 - Desktop/mobile navigation updates and Paper -> verified market chart link.
 - Conditional Decision Surface, closed-bar OHLCV effort/range warning, current-only guards.
+- Opt-in Risk Lens with scenario-boundary hypothetical loss, optional account equity and assumed costs, no exchange call.
 - V125 source-contract test.
 
 ## Not implemented; future slices
 
 P0:
-1. Dedicated, accessible interactive Risk Lens (reuse `veto-trade-risk-preview.ts` and `paper-risk-planner.ts`); user-supplied hypothetical account size, notional and costs. Show loss *before* R:R, never defaults disguised as real capital.
+1. **Implemented first slice:** optional interactive Risk Lens reusing `veto-trade-risk-preview.ts`; all account/notional/cost inputs are explicitly user supplied, no live order. Follow-up: use `paper-risk-planner.ts` for advanced owner paper risk budget and add full validation/broker-specific costs.
 2. Reliable Watch Scenario center and multi-condition alerts with opt-in settings and audit logs; no invented always-on worker.
 3. Contextual bot markers on the exact same verified candle instrument, cross-navigation to an immutable Paper decision receipt.
 4. Responsive design QA: 360/390/540/Fold/768/1440, one-handed touch, overlay focus, keyboard & reduced motion.

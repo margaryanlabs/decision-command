@@ -22,3 +22,13 @@ test("clean chart mode does not force decision overlay",()=>{
  const s=read("../src/components/charts/veto-charts-experience.tsx");
  assert.match(s,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
 });
+
+test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=>{
+ const surface=read("../src/components/charts/veto-charts-v125-decision-surface.tsx");
+ const risk=read("../src/components/charts/veto-charts-v125-risk-lens.tsx");
+ assert.match(surface,/VetoChartsV125RiskLens/);
+ assert.match(risk,/tradeRiskPreview/);
+ assert.match(risk,/<details className="v125-risk-lens"/);
+ assert.match(risk,/Number\(notional\)/);
+ assert.doesNotMatch(risk,/\.rpc\(|fetch\(|executeOrder|submitOrder/);
+});
