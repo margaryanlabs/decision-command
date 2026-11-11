@@ -17,7 +17,7 @@ export function classifyMemoryStoreFailure(
 ):MemoryStoreFailure{
  if(typeof path!=="string"||typeof status!=="number"||
    typeof postgrestCode!=="string")return "STORE_UNAVAILABLE";
- const table=path.split("?",1)[0];
+ const table=path.split("?",1)[0]??"";
  if(status!==404||!REST_TABLES.has(table))return "STORE_UNAVAILABLE";
  if(postgrestCode==="PGRST205"||postgrestCode==="42P01")
   return "MEMORY_SCHEMA_NOT_APPLIED";
