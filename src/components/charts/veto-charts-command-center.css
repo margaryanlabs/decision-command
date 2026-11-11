@@ -42,3 +42,9 @@ max-height:none;box-shadow:none;border-radius:14px;overflow:visible;min-height:0
 min-height:44px;padding:9px 12px;background:#2a202b;color:#eadbe2;border:1px solid #69485c;
 border-radius:8px;font-weight:700;font-size:11px;text-decoration:none}
 .vc125-bots .v75-chart-return:hover{background:#3b2a39}
+
+.v75-go-account{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+min-height:33px;padding:6px 10px;color:#e8cbd6;border:1px solid #735064;
+border-radius:7px;background:#30212d;text-decoration:none;font:700 10px system-ui}
+.v75-go-account:hover{background:#493142}
+@media(max-width:550px){.v75-go-account{font-size:9px;padding:6px 8px}}

@@ -306,6 +306,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
+     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":"/register/"}>
+       <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
+     </a>}
      {!embedded&&<button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>}
     </div>
    </header>

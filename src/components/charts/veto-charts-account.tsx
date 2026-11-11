@@ -91,7 +91,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [name,setName]=useState("");
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
-  const [tab,setTab]=useState<AccountTab>("overview");
+  const [tab,setTab]=useState<AccountTab>(()=>{
+    // Direct navigation from a Paper bot opens the exact section, not a second app.
+    if(typeof window==="undefined")return "overview";
+    const params=new URLSearchParams(window.location.search);
+    return params.getAll("view").length===1&&params.get("view")==="bots"?
+      "bots":"overview";
+  });
   const [mobileMore,setMobileMore]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
