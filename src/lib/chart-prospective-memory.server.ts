@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import { shaRecordSource, shaIssuedReceipt, verifyRecordedReceipt } from "./chart-receipt-integrity";
 import { classifyMemoryStoreFailure } from "../domain/veto-charts-v123-memory-readiness";
 import { fetchCandles } from "../data/market/market-intelligence";
-import { resolvePublicSupabaseConfig } from "./supabase-public-config";
+import { vetoChartsOwnerStorageConfig } from "./veto-charts-auth.server";
 import { fetchHistoricalOutcomeWindow } from "./chart-historical-candles.server";
 import { analyzeAutoChart, type AutoChartInterval } from "../domain/auto-chart-analysis";
 import { analyzeChartStructure } from "../domain/veto-charts-structure";
@@ -19,28 +19,9 @@ import {
 } from "../domain/chart-prospective-memory";
 
 
-const readConfig = () => {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const raw = process.env.SUPABASE_URL;
-  if (!secret || !raw) return null;
-  try {
-    const target = new URL(raw);
-    const authProject = new URL(resolvePublicSupabaseConfig(
-      process.env.VITE_SUPABASE_URL,
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    ).url);
-    // Prevent cross-project JWT ownership confusion and leaking a privileged
-    // credential to an arbitrary HTTPS URL from a bad environment variable.
-    if (
-      target.protocol !== "https:" ||
-      !/^[a-z0-9-]+\.supabase\.co$/i.test(target.hostname) ||
-      target.origin !== authProject.origin ||
-      target.username || target.password || target.search || target.hash ||
-      target.pathname !== "/"
-    ) return null;
-    return { url: target.origin, secret };
-  } catch { return null; }
-};
+// Storage and bearer token verification use the same fixed Charts project.
+// No institutional credentials or global SUPABASE_SERVICE_ROLE_KEY fallback.
+const readConfig = vetoChartsOwnerStorageConfig;
 
 async function storageRequest(
   path: string,

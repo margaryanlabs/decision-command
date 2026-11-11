@@ -105,7 +105,7 @@ test("V120 empty archive has no evidence, and CENSORED is not assessed",()=>{
 test("V120 API and UI preserve owner authentication and do not expose a new write route",()=>{
  const route=readFileSync(new URL("../src/routes/api.charts-memory.ts",import.meta.url),"utf8");
  const ui=readFileSync(new URL("../src/components/charts/veto-charts-prospective-memory.tsx",import.meta.url),"utf8");
- assert.match(route,/verifySupabaseUser\(request\)/);
+ assert.match(route,/verifyVetoChartsUser\(request\)/);
  assert.match(route,/reviewProspectiveDecisionMemory\(result\.receipts\)/);
  assert.match(route,/MEMORY_REVIEW_INTEGRITY_FAILED/);
  assert.match(ui,/data-v120-memory-review/);

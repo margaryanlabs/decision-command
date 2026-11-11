@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { verifySupabaseUser } from "@/lib/supabase-auth.server";
+import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
 import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
 import {
@@ -65,7 +65,7 @@ export const Route = createFileRoute("/api/charts-memory")({
     handlers: {
       GET: async ({ request }) => {
         let user;
-        try { user = await verifySupabaseUser(request); }
+        try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
         if (!user) return reply({ ok: false, code: "AUTH_REQUIRED" }, 401);
         try {
@@ -91,7 +91,7 @@ export const Route = createFileRoute("/api/charts-memory")({
       },
       POST: async ({ request }) => {
         let user;
-        try { user = await verifySupabaseUser(request); }
+        try { user = await verifyVetoChartsUser(request); }
         catch { return reply({ ok: false, code: "AUTH_UNAVAILABLE" }, 503); }
         if (!user) return reply({ ok: false, code: "AUTH_REQUIRED" }, 401);
         const input = await readSmallJSON(request);
