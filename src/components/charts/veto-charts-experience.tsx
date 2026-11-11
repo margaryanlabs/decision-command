@@ -240,7 +240,7 @@ export function VetoChartsExperience() {
   // Production members must not disappear when developer-only review mode
   // is OFF. Release configuration opts into the same secured Charts features.
   const memberExperienceEnabled = standaloneReview ||
-    import.meta.env.VITE_VETO_CHARTS_MEMBER_EXPERIENCE === "true";
+    import.meta.env["VITE_VETO_CHARTS_MEMBER_EXPERIENCE"] === "true";
   const [memberSignedIn,setMemberSignedIn]=useState(false);
   useEffect(()=>{
     if(!memberExperienceEnabled)return;
