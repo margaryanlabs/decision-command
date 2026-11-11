@@ -1,0 +1,109 @@
+{
+  "id": "VETO-DONCHIAN-REVIEW-20261111-02",
+  "version": "1.0",
+  "preparedAt": "2026-11-11T09:24:15.194559+00:00",
+  "status": "PREPARED_BEFORE_NEW_CAPTURE_NOT_INDEPENDENTLY_ATTESTED",
+  "parentStrategyVersion": "pr754-donchian20-long-v113/1.0",
+  "source": "https://api.hyperliquid.xyz/info",
+  "market": [
+    "BTC",
+    "ETH"
+  ],
+  "interval": "1h",
+  "captureStart": "2026-06-01T00:00:00Z",
+  "captureEndExclusive": "2026-10-19T00:00:00Z",
+  "segments": {
+    "warmup": [
+      "2026-06-01",
+      "2026-06-11"
+    ],
+    "train": [
+      "2026-06-11",
+      "2026-08-10"
+    ],
+    "validation": [
+      "2026-08-10",
+      "2026-09-09"
+    ],
+    "untouchedChronologicalHoldout": [
+      "2026-09-09",
+      "2026-10-19"
+    ]
+  },
+  "unit": {
+    "warmupBars": 240,
+    "evaluationBars": 240,
+    "v113FoldsPerUnit": 3,
+    "resetEquityUsd": 1000,
+    "carryPositionsAcrossUnits": false
+  },
+  "candidateSelection": "FIXED_DONCHIAN_NO_WINNER_FILTER_NO_REFIT",
+  "parameterGrid": {
+    "channelBars": [
+      18,
+      20,
+      22
+    ],
+    "minimumAdx": [
+      21,
+      23,
+      25
+    ]
+  },
+  "nominalParameters": {
+    "channelBars": 20,
+    "minimumAdx": 23
+  },
+  "costScenarios": {
+    "base": {
+      "feeBps": 7,
+      "slippageBps": 5,
+      "fundingBpsPer8h": 2
+    },
+    "stress": {
+      "feeBps": 12,
+      "slippageBps": 15,
+      "fundingBpsPer8h": 5
+    },
+    "extreme": {
+      "feeBps": 20,
+      "slippageBps": 30,
+      "fundingBpsPer8h": 10
+    }
+  },
+  "comparators": [
+    "EXISTING_V113_45_PERCENT_RISK_CAPPED_BUY_HOLD",
+    "NO_EXPOSURE_ZERO_RETURN"
+  ],
+  "uncertainty": {
+    "method": "DETERMINISTIC_BLOCK_BOOTSTRAP_ON_240H_UNITS",
+    "resamples": 5000,
+    "confidence": 0.95,
+    "smallHoldoutWarning": true
+  },
+  "multipleTesting": {
+    "family": "ALL_9_VARIANTS_X_2_ASSETS_X_3_COSTS",
+    "comparisons": 54,
+    "method": "BONFERRONI_EXPLORATORY_BLOCK_SIGN_TEST",
+    "alpha": 0.05,
+    "signSymmetryAndIndependenceNotEstablished": true
+  },
+  "regimeAnalysis": "REPORT_EXISTING_CAUSAL_FILTER_REASONS_AND_DIRECTIONAL_TREND_CONTEXT_WITHOUT_DIRECTION_GUARANTEE",
+  "drawdown": "REUSE_V113_WITH_EXPLICIT_BAR_CLOSE_PATH_LIMITATION_AND_SEPARATE_ADVERSE_OHLC_BOUND_IF_IMPLEMENTED",
+  "promotionRules": {
+    "minClosedTrades": 120,
+    "independentPointInTimeArchiveRequired": true,
+    "serverAdmissionRequired": true,
+    "realTrading": false
+  },
+  "limitations": [
+    "RETROSPECTIVE_PROVIDER_HISTORY_NOT_POINT_IN_TIME_ARCHIVE",
+    "EXISTING_STRATEGY_WAS_KNOWN_BEFORE_THIS_PROTOCOL",
+    "PRIOR_PARAMETER_SEARCH_COUNT_UNKNOWN",
+    "NO_INDEPENDENT_TIMESTAMP_ATTESTATION",
+    "HOURLY_OHLC_NO_ORDER_QUEUE_OR_ORACLE_SETTLEMENT"
+  ],
+  "onMissingData": "BLOCK_NO_SYNTHETIC_FILL_OR_GAP_REPAIR",
+  "onNegativeResults": "RETAIN_ALL_LOSSES_AND_FAILED_CONFIGURATIONS",
+  "localProtocolSha256": "613d608e46845bfc1dfec25831d15df0fbea10f642b05c25ebd35b82045a5560"
+}
