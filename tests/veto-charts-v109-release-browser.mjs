@@ -587,6 +587,31 @@ try{
         "funding-aware historical research retains four gated strategies");
       assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
         "V114 presents server paper results without claiming historical equivalence");
+      // V129: confirmed owner session mounts only the same-market Paper Dock.
+      await page.goto(address+"/veto-charts/");
+      await page.locator('svg.v10-chart').waitFor({state:"visible",timeout:16000});
+      const dock=page.locator('[data-v129-paper-state="ready"]');
+      await dock.waitFor({state:"visible",timeout:15000});
+      assert.match(await dock.innerText(),/BTC · MOMENTUM/,
+        "Paper Dock shows only the current BTC market owner strategy");
+      assert.match(await dock.innerText(),/WAITING FOR SERVER/,
+        "old Paper heartbeat cannot be promoted to LIVE");
+      assert.match(await dock.innerText(),/\\$999\\.00/,
+        "virtual equity comes from the owner server run");
+      assert.doesNotMatch(await dock.innerText(),/VETO_GUARDED/,
+        "public observer must never appear as owner Paper");
+      assert.equal(await dock.getByRole("link",{name:/В кабинет|Command Center/})
+        .getAttribute("href"),"/account/?view=bots&run=qa-paper-run",
+        "one selected server owner run is deep-linked without trading permissions");
+      await dock.getByRole("button",{name:/Открыть Paper|Paper details/}).click();
+      const ownerOverlay=page.locator(".v74-at-overlay:not(.v75-embedded)");
+      await ownerOverlay.waitFor({state:"visible",timeout:14000});
+      await ownerOverlay.locator('.v75-select-run button[aria-pressed="true"]')
+        .filter({hasText:"BTC / MOMENTUM"}).waitFor({state:"visible",timeout:15000});
+      assert.match(await ownerOverlay.innerText(),/QA_WAIT/,
+        "Dock selects exact personal Paper run without executing orders");
+      await ownerOverlay.locator(".v74-at-dismiss").click();
+      console.log("PASS V129 owner-only chart Paper Dock, stale-heartbeat and deep link (QA fixtures)");
       console.log("PASS V117 cryptographic chain receipt and disclosed limitation in mobile Paper views (QA fixtures)");
       console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
       console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
