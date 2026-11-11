@@ -40,8 +40,11 @@ const unauthorized=await req(path,401);
 assert.equal(unauthorized.code,"AUTH_REQUIRED");
 const absent=await req("/api/charts-memory",401);
 assert.equal(absent.code,"AUTH_REQUIRED");
-const rejected=await req("/api/charts-memory-assess",404); // POST-only path: GET cannot assess
-assert.ok(rejected.code!=="OK");
+const rejected=await fetch(origin+"/api/charts-memory-assess",{
+  method:"GET",redirect:"error",signal:AbortSignal.timeout(60000),
+});
+assert.ok([404,405].includes(rejected.status),
+ "GET must never execute the POST-only outcome evaluator");
 const bad=await req(path+"&extra=1",400);
 assert.equal(bad.code,"INVALID_REQUEST");
 const badSymbol=await req("/api/veto-public-readout?symbol=INVALID!",400);
