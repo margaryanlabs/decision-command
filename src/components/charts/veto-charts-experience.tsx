@@ -126,6 +126,7 @@ import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
+import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
@@ -177,6 +178,7 @@ import "./veto-charts-v101-touch-focus.css";
 import "./veto-charts-v102-mobile-qa.css";
 import "./veto-charts-v104-scenario-visibility.css";
 import "./veto-charts-v105-muted-red.css";
+import "./veto-charts-v125-decision-surface.css";
 import "./veto-autotrade.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
@@ -1545,7 +1547,7 @@ export function VetoChartsExperience() {
                     onClick={() => selectV60Mode(mode)}
                   >
                     {mode === "clean" ? (ru ? "Чистый" : "Clean") :
-                      mode === "smart" ? "Smart" : "Pro"}
+                      mode === "smart" ? "Smart" : (ru ? "Расширенный" : "Advanced")}
                   </button>
                 ))}
               </div>
@@ -1993,6 +1995,8 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
+            {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
+              onScenario={showScenarioOnChart}/>}
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{

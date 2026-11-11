@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(file)=>readFileSync(new URL(file,import.meta.url),"utf8");
+test("V125 conditional map remains source-bound and refuses replay/historical windows",()=>{
+ const s=read("../src/domain/veto-charts-v125-decision-surface.ts");
+ for(const phrase of ["context.replaying","result.status!==\"READY\"","HISTORICAL_PAN",
+   "chartSliceKey(context)","TWO_FUTURE_CONSECUTIVE_CLOSES","readV62EffortResult"])
+   assert.ok(s.includes(phrase),phrase);
+});
+test("owner Paper access reuses existing RPC and has no exchange orders",()=>{
+ const acc=read("../src/components/charts/veto-charts-account.tsx");
+ const pulse=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(acc,/member\?<Suspense/);
+ assert.match(acc,/embedded onClose/);
+ assert.match(pulse,/veto_chart_paper_dashboard/);
+ assert.match(paper,/veto_chart_paper_control/);
+ assert.doesNotMatch(pulse,/exchangeOrder|submitOrder|service_role/i);
+});
+test("clean chart mode does not force decision overlay",()=>{
+ const s=read("../src/components/charts/veto-charts-experience.tsx");
+ assert.match(s,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+});

@@ -17,7 +17,8 @@ function verified(data:unknown):Run[]{
   return r.public_observer===false&&typeof r.id==="string"&&
    typeof r.symbol==="string"&&typeof r.strategy==="string"&&
    typeof r.status==="string"&&typeof r.last_decision==="string"&&
-   Number.isFinite(r.equity)&&Number.isFinite(r.initial)&&
+   typeof r.equity==="number"&&Number.isFinite(r.equity)&&
+   typeof r.initial==="number"&&Number.isFinite(r.initial)&&
    (r.last_observed_at===null||typeof r.last_observed_at==="string");
  });
 }
