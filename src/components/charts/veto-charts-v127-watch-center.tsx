@@ -112,3 +112,4 @@ export function VetoChartsWatchCenter(){
        </p>
      </>}
  </section>;
+}
