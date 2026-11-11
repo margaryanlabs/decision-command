@@ -82,3 +82,17 @@ test("V128 personal Paper cards show per-run equity without implied portfolio P&
  assert.match(account,/initialRunId=\{selectedBotRunId\}/);
  assert.match(paper,/personal\.find\(item=>item\.id===initialRunId\)/);
 });
+
+test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const dock=read("../src/components/charts/veto-charts-v129-paper-dock.tsx");
+ assert.match(chart,/memberSignedIn&&!replaying&&/);
+ assert.match(chart,/VetoChartsV129PaperDock/);
+ assert.match(chart,/initialRunId=\{focusedPaperRunId\}/);
+ assert.match(account,/params\.getAll\("run"\)/);
+ assert.match(dock,/veto_chart_paper_dashboard/);
+ assert.match(dock,/verify\.data\.user\?\.id!==ownerId/);
+ assert.match(dock,/paperDockRunStatus\(run,now\)/);
+ assert.doesNotMatch(dock,/exchangeOrder|submitOrder|service_role|fakeFills|fetchCandles/);
+});

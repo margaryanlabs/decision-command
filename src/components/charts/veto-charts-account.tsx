@@ -101,7 +101,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const tab=params.get("view");
     return tab==="bots"||tab==="watch"?tab:"overview";
   });
-  const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(null);
+  const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
+    // Untrusted run query is merely a selection request: the existing
+    // Paper dashboard can only select runs it returns for this owner.
+    if(typeof window==="undefined")return null;
+    const params=new URLSearchParams(window.location.search);
+    const ids=params.getAll("run"),id=ids[0]??"";
+    return params.getAll("view").length===1&&params.get("view")==="bots"&&
+      ids.length===1&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?id:null;
+  });
   const [mobileMore,setMobileMore]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);

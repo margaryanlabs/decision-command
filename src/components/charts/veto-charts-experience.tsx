@@ -127,6 +127,7 @@ import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
+import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
@@ -179,6 +180,7 @@ import "./veto-charts-v102-mobile-qa.css";
 import "./veto-charts-v104-scenario-visibility.css";
 import "./veto-charts-v105-muted-red.css";
 import "./veto-charts-v125-decision-surface.css";
+import "./veto-charts-v129-paper-dock.css";
 import "./veto-autotrade.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
@@ -233,6 +235,7 @@ export function VetoChartsExperience() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
+  const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   const [memberSignedIn,setMemberSignedIn]=useState(false);
   useEffect(()=>{
@@ -2011,6 +2014,14 @@ export function VetoChartsExperience() {
                 openTab("scenarios");
                 setWatchFocusNonce(n=>n+1);
               }}/>} 
+            {standaloneReview&&memberSignedIn&&!replaying&&
+              (view.viewport.endTime===null||result.lastCloseTime===null||
+                view.viewport.endTime>=result.lastCloseTime)&&
+              <VetoChartsV129PaperDock symbol={symbol} ru={ru}
+                onOpenPaper={runId=>{
+                  setFocusedPaperRunId(runId);
+                  setAutoTradeOpen(true);
+                }}/>}
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{
@@ -2898,7 +2909,9 @@ export function VetoChartsExperience() {
         sliceKey={activeChartSliceKey} ready={ready}/>}
       {standaloneReview && autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
-          <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol} onClose={() => setAutoTradeOpen(false)}/>
+          <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
+             initialRunId={focusedPaperRunId}
+             onClose={() => setAutoTradeOpen(false)}/>
         </Suspense>
       </div>}
     </div>

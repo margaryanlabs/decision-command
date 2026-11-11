@@ -104,3 +104,20 @@ The account NEVER creates, modifies, re-evaluates or persists Watch entries.
 A corrupt archive remains intact and is surfaced as an error with an instruction
 to export via the terminal. This deliberately avoids claiming 24/7 server alerts.
 Cloud per-user watches require a later owner-scoped database and worker design.
+
+## V129 — Paper Dock / chart-side owner read model
+
+The verified current chart now mounts a compact read-only Paper Dock **only for
+authenticated owners and non-Replay/current viewports**. The dock uses the
+existing VETO Charts Supabase `veto_chart_paper_dashboard` RPC, filters by exact
+chart symbol and validates all returned owner fields. Public runs never appear
+as private. A user switch clears old owner's data immediately and triggers a
+second authenticated owner check after the RPC before displaying the result.
+Offline/rejected ledger results show UNKNOWN, not fabricated health or equity.
+
+Each run shows virtual equity, change relative to its own virtual start, last
+server decision and independently expiring 160-second heartbeat. A button
+opens the *existing* Paper overlay, selecting only a returned owner run;
+a deep-link navigates to the full account `/account/?view=bots&run=<id>`.
+A forged run query cannot bypass server-selected ownership. No second bot
+engine, new data provider, real trade or monetary action is added.
