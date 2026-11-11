@@ -1,0 +1,52 @@
+{
+  "browser": "156.0.8078.79",
+  "origin": "https://veto-charts-v123-release-qa.onrender.com",
+  "expectedSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+  "evidence": [
+    {
+      "width": 360,
+      "recordedCandles": true,
+      "auth": "SYNTHETIC_UI_FIXTURE",
+      "passportFits": true,
+      "negativeAndPositiveVisible": true,
+      "promotion": "BLOCKED",
+      "errors": []
+    },
+    {
+      "width": 390,
+      "recordedCandles": true,
+      "auth": "SYNTHETIC_UI_FIXTURE",
+      "passportFits": true,
+      "negativeAndPositiveVisible": true,
+      "promotion": "BLOCKED",
+      "errors": []
+    },
+    {
+      "width": 540,
+      "recordedCandles": true,
+      "auth": "SYNTHETIC_UI_FIXTURE",
+      "passportFits": true,
+      "negativeAndPositiveVisible": true,
+      "promotion": "BLOCKED",
+      "errors": []
+    },
+    {
+      "width": 768,
+      "recordedCandles": true,
+      "auth": "SYNTHETIC_UI_FIXTURE",
+      "passportFits": true,
+      "negativeAndPositiveVisible": true,
+      "promotion": "BLOCKED",
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "recordedCandles": true,
+      "auth": "SYNTHETIC_UI_FIXTURE",
+      "passportFits": true,
+      "negativeAndPositiveVisible": true,
+      "promotion": "BLOCKED",
+      "errors": []
+    }
+  ]
+}

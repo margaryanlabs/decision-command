@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-11T10:10:46.139695+00:00",
+  "codeSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+  "implementationSha": "4df92072cb315dbe2e9d76cde9be1503b7d67507",
+  "branch": "feat/charts-strategy-registry-20261111",
+  "releaseSha": "33d25f52fcad813111238ba4037f51b54c0e31cd",
+  "status": "STAGING",
+  "mergeReadiness": "BLOCKED_KEEP_DRAFT",
+  "commits": {
+    "protocol": "cd35350a9921c0b8bdaf41787a1aa05207f4939a",
+    "releaseQa": "e61bde94f14fc1fd899861b6333a1aeb440bcaa4",
+    "research": "4df92072cb315dbe2e9d76cde9be1503b7d67507",
+    "finalQa": "48162c83f2d8452f032ba66e844bd249789542e6"
+  },
+  "tests": {
+    "fullProductionQa": {
+      "command": "npm run qa:charts:production",
+      "exitCode": 0,
+      "status": "PASS",
+      "sourceSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+      "log": "docs/charts-release/evidence/release-production-qa-20261111.log",
+      "logSha256": "e3edca2c34091211a9dd52e29892575897c2791e388e03bb1db820a88c415c7c",
+      "browserScripts": 29,
+      "browserPassLines": 66,
+      "chromium": "156.0.8078.79",
+      "includes": [
+        "strict dependency gate",
+        "full TypeScript",
+        "Charts TypeScript",
+        "native regression suites",
+        "Vite production build",
+        "bundle gate",
+        "landing to terminal",
+        "replay, pan and zoom",
+        "institutional seven-width flow"
+      ],
+      "rawLogSha256": "00530be48e6f00dcb0ef87c64769c8f28b9eddb13c090a5d627b18b33cfe9807",
+      "logNormalization": "TRAILING_WHITESPACE_ONLY"
+    },
+    "registry": {
+      "command": "node --experimental-strip-types tests/veto-charts-strategy-registry.test.mjs",
+      "passed": 7,
+      "failed": 0
+    },
+    "evidenceIntegrity": {
+      "command": "node --experimental-strip-types tests/veto-charts-strategy-evidence-integrity.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "expandedResearch": {
+      "command": "node --experimental-strip-types tests/veto-charts-strategy-expanded.test.mjs",
+      "passed": 4,
+      "failed": 0
+    },
+    "additionalCommandsPassed": [
+      "test:charts-trading-v112",
+      "test:charts-validation-v113",
+      "test:charts-validation-v114",
+      "test:charts-evidence-v115",
+      "test:charts-checkpoint-v118",
+      "test:charts-memory",
+      "test:charts-intelligence-bridge-v121"
+    ],
+    "actionlint": {
+      "version": "1.7.12",
+      "verifiedOfficialReleaseChecksum": true,
+      "exitCode": 0
+    },
+    "localRegistryBrowser": {
+      "browser": "156.0.8078.79",
+      "origin": "http://127.0.0.1:4461",
+      "expectedSha": null,
+      "evidence": [
+        {
+          "width": 360,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 390,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 540,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 768,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 1440,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        }
+      ]
+    },
+    "stagingRegistryBrowser": {
+      "browser": "156.0.8078.79",
+      "origin": "https://veto-charts-v123-release-qa.onrender.com",
+      "expectedSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+      "evidence": [
+        {
+          "width": 360,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 390,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 540,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 768,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        },
+        {
+          "width": 1440,
+          "recordedCandles": true,
+          "auth": "SYNTHETIC_UI_FIXTURE",
+          "passportFits": true,
+          "negativeAndPositiveVisible": true,
+          "promotion": "BLOCKED",
+          "errors": []
+        }
+      ]
+    },
+    "network": "Remote verification used the inherited managed HTTP proxy, with TLS verification enabled. Initial direct Node fetch failed locally; proxied HTTP and browser requests succeeded.",
+    "realTwoAccountOwnerIsolation": "BLOCKED_NO_TWO_REAL_QA_TOKENS",
+    "physicalAndroid": "NOT_RUN_EMULATION_ONLY"
+  },
+  "deployments": {
+    "renderStaging": {
+      "service": "srv-dbq09auk1f9s73d7dup0",
+      "url": "https://veto-charts-v123-release-qa.onrender.com",
+      "deploy": "dep-dbq3qt8ae00c73d82dh0",
+      "status": "LIVE",
+      "sourceSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+      "finishedAt": "2026-11-11T10:06:30.478985Z",
+      "branch": "feat/veto-proof-desk-intelligence-20261110",
+      "branchUpdate": "FAST_FORWARD_FROM_ALREADY_MERGED_V123_BRANCH",
+      "autoDeploy": false,
+      "previousLiveDeploy": "dep-dbq0fm0n74is739b8jr0",
+      "previousLiveSha": "5ad1bbc1d1b2d83f29f7a395da5b9b22231f418d",
+      "routesHttp200": [
+        "/",
+        "/veto-charts/",
+        "/account",
+        "/qa-status.json"
+      ],
+      "deployedQaReceipt": {
+        "schemaVersion": 1,
+        "artifact": "veto-charts-review",
+        "sourceSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+        "builtAt": "2026-11-11T10:06:28.731Z",
+        "buildStage": "STATIC_PREVIEW_BUILT",
+        "browserProbe": {
+          "verdict": "PASS",
+          "reason": null,
+          "scope": "V109_RELEASE_CHROMIUM_SMOKE"
+        },
+        "productionQa": "NOT_CERTIFIED",
+        "qaCommand": "npm run qa:charts:production"
+      }
+    },
+    "renderProduction": {
+      "service": "srv-dbp27pbbc2fs73dsf9d0",
+      "status": "LIVE_UNCHANGED",
+      "sha": "33d25f52fcad813111238ba4037f51b54c0e31cd",
+      "deploy": "dep-dbq0i856e07s73boqq30"
+    },
+    "renderV124": {
+      "service": "srv-dbq0vd15efls739b9c4g",
+      "status": "LIVE_UNCHANGED",
+      "sha": "f418c50783e84becd49dbe9f0fb1fb9e309e489b",
+      "deploy": "dep-dbq12nrl550s73984eu0"
+    },
+    "vercel": {
+      "deployment": "dpl_8rhLkAxowNg5WAuvvwsoL8VLRCiD",
+      "sourceSha": "48162c83f2d8452f032ba66e844bd249789542e6",
+      "status": "ERROR",
+      "reason": "CHROMIUM_SYSTEM_LIBRARY_MISSING",
+      "library": "libnspr4.so"
+    }
+  },
+  "github": {
+    "pr761Draft": true,
+    "pr760Draft": true,
+    "pr760Head": "e01d199d2875067f0b58cbbe7870217e06b48dcd",
+    "v124ChangedFileIntersection": [],
+    "ciStatus": "startup_failure",
+    "runs": [
+      {
+        "id": 43000289307,
+        "head_sha": "48162c83f2d8452f032ba66e844bd249789542e6",
+        "path": "BuildFailed",
+        "status": "completed",
+        "conclusion": "startup_failure",
+        "html_url": "https://github.com/margaryanlabs/decision-command/actions/runs/43000289307"
+      },
+      {
+        "id": 43000283525,
+        "head_sha": "48162c83f2d8452f032ba66e844bd249789542e6",
+        "path": "BuildFailed",
+        "status": "completed",
+        "conclusion": "startup_failure",
+        "html_url": "https://github.com/margaryanlabs/decision-command/actions/runs/43000283525"
+      },
+      {
+        "id": 43000280727,
+        "head_sha": "48162c83f2d8452f032ba66e844bd249789542e6",
+        "path": "BuildFailed",
+        "status": "completed",
+        "conclusion": "startup_failure",
+        "html_url": "https://github.com/margaryanlabs/decision-command/actions/runs/43000280727"
+      }
+    ],
+    "referenceRunJobs": 0,
+    "settingsEndpoints": "403_INTEGRATION_ACCESS_DENIED",
+    "rootCause": "ACCOUNT_CONTROL_PLANE_REASON_UNCONFIRMED",
+    "releaseProtected": false,
+    "requiredChecks": "UNVERIFIED_SETTINGS_ACCESS_403",
+    "falsePassStatusesWritten": false
+  },
+  "security": {
+    "advisorObservedAt": "2026-11-11T09:40:55.013Z",
+    "anonDefinerRpcs": 2,
+    "authenticatedDefinerRpcs": 7,
+    "rlsTablesWithoutPolicies": 13,
+    "leakedPasswordProtection": "DISABLED",
+    "review": "Read-only function/grant inspection: fixed search paths, owner/public scopes. Not a complete live object-authorization certification.",
+    "runtimeDependencyAdvisories": 0,
+    "developmentAdvisories": 7,
+    "highCriticalDependencyAdvisories": 0,
+    "schemaWrites": false,
+    "authOrSecretChanges": false,
+    "paperRestartsOrLedgerEdits": false
+  },
+  "research": {
+    "source": "HYPERLIQUID_PUBLIC_INFO_RETROSPECTIVE",
+    "closedBarsPerAsset": 3360,
+    "assets": [
+      "BTC",
+      "ETH"
+    ],
+    "configurations": 54,
+    "longSignalParityPrefixes": 7680,
+    "longSignalDivergences": 0,
+    "independentPointInTimeOos": "MISSING",
+    "forwardPaperAdmission": "BLOCKED",
+    "qualified": false,
+    "realTrading": false,
+    "nominalBaseHoldoutNetAcrossResetFoldsUsd": {
+      "BTC": -2.6158455655530464,
+      "ETH": 13.98031419575443
+    },
+    "allResults": "docs/charts-release/evidence/donchian-expanded-review-20261111.json"
+  },
+  "decisionCardAndRiskBudget": {
+    "status": "PLANNED",
+    "spec": "docs/charts-release/DECISION_CARD_RISK_BUDGET_SPEC_20261111.md",
+    "uiImplemented": false
+  },
+  "changedFilesThisStage": [
+    ".github/workflows/veto-charts-release-qa.yml",
+    ".github/workflows/veto-charts-strategy-registry.yml",
+    "docs/charts-release/DECISION_CARD_RISK_BUDGET_SPEC_20261111.md",
+    "docs/charts-release/RELEASE_RECOVERY_20261111.md",
+    "docs/charts-release/evidence/donchian-expanded-review-20261111.json",
+    "docs/charts-release/evidence/donchian-source-parity-20261111.json",
+    "docs/charts-release/evidence/registry-staging-20261111/passport-1440.png",
+    "docs/charts-release/evidence/registry-staging-20261111/passport-360.png",
+    "docs/charts-release/evidence/registry-staging-20261111/passport-390.png",
+    "docs/charts-release/evidence/registry-staging-20261111/passport-540.png",
+    "docs/charts-release/evidence/registry-staging-20261111/passport-768.png",
+    "docs/charts-release/evidence/registry-staging-20261111/results.json",
+    "docs/charts-release/evidence/release-production-qa-20261111.log",
+    "docs/charts-release/evidence/release-recovery-qa-20261111.json",
+    "docs/charts-release/evidence/strategy-registry-reviewed-20261111.json",
+    "docs/charts-release/research/DONCHIAN_REVIEW_PROTOCOL_20261111.json",
+    "scripts/veto-strategy-expanded-research.mjs",
+    "scripts/veto-strategy-research.mjs",
+    "scripts/veto-strategy-upstream-parity.mjs",
+    "src/components/charts/veto-charts-context-panel.tsx",
+    "src/components/charts/veto-charts-v113-validation-panel.tsx",
+    "src/components/charts/veto-charts-v47-first-fold.css",
+    "src/components/charts/veto-live-market-strip.css",
+    "src/components/charts/veto-live-market-strip.tsx",
+    "src/domain/veto-charts-donchian-research.ts",
+    "src/domain/veto-charts-strategy-passport.ts",
+    "src/domain/veto-charts-strategy-registry.ts",
+    "src/domain/veto-charts-v113-validation.ts",
+    "tests/charts-browser-helpers.mjs",
+    "tests/fixtures/strategy-registry-expanded/btc-1h-20260601-20261019.json",
+    "tests/fixtures/strategy-registry-expanded/eth-1h-20260601-20261019.json",
+    "tests/veto-charts-institutional-browser.mjs",
+    "tests/veto-charts-market-explorer-browser.mjs",
+    "tests/veto-charts-preview-contract.test.mjs",
+    "tests/veto-charts-strategy-evidence-integrity.test.mjs",
+    "tests/veto-charts-strategy-expanded.test.mjs",
+    "tests/veto-charts-strategy-registry-browser.mjs",
+    "tests/veto-charts-strategy-registry.test.mjs",
+    "tests/veto-charts-v11-browser.mjs",
+    "tests/veto-charts-v46-mobile-browser.mjs",
+    "tests/veto-charts-v48-lazy-browser.mjs",
+    "tests/veto-charts-v50-recovery-browser.mjs",
+    "tests/veto-charts-v51-freshness-browser.mjs",
+    "tests/veto-charts-v52-touch-browser.mjs",
+    "tests/veto-charts-v53-live-mid-browser.mjs",
+    "tests/veto-charts-v54-live-browser.mjs",
+    "tests/veto-charts-v55-pulse-browser.mjs",
+    "tests/veto-charts-v56-chain-browser.mjs",
+    "tests/veto-charts-v58-clarity-browser.mjs",
+    "tests/veto-charts-v59-market-map-browser.mjs",
+    "tests/veto-charts-v60-display-browser.mjs",
+    "tests/veto-charts-v61-candle-context-browser.mjs",
+    "tests/veto-charts-v62-effort-result-browser.mjs",
+    "tests/veto-charts-v63-focus-labels-browser.mjs",
+    "tests/veto-charts-v64-mobile-flow-browser.mjs",
+    "tests/veto-charts-v65-touch-lens-browser.mjs",
+    "tests/veto-charts-v67-derivatives-browser.mjs",
+    "tests/veto-charts-v68-observed-cvd-browser.mjs",
+    "tests/veto-charts-v69-level-benchmark-browser.mjs",
+    "tests/veto-charts-v70-lens-passport-browser.mjs",
+    "tests/veto-charts-v71-liquidity-browser.mjs",
+    "tests/veto-charts-v72-decision-passport-browser.mjs",
+    "tests/veto-charts-v73-account-browser.mjs",
+    "tests/veto-charts-watch-now-browser.mjs"
+  ]
+}
