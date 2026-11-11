@@ -66,6 +66,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.doesNotMatch(client,/service_role|SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(client,/VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY/);
   assert.match(page,/shouldCreateUser:mode==="register"/);
+  assert.match(page,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(page,/type:"email"/);
   assert.match(page,/vc_watchlist/);
   assert.match(page,/from\("vc_watchlist"\)\.insert\(/);
@@ -73,7 +74,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.match(page,/vc_entitlements/);
   assert.match(page,/data-v73-account/);
   assert.match(page,/disabled=\{busy\|\|!client\|\|otpSeconds>0\|\|!normalizeVetoMemberEmail\(email\)\}/);
-  assert.match(page,/disabled=\{busy\|\|!client\|\|code.length!==6\}/);
+  assert.match(page,/disabled=\{busy\|\|!client\|\|!isValidVetoEmailOtp\(code\)\}/);
   assert.match(page,/readTelegramInitData/);
 });
 test("V73 mobile account and isolated public release are routed, without changing parent VETO Auth",()=>{
@@ -84,13 +85,16 @@ test("V73 mobile account and isolated public release are routed, without changin
   const css=read("src/components/charts/veto-charts-account.css");
   assert.match(router,/path:"\/account"/);
   assert.match(chart,/standaloneReview \? <Link className="v18-signin vc86-terminal-signup"/);
-  assert.match(chart,/to="\/register" data-v73-account-link/);
+  assert.match(chart,/to=\{memberSignedIn\?"\/account":"\/register"\} data-v73-account-link/);
   assert.match(read("src/components/charts/veto-charts-legal-links.tsx"),/VITE_CHARTS_REVIEW/);
   assert.match(read("src/components/charts/veto-charts-account.tsx"),/<Link to="\/terms"/);
   assert.match(render,/VITE_VETO_CHARTS_SUPABASE_URL/);
   assert.match(render,/sb_publishable_/);
   assert.doesNotMatch(render,/VITE_SUPABASE_URL:/);
   assert.match(email,/\{\{ \.Token \}\}/);
+  assert.match(email,/\{\{ \.ConfirmationURL \}\}/);
+  assert.match(email,/#ff553d/i);
+  assert.match(email,/veto-email-mark\.png/);
   assert.match(css,/@media\(max-width:450px\)/);
   assert.doesNotMatch(css,/\.v10-chart\s*\{/);
 });

@@ -11,8 +11,11 @@ test("isolated V10 Vite review does not publish the main application's public tr
   assert.match(config, /publicDir:\s*fileURLToPath\(new URL\("\.\/public"/);
   assert.doesNotMatch(config, /publicDir:[^\n]*"\.\.\/\.\.\/public"/);
   const files = readdirSync(fileURLToPath(new URL("review/charts/public/", root)));
-  assert.deepEqual(files, ["veto-mark.svg"],
-    "only the approved brand mark belongs in the public V10 review build");
+  assert.deepEqual(files, ["veto-email-mark.png","veto-mark.svg"],
+    "only the approved logo assets belong in the public V10 review build");
+  const emailMark = readFileSync(new URL("review/charts/public/veto-email-mark.png", root));
+  assert.equal(emailMark.subarray(0,8).toString("hex"),"89504e470d0a1a0a",
+    "email brand mark must be a real PNG, not executable content");
   const mark = text("review/charts/public/veto-mark.svg");
   assert.match(mark, /<svg[\s>]/);
   assert.equal(mark, text("public/veto-mark.svg"),
@@ -65,24 +68,35 @@ test("V10 event study runtime imports resolve under Node strip-types", () => {
   }
 });
 
-test("V10 heavy SVG market geometry is memoized independently of pointer hover", () => {
+test("V79 batched and diagnostic SVG candle geometry stay memoized outside hover", () => {
   const canvas = text("src/components/charts/veto-charts-canvas.tsx");
-  const compact = canvas.replace(/\s/g, "");
-  // Updating the crosshair at requestAnimationFrame pace must not regenerate
-  // hundreds of immutable price candles or volume rectangles every frame.
-  assert.match(compact, /constcandleMarks=useMemo\(\(\)=>g\?\.rows\.map/);
-  assert.match(compact, /\}\)\?\?\[\],\[g\],?\);/);
-  assert.match(compact, /constvolumeMarks=useMemo\(\(\)=>g\?\.rows\.map/);
-  assert.match(compact, /\)\)\?\?\[\],\[g,height\],?\);/);
+  const batchStart = canvas.indexOf("const batchedMarks=useMemo");
+  const candlesStart = canvas.indexOf("const legacyCandleMarks=useMemo");
+  const volumesStart = canvas.indexOf("const legacyVolumeMarks=useMemo");
+  const emaStart = canvas.indexOf("const emaMarks = useMemo");
+  assert.ok(batchStart > 0 && candlesStart > batchStart &&
+    volumesStart > candlesStart && emaStart > volumesStart,
+    "V79 batch geometry and opt-in legacy fallback must each be memoized");
+  const batch = canvas.slice(batchStart, candlesStart);
+  const legacyCandles = canvas.slice(candlesStart, volumesStart);
+  const legacyVolume = canvas.slice(volumesStart, canvas.indexOf("  // EMA polylines", volumesStart));
+  // The normal path renders direction-grouped SVG paths, not hundreds of
+  // per-candle rects. Legacy per-candle DOM is only for explicit A/B QA.
+  assert.match(batch, /rendererMode==="batch"\?v79BatchCandlePaths\(g\.rows/);
+  assert.match(batch, /\[g,height,rendererMode\]/);
+  assert.match(legacyCandles, /rendererMode==="legacy"&&g\?/);
+  assert.match(legacyCandles, /g\.rows\.map/);
+  assert.match(legacyCandles, /\[g,rendererMode\]/);
+  assert.match(legacyVolume, /rendererMode==="legacy"&&g\?/);
+  assert.match(legacyVolume, /g\.rows\.map/);
+  assert.match(legacyVolume, /\[g,height,rendererMode\]/);
+  assert.doesNotMatch(batch + legacyCandles + legacyVolume,
+    /\bhover\b|pendingHover|queueHover/,
+    "pointer hover must not regenerate immutable candle or volume geometry");
   assert.match(canvas, /data-candle-geometry="observed-closed-bars"/);
   assert.match(canvas, /data-volume-geometry="observed-base-volume"/);
   assert.match(canvas, /window\.requestAnimationFrame/);
   assert.match(canvas, /window\.cancelAnimationFrame/);
-  assert.doesNotMatch(
-    compact.match(/constcandleMarks=useMemo[\s\S]*?\[g\],?\);/)?.[0] ?? "",
-    /\bhover\b|pendingHover|queueHover/,
-    "candle elements cannot depend on per-pointer event state",
-  );
 });
 
 test("standard chart release gates actually execute polling recovery regressions", () => {
@@ -155,7 +169,7 @@ test("V33 production gate requires a real-browser Watch/Now persistence and sour
 
 test("VETO NOW preview title identifies the current product without a stale V28 label", () => {
   const html = text("review/charts/index.html");
-  assert.match(html, /<title>VETO Charts — VETO NOW &amp; Watch Center \| Preview<\/title>/);
+  assert.match(html, /<title>VETO Intelligence \| VETO Charts<\/title>/);
   assert.match(html, /name="robots" content="noindex,nofollow"/);
   assert.doesNotMatch(html, /Mobile Source Receipt|<title>VETO ONE V28/);
 });

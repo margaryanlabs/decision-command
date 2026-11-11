@@ -414,3 +414,17 @@
   font-size: 10px;
   line-height: 1.55;
 }
+
+/* V118: optional research-only validation; no chart resizing until opened. */
+.v118-research-lab{margin:14px 0 20px;min-width:0;max-width:100%;border:1px solid rgba(151,74,79,.44);border-radius:12px;overflow:hidden;background:rgba(45,26,30,.16)}
+.v118-research-lab>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:9px;color:#d7b4b1;padding:13px 14px;font-size:12px;font-weight:750}
+.v118-research-lab>summary::-webkit-details-marker{display:none}
+.v118-research-lab>summary::after{content:"+";font:700 18px/1 ui-monospace,monospace;color:#bb7976}
+.v118-research-lab[open]>summary::after{content:"−"}
+.v118-research-lab>summary:focus-visible{outline:2px solid #c18780;outline-offset:-3px}
+.v118-research-lab>.v10-note{padding:0 13px}
+.v118-research-lab .vc113-validation{max-width:100%;min-width:0;margin:0;border:0;border-top:1px solid #49343a;border-radius:0;padding:13px}
+.v118-research-lab .vc113-results,.v118-research-lab .vc118-proof-grid{grid-template-columns:minmax(0,1fr)}
+.v118-research-lab .vc113-controls,.v118-research-lab .vc113-assumptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v118-research-lab .vc113-controls>button{grid-column:1/-1}
+@media(max-width:440px){.v118-research-lab .vc113-controls,.v118-research-lab .vc113-assumptions{grid-template-columns:1fr 1fr}}

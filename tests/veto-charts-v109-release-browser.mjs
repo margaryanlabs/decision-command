@@ -1,0 +1,501 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {chromium} from "playwright";
+
+/**
+ * V109 release-candidate Chromium gate.
+ *
+ * Unlike the historical V11 regression, / is the actual public landing and
+ * /veto-charts is the real terminal. Closed candles come from a captured
+ * Hyperliquid response (never simulated prices), with a pinned capture clock.
+ * This is a deterministic UI smoke gate, not external SMTP / Android-device /
+ * RLS / billing certification. Those must be verified separately.
+ */
+const root=fileURLToPath(new URL("../",import.meta.url));
+const address="http://127.0.0.1:4459";
+const captured=JSON.parse(readFileSync(root+"tests/fixtures/charts-hyperliquid-request.json","utf8")).req.endTime;
+const raw=readFileSync(root+"tests/fixtures/charts-hyperliquid-btc-4h.json","utf8");
+const fixture=JSON.parse(raw);
+const server=spawn(process.execPath,[
+  root+"node_modules/vite/bin/vite.js","preview","--config","review/charts/vite.config.ts",
+  "--host","127.0.0.1","--port","4459","--strictPort",
+],{cwd:root,stdio:["ignore","pipe","pipe"]});
+const serverErrors=[];
+server.stderr.on("data",data=>serverErrors.push(String(data)));
+let browser;
+const evidence=[];
+try{
+  let ready=false;
+  for(let attempt=0;attempt<120;attempt++){
+    try{ready=(await fetch(address+"/")).ok;}catch{/* still booting */}
+    if(ready)break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(ready,"V109 preview unavailable: "+serverErrors.join(""));
+  browser=await chromium.launch({
+    executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
+    headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
+  });
+  for(const width of [360,390,768,1440]){
+    const ctx=await browser.newContext({
+      viewport:{width,height:900},isMobile:width<700,hasTouch:width<700,
+      reducedMotion:"reduce",locale:"en-US",
+    });
+    // Deterministic exchange fixture; never substitute a fabricated quotation.
+    // The public Paper RPC is NOT mocked in this test. Its live availability
+    // remains a separate backend/operational acceptance check.
+    await ctx.route("https://api.hyperliquid.xyz/info",route=>{
+      let post;
+      try{post=route.request().postDataJSON();}catch{return route.fulfill({status:400,body:"invalid QA request"});}
+      if(post?.type==="candleSnapshot"&&post.req?.coin==="BTC"&&post.req?.interval==="4h")
+        return route.fulfill({status:200,contentType:"application/json",body:raw});
+      return route.fulfill({status:503,body:"QA fixture only covers BTC 4h"});
+    });
+    await ctx.route("https://telegram.org/js/telegram-web-app.js",route=>
+      route.fulfill({status:200,contentType:"application/javascript",
+        body:"window.Telegram={WebApp:{initData:''}};"}));
+    const page=await ctx.newPage();
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await page.addInitScript(now=>{
+      Date.now=()=>now;
+      localStorage.setItem("veto-locale","en");
+    },captured);
+
+    // Actual V109 landing and navigation, not the obsolete V11 root-chart.
+    await page.goto(address+"/");
+    const landing=page.locator('[data-v86-landing="true"]');
+    await landing.waitFor({timeout:15000});
+    assert.equal(await page.locator(".v10-chart").count(),0,
+      "root must load the V109 landing, not a hidden terminal");
+    assert.equal(await page.locator('a[href="/register"]').count()>0,true,
+      "landing has a real registration entry");
+    assert.equal(await page.locator('a[href="/veto-charts"]').count()>0,true,
+      "landing links to the live terminal");
+    assert.match(await landing.innerText(),/not live quotes|not a live price|illustrative data/i,
+      "cinematic illustration is disclosed, never presented as a market feed");
+
+    // Direct deep link must resolve to the same real React terminal.
+    await page.goto(address+"/veto-charts/");
+    const chart=page.locator("svg.v10-chart");
+    await chart.waitFor({state:"visible",timeout:20000});
+    await page.locator('[data-v27-source-state="ready"]').waitFor({timeout:15000});
+    const bars=Number(await chart.getAttribute("data-bars"));
+    const end=Number(await chart.getAttribute("data-end"));
+    assert.ok(bars>=20,"enough observed closed candles for chart interpretation");
+    assert.ok(fixture.some(row=>row.T===end&&row.T<=captured),
+      "last rendered candle is a verifiable CLOSED fixture observation");
+    assert.equal(await chart.getAttribute("data-v15-chart-ink"),"obsidian");
+    const batch=chart.locator('[data-v79-batched="true"][data-candle-geometry]');
+    assert.equal(await batch.count(),1,
+      "V79 groups candle bodies/wicks into SVG paths, not outdated rect nodes");
+    const rendered=Number(await batch.getAttribute("data-v79-rendered-bars"));
+    assert.ok(rendered>=20&&rendered<=bars,"batch renderer preserves visible observed bars");
+    assert.equal(await batch.locator("path").count(),4,
+      "bull/bear bodies and wicks remain rendered as four paths");
+
+    const theme=page.locator("[data-v43-theme-toggle]");
+    await theme.waitFor();
+    const workspace=page.locator(".v10-workspace");
+    assert.equal(await workspace.getAttribute("data-theme"),"dark");
+    await theme.click();
+    assert.equal(await workspace.getAttribute("data-theme"),"light");
+    assert.equal(await chart.getAttribute("data-v19-chart-theme"),"light");
+    assert.equal(Number(await chart.getAttribute("data-end")),end,
+      "changing theme cannot mutate the source data");
+    if(width===390){
+      await page.reload();
+      await chart.waitFor({state:"visible",timeout:20000});
+      assert.equal(await workspace.getAttribute("data-theme"),"light",
+        "mobile theme survives reload");
+    }
+    await theme.click();
+    assert.equal(await workspace.getAttribute("data-theme"),"dark");
+
+    // Isolated Paper Bot entry opens actual lazy-loaded component. This test
+    // intentionally never starts a bot, submits an OTP or signs live orders.
+    const entry=page.locator("[data-v74-auto-trade-entry]");
+    assert.equal(await entry.count(),1,"public review exposes one paper-only CTA");
+    await entry.click();
+    const paper=page.locator("[data-v75-forward-paper]");
+    await paper.waitFor({state:"visible",timeout:15000});
+    assert.match(await paper.innerText(),/LIVE PAPER/);
+    assert.equal(await paper.locator('[role="dialog"][aria-modal="true"]').count()>=1,true,
+      "Paper Bot is accessible as a modal");
+    await paper.locator(".v74-at-dismiss").click();
+    assert.equal(await paper.count(),0,"Paper Bot dismisses cleanly");
+
+    // Browser mobile overflow check uses the actual chart viewport, not the
+    // size of labels or detached offscreen rendering assets.
+    const bounds=await chart.boundingBox();
+    assert.ok(bounds&&bounds.width>=150&&bounds.x>=-3&&bounds.x+bounds.width<=width+4,
+      "chart canvas remains visible within the "+width+"px viewport");
+    const measured={width,bars,end,batchBars:rendered,chartWidth:Math.round(bounds.width)};
+
+    // Signup/login and legal routes must resolve; no external email delivery
+    // should be triggered in this deterministic UI-only test.
+    await page.goto(address+"/register/");
+    const account=page.locator("[data-v73-account]");
+    await account.waitFor({state:"visible",timeout:15000});
+    assert.equal(await account.locator("#vc73-email").count(),1);
+    assert.equal(await account.getByRole("button",{name:"Регистрация",exact:true})
+      .getAttribute("aria-pressed"),"true");
+    const submit=account.getByRole("button",{name:"Продолжить с email"});
+    assert.equal(await submit.isDisabled(),true,
+      "empty signup cannot send an OTP request");
+    if(width===390){
+      // Intercept the auth API only for this test. No verification email is
+      // delivered; this checks the real UI request mutex, not SMTP readiness.
+      let otpRequests=0;
+      await ctx.route(/\/auth\/v1\/otp(?:\?.*)?$/,async route=>{
+        if(route.request().method()!=="POST")return route.continue();
+        otpRequests++;
+        assert.equal(new URL(route.request().url()).searchParams.get("redirect_to"),address+"/account",
+          "OTP confirmation must return to the requesting site, never localhost defaults");
+        await new Promise(resolve=>setTimeout(resolve,250));
+        await route.fulfill({status:200,contentType:"application/json",
+          headers:{"access-control-allow-origin":"*"},body:"{}"});
+      });
+      await account.locator("#vc73-email").fill("veto-qa@example.com");
+      await submit.click();
+      await account.locator("#vc73-email").press("Enter");
+      const code=account.locator("#vc73-code");
+      await code.waitFor({state:"visible",timeout:10000});
+      assert.equal(otpRequests,1,
+        "click followed by Enter must issue only one OTP request");
+      assert.equal(await account.getByRole("button",{name:"Отправить код повторно"}).count(),0,
+        "60-second resend cooldown is active immediately after success");
+      await code.fill("123");
+      assert.equal(await code.getAttribute("maxlength"),"8",
+        "OTP input must never cut an eight-digit email token to six digits");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+        "short OTP cannot be submitted for verification");
+      await code.fill("12345678");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+        "complete eight-digit OTP is accepted without sending it in QA");
+      await page.goto(address+"/account/");
+      await account.waitFor({state:"visible",timeout:15000});
+      assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,
+        "private dashboard is never displayed without a verified session");
+    }
+    await page.goto(address+"/login/");
+    await account.waitFor({state:"visible",timeout:15000});
+    assert.equal(await account.getByRole("button",{name:"Вход",exact:true})
+      .getAttribute("aria-pressed"),"true");
+    await page.goto(address+"/privacy/");
+    await page.locator("main").first().waitFor({state:"visible",timeout:15000});
+    assert.ok((await page.locator("main").first().innerText()).length>200,
+      "Privacy must contain real policy content");
+    if(width===390){
+      // Authenticated member QA uses a synthetic session and intercepted API
+      // responses. No real customer tokens, accounts or database writes.
+      const fakeUserId="00000000-0000-4000-a000-000000000123";
+      const fakeUser={
+        id:fakeUserId, aud:"authenticated",role:"authenticated",
+        email:"veto-mobile-qa@example.test", email_confirmed_at:"2026-01-01T00:00:00Z",
+        created_at:"2026-01-01T00:00:00Z",
+        app_metadata:{provider:"email",providers:["email"]},user_metadata:{},
+      };
+      const allowCors={
+        "access-control-allow-origin":"*",
+        "access-control-allow-headers":"apikey, authorization, content-type, x-client-info, accept-profile, content-profile, prefer",
+        "access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS",
+      };
+      await ctx.route(/\/auth\/v1\/user(?:\?.*)?$/,async route=>{
+        if(route.request().method()==="OPTIONS")
+          return route.fulfill({status:204,headers:allowCors});
+        await route.fulfill({status:200,headers:allowCors,
+          contentType:"application/json",body:JSON.stringify(fakeUser)});
+      });
+      await ctx.route(/\/rest\/v1\/vc_(profiles|watchlist|entitlements|chart_presets)(?:\?.*)?$/,async route=>{
+        if(route.request().method()==="OPTIONS")
+          return route.fulfill({status:204,headers:allowCors});
+        const pathname=new URL(route.request().url()).pathname;
+        let payload;
+        if(route.request().method()==="POST")payload={};
+        else if(pathname.endsWith("/vc_profiles"))
+          payload={display_name:"QA Researcher",locale:"ru"};
+        else if(pathname.endsWith("/vc_watchlist"))
+          payload=[{symbol:"BTC"},{symbol:"ETH"}];
+        else if(pathname.endsWith("/vc_entitlements"))
+          payload={tier:"FREE",active_until:null};
+        else payload={symbol:"BTC",interval:"4h",theme:"dark",mode:"intelligence",
+          layers:["levels","structure"],updated_at:"2026-11-09T10:00:00Z"};
+        await route.fulfill({status:200,headers:allowCors,
+          contentType:"application/json",body:JSON.stringify(payload)});
+      });
+      const exp=Math.floor(captured/1000)+86400;
+      const fakeJwt="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."+
+        Buffer.from(JSON.stringify({sub:fakeUserId,role:"authenticated",exp})).toString("base64url")+".qa";
+      await page.evaluate(({fakeJwt,exp,fakeUser})=>{
+        localStorage.setItem("sb-zomtqhwbkzvgbaxfzxvs-auth-token",JSON.stringify({
+          access_token:fakeJwt,token_type:"bearer",
+          refresh_token:"qa-refresh-token",expires_in:86400,expires_at:exp,user:fakeUser,
+        }));
+        localStorage.setItem("veto-charts-workspace-v10",JSON.stringify({
+          symbol:"BTC",interval:"4h",
+          views:{"BTC:4h":{mode:"intelligence",layers:["levels","structure"]}},
+        }));
+        localStorage.setItem("veto-terminal-v19-theme","dark");
+      },{fakeJwt,exp,fakeUser});
+      await page.goto(address+"/account/");
+      const memberArea=page.locator("[data-v111-member-shell]");
+      await memberArea.waitFor({state:"visible",timeout:15000});
+      assert.match(await memberArea.innerText(),/QA Researcher/,
+        "signed-in dashboard must use persisted profile, not synthetic UI stats");
+      assert.match(await memberArea.innerText(),/BTC \/ 4H/,
+        "continue-chart card reads the actual device's saved preferences");
+      assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
+        "member area exposes functional bottom navigation on phones");
+      // Public and private Paper responses are isolated in QA; no real runs are touched.
+      const qaFill={id:"qa-paper-fill",action:"CLOSE",
+        recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
+        modeled_price:100,notional_usd:100,fee_usd:.5,pnl_usd:-1,reason:"QA_VERIFIED_PAPER"};
+      const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
+        strategy:"MOMENTUM",status:"RUNNING",created_at:"2026-11-01T12:00:00Z",
+        last_observed_at:"2026-11-02T12:00:00Z",initial:1000,equity:999,
+        realized:-1,fees:.5,fills:[qaFill]};
+      const qaPublic={...qaRun,id:"qa-public-run",public_observer:true,
+        strategy:"VETO_GUARDED",equity:988};
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaRun,qaPublic]})}));
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
+        route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify({runs:[qaPublic,qaRun]})}));
+      // V115 server receipts: synthetic, strict owner/public visibility and
+      // two cursor pages. This fixture is NEVER used in production code.
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_evidence(?:\?.*)?$/,async route=>{
+        const input=route.request().postDataJSON();
+        const isPublic=input.p_run_id==="qa-public-run";
+        const older=!!input.p_before;
+        const lastSlot=older?"2026-11-02T11:58:00Z":"2026-11-02T11:59:00Z";
+        const firstFill={id:older?"qa-paper-fill-v115-older":"qa-paper-fill-v115-1",slot:older?lastSlot:"2026-11-02T12:00:00Z",
+          action:"CLOSE",symbol:"BTC",modeled_price:100,
+          market_price:100,notional_usd:100,fee_usd:0.5,pnl_usd:-1,
+          reason:older?"QA_OLDER_PAGE":"QA_LATEST_HISTORY",recorded_at:"2026-11-02T12:00:00Z"};
+        const payload={schema_version:1,mode:"FORWARD_PAPER_EVIDENCE",
+          id:input.p_run_id,public_observer:isPublic,
+          symbol:"BTC",strategy:isPublic?"VETO_GUARDED":"MOMENTUM",status:"RUNNING",
+          created_at:"2026-11-01T12:00:00Z",last_observed_at:"2026-11-02T12:00:00Z",
+          initial_usd:1000,equity_usd:isPublic?988:999,realized_usd:-1,fees_usd:8,
+          full_fill_count:128,full_closed_count:64,full_profitable_closed_count:26,
+          closed_pnl_usd:-22,closed_win_rate_pct:40.63,closed_profit_factor:0.73,
+          tick_count:2799,observed_since:"2026-11-01T12:00:00Z",
+          observed_until:"2026-11-02T12:00:00Z",observed_days:1,
+          minute_coverage_pct:98,largest_gap_minutes:12,
+          max_observed_drawdown_pct:3.15,feed_fresh:false,
+          forward_sample_minimums_met:false,
+          eligible_for_real_trading:false,independent_performance_proof:false,
+          equity_samples:[{at:"2026-11-01T12:00:00Z",equity:1000},
+            {at:"2026-11-02T12:00:00Z",equity:isPublic?988:999}],
+          fills:older?[firstFill]:[firstFill,
+            {...firstFill,id:"qa-paper-fill-v115-2",slot:lastSlot,
+              reason:"QA_LATEST_SECOND",action:"BUY",pnl_usd:0}],
+          has_more:!older,next_before:older?null:lastSlot};
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_surveillance(?:\?.*)?$/,async route=>{
+        const data=route.request().postDataJSON();
+        const publicObserver=data.p_run_id==="qa-public-run";
+        const at="2026-11-02T12:00:00Z";
+        const windows=[0,1].map(i=>({
+          label:i===0?"LATEST_24H":"PRIOR_24H",
+          start_at:at,end_at:at,first_observed_at:at,last_observed_at:at,
+          observed_ticks:1435-i,coverage_pct:99.65-i/10,closed_trades:20-i,
+          first_equity:1000,last_equity:990-i*5,return_pct:-1-i*.5,
+          max_drawdown_pct:3.2+i*.5,largest_missing_minutes:3+i,
+        }));
+        const payload={schema_version:1,mode:"PAPER_RESEARCH_SURVEILLANCE",
+          run_id:data.p_run_id,public_observer:publicObserver,
+          symbol:"BTC",strategy:publicObserver?"VETO_GUARDED":"MOMENTUM",
+          as_of:at,fresh:true,windows,review_reason:"INSUFFICIENT_CLOSED_TRADES",
+          needs_review:false,evaluator_source_version:null,
+          evaluator_source_version_status:"UNATTESTED_HISTORY",
+          versioned_ticks_48h:0,unversioned_ticks_48h:2799,
+          distinct_evaluator_versions_48h:0,
+          execution_risk_policy_version:"NOT_ATTESTED",
+          historical_strategy_changes_verified:false,
+          eligible_for_real_trading:false,statistical_significance_verified:false};
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
+      // V117 is checked with synthetic isolated receipts: the browser cannot
+      // access real Paper accounts or edit the database during release QA.
+      await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_audit_status(?:\?.*)?$/,async route=>{
+        const params=route.request().postDataJSON();
+        const publicObserver=params.p_run_id==="qa-public-run";
+        const payload={
+          schema_version:1,mode:"PAPER_AUDIT_CHAIN_V117",
+          run_id:params.p_run_id,public_observer:publicObserver,
+          recorded_events:6,first_recorded_slot:"2026-11-02T11:58:00Z",
+          last_recorded_slot:"2026-11-02T12:00:00Z",
+          chain_head_sha256:"a".repeat(64),
+          invalid_chain_links:0,source_payload_mismatches:0,
+          local_integrity:"IN_DATABASE_CHAIN_MATCHES",
+          execution_policy_versions:1,evaluator_source_versions:1,
+          tagged_events:6,unversioned_events:0,
+          historical_events_backfilled:false,
+          external_immutable_archive_verified:false,eligible_for_real_trading:false,
+        };
+        await route.fulfill({status:200,headers:allowCors,contentType:"application/json",
+          body:JSON.stringify(payload)});
+      });
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
+      const journal=page.locator("[data-v112-paper-journal]");
+      await journal.waitFor({state:"visible"});
+      assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
+        "paper journal shows actual owner-scoped server receipts");
+      assert.doesNotMatch(await journal.innerText(),/VETO_GUARDED/,
+        "owner journal rejects public observer rows");
+      const proof=journal.locator("[data-v115-paper-evidence]");
+      await proof.locator(".vc115-metrics").waitFor({state:"visible",timeout:14000});
+      const ownerAudit=proof.locator("[data-v117-audit]");
+      await ownerAudit.locator(".vc117-metrics").waitFor({state:"visible",timeout:13000});
+      assert.match(await ownerAudit.innerText(),/Внутренняя цепочка и исходные строки совпадают/,
+        "V117 owner receipts are displayed without inventing immutable third-party audit");
+      assert.match(await ownerAudit.innerText(),/не независимый неизменяемый архив/,
+        "V117 explicitly discloses the same-database trust limitation");
+      const ownerMonitor=proof.locator("[data-v116-surveillance]");
+      await ownerMonitor.locator(".vc116-windows").waitFor({state:"visible",timeout:12000});
+      assert.equal(await ownerMonitor.locator(".vc116-windows article").count(),2,
+        "V116 shows two fixed 24h windows in owner Paper");
+      assert.match(await ownerMonitor.innerText(),/История без подтверждённой версии/,
+        "legacy Paper observations cannot gain invented strategy version receipts");
+      assert.match(await ownerMonitor.innerText(),/Real Trading|реальные сделки/i,
+        "V116 explicitly prohibits automatic live trading");
+
+      assert.match(await proof.innerText(),/2 799|2799/,
+        "owner full-run evidence reads all historical observed marks");
+      assert.match(await proof.innerText(),/64/,
+        "owner evidence uses all closed fills beyond previous 60 cap");
+      assert.equal(await proof.locator(".vc115-table tbody tr").count(),2,
+        "first cursor page contains only server-supplied fills");
+      await proof.getByRole("button",{name:"Загрузить более ранние сделки"}).click();
+      await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
+      assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
+        "second cursor page appends previously inaccessible history");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      const quant=page.locator("[data-v112-quant-lab]");
+      await quant.waitFor({state:"visible"});
+      assert.match(await quant.innerText(),/VP-01/,
+        "Quant Lab includes actual public strategy hypotheses");
+      assert.doesNotMatch(await quant.innerText(),/qa-paper-run/,
+        "Quant Lab does not expose private run IDs");
+      const publicProof=quant.locator("[data-v115-public-proof]");
+      await publicProof.getByRole("button",{name:/BTC \/ VETO_GUARDED/}).click();
+      await publicProof.locator("[data-v115-paper-evidence] .vc115-metrics")
+        .waitFor({state:"visible",timeout:15000});
+      await publicProof.locator("[data-v117-audit] .vc117-metrics")
+        .waitFor({state:"visible",timeout:13000});
+      assert.match(await publicProof.locator("[data-v117-audit]").innerText(),
+        /Цепочка доказательств V117/,
+        "V117 public run history has an integrity receipt");
+      await publicProof.locator("[data-v116-surveillance] .vc116-windows")
+        .waitFor({state:"visible",timeout:12000});
+      assert.match(await publicProof.innerText(),/Контроль стратегии/,
+        "V116 runs for public observers without exposing private agent IDs");
+
+      assert.match(await publicProof.innerText(),/Публичный исследовательский бот/,
+        "public evidence is clearly distinguished from user-owned paper fills");
+      assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
+        "full history never unlocks real money");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Синхронизация"}).click();
+      await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
+      assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
+        "cloud remains isolated preference backup");
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Мои рынки"}).click();
+      assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
+        "owner watchlist remains accessible after account redesign");
+      await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
+        const request=route.request().postDataJSON();
+        const body=request.type==="clearinghouseState"?
+          {assetPositions:[],marginSummary:{accountValue:"100",totalNtlPos:"0",totalMarginUsed:"0"},withdrawable:"100"}:
+          request.type==="frontendOpenOrders"?[]:
+          request.type==="userFills"?[{coin:"BTC",side:"B",dir:"Open Long",px:"100",
+            sz:"0.01",closedPnl:"0",fee:"0.02",time:captured,hash:"qa-fill"}]:null;
+        await route.fulfill({status:body===null?400:200,contentType:"application/json",
+          body:JSON.stringify(body)});
+      });
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
+      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Подключение биржи"}).click();
+      const exchange=page.locator("[data-v112-exchange-readonly]");
+      await exchange.waitFor({state:"visible"});
+      assert.match(await exchange.innerText(),/READ ONLY/);
+      await exchange.locator("#vc112-address").fill("0x"+"1".repeat(40));
+      await exchange.getByRole("button",{name:"Подключить"}).click();
+      await exchange.locator(".vc112-metrics").first().waitFor({state:"visible",timeout:12000});
+      assert.match(await exchange.innerText(),/\$100\.00/,
+        "readonly Hyperliquid connects with public address and displays observed balance");
+      // V113 must render RESEARCH ONLY from completed Hyperliquid-like OHLCV.
+      // The smoke fixture is deliberately isolated, never displayed as public results.
+      await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
+        const req=route.request().postDataJSON();
+        if(req.type==="fundingHistory"){
+          const hour=3600000;
+          const rows=Math.min(500,Math.floor((req.endTime-req.startTime)/hour)+1);
+          return route.fulfill({status:200,contentType:"application/json",
+            body:JSON.stringify(Array.from({length:rows},(_,i)=>({
+              coin:req.coin,time:req.startTime+i*hour,
+              fundingRate:"0.00003",premium:"0.00001",
+            })))});
+        }
+        if(req.type!=="candleSnapshot"||req.req?.interval!=="4h")
+          return route.fallback();
+        const intervalMs=14400000;
+        const lastOpen=Math.floor(req.req.endTime/intervalMs)*intervalMs;
+        const bars=Array.from({length:480},(_,i)=>{
+          const t=lastOpen-(479-i)*intervalMs;
+          const open=100*(1+i*.0003),close=open*(1+.0001);
+          return {t,T:t+intervalMs-1,s:req.req.coin,i:req.req.interval,
+            o:String(open),h:String(close*1.002),l:String(open*.998),
+            c:String(close),v:"100.5",n:100};
+        });
+        await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
+      });
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Lab"}).click();
+      const validation=page.locator("[data-v113-validation-engine]");
+      await validation.waitFor({state:"visible"});
+      assert.match(await validation.innerText(),/RESEARCH ONLY/);
+      await validation.getByRole("button",{name:"Запустить проверку"}).click();
+      await validation.locator(".vc113-results").waitFor({state:"visible",timeout:16000});
+      assert.equal(await validation.locator(".vc113-result").count(),4,
+        "V113 displays four model-based research rows, never production bot executions");
+      assert.equal(await validation.locator(".vc113-folds > div").count(),12,
+        "each of four research rules has three disjoint chronological test windows");
+      assert.match(await validation.innerText(),/модельные допущения|условная ставка/i,
+        "default funding must be clearly marked assumed, not observed");
+      await validation.getByLabel("Источник funding").selectOption("historical");
+      await validation.getByRole("button",{name:"Запустить проверку"}).click();
+      await validation.locator(".vc113-results").waitFor({state:"visible",timeout:20000});
+      assert.match(await validation.locator(".vc113-source").innerText(),
+        /Наблюдённые почасовые ставки.*записей/i,
+        "historical hourly venue funding receipt is distinct from flat assumption");
+      assert.match(await validation.innerText(),/исторической цены оракула/i,
+        "hourly funding rates are real, but settlement remains marked approximate");
+      assert.equal(await validation.locator(".vc113-result").count(),4,
+        "funding-aware historical research retains four gated strategies");
+      assert.match(await quant.innerText(),/Историческая модель ≠ реальная Paper-стратегия/,
+        "V114 presents server paper results without claiming historical equivalence");
+      console.log("PASS V117 cryptographic chain receipt and disclosed limitation in mobile Paper views (QA fixtures)");
+      console.log("PASS V116 monitoring fixed 24h windows, legacy provenance and auth-only research RPC (QA fixtures)");
+      console.log("PASS V115 complete server history, cursor pagination and personal/public isolation (QA fixtures)");
+      console.log("PASS V114 actual hourly funding modeled receipt and Paper proof desk (isolated fixtures)");
+      console.log("PASS V112 authenticated dashboard, owner journal, Quant and readonly wallet (isolated QA)");
+    }
+    assert.deepEqual(errors,[],"no uncaught React errors at "+width+"px");
+    evidence.push(measured);
+    console.log("PASS V109 RELEASE "+width+"px "+JSON.stringify(measured));
+    await ctx.close();
+  }
+  console.log("PASS V109 release Chromium smoke: captured Hyperliquid, landing, routes, V79, theme, Paper modal, account, legal; browser "+browser.version());
+  console.log(JSON.stringify(evidence));
+}finally{
+  await browser?.close();
+  server.kill("SIGTERM");
+}

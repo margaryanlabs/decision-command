@@ -117,22 +117,23 @@ export function VetoChartsCloudPresetPanel({userId}:{userId:string}){
   };
 
   return <section className="vc76-sync" aria-label="Облачные настройки графика">
+    <div className="vc111-cloud-steps"><div><b>01</b><span>Откройте график и выберите настройки.</span></div><div><b>02</b><span>Нажмите «Сохранить настройки».</span></div><div><b>03</b><span>На другом устройстве войдите и нажмите «Загрузить».</span></div></div>
     <div className="vc76-sync-top">
       <span className="vc76-sync-mark"><Cloud size={18}/></span>
-      <div><h3>Мой график · облако</h3>
-        <p>Перенос настроек между устройствами, только по вашему выбору</p>
+      <div><h3>Резервная копия настроек</h3>
+        <p>Ручное сохранение выбранного рынка, периода, темы и слоёв анализа</p>
       </div>
     </div>
     <div className="vc76-sync-snapshot">
-      <div><span>НА ЭТОМ УСТРОЙСТВЕ</span><strong>{device?friendlyPreset(device):"Нет сохранённого рабочего пространства"}</strong></div>
-      <div><span>В ОБЛАКЕ</span><strong>{loading?"Проверяем…":cloud?friendlyPreset(cloud):"Пресет ещё не сохранён"}</strong></div>
+      <div><span>НА ЭТОМ УСТРОЙСТВЕ</span><strong>{device?friendlyPreset(device):"Откройте график и настройте его"}</strong></div>
+      <div><span>ВАША РЕЗЕРВНАЯ КОПИЯ</span><strong>{loading?"Проверяем…":cloud?friendlyPreset(cloud):"Пока нет сохранённой копии"}</strong></div>
     </div>
     {updatedAt&&<div className="vc76-sync-date">Обновлено: {new Date(updatedAt).toLocaleString("ru-RU")}</div>}
     <div className="vc76-sync-actions">
-      <button type="button" disabled={busy||loading||!supabase}
-        onClick={()=>void save()}><CloudUpload size={16}/> Сохранить в облако</button>
+      <button type="button" disabled={busy||loading||!supabase||!device}
+        onClick={()=>void save()}><CloudUpload size={16}/> Сохранить настройки</button>
       <button type="button" disabled={busy||loading||!cloud}
-        onClick={restore}><CloudDownload size={16}/> Восстановить</button>
+        onClick={restore}><CloudDownload size={16}/> Загрузить на устройство</button>
     </div>
     {cloud&&<div className="vc76-sync-delete">
       <button type="button" disabled={busy} onClick={()=>{
@@ -144,6 +145,6 @@ export function VetoChartsCloudPresetPanel({userId}:{userId:string}){
     {error&&<p className="vc76-sync-error" role="alert">{error}</p>}
     {notice&&<p className="vc76-sync-success" role="status"><ShieldCheck size={15}/>{notice}</p>}
     <p className="vc76-sync-safety"><ShieldCheck size={14}/>
-      Облако хранит только рынок, таймфрейм, тему и слои. Рисунки, история исследований и локальные графики не удаляются.</p>
+      Сохраняются только рынок, период, тема и выбранные слои. Линии, сделки Paper Bot и история исследований не синхронизируются. Изменения на втором устройстве применяются только по нажатию кнопки.</p>
   </section>;
 }

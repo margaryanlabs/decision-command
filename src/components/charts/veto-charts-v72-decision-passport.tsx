@@ -11,6 +11,7 @@ import {
   VETO_OBSERVATION_HORIZON_BARS, type VetoResearchObservation,
   type VetoPassportReason,
 } from "@/domain/veto-charts-v72-decision-passport";
+import {buildVetoDecisionTwin} from "@/domain/veto-decision-twin";
 import "./veto-charts-v72-decision-passport.css";
 
 const reasonText:Record<VetoPassportReason,{ru:string;en:string}>={
@@ -107,6 +108,7 @@ export function VetoDecisionResearchPanel({symbol,quote,market,chart,pulse,liqui
       {!!eligible.length && <div className="v72-ledger-records">
         {eligible.map(observation=>{
           const outcome=resolveVetoResearchOutcome(observation,candles,now,symbol,interval);
+          const twin=buildVetoDecisionTwin(observation,outcome);
           return <div className="v72-ledger-record" key={observation.id}
             data-v72-outcome-state={outcome.state}>
             <div><strong>{utc(observation.observedAt)}</strong>
@@ -116,6 +118,18 @@ export function VetoDecisionResearchPanel({symbol,quote,market,chart,pulse,liqui
               : outcome.state==="PENDING"?(ru?"Ожидаем 4 закрытых свечи":"Waiting for 4 closed bars")
               : (ru?"История изменена или неполна":"History changed or incomplete")}</span>
               <small>{outcome.state==="MEASURED"?utc(outcome.settledAt):outcome.state}</small></div>
+            {twin.state==="OBSERVED"&&<div className="v72-twin" data-v118-decision-twin>
+              <strong>VETO / COUNTERFACTUAL TWIN</strong>
+              <small>{ru?"Зафиксированное направление свечного контекста":"Frozen candle-context direction"}: {observation.marketDirection}</small>
+              <span>{ru?"Движение цены по направлению контекста":"Directional price move relative to context"}: {percent(twin.frozenContextMovePct!)}</span>
+              <span>{ru?"Противоположный контекст":"Opposite-context move"}: {percent(twin.oppositeContextMovePct!)}</span>
+              <small>{ru?"Без позиции — условный эталон 0%. Это НЕ доходность сделки, без комиссий и исполнения.":
+                "No exposure reference: 0%. Not trading returns; no costs or fills modeled."}</small>
+            </div>}
+            {twin.state==="NOT_DIRECTIONAL"&&<small className="v72-twin-note">
+              {ru?"Нейтральный контекст: направление не назначается задним числом.":
+                "Range/unknown context: no hindsight directional label."}
+            </small>}
           </div>;
         })}
       </div>}

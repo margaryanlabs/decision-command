@@ -42,7 +42,7 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  assert.match(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
- assert.match(landing,/<Link to="\/register"/);
+ assert.match(landing,/signedIn\?"\/account":"\/register"/);
  assert.match(landing,/<Link to="\/veto-charts"/);
 });
 
@@ -55,7 +55,7 @@ test("V90: responsive red brand does not change the real trading terminal or sig
  assert.match(chart,/prefers-reduced-motion: reduce/);
  assert.match(chart,/IntersectionObserver/);
  assert.match(chart,/нe котировки|не котировки и не торговый сигнал/i);
- assert.match(landing,/SMTP/);
+ assert.match(landing,/Вход по email с одноразовым кодом/);
  assert.match(landing,/VetoV87MotionChart/);
  assert.doesNotMatch(main,/(?:^|\n)\s*\.vc73-auth\s*\{/);
  assert.doesNotMatch(main,/(?:^|\n)\s*\.v10-workspace\s*\{/);

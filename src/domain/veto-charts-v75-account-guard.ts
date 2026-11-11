@@ -7,6 +7,15 @@ import {chartLinkForSavedMarket,verifyRequestedChartMarket} from "./veto-charts-
 import type {VetoMarket} from "./veto-market-catalog.ts";
 
 export const VETO_EMAIL_OTP_RETRY_MS=60_000;
+// Production VETO Supabase currently delivers eight-digit codes. Never silently
+// truncate a real OTP: a shorter pasted token cannot authenticate.
+export const VETO_EMAIL_OTP_LENGTH=8;
+export function normalizeVetoEmailOtp(value:string):string {
+  return value.replace(/\D/g,"").slice(0,VETO_EMAIL_OTP_LENGTH);
+}
+export function isValidVetoEmailOtp(value:string):boolean {
+  return value.length===VETO_EMAIL_OTP_LENGTH&&/^\d+$/.test(value);
+}
 export const VETO_MEMBER_WATCHLIST_LIMIT=30;
 
 export function normalizeVetoMemberEmail(value:string):string|null {

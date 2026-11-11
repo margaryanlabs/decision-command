@@ -58,9 +58,9 @@ test("V90 mobile presentation remains functional, honest and reduced-motion-safe
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-charts-v88-brand.css");
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/<Link to="\/register"/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/SMTP/);
+  assert.match(landing,/Вход по email с одноразовым кодом/);
   assert.match(css,/@media\(max-width:550px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css,/\.vc86-landing \.vc86-hero/);

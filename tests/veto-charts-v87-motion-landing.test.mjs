@@ -54,10 +54,10 @@ test("animation is bounded, pauses when offscreen, and respects accessibility",(
 });
 
 test("new visual keeps VETO identity and strong links to auth and genuine terminal",()=>{
-  assert.match(landing,/<Link to="\/register"/);
-  assert.match(landing,/<Link to="\/login"/);
+  assert.match(landing,/signedIn\?"\/account":"\/register"/);
+  assert.match(landing,/signedIn\?"\/account":"\/login"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/SMTP/);
+  assert.match(landing,/Вход по email с одноразовым кодом/);
   assert.match(style,/--vc87-accent:#ff553d/);
   assert.match(style,/\.vc87-terminal:hover/);
   assert.match(style,/\.vc87-inspector/);
