@@ -1,0 +1,27 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { vetoChartsPublicServerConfig,vetoChartsOwnerStorageConfig } from "@/lib/veto-charts-auth.server";
+
+const headers={
+ "Cache-Control":"no-store",
+ "X-Content-Type-Options":"nosniff",
+ "Referrer-Policy":"no-referrer",
+};
+/** Deploy-stage liveness only. Does not imply DB migration, owner access,
+ * working SMTP, trading readiness, verified source or live performance. */
+export const Route=createFileRoute("/api/charts-server-health")({
+ server:{handlers:{GET:async()=>{
+   const publicConfig=vetoChartsPublicServerConfig();
+   if(!publicConfig)return Response.json({
+     status:"not_ready",service:"veto-charts-api-v124",
+     chartsIdentity:"NOT_CONFIGURED",authorizesTrade:false,
+   },{status:503,headers});
+   return Response.json({
+     status:"ok",service:"veto-charts-api-v124",
+     chartsIdentity:"CHARTS_ONLY",
+     memoryStore:vetoChartsOwnerStorageConfig()?"CONFIGURED_UNVERIFIED":"NOT_CONFIGURED",
+     prospectiveWritesEnabled:false,
+     institutionalPrivateLink:"NOT_CONNECTED",
+     authorizesTrade:false,
+   },{status:200,headers});
+ } }},
+});
