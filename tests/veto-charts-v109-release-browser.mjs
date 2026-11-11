@@ -266,7 +266,7 @@ try{
         strategy:"VETO_GUARDED",equity:988};
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_observer(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify(qaPublic)}));
+          body:JSON.stringify({...qaPublic,id:"qa-primary-observer"})}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({runs:[qaRun,qaPublic]})}));
