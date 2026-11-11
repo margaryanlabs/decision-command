@@ -8,7 +8,7 @@
  * forward slices, NOT independently preregistered live/OOS proof.
  */
 import type {Candle} from "@/data/market/market-intelligence";
-import {observeDonchianResearch} from "./veto-charts-donchian-research.ts";
+import {observeDonchianResearch,validDonchianResearchVariant,type DonchianResearchVariant} from "./veto-charts-donchian-research.ts";
 import {DEFAULT_VALIDATION_IDS,HISTORICAL_STRATEGY_VERSIONS,V113_ENGINE_VERSION,
  V113_RESEARCH_POLICY,canResearchDonchian,type HistoricalStrategyId} from "./veto-charts-strategy-registry.ts";
 
@@ -33,6 +33,7 @@ export type ValidationReadout={strategy:ValidationStrategy;folds:ValidationFold[
 export type ValidationReport={status:"RESEARCH_ONLY"|"INVALID_SOURCE"|"INSUFFICIENT_HISTORY"|"INVALID_FUNDING";
  engineVersion:typeof V113_ENGINE_VERSION;strategyVersions:Partial<Record<ValidationStrategy,string>>;
  testedCandidateCount:number;multipleTestingCorrection:"NOT_APPLIED";
+ researchVariant:DonchianResearchVariant|null;
  reason:string;source:{symbol:string;interval:string;bars:number;firstAt:number|null;
  lastAt:number|null;spanMs:number;asOf:number};
  costs:ValidationCosts;results:ValidationReadout[];minTradesToConsider:number;
@@ -76,12 +77,12 @@ export function validateValidationCandles(
    return {valid:false,closed:[],reason:"CLOSED_BAR_GAP"};
  return {valid:true,closed,reason:"OK"};
 }
-function signal(bars:readonly Candle[],i:number,strategy:ValidationStrategy):boolean{
+function signal(bars:readonly Candle[],i:number,strategy:ValidationStrategy,variant?:DonchianResearchVariant):boolean{
  if(i<40)return false;
  const history=bars.slice(0,i+1); // candle i fully closed before next bar's OPEN
  const c=history.at(-1)!;
  if(strategy==="BUY_HOLD")return true;
- if(strategy==="DONCHIAN_20")return observeDonchianResearch(history,c.closeTime+1).action==="LONG";
+ if(strategy==="DONCHIAN_20")return observeDonchianResearch(history,c.closeTime+1,variant).action==="LONG";
  if(strategy==="MOMENTUM_PROXY"){
   const avg=(n:number)=>count(history.slice(-n).map(b=>b.close))/n;
   return avg(5)>avg(20)*1.001&&c.close>avg(5);
@@ -120,7 +121,7 @@ type LivePosition={entryAt:number;entryPrice:number;qty:number;entryNotional:num
  entryFee:number;entrySlip:number;stop:number;target:number};
 function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
  costs:ValidationCosts,start:number,end:number,foldIndex:number,spanMs:number,
- fundingInput:ValidationFundingInput){
+ fundingInput:ValidationFundingInput,variant?:DonchianResearchVariant){
  const feesRate=costs.feeBps/10000,slip=costs.slippageBps/10000;
  let cash=START,position:LivePosition|null=null,peak=START,dd=0,halted=false;
  let today=-1,dayAnchor=START,pendingRiskExit=false,baselineEntered=false;
@@ -156,7 +157,7 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
   if(position&&pendingRiskExit){settle(c.open,c.openTime,"RISK_EXIT");pendingRiskExit=false;}
   if(!position&&!halted&&
      (strategy==="BUY_HOLD"?i===start&&!baselineEntered:
-       i>start&&signal(bars,i-1,strategy))){
+       i>start&&signal(bars,i-1,strategy,variant))){
     const grossBudget=cash*ALLOC;
     const entryFill=c.open*(1+slip);
     const qty=grossBudget/(entryFill*(1+feesRate));
@@ -188,6 +189,9 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
  // forward and claim its future result as part of this window.
  if(position)settle(bars[end-1]!.close,bars[end-1]!.closeTime,"FOLD_END");
  const endEquity=cash;
+ // Include final modeled liquidation fees/funding in reported drawdown.
+ // This post-fold metric does not change the frozen intrafold risk policy.
+ dd=Math.max(dd,peak>0?(peak-endEquity)/peak*100:0);
  const stats:ValidationFold={index:foldIndex,warmupBars:start,startAt:bars[start]!.openTime,
   endAt:bars[end-1]!.closeTime,bars:end-start,startEquity:START,endEquity,
   returnPct:(endEquity/START-1)*100,maxDrawdownPct:dd,
@@ -196,7 +200,8 @@ function backtestFold(bars:readonly Candle[],strategy:ValidationStrategy,
 }
 export function validateStrategies(
  candles:readonly Candle[],opts:{symbol:string;interval:"1h"|"4h";
- costs:ValidationCosts;asOf:number;funding?:ValidationFundingInput;includeDonchian?:boolean},
+ costs:ValidationCosts;asOf:number;funding?:ValidationFundingInput;includeDonchian?:boolean;
+ researchVariant?:DonchianResearchVariant},
 ):ValidationReport{
  const span=opts.interval==="1h"?3_600_000:14_400_000;
  const source=validateValidationCandles(candles,span,opts.asOf);
@@ -206,7 +211,10 @@ export function validateStrategies(
  const selected:readonly ValidationStrategy[]=opts.includeDonchian?[...RESEARCH_STRATEGIES,"DONCHIAN_20"]:RESEARCH_STRATEGIES;
  const base={source:record,costs:opts.costs,results:[] as ValidationReadout[],
   engineVersion:V113_ENGINE_VERSION,
-  strategyVersions:Object.fromEntries(selected.map(id=>[id,HISTORICAL_STRATEGY_VERSIONS[id]])),
+  strategyVersions:Object.fromEntries(selected.map(id=>[id,HISTORICAL_STRATEGY_VERSIONS[id]+
+    (id==="DONCHIAN_20"&&opts.researchVariant?
+      ":research-channel"+opts.researchVariant.channelBars+"-adx"+opts.researchVariant.minimumAdx:"")])),
+  researchVariant:opts.researchVariant?{...opts.researchVariant}:null,
   testedCandidateCount:selected.length-1,multipleTestingCorrection:"NOT_APPLIED" as const,
   minTradesToConsider:MIN_CLOSES,eligibleForLive:false as const,
   independentProof:false as const,usesRealFunding:false as const,
@@ -215,6 +223,8 @@ export function validateStrategies(
   fundingRateCount:opts.funding?.mode==="OBSERVED_RATES"?opts.funding.rates.length:0,
   maxDailyLossPct:3 as const,maxDrawdownHaltPct:8 as const};
  if(!source.valid)return {...base,status:"INVALID_SOURCE",reason:source.reason};
+ if(opts.researchVariant!==undefined&&(!opts.includeDonchian||!validDonchianResearchVariant(opts.researchVariant)))
+  return {...base,status:"INVALID_SOURCE",reason:"UNSUPPORTED_RESEARCH_VARIANT"};
  if(opts.includeDonchian&&!canResearchDonchian(opts.symbol,opts.interval))
   return {...base,status:"INVALID_SOURCE",reason:"DONCHIAN_REQUIRES_BTC_ETH_1H"};
  const {closed}=source;
@@ -240,7 +250,7 @@ export function validateStrategies(
  }
  const results=selected.map(strategy=>{
   const parts=Array.from({length:3},(_,i)=>
-    backtestFold(closed,strategy,c,boundaries[i]!,boundaries[i+1]!,i+1,span,funding));
+    backtestFold(closed,strategy,c,boundaries[i]!,boundaries[i+1]!,i+1,span,funding,opts.researchVariant));
   const folds=parts.map(x=>x.stats),trades=parts.flatMap(x=>x.trades);
   const gains=count(trades.filter(x=>x.netUsd>0).map(x=>x.netUsd));
   const losses=-count(trades.filter(x=>x.netUsd<0).map(x=>x.netUsd));

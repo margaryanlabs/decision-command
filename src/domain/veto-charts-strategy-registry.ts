@@ -2,7 +2,7 @@
  * Institutional StrategySpec / MetaController remain in the Python data plane.
  */
 export const CHARTS_STRATEGY_REGISTRY_VERSION = "charts-strategy-registry/1.0" as const;
-export const V113_ENGINE_VERSION = "charts-historical-v113/1.0" as const;
+export const V113_ENGINE_VERSION = "charts-historical-v113/1.1" as const;
 export const PR754_COMMIT = "4504646bd10580cea21e713785981007f76d937a" as const;
 export const DEFAULT_VALIDATION_IDS = Object.freeze([
   "MOMENTUM_PROXY",

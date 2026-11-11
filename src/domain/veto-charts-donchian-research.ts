@@ -5,6 +5,13 @@
 import type { Candle } from "@/data/market/market-intelligence";
 import { DONCHIAN_RESEARCH_SPEC } from "./veto-charts-strategy-registry.ts";
 const p = DONCHIAN_RESEARCH_SPEC.parameters;
+export type DonchianResearchVariant={channelBars:18|20|22;minimumAdx:21|23|25};
+export function validDonchianResearchVariant(v:unknown):v is DonchianResearchVariant{
+  if(!v||typeof v!=="object"||Array.isArray(v))return false;
+  const row=v as Record<string,unknown>;
+  return Object.keys(row).length===2&&[18,20,22].includes(row["channelBars"] as number)&&
+    [21,23,25].includes(row["minimumAdx"] as number);
+}
 const mean = (v: readonly number[]) => v.reduce((s, n) => s + n, 0) / v.length;
 function ema(v: readonly number[], period: number): number {
   let value = mean(v.slice(0, period));
@@ -57,6 +64,7 @@ export type DonchianObservation = {
 export function observeDonchianResearch(
   input: readonly Candle[],
   asOf: number,
+  variant?:DonchianResearchVariant,
 ): DonchianObservation {
   const blank = {
     confirmedAt: null,
@@ -65,6 +73,8 @@ export function observeDonchianResearch(
     adx: null,
     authorizesTrade: false as const,
   };
+  if(variant!==undefined&&!validDonchianResearchVariant(variant))
+    return {...blank,action:"VETO",reason:"UNSUPPORTED_RESEARCH_VARIANT"};
   if (!Number.isSafeInteger(asOf) || asOf <= 0 || !Array.isArray(input))
     return { ...blank, action: "VETO", reason: "INVALID_SOURCE" };
   const bars = input.slice(-p.historyBars);
@@ -110,7 +120,7 @@ export function observeDonchianResearch(
   const tail = closes.slice(-20),
     avg = mean(tail);
   const volatility = (Math.sqrt(mean(tail.map((x) => (x - avg) ** 2))) / last.close) * 100;
-  const channelHigh = Math.max(...bars.slice(-22, -2).map((b) => b.high));
+  const channelHigh = Math.max(...bars.slice(-((variant?.channelBars??p.channelBars)+2), -2).map((b) => b.high));
   const detail = {
     confirmedAt: last.closeTime,
     channelHigh,
@@ -125,7 +135,7 @@ export function observeDonchianResearch(
     volatility > p.highVolStdPct
   )
     return { ...detail, action: "VETO", reason: "VOLATILITY_FILTER" };
-  if (!(strength >= p.minimumAdx && ema(closes, p.emaFast) > ema(closes, p.emaSlow)))
+  if (!(strength >= (variant?.minimumAdx??p.minimumAdx) && ema(closes, p.emaFast) > ema(closes, p.emaSlow)))
     return { ...detail, action: "WAIT", reason: "UPTREND_NOT_CONFIRMED" };
   if (!(prev.close > channelHigh && last.close > channelHigh))
     return { ...detail, action: "WAIT", reason: "TWO_CLOSE_BREAKOUT_ABSENT" };

@@ -129,9 +129,9 @@ test("real recorded gains and losses survive all three cost scenarios; samples s
       interval: "1h",
       asOf,
     });
-    const passports = Object.values(VALIDATION_COST_PRESETS).map((costs) =>
-      buildStrategyResearchPassport(run(bars, asOf, symbol, costs), receipt),
-    );
+    const passports = await Promise.all(Object.values(VALIDATION_COST_PRESETS).map((costs) =>
+      buildStrategyResearchPassport(run(bars, asOf, symbol, costs), receipt,{candles:bars}),
+    ));
     assert.ok(
       passports.every(
         (p) =>
@@ -175,7 +175,7 @@ test("receipt binds exact data/as-of and synthetic unit data cannot become real-
     { ...receipt, sha256: "x" },
     { ...receipt, source: "SYNTHETIC_UNIT_TEST" },
   ]) {
-    const p = buildStrategyResearchPassport(report, bad);
+    const p = await buildStrategyResearchPassport(report, bad,{candles:bars});
     assert.equal(p.state, "WITHHELD");
     assert.equal(p.results, null);
   }
@@ -207,6 +207,6 @@ test("corrupted capture identity, fees, aggregates and matched controls fail clo
   ]) {
     const report = run(bars, asOf);
     corrupt(report);
-    assert.equal(buildStrategyResearchPassport(report, receipt).state, "WITHHELD");
+    assert.equal((await buildStrategyResearchPassport(report, receipt,{candles:bars})).state, "WITHHELD");
   }
 });

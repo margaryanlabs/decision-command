@@ -102,7 +102,7 @@ export async function runRecordedResearch({ capture = false } = {}) {
       interval: "1h",
       asOf,
     });
-    const scenarios = Object.entries(VALIDATION_COST_PRESETS).map(([name, costs]) => {
+    const scenarios = await Promise.all(Object.entries(VALIDATION_COST_PRESETS).map(async ([name, costs]) => {
       const report = validateStrategies(bars, {
         symbol,
         interval: "1h",
@@ -110,7 +110,7 @@ export async function runRecordedResearch({ capture = false } = {}) {
         costs,
         includeDonchian: true,
       });
-      const passport = buildStrategyResearchPassport(report, receipt);
+      const passport = await buildStrategyResearchPassport(report, receipt,{candles:bars});
       if (passport.state !== "HISTORICAL_DESCRIPTIVE")
         throw Error("RESEARCH_BLOCKED: " + passport.reason);
       return {
@@ -127,7 +127,7 @@ export async function runRecordedResearch({ capture = false } = {}) {
           status: r.status,
         })),
       };
-    });
+    }));
     datasets.push({ symbol, fixture: path.slice(root.length), receipt, scenarios });
   }
   const evidence = {
@@ -146,7 +146,8 @@ export async function runRecordedResearch({ capture = false } = {}) {
     ],
     datasets,
   };
-  const out = root + "docs/charts-release/evidence/strategy-registry-20261111.json";
+  // Preserve the original v1.0 evidence artifact; v1.1 adds source recomputation.
+  const out = root + "docs/charts-release/evidence/strategy-registry-reviewed-20261111.json";
   mkdirSync(root + "docs/charts-release/evidence", { recursive: true });
   writeFileSync(out, JSON.stringify(evidence, null, 2) + "\n");
   for (const d of datasets)

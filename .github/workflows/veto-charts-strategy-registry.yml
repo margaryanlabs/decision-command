@@ -7,9 +7,10 @@ on:
       - "src/domain/veto-charts-*.ts"
       - "src/domain/veto-proof-desk.ts"
       - "src/components/charts/**"
-      - "scripts/veto-strategy-research.mjs"
-      - "tests/veto-charts-strategy-registry*"
-      - "tests/fixtures/strategy-registry/**"
+      - "scripts/veto-strategy-*.mjs"
+      - "tests/veto-charts-strategy-*"
+      - "tests/fixtures/strategy-registry*/**"
+      - "docs/charts-release/research/**"
       - "package*.json"
   workflow_dispatch:
 permissions:
@@ -36,8 +37,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --experimental-strip-types tests/veto-charts-strategy-registry.test.mjs
+      - run: node --experimental-strip-types tests/veto-charts-strategy-evidence-integrity.test.mjs
+      - run: node --experimental-strip-types tests/veto-charts-strategy-expanded.test.mjs
       - run: npm run test:charts-validation-v113 && npm run test:charts-validation-v114 && npm run test:charts-trading-v112
       - run: node --experimental-strip-types scripts/veto-strategy-research.mjs
+      - run: node --experimental-strip-types scripts/veto-strategy-expanded-research.mjs --evaluate
       - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
       - run: npm run build:charts-review
       - run: npx playwright install --with-deps chromium

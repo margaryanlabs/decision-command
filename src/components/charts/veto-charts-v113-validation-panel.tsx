@@ -9,7 +9,7 @@ import {buildVetoProofDesk} from "@/domain/veto-proof-desk";
 import {CHARTS_RESEARCH_STRATEGIES,HISTORICAL_STRATEGY_LABELS as labels,
  canResearchDonchian} from "@/domain/veto-charts-strategy-registry";
 import {createStrategyDatasetReceipt,buildStrategyResearchPassport,
- type StrategyDatasetReceipt} from "@/domain/veto-charts-strategy-passport";
+ type StrategyResearchPassport} from "@/domain/veto-charts-strategy-passport";
 import {VetoChartsStrategyPassport} from "./veto-charts-strategy-passport";
 import "./veto-charts-v113-validation.css";
 type Coin="BTC"|"ETH"|"SOL";
@@ -56,16 +56,16 @@ export function VetoChartsValidationPanel(){
  const [preset,setPreset]=useState<Preset>("base");
  const [fundingMode,setFundingMode]=useState<FundingMode>("assumed");
  const [includeDonchian,setIncludeDonchian]=useState(false);
- const [dataset,setDataset]=useState<StrategyDatasetReceipt|null>(null);
+ const [passport,setPassport]=useState<StrategyResearchPassport|null>(null);
  const [report,setReport]=useState<ValidationReport|null>(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState("");
  const epoch=useRef(0),abortRef=useRef<AbortController|null>(null);
  useEffect(()=>()=>{epoch.current++;abortRef.current?.abort();},[]);
- const reset=()=>{++epoch.current;abortRef.current?.abort();setLoading(false);setError("");setReport(null);setDataset(null);};
+ const reset=()=>{++epoch.current;abortRef.current?.abort();setLoading(false);setError("");setReport(null);setPassport(null);};
  const run=async()=>{
   const n=++epoch.current;abortRef.current?.abort();
   const controller=new AbortController();abortRef.current=controller;
-  setLoading(true);setError("");setReport(null);setDataset(null);
+  setLoading(true);setError("");setReport(null);setPassport(null);
   const timeout=window.setTimeout(()=>controller.abort(),fundingMode==="historical"?30000:14000);
   try{
    // A candle that closes while transport is in flight may contain an earlier
@@ -88,8 +88,9 @@ export function VetoChartsValidationPanel(){
    });
    const receipt=result.status==="RESEARCH_ONLY"&&includeDonchian&&canResearchDonchian(coin,interval)?
     await createStrategyDatasetReceipt(history,{source:"HYPERLIQUID_PUBLIC_INFO",symbol:coin,interval,asOf:now}):null;
+   const passport=receipt?await buildStrategyResearchPassport(result,receipt,{candles:history,funding}):null;
    if(epoch.current!==n)return;
-   setDataset(receipt);setReport(result);
+   setPassport(passport);setReport(result);
   }catch(e){if(epoch.current===n)setError(controller.signal.aborted?
     "Запрос биржевой истории отменён или превысил ограничение времени.":
     e instanceof Error?e.message:"Не удалось получить свечи.");}
@@ -97,7 +98,6 @@ export function VetoChartsValidationPanel(){
    if(epoch.current===n){setLoading(false);abortRef.current=null;}}
  };
  const proof=report?buildVetoProofDesk(report):null;
- const passport=report&&dataset?buildStrategyResearchPassport(report,dataset):null;
  const costs=VALIDATION_COST_PRESETS[preset];
  return <section className="vc113-validation" data-v113-validation-engine>
   <header className="vc113-header"><div><span><FlaskConical size={16}/> VETO / HISTORICAL VALIDATION</span>

@@ -1,6 +1,7 @@
 /** Bounded, read-only research evidence. A local hash is not independent attestation. */
 import type { Candle } from "@/data/market/market-intelligence";
-import { validateValidationCandles, type ValidationReport } from "./veto-charts-v113-validation.ts";
+import { validateStrategies, validateValidationCandles, type ValidationReport,
+ type ValidationFundingInput } from "./veto-charts-v113-validation.ts";
 import { buildVetoProofDesk } from "./veto-proof-desk.ts";
 import {
   CHARTS_STRATEGY_REGISTRY_VERSION,
@@ -69,7 +70,7 @@ export async function createStrategyDatasetReceipt(
   });
 }
 export type StrategyResearchPassport = {
-  version: "charts-strategy-passport/1.0";
+  version: "charts-strategy-passport/1.1";
   registryVersion: typeof CHARTS_STRATEGY_REGISTRY_VERSION;
   strategyId: "DONCHIAN_20";
   strategyVersion: string;
@@ -123,12 +124,14 @@ export type StrategyResearchPassport = {
   };
   authorizesTrade: false;
 };
-export function buildStrategyResearchPassport(
+export async function buildStrategyResearchPassport(
   report: ValidationReport,
   dataset: StrategyDatasetReceipt,
-): StrategyResearchPassport {
+  evidence?: {candles: readonly Candle[]; funding?: ValidationFundingInput},
+): Promise<StrategyResearchPassport> {
+  dataset=Object.freeze({...dataset});
   const base = {
-    version: "charts-strategy-passport/1.0" as const,
+    version: "charts-strategy-passport/1.1" as const,
     registryVersion: CHARTS_STRATEGY_REGISTRY_VERSION,
     strategyId: "DONCHIAN_20" as const,
     strategyVersion: DONCHIAN_RESEARCH_SPEC.version,
@@ -187,6 +190,24 @@ export function buildStrategyResearchPassport(
     src.lastAt !== dataset.lastAt
   )
     return withhold("DATASET_IDENTITY_MISMATCH_OR_SYNTHETIC");
+  // A plausible SHA and mutually consistent aggregates alone cannot establish
+  // that the result came from those candles. Re-hash AND re-run the existing
+  // engine against a bounded input snapshot, including the actual funding input.
+  if(!evidence||!Array.isArray(evidence.candles)||evidence.candles.length>500)
+    return withhold("SOURCE_RECOMPUTATION_REQUIRED");
+  try {
+    const candles=evidence.candles.map(c=>({...c}));
+    const funding:ValidationFundingInput=evidence.funding?.mode==="OBSERVED_RATES"?
+      {mode:"OBSERVED_RATES",rates:evidence.funding.rates.map(r=>({...r}))}:{mode:"ASSUMED"};
+    const verified=await createStrategyDatasetReceipt(candles,{
+      source:dataset.source,symbol:dataset.symbol,interval:dataset.interval,asOf:dataset.asOf,
+    });
+    if(verified.sha256!==dataset.sha256)return withhold("DATASET_HASH_MISMATCH");
+    const calculated=validateStrategies(candles,{symbol:dataset.symbol,interval:dataset.interval,
+      asOf:dataset.asOf,costs:{...report.costs},funding,includeDonchian:true});
+    if(JSON.stringify(calculated)!==JSON.stringify(report))return withhold("REPORT_RECOMPUTATION_MISMATCH");
+    report=calculated;
+  }catch{return withhold("SOURCE_RECOMPUTATION_FAILED");}
   const proof = buildVetoProofDesk(report),
     row = report.results.find((r) => r.strategy === "DONCHIAN_20");
   const relative = proof.entries.find((r) => r.strategy === "DONCHIAN_20");
