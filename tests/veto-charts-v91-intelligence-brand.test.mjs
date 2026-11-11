@@ -64,7 +64,11 @@ test("V91: email signup retains verification + protective input gates",()=>{
   assert.match(account,/VETO_EMAIL_OTP_RETRY_MS/);
   assert.match(account,/SMTP/);
   const identity=read("src/lib/veto-charts-identity.ts");
-  assert.match(identity,/sb_publishable_/);
+  assert.match(identity,/verifiedVetoChartsPublicConfig/);
+  const gate=read("src/domain/veto-charts-public-origin.ts");
+  assert.match(gate,/sb_publishable_/);
+  assert.match(gate,/zomtqhwbkzvgbaxfzxvs\.supabase\.co/);
+  assert.doesNotMatch(gate,/iabqsmenoiksrnyoxabz/);
   assert.doesNotMatch(identity,/service_role|sb_secret_/);
 });
 
