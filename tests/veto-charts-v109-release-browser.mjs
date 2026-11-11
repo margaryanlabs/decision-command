@@ -96,6 +96,20 @@ try{
     assert.equal(await batch.locator("path").count(),4,
       "bull/bear bodies and wicks remain rendered as four paths");
 
+    // V125/V126 are actual chart-adjacent UI, never a decorative hidden screenshot.
+    // Synthetic candle-only fixtures cannot pretend independent trade/L2 evidence.
+    if(width===390){
+      const surface=page.locator("[data-v125-decision-surface]");
+      await surface.waitFor({state:"visible",timeout:15000});
+      assert.match(await surface.innerText(),/VETO \/ DECISION SURFACE/);
+      const radar=page.locator("[data-v126-radar]");
+      await radar.waitFor({state:"visible",timeout:15000});
+      assert.equal(await radar.getAttribute("data-v126-radar"),"UNAVAILABLE",
+        "without independent trade/L2 evidence Radar must be withheld");
+      await radar.click();
+      assert.equal(await page.locator(".v54-details").isVisible(),true,
+        "Radar drill-down opens the actual source-bound Flow panel");
+    }
     const theme=page.locator("[data-v43-theme-toggle]");
     await theme.waitFor();
     const workspace=page.locator(".v10-workspace");
