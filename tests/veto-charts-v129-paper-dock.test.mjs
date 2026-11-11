@@ -41,3 +41,14 @@ test("V129 keeps exact market identity and never sums different bots",()=>{
  assert.equal(paperDockOwnerRunLink("../bad"),null);
  assert.equal(paperDockOwnerRunLink("X".repeat(129)),null);
 });
+
+test("V131 two same-market owner runs remain distinct; public observers excluded",()=>{
+ const alpha=base(), beta=base({id:"qa-breakout",strategy:"BREAKOUT",
+   equity:900,status:"PAUSED",last_reason:"EXPLICIT_WAIT"});
+ const observer=base({id:"qa-public",public_observer:true,equity:123456});
+ const parsed=parsePaperDockOwnerRuns({runs:[alpha,beta,observer]});
+ assert.equal(parsed.length,2);
+ assert.deepEqual(parsed.map(r=>r.id),["qa-owner","qa-breakout"]);
+ assert.deepEqual(choosePaperDockRun(parsed,"BTC"),alpha);
+ assert.equal(parsed.find(r=>r.id==="qa-breakout")?.last_reason,"EXPLICIT_WAIT");
+});
