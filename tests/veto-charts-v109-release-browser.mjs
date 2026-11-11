@@ -295,7 +295,7 @@ try{
       });
       await page.locator('[data-v127-watch-center="blocked"]')
         .waitFor({state:"visible",timeout:15000});
-      assert.match(await watchCenter.locator("..").innerText(),/Архив наблюдений недоступен/,
+      assert.match(await page.locator('[data-v127-watch-center="blocked"]').innerText(),/Архив наблюдений недоступен/,
         "corrupt archive is withheld rather than silently replaced");
       assert.equal(await page.evaluate(()=>
         window.localStorage.getItem("veto-charts-scenario-watches-v1")),"{BROKEN",
