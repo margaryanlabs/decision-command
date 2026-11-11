@@ -137,7 +137,8 @@
     "test:charts-audit-v117": "node --experimental-strip-types --test tests/veto-charts-v117-audit-chain.test.mjs tests/veto-paper-proof-gate-v119.test.mjs",
     "test:charts-checkpoint-v118": "node --test tests/veto-charts-v118-checkpoint.test.mjs",
     "test:charts-integration-v130": "node --experimental-strip-types --test tests/veto-charts-v130-project-isolation.test.mjs tests/veto-charts-v129-paper-dock.test.mjs tests/veto-charts-v124-owner-boundary.test.mjs",
-    "build:charts-v130-render-qa": "npm run build:charts-render && npm run test:charts-integration-v130 && npm run build:charts-server-v124"
+    "build:charts-v130-render-qa": "npm run build:charts-render && npm run test:charts-integration-v130 && npm run build:charts-server-v124",
+    "qa:charts-paper-owner-v130": "node scripts/veto-charts-v130-paper-owner-qa.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
