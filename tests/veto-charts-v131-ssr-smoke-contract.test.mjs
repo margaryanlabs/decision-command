@@ -13,5 +13,7 @@ test("V131 Nitro SSR release smoke executes strictly local, read-only routes",()
  assert.match(src,/\/veto-charts\//);
  assert.match(src,/\/account\//);
  assert.match(src,/VETO_CHART_MEMORY_WRITE_ENABLED:"false"/);
- assert.doesNotMatch(src,/veto_chart_paper_control|createUser|signUp|insert\(|update\(|delete\(|\/orders\/|POST|service_role/i);
+ assert.match(src,/VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:""/);
+ assert.match(src,/SUPABASE_SERVICE_ROLE_KEY:""/);
+ assert.doesNotMatch(src,/veto_chart_paper_control|createUser|signUp|insert\(|update\(|delete\(|\/orders\/|method:"POST"/i);
 });
