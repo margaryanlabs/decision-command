@@ -19,7 +19,10 @@ import {
 } from "../domain/chart-prospective-memory";
 
 
-// Storage and bearer token verification use the same fixed Charts project.\n// No institutional credentials or global SUPABASE_SERVICE_ROLE_KEY fallback.\nconst readConfig = vetoChartsOwnerStorageConfig;\n
+// Storage and bearer token verification use the same fixed Charts project.
+// No institutional credentials or global SUPABASE_SERVICE_ROLE_KEY fallback.
+const readConfig = vetoChartsOwnerStorageConfig;
+
 async function storageRequest(
   path: string,
   method: "GET" | "POST",
