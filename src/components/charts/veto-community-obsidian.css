@@ -475,3 +475,47 @@
   }
   .vcom-room-empty{padding:16px;min-height:120px}
 }
+
+/* Evidence discussions / threaded replies. Flat posts become scoped dialogues. */
+.vcom-thread-list{display:grid;gap:17px;margin-bottom:17px}
+.vcom-thread{min-width:0}
+.vcom-thread>.vcom-preview-comment{background:#1b1e22;border:1px solid #353940}
+.vcom-comment-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:7px}
+.vcom-comment-heading strong{font-size:12px;line-height:1.35;color:#e2e6e9;font-weight:720}
+.vcom-comment-heading time{font:500 10px var(--vc-mono,monospace);color:#858e98;white-space:nowrap}
+.vcom-comment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:9px}
+.vcom-comment-actions button{
+  display:inline-flex;gap:6px;align-items:center;min-height:32px;
+  border:0;background:transparent;color:#969fa9;padding:4px 0;
+  font-size:10px;font-weight:650;
+}
+.vcom-comment-actions button:hover{color:#e2e5e8}
+.vcom-thread-children{
+  margin:4px 0 0 22px;padding:0 0 0 15px;
+  border-left:2px solid #46434a;display:grid;gap:8px;
+}
+.vcom-thread-children .vcom-preview-comment{
+  background:#15181c;border:1px solid #31363c;
+  box-shadow:inset 2px 0 rgba(129,83,97,.25);
+}
+.vcom-reply-target{
+  margin:15px 0 9px;padding:10px 12px;
+  display:flex;align-items:center;gap:8px;
+  background:#25272c;border:1px solid #4b434c;border-radius:9px;
+  color:#adb5be;font-size:11px;
+}
+.vcom-reply-target>svg{color:#ba9ca6;flex:none}
+.vcom-reply-target span{flex:1;min-width:0}
+.vcom-reply-target strong{font-weight:710;color:#ece8ea}
+.vcom-reply-target button{
+  background:transparent;border:0;color:#d3d1d5;display:grid;place-items:center;
+  padding:5px;border-radius:6px;flex:none;
+}
+.vcom-reply-target button:hover{background:#34363d}
+@media(max-width:560px){
+  .vcom-thread-list{gap:13px}
+  .vcom-thread-children{margin-left:11px;padding-left:10px}
+  .vcom-comment-heading{align-items:flex-start}
+  .vcom-comment-heading time{font-size:9px}
+  .vcom-comment-actions{gap:13px}
+}

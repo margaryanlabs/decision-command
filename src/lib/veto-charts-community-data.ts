@@ -35,6 +35,7 @@ export type CommunityCommentRow = {
   idea_id: string;
   author_id: string;
   body: string;
+  parent_id: string | null;
   created_at: string;
 };
 
@@ -79,7 +80,7 @@ export async function readCommunityComments(
   client:CommunityClient, ideaId:string,
 ):Promise<{comments:CommunityCommentRow[];profiles:Record<string,CommunityProfileRow>}>{
   const {data,error}=await client.from("vc_community_comments")
-    .select("id,idea_id,author_id,body,created_at").eq("idea_id",ideaId)
+    .select("id,idea_id,author_id,body,parent_id,created_at").eq("idea_id",ideaId)
     .eq("status","published").order("created_at",{ascending:true}).limit(150);
   if(error)throw cleanError(error,"Unable to read comments");
   const comments=(data||[]) as CommunityCommentRow[];
@@ -127,11 +128,12 @@ export async function createCommunityIdea(
 }
 
 export async function createCommunityComment(
-  client:CommunityClient,userId:string,ideaId:string,body:string,
+  client:CommunityClient,userId:string,ideaId:string,body:string,parentId:string|null=null,
 ):Promise<CommunityCommentRow>{
   const {data,error}=await client.from("vc_community_comments").insert({
     author_id:userId,idea_id:ideaId,body:body.trim(),
-  }).select("id,idea_id,author_id,body,created_at").single();
+    ...(parentId ? {parent_id:parentId} : {}),
+  }).select("id,idea_id,author_id,body,parent_id,created_at").single();
   if(error||!data)throw cleanError(error,"Unable to add comment");
   return data as CommunityCommentRow;
 }
