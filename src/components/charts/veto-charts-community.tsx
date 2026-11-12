@@ -15,6 +15,7 @@ import {captureUploadedImage,clearChartDraft,readChartDraft,rememberChartDraft,t
 import {COMMUNITY_RESEARCH_TAGS,MAX_COMMUNITY_TAGS,normalizeCommunityTags,researchTagName,type CommunityResearchTag} from "@/lib/veto-community-research-tags";
 import "./veto-charts-community.css";
 import "./veto-community-obsidian.css";
+import "./veto-community-resonance.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
