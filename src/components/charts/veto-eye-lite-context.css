@@ -134,3 +134,17 @@ body:has([data-veto-eye-lite]) .veto-appearance-toggle{display:none!important}
 
 .vel-shell .vel-feed-original{display:block;color:#85909c;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
 .vel-shell .vel-impact-advice{padding:11px 12px;border:1px solid #35424c;border-radius:9px;background:#121921;color:#c4cdd5;font-size:11px;line-height:1.6}
+
+/* In-map link is a source summary, never a falsely geolocated news marker. */
+.vel-shell .vel-world-frame{position:relative}
+.vel-shell .vel-globe-news-link{position:absolute;z-index:8;right:14px;top:59px;display:flex;align-items:center;gap:8px;max-width:340px;
+  padding:9px 11px;border:1px solid #3c4753;border-radius:9px;background:rgba(12,16,21,.93);
+  color:#e8eef2;text-decoration:none;box-shadow:0 8px 24px #0008}
+.vel-shell .vel-globe-news-link>span:first-child{font:690 9px/1.2 ui-monospace,monospace;color:#abb8c4}
+.vel-shell .vel-globe-news-link>strong{font-size:10px;font-weight:680;white-space:nowrap}
+.vel-shell .vel-globe-news-link>span:last-child{color:#d1d9e0}
+@media(max-width:680px){
+ .vel-shell .vel-globe-news-link{right:10px;top:48px;padding:7px 8px;gap:5px;max-width:60%}
+ .vel-shell .vel-globe-news-link>span:first-child{display:none}
+ .vel-shell .vel-globe-news-link>strong{font-size:9px;white-space:normal;line-height:1.2}
+}
