@@ -65,7 +65,7 @@ const copy = {
     kicker:"VETO / SOCIAL INTELLIGENCE", heroTop:"ЗДЕСЬ ИДЕИ ВСТРЕЧАЮТСЯ С ДОКАЗАТЕЛЬСТВАМИ",
     headline:"Думай глубже.\nОбсуждай открыто.",
     intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
-    preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
+    preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ",previewCompact:"Демо-публикации и схемы — не реальные рыночные данные", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
     firstNav:"Обзор", tabs:{ideas:"Идеи",discussions:"Обсуждения",arena:"Арена",rooms:"Комнаты"},
     newIdea:"Создать идею", explore:"Исследовать идеи",
     search:"Поиск по идеям или тикерам...", filter:"Рынки", all:"Все рынки", following:"Подписки",
@@ -124,7 +124,7 @@ const copy = {
     kicker:"VETO / SOCIAL INTELLIGENCE",heroTop:"WHERE IDEAS MEET EVIDENCE",
     headline:"Think deeper.\nChallenge openly.",
     intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
-    preview:"INTERACTIVE PREVIEW",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
+    preview:"INTERACTIVE PREVIEW",previewCompact:"Illustrative posts and charts — not live market data",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
     newIdea:"Create idea",explore:"Explore ideas",
     search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
@@ -566,10 +566,10 @@ export function VetoChartsCommunity() {
         <div className="vcom-hero-art" aria-hidden="true"><div className="vcom-orbit a"/><div className="vcom-orbit b"/><div className="vcom-orbit c"/><div className="vcom-center-mark"><img src="/veto-mark.svg" alt=""/></div><div className="vcom-orbit-dot one"/><div className="vcom-orbit-dot two"/></div>
       </section>
 
-      <div className="vcom-preview-alert" role="note">
-        <div className="vcom-preview-icon"><Eye size={17}/></div>
-        <div><strong>{t.preview}</strong><p>{t.previewText}</p></div>
-      </div>
+      <details className="vcom-preview-alert">
+        <summary><Eye size={16}/><strong>{t.preview}</strong><span>{t.previewCompact}</span><ChevronDown size={16}/></summary>
+        <p>{t.previewText}</p>
+      </details>
 
       <div className="vcom-layout" id="vcom-feed">
         <aside className="vcom-side" aria-label={t.sidebarTop}>
