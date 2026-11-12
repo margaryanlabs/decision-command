@@ -118,3 +118,18 @@ test("Founding access remains protected from overselling and is not automaticall
  const checkout=read("src/routes/api.vc-billing.checkout.ts");
  assert.doesNotMatch(checkout,/FOUNDING_100|FOUNDING_PRICE/);
 });
+
+
+test("Glass V2 checkout styling remains scoped, readable and accessible",()=>{
+ const css=read("src/components/charts/veto-charts-billing-glass.css");
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(checkout,/import "\.\/veto-charts-billing-glass\.css"/);
+ assert.match(checkout,/className="vc-billing-progress"/);
+ assert.match(checkout,/aria-current=\{index\+1===currentStep\?"step":undefined\}/);
+ assert.match(css,/\.vc-billing-card\{/);
+ assert.match(css,/backdrop-filter:blur\(30px\)/);
+ assert.match(css,/@supports not/);
+ assert.match(css,/@media\(max-width:550px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.doesNotMatch(css,/html\s*\{|body\s*\{|:root\s*\{/);
+});
