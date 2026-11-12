@@ -37,7 +37,7 @@ test("Live scene contains functioning news, discussion, world observations and s
   assert.match(scene,/id:"headlines"/);assert.match(scene,/id:"social"/);
   assert.match(scene,/id:"planet"/);assert.match(scene,/id:"sources"/);
   assert.match(scene,/context\.news\.filter/);
-  assert.match(scene,/item\.assets\.length/);
+  assert.match(scene,/article\.assets\.length/);
   assert.match(scene,/onChangeLayer\("world"\)/);
   assert.match(scene,/onInspect\(article\.id\)/);
   assert.match(scene,/context\.sources\.news/);
