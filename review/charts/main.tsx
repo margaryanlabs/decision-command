@@ -18,10 +18,8 @@ const VetoChartsExperience = lazy(() =>
 // Eagerly load Community in the isolated review shell to avoid flaky
 // dynamic CSS preload on Render CDN; production TanStack routes stay separate.
 import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
-const VetoCommunityModeration = lazy(() =>
-  import("@/components/charts/veto-community-moderation").then(module => ({
-    default: module.VetoCommunityModeration,
-  })));
+// Eager module for isolated Render review: prevent CDN dynamic-CSS preload failures.
+import {VetoCommunityModeration} from "@/components/charts/veto-community-moderation";
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsAccountPage = lazy(() =>
