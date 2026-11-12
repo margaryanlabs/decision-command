@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark,
@@ -8,6 +8,8 @@ import {
   Sparkles, Swords, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useChartsCommunity } from "./use-veto-charts-community";
+import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import "./veto-charts-community.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
@@ -26,6 +28,7 @@ type Idea = {
   published: string;
   sample: boolean;
   mine?: boolean;
+  authorId?: string;
 };
 
 const sampleIdeas: Idea[] = [
@@ -61,14 +64,14 @@ const copy = {
     kicker:"VETO / SOCIAL INTELLIGENCE", heroTop:"ЗДЕСЬ ИДЕИ ВСТРЕЧАЮТСЯ С ДОКАЗАТЕЛЬСТВАМИ",
     headline:"Думай глубже.\nОбсуждай открыто.",
     intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
-    preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ", previewText:"Это демонстрация интерфейса. Примеры не являются реальными прогнозами, комментариями или результатами торговли.",
+    preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
     firstNav:"Обзор", tabs:{ideas:"Идеи",discussions:"Обсуждения",arena:"Арена",rooms:"Комнаты"},
     newIdea:"Создать идею", explore:"Исследовать идеи",
     search:"Поиск по идеям или тикерам...", filter:"Рынки", all:"Все рынки", following:"Подписки",
     discover:"Исследовать", curated:"Исследовательская лента", curatedSub:"Структурированные гипотезы, а не сигналы",
     sidebarTop:"РАЗДЕЛЫ", yourSpace:"ВАШЕ ПРОСТРАНСТВО", saved:"Сохранённые", profile:"Мой профиль",
-    sessionOnly:"Действия в этой версии сохраняются только до обновления страницы.",
-    feedTitle:"Идеи сообщества", feedSub:"Пока здесь примеры оформления. Реальная лента появится после подключения базы и модерации.",
+    sessionOnly:"Arena и демонстрационные примеры — предпросмотр. Публикации участников, комментарии и подписки сохраняются.",
+    feedTitle:"Идеи сообщества", feedSub:"Идеи участников с исходной временной меткой. Если публикаций пока нет — показаны демонстрационные примеры.",
     ideasCount:"Примеры", idea:"ИДЕЯ", draft:"МОЯ ИДЕЯ", timeframe:"ТАЙМФРЕЙМ",
     bullish:"РОСТ", bearish:"ПАДЕНИЕ", neutral:"НЕЙТРАЛЬНО", unverified:"НЕ ПОДТВЕРЖДЕНО",
     example:"ДЕМО-ПРИМЕР", chartNote:"СХЕМАТИЧНЫЙ ГРАФИК / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",
@@ -76,20 +79,20 @@ const copy = {
     like:"Нравится", close:"Закрыть", share:"Поделиться", details:"Разбор гипотезы",
     premise:"Основной сценарий", invalidation:"Что отменяет идею", proof:"Проверка результата",
     noProof:"Результат пока не подтверждён. В демонстрации не используются выдуманные сделки или доходность.",
-    response:"Ваш комментарий", responsePlaceholder:"Добавьте аргумент или вопрос...", send:"Добавить в превью",
+    response:"Ваш комментарий", responsePlaceholder:"Добавьте аргумент или вопрос...", send:"Опубликовать комментарий",sendPreview:"Добавить в превью",
     commentsEmpty:"Комментариев ещё нет. Напишите первый аргумент в этом сеансе.",
     challengePrompt:"Для оспаривания опишите альтернативный сценарий и условия, при которых он будет верным.",
     studio:"IDEA STUDIO", studioTitle:"Оформить свою гипотезу",
-    studioText:"Идея появится только в вашем текущем предпросмотре. Публичная публикация будет доступна после запуска защищённого хранилища.",
+    studioText:"После входа в Charts ваша идея будет сохранена с серверной временной меткой и неизменяемой исходной версией. Это не торговый сигнал.",
     title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
     symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
     thesisPlaceholder:"Опишите наблюдения, условия подтверждения и допущения (не менее 20 символов)...",
     risk:"Условия отмены", riskPlaceholder:"Что покажет, что ваша гипотеза неверна?",
-    direction:"Сценарий", publishPreview:"Добавить в мою ленту", error:"Добавьте название (не менее 6 символов) и обоснование (не менее 20 символов).",
-    created:"Идея добавлена локально. Она не опубликована для других пользователей.",
+    direction:"Сценарий", publishPreview:"Опубликовать идею", error:"Укажите название от 6 символов, аргументы от 20 символов и условия отмены от 10 символов.",
+    created:"Идея опубликована в Community. Её исходная версия сохранена.",
     detailNote:"Информация предназначена для исследования, а не для инвестиционной рекомендации.",
     rightEyebrow:"RESEARCH DESK", rightTitle:"Доказательства важнее шума",
-    rightInfo:"Каждая будущая публичная идея получит отметку времени и историю изменений. Проверенные результаты будут отделены от мнений.",
+    rightInfo:"Опубликованные идеи уже получают серверную временную метку и исходную запись. Проверенные результаты появятся отдельно после интеграции Evidence.",
     future:"ПЛАНИРУЕТСЯ", rightFeature1:"История версий",rightFeature2:"Paper Proof",rightFeature3:"Аргументированный Challenge",
     noItems:"По вашему запросу ничего не найдено.", clearFilter:"Сбросить фильтры",
     discussionsTitle:"Обсуждения рынков", discussionsSub:"Разговоры по делу: контекст, аргументы и вопросы. Пока — примеры тем.",
@@ -108,22 +111,22 @@ const copy = {
     roomList:[["BTC LAB","Структура Bitcoin и торговые сценарии"],["QUANT DESK","Идеи стратегий и проверка статистики"],["RISK OFFICE","Риск-менеджмент и капитал"],["ACADEMY CIRCLE","Вопросы, обучение и практические разборы"]],
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
-    mine:"Мои локальные идеи", myIdeasEmpty:"Вы ещё не добавили идею в этом сеансе.",
-    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.",
+    mine:"Мои идеи", myIdeasEmpty:"У вас пока нет опубликованных идей.",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", follow:"Подписаться", following:"Вы подписаны", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
     kicker:"VETO / SOCIAL INTELLIGENCE",heroTop:"WHERE IDEAS MEET EVIDENCE",
     headline:"Think deeper.\nChallenge openly.",
     intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
-    preview:"INTERACTIVE PREVIEW",previewText:"Interface demonstration. Examples are not real predictions, comments or trading results.",
+    preview:"INTERACTIVE PREVIEW",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
     newIdea:"Create idea",explore:"Explore ideas",
     search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
     discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
     sidebarTop:"SECTIONS",yourSpace:"YOUR SPACE",saved:"Bookmarks",profile:"My profile",
-    sessionOnly:"Actions in this version last only until you refresh this page.",
-    feedTitle:"Community ideas",feedSub:"These are layout examples for now. The real feed opens after storage and moderation are connected.",
+    sessionOnly:"Arena and illustrative examples are previews. Member ideas, comments and follows are persisted.",
+    feedTitle:"Community ideas",feedSub:"Member ideas with server timestamps. If there are no public ideas yet, clearly labeled examples are shown.",
     ideasCount:"Examples",idea:"IDEA",draft:"MY IDEA",timeframe:"TIMEFRAME",
     bullish:"BULLISH",bearish:"BEARISH",neutral:"NEUTRAL",unverified:"UNVERIFIED",
     example:"DEMO EXAMPLE",chartNote:"ILLUSTRATIVE CHART / NOT LIVE MARKET DATA",
@@ -131,20 +134,20 @@ const copy = {
     like:"Like",close:"Close",share:"Share",details:"Hypothesis review",
     premise:"Primary scenario",invalidation:"What invalidates it",proof:"Outcome verification",
     noProof:"No verified outcome exists. The preview never fabricates fills, results or returns.",
-    response:"Your comment",responsePlaceholder:"Add an argument or question...",send:"Add to preview",
+    response:"Your comment",responsePlaceholder:"Add an argument or question...",send:"Post comment",sendPreview:"Add to preview",
     commentsEmpty:"No comments yet. Add the first argument in this session.",
     challengePrompt:"When challenging an idea, describe an alternative scenario and its confirmation conditions.",
     studio:"IDEA STUDIO",studioTitle:"Frame your hypothesis",
-    studioText:"Your idea appears only in your local session. Public publishing is reserved until secure storage launches.",
+    studioText:"When signed in to Charts, your idea is stored with a server timestamp and an immutable original version. This is not a trade signal.",
     title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
     symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
     thesisPlaceholder:"Describe observed evidence, confirmation conditions and assumptions (at least 20 characters)...",
     risk:"Invalidation",riskPlaceholder:"What would prove your idea wrong?",
-    direction:"Scenario",publishPreview:"Add to my feed",error:"Add a title (at least 6 characters) and reasoning (at least 20 characters).",
-    created:"Idea added locally. It has not been published to other users.",
+    direction:"Scenario",publishPreview:"Publish idea",error:"Add a title (6+ chars), reasoning (20+ chars), and invalidation conditions (10+ chars).",
+    created:"Your idea was published to Community, with its original version preserved.",
     detailNote:"For market research only, not investment advice.",
     rightEyebrow:"RESEARCH DESK",rightTitle:"Evidence over noise",
-    rightInfo:"Every future public idea will have a timestamp and version history. Verified outcomes will stay distinct from opinions.",
+    rightInfo:"Public ideas now receive server timestamps and preserved originals. Verified results will be separate after Evidence integration.",
     future:"PLANNED",rightFeature1:"Version history",rightFeature2:"Paper Proof",rightFeature3:"Reasoned challenge",
     noItems:"No ideas match your search.",clearFilter:"Clear filters",
     discussionsTitle:"Market discussions",discussionsSub:"Context, arguments and questions. Topic examples for now.",
@@ -163,8 +166,8 @@ const copy = {
     roomList:[["BTC LAB","Bitcoin structure and market scenarios"],["QUANT DESK","Strategy ideas and statistical validation"],["RISK OFFICE","Risk management and capital"],["ACADEMY CIRCLE","Questions, education and practice"]],
     openLater:"Available after launch",
     profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
-    mine:"My local ideas",myIdeasEmpty:"You have not added an idea in this session.",
-    english:"English",russian:"Русский",legal:"Market research, not financial advice.",
+    mine:"My ideas",myIdeasEmpty:"You have not published any ideas yet.",
+    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", follow:"Follow", following:"Following", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh",
   },
 } as const;
 
