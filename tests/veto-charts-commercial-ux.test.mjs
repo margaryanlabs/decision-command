@@ -58,3 +58,12 @@ test("premium UX is an honest Charts-only storefront with no payment invocation"
  assert.match(member,/localKey\(userId,"goal"\)/);
  assert.match(member,/role="group"/);
 });
+
+test("standalone Render charts router exposes membership and static pricing fallback",()=>{
+ const router=readFileSync(new URL("../review/charts/main.tsx",import.meta.url),"utf8");
+ const prep=readFileSync(new URL("../scripts/prepare-charts-render-preview.mjs",import.meta.url),"utf8");
+ assert.match(router,/const VetoChartsMembership = lazy/);
+ assert.match(router,/path:"\/pricing",component:VetoChartsMembership/);
+ assert.match(router,/root\.addChildren\(\[index, charts, pricing,/);
+ assert.match(prep,/"veto-charts", "pricing", "register"/);
+});
