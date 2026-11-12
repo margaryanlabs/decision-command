@@ -89,3 +89,10 @@ export function AcademyLabFinePrint({language,text}:{language:AcademyLanguage;te
     </details>
   </div>;
 }
+
+export function AcademyLabMore({language,text}:{language:AcademyLanguage;text:string}){
+  return <details className="veto-academy-lab-guide__details">
+    <summary>{SHARED[language].finePrint}<ChevronDown size={15}/></summary>
+    <p>{text}</p>
+  </details>;
+}
