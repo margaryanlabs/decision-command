@@ -90,7 +90,8 @@ export function createEyeWebGlobe(
       const solar=earthSolarVector(now);
       gl!.uniform2f(slots.solar,solar.longitude,solar.latitude);
       gl!.uniform1f(slots.hasDay,imagery.blueMarble?1:0);
-      gl!.uniform1f(slots.hasNight,imagery.cityLights?1:0);\n      gl!.uniform1f(slots.obsidian,obsidian?1:0);
+      gl!.uniform1f(slots.hasNight,imagery.cityLights?1:0);
+      gl!.uniform1f(slots.obsidian,obsidian?1:0);
       gl!.drawArrays(gl!.TRIANGLES,0,3);
     },
     destroy(){
