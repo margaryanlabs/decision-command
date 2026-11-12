@@ -108,12 +108,14 @@ export function verifyChartsProviderReceipt(
   return {ok:true,state:body["payment_status"]};
 }
 
-export function receiptGrantsChartsAccess(
+export function maySettleChartsPayment(
   verification:ReturnType<typeof verifyChartsProviderReceipt>,
+  checks:{ipnSignatureVerified:boolean;receiptFetchedServerSide:boolean},
 ):boolean{
-  // A valid receipt isn't proof by itself: caller MUST have verified IPN
-  // signature and fetched the receipt directly from provider server API.
-  return verification.ok&&verification.state==="finished";
+  // Even when this is true, the caller must use an atomic DB transaction
+  // that consumes the order only once. Never set entitlement from the browser.
+  return checks.ipnSignatureVerified && checks.receiptFetchedServerSide
+    && verification.ok && verification.state==="finished";
 }
 
 /** Calendar periods with last-day clamping; immutable expiry requires DB tx. */
