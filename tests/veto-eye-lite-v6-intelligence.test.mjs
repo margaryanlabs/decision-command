@@ -93,3 +93,16 @@ test("crypto exchange hacks remain visible; stale and future items never become 
    "https://www.federalreserve.gov/newsevents/pressreleases/example.htm"),now);
  assert.equal(future.level,"CONTEXT");
 });
+
+test("unavailable Hyperliquid market never creates selectable invented instruments",()=>{
+ const directory=read("src/components/charts/veto-eye-market-lens.tsx");
+ const brief=read("src/components/charts/veto-eye-trader-brief.tsx");
+ const css=read("src/components/charts/veto-eye-v6.css");
+ assert.match(directory,/const visibleFeatured=featured;/);
+ assert.doesNotMatch(directory,/featured\.length\?featured:EYE_MARKETS/);
+ assert.match(directory,/disabled=\{!quote\}/);
+ assert.match(directory,/vel-market-unavailable/);
+ assert.match(brief,/market\.markets\.length\?Array\.from/);
+ assert.match(brief,/vel-trader-unavailable/);
+ assert.match(css,/Data-truth empty states/);
+});
