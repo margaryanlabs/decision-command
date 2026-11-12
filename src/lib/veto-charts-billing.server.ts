@@ -223,7 +223,13 @@ export async function beginChartsPayment(input:{
  if(existing.error)throw Error("ORDER_QUERY_FAILED");
  if(existing.data?.[0]){
   const item=existing.data[0] as ChartsOrder;
-  // No new charge when a checkout is already pending.
+  // Do not substitute a different plan or billing cycle silently.
+  if(item.plan_code!==input.plan||item.billing_cycle!==input.cycle||
+     item.pay_currency!==input.payCurrency)
+    throw Error("CHECKOUT_ALREADY_IN_PROGRESS");
+  if(!item.provider_payment_id||!item.pay_address)
+    throw Error("CHECKOUT_PREPARING");
+  // No new charge when an identical, verified pending order exists.
   return {reused:true,...(await chartsOwnerOrder(input.userId,item.order_id))};
  }
  const membership=await activeMembership(client,input.userId);
