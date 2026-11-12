@@ -159,3 +159,17 @@ border:1px solid #694153;border-radius:7px;color:#ddb1c3;font:580 10px/1.5 syste
 font:550 9px/1.5 system-ui}
 @media(max-width:380px){.v138-risk-fields{grid-template-columns:1fr}.v138-risk-result{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.v138-risk-budget *{animation:none!important;transition:none!important}}
+
+/* V139: small, opt-in link to independently observed server Paper evidence. */
+.v139-review-entry{display:grid;gap:6px;padding:9px 0;
+border-top:1px solid var(--v19-line,#41343f);min-width:0}
+.v139-review-entry>span{font:680 9px/1.45 ui-monospace,monospace;
+color:var(--v19-muted,#c3aeb9);letter-spacing:.03em}
+.v139-review-entry>button{display:inline-flex;justify-content:center;align-items:center;
+gap:7px;width:100%;min-height:42px;border:1px solid #87576c;border-radius:7px;
+background:var(--v19-control,#35232d);color:var(--v19-text,#f8edf3);
+font:720 11px/1.4 system-ui;cursor:pointer;touch-action:manipulation}
+.v139-review-entry>button:hover{border-color:#b17d94;background:#48303d}
+.v139-review-entry>button:focus-visible{outline:2px solid #bf8da5;outline-offset:2px}
+.v139-review-entry>small{font:550 9px/1.5 system-ui;color:var(--v19-muted,#b5a6b0)}
+@media(prefers-reduced-motion:reduce){.v139-review-entry *{animation:none!important;transition:none!important}}
