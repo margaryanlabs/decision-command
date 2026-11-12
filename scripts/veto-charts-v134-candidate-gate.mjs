@@ -7,6 +7,8 @@ if(env.VETO_CHARTS_PRODUCTION_CANDIDATE!=="true"){
  console.log("V134 candidate preflight: staging/QA mode, strict gate not requested");
 }else{
  const expected="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
+ assert.equal(env.VITE_VETO_CHARTS_PRODUCT_SITE,"true",
+   "Live Charts must render Charts membership, never institutional $99 pricing");
  assert.equal(env.VITE_CHARTS_REVIEW,"false","QA review flag must be OFF");
  assert.equal(env.VITE_VETO_CHARTS_MEMBER_EXPERIENCE,"true",
    "Product/member features must remain active without review mode");
