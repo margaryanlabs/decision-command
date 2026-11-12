@@ -125,7 +125,7 @@ function nfmt(value:number|null|undefined,language:AcademyLanguage,digits=4):str
   return value.toLocaleString(language==="ru"?"ru-RU":language==="hy"?"hy-AM":"en-US",{maximumFractionDigits:digits});
 }
 
-function QuantitativeResearch(){
+export function QuantitativeResearch(){
   const {language,changeLanguage}=useAcademyLanguage();
   const t=LOCALES[language];
   const [series,setSeries]=useState<CsvSeries>(syntheticDemo);
