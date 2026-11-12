@@ -369,7 +369,10 @@ export function VetoChartsCommunity() {
     const idea=dbIdeas.find(item=>item.id===id);
     if(idea){
       setSelected(idea);
-      if(community.client)void community.refreshComments(id).catch(()=>{});
+      if(community.client){
+        void community.refreshComments(id).catch(()=>{});
+        void community.refreshSnapshot(id).catch(()=>{});
+      }
       return;
     }
     if(!community.client||deepLinkAttempt.current===id)return;
@@ -388,6 +391,7 @@ export function VetoChartsCommunity() {
         published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
       });
       void community.refreshComments(id).catch(()=>{});
+      void community.refreshSnapshot(id).catch(()=>{});
     }).catch(error=>setNotice(error instanceof Error?error.message:String(error)));
   },[community.loading,community.ideas,community.profiles,community.client,selected?.id]);
   const localToggle=(values:string[],item:string,setter:(value:string[])=>void)=>
