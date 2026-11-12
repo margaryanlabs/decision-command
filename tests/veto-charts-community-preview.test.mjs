@@ -1,3 +1,4 @@
+import "./veto-community-mobile-polish.test.mjs";
 import "./veto-community-resonance.test.mjs";
 import "./veto-community-chart-snapshot.test.mjs";
 import "./veto-community-threaded-replies.test.mjs";
