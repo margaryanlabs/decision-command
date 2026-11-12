@@ -4,7 +4,7 @@ import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
-  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,
+  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,Users,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
@@ -146,6 +146,7 @@ export function VetoChartsLanding(){
         <Link to="/community">{ru ? "Сообщество" : "Community"}</Link>
       </nav>
       <div className="vc86-head-actions">
+        <Link to="/community" className="vc86-community-shortcut" aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}><Users size={16}/><span>{ru?"Сообщество":"Community"}</span></Link>
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
         <button type="button" className="vc86-lang" onClick={()=>setLocale(ru?"en":"ru")}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
