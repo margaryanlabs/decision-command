@@ -3,14 +3,15 @@ import { Link } from "@tanstack/react-router";
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark, Copy,
   ChartCandlestick, Check, ChevronDown, CircleHelp, Compass, ExternalLink,
-  Eye, Filter, Globe2, Heart, Layers3, LockKeyhole, Menu, MessageCircle,
+  Eye, Filter, Globe2, Heart, Image as ImageIcon, Layers3, LockKeyhole, Menu, MessageCircle,
   MoreHorizontal, Network, Plus, Search, Send, ShieldCheck, ShieldAlert,
   Sparkles, Swords, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
-import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,uploadCommunityChartSnapshot,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import {captureUploadedImage,clearChartDraft,readChartDraft,rememberChartDraft,type CommunityChartDraft} from "@/lib/veto-community-chart-snapshot";
 import "./veto-charts-community.css";
 import "./veto-community-obsidian.css";
 
@@ -90,7 +91,8 @@ const copy = {
     studioStepMarket:"Сценарий",studioStepEvidence:"Аргументы",studioStepReview:"Предпросмотр",
     studioNext:"Продолжить",studioBack:"Назад",studioDraft:"Черновик хранится только во вкладке браузера. Он не опубликован.",
     studioPreviewLabel:"Проверьте идею перед публикацией",studioNotFilled:"Не указано",
-    studioReviewWarning:"Проверка заполнения, а не оценка качества прогноза.",studioReadiness:"Готовность к публикации",studioTitleCheck:"Название — минимум 6 символов",studioReasonCheck:"Аргументы — минимум 20 символов",studioRiskCheck:"Условия отмены — минимум 10 символов",
+    studioReviewWarning:"Проверка заполнения, а не оценка качества прогноза.",chartAttach:"Снимок графика",chartAttachHelp:"Приложите PNG, JPG или WebP — до 8 МБ.",chartPrivate:"До публикации изображение остаётся только в текущей вкладке.",chartSourceCapture:"Захвачено из VETO Charts",chartSourceLocal:"Изображение участника",chartNoProof:"Изображение предоставлено пользователем. Цены и результаты независимо не проверены.",chartChoose:"Выбрать изображение",chartRemove:"Убрать снимок",chartMismatch:"Снимок относится к другому рынку или интервалу.",chartUploadFailed:"Идея опубликована, но снимок не прикрепился. Попробуйте ещё раз в своей идее.",chartRetry:"Повторить прикрепление",chartCaptured:"Снимок прикреплён",chartCapturedAt:"Получено",chartNoCapture:"Снимок пока не добавлен",
+    studioReadiness:"Готовность к публикации",studioTitleCheck:"Название — минимум 6 символов",studioReasonCheck:"Аргументы — минимум 20 символов",studioRiskCheck:"Условия отмены — минимум 10 символов",
     studioText:"После входа в Charts ваша идея будет сохранена с серверной временной меткой и неизменяемой исходной версией. Это не торговый сигнал.",
     title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
     symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
@@ -149,7 +151,8 @@ const copy = {
     studioStepMarket:"Scenario",studioStepEvidence:"Reasoning",studioStepReview:"Review",
     studioNext:"Continue",studioBack:"Back",studioDraft:"Draft saved in this browser tab only. Not published.",
     studioPreviewLabel:"Review your idea before publishing",studioNotFilled:"Not provided",
-    studioReviewWarning:"Completeness checks, not a rating of market-prediction quality.",studioReadiness:"Publication readiness",studioTitleCheck:"Title — at least 6 characters",studioReasonCheck:"Reasoning — at least 20 characters",studioRiskCheck:"Invalidation — at least 10 characters",
+    studioReviewWarning:"Completeness checks, not a rating of market-prediction quality.",chartAttach:"Chart snapshot",chartAttachHelp:"Attach PNG, JPEG or WebP (up to 8 MB).",chartPrivate:"Before publishing, the image stays in this browser tab only.",chartSourceCapture:"Captured from VETO Charts",chartSourceLocal:"Member-supplied image",chartNoProof:"This image is user-provided. Prices and outcomes are not independently verified.",chartChoose:"Choose image",chartRemove:"Remove image",chartMismatch:"The image belongs to a different market or timeframe.",chartUploadFailed:"Idea published, but the image was not attached. Retry from your idea.",chartRetry:"Retry attachment",chartCaptured:"Snapshot attached",chartCapturedAt:"Captured",chartNoCapture:"No chart attached yet",
+    studioReadiness:"Publication readiness",studioTitleCheck:"Title — at least 6 characters",studioReasonCheck:"Reasoning — at least 20 characters",studioRiskCheck:"Invalidation — at least 10 characters",
     studioText:"When signed in to Charts, your idea is stored with a server timestamp and an immutable original version. This is not a trade signal.",
     title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
     symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
@@ -234,6 +237,8 @@ export function VetoChartsCommunity() {
   const [profileAuthorId,setProfileAuthorId] = useState<string|null>(null);
   const [studioOpen,setStudioOpen] = useState(false);
   const [studioStep,setStudioStep] = useState<0|1|2>(0);
+  const [chartDraft,setChartDraft] = useState<CommunityChartDraft|null>(()=>readChartDraft());
+  const [pendingSnapshotIdeaId,setPendingSnapshotIdeaId] = useState<string|null>(null);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
   const [replyTarget,setReplyTarget] = useState<{id:string;name:string}|null>(null);
@@ -277,8 +282,10 @@ export function VetoChartsCommunity() {
       .includes(candidateTimeframe)?candidateTimeframe as CommunityTimeframe:"4h";
     setForm(previous=>({...previous,symbol,timeframe}));
     setStudioOpen(true);setStudioStep(0);
+    if(params.get("capture_error")==="1")setNotice(ru?"Снимок не получен: нужны свежие реальные свечи. Вы можете добавить изображение вручную.":"Chart was not captured: fresh observed candles are required. You can attach an image manually.");
     const url=new URL(window.location.href);
     url.searchParams.delete("compose");
+    url.searchParams.delete("capture_error");
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[]);
   const [busy,setBusy] = useState(false);
@@ -362,7 +369,10 @@ export function VetoChartsCommunity() {
     const idea=dbIdeas.find(item=>item.id===id);
     if(idea){
       setSelected(idea);
-      if(community.client)void community.refreshComments(id).catch(()=>{});
+      if(community.client){
+        void community.refreshComments(id).catch(()=>{});
+        void community.refreshSnapshot(id).catch(()=>{});
+      }
       return;
     }
     if(!community.client||deepLinkAttempt.current===id)return;
@@ -381,6 +391,7 @@ export function VetoChartsCommunity() {
         published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
       });
       void community.refreshComments(id).catch(()=>{});
+      void community.refreshSnapshot(id).catch(()=>{});
     }).catch(error=>setNotice(error instanceof Error?error.message:String(error)));
   },[community.loading,community.ideas,community.profiles,community.client,selected?.id]);
   const localToggle=(values:string[],item:string,setter:(value:string[])=>void)=>
@@ -416,16 +427,49 @@ export function VetoChartsCommunity() {
     setBusy(true);
     try{
       await ensureChartsCommunityProfile(community.client,community.user,language);
-      await createCommunityIdea(community.client,community.user.id,{
+      if(chartDraft&&(chartDraft.symbol!==form.symbol||chartDraft.timeframe!==form.timeframe)){
+        setNotice(t.chartMismatch);return;
+      }
+      const created=await createCommunityIdea(community.client,community.user.id,{
         symbol:form.symbol,timeframe:form.timeframe,direction:form.direction,
         title:form.title,thesis:form.thesis,invalidation:form.risk,
       });
+      let attachmentFailed=false;
+      if(chartDraft){
+        try{
+          await uploadCommunityChartSnapshot(community.client,created.id,chartDraft);
+          clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+        }catch{attachmentFailed=true;setPendingSnapshotIdeaId(created.id);}
+      }
       await community.refreshFeed();
       setTab("ideas");setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setTopic("all");setQuery("");
       setStudioOpen(false);setStudioStep(0);setForm({title:"",symbol:"BTC",timeframe:"4h",
         direction:"neutral",thesis:"",risk:""});
-      setNotice(t.created);
+      setNotice(attachmentFailed?t.chartUploadFailed:t.created);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const selectImage=async(file:File|null)=>{
+    if(!file)return;
+    setBusy(true);
+    try{
+      const draft=await captureUploadedImage(file,form.symbol,form.timeframe);
+      rememberChartDraft(draft);setChartDraft(draft);setNotice("");
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const removeChart=()=>{
+    clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+  };
+  const retryChartAttachment=async()=>{
+    if(!selected||selected.sample||!selected.mine||!chartDraft||
+       !community.client||!community.user||pendingSnapshotIdeaId!==selected.id)return;
+    setBusy(true);
+    try{
+      await uploadCommunityChartSnapshot(community.client,selected.id,chartDraft);
+      clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+      await community.refreshSnapshot(selected.id);setNotice(t.chartCaptured);
+    }catch{setNotice(t.chartUploadFailed);}
     finally{setBusy(false);}
   };
   const addComment=async()=>{
@@ -660,7 +704,14 @@ export function VetoChartsCommunity() {
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
                 </button>
-                {idea.sample ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button> : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+                {idea.sample
+                  ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button>
+                  : community.snapshots[idea.id]
+                    ? <button type="button" className="vcom-chart-attachment" onClick={()=>openIdea(idea)} aria-label={t.details}>
+                      <img src={community.snapshots[idea.id]!.signedUrl} loading="lazy" alt={t.chartAttach}/>
+                      <span><ImageIcon size={13}/>{community.snapshots[idea.id]!.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal} · {t.unverified}</span>
+                    </button>
+                    : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
                 <div className="vcom-card-footer">
                   <button type="button" onClick={()=>void toggleRemote(idea,"like")} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
                   <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{(idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length)? <span>{idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length}</span>:null}</button>
@@ -791,6 +842,21 @@ export function VetoChartsCommunity() {
             onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
           <label>{t.risk}<textarea rows={3} maxLength={2000} value={form.risk}
             onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
+          <div className="vcom-chart-editor">
+            <div className="vcom-chart-editor-top"><strong><ImageIcon size={15}/>{t.chartAttach}</strong>
+              {chartDraft&&<button type="button" onClick={removeChart}><X size={14}/>{t.chartRemove}</button>}</div>
+            <p>{t.chartAttachHelp}</p>
+            {chartDraft
+              ? <figure className="vcom-chart-draft-preview"><img src={chartDraft.dataUrl} alt={t.chartAttach}/>
+                <figcaption>{chartDraft.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+                  · {chartDraft.symbol} / {chartDraft.timeframe.toUpperCase()} · {t.unverified}</figcaption>
+              </figure>
+              :<label className="vcom-chart-file"><ImageIcon size={18}/>{t.chartChoose}
+                <input type="file" accept="image/png,image/jpeg,image/webp"
+                  disabled={busy} onChange={e=>{void selectImage(e.target.files?.[0]??null);e.target.value="";}}/>
+              </label>}
+            <small>{t.chartPrivate} {t.chartNoProof}</small>
+          </div>
         </div>}
         {studioStep===2&&<div className="vcom-studio-review">
           <div className="vcom-eyebrow">{t.studioPreviewLabel}</div>
@@ -809,6 +875,11 @@ export function VetoChartsCommunity() {
               {check.ok?<Check size={15}/>:<CircleHelp size={15}/>}<span>{check.label}</span>
             </li>)}</ul>
           </div>
+          {chartDraft&&<figure className="vcom-chart-draft-preview vcom-review-image">
+            <img src={chartDraft.dataUrl} alt={t.chartAttach}/>
+            <figcaption>{chartDraft.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+              · {t.unverified}</figcaption>
+          </figure>}
           <p className="vcom-studio-review-warning"><ShieldAlert size={15}/>{t.studioReviewWarning}</p>
         </div>}
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
@@ -833,7 +904,19 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
-        {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+        {selected.sample
+          ?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>
+          :community.snapshots[selected.id]
+            ?<figure className="vcom-snapshot-detail">
+              <img src={community.snapshots[selected.id]!.signedUrl} alt={t.chartAttach}/>
+              <figcaption><ImageIcon size={14}/>{community.snapshots[selected.id]!.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+                · {t.chartCapturedAt} {new Date(community.snapshots[selected.id]!.capturedAt).toLocaleString(ru?"ru-RU":"en-US")}
+                <span>{t.chartNoProof}</span></figcaption>
+            </figure>
+            :<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+          {!selected.sample&&selected.mine&&pendingSnapshotIdeaId===selected.id&&chartDraft&&!community.snapshots[selected.id]&&
+            <button className="vcom-secondary vcom-snapshot-retry" type="button" disabled={busy}
+              onClick={()=>void retryChartAttachment()}><ImageIcon size={15}/>{t.chartRetry}</button>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
           {displayedComments.length===0

@@ -554,3 +554,42 @@
 @media(prefers-reduced-motion:reduce){
   .vcom-studio-progress>span{transition:none}
 }
+
+/* Chart attachment V1 — user-supplied image, never a fabricated chart. */
+.vcom-chart-attachment{position:relative;display:block;width:calc(100% - 38px);
+  margin:0 19px;border:1px solid #373c42;border-radius:11px;overflow:hidden;
+  background:#0c1014;color:#e0e4e9;text-align:left}
+.vcom-chart-attachment img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#0b0d10}
+.vcom-chart-attachment>span{display:flex;gap:8px;align-items:center;padding:9px 12px;
+  font:700 10px var(--vc-mono,monospace);color:#aeb6bd;
+  background:#15191d;border-top:1px solid #323740}
+.vcom-snapshot-detail{margin:12px 0 20px;border:1px solid #363c44;border-radius:11px;overflow:hidden;background:#0d1013}
+.vcom-snapshot-detail img{display:block;max-width:100%;max-height:470px;object-fit:contain;margin:auto}
+.vcom-snapshot-detail figcaption{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:10px;line-height:1.6;color:#b5bcc4;padding:10px 13px;border-top:1px solid #343a41}
+.vcom-snapshot-detail figcaption span{flex-basis:100%;color:#8f98a2;margin-left:19px}
+.vcom-snapshot-retry{margin:12px 0 20px}
+.vcom-chart-editor{padding:16px;border:1px solid #3c434b;border-radius:12px;background:#161a1e;margin-top:10px}
+.vcom-chart-editor-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vcom-chart-editor-top strong{display:flex;align-items:center;gap:9px;font-size:12px;color:#e8ebef}
+.vcom-chart-editor-top strong svg{color:#b9aeb4}
+.vcom-chart-editor-top button{display:flex;align-items:center;gap:6px;border:0;
+  background:transparent;color:#b4a5ab;font-size:10px;padding:7px 2px}
+.vcom-chart-editor>p{font-size:11px;color:#a1aab4;line-height:1.5;margin:8px 0 12px}
+.vcom-chart-editor>small{display:block;color:#9099a3;font-size:10px;line-height:1.7;margin-top:10px}
+.vcom-chart-file{display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px dashed #555964;border-radius:10px;padding:24px 12px;color:#e0dce0;
+  cursor:pointer;font-size:11px;font-weight:700;background:#202228}
+.vcom-chart-file:hover{background:#282a30;border-color:#986977}
+.vcom-chart-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vcom-chart-draft-preview{border:1px solid #3b4046;border-radius:10px;overflow:hidden;background:#0c0f13}
+.vcom-chart-draft-preview img{display:block;max-height:220px;width:100%;object-fit:contain}
+.vcom-chart-draft-preview figcaption{padding:8px 11px;background:#202228;font-size:10px;color:#bbc0c7}
+.vcom-review-image{margin-top:7px}
+.vcom-review-image img{max-height:270px}
+@media(max-width:560px){
+  .vcom-chart-attachment{width:calc(100% - 28px);margin:0 14px}
+  .vcom-chart-attachment img{max-height:220px}
+  .vcom-chart-editor{padding:12px}
+  .vcom-snapshot-detail img{max-height:350px}
+}
