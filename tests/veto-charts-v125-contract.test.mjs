@@ -177,35 +177,44 @@ test("V134 controlled Paper auth uses one account code flow, not unverified magi
  assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
 });
 
-test("V136 public Charts terminal discovers Paper Bot without logging in",()=>{
+test("V137 one Paper Bot button remains in the terminal header",()=>{
  const chart=read("../src/components/charts/veto-charts-experience.tsx");
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
- assert.match(chart,/data-v136-paper-entry/);
- assert.match(chart,/data-v136-open-paper/);
- assert.match(chart,/setAutoTradeOpen\(true\)/);
+ assert.match(chart,/className="v74-auto-trade-entry"/);
+ assert.doesNotMatch(chart,/data-v136-paper-entry|data-v136-open-paper/);
+ assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
  assert.match(chart,/existingUserOnly\?"\/login":"\/register"/);
  assert.match(paper,/veto_chart_paper_observer/);
  assert.match(paper,/veto_chart_paper_public_runs/);
  assert.match(paper,/public_observer===true/);
  assert.match(paper,/veto_chart_paper_dashboard/);
 });
-test("V136 Decision Card withholds trades and shows verified conditional hypotheses",()=>{
+test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const hud=read("../src/components/charts/veto-charts-v137-chart-decision-hud.tsx");
  const surface=read("../src/components/charts/veto-charts-v125-decision-surface.tsx");
  const domain=read("../src/domain/veto-charts-v125-decision-surface.ts");
+ const chartIndex=chart.indexOf('className="v17-lens-stage"');
+ const researchIndex=chart.indexOf('className="v137-secondary-research"');
+ const dockIndex=chart.indexOf("<VetoChartsV129PaperDock");
+ const extraIndex=chart.indexOf('className="v52-market-read"');
+ assert.ok(chartIndex>0&&researchIndex>chartIndex&&dockIndex>chartIndex&&extraIndex>chartIndex,
+   "The chart must come before the expanded research, paper dock and market brief");
+ assert.match(chart,/view.mode!=="clean" && <VetoChartsV137DecisionHud/);
  assert.match(chart,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
- assert.match(surface,/data-v136-decision-card/);
- assert.match(surface,/WAIT <span>· NO TRADE<\/span>/);
- assert.match(surface,/Primary hypothesis/);
- assert.match(surface,/Alternative hypothesis/);
- assert.match(surface,/Challenge Engine/);
- assert.match(surface,/data-verified=\{c.ok\}/);
+ assert.match(hud,/data-v137-chart-hud/);
+ assert.match(hud,/WAIT/);
+ assert.match(hud,/WHY NO TRADE/);
+ assert.match(hud,/Nearest condition/);
+ assert.match(hud,/Alternative/);
+ assert.match(hud,/onScenario\(s\)/);
  assert.match(domain,/context.replaying/);
  assert.match(domain,/HISTORICAL_PAN/);
  assert.match(domain,/TWO_FUTURE_CONSECUTIVE_CLOSES/);
- assert.doesNotMatch(surface,/submitOrder|placeOrder|exchangeOrder|guaranteed profit/i);
+ assert.match(surface,/VetoChartsV125RiskLens/);
+ assert.doesNotMatch(surface,/data-v136-decision-card/);
+ assert.doesNotMatch(hud,/submitOrder|placeOrder|exchangeOrder|guaranteed profit/i);
 });
-
 test("V136 Paper and consumer account identify the Charts product, not Intelligence",()=>{
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
  const account=read("../src/components/charts/veto-charts-account.tsx");
