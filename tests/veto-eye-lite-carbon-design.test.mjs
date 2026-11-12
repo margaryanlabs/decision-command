@@ -17,7 +17,7 @@ test("Market tape shows a wider genuine sample without synthetic prices",()=>{
   assert.match(bar,/const live=report\.markets\.filter/);
   assert.match(bar,/return \[\.\.\.new Set\(\[\.\.\.preferred,\.\.\.leaders\]\)\]\.slice\(0,12\)/);
   assert.match(bar,/data-view="market-tape"/);
-  assert.match(bar,/!featured\.length/);
+  assert.match(bar,/!visibleFeatured\.length/);
   assert.match(bar,/markets\.map\(item=>/);
   assert.match(bar,/report\.markets\.length/);
 });
@@ -35,4 +35,29 @@ test("Semantic priority, categories, source evidence and authenticity survive",(
     assert.ok(css.includes("data-topic="+topic),topic);
   assert.match(brief,/priorityTagName\(tag,ru\)/);
   assert.match(brief,/article\.url\.startsWith\("https:\/\/"\)/);
+});
+
+test("Market truth states, retry and one-request abort handling",()=>{
+  assert.match(page,/state:marketState,reload:reloadMarket/);
+  assert.match(page,/marketState=\{marketState\} onRetry=\{reloadMarket\}/);
+  assert.match(bar,/setReport\(empty\);setState\("error"\)/);
+  assert.match(bar,/!request\.signal\.aborted/);
+  assert.match(bar,/data-state=\{marketStatus\}/);
+  assert.match(bar,/marketStatus==="stale"/);
+  assert.match(bar,/marketStatus==="partial"/);
+  assert.match(bar,/onClick=\{onRetry\}/);
+  assert.doesNotMatch(bar,/Math\.random|samplePrice|fakePrice/);
+});
+test("Tape has usable controls, priority list reveals the real entries",()=>{
+  assert.match(bar,/const tapeRef=useRef/);
+  assert.match(bar,/ResizeObserver/);
+  assert.match(bar,/Scroll markets left/);
+  assert.match(bar,/Scroll markets right/);
+  assert.match(bar,/aria-pressed=\{selected===symbol\}/);
+  assert.match(brief,/filtered\.slice\(0,showAll\?filtered\.length:5\)/);
+  assert.match(brief,/setShowAll\(value=>!value\)/);
+  assert.match(brief,/data-level=\{level\}/);
+  assert.match(css,/\.vel-trader-more\{/);
+  assert.match(css,/\.vel-tape-state\[data-state=offline\]/);
+  assert.match(css,/@media\(max-width:760px\)/);
 });
