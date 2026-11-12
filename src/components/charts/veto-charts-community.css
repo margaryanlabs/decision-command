@@ -315,3 +315,9 @@
   .vcom-feed-tools .vcom-following-filter{flex:1;order:1}
   .vcom-feed-tools .vcom-select{flex:1;order:2}
 }
+
+.vcom-detail-head-actions{display:flex;align-items:center;gap:7px}
+.vcom-detail-head-actions button{border:1px solid #45323c;background:#1c141b;
+  color:#d9adbd;border-radius:7px;width:32px;height:32px;
+  display:grid;place-items:center}
+.vcom-detail-head-actions button:hover{background:#3a1f2b;border-color:#845164}
