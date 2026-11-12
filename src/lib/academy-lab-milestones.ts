@@ -10,6 +10,8 @@ export const ACADEMY_LAB_IDS = [
 ] as const;
 export type AcademyLabId = (typeof ACADEMY_LAB_IDS)[number];
 export const ACADEMY_LAB_MILESTONES_PREFIX = "veto-academy-lab-explored-v1-";
+export const ACADEMY_LAB_UNIFIED_KEY = "veto-academy-lab-explored-v2";
+const LOCALES: readonly AcademyLabLocale[] = ["ru","en","hy"];
 type Store = Pick<Storage,"getItem"|"setItem">;
 
 export function isAcademyLabId(value:unknown): value is AcademyLabId {
@@ -20,13 +22,31 @@ export function normalizeAcademyLabMilestones(value:unknown):AcademyLabId[] {
   const valid = new Set(value.filter(isAcademyLabId));
   return ACADEMY_LAB_IDS.filter(id=>valid.has(id));
 }
+/**
+ * All nine labs have the same identifiers across translations: progress belongs
+ * to the learner/device, not a translation. Legacy per-language marks are
+ * combined when no unified record exists. The unified record becomes canonical,
+ * including if the user explicitly unmarks all labs.
+ */
 export function getAcademyLabMilestones(store:Store,language:AcademyLabLocale):AcademyLabId[] {
-  try{return normalizeAcademyLabMilestones(JSON.parse(store.getItem(ACADEMY_LAB_MILESTONES_PREFIX+language)??"[]"));}
-  catch{return [];}
+  void language; // Kept in the API for backward compatibility with existing callers.
+  try {
+    const current=store.getItem(ACADEMY_LAB_UNIFIED_KEY);
+    if(current!==null)return normalizeAcademyLabMilestones(JSON.parse(current));
+    const recovered:unknown[]=[];
+    for(const locale of LOCALES){
+      try {
+        const legacy:unknown=JSON.parse(store.getItem(ACADEMY_LAB_MILESTONES_PREFIX+locale)??"[]");
+        if(Array.isArray(legacy))recovered.push(...legacy);
+      }catch{/* Skip one corrupt legacy locale, preserve others. */}
+    }
+    return normalizeAcademyLabMilestones(recovered);
+  }catch{return [];}
 }
 export function saveAcademyLabMilestones(store:Store,language:AcademyLabLocale,value:readonly string[]):AcademyLabId[] {
+  void language;
   const safe=normalizeAcademyLabMilestones(value);
-  try{store.setItem(ACADEMY_LAB_MILESTONES_PREFIX+language,JSON.stringify(safe));}
+  try{store.setItem(ACADEMY_LAB_UNIFIED_KEY,JSON.stringify(safe));}
   catch{/* Device storage can be blocked; caller keeps its in-memory state. */}
   return safe;
 }
