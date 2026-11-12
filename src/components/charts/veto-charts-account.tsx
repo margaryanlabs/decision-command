@@ -332,6 +332,21 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
+  const changeLocale=async(locale:"ru"|"en")=>{
+    if(!client||!member||busy||member.locale===locale)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      // Only the verified Charts user can change their own profile under RLS.
+      const {error:e}=await client.from("vc_profiles").update({locale})
+        .eq("user_id",member.user.id);
+      if(e)throw e;
+      setMember(current=>current?.user.id===member.user.id?{...current,locale}:current);
+      try{window.localStorage.setItem("veto.charts.locale",locale);}catch{}
+      setNotice(locale==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+
   const mutateTelegramWatch=async(next:string,op:"add"|"remove")=>{
     if(!telegram)return;
     const endpoint=vetoChartsTelegramEndpoint();
@@ -722,6 +737,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                     onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
                 <button type="button" className="vc73-secondary" disabled={busy}
                   onClick={()=>void saveName()}>Сохранить профиль</button>
+                <div className="vc73-profile-language">
+                  <span>{member.locale==="en"?"LANGUAGE PREFERENCE":"ЯЗЫК ИНТЕРФЕЙСА"}</span>
+                  <div role="group" aria-label="VETO Charts / language">
+                    <button type="button" aria-pressed={member.locale==="ru"} disabled={busy}
+                      onClick={()=>void changeLocale("ru")}>Русский</button>
+                    <button type="button" aria-pressed={member.locale==="en"} disabled={busy}
+                      onClick={()=>void changeLocale("en")}>English</button>
+                  </div>
+                  <p>{member.locale==="en"
+                    ?"Language is saved to your Charts profile. Founder messages and membership content will use this preference."
+                    :"Язык сохраняется в профиле Charts и применяется к приветствию основателя и коммерческому разделу."}</p>
+                </div>
                 <p className="vc111-profile-note"><Cloud size={16}/>Перенос настроек графика доступен в отдельном разделе «Синхронизация».</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
                   Платёжные права пока не активированы.</p>}
