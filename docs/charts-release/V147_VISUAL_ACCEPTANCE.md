@@ -18,6 +18,20 @@ The actual candidate includes `src/components/charts/veto-charts-obsidian-glass.
 | Membership / Founding | premium price cards, comparison, neutral disabled controls | actual payment off, provisional pricing clearly labelled |
 | Academy | reading desk, lab/practice panels | selection, correctness, scores and accessibility |
 
+## Premium Glass Pass — real code implementation (2026-11-12)
+
+The prior concept rendering was **not the product** and must not be used as proof of production work. This iteration edits the *actual* VETO Charts stylesheet only.
+
+- Removed blanket `--v19-*` market/terminal color token replacement. The real Chart theme, candle price semantics, grid, chart hierarchy and overall background are not altered.
+- Removed whole-page overrides from Landing, Account, Community, Membership, Academy and Eye Lite. Existing visual identity is kept.
+- Added subtle transparent graphite and reflection to the existing **V18 header**, **V125 Decision Surface**, **V129 Paper Dock**, selected landing cards and contextual surfaces, with burgundy accents only on decorative navigation/chrome.
+- Limited `backdrop-filter: blur(9px)` to supported desktop chrome. It is disabled for mobile widths, reduced transparency, and **any coarse/touch pointer** (including Galaxy Z Fold inner displays wider than 800 CSS px).
+- Restored ownership of trading-state fills on `.v125-boundary`, `.v140-chain-row` and similar blocks; only neutral borders remain adjustable.
+- Added a regression test in `tests/veto-charts-obsidian-glass.test.mjs` requiring CSS selectors to match actual source components and preventing global recoloring.
+- Added `tests/veto-charts-v147-visual-browser.mjs`: when CI becomes operable, it will build the actual static VETO product, verify observed Hyperliquid candle fixture provenance, inspect computed glass styles, and capture actual desktop, phone and Fold screenshots under `artifacts/charts-v147-visual/`. Those screenshots **do not exist yet** as a verified CI artifact, and may not be represented as live market screenshots.
+
+**Evidence:** 24/24 read-only source and integration invariants verified at connector level after commits. Full Node, Vite and browser tests were **not run** because the repository CI has startup failures.
+
 ## Acceptance on desktop
 
 - Review screenshots at 1440×900 and 1280×800.
