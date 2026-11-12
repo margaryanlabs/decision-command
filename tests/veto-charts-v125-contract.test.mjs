@@ -180,9 +180,9 @@ test("V134 controlled Paper auth uses one account code flow, not unverified magi
 test("V136 Paper and consumer account identify the Charts product, not Intelligence",()=>{
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
  const account=read("../src/components/charts/veto-charts-account.tsx");
- assert.match(paper,/VETO CHARTS \\/ FORWARD PAPER/);
- assert.doesNotMatch(paper,/VETO INTELLIGENCE \\/ FORWARD PAPER/);
- assert.match(account,/MARGARYAN LABS <i\\/> CHARTS/);
+ assert.ok(paper.includes("VETO CHARTS / FORWARD PAPER"));
+ assert.ok(!paper.includes("VETO INTELLIGENCE / FORWARD PAPER"));
+ assert.ok(account.includes("MARGARYAN LABS <i/> CHARTS"));
 });
 
 test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",()=>{
