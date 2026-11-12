@@ -15,10 +15,9 @@ const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
   })));
-const VetoChartsCommunity = lazy(() =>
-  import("@/components/charts/veto-charts-community").then(module => ({
-    default: module.VetoChartsCommunity,
-  })));
+// Eagerly load Community in the isolated review shell to avoid flaky
+// dynamic CSS preload on Render CDN; production TanStack routes stay separate.
+import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
 const VetoCommunityModeration = lazy(() =>
   import("@/components/charts/veto-community-moderation").then(module => ({
     default: module.VetoCommunityModeration,
@@ -45,6 +44,14 @@ const AcademyQuantitative = lazy(() => import("@/routes/academy.quantitative").t
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
 const root = createRootRoute({
+  // Review site only: surface the actual error cause instead of TanStack's
+  // generic "Something went wrong" so a failed QA artifact cannot look ready.
+  errorComponent: ({error}) => <main role="alert" style={{
+    minHeight:"100dvh",background:"#07090b",color:"#f1dce5",
+    padding:"48px 24px",fontFamily:"system-ui,sans-serif",
+  }}><h1>VETO Community · REVIEW ERROR</h1>
+    <p>{error instanceof Error?error.message.slice(0,500):"Unknown route error"}</p>
+  </main>,
   component: () => <I18nProvider><Suspense fallback={
     <main role="status" aria-live="polite"
       style={{minHeight:"100dvh",background:"#07090b",color:"#d6e0e6",
