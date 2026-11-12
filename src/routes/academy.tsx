@@ -76,7 +76,8 @@ export function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
   const t = COPY[language];
-  const standalone = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  const standalone = (import.meta.env.VITE_CHARTS_REVIEW === "true" ||
+    import.meta.env.VITE_VETO_CHARTS_PRODUCT_SITE === "true");
   if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative") || pathname.startsWith("/academy/discovery") || pathname.startsWith("/academy/evidence") || pathname.startsWith("/academy/falsification")) return <Outlet />;
 
   return (
