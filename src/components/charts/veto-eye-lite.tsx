@@ -11,13 +11,14 @@ import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
 import "./veto-eye-v5.css";
 import "./veto-eye-v6.css";
+import "./veto-eye-market-directory.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const [ru,setRu]=useState(true);
   const [selectedNewsId,setSelectedNewsId]=useState("");
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
-  const {report:marketReport}=useEyeLiteMarketReport();
+  const {report:marketReport}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   useEffect(()=>{
     try{const saved=window.localStorage.getItem("veto-eye-lite-language");
