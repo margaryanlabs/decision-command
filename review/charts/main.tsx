@@ -15,10 +15,9 @@ const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
   })));
-const VetoChartsCommunity = lazy(() =>
-  import("@/components/charts/veto-charts-community").then(module => ({
-    default: module.VetoChartsCommunity,
-  })));
+// Eagerly load Community in the isolated review shell to avoid flaky
+// dynamic CSS preload on Render CDN; production TanStack routes stay separate.
+import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsAccountPage = lazy(() =>
