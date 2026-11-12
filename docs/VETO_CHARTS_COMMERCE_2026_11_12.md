@@ -1,0 +1,67 @@
+# VETO Charts — Commerce & Onboarding foundation (2026-11-12)
+
+## Scope and confirmed state
+- Consumer product **VETO Charts**, not institutional VETO Intelligence.
+- Public product is selected by `VITE_VETO_CHARTS_PRODUCT_SITE=true`.
+- Charts Supabase project: `zomtqhwbkzvgbaxfzxvs` on account LABS2.
+- Institutional Supabase database, account roles and $99 / 30-day NOWPayments workflow must not be reused.
+- Current Charts database: `vc_entitlements` supports only `FREE` and `PRO`; no proven Charts merchant flow.
+- Existing-account-only registration gates remain in effect until email delivery and two-owner data isolation pass QA.
+- This branch deliberately **does not change any Supabase tables, auth providers, DNS or deployment**.
+
+## First implementation in this branch
+- `src/domain/veto-charts-commerce.ts`: separate catalogue and prices; `paymentsLive=false`; `foundingEnrollmentLive=false`.
+- `src/domain/veto-charts-lifecycle.ts`: event policy, consent checks, dedup/cooldown, bilingual founder copy. This is not an email sender.
+- `src/components/charts/veto-charts-membership.tsx`: responsive RU/EN preview pricing screen; no clickable paid checkout.
+- `src/components/charts/veto-charts-founder-welcome.tsx`: dismissible first-21-days welcome, stored locally per user. No outbound emails.
+- `src/routes/pricing.tsx`: route switches to Charts presentation only on Charts product build.
+- Tests in `tests/veto-charts-commerce.test.mjs`.
+
+## Provisional prices — not active offers
+| Plan | Monthly USD | Annual USD | Status |
+|---|---:|---:|---|
+| Free | 0 | 0 | Existing public capabilities only |
+| Plus | 19 | 190 | Preview / unavailable |
+| Pro | 49 | 490 | Preview / unavailable |
+| Research | 199 | 1990 | Future research tier |
+| Founding Pro | 29 (first 12 months) | none | Proposed cap 100, no live inventory |
+
+**Founding 100 is not a lifetime discount.** Server inventory, validation of eligibility, payment confirmation and expiry rules are prerequisites. Never manufacture "remaining spots".
+
+## Transactional messaging / Founder welcome
+- The in-app welcome is shown based on verified Supabase Auth `created_at`; it is not a marketing email.
+- Founder's RU and EN email template is content-only. Emails must not be sent before:
+  - domain ownership and verified sender domain;
+  - company mailbox or forwarding capable of receiving replies;
+  - double-delivery protections, template approval, unsubscribe for marketing, data retention controls;
+  - idempotent event ledger and rate limits; user locale;
+  - explicit confirmation that the CEO sender name and reply handling are accurate.
+- Paid promotions require marketing consent, and successful paper observations must come from server-verified forward trades only.
+
+## Corporate email / NOWPayments onboarding checklist
+1. Check existing DNS/MX ownership and hosting for `vetointelligence.com`; do not overwrite records blindly.
+2. Create `payments@vetointelligence.com` receiving email, and `support@... ` as a monitored reply destination; verify mail in and mail out.
+3. Free forwarding can be configured through Cloudflare Email Routing if the domain DNS is hosted there; otherwise use DNS-provider-specific email setup or a full hosted inbox.
+4. Prepare `notifications@` and `founder@` after sending-domain SPF/DKIM/DMARC tests. Resend can handle application transactional messages after sender verification.
+5. NOWPayments: choose truthful individual/business account type. Official help permits personal email with extra activity and website details; corporate email requirement may apply to specific partner/fiat flows.
+6. Confirm approved jurisdiction/business use, merchant onboarding, settlement wallet **outside source code**, network/currency fees and customer support terms.
+7. Obtain Charts-only merchant API key/IPN secret and put them in private Render service settings, never `VITE_*`, GitHub or browser. No production settings are changed by this branch.
+
+## Payments implementation — separate follow-on
+- Create new `vc_payment_orders`, `vc_subscriptions` and `vc_membership_events` with RLS and server-only privilege grants. Do not alter existing institutional tables/migrations.
+- A Charts-only server endpoint calculates server-owned plan price; never trust browser price, plan privileges or user_id.
+- Verify original signed NOWPayments IPN plus provider-fetched payment details, matching currency, amount, provider payment ID, order ID and owner. Make state transitions idempotent and monotonic; refuse replay/fake successes.
+- Do not grant entitlement on success-page navigation or user-controlled metadata. Grant only after verified paid state and durable database transaction.
+- Test pending, short-paid, wrong coin/network, expired, duplicated callback, concurrent callbacks, refund, chargeback if applicable, and renewal grace/expiry.
+- Do not enable annual / auto-renewal until provider and legal consent flows are validated. Define cancellation/refund terms and receipts.
+- Existing `vc_entitlements` only supports Free/Pro; upgrading it requires a designed migration after QA, not a client-side string update.
+
+## Launch gates
+- [ ] Actual Charts website build verified (mobile + desktop)
+- [ ] New user registration QA after the existing-user-only gate is deliberately lifted
+- [ ] CI typecheck / build and tests including `node --experimental-strip-types --test tests/veto-charts-commerce.test.mjs`
+- [ ] Email sender + receiver verified
+- [ ] Supabase isolated product schema migration reviewed and security advisors clean
+- [ ] NOWPayments merchant acceptance and sandbox to signed IPN
+- [ ] Data, privacy, refund, cancellation and risk disclosures reviewed
+- [ ] Only then open paid checkout and approved lifecycle sends
