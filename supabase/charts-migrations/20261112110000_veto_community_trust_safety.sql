@@ -60,7 +60,8 @@ create or replace function public.vc_community_moderation_queue(
 )
 returns table (
   report_id uuid,target_type text,target_id uuid,reporter_id uuid,
-  reason text,status text,created_at timestamptz
+  reason text,status text,created_at timestamptz,
+  reported_text text,idea_id uuid
 )
 language plpgsql security definer set search_path=pg_catalog
 as $$
@@ -76,17 +77,24 @@ begin
   end if;
   return query
   select all_reports.id,all_reports.type,all_reports.target,
-         all_reports.reporter,all_reports.report_reason,all_reports.state,all_reports.created
+         all_reports.reporter,all_reports.report_reason,all_reports.state,
+         all_reports.created,all_reports.content,all_reports.related_idea
   from (
      select r.id,'idea_report'::text as type,r.idea_id as target,
        r.reporter_id as reporter,r.reason as report_reason,
-       r.status as state,r.created_at as created
+       r.status as state,r.created_at as created,
+       left(i.title || ': ' || i.thesis,240)::text as content,
+       r.idea_id as related_idea
        from public.vc_community_reports r
+       left join public.vc_community_ideas i on i.id=r.idea_id
      union all
      select r.id,'comment_report'::text as type,r.comment_id as target,
        r.reporter_id as reporter,r.reason as report_reason,
-       r.status as state,r.created_at as created
+       r.status as state,r.created_at as created,
+       left(c.body,240)::text as content,
+       c.idea_id as related_idea
        from public.vc_community_comment_reports r
+       left join public.vc_community_comments c on c.id=r.comment_id
   ) all_reports
   where p_status='all' or all_reports.state=p_status
   order by all_reports.created desc
