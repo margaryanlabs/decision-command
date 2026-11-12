@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, BrainCircuit, ChartCandlestick, Globe2, Link2, Radar, ShieldCheck, Sparkles } from "lucide-react";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
@@ -11,9 +11,8 @@ import "./veto-eye-lite.css";
  * Intelligence Postgres, service keys, paper controls or trade authority.
  */
 export function VetoEyeLitePage() {
-  const [ru, setRu] = useState(() =>
-    typeof navigator === "undefined" || navigator.language.toLowerCase().startsWith("ru")
-  );
+  const [ru, setRu] = useState(true);
+  useEffect(() => { setRu(navigator.language.toLowerCase().startsWith("ru")); }, []);
   return (
     <div className="veto-client-shell vel-shell" data-veto-eye-lite="true">
       <a className="vel-skip" href="#veto-eye-lite-main">{ru ? "Перейти к карте" : "Skip to world map"}</a>
