@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {eyeTopic,eyeTopicLabel,eyeSentimentLabel} from "../src/domain/eye-lite-context.ts";
+import {normalizeEyeRss} from "../src/domain/eye-lite-rss.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
@@ -41,4 +42,26 @@ test("Charts route and UX disclose limitations and preserve bilingual sources",(
   assert.match(main,/VetoEyeContextBoard/);
   assert.match(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-toggle/);
   assert.match(css,/@media\(max-width:680px\)/);
+});
+
+test("finance RSS normalizer accepts only fresh, source-owned HTTPS headlines",()=>{
+  const now=Date.parse("2026-11-12T11:00:00Z");
+  const xml='<rss version="2.0"><channel><item><title><![CDATA[Bitcoin &amp; inflation outlook]]></title><link>https://www.coindesk.com/markets/fresh-headline/</link><pubDate>Thu, 12 Nov 2026 10:00:00 GMT</pubDate></item>'+
+  '<item><title>Stolen article</title><link>https://bad.example.com/unsafe</link><pubDate>Thu, 12 Nov 2026 10:00:00 GMT</pubDate></item></channel></rss>';
+  const entries=normalizeEyeRss(xml,"COINDESK",now);
+  assert.equal(entries.length,1);
+  assert.equal(entries[0].source,"CoinDesk");
+  assert.equal(entries[0].title,"Bitcoin & inflation outlook");
+  assert.equal(entries[0].topic,"MACRO");
+  assert.deepEqual(normalizeEyeRss(xml,"FEDERAL_RESERVE",now),[]);
+  assert.deepEqual(normalizeEyeRss(xml,"COINDESK",Date.parse("2026-12-12T11:00:00Z")),[]);
+});
+test("social feed does not expose unmoderated adult promotion as financial context",()=>{
+  const code=read("src/lib/eye-lite-context.server.ts");
+  assert.match(code,/const blockedSocial=/);
+  assert.match(code,/blockedSocial\.test\(body\)/);
+  assert.match(code,/authors\.get\(handle\)/);
+  assert.match(code,/www\.coindesk\.com\/arc\/outboundfeeds\/rss/);
+  assert.match(code,/feeds\.bbci\.co\.uk\/news\/business\/rss/);
+  assert.match(code,/www\.federalreserve\.gov\/feeds\/press_all/);
 });
