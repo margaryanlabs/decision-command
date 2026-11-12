@@ -417,3 +417,66 @@ html[data-veto-charts-glass="true"] .vcom-root :is(a,button,input,textarea,selec
   outline: 2px solid var(--vog-rose);
   outline-offset: 3px;
 }
+
+/* v147 polish: visible premium accents without changing data or state colors. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-decision-surface, .v129-paper-dock
+) {
+  position: relative;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-decision-surface, .v129-paper-dock
+)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(209,160,177,.43) 42%, transparent);
+  pointer-events: none;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v125-surface-title, .v129-paper-dock > header) {
+  border-bottom-color: var(--vog-edge);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v125-surface-title > span:first-child, .v129-paper-dock > header > div) {
+  color: var(--vog-rose);
+  letter-spacing: .085em;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-header-edition {
+  color: var(--vog-muted);
+  letter-spacing: .12em;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"] {
+  color: var(--vog-ink);
+  background: linear-gradient(180deg, rgba(117,40,63,.13), transparent);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"]::after {
+  background: var(--vog-wine-bright);
+  box-shadow: 0 0 12px rgba(165,71,97,.18);
+}
+/* Legacy orange-red decorative icons are not trading signals. */
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-card-top {
+  color: var(--vog-rose);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-card-top small {
+  color: var(--vog-muted);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-live-dot {
+  background: var(--vog-wine-bright);
+  box-shadow: 0 0 10px rgba(165,71,97,.20);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-features-toggle {
+  border-color: var(--vog-edge);
+  color: var(--vog-rose);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-features-toggle:hover {
+  border-color: var(--vog-edge-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"]::after {
+    transition: none;
+  }
+}
