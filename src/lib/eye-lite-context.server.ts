@@ -72,7 +72,7 @@ async function sentiment(now:number):Promise<EyeSentiment>{
   const raw=Array.isArray(parsed["data"])?record(parsed["data"][0]):{};
   const value=Number(raw["value"]),publishedAt=Number(raw["timestamp"])*1000;
   if(!Number.isInteger(value)||value<0||value>100||!Number.isFinite(publishedAt)||publishedAt>now+300000||now-publishedAt>3*86400000)throw Error("SENTIMENT_STALE");
-  return {value,label:text(raw["value"]_classification,60),publishedAt,sourceUrl:"https://alternative.me/crypto/fear-and-greed-index/"};
+  return {value,label:text(raw["value_classification"],60),publishedAt,sourceUrl:"https://alternative.me/crypto/fear-and-greed-index/"};
 }
 async function fetchFresh():Promise<EyeLiveContext>{
   const now=Date.now();
