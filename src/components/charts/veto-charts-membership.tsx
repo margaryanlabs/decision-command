@@ -142,6 +142,15 @@ export function VetoChartsMembership(){
  const [locale,setLocale]=useState<"ru"|"en">(preferredLocale);
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
  const [signedIn,setSignedIn]=useState(false);
+ const [paymentsReady,setPaymentsReady]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  void fetch("/api/vc-billing/availability",{cache:"no-store"})
+   .then(async r=>r.ok?await r.json() as {ready?:boolean}:null)
+   .then(r=>{if(active)setPaymentsReady(r?.ready===true);})
+   .catch(()=>{if(active)setPaymentsReady(false);});
+  return()=>{active=false;};
+ },[]);
  const existingOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
  useEffect(()=>{
@@ -159,7 +168,7 @@ export function VetoChartsMembership(){
   const next=ru?"en":"ru";setLocale(next);
   try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
  }
- return <div className="vc-money" lang={locale} data-charts-commerce="premium-preview">
+ return <div className="vc-money" lang={locale} data-charts-commerce={paymentsReady?"live-membership":"premium-preview"}>
   <div className="vc-money-ticker"><span><i aria-hidden="true"/> VETO CHARTS / MARGARYAN LABS</span><span>EXPLAIN <b>·</b> CHALLENGE <b>·</b> DECIDE</span></div>
   <header className="vc-money-nav">
    <a className="vc-money-logo" href="/" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
@@ -217,17 +226,24 @@ export function VetoChartsMembership(){
     </div>
     <div className="vc-money-grid">{t.plans.map((plan,i)=>{
      const amount=chartsPriceUsd(plan.id,cycle),free=plan.id==="FREE",pro=plan.id==="PRO";
+     const canCheckout=paymentsReady&&(plan.id==="PLUS"||plan.id==="PRO");
+     const next=canCheckout&&signedIn
+       ?"/billing?plan="+plan.id+"&cycle="+cycle
+       :accountPath;
      const monthlyEquivalent=cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
      return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")}>
       <div className="vc-money-plan-top">{pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
-      <header><small>/ 0{i+1}</small><span>{plan.status}</span></header>
+      <header><small>/ 0{i+1}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):plan.status}</span></header>
       <h3>{plan.name}</h3><p>{plan.description}</p>
       <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{cycle==="annual"?t.perYear:t.perMonth}</span></div>
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-      <a className="vc-money-plan-button" href={free?"/veto-charts":accountPath}>{free?t.freeCta:t.paidCta}<ArrowRight size={16}/></a>
-      <div className="vc-money-plan-note"><LockKeyhole size={13}/>{free?t.heroNote:t.paidNote}</div>
+      <a className="vc-money-plan-button" href={free?"/veto-charts":next}>
+       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):t.paidCta}
+       <ArrowRight size={16}/></a>
+      <div className="vc-money-plan-note"><LockKeyhole size={13}/>
+       {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):t.paidNote}</div>
      </article>;
     })}</div>
    </section>
@@ -259,7 +275,9 @@ export function VetoChartsMembership(){
     </div>
    </section>
    <section className="vc-money-faq"><div><span className="vc-money-kicker"><CircleHelp size={15}/>{t.faqKicker}</span><h2>{t.faqTitle}</h2></div>
-    <div className="vc-money-faq-questions">{t.faq.map(f=><details key={f.q}><summary>{f.q}<ChevronRight size={17}/></summary><p>{f.a}</p></details>)}</div>
+    <div className="vc-money-faq-questions">{t.faq.map(f=><details key={f.q}><summary>{f.q}<ChevronRight size={17}/></summary><p>{paymentsReady&&t.faq[1]===f
+       ?(ru?"Оплата Plus и Pro доступна через серверный NOWPayments. Продление только вручную.":"Plus and Pro can be purchased via server-verified NOWPayments. Renewals are manual.")
+       :f.a}</p></details>)}</div>
    </section>
    <div className="vc-money-disclaimer"><ShieldCheck size={22}/><div><strong>{t.disclaimerTitle}</strong><p>{t.disclaimer}</p></div></div>
   </main>
