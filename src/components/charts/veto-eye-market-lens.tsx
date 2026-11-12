@@ -12,15 +12,17 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
    let active=true;
    let controller:AbortController|null=null;
    const load=async()=>{
-     controller?.abort();controller=new AbortController();
+     controller?.abort();
+     const request=new AbortController();
+     controller=request;
      try{
-       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:controller.signal,cache:"no-store"});
+       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:request.signal,cache:"no-store"});
        if(!response.ok)throw Error("MARKET_API_"+response.status);
        const raw:unknown=await response.json();
        if(!raw||typeof raw!=="object"||!Array.isArray((raw as EyeMarketReport).markets))throw Error("MARKET_SCHEMA");
        const result=raw as EyeMarketReport;
        if(active){setReport(result);setState(result.markets.length&&result.status!=="UNAVAILABLE"?"ready":"error");}
-     }catch{if(active&&!controller?.signal.aborted){setReport(empty);setState("error");}}
+     }catch{if(active&&!request.signal.aborted){setReport(empty);setState("error");}}
    };
    void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},90000);
    return()=>{active=false;controller?.abort();window.clearInterval(timer);};
