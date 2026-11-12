@@ -52,7 +52,14 @@ export function VetoEyeGlobeBriefing({
     if(ru)sorted.sort((a,b)=>(Number(b.language==="Russian")-Number(a.language==="Russian"))||b.publishedAt-a.publishedAt);
     return sorted;
   },[context.news,topic,ru]);
-  useEffect(()=>setIndex(0),[topic,ru]);
+  useEffect(()=>setIndex(0),[topic,ru,context.news]);
+  // A selected category must never make a healthy feed look unavailable.
+  // Reset to the complete source sample if that category disappears on refresh.
+  useEffect(()=>{
+    if(topic!=="ALL"&&context.news.length>0&&!context.news.some(item=>item.topic===topic)){
+      setTopic("ALL");
+    }
+  },[topic,context.news]);
   const article=news[index]??news[0]??null;
   const post=context.social[socialIndex]??context.social[0]??null;
   const geo=observations.slice(0,7);
@@ -65,11 +72,22 @@ export function VetoEyeGlobeBriefing({
   return <aside className="vel-radar" data-channel={channel} data-expanded={expanded} aria-label={ru?"Центр наблюдения на глобусе":"On-globe live context console"}
     onPointerDown={e=>e.stopPropagation()} onPointerMove={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}>
     <div className="vel-radar-top">
-      <span className="vel-radar-eyebrow"><i aria-hidden="true"/>{ru?"ЦЕНТР НАБЛЮДЕНИЯ":"WATCH CENTER"}</span>
+      <span className="vel-radar-eyebrow"><i aria-hidden="true"/>{ru?"VETO / ОБЗОР СОБЫТИЙ":"VETO / EVENT BRIEF"}</span>
       <span className="vel-radar-stamp"><Clock3 size={12}/>{sliceTime}</span>
       <button type="button" className="vel-radar-collapse" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)}
         aria-label={expanded?(ru?"Свернуть панель":"Collapse panel"):(ru?"Развернуть панель":"Expand panel")}>
         <ChevronDown size={15}/></button>
+    </div>
+    <div className="vel-radar-peek" aria-hidden={expanded}>
+      <span className="vel-radar-peek-eyebrow">
+        <Newspaper size={12} aria-hidden="true"/>
+        {article?eyeTopicLabel(article.topic,ru):(ready?(ru?"Нет новых публикаций":"No fresh headlines"):(ru?"Обновляем источники":"Updating sources"))}
+        <span aria-hidden="true">·</span>
+        {article?.source??(ru?"Проверка":"Checking")}
+      </span>
+      <strong lang={article?.language==="Russian"?"ru":"en"}>{article?.title??(ru?"Проверяем свежие новости и контекст":"Checking fresh news and context")}</strong>
+      <span className="vel-radar-peek-tail">{context.news.length} {ru?"новостей":"headlines"} · {context.sentiment?context.sentiment.value+"/100 "+eyeSentimentLabel(context.sentiment.value,ru):(ru?"индекс недоступен":"sentiment unavailable")}</span>
+      <button type="button" onClick={()=>setExpanded(true)} aria-label={ru?"Открыть обзор событий":"Open event briefing"}>{ru?"Открыть":"Open"} <ChevronDown size={13}/></button>
     </div>
     <div className="vel-radar-numbers" role="status" aria-label={ru?"Обзор проверенных данных":"Verified data overview"}>
       <span><Newspaper size={12}/><b>{formatCount(context.sources.news,context.news.length,ru)}</b>{ru?"новостей":"news"}</span>
@@ -100,7 +118,8 @@ export function VetoEyeGlobeBriefing({
             <button type="button" onClick={()=>onInspect(article.id)}>{ru?"Изучить контекст":"Inspect context"}<ArrowDownRight size={13}/></button>
             <a href={article.url} target="_blank" rel="noopener noreferrer" aria-label={ru?"Открыть оригинал новости":"Open original news"}><ExternalLink size={14}/></a>
           </div>
-        </div>:<p className="vel-radar-empty">{ready?(ru?"Свежих проверенных заголовков нет.":"No verified fresh headlines."):
+        </div>:<p className="vel-radar-empty">{ready?(ru?(context.news.length?"По этой теме нет публикаций. Выберите «Все темы».":"Свежие публикации пока недоступны."):
+            (context.news.length?"No headlines in this category. Select All topics.":"Fresh headlines are currently unavailable.")):
           (ru?"Проверяем доступность источников…":"Checking source availability…")}</p>}
         <div className="vel-radar-feature-nav">
           <button type="button" onClick={()=>navigate(-1)} disabled={news.length<2} aria-label={ru?"Предыдущая новость":"Previous headline"}><ChevronLeft size={14}/></button>
@@ -108,7 +127,10 @@ export function VetoEyeGlobeBriefing({
             <SlidersHorizontal size={12}/>
             <select value={topic} onChange={e=>setTopic(e.target.value as EyeTopic|"ALL")} aria-label={ru?"Фильтр новостей по теме":"Filter headline topic"}>
               <option value="ALL">{ru?"Все темы":"All topics"}</option>
-              {(["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"] as EyeTopic[]).map(t=><option key={t} value={t}>{eyeTopicLabel(t,ru)}</option>)}
+              {(["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"] as EyeTopic[]).map(t=>{
+                const count=context.news.filter(x=>x.topic===t).length;
+                return <option key={t} value={t} disabled={count===0}>{eyeTopicLabel(t,ru)} ({count})</option>;
+              })}
             </select>
           </div>
           <button type="button" onClick={()=>navigate(1)} disabled={news.length<2} aria-label={ru?"Следующая новость":"Next headline"}><ChevronRight size={14}/></button>
