@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { ArrowDownUp, Activity, AlertTriangle, Layers3 } from "lucide-react";
 import type { AcademyLanguage } from "@/lib/academy-language";
@@ -87,7 +88,7 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
   return <section id="execution-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.17em] text-[#a95270]"><Layers3 className="size-4"/>{t.eyebrow}</div>
     <h2 className="mt-4 max-w-4xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-5 max-w-3xl text-sm leading-7 text-white/55">{t.intro}</p>
+    <AcademyLabIntro lab="execution" language={language} details={t.intro}/>
     <div role="group" aria-label="Execution education modes" className="mt-8 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
       {(["book","perp"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
         className={`min-h-12 rounded-xl border px-4 py-3 text-xs font-semibold transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.13] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
@@ -150,7 +151,7 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
     </div>}
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55">
       <AlertTriangle className="mt-1 size-4 shrink-0 text-[#a95270]"/>
-      <span>{mode==="book"?t.cautionBook:t.cautionPerp}</span>
+      <AcademyLabMore language={language} text={mode==="book"?t.cautionBook:t.cautionPerp}/>
     </div>
   </section>;
 }
