@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // authenticated VETO app, alter its routes, or require a Nitro service.
 const output = new URL("../dist/charts-review/", import.meta.url);
 const index = new URL("index.html", output);
-const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "community", "veto-charts", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
+const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "community", "veto-charts", "pricing", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
 const html = await readFile(index, "utf8");
 assert.match(html, /<div id="root"><\/div>/);
 assert.match(html, /\/assets\/[^" ]+\.js/);
