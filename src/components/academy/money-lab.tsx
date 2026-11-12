@@ -1,3 +1,4 @@
+import { AcademyMoneyPractice } from "@/components/academy/academy-five-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { ArrowRightLeft, Landmark, Minus, Plus } from "lucide-react";
@@ -72,6 +73,9 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
         <div><div className="font-semibold text-white/75">{t.check}</div><AcademyLabMore language={language} text={t.caveat}/></div>
       </div>
     </div>
+    <AcademyMoneyPractice key={`${scenario}:${data.amount}:${data.bankA.reserves}:${data.bankB.reserves}`}
+      language={language} aReserves={data.bankA.reserves} bReserves={data.bankB.reserves} amount={data.amount}
+      onExample={()=>setScenario("interbank_payment")} onReset={()=>setScenario("loan_creation")}/>
   </section>;
 }
 
