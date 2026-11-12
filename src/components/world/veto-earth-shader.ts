@@ -46,6 +46,7 @@ export function renderTexturedEarth(
   imagery:EarthImagery,
   now:Date,
   quality=1.65,
+  obsidian=false,
 ): boolean {
   const texture=imagery.blueMarble;
   if(!texture)return false;
@@ -81,6 +82,7 @@ export function renderTexturedEarth(
       const fade=1-sunlight;
       const rim=Math.pow(1-z,2.15);
       const k=(py*diameter+px)*4;
+      const landScore=obsidian?clamp((sampleBilinear(texture,u,v,1)-sampleBilinear(texture,u,v,2)+25)/100,0,1):0;
       const edgeCoverage=smooth(0,1.8/rad,1-Math.sqrt(rr));
       for(let channel=0;channel<3;channel++){
         const base=sampleBilinear(texture,u,v,channel);
@@ -88,7 +90,12 @@ export function renderTexturedEarth(
         const oceanNight=channel===0?4:channel===1?10:20;
         const darkColor=base*.035+oceanNight+city*.79;
         const glare=channel===0?18:channel===1?59:103;
-        const color=base*diffuse*sunlight+darkColor*fade+rim*glare;
+        let color=base*diffuse*sunlight+darkColor*fade+rim*glare;
+        if(obsidian){
+          const sea=[7,8,12],land=[78,70,80],nightTint=[154,108,122],rimTint=[75,22,43];
+          color=(sea[channel]!*(1-landScore)+land[channel]!*landScore)*(.35+.64*sunlight)*diffuse
+            +(city*nightTint[channel]!/255)*fade*.75+rim*rimTint[channel]!;
+        }
         out[k+channel]=Math.round(clamp(color,0,255));
       }
       out[k+3]=Math.round(255*edgeCoverage);
@@ -98,22 +105,22 @@ export function renderTexturedEarth(
 
   ctx.save();
   const atmospheric=ctx.createRadialGradient(centerX,centerY,radius*.75,centerX,centerY,radius*1.15);
-  atmospheric.addColorStop(0,"rgba(29,91,140,0)");
-  atmospheric.addColorStop(.66,"rgba(50,121,170,.07)");
-  atmospheric.addColorStop(.87,"rgba(57,139,193,.20)");
-  atmospheric.addColorStop(1,"rgba(57,139,193,0)");
+  atmospheric.addColorStop(0,obsidian?"rgba(70,14,37,0)":"rgba(29,91,140,0)");
+  atmospheric.addColorStop(.66,obsidian?"rgba(99,26,57,.06)":"rgba(50,121,170,.07)");
+  atmospheric.addColorStop(.87,obsidian?"rgba(144,48,82,.16)":"rgba(57,139,193,.20)");
+  atmospheric.addColorStop(1,obsidian?"rgba(144,48,82,0)":"rgba(57,139,193,0)");
   ctx.fillStyle=atmospheric;
   ctx.beginPath();ctx.arc(centerX,centerY,radius*1.15,0,TAU);ctx.fill();
-  ctx.shadowColor="rgba(68,151,206,.45)";
+  ctx.shadowColor=obsidian?"rgba(155,56,91,.32)":"rgba(68,151,206,.45)";
   ctx.shadowBlur=24;
   ctx.beginPath();ctx.arc(centerX,centerY,radius,0,TAU);
-  ctx.fillStyle="#061624";ctx.fill();
+  ctx.fillStyle=obsidian?"#08050a":"#061624";ctx.fill();
   ctx.shadowBlur=0;
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality="high";
   // Source and destination dimensions always have identical aspect ratios.
   ctx.drawImage(buffer,centerX-radius,centerY-radius,radius*2,radius*2);
-  ctx.strokeStyle="rgba(156,216,249,.33)";
+  ctx.strokeStyle=obsidian?"rgba(183,112,136,.25)":"rgba(156,216,249,.33)";
   ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(centerX,centerY,radius-.7,0,TAU);ctx.stroke();
   ctx.restore();
