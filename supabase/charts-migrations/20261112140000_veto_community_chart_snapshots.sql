@@ -78,4 +78,15 @@ create policy vc_community_chart_storage_public_view
       )
     )
   );
+-- Permit only cleanup of an unlinked upload. Once a snapshot row exists,
+-- even its author cannot replace or delete the original storage object.
+create policy vc_community_chart_storage_cleanup_unlinked
+  on storage.objects for delete to authenticated
+  using(
+    bucket_id='vc-community-charts'
+    and exists(select 1 from public.vc_community_ideas i
+      where name=i.id::text||'/chart.webp' and i.author_id=(select auth.uid()))
+    and not exists(select 1 from public.vc_community_idea_snapshots s
+      where s.storage_path=name)
+  );
 commit;
