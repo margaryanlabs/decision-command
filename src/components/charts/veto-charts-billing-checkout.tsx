@@ -6,7 +6,7 @@ import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-billing.css";
 type Plan="PLUS"|"PRO";
-type Coin="usdttrc20"|"usdterc20"|"usdc"|"btc"|"eth";
+type Coin="usdttrc20"|"usdterc20"|"btc"|"eth";
 type Order={
  orderId:string;plan:Plan;cycle:ChartsBillingCycle;status:string;
  amountUsdCents:number;payCurrency:Coin;payAddress:string|null;
@@ -16,7 +16,6 @@ type Api={ok?:boolean;ready?:boolean;order?:Order;active?:boolean;tier?:string;c
 const COINS:ReadonlyArray<{id:Coin;name:string}>=[
  {id:"usdttrc20",name:"USDT · TRON (TRC20)"},
  {id:"usdterc20",name:"USDT · Ethereum (ERC20)"},
- {id:"usdc",name:"USDC · provider network"},
  {id:"btc",name:"Bitcoin · BTC"},
  {id:"eth",name:"Ethereum · ETH"},
 ];
