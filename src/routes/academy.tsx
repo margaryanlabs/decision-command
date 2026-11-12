@@ -99,6 +99,9 @@ export function Academy() {
             <p className="mt-7 max-w-[640px] text-sm leading-8 text-white/60 sm:text-base">{t.intro}</p>
             <div className="mt-8 flex flex-col items-stretch gap-3 min-[410px]:flex-row min-[410px]:flex-wrap min-[410px]:items-center">
               <Link to="/academy/book" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#923347] px-5 py-3 text-center text-sm font-bold text-[#1b0704] hover:bg-[#b74b64]">{t.read}<ArrowRight className="size-4"/></Link>
+              <a href="/academy/book#chapter-00" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#923347]/40 bg-[#923347]/[.09] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#923347]/[.17]">
+                {language==="ru"?"История VETO":language==="hy"?"VETO-ի պատմությունը":"The VETO story"}<BookOpen className="size-4"/>
+              </a>
               <a href="#curriculum" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-white/5">{t.study}<ArrowUpRight className="size-4"/></a>
             </div>
             <div className="mt-7 text-xs text-white/45">{t.status}</div>
@@ -117,7 +120,7 @@ export function Academy() {
         </section>
 
         <section id="curriculum" className="border-t border-white/10 pt-10">
-          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#923347]">/ 09</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#923347]">/ {standalone ? "05" : "09"}</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Entry number="01" icon={BookOpen} title={t.book} description={t.bookDesc} status={t.status} link={t.read} />
             <Entry number="02" icon={GraduationCap} title={t.course} description={t.courseDesc} status={language==="ru"?"FOUNDATION · БЕТА":language==="hy"?"FOUNDATION · ՓՈՐՁՆԱԿԱՆ":"FOUNDATION · BETA"} link={language==="ru"?"Начать обучение":language==="hy"?"Սկսել ուսուցումը":"Start learning"} target="/academy/foundation"/>
