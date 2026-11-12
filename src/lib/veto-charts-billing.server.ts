@@ -1,0 +1,331 @@
+/**
+ * VETO Charts billing backend. Completely isolated from institutional VETO.
+ *
+ * This is server-only. All authorizations are verified against the consumer
+ * Supabase project. Provider IPNs alone NEVER grant access; we fetch each
+ * status from NOWPayments and settle via an atomic, service-role-only RPC.
+ *
+ * VETO_CHARTS_PAYMENTS_ENABLED defaults OFF until operational approval.
+ * No recurring merchant charge is created: renewals are manual.
+ */
+import {createHash,randomUUID} from "node:crypto";
+import {createClient,type SupabaseClient} from "@supabase/supabase-js";
+import {CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {
+ chartsFixedPriceCents,verifyChartsProviderReceipt,validChartsPaymentTransition,
+ type PaidChartsPlan,type StoredChartsOrderIdentity,
+} from "../domain/veto-charts-payment-protocol.ts";
+import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
+
+export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
+export const CHARTS_SITE_ORIGIN="https://vetointelligence.com";
+export const PAY_CURRENCIES=["usdttrc20","usdterc20","usdc","btc","eth"] as const;
+export type ChartsPayCurrency=typeof PAY_CURRENCIES[number];
+export type ChartsBillablePlan="PLUS"|"PRO"|"RESEARCH";
+export type ChartsOrder= {
+ order_id:string;user_id:string;plan_code:ChartsBillablePlan;
+ billing_cycle:ChartsBillingCycle;price_usd_cents:number;price_currency:"usd";
+ pay_currency:ChartsPayCurrency;provider_payment_id:string|null;
+ pay_address:string|null;pay_amount:string|null;pay_extra_id:string|null;
+ status:string;created_at:string;completed_at:string|null;
+ last_reconciled_at:string|null;
+};
+export type ChartsMembership={
+ user_id:string;plan_code:ChartsBillablePlan;billing_cycle:ChartsBillingCycle;
+ status:"active"|"cancel_at_period_end"|"revoked";
+ active_from:string;active_until:string;source_order_id:string;cancelled_at:string|null;
+};
+type VerifiedOwner={id:string;email:string|null};
+
+function env(name:string){return process.env[name]??"";}
+function serviceSecret(){
+ return env("VETO_CHARTS_SUPABASE_SECRET_KEY") || env("VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY");
+}
+export function chartsBillingEnabled():boolean{
+ const product=env("VETO_CHARTS_PRODUCT_SITE")==="true" ||
+    env("VITE_VETO_CHARTS_PRODUCT_SITE")==="true";
+ return product&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
+   env("VETO_CHARTS_SUPABASE_URL")===CHARTS_SUPABASE_URL&&
+   env("VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY").length>=20&&
+   serviceSecret().length>=24&&
+   env("VETO_CHARTS_NOWPAYMENTS_API_KEY").length>=12&&
+   env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
+}
+export function chartsProviderCallback(){
+ return CHARTS_SITE_ORIGIN+"/api/vc-billing/nowpayments/ipn";
+}
+export function safeChartsOrigin(request:Request):boolean{
+ const origin=request.headers.get("origin");
+ // Webhook/server calls usually omit Origin. Browser order writes must be
+ // same-origin AND carry a bearer token verified against Charts Auth.
+ return !origin||origin===CHARTS_SITE_ORIGIN||
+   origin==="https://www.vetointelligence.com";
+}
+function db():SupabaseClient{
+ if(!chartsBillingEnabled())throw Error("CHARTS_BILLING_DISABLED");
+ return createClient(CHARTS_SUPABASE_URL,serviceSecret(),{
+  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+  global:{headers:{"X-Client-Info":"veto-charts-billing-v1"}},
+ });
+}
+async function requestJSON(url:string,opts:RequestInit,timeoutMs=11000):Promise<Record<string,unknown>>{
+ const response=await fetch(url,{...opts,redirect:"error",cache:"no-store",
+  signal:AbortSignal.timeout(timeoutMs)});
+ const payload=await response.text();
+ if(payload.length>80_000)throw Error("PROVIDER_RESPONSE_TOO_LARGE");
+ let json:unknown;
+ try{json=JSON.parse(payload);}catch{throw Error("PROVIDER_INVALID_JSON");}
+ if(!response.ok||!json||typeof json!=="object"||Array.isArray(json))
+  throw Error("PROVIDER_HTTP_"+response.status);
+ return json as Record<string,unknown>;
+}
+async function providerJSON(method:"GET"|"POST",endpoint:string,body?:Record<string,unknown>){
+ if(!chartsBillingEnabled())throw Error("CHARTS_BILLING_DISABLED");
+ if(!/^\/(?:payment(?:\/[0-9]{1,32})?)$/.test(endpoint))
+  throw Error("PROVIDER_ENDPOINT_DISALLOWED");
+ return requestJSON("https://api.nowpayments.io/v1"+endpoint,{
+  method,headers:{"x-api-key":env("VETO_CHARTS_NOWPAYMENTS_API_KEY"),
+   "Content-Type":"application/json","Accept":"application/json"},
+  ...(body?{body:JSON.stringify(body)}:{}),
+ });
+}
+export async function verifyChartsOwner(request:Request):Promise<VerifiedOwner|null>{
+ const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9._-]{40,7000})$/)?.[1];
+ if(!token||!chartsBillingEnabled())return null;
+ try{
+  const response=await fetch(CHARTS_SUPABASE_URL+"/auth/v1/user",{
+   headers:{apikey:env("VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"),authorization:"Bearer "+token},
+   redirect:"error",cache:"no-store",signal:AbortSignal.timeout(7000),
+  });
+  if(!response.ok)return null;
+  const raw=await response.text();
+  if(raw.length>12_000)return null;
+  const user=JSON.parse(raw) as Record<string,unknown>;
+  if(typeof user["id"]!=="string"||
+    !/^[0-9a-f-]{36}$/i.test(user["id"])||
+    user["is_anonymous"]===true||
+    !user["email_confirmed_at"]){
+    return null;
+  }
+  return {id:user["id"],email:typeof user["email"]==="string"?user["email"]:null};
+ }catch{return null;}
+}
+export async function chartsStorageReady():Promise<boolean>{
+ if(!chartsBillingEnabled())return false;
+ try{
+  const client=db();
+  const [orders,members]=await Promise.all([
+    client.from("vc_billing_orders").select("order_id").limit(1),
+    client.from("vc_billing_memberships").select("user_id").limit(1),
+  ]);
+  return !orders.error&&!members.error;
+ }catch{return false;}
+}
+function centsFor(plan:ChartsBillablePlan,cycle:ChartsBillingCycle){
+ return chartsFixedPriceCents(plan as PaidChartsPlan,cycle);
+}
+function knownPayCurrency(v:unknown):v is ChartsPayCurrency{
+ return typeof v==="string"&&(PAY_CURRENCIES as readonly string[]).includes(v);
+}
+function orderIdFor(plan:ChartsBillablePlan,cycle:ChartsBillingCycle){
+ return "vc_"+plan.toLowerCase()+"_"+cycle+"_"+randomUUID();
+}
+const pending=["created","waiting","confirming","confirmed","sending","partially_paid"];
+async function activeMembership(client:SupabaseClient,userId:string){
+ const result=await client.from("vc_billing_memberships").select("*").eq("user_id",userId).maybeSingle();
+ if(result.error)throw Error("MEMBERSHIP_UNAVAILABLE");
+ return result.data as ChartsMembership|null;
+}
+async function legacyProActive(client:SupabaseClient,userId:string){
+ const q=await client.from("vc_entitlements").select("tier,active_until").eq("user_id",userId).maybeSingle();
+ if(q.error)throw Error("LEGACY_ACCESS_UNAVAILABLE");
+ return q.data?.tier==="PRO"&&q.data?.active_until&&Date.parse(q.data.active_until)>Date.now();
+}
+export async function chartsAccountSnapshot(userId:string){
+ const client=db();
+ const [membership,orders,notices]=await Promise.all([
+  activeMembership(client,userId),
+  client.from("vc_billing_orders")
+   .select("order_id,plan_code,billing_cycle,price_usd_cents,pay_currency,status,created_at,completed_at")
+   .eq("user_id",userId).order("created_at",{ascending:false}).limit(12),
+  client.from("vc_billing_notifications")
+   .select("id,kind,order_id,created_at")
+   .eq("user_id",userId).order("created_at",{ascending:false}).limit(8),
+ ]);
+ if(orders.error||notices.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
+ const active=!!membership&&membership.status!=="revoked"&&
+   Date.parse(membership.active_until)>Date.now();
+ return {tier:active?membership!.plan_code:"FREE",active,
+   membership:membership?{
+    tier:membership.plan_code,cycle:membership.billing_cycle,
+    status:active?membership.status:"expired",
+    activeFrom:membership.active_from,activeUntil:membership.active_until,
+    cancelAtPeriodEnd:membership.status==="cancel_at_period_end",
+   }:null,
+   orders:orders.data??[],notifications:notices.data??[],
+   recurring:false};
+}
+async function getOwnOrder(userId:string,orderId:string){
+ if(!/^vc_(plus|pro|research)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId))
+  throw Error("INVALID_CHARTS_ORDER_ID");
+ const q=await db().from("vc_billing_orders").select("*")
+  .eq("order_id",orderId).eq("user_id",userId).maybeSingle();
+ if(q.error)throw Error("ORDER_READ_FAILED");
+ return q.data as ChartsOrder|null;
+}
+export async function chartsOwnerOrder(userId:string,orderId:string){
+ const order=await getOwnOrder(userId,orderId);
+ if(!order)return null;
+ return {
+  orderId:order.order_id,plan:order.plan_code,
+  cycle:order.billing_cycle,status:order.status,
+  amountUsdCents:order.price_usd_cents,
+  payCurrency:order.pay_currency,
+  payAddress:order.pay_address,payAmount:order.pay_amount,
+  payExtraId:order.pay_extra_id,createdAt:order.created_at,
+  paidAt:order.completed_at,
+ };
+}
+export async function beginChartsPayment(input:{
+ userId:string;plan:ChartsBillablePlan;cycle:ChartsBillingCycle;
+ payCurrency:ChartsPayCurrency;
+}){
+ if(!chartsBillingEnabled())throw Error("CHARTS_BILLING_DISABLED");
+ if(!await chartsStorageReady())throw Error("CHARTS_STORAGE_NOT_READY");
+ if(!["PLUS","PRO","RESEARCH"].includes(input.plan)||
+   (input.cycle!=="monthly"&&input.cycle!=="annual")||
+   !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
+ if(input.plan==="RESEARCH"&&env("VETO_CHARTS_RESEARCH_ENABLED")!=="true")
+   throw Error("RESEARCH_NOT_LAUNCHED");
+ const client=db();
+ const existing=await client.from("vc_billing_orders").select("*")
+   .eq("user_id",input.userId).in("status",pending)
+   .order("created_at",{ascending:false}).limit(1);
+ if(existing.error)throw Error("ORDER_QUERY_FAILED");
+ if(existing.data?.[0]){
+  const item=existing.data[0] as ChartsOrder;
+  // No new charge when a checkout is already pending.
+  return {reused:true,...(await chartsOwnerOrder(input.userId,item.order_id))};
+ }
+ const membership=await activeMembership(client,input.userId);
+ if(membership&&membership.status!=="revoked"&&
+    Date.parse(membership.active_until)>Date.now()){
+  if(membership.plan_code!==input.plan)throw Error("CHANGE_PLAN_AFTER_EXPIRY");
+  if(Date.parse(membership.active_until)-Date.now()>7*86400_000)
+   throw Error("RENEWAL_NOT_DUE");
+ } else if(await legacyProActive(client,input.userId)) {
+  // Existing PRO access granted outside this billing system is respected;
+  // billing may not overwrite or double-charge its owner.
+  throw Error("EXISTING_PRO_ACCESS");
+ }
+ const expected=centsFor(input.plan,input.cycle);
+ if(!expected)throw Error("INVALID_PLAN_PRICE");
+ const orderId=orderIdFor(input.plan,input.cycle);
+ const created=await client.from("vc_billing_orders").insert({
+   order_id:orderId,user_id:input.userId,plan_code:input.plan,
+   billing_cycle:input.cycle,price_usd_cents:expected,
+   pay_currency:input.payCurrency,status:"created",
+  }).select("*").single();
+ if(created.error){
+  if(created.error.code==="23505")throw Error("CHECKOUT_ALREADY_IN_PROGRESS");
+  throw Error("ORDER_CREATE_FAILED");
+ }
+ // Only the server constructs the price and callback. No browser-provided
+ // wallet, amount, order ID, success URL or fiat recipient is ever trusted.
+ const createdProvider=await providerJSON("POST","/payment",{
+   price_amount:expected/100,price_currency:"usd",pay_currency:input.payCurrency,
+   order_id:orderId,order_description:"VETO Charts "+input.plan+" "+input.cycle,
+   ipn_callback_url:chartsProviderCallback(),
+ });
+ const paymentId=String(createdProvider["payment_id"]??"");
+ const payAddress=createdProvider["pay_address"];
+ const payAmount=createdProvider["pay_amount"];
+ const currency=createdProvider["pay_currency"];
+ const paymentStatus=createdProvider["payment_status"];
+ const priceUsd=createdProvider["price_amount"];
+ if(!/^[0-9]{1,32}$/.test(paymentId)||
+   typeof payAddress!=="string"||payAddress.length<5||payAddress.length>256||
+   (typeof payAmount!=="number"&&typeof payAmount!=="string")||
+   String(payAmount).length>64||currency!==input.payCurrency||
+   !["waiting","confirming","confirmed"].includes(String(paymentStatus??"waiting"))||
+   (priceUsd!==undefined&&Number(priceUsd)!==expected/100)||
+   (createdProvider["order_id"]!==undefined&&createdProvider["order_id"]!==orderId)){
+  // Keep order in "created": no payment address is disclosed on failure.
+  throw Error("PROVIDER_PAYMENT_IDENTITY_INVALID");
+ }
+ const bind=await client.from("vc_billing_orders").update({
+  provider_payment_id:paymentId,pay_address:payAddress,
+  pay_amount:String(payAmount),
+  pay_extra_id:typeof createdProvider["payin_extra_id"]==="string"?
+   createdProvider["payin_extra_id"]:null,
+  status:"waiting",updated_at:new Date().toISOString(),
+ }).eq("order_id",orderId).eq("user_id",input.userId)
+  .eq("status","created").is("provider_payment_id",null).select("order_id").single();
+ if(bind.error||!bind.data)throw Error("PAYMENT_BINDING_UNAVAILABLE");
+ return {reused:false,...(await chartsOwnerOrder(input.userId,orderId))};
+}
+export async function providerReceipt(paymentId:string){
+ if(!/^[0-9]{1,32}$/.test(paymentId))throw Error("INVALID_PAYMENT_ID");
+ return providerJSON("GET","/payment/"+paymentId);
+}
+/** Verify a provider-fetched receipt, then run the atomic DB settlement RPC. */
+async function reconcileVerifiedReceipt(order:ChartsOrder){
+ if(!order.provider_payment_id)throw Error("ORDER_NOT_BOUND");
+ const receipt=await providerReceipt(order.provider_payment_id);
+ const stored:StoredChartsOrderIdentity={
+  orderId:order.order_id,providerPaymentId:order.provider_payment_id,
+  plan:order.plan_code,cycle:order.billing_cycle,
+  priceUsdCents:order.price_usd_cents,priceCurrency:"usd",
+  payCurrency:order.pay_currency,state:order.status as StoredChartsOrderIdentity["state"],
+ };
+ const verification=verifyChartsProviderReceipt(stored,receipt);
+ if(!verification.ok)throw Error("PROVIDER_VERIFICATION_"+verification.reason);
+ const digest=createHash("sha256").update(JSON.stringify(receipt)).digest("hex");
+ const saved=await db().rpc("vc_billing_commit_verified_payment",{
+  p_order_id:order.order_id,p_payment_id:order.provider_payment_id,
+  p_state:verification.state,p_digest:digest,
+ });
+ if(saved.error)throw Error("ATOMIC_SETTLEMENT_UNAVAILABLE");
+ return saved.data as {status:string;activated:boolean;revoked:boolean};
+}
+export async function verifiedChartsIpn(payload:unknown,signature:string|null){
+ const secret=env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET");
+ if(!verifyChartsIpnSignature(payload,signature,secret))
+  throw Error("INVALID_IPN_SIGNATURE");
+ if(!payload||typeof payload!=="object"||Array.isArray(payload))
+  throw Error("INVALID_IPN_BODY");
+ const p=payload as Record<string,unknown>;
+ const orderId=p["order_id"],paymentId=String(p["payment_id"]??"");
+ if(typeof orderId!=="string"||
+    !/^vc_(plus|pro|research)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId)||
+    !/^[0-9]{1,32}$/.test(paymentId))throw Error("INVALID_IPN_IDENTITY");
+ const lookup=await db().from("vc_billing_orders").select("*").eq("order_id",orderId).maybeSingle();
+ if(lookup.error||!lookup.data)throw Error("ORDER_NOT_FOUND");
+ const order=lookup.data as ChartsOrder;
+ if(order.provider_payment_id!==paymentId)throw Error("IPN_PROVIDER_ID_MISMATCH");
+ return reconcileVerifiedReceipt(order);
+}
+export async function manuallyReconcileCharts(userId:string,orderId:string){
+ const order=await getOwnOrder(userId,orderId);
+ if(!order)throw Error("ORDER_NOT_FOUND");
+ if(!order.provider_payment_id)throw Error("ORDER_NOT_BOUND");
+ if(!pending.includes(order.status))return {status:order.status,activated:false,revoked:false};
+ const lock=await db().rpc("vc_billing_claim_reconcile",{p_order_id:orderId});
+ if(lock.error)throw Error("RECONCILIATION_RATE_LIMIT_UNAVAILABLE");
+ if(lock.data!==true)throw Error("RECONCILIATION_TOO_SOON");
+ return reconcileVerifiedReceipt(order);
+}
+export async function cancelChartsRenewal(userId:string){
+ const membership=await activeMembership(db(),userId);
+ if(!membership)return {ok:false,reason:"NO_MEMBERSHIP"};
+ const active=Date.parse(membership.active_until)>Date.now()&&membership.status!=="revoked";
+ if(!active)return {ok:false,reason:"MEMBERSHIP_EXPIRED"};
+ if(membership.status==="cancel_at_period_end")return {ok:true,alreadyCancelled:true};
+ const saved=await db().from("vc_billing_memberships").update({
+   status:"cancel_at_period_end",cancelled_at:new Date().toISOString(),
+   updated_at:new Date().toISOString(),
+ }).eq("user_id",userId).eq("source_order_id",membership.source_order_id)
+  .eq("status","active").select("user_id").maybeSingle();
+ if(saved.error)throw Error("CANCELLATION_UNAVAILABLE");
+ return {ok:!!saved.data};
+}
