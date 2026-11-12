@@ -33,11 +33,33 @@ test("all design surfaces require the Charts-only root marker",()=>{
     ".vel-shell",
     ".vcom-root",
     ".veto-academy-theme-page",
+    ".vc-money",
   ];
   for(const surface of surfaces)assert.ok(glass.includes(scope+" "+surface),surface);
   // Unscoped main selectors would inadvertently affect charts inside Intelligence.
-  assert.doesNotMatch(glass,/^\s*\.(?:v10-workspace|vc86-landing|vc73-auth|vel-shell|vcom-root|veto-academy-theme-page)(?:[.[:#\s,{]|$)/m);
+  assert.doesNotMatch(glass,/^\s*\.(?:v10-workspace|vc86-landing|vc73-auth|vel-shell|vcom-root|veto-academy-theme-page|vc-money)(?:[.[:#\s,{]|$)/m);
   assert.doesNotMatch(glass,/^\s*(?:body|html|:root)\s*\{/m);
+});
+
+test("Commerce pricing, founder and Academy v146 are covered without altering data",()=>{
+  for(const surface of [
+    ".vc-money .vc-money-plan-pro",
+    ".vc-money .vc-money-table-wrap",
+    ".vc-money .vc-money-nav",
+    ".vc-founder",
+    ".vc-access-current",
+    ".vc-commerce-paper-milestone",
+    ".academy-learning-desk",
+    ".academy-practice",
+    ".veto-academy-checkpoint",
+  ])assert.ok(glass.includes(surface),"missing surface: "+surface);
+  for(const protectedSelector of [
+    ".academy-practice__option",
+    ".academy-practice__feedback",
+    ".vc-money-yes",
+    ".vc-money-price",
+  ])assert.ok(!glass.includes(protectedSelector),"data/state style may not be restyled: "+protectedSelector);
+  assert.match(glass,/\.vc-money :is\(\.vc-money-cta-primary,\.vc-money-plan-button\):disabled/);
 });
 
 test("market and risk semantics never get cosmetic glass overrides",()=>{
