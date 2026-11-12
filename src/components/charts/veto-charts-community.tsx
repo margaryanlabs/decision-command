@@ -69,7 +69,7 @@ const sampleIdeas: Idea[] = [
 const copy = {
   ru: {
     community:"Сообщество", charts:"Графики", academy:"Академия", login:"Войти",
-    kicker:"VETO / SOCIAL INTELLIGENCE", heroTop:"ЗДЕСЬ ИДЕИ ВСТРЕЧАЮТСЯ С ДОКАЗАТЕЛЬСТВАМИ",
+    kicker:"VETO / SOCIAL INTELLIGENCE", heroTop:"ЗДЕСЬ ИДЕИ ВСТРЕЧАЮТСЯ С АРГУМЕНТАМИ",
     headline:"Думай глубже.\nОбсуждай открыто.",
     intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
     preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ",previewCompact:"Демо-публикации и схемы — не реальные рыночные данные", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
@@ -82,7 +82,7 @@ const copy = {
     search:"Поиск по идеям или тикерам...", filter:"Рынки", all:"Все рынки", following:"Подписки",
     discover:"Исследовать", curated:"Исследовательская лента", curatedSub:"Структурированные гипотезы, а не сигналы",
     sidebarTop:"РАЗДЕЛЫ", yourSpace:"ВАШЕ ПРОСТРАНСТВО", saved:"Сохранённые", profile:"Мой профиль",
-    sessionOnly:"Arena и демонстрационные примеры — предпросмотр. Публикации участников, комментарии и подписки сохраняются.",
+    sessionOnly:"Демо-примеры — только превью. Arena и комнаты показывают реальные публикации, когда они появляются.",
     feedTitle:"Идеи сообщества", feedSub:"Идеи участников с исходной временной меткой. Если публикаций пока нет — показаны демонстрационные примеры.",
     ideasCount:"Примеры", idea:"ИДЕЯ", draft:"МОЯ ИДЕЯ", timeframe:"ТАЙМФРЕЙМ",
     bullish:"РОСТ", bearish:"ПАДЕНИЕ", neutral:"НЕЙТРАЛЬНО", unverified:"НЕ ПОДТВЕРЖДЕНО",
@@ -113,7 +113,7 @@ const copy = {
     future:"ПЛАНИРУЕТСЯ", rightFeature1:"История версий",rightFeature2:"Paper Proof",rightFeature3:"Аргументированный Challenge",
     noItems:"По вашему запросу ничего не найдено.", clearFilter:"Сбросить фильтры",
     discussionsKicker:"РЫНОЧНЫЕ ДИСКУССИИ",arenaKicker:"РАЗБОР АРГУМЕНТОВ",roomsKicker:"ИССЛЕДОВАТЕЛЬСКИЕ ГРУППЫ",visualExample:"ПРИМЕР",visualNote:"СХЕМА / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",profileKicker:"ПРОФИЛЬ",discussionsTitle:"Обсуждения рынков", discussionsSub:"Обсуждайте опубликованные гипотезы с аргументами и условиями проверки.",liveDiscussions:"ОБСУЖДЕНИЯ УЧАСТНИКОВ",discussionExamples:"ПРИМЕРЫ ТЕМ / ПУБЛИКАЦИЙ ПОКА НЕТ",
-    roomNote:"Комнаты и живые обсуждения подключатся после завершения системы безопасности и модерации.",
+    roomNote:"Это пример темы для исследования, а не действующий чат участников.",
     topics:[
       ["BTC Research","Что считать настоящим подтверждением пробоя?","Рыночная структура"],
       ["ETH Discussions","Как отделять сильный импульс от рыночного шума?","Контекст и ликвидность"],
@@ -133,7 +133,7 @@ const copy = {
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
-    kicker:"VETO / SOCIAL INTELLIGENCE",heroTop:"WHERE IDEAS MEET EVIDENCE",
+    kicker:"VETO / SOCIAL INTELLIGENCE",heroTop:"WHERE IDEAS MEET REASONING",
     headline:"Think deeper.\nChallenge openly.",
     intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
     preview:"INTERACTIVE PREVIEW",previewCompact:"Illustrative posts and charts — not live market data",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
@@ -146,7 +146,7 @@ const copy = {
     search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
     discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
     sidebarTop:"SECTIONS",yourSpace:"YOUR SPACE",saved:"Bookmarks",profile:"My profile",
-    sessionOnly:"Arena and illustrative examples are previews. Member ideas, comments and follows are persisted.",
+    sessionOnly:"Illustrative examples are previews. Arena and Rooms show real member ideas when available.",
     feedTitle:"Community ideas",feedSub:"Member ideas with server timestamps. If there are no public ideas yet, clearly labeled examples are shown.",
     ideasCount:"Examples",idea:"IDEA",draft:"MY IDEA",timeframe:"TIMEFRAME",
     bullish:"BULLISH",bearish:"BEARISH",neutral:"NEUTRAL",unverified:"UNVERIFIED",
@@ -177,7 +177,7 @@ const copy = {
     future:"PLANNED",rightFeature1:"Version history",rightFeature2:"Paper Proof",rightFeature3:"Reasoned challenge",
     noItems:"No ideas match your search.",clearFilter:"Clear filters",
     discussionsKicker:"MARKET CONVERSATIONS",arenaKicker:"REASONED CHALLENGE",roomsKicker:"RESEARCH COLLECTIVES",visualExample:"EXAMPLE",visualNote:"ILLUSTRATION / NOT LIVE DATA",profileKicker:"PROFILE",discussionsTitle:"Market discussions",discussionsSub:"Discuss published hypotheses with evidence and invalidation conditions.",liveDiscussions:"MEMBER DISCUSSIONS",discussionExamples:"TOPIC EXAMPLES / NO POSTS YET",
-    roomNote:"Rooms and live discussions will open after safety and moderation are ready.",
+    roomNote:"An illustrative research prompt, not an active member chat.",
     topics:[
       ["BTC Research","What truly confirms a breakout?","Market structure"],
       ["ETH Discussions","How can we separate momentum from market noise?","Context and liquidity"],
