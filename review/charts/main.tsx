@@ -11,6 +11,7 @@ const VetoChartsLanding = lazy(() =>
   import("@/components/charts/veto-charts-v86-landing").then(module => ({
     default: module.VetoChartsLanding,
   })));
+const VetoChartsMembership = lazy(() => import("@/components/charts/veto-charts-membership").then(m=>({default:m.VetoChartsMembership})));
 const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
@@ -64,6 +65,7 @@ function VetoChartsHome(){
 }
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
+const pricing = createRoute({getParentRoute:()=>root,path:"/pricing",component:VetoChartsMembership});
 const academy = createRoute({getParentRoute:()=>root,path:"/academy",component:AcademyHome});
 const book = createRoute({getParentRoute:()=>root,path:"/academy/book",component:AcademyBook});
 const foundation = createRoute({getParentRoute:()=>root,path:"/academy/foundation",component:AcademyFoundation});
@@ -83,6 +85,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, pricing, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
