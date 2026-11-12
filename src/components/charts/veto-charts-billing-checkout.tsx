@@ -57,6 +57,34 @@ export function VetoChartsBillingCheckout(){
  const [error,setError]=useState("");
  const [order,setOrder]=useState<Order|null>(null);
  const [membershipConfirmed,setMembershipConfirmed]=useState(false);
+ // A browser refresh must NOT create another charge. Restore the one pending
+ // server order, if present, directly from the authenticated Charts ledger.
+ useEffect(()=>{
+  if(!ready||order)return;
+  let active=true;
+  const restore=async()=>{
+   try{
+    const client=vetoChartsSupabase();
+    const {data}=await client?.auth.getSession()??{data:{session:null}};
+    const token=data.session?.access_token;
+    if(!token)return;
+    const response=await fetch("/api/vc-billing/membership",{
+     headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    if(!response.ok)return;
+    const dataBody=await response.json() as {ok?:boolean;orders?:Array<{order_id:string;status:string}>};
+    const candidate=dataBody.orders?.find(x=>
+      ["created","waiting","confirming","confirmed","sending","partially_paid"].includes(x.status));
+    if(!candidate||!active)return;
+    const status=await fetch("/api/vc-billing/status?orderId="+encodeURIComponent(candidate.order_id),{
+     headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    if(!status.ok)return;
+    const result=await status.json() as {ok?:boolean;order?:Order};
+    if(active&&result.ok&&result.order?.orderId===candidate.order_id)setOrder(result.order);
+   }catch{/* Never create an additional order merely to restore a browser tab. */}
+  };
+  void restore();
+  return()=>{active=false;};
+ },[ready]);
  useEffect(()=>{
   let alive=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
