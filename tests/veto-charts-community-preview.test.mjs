@@ -1,3 +1,4 @@
+import "./veto-community-obsidian.test.mjs";
 import "./veto-community-premium-ux.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
