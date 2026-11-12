@@ -106,7 +106,7 @@ export async function captureVisibleVetoChart(args:{
   assertBrowser();
   if(args.status!=="READY"||args.replay)throw new Error("CHART_CAPTURE_NOT_LIVE");
   const original=document.querySelector<SVGSVGElement>(".v17-price-canvas .v10-canvas svg.v10-chart");
-  if(!original||Number(original.dataset.bars)<10)throw new Error("CHART_CAPTURE_NO_OBSERVED_CANDLES");
+  if(!original||Number(original.dataset["bars"])<10)throw new Error("CHART_CAPTURE_NO_OBSERVED_CANDLES");
   const rect=original.viewBox.baseVal;
   if(!(rect.width>200&&rect.height>150))throw new Error("CHART_CAPTURE_INVALID_VIEWPORT");
   const scale=Math.min(1,1320/rect.width,850/rect.height);
