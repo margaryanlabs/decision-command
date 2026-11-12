@@ -31,7 +31,7 @@ test("uploaded evidence cannot be overwritten after publication",()=>{
 test("Screenshot captures actual rendered VETO svg and checks observed-data status",()=>{
   assert.match(capture,/querySelector<SVGSVGElement>\("\.v17-price-canvas \.v10-canvas svg\.v10-chart"\)/);
   assert.match(capture,/args\.status!=="READY"\|\|args\.replay/);
-  assert.match(capture,/Number\(original\.dataset\.bars\)<10/);
+  assert.match(capture,/Number\(original\.dataset\["bars"\]\)<10/);
   assert.match(capture,/new XMLSerializer\(\)\.serializeToString\(clone\)/);
   assert.match(capture,/getComputedStyle\(source\)/);
   assert.match(capture,/ctx\.drawImage\(img,0,0,width,chartHeight\)/);
