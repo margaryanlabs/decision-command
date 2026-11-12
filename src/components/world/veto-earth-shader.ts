@@ -92,9 +92,9 @@ export function renderTexturedEarth(
         const glare=channel===0?18:channel===1?59:103;
         let color=base*diffuse*sunlight+darkColor*fade+rim*glare;
         if(obsidian){
-          const sea=[7,8,12],land=[78,70,80],nightTint=[154,108,122],rimTint=[75,22,43];
-          color=(sea[channel]!*(1-landScore)+land[channel]!*landScore)*(.35+.64*sunlight)*diffuse
-            +(city*nightTint[channel]!/255)*fade*.75+rim*rimTint[channel]!;
+          const sea=[26,29,34],land=[111,121,130],nightTint=[148,142,147],rimTint=[26,25,32];
+          color=(sea[channel]!*(1-landScore)+land[channel]!*landScore)*(.53+.43*sunlight)*(.83+.17*Math.max(0,illumination))
+            +(city*nightTint[channel]!/255)*fade*.56+rim*rimTint[channel]!;
         }
         out[k+channel]=Math.round(clamp(color,0,255));
       }
@@ -114,7 +114,7 @@ export function renderTexturedEarth(
   ctx.shadowColor=obsidian?"rgba(155,56,91,.32)":"rgba(68,151,206,.45)";
   ctx.shadowBlur=24;
   ctx.beginPath();ctx.arc(centerX,centerY,radius,0,TAU);
-  ctx.fillStyle=obsidian?"#08050a":"#061624";ctx.fill();
+  ctx.fillStyle=obsidian?"#0b1015":"#061624";ctx.fill();
   ctx.shadowBlur=0;
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality="high";

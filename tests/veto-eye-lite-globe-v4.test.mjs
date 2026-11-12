@@ -61,3 +61,31 @@ test("Mobile in-globe intelligence remains scrollable, operable and source attri
   assert.match(scene,/https:\/\/alternative\.me\/crypto\/fear-and-greed-index/);
   assert.match(scene,/aria-label=\{ru\?"Открыть оригинал новости"/);
 });
+
+test("V4.1 real screenshot regression: default briefing is a compact dock, not a giant center overlay",()=>{
+  const css=read("src/components/charts/veto-eye-globe-briefing.css");
+  const scene=read("src/components/charts/veto-eye-globe-briefing.tsx");
+  assert.match(scene,/useState\(false\)/);
+  assert.match(scene,/className="vel-radar-peek"/);
+  assert.match(css,/\[data-expanded=false\] \.vel-radar-body/);
+  assert.match(css,/bottom:77px/);
+  assert.match(css,/@media\(max-width:1120px\)/);
+  assert.match(css,/bottom:61px/);
+  assert.match(css,/\.vel-shell \.vel-radar\[data-expanded=true\] \.vel-radar-body/);
+  assert.match(css,/max-height:min\(310px,calc\(100% - 116px\)\)/);
+});
+test("V4.1 empty topic falls back to real headlines, no false no-news claim",()=>{
+  const scene=read("src/components/charts/veto-eye-globe-briefing.tsx");
+  assert.match(scene,/context\.news\.length>0&&!context\.news\.some/);
+  assert.match(scene,/setTopic\("ALL"\)/);
+  assert.match(scene,/disabled=\{count===0\}/);
+  assert.match(scene,/context\.news\.length\?"По этой теме нет публикаций/);
+});
+test("V4.1 visible graphite globe in WebGL and Canvas fallback",()=>{
+  const gpu=read("src/components/world/veto-earth-webgl.ts");
+  const cpu=read("src/components/world/veto-earth-shader.ts");
+  assert.match(gpu,/vec3\(\.095,\.108,\.122\)/);
+  assert.match(gpu,/vec3 nightObs=obs\*\.58/);
+  assert.match(cpu,/const sea=\[26,29,34\],land=\[111,121,130\]/);
+  assert.match(cpu,/\(\.53\+\.43\*sunlight\)/);
+});
