@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {eyeTopic,eyeTopicLabel} from "../src/domain/eye-lite-context.ts";
+import {eyeTopic,eyeTopicLabel,eyeHeadlinePriority} from "../src/domain/eye-lite-context.ts";
 import {normalizeEyeRss} from "../src/domain/eye-lite-rss.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
@@ -94,4 +94,36 @@ test("V4.1 globe opens on European and African land rather than empty Atlantic",
   const earth=read("src/components/world/veto-world-eye.tsx");
   assert.match(earth,/useRef<View>\(liteMode\?\{lon:0,lat:26,zoom:1\.04\}/);
   assert.match(earth,/frame\.current=liteMode\?\{lon:0,lat:26,zoom:1\.04\}/);
+});
+
+test("V4.2 keeps globe canvas unobstructed and puts intelligence in document flow",()=>{
+  const earth=read("src/components/world/veto-world-eye.tsx");
+  const css=read("src/components/charts/veto-eye-globe-briefing.css");
+  const canvas=earth.indexOf('className="veto-world-eye__canvas-wrap vel-globe-canvas"');
+  const ticker=earth.indexOf('className="vel-briefing-strip"');
+  const controls=earth.indexOf('className="veto-world-eye__controls vel-globe-controls"');
+  assert.ok(canvas>=0&&ticker>controls,"briefing must follow canvas and its controls");
+  assert.doesNotMatch(earth.slice(canvas,ticker),/VetoEyeGlobeBriefing/,"never mount news card over Earth");
+  assert.match(earth,/className="vel-evidence-details"/);
+  assert.match(earth,/<summary>/);
+  assert.match(css,/\.vel-briefing-strip \.vel-radar/);
+  assert.match(css,/position:relative;inset:auto/);
+  assert.match(css,/\.vel-evidence-details summary/);
+  assert.match(css,/\.vel-evidence-details \.vel-desk/);
+  assert.match(css,/\.vel-observatory-layout\{display:block/);
+});
+test("V4.2 flagship news is ranked by finance context, not random Russian hacker clickbait",()=>{
+  const at=Date.parse("2026-11-12T14:00:00Z");
+  const mk=(title,topic,source,language)=>({
+    id:title,url:"https://example.org/story",title,topic,source,language,
+    publishedAt:at,assets:[]
+  });
+  const hack=mk("ИИ помог хакеру похитить данные клиентов Chainstack","GENERAL","ForkLog","Russian");
+  const cbr=mk("Банк России обсудил ключевую ставку и инфляцию","MACRO","Банк России","Russian");
+  const fed=mk("Federal Reserve releases FOMC interest rate decision","MACRO","Federal Reserve","English");
+  assert.ok(eyeHeadlinePriority(cbr)>eyeHeadlinePriority(hack));
+  assert.ok(eyeHeadlinePriority(fed)>eyeHeadlinePriority(hack));
+  assert.equal(Number.isFinite(eyeHeadlinePriority(hack)),true);
+  const briefing=read("src/components/charts/veto-eye-globe-briefing.tsx");
+  assert.match(briefing,/eyeHeadlinePriority\(b\)-eyeHeadlinePriority\(a\)/);
 });
