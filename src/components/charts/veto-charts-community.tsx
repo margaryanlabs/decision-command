@@ -12,6 +12,7 @@ import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
 import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import "./veto-charts-community.css";
+import "./veto-community-obsidian.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
