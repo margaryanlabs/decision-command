@@ -5,10 +5,12 @@ import { VetoWorldEye } from "@/components/world/veto-world-eye";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
+import { VetoEyeTraderBrief } from "./veto-eye-trader-brief";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
 import "./veto-eye-v5.css";
+import "./veto-eye-v6.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
@@ -24,7 +26,7 @@ export function VetoEyeLitePage() {
   },[]);
   const toggleLanguage=()=>{const next=!ru;setRu(next);try{window.localStorage.setItem("veto-eye-lite-language",next?"ru":"en");}catch{/* private browsing */}};
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="market-observatory-v5">
+  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
@@ -60,6 +62,8 @@ export function VetoEyeLitePage() {
           context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
           marketReport={marketReport} selectedMarket={selectedMarket}/>
       </div>
+      <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport}
+        selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews}/>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <div className="vel-research-footer">
