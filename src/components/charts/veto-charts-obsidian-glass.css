@@ -103,6 +103,18 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   text-wrap: pretty;
 }
 
+/* Navigation is an opaque, stable frame around the market visualization. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-market, .v18-tabs) {
+  border-color: var(--vog-edge);
+  background-color: #10141b;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v18-header, .v18-market, .v18-tabs, .v10-panel, .v125-decision-surface)
+  :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--vog-rose);
+  outline-offset: 3px;
+}
+
 /* Landing: editorial typography remains dominant; no blur over live chart. */
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] {
   --vc106-bg: var(--vog-obsidian);
@@ -268,7 +280,7 @@ html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Aca
 /* Glass only on small, selected navigation/decision layers on capable devices. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (min-width: 800px) {
-    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
+    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface),
     html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
     html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
     html[data-veto-charts-glass="true"] .vel-shell :is(.vel-top, .vel-world-caption),
