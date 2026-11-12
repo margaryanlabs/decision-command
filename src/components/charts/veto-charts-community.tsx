@@ -1,0 +1,404 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark,
+  ChartCandlestick, Check, ChevronDown, CircleHelp, Compass, ExternalLink,
+  Eye, Filter, Globe2, Heart, Layers3, LockKeyhole, Menu, MessageCircle,
+  MoreHorizontal, Network, Plus, Search, Send, ShieldCheck, ShieldAlert,
+  Sparkles, Swords, TrendingDown, TrendingUp, UserRound, Users, X,
+} from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import "./veto-charts-community.css";
+
+type Tab = "ideas" | "discussions" | "arena" | "rooms";
+type Direction = "long" | "short" | "neutral";
+type Topic = "all" | "BTC" | "ETH" | "SOL" | "MACRO";
+type Idea = {
+  id: string;
+  author: string;
+  initials: string;
+  symbol: string;
+  timeframe: string;
+  direction: Direction;
+  title: { ru: string; en: string };
+  thesis: { ru: string; en: string };
+  invalidation: { ru: string; en: string };
+  published: string;
+  sample: boolean;
+  mine?: boolean;
+};
+
+const sampleIdeas: Idea[] = [
+  {
+    id: "example-btc", author: "VETO Research", initials: "V", symbol: "BTC", timeframe: "4H",
+    direction: "long",
+    title: { ru: "BTC: сценарий пробоя после сжатия диапазона", en: "BTC: breakout scenario after range compression" },
+    thesis: { ru: "Наблюдаемая структура допускает продолжение движения при подтверждении пробоя закрытой свечой. Это гипотеза, не торговый сигнал.", en: "The observed structure allows for a continuation scenario if a closed candle confirms the breakout. A hypothesis, not a trading signal." },
+    invalidation: { ru: "Закрытие ниже границы диапазона и отсутствие последующего подтверждения.", en: "A close back below the range and no subsequent confirmation." },
+    published: "01", sample: true,
+  },
+  {
+    id: "example-eth", author: "Example Analyst", initials: "E", symbol: "ETH", timeframe: "1D",
+    direction: "neutral",
+    title: { ru: "ETH: стоит ли ждать подтверждения тренда?", en: "ETH: should we wait for trend confirmation?" },
+    thesis: { ru: "Рассматриваем два условных сценария: удержание поддержки и возврат к медиане. Данных недостаточно для уверенного направления.", en: "Two conditional paths: a support hold or a return to the mean. Evidence is insufficient to prefer a direction." },
+    invalidation: { ru: "Устойчивое движение вне наблюдаемого диапазона.", en: "Sustained movement outside the observed range." },
+    published: "02", sample: true,
+  },
+  {
+    id: "example-sol", author: "VETO Research", initials: "V", symbol: "SOL", timeframe: "1H",
+    direction: "short",
+    title: { ru: "SOL: проверка риска ложного пробоя", en: "SOL: testing a possible failed breakout" },
+    thesis: { ru: "Пример исследования альтернативного сценария: преждевременный вход может ухудшить отношение риска к потенциальному результату.", en: "An example of an alternative scenario: early entry may weaken the risk-to-potential-outcome ratio." },
+    invalidation: { ru: "Повторное закрепление над уровнем с подтверждением.", en: "A confirmed reclaim above the watched level." },
+    published: "03", sample: true,
+  },
+];
+
+const copy = {
+  ru: {
+    community:"Сообщество", charts:"Графики", academy:"Академия", login:"Войти",
+    kicker:"VETO / SOCIAL INTELLIGENCE", heroTop:"ЗДЕСЬ ИДЕИ ВСТРЕЧАЮТСЯ С ДОКАЗАТЕЛЬСТВАМИ",
+    headline:"Думай глубже.\nОбсуждай открыто.",
+    intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
+    preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ", previewText:"Это демонстрация интерфейса. Примеры не являются реальными прогнозами, комментариями или результатами торговли.",
+    firstNav:"Обзор", tabs:{ideas:"Идеи",discussions:"Обсуждения",arena:"Арена",rooms:"Комнаты"},
+    newIdea:"Создать идею", explore:"Исследовать идеи",
+    search:"Поиск по идеям или тикерам...", filter:"Рынки", all:"Все рынки", following:"Подписки",
+    discover:"Исследовать", curated:"Исследовательская лента", curatedSub:"Структурированные гипотезы, а не сигналы",
+    sidebarTop:"РАЗДЕЛЫ", yourSpace:"ВАШЕ ПРОСТРАНСТВО", saved:"Сохранённые", profile:"Мой профиль",
+    sessionOnly:"Действия в этой версии сохраняются только до обновления страницы.",
+    feedTitle:"Идеи сообщества", feedSub:"Пока здесь примеры оформления. Реальная лента появится после подключения базы и модерации.",
+    ideasCount:"Примеры", idea:"ИДЕЯ", draft:"МОЯ ИДЕЯ", timeframe:"ТАЙМФРЕЙМ",
+    bullish:"РОСТ", bearish:"ПАДЕНИЕ", neutral:"НЕЙТРАЛЬНО", unverified:"НЕ ПОДТВЕРЖДЕНО",
+    example:"ДЕМО-ПРИМЕР", chartNote:"СХЕМАТИЧНЫЙ ГРАФИК / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",
+    discuss:"Обсудить", challenge:"Оспорить", save:"Сохранить", removeSave:"Убрать из сохранённых",
+    like:"Нравится", close:"Закрыть", share:"Поделиться", details:"Разбор гипотезы",
+    premise:"Основной сценарий", invalidation:"Что отменяет идею", proof:"Проверка результата",
+    noProof:"Результат пока не подтверждён. В демонстрации не используются выдуманные сделки или доходность.",
+    response:"Ваш комментарий", responsePlaceholder:"Добавьте аргумент или вопрос...", send:"Добавить в превью",
+    commentsEmpty:"Комментариев ещё нет. Напишите первый аргумент в этом сеансе.",
+    challengePrompt:"Для оспаривания опишите альтернативный сценарий и условия, при которых он будет верным.",
+    studio:"IDEA STUDIO", studioTitle:"Оформить свою гипотезу",
+    studioText:"Идея появится только в вашем текущем предпросмотре. Публичная публикация будет доступна после запуска защищённого хранилища.",
+    title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
+    symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
+    thesisPlaceholder:"Опишите наблюдения, условия подтверждения и допущения (не менее 20 символов)...",
+    risk:"Условия отмены", riskPlaceholder:"Что покажет, что ваша гипотеза неверна?",
+    direction:"Сценарий", publishPreview:"Добавить в мою ленту", error:"Добавьте название (не менее 6 символов) и обоснование (не менее 20 символов).",
+    created:"Идея добавлена локально. Она не опубликована для других пользователей.",
+    detailNote:"Информация предназначена для исследования, а не для инвестиционной рекомендации.",
+    rightEyebrow:"RESEARCH DESK", rightTitle:"Доказательства важнее шума",
+    rightInfo:"Каждая будущая публичная идея получит отметку времени и историю изменений. Проверенные результаты будут отделены от мнений.",
+    future:"ПЛАНИРУЕТСЯ", rightFeature1:"История версий",rightFeature2:"Paper Proof",rightFeature3:"Аргументированный Challenge",
+    noItems:"По вашему запросу ничего не найдено.", clearFilter:"Сбросить фильтры",
+    discussionsTitle:"Обсуждения рынков", discussionsSub:"Разговоры по делу: контекст, аргументы и вопросы. Пока — примеры тем.",
+    roomNote:"Комнаты и живые обсуждения подключатся после завершения системы безопасности и модерации.",
+    topics:[
+      ["BTC Research","Что считать настоящим подтверждением пробоя?","Рыночная структура"],
+      ["ETH Discussions","Как отделять сильный импульс от рыночного шума?","Контекст и ликвидность"],
+      ["Macro Desk","Как макрособытия меняют допущения трейдера?","Макроэкономика"],
+    ],
+    arenaTitle:"Два сценария. Один рынок.", arenaSub:"Будущая площадка для аргументированных дебатов с фиксированными условиями проверки.",
+    bullCase:"Сценарий роста", bearCase:"Сценарий снижения",
+    bullDesc:"Подтверждение импульса, удержание уровня, объём.", bearDesc:"Ложный пробой, потеря уровня, слабость структуры.",
+    chooseCase:"Выбрать для сравнения", chosen:"Выбран для просмотра",
+    arenaNotice:"Ваш выбор локальный и не является прогнозом или голосованием сообщества.",
+    roomsTitle:"Комнаты исследователей", roomsSub:"Не бесконечный чат, а организованные пространства по интересам.",
+    roomList:[["BTC LAB","Структура Bitcoin и торговые сценарии"],["QUANT DESK","Идеи стратегий и проверка статистики"],["RISK OFFICE","Риск-менеджмент и капитал"],["ACADEMY CIRCLE","Вопросы, обучение и практические разборы"]],
+    openLater:"Откроется после запуска",
+    profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
+    mine:"Мои локальные идеи", myIdeasEmpty:"Вы ещё не добавили идею в этом сеансе.",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.",
+  },
+  en: {
+    community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
+    kicker:"VETO / SOCIAL INTELLIGENCE",heroTop:"WHERE IDEAS MEET EVIDENCE",
+    headline:"Think deeper.\nChallenge openly.",
+    intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
+    preview:"INTERACTIVE PREVIEW",previewText:"Interface demonstration. Examples are not real predictions, comments or trading results.",
+    firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
+    newIdea:"Create idea",explore:"Explore ideas",
+    search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
+    discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
+    sidebarTop:"SECTIONS",yourSpace:"YOUR SPACE",saved:"Bookmarks",profile:"My profile",
+    sessionOnly:"Actions in this version last only until you refresh this page.",
+    feedTitle:"Community ideas",feedSub:"These are layout examples for now. The real feed opens after storage and moderation are connected.",
+    ideasCount:"Examples",idea:"IDEA",draft:"MY IDEA",timeframe:"TIMEFRAME",
+    bullish:"BULLISH",bearish:"BEARISH",neutral:"NEUTRAL",unverified:"UNVERIFIED",
+    example:"DEMO EXAMPLE",chartNote:"ILLUSTRATIVE CHART / NOT LIVE MARKET DATA",
+    discuss:"Discuss",challenge:"Challenge",save:"Save",removeSave:"Remove bookmark",
+    like:"Like",close:"Close",share:"Share",details:"Hypothesis review",
+    premise:"Primary scenario",invalidation:"What invalidates it",proof:"Outcome verification",
+    noProof:"No verified outcome exists. The preview never fabricates fills, results or returns.",
+    response:"Your comment",responsePlaceholder:"Add an argument or question...",send:"Add to preview",
+    commentsEmpty:"No comments yet. Add the first argument in this session.",
+    challengePrompt:"When challenging an idea, describe an alternative scenario and its confirmation conditions.",
+    studio:"IDEA STUDIO",studioTitle:"Frame your hypothesis",
+    studioText:"Your idea appears only in your local session. Public publishing is reserved until secure storage launches.",
+    title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
+    symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
+    thesisPlaceholder:"Describe observed evidence, confirmation conditions and assumptions (at least 20 characters)...",
+    risk:"Invalidation",riskPlaceholder:"What would prove your idea wrong?",
+    direction:"Scenario",publishPreview:"Add to my feed",error:"Add a title (at least 6 characters) and reasoning (at least 20 characters).",
+    created:"Idea added locally. It has not been published to other users.",
+    detailNote:"For market research only, not investment advice.",
+    rightEyebrow:"RESEARCH DESK",rightTitle:"Evidence over noise",
+    rightInfo:"Every future public idea will have a timestamp and version history. Verified outcomes will stay distinct from opinions.",
+    future:"PLANNED",rightFeature1:"Version history",rightFeature2:"Paper Proof",rightFeature3:"Reasoned challenge",
+    noItems:"No ideas match your search.",clearFilter:"Clear filters",
+    discussionsTitle:"Market discussions",discussionsSub:"Context, arguments and questions. Topic examples for now.",
+    roomNote:"Rooms and live discussions will open after safety and moderation are ready.",
+    topics:[
+      ["BTC Research","What truly confirms a breakout?","Market structure"],
+      ["ETH Discussions","How can we separate momentum from market noise?","Context and liquidity"],
+      ["Macro Desk","How do macro events change trading assumptions?","Macroeconomics"],
+    ],
+    arenaTitle:"Two scenarios. One market.",arenaSub:"A future space for evidence-based debates with predefined verification rules.",
+    bullCase:"Bull case",bearCase:"Bear case",
+    bullDesc:"Momentum confirmation, level holds, volume.",bearDesc:"Failed breakout, lost support, weak structure.",
+    chooseCase:"Compare this case",chosen:"Selected for review",
+    arenaNotice:"Your selection is local and is neither a prediction nor a community vote.",
+    roomsTitle:"Research rooms",roomsSub:"Not an endless chat, but organized spaces for focused work.",
+    roomList:[["BTC LAB","Bitcoin structure and market scenarios"],["QUANT DESK","Strategy ideas and statistical validation"],["RISK OFFICE","Risk management and capital"],["ACADEMY CIRCLE","Questions, education and practice"]],
+    openLater:"Available after launch",
+    profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
+    mine:"My local ideas",myIdeasEmpty:"You have not added an idea in this session.",
+    english:"English",russian:"Русский",legal:"Market research, not financial advice.",
+  },
+} as const;
+
+const candles = [74, 68, 72, 61, 64, 70, 59, 53, 60, 56, 50, 42, 49, 40, 35, 38, 31, 24, 28, 19];
+function IdeaChart({ symbol, label }: { symbol: string; label: string }) {
+  const wave = symbol === "ETH" ? 14 : symbol === "SOL" ? -7 : 0;
+  return <div className="vcom-chart" role="img" aria-label={label}>
+    <div className="vcom-chart-top"><span>{symbol} / USD</span><span>VETO · EXAMPLE</span></div>
+    <svg viewBox="0 0 620 168" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="vcom-chart-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#B6576B" stopOpacity=".14"/><stop offset="1" stopColor="#B6576B" stopOpacity="0"/></linearGradient></defs>
+      {[22,58,94,130].map(y=><line key={y} x1="0" y1={y} x2="620" y2={y} stroke="#3B343A" strokeOpacity=".55" strokeDasharray="3 6"/>)}
+      <rect x="0" y="51" width="620" height="22" fill="#B6576B" opacity=".045"/>
+      <line x1="0" y1="51" x2="620" y2="51" stroke="#9A5267" strokeOpacity=".45" strokeDasharray="5 5"/>
+      {candles.map((v,i)=>{
+        const y = v + Math.sin(i * 1.8) * 7 + wave + 16;
+        const x = 16 + i * 29.5;
+        const up = i % 5 !== 2;
+        const close = y + (up ? -7 - (i%3)*2 : 8);
+        return <g key={i}>
+          <line x1={x} x2={x} y1={y-15} y2={y+13} stroke={up?"#6DB9A3":"#C9788E"} strokeWidth="1.4"/>
+          <rect x={x-5} y={Math.min(y,close)} width="10" height={Math.max(3,Math.abs(close-y))} rx="1.2" fill={up?"#6DB9A3":"#C9788E"}/>
+        </g>;
+      })}
+      <path d={symbol==="SOL"?"M460 58 Q535 75 620 118":"M460 56 Q535 35 620 17"} fill="none" stroke="#C57B91" strokeDasharray="5 5" strokeWidth="1.6"/>
+    </svg>
+    <div className="vcom-chart-bottom"><span>RESEARCH VISUAL</span><span>NOT LIVE DATA</span></div>
+  </div>;
+}
+
+function DirectionTag({ direction, labels }: { direction: Direction; labels: { bullish: string; bearish: string; neutral: string } }) {
+  return <span className={`vcom-direction ${direction}`}>{direction==="long"?<TrendingUp size={12}/>:direction==="short"?<TrendingDown size={12}/>:<Activity size={12}/>}
+    {direction==="long"?labels.bullish:direction==="short"?labels.bearish:labels.neutral}</span>;
+}
+
+export function VetoChartsCommunity() {
+  const { locale, setLocale } = useI18n();
+  const ru = locale === "ru";
+  const language = ru ? "ru" : "en";
+  const t = copy[language];
+  const [tab,setTab] = useState<Tab>("ideas");
+  const [topic,setTopic] = useState<Topic>("all");
+  const [query,setQuery] = useState("");
+  const [saved,setSaved] = useState<string[]>([]);
+  const [liked,setLiked] = useState<string[]>([]);
+  const [localIdeas,setLocalIdeas] = useState<Idea[]>([]);
+  const [mineOnly,setMineOnly] = useState(false);
+  const [savedOnly,setSavedOnly] = useState(false);
+  const [selected,setSelected] = useState<Idea|null>(null);
+  const [profileOpen,setProfileOpen] = useState(false);
+  const [studioOpen,setStudioOpen] = useState(false);
+  const [challenge,setChallenge] = useState(false);
+  const [discussionDraft,setDiscussionDraft] = useState("");
+  const [comments,setComments] = useState<Record<string,string[]>>({});
+  const [notice,setNotice] = useState("");
+  const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
+  const [form,setForm] = useState({title:"",symbol:"BTC",timeframe:"4H",direction:"neutral" as Direction,thesis:"",risk:""});
+  const entries = useMemo(()=>{
+    const raw=[...localIdeas,...sampleIdeas];
+    const needle=query.trim().toLocaleLowerCase();
+    return raw.filter(item=>
+      (!mineOnly||item.mine) && (!savedOnly||saved.includes(item.id)) &&
+      (topic==="all"||item.symbol===topic) &&
+      (!needle||[item.symbol,item.author,item.title.ru,item.title.en,item.thesis.ru,item.thesis.en].some(s=>s.toLocaleLowerCase().includes(needle)))
+    );
+  },[localIdeas,query,topic,mineOnly,savedOnly,saved]);
+  const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setQuery("");};
+  const openIdea=(idea:Idea,challengeMode=false)=>{setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");};
+  const toggle=(items:string[],item:string,setter:(value:string[])=>void)=>setter(items.includes(item)?items.filter(v=>v!==item):[...items,item]);
+  const submitIdea=()=>{
+    if(form.title.trim().length<6||form.thesis.trim().length<20){setNotice(t.error);return;}
+    const idea:Idea={
+      id:`local-${Date.now()}`, author:ru?"Вы":"You",initials:"Y",symbol:form.symbol,
+      timeframe:form.timeframe,direction:form.direction,
+      title:{ru:form.title.trim(),en:form.title.trim()},
+      thesis:{ru:form.thesis.trim(),en:form.thesis.trim()},
+      invalidation:{ru:form.risk.trim()||"—",en:form.risk.trim()||"—"},
+      published:"LOCAL",sample:false,mine:true,
+    };
+    setLocalIdeas(previous=>[idea,...previous]);
+    setTab("ideas");setMineOnly(false);setSavedOnly(false);setTopic("all");setQuery("");
+    setStudioOpen(false);setForm({title:"",symbol:"BTC",timeframe:"4H",direction:"neutral",thesis:"",risk:""});
+    setNotice(t.created);
+  };
+  const addComment=()=>{
+    const value=discussionDraft.trim();
+    if(!selected||value.length<3)return;
+    setComments(previous=>({...previous,[selected.id]:[...(previous[selected.id]||[]),value]}));
+    setDiscussionDraft("");setChallenge(false);setNotice(t.sessionOnly);
+  };
+  const navTabs: {key:Tab;icon:typeof Compass}[] = [
+    {key:"ideas",icon:Compass},{key:"discussions",icon:MessageCircle},
+    {key:"arena",icon:Swords},{key:"rooms",icon:Users},
+  ];
+  return <div className="vcom-root">
+    <header className="vcom-header">
+      <div className="vcom-header-inner">
+        <Link to="/" className="vcom-brand" aria-label="VETO Charts">
+          <img src="/veto-mark.svg" alt="" width="34" height="34"/>
+          <span><strong>VETO</strong><small>COMMUNITY</small></span>
+        </Link>
+        <nav className="vcom-global-nav" aria-label={t.firstNav}>
+          <Link to="/veto-charts"><ChartCandlestick size={16}/>{t.charts}</Link>
+          <span className="vcom-global-active"><Network size={16}/>{t.community}</span>
+        </nav>
+        <div className="vcom-header-right">
+          <div className="vcom-lang" aria-label="Language">
+            <button type="button" aria-pressed={ru} onClick={()=>setLocale("ru")}>RU</button>
+            <button type="button" aria-pressed={!ru} onClick={()=>setLocale("en")}>EN</button>
+          </div>
+          <Link className="vcom-account" to="/login"><UserRound size={16}/><span>{t.login}</span></Link>
+        </div>
+      </div>
+    </header>
+
+    <div className="vcom-shell">
+      <section className="vcom-hero">
+        <div className="vcom-hero-inner">
+          <div className="vcom-overline"><span className="vcom-pulse"/>{t.heroTop}</div>
+          <h1>{t.headline.split("\n").map((line,i)=><span key={i} className={i===1?"vcom-accent":undefined}>{line}</span>)}</h1>
+          <p>{t.intro}</p>
+          <div className="vcom-hero-actions">
+            <button className="vcom-primary" type="button" onClick={()=>{setStudioOpen(true);setNotice("");}}><Plus size={17}/>{t.newIdea}<ArrowUpRight size={15}/></button>
+            <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({behavior:"smooth"});}}>{t.explore}<ArrowRight size={16}/></button>
+          </div>
+        </div>
+        <div className="vcom-hero-art" aria-hidden="true"><div className="vcom-orbit a"/><div className="vcom-orbit b"/><div className="vcom-orbit c"/><div className="vcom-center-mark"><img src="/veto-mark.svg" alt=""/></div><div className="vcom-orbit-dot one"/><div className="vcom-orbit-dot two"/></div>
+      </section>
+
+      <div className="vcom-preview-alert" role="note">
+        <div className="vcom-preview-icon"><Eye size={17}/></div>
+        <div><strong>{t.preview}</strong><p>{t.previewText}</p></div>
+      </div>
+
+      <div className="vcom-layout" id="vcom-feed">
+        <aside className="vcom-side" aria-label={t.sidebarTop}>
+          <div className="vcom-side-sticky">
+            <small className="vcom-side-label">{t.sidebarTop}</small>
+            <nav className="vcom-side-tabs" aria-label={t.community}>
+              {navTabs.map(({key,icon:Icon})=><button key={key} type="button" aria-current={tab===key?"page":undefined} onClick={()=>selectTab(key)}>
+                <Icon size={17}/>{t.tabs[key]}{tab===key?<span className="vcom-side-active-dot"/>:null}
+              </button>)}
+            </nav>
+            <div className="vcom-side-divider"/>
+            <small className="vcom-side-label">{t.yourSpace}</small>
+            <div className="vcom-side-tabs">
+              <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
+              <button type="button" onClick={()=>setProfileOpen(true)}><UserRound size={17}/>{t.profile}</button>
+            </div>
+            <div className="vcom-side-disclaimer"><ShieldCheck size={16}/><p>{t.legal}</p></div>
+          </div>
+        </aside>
+        <main className="vcom-content">
+          <div className="vcom-tabs-mobile" role="tablist" aria-label={t.community}>
+            {navTabs.map(({key,icon:Icon})=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>selectTab(key)}><Icon size={15}/>{t.tabs[key]}</button>)}
+          </div>
+          {tab==="ideas" && <>
+            <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.curated}</span><h2>{mineOnly?t.mine:savedOnly?t.saved:t.feedTitle}</h2><p>{t.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{t.newIdea}</span></button></div>
+            <div className="vcom-feed-tools">
+              <label className="vcom-search"><Search size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t.search} aria-label={t.search}/></label>
+              <label className="vcom-select"><Filter size={15}/><select value={topic} onChange={event=>setTopic(event.target.value as Topic)} aria-label={t.filter}>
+                {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
+              </select><ChevronDown size={13}/></label>
+            </div>
+            {notice && <p role="status" className="vcom-notice">{notice}<button type="button" aria-label={t.close} onClick={()=>setNotice("")}><X size={13}/></button></p>}
+            <div className="vcom-feed-list">
+              {entries.map(idea=><article className="vcom-idea-card" key={idea.id}>
+                <div className="vcom-card-author">
+                  <button type="button" className="vcom-author" onClick={()=>{setSelected(null);setProfileOpen(true);}}><span className="vcom-avatar">{idea.initials}</span><span><strong>{idea.author}</strong><small>{idea.sample?t.example:t.draft} · {idea.timeframe}</small></span></button>
+                  <button type="button" className="vcom-icon-button" aria-label={saved.includes(idea.id)?t.removeSave:t.save} aria-pressed={saved.includes(idea.id)} onClick={()=>toggle(saved,idea.id,setSaved)}><Bookmark size={18} fill={saved.includes(idea.id)?"currentColor":"none"}/></button>
+                </div>
+                <button type="button" className="vcom-card-open" onClick={()=>openIdea(idea)}>
+                  <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
+                  <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
+                </button>
+                <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote}/></button>
+                <div className="vcom-card-footer">
+                  <button type="button" onClick={()=>toggle(liked,idea.id,setLiked)} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
+                  <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{comments[idea.id]?.length? <span>{comments[idea.id].length}</span>:null}</button>
+                  <button type="button" onClick={()=>openIdea(idea,true)}><Swords size={16}/>{t.challenge}</button>
+                  <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.draft}</span>
+                </div>
+              </article>)}
+              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&localIdeas.length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
+            </div>
+          </>}
+          {tab==="discussions"&&<section className="vcom-topic-view"><div className="vcom-section-heading"><div><span className="vcom-eyebrow">MARKET CONVERSATIONS</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p></div></div>
+            {t.topics.map(([name,question,sub],i)=><div key={name} className="vcom-topic-card"><div className="vcom-topic-symbol">{i===0?"₿":i===1?"Ξ":"M"}</div><div><small>{name} · {sub}</small><h3>{question}</h3><p>{t.roomNote}</p></div><ArrowUpRight size={17}/></div>)}</section>}
+          {tab==="arena"&&<section className="vcom-arena-view"><span className="vcom-eyebrow">VETO / REASONED CHALLENGE</span><h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p><div className="vcom-arena-cases">
+            {(["bull","bear"] as const).map(side=><button key={side} type="button" className={`vcom-arena-case ${side}`} aria-pressed={caseSelected===side} onClick={()=>setCaseSelected(side)}>
+              {side==="bull"?<TrendingUp size={25}/>:<TrendingDown size={25}/>}
+              <small>{side==="bull"?"BULL CASE":"BEAR CASE"}</small>
+              <h3>{side==="bull"?t.bullCase:t.bearCase}</h3><p>{side==="bull"?t.bullDesc:t.bearDesc}</p>
+              <span>{caseSelected===side?t.chosen:t.chooseCase}<ArrowUpRight size={15}/></span>
+            </button>)}
+          </div><div className="vcom-inline-note"><ShieldCheck size={17}/>{t.arenaNotice}</div></section>}
+          {tab==="rooms"&&<section className="vcom-rooms-view"><span className="vcom-eyebrow">RESEARCH COLLECTIVES</span><h2>{t.roomsTitle}</h2><p className="vcom-view-intro">{t.roomsSub}</p><div className="vcom-room-grid">{t.roomList.map(([name,desc],i)=><article className="vcom-room" key={name}><span className="vcom-room-icon">{i===0?<ChartCandlestick/>:i===1?<Layers3/>:i===2?<ShieldCheck/>:<BookOpen/>}</span><h3>{name}</h3><p>{desc}</p><div><LockKeyhole size={14}/>{t.openLater}</div></article>)}</div></section>}
+        </main>
+        <aside className="vcom-right">
+          <div className="vcom-right-sticky">
+            <div className="vcom-research-card"><small>{t.rightEyebrow}</small><div className="vcom-research-symbol"><Network size={26}/></div><h3>{t.rightTitle}</h3><p>{t.rightInfo}</p><div className="vcom-feature-lines">
+              {[t.rightFeature1,t.rightFeature2,t.rightFeature3].map(item=><div key={item}><ShieldCheck size={14}/>{item}<span>{t.future}</span></div>)}
+            </div></div>
+            <div className="vcom-sidebar-footer"><span>VETO / COMMUNITY</span><p>{t.sessionOnly}</p></div>
+          </div>
+        </aside>
+      </div>
+      <footer className="vcom-footer"><div><img src="/veto-mark.svg" alt="" width="25" height="25"/><strong>VETO</strong><span>COMMUNITY</span></div><p>{t.legal}</p><Link to="/veto-charts">{t.charts}<ArrowUpRight size={14}/></Link></footer>
+    </div>
+    {studioOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setStudioOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-studio-title" className="vcom-modal vcom-studio">
+      <div className="vcom-modal-head"><span>{t.studio}</span><button type="button" aria-label={t.close} onClick={()=>{setStudioOpen(false);setNotice("");}}><X size={19}/></button></div>
+      <div className="vcom-modal-content"><h2 id="vcom-studio-title">{t.studioTitle}</h2><p>{t.studioText}</p>
+        <label>{t.title}<input maxLength={140} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={t.titlePlaceholder}/></label>
+        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{["BTC","ETH","SOL"].map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{["15m","1H","4H","1D"].map(x=><option key={x}>{x}</option>)}</select></label></div>
+        <div className="vcom-form-direction"><span>{t.direction}</span><div>{(["long","short","neutral"] as const).map(d=><button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>{d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}</button>)}</div></div>
+        <label>{t.thesis}<textarea rows={5} value={form.thesis} onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
+        <label>{t.risk}<textarea rows={3} value={form.risk} onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
+        {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
+        <button className="vcom-primary vcom-form-submit" type="button" onClick={submitIdea}><Plus size={17}/>{t.publishPreview}</button>
+      </div></section></div>}
+    {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setSelected(null);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
+      <div className="vcom-modal-head"><span>VETO / {t.details}</span><button type="button" aria-label={t.close} onClick={()=>setSelected(null)}><X size={19}/></button></div>
+      <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
+        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.draft}</p>
+        <IdeaChart symbol={selected.symbol} label={t.chartNote}/>
+        <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
+        <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
+          {(comments[selected.id]||[]).length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:(comments[selected.id]||[]).map((comment,i)=><p key={i} className="vcom-preview-comment"><strong>{ru?"Вы":"You"}</strong>{comment}</p>)}
+          <label htmlFor="vcom-comment">{t.response}</label><textarea id="vcom-comment" value={discussionDraft} onChange={e=>setDiscussionDraft(e.target.value)} rows={3} placeholder={t.responsePlaceholder}/>
+          <button type="button" className="vcom-primary" disabled={discussionDraft.trim().length<3} onClick={addComment}><Send size={15}/>{t.send}</button>
+        </div><p className="vcom-detail-disclaimer">{t.detailNote} {t.sessionOnly}</p>
+      </div></section></div>}
+    {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
+      <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{t.profileTitle}</h2><p>{t.profileText}</p><div className="vcom-profile-list"><strong>{t.mine}</strong>{localIdeas.length===0?<p>{t.myIdeasEmpty}</p>:localIdeas.map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
+    </section></div>}
+  </div>;
+}
