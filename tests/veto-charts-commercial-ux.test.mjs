@@ -49,7 +49,8 @@ test("mail template escapes user-supplied markup",()=>{
 test("premium UX is an honest Charts-only storefront with no payment invocation",()=>{
  const root=new URL("../src/components/charts/veto-charts-membership.tsx",import.meta.url);
  const source=readFileSync(root,"utf8");
- assert.match(source,/data-charts-commerce="premium-preview"/);
+ assert.match(source,/data-charts-commerce=\{paymentsReady\?/);
+ assert.match(source,/api\/vc-billing\/availability/);
  assert.match(source,/FOUNDING CIRCLE/);
  assert.match(source,/DECISION WORKFLOW/);
  assert.doesNotMatch(source,/\/api\/payments\/now\/create|VETO_PAYMENTS_ENABLED|createNowPayment/);
