@@ -189,7 +189,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
         {(tab==="news"?list.length:social.length)>(tab==="news"?6:5)?
           <button className="vel-feed-more" onClick={()=>setMore(x=>!x)} type="button">{more?(ru?"Свернуть":"Show less"):(ru?"Ещё записи":"More entries")}<ChevronDown size={14}/></button>:null}
         <footer className="vel-feed-disclosure"><ShieldCheck size={15}/>
-          {tab==="news"?(ru?"GDELT — обнаружение заголовков; статьи принадлежат издателям.":"GDELT finds headlines; publishers own their articles."):
+          {tab==="news"?(ru?"GDELT, CoinDesk, BBC и ФРС: только заголовки и ссылки на издателей.":"GDELT and publisher RSS: headlines and links only; articles remain with publishers."):
             (ru?"Bluesky — пользовательские сообщения. X/Twitter не подключён.":"Bluesky public posts. X/Twitter not connected.")}</footer>
       </div>
       <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
