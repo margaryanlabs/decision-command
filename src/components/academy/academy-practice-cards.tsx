@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, HelpCircle, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { AcademyLanguage } from "@/lib/academy-language";
 import { riskCoverageAnswer, researchComparisonAnswer, type RiskCoverageAnswer, type ResearchComparisonAnswer } from "@/lib/academy-practice-checks";
@@ -51,9 +51,9 @@ const percentage=(n:number)=>`${n>0?"+":""}${new Intl.NumberFormat("en-US",{maxi
 const interpolate=(template:string,entries:Record<string,string>)=>template.replace(/\{(\w+)\}/g,(_,name:string)=>entries[name]??"");
 
 function ChoiceButtons<T extends string>({
-  options,chosen,answer,onChoose
+  options,chosen,onChoose
 }:{
-  options:ReadonlyArray<{value:T;label:string}>;chosen:T|null;answer:T;
+  options:ReadonlyArray<{value:T;label:string}>;chosen:T|null;
   onChoose:(value:T)=>void;
 }){
   return <div className="academy-practice__choices" role="group">
@@ -80,7 +80,7 @@ function Feedback({t,correct,reason,warning}:{t:Copy;correct:boolean;reason:stri
     <div className="academy-practice__caution"><ShieldCheck size={14}/>{warning}</div>
   </div>;
 }
-function PracticeFrame({language,question,children}:{language:AcademyLanguage;question:string;children:React.ReactNode}){
+function PracticeFrame({language,question,children}:{language:AcademyLanguage;question:string;children:ReactNode}){
   const t=COPY[language];
   return <section className="academy-practice" aria-label={t.eyebrow}>
     <div className="academy-practice__head">
@@ -104,7 +104,7 @@ export function AcademyRiskPractice({
   if(answer===null)return null;
   const reason=interpolate(t.riskReason,{capital:dollars(capital),loss:dollars(totalLoss)});
   return <PracticeFrame language={language} question={t.riskQuestion}>
-    <ChoiceButtons<RiskCoverageAnswer> chosen={chosen} answer={answer} onChoose={setChosen}
+    <ChoiceButtons<RiskCoverageAnswer> chosen={chosen} onChoose={setChosen}
       options={[{value:"covered",label:t.riskCovered},{value:"exceeds",label:t.riskExceeds}]}/>
     {chosen!==null&&<Feedback t={t} correct={chosen===answer} reason={reason} warning={t.riskWarning}/>}
     <div className="academy-practice__actions">
@@ -133,7 +133,7 @@ export function AcademyResearchPractice({
     ?language==="ru"?" Происхождение загруженного CSV не подтверждено.":language==="hy"?" Ներմուծված CSV-ի աղբյուրը հաստատված չէ։":" The uploaded CSV has not been authenticated."
     :language==="ru"?" Публичные исторические свечи не равны совершённым сделкам.":language==="hy"?" Հրապարակային պատմական մոմերը իրական գործարքներ չեն։":" Public historic candles are not executed trades.";
   return <PracticeFrame language={language} question={t.researchQuestion}>
-    <ChoiceButtons<ResearchComparisonAnswer> chosen={chosen} answer={answer} onChoose={setChosen}
+    <ChoiceButtons<ResearchComparisonAnswer> chosen={chosen} onChoose={setChosen}
       options={[{value:"model",label:t.model},{value:"hold",label:t.hold},{value:"tie",label:t.tie}]}/>
     {chosen!==null&&<Feedback t={t} correct={chosen===answer} reason={reason}
       warning={t.researchWarning+sourceLine}/>}
