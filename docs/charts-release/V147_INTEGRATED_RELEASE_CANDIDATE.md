@@ -29,6 +29,13 @@ include Eye Lite and Pricing. RU/EN handling belongs to the respective component
 - SQL proposals/migrations are present as code only; do not assume they have been applied to Charts Supabase.
 - No email campaign, registration policy relaxation, billing activation, DNS change or Render deployment is implied by this branch.
 
+## Backend boundary / Что нельзя обещать на статическом Render
+
+- The static Charts Vite bundle can display the Eye Lite globe and layout, but its contextual news/social/sentiment hook fetches `/api/eye-lite-context`. A static site has no endpoint at that path by default. The current code truthfully shows an unavailable-source state rather than invented observations. **Live context requires a verified separate API route/proxy or an SSR deployment; neither is provisioned by this candidate.**
+- Community includes a Charts-only Supabase RLS migration in source control. A file present in Git is not a database migration applied to the live Charts Supabase. Test real owner writes, read policies and guest behavior before describing Community as fully persistent.
+- The visual pricing/Founding page deliberately has `paymentsLive=false`, and any payment route cannot be promoted without a separate server/rehearsal checklist.
+- The static review exposes the public pages and member shell but does not prove server-only endpoints or authenticated owner isolation.
+
 ## QA state / Состояние проверки
 
 - PASS: branch ancestry includes the four principal independent feature lines.
