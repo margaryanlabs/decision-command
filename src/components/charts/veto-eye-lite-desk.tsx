@@ -16,7 +16,7 @@ const utc=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"
 })+" UTC";
 
 export function VetoEyeLiteDesk({
-  ru,publications,events,feeds,selectedPolicy,selectedWorld,selectedHub,onPolicy,onWorld,onHub,
+  ru,publications,events,feeds,selectedPolicy,selectedWorld,selectedHub,onPolicy,onWorld,onHub,onMode,
 }:{
   ru:boolean;
   publications:readonly PolicyPublication[];
@@ -28,6 +28,7 @@ export function VetoEyeLiteDesk({
   onPolicy:(publication:PolicyPublication)=>void;
   onWorld:(event:WorldEvent)=>void;
   onHub:(hubId:string)=>void;
+  onMode:(mode:"policy"|"world")=>void;
 }){
   const [mode,setMode]=useState<"policy"|"world">("policy");
   const [expanded,setExpanded]=useState(false);
@@ -46,10 +47,10 @@ export function VetoEyeLiteDesk({
       <p>{ru?"Первоисточники, время и точки, за которыми действительно стоит наблюдать.":"Primary sources, dates and the developments worth investigating."}</p>
     </div>
     <div className="vel-desk-modes" role="group" aria-label={ru?"Слой событий":"Event layers"}>
-      <button type="button" aria-pressed={mode==="policy"} onClick={()=>{setMode("policy");setExpanded(false);}}>
+      <button type="button" aria-pressed={mode==="policy"} onClick={()=>{setMode("policy");onMode("policy");setExpanded(false);}}>
         <Landmark size={15} aria-hidden="true"/>{ru?"Финансы":"Finance"}<span>{sortedPolicy.length}</span>
       </button>
-      <button type="button" aria-pressed={mode==="world"} onClick={()=>{setMode("world");setExpanded(false);}}>
+      <button type="button" aria-pressed={mode==="world"} onClick={()=>{setMode("world");onMode("world");setExpanded(false);}}>
         <Globe2 size={15} aria-hidden="true"/>{ru?"Мир":"World"}<span>{sortedWorld.length}</span>
       </button>
     </div>
