@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
-import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import "./veto-charts-community.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
@@ -112,7 +112,7 @@ const copy = {
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
     mine:"Мои идеи", myIdeasEmpty:"У вас пока нет опубликованных идей.",
-    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", follow:"Подписаться", following:"Вы подписаны", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", following:"Вы подписаны", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
@@ -167,7 +167,7 @@ const copy = {
     openLater:"Available after launch",
     profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
     mine:"My ideas",myIdeasEmpty:"You have not published any ideas yet.",
-    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", follow:"Follow", following:"Following", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh",
+    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", profileName:"Community name", profileBio:"About me", profileSave:"Save profile", profileSaved:"Profile updated.", follow:"Follow", following:"Following", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh",
   },
 } as const;
 
@@ -246,6 +246,17 @@ export function VetoChartsCommunity() {
   const [busy,setBusy] = useState(false);
   const [reportOpen,setReportOpen] = useState(false);
   const [reportText,setReportText] = useState("");
+  const [profileDraft,setProfileDraft] = useState("");
+  const [profileBio,setProfileBio] = useState("");
+  useEffect(()=>{
+    if(!profileOpen||profileAuthor||!community.user||!community.client)return;
+    let active=true;
+    void readCommunityProfile(community.client,community.user.id).then(p=>{
+      if(active){setProfileDraft(p?.display_name||"");setProfileBio(p?.bio||"");}
+    }).catch(e=>{if(active)setNotice(e instanceof Error?e.message:String(e));});
+    return()=>{active=false;};
+  },[profileOpen,profileAuthor,community.user?.id,community.client]);
+
   const saved = [...new Set([...community.bookmarks,...sampleSaved])];
   const liked = [...new Set([...community.reactions,...sampleLiked])];
 
@@ -364,6 +375,16 @@ export function VetoChartsCommunity() {
       await ensureChartsCommunityProfile(community.client,community.user,language);
       await reportCommunityIdea(community.client,community.user.id,selected.id,reportText);
       setReportOpen(false);setReportText("");setNotice(t.reportSent);
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const saveProfile=async()=>{
+    if(!community.client||!community.user||!requireMember())return;
+    setBusy(true);
+    try{
+      await updateCommunityProfile(community.client,community.user.id,profileDraft,profileBio);
+      await community.refreshFeed();
+      setNotice(t.profileSaved);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
   };
@@ -521,7 +542,7 @@ export function VetoChartsCommunity() {
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
       <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
     </section></div>}
   </div>;
 }
