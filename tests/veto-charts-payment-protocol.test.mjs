@@ -69,6 +69,21 @@ test("provider receipts are bound to original identity, coin, currency, and pric
   );
 });
 
+test("an invalid stored provider reference never validates even when a receipt matches",()=>{
+  assert.deepEqual(
+    verifyChartsProviderReceipt({...expected,orderId:"veto_pro_monthly_11111111-1111-4111-8111-111111111111"},provider),
+    {ok:false,reason:"INVALID_STORED_CHARTS_ORDER"},
+  );
+  assert.deepEqual(
+    verifyChartsProviderReceipt({...expected,providerPaymentId:""},provider),
+    {ok:false,reason:"INVALID_STORED_PROVIDER_ID"},
+  );
+  assert.deepEqual(
+    verifyChartsProviderReceipt({...expected,payCurrency:"unapprovedtoken"},provider),
+    {ok:false,reason:"INVALID_STORED_PAY_CURRENCY"},
+  );
+});
+
 test("a callback with intermediate states or partial payment never grants access",()=>{
   for(const state of ["waiting","confirming","confirmed","sending","partially_paid","expired","failed"]){
     const status=verifyChartsProviderReceipt(expected,{...provider,payment_status:state});
