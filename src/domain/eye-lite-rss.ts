@@ -1,11 +1,12 @@
 import { eyeTopic, type EyeHeadline } from "./eye-lite-context.ts";
 
 /** Fallback headline-only RSS. Publishers keep articles; VETO shows links and source time. */
-export type EyeRssSource="COINDESK"|"BBC_BUSINESS"|"FEDERAL_RESERVE";
+export type EyeRssSource="COINDESK"|"BBC_BUSINESS"|"FEDERAL_RESERVE"|"FORKLOG";
 const provenance:Record<EyeRssSource,{source:string;hosts:string[]}>={
   COINDESK:{source:"CoinDesk",hosts:["www.coindesk.com","coindesk.com"]},
   BBC_BUSINESS:{source:"BBC Business",hosts:["www.bbc.co.uk","bbc.co.uk","www.bbc.com","bbc.com"]},
   FEDERAL_RESERVE:{source:"Federal Reserve",hosts:["www.federalreserve.gov"]},
+  FORKLOG:{source:"ForkLog",hosts:["forklog.com","www.forklog.com"]},
 };
 const decode=(text:string)=>text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1")
   .replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);/gi,(_,code:string)=>{
@@ -39,7 +40,7 @@ export function normalizeEyeRss(xml:string,source:EyeRssSource,now:number):EyeHe
     seen.add(safe);
     const {topic,assets}=eyeTopic(title);
     out.push({id:safe,url:safe,title,source:provenance[source].source,
-      publishedAt,topic,assets,language:"English"});
+      publishedAt,topic,assets,language:source==="FORKLOG"?"Russian":"English"});
     if(out.length>=20)break;
   }
   return out.sort((a,b)=>b.publishedAt-a.publishedAt);
