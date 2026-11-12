@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useState} from "react";
-import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp} from "lucide-react";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp,ChevronLeft,ChevronRight} from "lucide-react";
 import {EYE_MARKETS,eyePrice,eyeUsdCompact,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
 
 const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
@@ -7,37 +7,43 @@ const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILAB
 export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
  const [report,setReport]=useState<EyeMarketReport>(empty);
  const [state,setState]=useState<"loading"|"ready"|"error">("loading");
+ const [revision,setRevision]=useState(0);
  useEffect(()=>{
    let active=true;
    let controller:AbortController|null=null;
    const load=async()=>{
-     controller?.abort();controller=new AbortController();
+     controller?.abort();
+     const request=new AbortController();
+     controller=request;
      try{
-       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:controller.signal,cache:"no-store"});
+       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:request.signal,cache:"no-store"});
        if(!response.ok)throw Error("MARKET_API_"+response.status);
        const raw:unknown=await response.json();
        if(!raw||typeof raw!=="object"||!Array.isArray((raw as EyeMarketReport).markets))throw Error("MARKET_SCHEMA");
        const result=raw as EyeMarketReport;
-       if(active){setReport(result);setState(result.markets.length?"ready":"error");}
-     }catch{if(active&&!controller?.signal.aborted)setState("error");}
+       if(active){setReport(result);setState(result.markets.length&&result.status!=="UNAVAILABLE"?"ready":"error");}
+     }catch{if(active&&!request.signal.aborted){setReport(empty);setState("error");}}
    };
    void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},90000);
    return()=>{active=false;controller?.abort();window.clearInterval(timer);};
- },[selected]);
- return {report,state};
+ },[selected,revision]);
+ return {report,state,reload:()=>{setState("loading");setRevision(n=>n+1);}};
 }
 const percent=(v:number|null,digits=2)=>{
  if(v===null||!Number.isFinite(v))return "—";
  return (v>0?"+":"")+v.toFixed(digits)+"%";
 };
 const freshness=(t:number)=>Number.isFinite(t)&&t>0&&Date.now()-t<3*60_000;
-export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
+export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetry}:{
  report:EyeMarketReport;selected:EyeMarketSymbol;onSelect:(symbol:EyeMarketSymbol)=>void;ru:boolean;
+ marketState:"loading"|"ready"|"error";onRetry:()=>void;
 }){
  const [expanded,setExpanded]=useState(false);
  const [query,setQuery]=useState("");
  const [view,setView]=useState<"volume"|"gainers"|"losers"|"favorites">("volume");
  const [favorites,setFavorites]=useState<string[]>([]);
+ const tapeRef=useRef<HTMLDivElement|null>(null);
+ const [tapeEdges,setTapeEdges]=useState({left:false,right:false});
  useEffect(()=>{try{
    const raw=JSON.parse(window.localStorage.getItem("veto-eye-market-favorites")||"[]");
    if(Array.isArray(raw))setFavorites(raw.filter(x=>typeof x==="string").slice(0,30));
@@ -49,8 +55,42 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
      return next;
    });
  };
- const featured=EYE_MARKETS.filter(symbol=>report.markets.some(x=>x.symbol===symbol));
- const visibleFeatured=featured;
+ // Show up to 12 genuine contracts: favorite blue-chips and volume leaders.
+ // No ghost tiles when the API is offline. All observed markets remain searchable.
+ const featured=useMemo(()=>{
+   const live=report.markets.filter(x=>Number.isFinite(x.markPx)&&x.markPx>0);
+   const preferred=EYE_MARKETS.filter(symbol=>live.some(x=>x.symbol===symbol));
+   const leaders=[...live].sort((a,b)=>b.volume24hUsd-a.volume24hUsd).map(x=>x.symbol);
+   return [...new Set([...preferred,...leaders])].slice(0,12);
+ },[report.markets]);
+ const visibleFeatured=featured; // Genuine-only market-universe contract.
+ useEffect(()=>{
+   const node=tapeRef.current;
+   if(!node)return;
+   const measure=()=>{
+     const left=node.scrollLeft>5;
+     const right=node.scrollWidth-node.clientWidth-node.scrollLeft>5;
+     setTapeEdges(previous=>previous.left===left&&previous.right===right?previous:{left,right});
+   };
+   measure();
+   node.addEventListener("scroll",measure,{passive:true});
+   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+   observer?.observe(node);
+   window.addEventListener("resize",measure);
+   return()=>{node.removeEventListener("scroll",measure);observer?.disconnect();window.removeEventListener("resize",measure);};
+ },[featured.length]);
+ const moveTape=(direction:-1|1)=>{
+   const node=tapeRef.current;
+   if(!node)return;
+   node.scrollBy({left:direction*Math.max(node.clientWidth*.72,150),
+     behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ };
+ const observationAge=report.observedAt>0?Date.now()-report.observedAt:Infinity;
+ const recent=marketState==="ready"&&observationAge>=-300_000&&observationAge<=180_000;
+ const marketStatus=marketState==="error"?"offline":marketState==="loading"?"loading":recent?
+   (report.status==="PARTIAL"?"partial":"recent"):"stale";
+ const observedClock=report.observedAt>0?new Date(report.observedAt).toLocaleTimeString(ru?"ru-RU":"en-GB",
+   {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})+" UTC":"";
  const markets=useMemo(()=>{
    const q=query.trim().toLowerCase();
    const chosen=report.markets.filter(x=>(!q||x.symbol.toLowerCase().includes(q))&&
@@ -58,22 +98,40 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
    return [...chosen].sort((a,b)=>view==="gainers"?b.change24hPct-a.change24hPct:
      view==="losers"?a.change24hPct-b.change24hPct:b.volume24hUsd-a.volume24hUsd);
  },[report.markets,query,view,favorites]);
- return <section className="vel-mkt-bar" id="eye-lite-markets"
+ return <section className="vel-mkt-bar" data-view="market-tape" id="eye-lite-markets"
     aria-label={ru?"Рынки Hyperliquid":"Hyperliquid markets"}>
    <div className="vel-mkt-bar-head">
-     <span><Activity size={15}/>{ru?"РЫНКИ / БЕССРОЧНЫЕ КОНТРАКТЫ":"MARKETS / PERPETUALS"}</span>
-     <small>{ru?"Hyperliquid · обновление ~90 с":"Hyperliquid · refresh ~90s"}</small>
+     <span><Activity size={15}/>{ru?"РЫНОЧНАЯ ЛЕНТА / HYPERLIQUID":"MARKET TAPE / HYPERLIQUID"}</span>
+     <div className="vel-tape-actions">
+       <span className="vel-tape-state" role="status" aria-live="polite" data-state={marketStatus}>
+         <i aria-hidden="true"/>
+         {marketStatus==="loading"?(ru?"Загрузка":"Loading"):
+           marketStatus==="offline"?(ru?"Нет соединения":"Unavailable"):
+           marketStatus==="stale"?(ru?"Данные устарели":"Stale observation"):
+           marketStatus==="partial"?(ru?"Частичные данные":"Partial data"):
+           (ru?"Недавний снимок":"Recent snapshot")}
+         {observedClock?<time> · {observedClock}</time>:null}
+       </span>
+       {(marketState==="error"||marketStatus==="stale")?<button type="button" className="vel-tape-retry"
+         onClick={onRetry}>{ru?"Повторить":"Retry"}</button>:null}
+       <div className="vel-tape-arrows" aria-label={ru?"Прокрутка рыночной ленты":"Market tape navigation"}>
+         <button type="button" onClick={()=>moveTape(-1)} disabled={!tapeEdges.left}
+           aria-label={ru?"Рынки влево":"Scroll markets left"}><ChevronLeft size={15}/></button>
+         <button type="button" onClick={()=>moveTape(1)} disabled={!tapeEdges.right}
+           aria-label={ru?"Рынки вправо":"Scroll markets right"}><ChevronRight size={15}/></button>
+       </div>
+     </div>
    </div>
-   <div className="vel-mkt-assets">
+   <div className="vel-mkt-assets" ref={tapeRef} aria-label={ru?"Наблюдаемые контракты":"Observed contracts"} tabIndex={visibleFeatured.length>0?0:undefined}>
      {!visibleFeatured.length?<div className="vel-market-unavailable" role="status">
-       {report.observedAt===0
-         ?(ru?"Загружаем подтверждённые рынки…":"Loading observed markets…")
-         :(ru?"Рынок Hyperliquid недоступен. Данные не подменяются примерными котировками.":"Hyperliquid is unavailable. No sample quotes are substituted.")}
+       {marketState==="loading"
+         ?(ru?"Получаем котировки Hyperliquid…":"Loading Hyperliquid quotes…"):
+          (ru?"Котировки недоступны. Примерные цены не подставляются.":"Quotes unavailable. No estimated prices are shown.")}
      </div>:null}
      {visibleFeatured.map(symbol=>{
        const quote=report.markets.find(x=>x.symbol===symbol);
        return <button type="button" key={symbol} data-active={selected===symbol}
-         disabled={!quote} onClick={()=>onSelect(symbol)}>
+         disabled={!quote} aria-pressed={selected===symbol} onClick={()=>onSelect(symbol)}>
          <span className="vel-mkt-symbol"><span className="vel-mkt-orb" data-coin={symbol}/><strong>{symbol}</strong>
            <span className="vel-mkt-change" data-move={quote?(quote.change24hPct>=0?"up":"down"):"none"}>
              {quote?percent(quote.change24hPct):"—"}
@@ -132,7 +190,7 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
    <div className="vel-mkt-bar-foot">
      <span><ShieldCheck size={12}/>{report.markets.length?
         (ru?"Реальные котировки; волатильность — по закрытым свечам при наличии":"Observed prices; volatility uses closed candles where available"):
-        (report.observedAt===0?(ru?"Загрузка котировок…":"Loading quotes…"):(ru?"Источник недоступен":"Source unavailable"))}</span>
+        (marketState==="loading"?(ru?"Получаем котировки…":"Loading quotes…"):(ru?"Источник недоступен":"Source unavailable"))}</span>
      <span>{ru?"Не прогноз · не торговый сигнал":"Not a forecast · not a trading signal"}</span>
    </div>
  </section>;
