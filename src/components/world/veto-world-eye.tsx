@@ -201,7 +201,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
-  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality);
+  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality,obsidian);
   if(!textured) {
     // Never leave the public Eye blank when satellite imagery is unavailable.
     drawSphere(ctx,cx,cy,radius,view,landMask(),obsidian);
