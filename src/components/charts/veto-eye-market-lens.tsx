@@ -49,8 +49,14 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
      return next;
    });
  };
- const featured=EYE_MARKETS.filter(symbol=>report.markets.some(x=>x.symbol===symbol));
- const visibleFeatured=featured;
+ // Show up to 12 genuine contracts: favorite blue-chips and volume leaders.
+ // No ghost tiles when the API is offline. All observed markets remain searchable.
+ const featured=useMemo(()=>{
+   const live=report.markets.filter(x=>Number.isFinite(x.markPx)&&x.markPx>0);
+   const preferred=EYE_MARKETS.filter(symbol=>live.some(x=>x.symbol===symbol));
+   const leaders=[...live].sort((a,b)=>b.volume24hUsd-a.volume24hUsd).map(x=>x.symbol);
+   return [...new Set([...preferred,...leaders])].slice(0,12);
+ },[report.markets]);
  const markets=useMemo(()=>{
    const q=query.trim().toLowerCase();
    const chosen=report.markets.filter(x=>(!q||x.symbol.toLowerCase().includes(q))&&
@@ -58,19 +64,19 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
    return [...chosen].sort((a,b)=>view==="gainers"?b.change24hPct-a.change24hPct:
      view==="losers"?a.change24hPct-b.change24hPct:b.volume24hUsd-a.volume24hUsd);
  },[report.markets,query,view,favorites]);
- return <section className="vel-mkt-bar" id="eye-lite-markets"
+ return <section className="vel-mkt-bar" data-view="market-tape" id="eye-lite-markets"
     aria-label={ru?"Рынки Hyperliquid":"Hyperliquid markets"}>
    <div className="vel-mkt-bar-head">
-     <span><Activity size={15}/>{ru?"РЫНКИ / БЕССРОЧНЫЕ КОНТРАКТЫ":"MARKETS / PERPETUALS"}</span>
+     <span><Activity size={15}/>{ru?"РЫНОЧНАЯ ЛЕНТА / HYPERLIQUID":"MARKET TAPE / HYPERLIQUID"}</span>
      <small>{ru?"Hyperliquid · обновление ~90 с":"Hyperliquid · refresh ~90s"}</small>
    </div>
    <div className="vel-mkt-assets">
-     {!visibleFeatured.length?<div className="vel-market-unavailable" role="status">
+     {!featured.length?<div className="vel-market-unavailable" role="status">
        {report.observedAt===0
          ?(ru?"Загружаем подтверждённые рынки…":"Loading observed markets…")
          :(ru?"Рынок Hyperliquid недоступен. Данные не подменяются примерными котировками.":"Hyperliquid is unavailable. No sample quotes are substituted.")}
      </div>:null}
-     {visibleFeatured.map(symbol=>{
+     {featured.map(symbol=>{
        const quote=report.markets.find(x=>x.symbol===symbol);
        return <button type="button" key={symbol} data-active={selected===symbol}
          disabled={!quote} onClick={()=>onSelect(symbol)}>
