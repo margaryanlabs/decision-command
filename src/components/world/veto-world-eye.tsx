@@ -256,43 +256,55 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
     ctx.restore();
   }
-  // Subtle geographical reference lines in the Lite mode. Never capital-flow claims.
+  // Source-neutral geographical connections, never evidence of cash movement.
   if(obsidian){
     const origin=HUBS.find(h=>h.id===selected);
     if(origin){
       const a=project(origin.lon,origin.lat,view,cx,cy,radius);
-      for(const id of ["nyc","ldn","sgp","tyo"]){
-        const hub=HUBS.find(h=>h.id===id);
-        if(!hub||hub.id===origin.id)continue;
+      let links=0;
+      for(const hub of HUBS){
+        if(hub.id===origin.id||links>=6)continue;
         const b=project(hub.lon,hub.lat,view,cx,cy,radius);
-        if(a.depth<.14||b.depth<.14)continue;
+        if(a.depth<.16||b.depth<.25)continue;
         const span=Math.hypot(b.x-a.x,b.y-a.y);
+        if(span<18)continue;
         ctx.save();
         ctx.beginPath();ctx.moveTo(a.x,a.y);
-        ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(47,span*.18),b.x,b.y);
-        ctx.strokeStyle="rgba(159,81,113,.24)";ctx.lineWidth=1;ctx.setLineDash([3,7]);ctx.stroke();
-        ctx.restore();
+        ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(36,span*.12),b.x,b.y);
+        ctx.strokeStyle="rgba(177,139,153,.25)";ctx.lineWidth=.9;
+        ctx.setLineDash([2,6]);ctx.stroke();
+        ctx.restore();links++;
       }
     }
   }
-  for(const hub of HUBS) {
+  const labels:{x:number;y:number}[]=[];
+  for(const hub of [...HUBS].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
-    if(p.depth<.025)continue;
+    if(p.depth<.035)continue;
     const active=hub.id===selected;
     ctx.save();
-    ctx.beginPath();ctx.arc(p.x,p.y,active?13:8,0,PI*2);
-    ctx.fillStyle=obsidian?(active?"rgba(185,66,111,.21)":"rgba(155,117,131,.12)"):(active?"rgba(245,155,124,.14)":"rgba(110,213,230,.10)");ctx.fill();
-    ctx.beginPath();ctx.arc(p.x,p.y,active?4.8:3.2,0,PI*2);
-    ctx.fillStyle=obsidian?(active?"#e4a2b7":"#aaa0ab"):(active?"#ffbba7":"#96d6de");ctx.fill();
-    ctx.strokeStyle=obsidian?(active?"#da819e":"rgba(174,150,166,.62)"):(active?"#ffcbb9":"rgba(180,226,231,.7)");ctx.lineWidth=1.2;ctx.stroke();
-    if(active) {
-      ctx.strokeStyle="rgba(251,188,166,.72)";
-      ctx.beginPath();ctx.arc(p.x,p.y,17,0,PI*2);ctx.stroke();
+    if(obsidian){
+      ctx.beginPath();ctx.arc(p.x,p.y,active?17:11,0,PI*2);
+      ctx.fillStyle=active?"rgba(185,88,126,.21)":"rgba(187,155,169,.12)";ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,active?11:7.4,0,PI*2);
+      ctx.strokeStyle=active?"rgba(231,162,189,.85)":"rgba(211,196,204,.55)";
+      ctx.lineWidth=active?1.5:1;ctx.stroke();
     }
-    if(active || (w>640 && ["nyc","ldn","tyo","sgp"].includes(hub.id))){
-      ctx.font=(active?"700 11px":"600 10px")+" system-ui, sans-serif";
-      ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#edd9e0":"#99939c"):(active?"#f9d6c7":"#bfd8e1");
-      ctx.fillText((ru?hub.ru:hub.en).toUpperCase(),p.x+11,p.y-11);
+    ctx.beginPath();ctx.arc(p.x,p.y,active?5.2:3.8,0,PI*2);
+    ctx.fillStyle=obsidian?(active?"#f4c4d7":"#d8cbd3"):(active?"#ffbba7":"#96d6de");ctx.fill();
+    ctx.strokeStyle=obsidian?"#4f3743":"rgba(180,226,231,.7)";ctx.lineWidth=1.1;ctx.stroke();
+    const topCities=["nyc","ldn","tyo","sgp","hkg","dxb","sha","mum","sao","fra"];
+    if(active||obsidian&&(p.depth>.38&&(compact?topCities.includes(hub.id):true))){
+      const name=(ru?hub.ru:hub.en).toUpperCase();
+      const xx=p.x+10,yy=p.y-14;
+      const textWidth=Math.max(38,name.length*(compact?5.2:5.7));
+      const spaced=!labels.some(other=>Math.abs(other.x-xx)<Math.max(64,textWidth*.8)&&Math.abs(other.y-yy)<20);
+      if((active||spaced)&&xx+textWidth<w-8&&yy>48&&yy<h-31){
+        ctx.font=(active?"750 11px":compact?"600 9px":"650 10px")+" system-ui, sans-serif";
+        ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#f7dee9":"#c4b7c0"):(active?"#f9d6c7":"#bfd8e1");
+        ctx.shadowColor="rgba(0,0,0,.95)";ctx.shadowBlur=6;
+        ctx.fillText(name,xx,yy);labels.push({x:xx,y:yy});
+      }
     }
     ctx.restore();
   }
@@ -305,6 +317,8 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.moveTo(w-pad-30,h-pad);ctx.lineTo(w-pad,h-pad);ctx.lineTo(w-pad,h-pad-30);ctx.stroke();
   ctx.font="600 10px ui-monospace, monospace";ctx.fillStyle="rgba(179,209,222,.67)";
   ctx.fillText(obsidian?(ru?"VETO / ГЛОБАЛЬНЫЙ ОБЗОР":"VETO / OBSIDIAN EARTH"):"VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
+  if(obsidian){ctx.font="600 9px ui-monospace,monospace";ctx.fillStyle="rgba(220,198,211,.72)";
+    ctx.fillText(ru?"● ФИНЦЕНТРЫ   ◉ РЕГУЛЯТОРЫ":"● MARKET HUBS   ◉ PUBLISHERS",pad+12,pad+52);}
   ctx.restore();
 }
 
