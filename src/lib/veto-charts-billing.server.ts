@@ -10,9 +10,9 @@
  */
 import {createHash,randomUUID} from "node:crypto";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
-import {CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
 import {
- chartsFixedPriceCents,verifyChartsProviderReceipt,validChartsPaymentTransition,
+ chartsFixedPriceCents,verifyChartsProviderReceipt,
  type PaidChartsPlan,type StoredChartsOrderIdentity,
 } from "../domain/veto-charts-payment-protocol.ts";
 import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
@@ -232,11 +232,20 @@ export async function beginChartsPayment(input:{
  }
  // Only the server constructs the price and callback. No browser-provided
  // wallet, amount, order ID, success URL or fiat recipient is ever trusted.
- const createdProvider=await providerJSON("POST","/payment",{
+ let createdProvider:Record<string,unknown>;
+ try{
+  createdProvider=await providerJSON("POST","/payment",{
    price_amount:expected/100,price_currency:"usd",pay_currency:input.payCurrency,
    order_id:orderId,order_description:"VETO Charts "+input.plan+" "+input.cycle,
    ipn_callback_url:chartsProviderCallback(),
- });
+  });
+ }catch{
+  // The customer never received a wallet. Release their pending intent
+  // so they can safely retry if provider checkout creation failed.
+  await client.from("vc_billing_orders").update({status:"failed",updated_at:new Date().toISOString()})
+    .eq("order_id",orderId).eq("status","created").is("provider_payment_id",null);
+  throw Error("PROVIDER_CREATE_UNAVAILABLE");
+ }
  const paymentId=String(createdProvider["payment_id"]??"");
  const payAddress=createdProvider["pay_address"];
  const payAmount=createdProvider["pay_amount"];
