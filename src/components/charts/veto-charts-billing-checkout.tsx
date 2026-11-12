@@ -1,0 +1,210 @@
+/** VETO Charts checkout: one-time crypto payment, never automatic renewal. */
+import {useEffect,useState} from "react";
+import {ArrowLeft,ArrowRight,CheckCircle2,Copy,ExternalLink,LockKeyhole,
+ RefreshCw,ShieldCheck,Wallet,AlertCircle} from "lucide-react";
+import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto-charts-commerce";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import "./veto-charts-billing.css";
+type Plan="PLUS"|"PRO";
+type Coin="usdttrc20"|"usdterc20"|"usdc"|"btc"|"eth";
+type Order={
+ orderId:string;plan:Plan;cycle:ChartsBillingCycle;status:string;
+ amountUsdCents:number;payCurrency:Coin;payAddress:string|null;
+ payAmount:string|null;payExtraId:string|null;createdAt:string;paidAt:string|null;
+};
+type Api={ok?:boolean;ready?:boolean;order?:Order;active?:boolean;tier?:string;code?:string};
+const COINS:ReadonlyArray<{id:Coin;name:string}>=[
+ {id:"usdttrc20",name:"USDT · TRON (TRC20)"},
+ {id:"usdterc20",name:"USDT · Ethereum (ERC20)"},
+ {id:"usdc",name:"USDC · provider network"},
+ {id:"btc",name:"Bitcoin · BTC"},
+ {id:"eth",name:"Ethereum · ETH"},
+];
+const finalStates=new Set(["finished","failed","expired","refunded"]);
+function startPlan():Plan{
+ if(typeof window==="undefined")return "PRO";
+ return new URLSearchParams(location.search).get("plan")==="PLUS"?"PLUS":"PRO";
+}
+function startCycle():ChartsBillingCycle{
+ if(typeof window==="undefined")return "monthly";
+ return new URLSearchParams(location.search).get("cycle")==="annual"?"annual":"monthly";
+}
+function message(code:string,ru:boolean){
+ const messages:Record<string,[string,string]>={
+  AUTH_REQUIRED:["Сначала войдите в Charts.","Sign in to Charts first."],
+  EMAIL_VERIFICATION_REQUIRED:["Подтвердите email для оплаты.","Verify your email to pay."],
+  CHANGE_PLAN_AFTER_EXPIRY:["Сменить тариф можно после окончания текущего периода.","You can switch plans after the current period expires."],
+  RENEWAL_NOT_DUE:["Продление открывается за семь дней до окончания.","Renewals open seven days before expiry."],
+  EXISTING_PRO_ACCESS:["Ваш Pro ещё активен. Повторная оплата заблокирована.","You already have Pro. Duplicate checkout is blocked."],
+  CHECKOUT_ALREADY_IN_PROGRESS:["Есть незавершённый заказ. Проверьте его в кабинете.","You have a pending order. Check your account."],
+  RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
+  ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
+ };
+ return messages[code]?.[ru?0:1]??(ru?"Операция временно недоступна. Не переводите средства повторно.":"Temporarily unavailable. Do not resend funds.");
+}
+export function VetoChartsBillingCheckout(){
+ const [ru,setRu]=useState(()=>{
+  if(typeof navigator==="undefined")return true;
+  try{const v=localStorage.getItem("veto.charts.locale");if(v==="ru"||v==="en")return v==="ru";}catch{}
+  return navigator.language.toLowerCase().startsWith("ru");
+ });
+ const [plan,setPlan]=useState<Plan>(startPlan);
+ const [cycle,setCycle]=useState<ChartsBillingCycle>(startCycle);
+ const [coin,setCoin]=useState<Coin>("usdttrc20");
+ const [ready,setReady]=useState(false);
+ const [checking,setChecking]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [order,setOrder]=useState<Order|null>(null);
+ const [membershipConfirmed,setMembershipConfirmed]=useState(false);
+ useEffect(()=>{
+  let alive=true;
+  void fetch("/api/vc-billing/availability",{cache:"no-store"})
+   .then(async r=>r.ok?await r.json() as Api:null)
+   .then(x=>{if(alive)setReady(x?.ready===true);})
+   .catch(()=>{if(alive)setReady(false);})
+   .finally(()=>{if(alive)setChecking(false);});
+  return()=>{alive=false;};
+ },[]);
+ async function sessionToken(){
+  const client=vetoChartsSupabase();
+  if(!client)return null;
+  const {data,error:err}=await client.auth.getSession();
+  return err?null:data.session?.access_token??null;
+ }
+ async function api(path:string,method:"GET"|"POST",data?:unknown):Promise<Api>{
+  const token=await sessionToken();
+  if(!token)throw Error("AUTH_REQUIRED");
+  const r=await fetch(path,{method,cache:"no-store",headers:{
+   authorization:"Bearer "+token,
+   ...(data?{"content-type":"application/json"}:{})},
+   ...(data?{body:JSON.stringify(data)}:{})});
+  const result=await r.json() as Api;
+  if(!r.ok||result.ok!==true)throw Error(result.code??"BILLING_TEMPORARILY_UNAVAILABLE");
+  return result;
+ }
+ async function create(){
+  if(!ready||busy)return;
+  setBusy(true);setError("");
+  try{
+   const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
+   if(!r.order)throw Error("ORDER_MISSING");
+   setOrder(r.order);
+  }catch(e){setError(message(e instanceof Error?e.message:"",ru));}
+  finally{setBusy(false);}
+ }
+ async function refresh(force:boolean){
+  if(!order||busy)return;
+  if(force)setBusy(true);
+  try{
+   if(force)await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
+   const state=await api("/api/vc-billing/status?orderId="+encodeURIComponent(order.orderId),"GET");
+   if(!state.order||state.order.orderId!==order.orderId)throw Error("ORDER_MISMATCH");
+   setOrder(state.order);
+   if(state.order.status==="finished"){
+    const membership=await api("/api/vc-billing/membership","GET");
+    setMembershipConfirmed(membership.active===true&&membership.tier===state.order.plan);
+   }
+   if(force)setError("");
+  }catch(e){if(force)setError(message(e instanceof Error?e.message:"",ru));}
+  finally{if(force)setBusy(false);}
+ }
+ useEffect(()=>{
+  if(!order||finalStates.has(order.status))return;
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==="visible")void refresh(false);
+  },15000);
+  return()=>window.clearInterval(timer);
+ },[order?.orderId,order?.status]);
+ const amount=chartsPriceUsd(plan,cycle);
+ const paid=order?.status==="finished"&&membershipConfirmed;
+ return <main className="vc-billing" lang={ru?"ru":"en"}>
+  <header className="vc-billing-header">
+   <a href="/pricing"><ArrowLeft size={15}/>{ru?"Тарифы":"Membership"}</a>
+   <strong>VETO <span>CHARTS</span></strong>
+   <button onClick={()=>setRu(v=>!v)} type="button">{ru?"RU / EN":"EN / RU"}</button>
+  </header>
+  <div className="vc-billing-layout">
+   <section className="vc-billing-intro">
+    <small>VETO / SECURE MEMBERSHIP</small>
+    <h1>{ru?"Исследуй глубже.":"Research without limits."}</h1>
+    <p>{ru
+     ?"Один платёж — один оплаченный период. Мы не списываем деньги автоматически. Права открываются только после серверного подтверждения NOWPayments."
+     :"One payment buys one period. There are no recurring charges. Access opens only after independent server verification from NOWPayments."}</p>
+    <ul>
+     <li><ShieldCheck size={17}/>{ru?"Платёж проверяется сервером":"Server-verified payment"}</li>
+     <li><LockKeyhole size={17}/>{ru?"Отдельная база Charts":"Separate Charts database"}</li>
+     <li><Wallet size={17}/>{ru?"Криптовалюта через NOWPayments":"Crypto via NOWPayments"}</li>
+    </ul>
+   </section>
+   <section className="vc-billing-card">
+    <div className="vc-billing-kicker">VETO / {order?"PAYMENT STATUS":"PLAN SELECTION"}</div>
+    {checking?<p role="status">{ru?"Проверяем платежный сервис…":"Checking payment availability…"}</p>:
+     !ready?<div className="vc-billing-locked" role="status">
+      <LockKeyhole size={27}/>
+      <h2>{ru?"Оплата ещё не открыта":"Payments aren't live yet"}</h2>
+      <p>{ru?"Подключаем NOWPayments. Пока система выключена, не нужно отправлять криптовалюту.":
+       "NOWPayments is being connected. Never send crypto before the checkout is enabled."}</p>
+      <a href="/pricing">{ru?"Вернуться к тарифам":"Back to plans"}<ArrowRight size={14}/></a>
+     </div>:
+     !order?<>
+      <h2>{ru?"Ваш тариф":"Your membership"}</h2>
+      <div className="vc-billing-segments" role="group" aria-label={ru?"Тариф":"Plan"}>
+       {(["PLUS","PRO"] as const).map(p=><button type="button" key={p}
+        aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
+      </div>
+      <div className="vc-billing-segments" role="group" aria-label={ru?"Период":"Period"}>
+       <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
+       <button type="button" aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+      </div>
+      <label htmlFor="vc-billing-currency">{ru?"Монета и сеть":"Coin and network"}</label>
+      <select id="vc-billing-currency" value={coin} onChange={e=>setCoin(e.target.value as Coin)}>
+       {COINS.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
+      </select>
+      <div className="vc-billing-total"><span>{ru?"РАЗОВЫЙ ПЛАТЁЖ":"ONE-TIME CHARGE"}</span>
+       <strong>{"$"+amount}</strong><small>USD</small></div>
+      <p className="vc-billing-muted">{ru
+       ?"Сначала создайте заказ. Отправляйте монеты только после появления проверенного адреса и сети."
+       :"Create an order first. Send coins only after you see the verified payment address and network."}</p>
+      <button type="button" className="vc-billing-primary" disabled={busy}
+       onClick={()=>void create()}>{busy?(ru?"Создаём…":"Creating…"):(ru?"Создать защищённый платёж":"Create secure payment")}<ArrowRight size={16}/></button>
+      <p className="vc-billing-muted">{ru?"Продление вручную. Смена плана после окончания периода.":"Manual renewal. Change plan after your current period."}</p>
+     </>:<>
+      <div className="vc-billing-status">
+       <small>{order.plan} / {order.cycle.toUpperCase()}</small>
+       <h2>{paid?(ru?"Доступ активирован":"Access activated"):
+        order.status==="finished"?(ru?"Сверяем подписку":"Verifying membership"):
+        order.status==="refunded"?(ru?"Возврат платежа":"Payment refunded"):
+        ["failed","expired"].includes(order.status)?(ru?"Платёж не прошёл":"Payment not completed"):
+        (ru?"Ожидаем оплату":"Awaiting payment")}</h2>
+       <span>STATUS / {order.status.toUpperCase()}</span>
+      </div>
+      {paid?<div className="vc-billing-paid" role="status">
+       <CheckCircle2 size={34}/>
+       <p>{ru?"Ваша подписка записана в серверной базе Charts. Добро пожаловать!":"Your paid access is recorded in the Charts server. Welcome!"}</p>
+       <a href="/account">{ru?"Перейти в кабинет":"Open account"}<ArrowRight size={16}/></a>
+      </div>:
+      order.payAddress&&!finalStates.has(order.status)?<>
+       <div className="vc-billing-detail"><small>{ru?"Сеть":"Network"}</small><strong>{order.payCurrency.toUpperCase()}</strong></div>
+       <div className="vc-billing-detail"><small>{ru?"Точная сумма":"Exact amount"}</small><strong>{order.payAmount??"—"}</strong></div>
+       <div className="vc-billing-address"><small>{ru?"Адрес NOWPayments":"NOWPayments address"}</small>
+        <div><code>{order.payAddress}</code><button type="button" aria-label="Copy address" onClick={()=>void navigator.clipboard.writeText(order.payAddress??"")}><Copy size={16}/></button></div>
+       </div>
+       {order.payExtraId?<div className="vc-billing-detail"><small>MEMO / TAG</small><strong>{order.payExtraId}</strong></div>:null}
+       <p className="vc-billing-warning"><AlertCircle size={16}/>{ru
+        ?"Не отправляйте средства в другой сети или повторно. Это может привести к безвозвратной потере."
+        :"Do not use a different network or pay twice. This may permanently lose your funds."}</p>
+       <button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
+        <RefreshCw size={16}/>{ru?"Проверить оплату":"Verify payment"}</button>
+      </>:<div className="vc-billing-muted" role="status">
+       {ru?"Не переводите средства повторно, пока статус не подтверждён.":"Do not resend funds until the status is verified."}
+      </div>}
+      <p className="vc-billing-orderid">{ru?"Заказ":"Order"}: <code>{order.orderId}</code></p>
+      <a className="vc-billing-return" href="/account">{ru?"Открыть кабинет":"Open account"}<ExternalLink size={15}/></a>
+     </>}
+    {error?<p role="alert" className="vc-billing-error">{error}</p>:null}
+   </section>
+  </div>
+  <footer className="vc-billing-footer">VETO CHARTS · MARGARYAN LABS <a href="/support">{ru?"Поддержка":"Support"}</a></footer>
+ </main>;
+}
