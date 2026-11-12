@@ -767,7 +767,7 @@ export function VetoChartsCommunity() {
                   <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.unverified}</span>
                 </div>
               </article>)}
-              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setActiveTag("all");setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>
+              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setActiveTag("all");setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
             </div>
           </>}
           {tab==="discussions"&&<section className="vcom-topic-view">
