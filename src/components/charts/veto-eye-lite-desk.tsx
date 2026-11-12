@@ -12,6 +12,15 @@ const hubs=[
   {id:"tyo",ru:"Токио",en:"Tokyo"},
   {id:"dxb",ru:"Дубай",en:"Dubai"},
 ] as const;
+function policyTitle(title:string,source:"FED_MONETARY"|"EU_SANCTIONS_GUIDANCE",ru:boolean){
+  if(!ru)return title;
+  if(/federal reserve issues fomc statement/i.test(title))return "ФРС опубликовала заявление FOMC";
+  if(/minutes of the federal open market committee/i.test(title))return "Протокол заседания Федерального комитета FOMC";
+  if(/discount rate meetings/i.test(title))return "Протокол заседаний ФРС по дисконтной ставке";
+  if(/federal reserve announces/i.test(title))return "Официальное объявление Федеральной резервной системы";
+  if(/sanctions guidance/i.test(title))return "Обновление разъяснений по санкциям Еврокомиссии";
+  return source==="FED_MONETARY"?"Документ Федеральной резервной системы":"Документ Европейской комиссии";
+}
 const utc=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-US",{
   timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"
 })+" UTC";
@@ -81,7 +90,7 @@ export function VetoEyeLiteDesk({
       </div>:mode==="policy"?sortedPolicy.slice(0,itemsVisible).map(doc=>
         <button type="button" key={doc.id} className="vel-feed-entry" data-selected={focusPolicy?.id===doc.id} onClick={()=>onPolicy(doc)}>
           <span className="vel-feed-top"><span>{doc.source==="FED_MONETARY"?"FED / POLICY":"EU / GUIDANCE"}</span><time>{utc(doc.publishedAt,ru)}</time></span>
-          <strong>{doc.title}</strong><span className="vel-feed-location"><MapPinned size={12} aria-hidden="true"/>{doc.publisherCity}</span>
+          <strong>{policyTitle(doc.title,doc.source,ru)}</strong>{ru?<small className="vel-feed-original" lang="en">{doc.title}</small>:null}<span className="vel-feed-location"><MapPinned size={12} aria-hidden="true"/>{doc.publisherCity}</span>
         </button>
       ):sortedWorld.slice(0,itemsVisible).map(evt=>
         <button type="button" key={evt.id} className="vel-feed-entry" data-selected={focusWorld?.id===evt.id} onClick={()=>onWorld(evt)}>

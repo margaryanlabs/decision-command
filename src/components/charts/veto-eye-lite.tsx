@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
+import { useVetoEyeLiveContext, VetoEyePulseStrip, VetoEyeContextBoard } from "./veto-eye-lite-context";
+import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const [ru,setRu]=useState(true);
+  const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   useEffect(()=>{setRu(navigator.language.toLowerCase().startsWith("ru"));},[]);
   return <div className="veto-client-shell vel-shell" data-veto-eye-lite="obsidian-v2">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
@@ -39,9 +42,16 @@ export function VetoEyeLitePage() {
           <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
         </div>
       </div>
+      <VetoEyePulseStrip data={liveContext} state={liveState} ru={ru}/>
       <div className="vel-world-frame">
         <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode/>
+        <a href="#eye-lite-context" className="vel-globe-news-link" aria-label={ru?"Перейти к мировым новостям и социальным сигналам":"Open world news and social context"}>
+          <span>{ru?"ГЛОБАЛЬНЫЙ КОНТЕКСТ":"GLOBAL CONTEXT"}</span>
+          <strong>{liveState==="ready"?(liveContext.news.length+" "+(ru?"новостей":"news")+" · "+liveContext.social.length+" "+(ru?"соцсигналов":"social")):(ru?"Проверка источников":"Checking sources")}</strong>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
+      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}/>
       <div className="vel-research-footer">
         <div>
           <span>{ru?"КАК ЧИТАТЬ КАРТУ":"HOW TO READ THE MAP"}</span>
@@ -51,6 +61,6 @@ export function VetoEyeLitePage() {
         <Link to="/veto-charts">{ru?"Открыть торговый терминал":"Open trading terminal"}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники: ФРС · Еврокомиссия · NASA · USGS":"Sources: Federal Reserve · European Commission · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Данные: ФРС · ЕС · GDELT · Bluesky · Alternative.me · NASA · USGS":"Data: Fed · EU · GDELT · Bluesky · Alternative.me · NASA · USGS"}</span></footer>
   </div>;
 }

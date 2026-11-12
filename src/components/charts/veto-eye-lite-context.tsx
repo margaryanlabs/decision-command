@@ -1,0 +1,220 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { eyeSentimentLabel, eyeTopicLabel, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
+
+type LoadState="loading"|"ready"|"error";
+const empty:EyeLiveContext={asOf:0,news:[],social:[],sentiment:null,
+  sources:{news:"UNAVAILABLE",social:"UNAVAILABLE",sentiment:"UNAVAILABLE",x:"NOT_CONNECTED"}};
+function cleanData(raw:unknown):EyeLiveContext{
+  if(!raw||typeof raw!=="object")throw Error("INVALID_CONTEXT");
+  const obj=raw as EyeLiveContext;
+  if(!Array.isArray(obj.news)||!Array.isArray(obj.social)||typeof obj.sources!=="object")throw Error("INVALID_CONTEXT");
+  return obj;
+}
+export function useVetoEyeLiveContext(){
+  const [data,setData]=useState<EyeLiveContext>(empty);
+  const [state,setState]=useState<LoadState>("loading");
+  const [nonce,refresh]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const load=async()=>{
+      try{
+        const response=await fetch("/api/eye-lite-context",{signal:controller.signal,cache:"no-store"});
+        if(!response.ok)throw Error("UPSTREAM");
+        const payload=cleanData(await response.json());
+        if(!controller.signal.aborted){setData(payload);setState("ready");}
+      }catch{if(!controller.signal.aborted)setState("error");}
+    };
+    void load();
+    const interval=window.setInterval(()=>{void load();},4*60*1000);
+    return()=>{controller.abort();window.clearInterval(interval);};
+  },[nonce]);
+  return {data,state,reload:()=>{setState("loading");refresh(x=>x+1);}};
+}
+const fmt=(at:number,ru:boolean)=>{
+  if(!Number.isFinite(at)||at<=0)return "—";
+  return new Date(at).toLocaleString(ru?"ru-RU":"en-GB",{
+    timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
+};
+const statusName=(state:string,ru:boolean)=>state==="READY"?(ru?"Данные получены":"Loaded"):state==="EMPTY"?
+  (ru?"Нет записей":"No records"):(ru?"Недоступно":"Unavailable");
+
+export function VetoEyePulseStrip({data,state,ru}:{
+  data:EyeLiveContext;state:LoadState;ru:boolean;
+}){
+  return <section className="vel-pulse-strip" aria-label={ru?"Состояние мировых источников":"World source status"}>
+    <div className="vel-stat">
+      <Newspaper size={17} aria-hidden="true"/>
+      <span><strong>{state==="loading"?"…":data.sources.news==="READY"?data.news.length:"—"}</strong>
+        <small>{ru?"Заголовков в выборке":"News in sample"}</small></span>
+      <i data-available={data.sources.news==="READY"}/>
+    </div>
+    <div className="vel-stat">
+      <RadioTower size={17} aria-hidden="true"/>
+      <span><strong>{state==="loading"?"…":data.sources.social==="READY"?data.social.length:"—"}</strong>
+        <small>{ru?"Постов Bluesky":"Bluesky posts"}</small></span>
+      <i data-available={data.sources.social==="READY"}/>
+    </div>
+    <div className="vel-stat">
+      <Activity size={17} aria-hidden="true"/>
+      <span><strong>{data.sentiment?.value??"—"}{data.sentiment?"/100":""}</strong>
+        <small>{ru?"Страх и жадность (крипто)":"Crypto Fear & Greed"}</small></span>
+      <i data-available={!!data.sentiment}/>
+    </div>
+    <div className="vel-stat vel-stat-connect">
+      <ShieldCheck size={17} aria-hidden="true"/>
+      <span><strong>{ru?"X не подключён":"X unavailable"}</strong><small>{ru?"Без выдуманных постов":"No simulated tweets"}</small></span>
+      <i data-available={false}/>
+    </div>
+  </section>;
+}
+
+const checkLens:{[K in EyeTopic]:[string,string]}={
+  MACRO:["Проверяйте экономические ожидания и решение ЦБ отдельно; сравните реакцию доходностей облигаций, DXY, золота и BTC.",
+    "Check consensus and central-bank decisions separately; compare treasury yields, DXY, gold and BTC."],
+  CRYPTO:["Сопоставляйте новость со спотовым объёмом, funding, открытым интересом и ликвидностью. Сам заголовок не доказывает направление рынка.",
+    "Compare headlines with spot volume, funding, open interest and liquidity. A title is not directional evidence."],
+  ENERGY:["Проверяйте нефтяные котировки, энергетическую инфляцию и ожидания ставок. Не приписывайте движение одному заголовку.",
+    "Inspect oil prices, energy inflation and rates expectations; avoid single-headline causality."],
+  GEOPOLITICS:["Уточняйте первоисточник, время и фактические ограничения; затем проверяйте сырьё, доллар и волатильность.",
+    "Verify original statements, timing and actual restrictions; then inspect commodities, USD and volatility."],
+  EQUITIES:["Проверяйте реальные отчёты, ожидания аналитиков и движение индексов; различайте реакцию сектора и рынка в целом.",
+    "Check official earnings, consensus and index reactions; distinguish sector moves from broad market moves."],
+  GENERAL:["Первый шаг — прочитать первоисточник и установить, какие финансовые активы действительно связаны с событием.",
+    "First read the original source and establish whether any financial assets are actually relevant."],
+};
+const lenses:Record<EyeTopic,string[]>={MACRO:["ФРС / ставки","USD / UST","Золото / BTC"],CRYPTO:["Крипторынок","BTC / ETH","Ликвидность"],
+  ENERGY:["Энергетика","Нефть","Инфляционные ожидания"],GEOPOLITICS:["Геополитика","Сырьё","Риск-аппетит"],
+  EQUITIES:["Фондовый рынок","Индексы","Риск-активы"],GENERAL:["Событие","Первоисточник","Рыночные данные"]};
+const lensesEn:Record<EyeTopic,string[]>={MACRO:["Fed / rates","USD / UST","Gold / BTC"],CRYPTO:["Crypto","BTC / ETH","Liquidity"],
+  ENERGY:["Energy","Oil","Inflation"],GEOPOLITICS:["Geopolitics","Commodities","Risk appetite"],
+  EQUITIES:["Equities","Indices","Risk assets"],GENERAL:["Event","Primary source","Market data"]};
+const filters:EyeTopic[]=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"];
+
+export function VetoEyeContextBoard({data,state,reload,ru}:{
+  data:EyeLiveContext;state:LoadState;reload:()=>void;ru:boolean;
+}){
+  const [tab,setTab]=useState<"news"|"social">("news");
+  const [topic,setTopic]=useState<EyeTopic|"ALL">("ALL");
+  const [selectedId,setSelectedId]=useState("");
+  const [query,setQuery]=useState("");
+  const [more,setMore]=useState(false);
+  const list=useMemo(()=>data.news.filter(article=>(topic==="ALL"||article.topic===topic)&&
+    (!query||article.title.toLowerCase().includes(query.toLowerCase())||article.source.toLowerCase().includes(query.toLowerCase()))),
+  [data.news,topic,query]);
+  const selected=list.find(x=>x.id===selectedId)??list[0]??null;
+  const social=data.social.filter(x=>!query||x.text.toLowerCase().includes(query.toLowerCase())||
+    x.author.toLowerCase().includes(query.toLowerCase()));
+  const topTopics=filters.map(cat=>({cat,count:data.news.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
+    .sort((a,b)=>b.count-a.count).slice(0,3);
+  const sourceTime=fmt(data.asOf,ru);
+  return <section className="vel-context-board" id="eye-lite-context" aria-label={ru?"Глобальные новости и рыночный контекст":"Global news and market context"}>
+    <div className="vel-context-heading">
+      <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> VETO / GLOBAL CONTEXT</span>
+        <h2>{ru?"Контекст вокруг рынка":"Context around the market"}</h2>
+        <p>{ru?"Новости, открытые обсуждения и наблюдаемое настроение крипторынка. Факты отдельно от гипотез.":
+          "Public headlines, discussion and observed crypto sentiment. Facts and hypotheses kept separate."}</p></div>
+      <div className="vel-context-updated"><span><Clock3 size={13} aria-hidden="true"/>{state==="ready"?sourceTime:(ru?"Проверяем источники":"Checking sources")}</span>
+        <button type="button" onClick={reload} title={ru?"Обновить":"Refresh"} aria-label={ru?"Обновить данные":"Refresh context"}><RefreshCw size={16}/></button></div>
+    </div>
+    <div className="vel-context-top">
+      <article className="vel-overview-card">
+        <div className="vel-card-heading"><Globe2 size={16} aria-hidden="true"/>{ru?"Что в информационном поле":"What the sources cover"}</div>
+        {topTopics.length?<div className="vel-topic-list">{topTopics.map(x=>
+          <button type="button" key={x.cat} onClick={()=>{setTab("news");setTopic(x.cat);setMore(false);}}>
+            <span>{eyeTopicLabel(x.cat,ru)}</span><strong>{x.count}</strong></button>)}</div>:
+          <p className="vel-muted">{state==="loading"?(ru?"Получаем данные…":"Loading…"):(ru?"Новостная лента пока недоступна.":"No available news items.")}</p>}
+        <small>{ru?"Частоты тем только в полученной выборке GDELT — не оценка настроений или важности.":"Topic counts only in the retrieved GDELT sample, not a sentiment or importance score."}</small>
+      </article>
+      <article className="vel-sentiment-card">
+        <div className="vel-card-heading"><Activity size={16} aria-hidden="true"/>{ru?"Настроение крипторынка":"Crypto market sentiment"}</div>
+        {data.sentiment?<><div className="vel-sentiment-main"><strong>{data.sentiment.value}<span>/100</span></strong>
+          <span>{eyeSentimentLabel(data.sentiment.value,ru)}</span></div>
+          <div className="vel-sentiment-scale" role="img" aria-label={(ru?"Страх и жадность: ":"Fear & Greed: ")+data.sentiment.value}>
+            <i style={{left:data.sentiment.value+"%"}}/></div>
+          <small>{ru?"Последнее наблюдение: ":"Latest reading: "}{fmt(data.sentiment.publishedAt,ru)}</small></>:
+          <div className="vel-data-empty"><CircleAlert size={16}/>{ru?"Индекс сейчас недоступен.":"Index currently unavailable."}</div>}
+        <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">
+          {ru?"Источник: Alternative.me · криптоиндекс, не X":"Source: Alternative.me · crypto index, not X"}<ArrowUpRight size={13}/></a>
+      </article>
+      <article className="vel-research-card">
+        <div className="vel-card-heading"><Link2 size={16} aria-hidden="true"/>{ru?"Как проверять влияние":"Test market impact"}</div>
+        <div className="vel-research-chain"><span>{ru?"Источник":"Source"}</span><b>→</b><span>{ru?"Гипотеза":"Hypothesis"}</span><b>→</b><span>{ru?"Реакция":"Reaction"}</span></div>
+        <p>{ru?"Связь новости с активом — тема для исследования, а не прогноз. Сравнивайте время публикации, ожидания и реальные цены.":
+          "An asset link is a research lead, not a forecast. Compare release time, consensus and actual prices."}</p>
+        <Link to="/veto-charts">{ru?"Перейти к графику":"Open trading charts"}<ArrowUpRight size={14}/></Link>
+      </article>
+    </div>
+    <div className="vel-brief-layout">
+      <div className="vel-feed-panel">
+        <div className="vel-feed-header">
+          <div><span className="vel-section-kicker">INTELLIGENCE FEED</span><h3>{ru?"Лента событий":"Event feed"}</h3></div>
+          <div className="vel-feed-tabs" role="group" aria-label={ru?"Тип информации":"Information type"}>
+            <button type="button" aria-pressed={tab==="news"} onClick={()=>{setTab("news");setMore(false);}}><Newspaper size={14}/>{ru?"Новости":"News"}</button>
+            <button type="button" aria-pressed={tab==="social"} onClick={()=>{setTab("social");setMore(false);}}><RadioTower size={14}/>{ru?"Соцсети":"Social"}</button>
+          </div>
+        </div>
+        <div className="vel-news-filter">
+          <label><Search size={14} aria-hidden="true"/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+            placeholder={ru?"Поиск по источникам":"Filter the feed"} aria-label={ru?"Поиск по ленте":"Search feed"}/></label>
+          {tab==="news"?<div className="vel-topic-filters"><button type="button" aria-pressed={topic==="ALL"} onClick={()=>setTopic("ALL")}>{ru?"Все":"All"}</button>
+            {filters.map(t=><button key={t} type="button" aria-pressed={topic===t} onClick={()=>setTopic(t)}>{eyeTopicLabel(t,ru)}</button>)}</div>:null}
+        </div>
+        <div className="vel-feed-items">
+          {tab==="news"?list.slice(0,more?15:6).map(item=>
+            <article key={item.id} className="vel-news-item" data-selected={selected?.id===item.id}>
+              <button type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selected?.id===item.id}>
+                <span className="vel-news-meta"><b>{eyeTopicLabel(item.topic,ru)}</b><span>{item.source}</span><time>{fmt(item.publishedAt,ru)}</time></span>
+                <strong>{item.title}</strong>
+                <small>{ru?"Оригинальный заголовок · ":"Original headline · "}{item.assets.length?
+                  (ru?"Темы для проверки: ":"Research assets: ")+item.assets.join(" · "):
+                  (ru?"Связь с активами не установлена":"No asset link identified")}</small>
+              </button>
+              <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={ru?"Открыть оригинал новости":"Open news source"}><ExternalLink size={16}/></a>
+            </article>
+          ):tab==="social"?social.slice(0,more?10:5).map(post=>
+            <article className="vel-social-item" key={post.id}>
+              <div className="vel-social-avatar" aria-hidden="true">@</div>
+              <div><span><strong>@{post.author}</strong><time>{fmt(post.publishedAt,ru)}</time></span>
+                <p>{post.text}</p><small>{ru?"Открытая дискуссия · не проверенная новость":"Public discussion · unverified claim"} · ♥ {post.likes}</small></div>
+              <a href={post.url} target="_blank" rel="noopener noreferrer" aria-label={ru?"Открыть оригинальный пост":"Open original post"}><ExternalLink size={15}/></a>
+            </article>
+          ):null}
+          {(tab==="news"?list.length:social.length)===0?<div className="vel-data-empty"><CircleAlert size={17}/>
+            {state==="loading"?(ru?"Загружаем источники…":"Loading sources…"):state==="error"?
+              (ru?"Не удалось загрузить контекст.":"Context feed unavailable."):
+              (ru?"По этому фильтру подтверждённых записей нет.":"No available entries in this filter.")}</div>:null}
+        </div>
+        {(tab==="news"?list.length:social.length)>(tab==="news"?6:5)?
+          <button className="vel-feed-more" onClick={()=>setMore(x=>!x)} type="button">{more?(ru?"Свернуть":"Show less"):(ru?"Ещё записи":"More entries")}<ChevronDown size={14}/></button>:null}
+        <footer className="vel-feed-disclosure"><ShieldCheck size={15}/>
+          {tab==="news"?(ru?"GDELT — обнаружение заголовков; статьи принадлежат издателям.":"GDELT finds headlines; publishers own their articles."):
+            (ru?"Bluesky — пользовательские сообщения. X/Twitter не подключён.":"Bluesky public posts. X/Twitter not connected.")}</footer>
+      </div>
+      <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
+        <div className="vel-card-heading"><BookOpenCheck size={17}/>{ru?"Контекст выбранной новости":"Selected headline context"}</div>
+        {selected&&tab==="news"?<div className="vel-impact-selection">
+          <span className="vel-impact-source">{selected.source} · {fmt(selected.publishedAt,ru)}</span>
+          <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
+          <p>{selected.title}</p><p className="vel-impact-advice">{checkLens[selected.topic][ru?0:1]}</p>
+          <div className="vel-relations" aria-label={ru?"Гипотезы для проверки":"Research links"}>
+            {(ru?lenses:lensesEn)[selected.topic].map((label,i)=><div key={label}>
+              <span className={i===2?"vel-relation-highlight":""}>{label}</span>
+              {i!==2?<i aria-hidden="true">↓</i>:null}</div>)}
+          </div>
+          <div className="vel-context-hypothesis"><CircleAlert size={16}/>{ru?
+            "Это семантическая классификация заголовка, а не AI-прогноз и не доказанная корреляция.":
+            "Keyword classification only — neither AI prediction nor established correlation."}</div>
+          <a href={selected.url} target="_blank" rel="noopener noreferrer">{ru?"Читать первоисточник":"Read original source"}<ExternalLink size={14}/></a>
+        </div>:<p className="vel-muted">{tab==="social"?(ru?"Сообщения соцсетей — не доказательства. Проверяйте информацию по первоисточникам.":
+          "Social posts are unverified; confirm claims with original sources."):
+          (ru?"Выберите новость из ленты слева, чтобы изучить её тему и возможные связи.":"Select a headline to examine themes and candidate links.")}</p>}
+        <div className="vel-impact-status"><div><span>{ru?"Лента новостей":"News feed"}</span><strong data-state={data.sources.news}>{statusName(data.sources.news,ru)}</strong></div>
+          <div><span>Bluesky</span><strong data-state={data.sources.social}>{statusName(data.sources.social,ru)}</strong></div>
+          <div><span>X / Twitter</span><strong data-state="UNAVAILABLE">{ru?"Не подключено":"Not connected"}</strong></div>
+          <div><span>{ru?"Криптоиндекс":"Crypto index"}</span><strong data-state={data.sources.sentiment}>{statusName(data.sources.sentiment,ru)}</strong></div></div>
+      </aside>
+    </div>
+  </section>;
+}
