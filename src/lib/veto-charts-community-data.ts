@@ -38,13 +38,8 @@ export type CommunityCommentRow = {
   created_at: string;
 };
 
-const safeName = (user:User):string => {
-  const candidate = typeof user.user_metadata?.full_name === "string"
-    ? user.user_metadata.full_name
-    : typeof user.user_metadata?.name === "string" ? user.user_metadata.name : "";
-  const raw = candidate.trim().replace(/[\u0000-\u001f\u007f]/g,"");
-  return raw.length >= 2 ? raw.slice(0,48) : "VETO Member "+user.id.slice(0,5).toUpperCase();
-};
+// Never disclose Auth email or full-name metadata to other traders by default.
+const safeName = (user:User):string => "VETO Member "+user.id.slice(0,5).toUpperCase();
 const cleanError = (error: {message:string} | null, fallback:string) =>
   new Error(error?.message || fallback);
 
