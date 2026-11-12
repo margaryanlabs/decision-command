@@ -1,0 +1,45 @@
+# VETO Charts — Obsidian Glass / Visual Language v1
+
+Status: implementation branch (NOT deployed). Base: `release/veto-charts-v140-academy-labs-20261112`.
+
+## Intent / Назначение
+
+A premium, restrained glass layer for navigational chrome, research cards and secondary panels. Keep all chart marks and financial states visually honest and extremely legible.
+
+Премиальный, но сдержанный эффект стекла для навигации, аналитических карточек и вторичных панелей. Цены, риск, исходы сделок и достоверность данных не превращаются в декоративный элемент.
+
+## Canonical tokens / Токены
+
+| Purpose | CSS variable | Value |
+|---|---|---|
+| Canvas | `--vog-obsidian` | `#0b0e13` |
+| Elevated | `--vog-graphite` | `#171b23` |
+| Brand wine | `--vog-wine` | `#75283f` |
+| Brand light | `--vog-wine-bright` | `#a54761` |
+| Accessible accent | `--vog-rose` | `#d1a0b1` |
+| Readable text | `--vog-ink` | `#e8eaf0` |
+| Secondary text | `--vog-muted` | `#adb6c4` |
+
+## Coverage / Разделы
+
+- Terminal: header, right inspector, Decision Surface, Paper Dock and optional Paper evidence ledger.
+- Landing: product navigation, benefit cards, research/process cards and calls to action.
+- Account: authentication card, dashboard statistics, plan and shortcut surfaces.
+- Eye Lite: navigation and context only; globe GPU canvas remains untouched.
+- Academy: curriculum cards and labs navigation; reading surfaces remain opaque.
+- Community: `.vcom-*` selectors provided for integration once that independent feature branch is merged.
+
+## Safety constraints / Границы
+
+- Only included in the HTML link list when `VITE_VETO_CHARTS_PRODUCT_SITE=true`; never globally restyle Intelligence.
+- This stylesheet must not change real market palettes: `--v19-plot`, `--v19-grid`, `--v19-bull`, `--v19-bear`, candles, P&L, SL, risk, LIVE/STALE flags.
+- Keep all chart canvases/SVGs unblurred, without a translucent backdrop.
+- Backdrop blur on selected desktop panels only (800px+); disabled on smaller viewports.
+- Preserve all RU/EN copy and accessibility focus treatment; no new labels/data introduced by the visual layer.
+- Light theme stays under its existing high-contrast design contract.
+- No auth, payment, database, API, Trading/Intelligence backend or Render configuration changes.
+- Before promotion: run `node --test tests/veto-charts-obsidian-glass.test.mjs`, `npm run typecheck:charts`, full Charts build and browser QA on desktop/mobile, check contrast with existing low-vision and motion settings.
+
+## Rollout
+
+Merge through the centrally managed Charts release only, after reconciling the latest Academy, Eye Lite, Community and Commerce branches. The new CSS rule layer is isolated and must be tested against their final integrated state. Do not change the production domain or Render branch as part of this feature PR.
