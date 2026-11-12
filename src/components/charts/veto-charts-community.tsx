@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
+import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
 import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import "./veto-charts-community.css";
 
@@ -112,7 +113,7 @@ const copy = {
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
     mine:"Мои идеи", myIdeasEmpty:"У вас пока нет опубликованных идей.",
-    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", followingFeed:"Подписки", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить", copied:"Ссылка на идею скопирована.",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", commentReport:"Пожаловаться на комментарий", commentReportReason:"Почему комментарий нарушает правила?", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", followingFeed:"Подписки", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить", copied:"Ссылка на идею скопирована.",
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
@@ -167,7 +168,7 @@ const copy = {
     openLater:"Available after launch",
     profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
     mine:"My ideas",myIdeasEmpty:"You have not published any ideas yet.",
-    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", profileName:"Community name", profileBio:"About me", profileSave:"Save profile", profileSaved:"Profile updated.", follow:"Follow", followingFeed:"Following authors", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh", copied:"Idea link copied.",
+    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", commentReport:"Report comment", commentReportReason:"Why does this comment violate the rules?", profileName:"Community name", profileBio:"About me", profileSave:"Save profile", profileSaved:"Profile updated.", follow:"Follow", followingFeed:"Following authors", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh", copied:"Idea link copied.",
   },
 } as const;
 
@@ -247,6 +248,8 @@ export function VetoChartsCommunity() {
   const [busy,setBusy] = useState(false);
   const [reportOpen,setReportOpen] = useState(false);
   const [reportText,setReportText] = useState("");
+  const [reportedCommentId,setReportedCommentId] = useState<string|null>(null);
+  const [reportedCommentReason,setReportedCommentReason] = useState("");
   const deepLinkAttempt=useRef<string|null>(null);
   const [profileDraft,setProfileDraft] = useState("");
   const [profileBio,setProfileBio] = useState("");
@@ -288,7 +291,7 @@ export function VetoChartsCommunity() {
     query,topic,mineOnly,savedOnly,followingOnly,community.bookmarks,sampleSaved,community.follows]);
   const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setQuery("");};
   const openIdea=(idea:Idea,challengeMode=false)=>{
-    setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");
+    setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");setReportedCommentId(null);setReportedCommentReason("");
     if(!idea.sample&&typeof window!=="undefined"){
       const url=new URL(window.location.href);
       url.searchParams.set("idea",idea.id);
@@ -406,6 +409,19 @@ export function VetoChartsCommunity() {
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
   };
+  const submitCommentReport=async()=>{
+    if(!reportedCommentId||reportedCommentReason.trim().length<15||!requireMember()
+      ||!community.user||!community.client)return;
+    setBusy(true);
+    try{
+      await ensureChartsCommunityProfile(community.client,community.user,language);
+      await reportCommunityComment(community.client,community.user.id,
+        reportedCommentId,reportedCommentReason);
+      setReportedCommentId(null);setReportedCommentReason("");
+      setNotice(t.reportSent);
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
   const changeFollow=async()=>{
     if(!profileAuthorId||!requireMember()||!community.user||!community.client)return;
     if(profileAuthorId===community.user.id)return;
@@ -442,9 +458,9 @@ export function VetoChartsCommunity() {
     finally{setBusy(false);}
   };
   const displayedComments=selected?.sample
-    ?(comments[selected.id]||[]).map(body=>({body,name:ru?"Вы":"You"}))
+    ?(comments[selected.id]||[]).map(body=>({body,name:ru?"Вы":"You",id:null as string|null}))
     :(selected?(community.commentMap[selected.id]||[]).map(item=>({
-      body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",
+      body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",id:item.id,
     })):[]);
 
   const profileIdeas=profileAuthorId
@@ -622,7 +638,19 @@ export function VetoChartsCommunity() {
         {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
-          {displayedComments.length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:displayedComments.map((comment,i)=><p key={i} className="vcom-preview-comment"><strong>{comment.name}</strong>{comment.body}</p>)}
+          {displayedComments.length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:displayedComments.map((comment,i)=><div key={comment.id||i} className="vcom-preview-comment">
+            <strong>{comment.name}</strong><p>{comment.body}</p>
+            {comment.id&&<button className="vcom-comment-report-button" type="button" onClick={()=>{
+              setReportedCommentId(reportedCommentId===comment.id?null:comment.id);
+              setReportedCommentReason("");
+            }}><ShieldAlert size={13}/>{t.commentReport}</button>}
+            {comment.id&&reportedCommentId===comment.id&&<div className="vcom-comment-report-editor">
+              <textarea rows={3} maxLength={1000} placeholder={t.commentReportReason}
+                value={reportedCommentReason} onChange={e=>setReportedCommentReason(e.target.value)}/>
+              <button className="vcom-secondary" type="button" disabled={busy||reportedCommentReason.trim().length<15}
+                onClick={()=>void submitCommentReport()}>{busy?t.waiting:t.report}</button>
+            </div>}
+          </div>)}
           <label htmlFor="vcom-comment">{t.response}</label><textarea id="vcom-comment" value={discussionDraft} onChange={e=>setDiscussionDraft(e.target.value)} rows={3} placeholder={t.responsePlaceholder}/>
           <button type="button" className="vcom-primary" disabled={busy||discussionDraft.trim().length<3} onClick={()=>void addComment()}><Send size={15}/>{busy?t.waiting:selected.sample?t.sendPreview:t.send}</button>
         </div>
