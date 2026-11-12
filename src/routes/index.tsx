@@ -13,6 +13,7 @@ import {
   Waves,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { VetoChartsLanding } from "@/components/charts/veto-charts-v86-landing";
 import { PublicDataEvidence, PublicMarketPulse, PublicResearchExperience } from "@/components/public/public-intelligence";
 import { PublicProofTeaser } from "@/components/public/public-proof-teaser";
 import { PublicForwardResearchTeaser } from "@/components/public/public-forward-research-teaser";
@@ -27,10 +28,11 @@ import "@/components/public/veto-home-first-fold.css";
 import "@/components/public/veto-home-evidence.css";
 import "@/components/public/veto-home-editorial.css";
 
+const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
+      { title: chartsProductSite?"VETO Charts — Explain · Challenge · Decide · Paper · Measure":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {
         name: "description",
         content:
@@ -38,8 +40,12 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: Landing,
+  component: VetoHomeByProduct,
 });
+
+function VetoHomeByProduct(){
+ return chartsProductSite?<VetoChartsLanding/>:<Landing/>;
+}
 
 function Landing() {
   const { locale } = useI18n();

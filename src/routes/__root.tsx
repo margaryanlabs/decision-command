@@ -32,6 +32,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { ActiveAssetProvider } from "@/lib/active-asset-context";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { installLightContrastGuard } from "@/lib/light-contrast-guard";
+const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 
 function NotFoundComponent() {
   return (
@@ -90,14 +91,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#07090b" },
-      { title: "VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
+      { title: chartsProductSite?"VETO Charts — Market Research Terminal":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {
         name: "description",
         content:
           "VETO combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning.",
       },
       { name: "author", content: "VETO" },
-      { property: "og:title", content: "VETO — The Decision Command for Digital Assets" },
+      { property: "og:title", content: chartsProductSite?"VETO Charts — Evidence First":"VETO — The Decision Command for Digital Assets" },
       {
         property: "og:description",
         content:
@@ -157,9 +158,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <ActiveAssetProvider>
-        {pathname === "/eye" ? null : <CloudMemoryHydrator />}
-        <FunnelAnalytics />
-        {landing ? (
+        {!chartsProductSite&&pathname!=="/eye"?<CloudMemoryHydrator/>:null}
+        {!chartsProductSite&&<FunnelAnalytics />}
+        {landing&&!chartsProductSite ? (
           <div className="landing-public-nav-wrap">
             <PublicNav />
           </div>

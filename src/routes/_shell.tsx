@@ -125,5 +125,11 @@ function PrivateWorkspaceBoundary() {
 }
 
 function ShellLayout() {
+  const pathname=useRouterState({select:state=>state.location.pathname});
+  // The public Charts /account route uses separate consumer OTP + RLS; never
+  // require an institutional VETO Intelligence session for this route.
+  if(import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"&&
+    (pathname==="/account"||pathname==="/account/"))
+    return <Outlet/>;
   return <VetoShellSessionProvider><AppShell><PrivateWorkspaceBoundary /></AppShell></VetoShellSessionProvider>;
 }
