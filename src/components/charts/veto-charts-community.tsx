@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark, Copy,
@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
-import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import "./veto-charts-community.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
@@ -247,6 +247,7 @@ export function VetoChartsCommunity() {
   const [busy,setBusy] = useState(false);
   const [reportOpen,setReportOpen] = useState(false);
   const [reportText,setReportText] = useState("");
+  const deepLinkAttempt=useRef<string|null>(null);
   const [profileDraft,setProfileDraft] = useState("");
   const [profileBio,setProfileBio] = useState("");
   useEffect(()=>{
@@ -323,8 +324,26 @@ export function VetoChartsCommunity() {
     if(idea){
       setSelected(idea);
       if(community.client)void community.refreshComments(id).catch(()=>{});
+      return;
     }
-  },[community.loading,community.ideas,community.profiles,selected?.id]);
+    if(!community.client||deepLinkAttempt.current===id)return;
+    deepLinkAttempt.current=id;
+    void readCommunityIdea(community.client,id).then(result=>{
+      if(!result){setNotice(t.noItems);return;}
+      const row=result.idea;
+      const name=result.profile?.display_name||"VETO Member";
+      setSelected({
+        id:row.id,authorId:row.author_id,author:name,
+        initials:name.slice(0,1).toUpperCase(),symbol:row.symbol,
+        timeframe:row.timeframe.toUpperCase(),direction:row.direction,
+        title:{ru:row.title,en:row.title},
+        thesis:{ru:row.thesis,en:row.thesis},
+        invalidation:{ru:row.invalidation,en:row.invalidation},
+        published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
+      });
+      void community.refreshComments(id).catch(()=>{});
+    }).catch(error=>setNotice(error instanceof Error?error.message:String(error)));
+  },[community.loading,community.ideas,community.profiles,community.client,selected?.id]);
   const localToggle=(values:string[],item:string,setter:(value:string[])=>void)=>
     setter(values.includes(item)?values.filter(v=>v!==item):[...values,item]);
   const requireMember=():boolean=>{
