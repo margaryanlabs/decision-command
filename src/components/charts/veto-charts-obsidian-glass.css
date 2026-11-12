@@ -342,6 +342,19 @@ html[data-veto-charts-glass="true"] :is(.academy-practice,.veto-academy-checkpoi
     transform: none;
   }
 }
+/* Galaxy Z Fold inner display may exceed 800 CSS px but still needs touch-speed. */
+@media (pointer: coarse) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+  html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+  html[data-veto-charts-glass="true"] .vel-shell .vel-top,
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
+  html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Access: keyboard focus is consistent but never conveys a trading signal. */
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(a,button):focus-visible,
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(a,button,input):focus-visible,
