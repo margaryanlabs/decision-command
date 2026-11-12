@@ -69,7 +69,7 @@ async function rssNews(now:number):Promise<EyeHeadline[]>{
   if(results.every(r=>r.status==="rejected"))throw Error("RSS_ALL_UNAVAILABLE");
   const seen=new Set<string>();
   return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;})
-    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,24);
+    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,60);
 }
 /** GDELT broad discovery + publisher RSS resilience, both labelled by original source. */
 async function newsItems(now:number):Promise<EyeHeadline[]>{
