@@ -1,4 +1,4 @@
-import { eyeTopic, type EyeHeadline } from "./eye-lite-context";
+import { eyeTopic, type EyeHeadline } from "./eye-lite-context.ts";
 
 /** Fallback headline-only RSS. Publishers keep articles; VETO shows links and source time. */
 export type EyeRssSource="COINDESK"|"BBC_BUSINESS"|"FEDERAL_RESERVE";
