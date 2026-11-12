@@ -1,4 +1,5 @@
 import { Lightbulb, ShieldAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import type { AcademyLanguage } from "@/lib/academy-language";
 import "./academy-result-meaning.css";
 
@@ -7,7 +8,7 @@ const TITLE:Record<AcademyLanguage,{title:string;subtitle:string;note:string}> =
   en:{title:"WHAT THIS MEANS",subtitle:"Interpretation of the displayed learning scenario",note:"Not a forecast, live signal, or proof of profitable trading."},
   hy:{title:"ԻՆՉ Է ՍԱ ՆՇԱՆԱԿՈՒՄ",subtitle:"Ցուցադրված ուսումնական սցենարի մեկնաբանություն",note:"Ոչ կանխատեսում, ոչ ազդանշան, ոչ եկամտաբերության ապացույց։"},
 };
-function Shell({language,children}:{language:AcademyLanguage;children:React.ReactNode}){
+function Shell({language,children}:{language:AcademyLanguage;children:ReactNode}){
   const t=TITLE[language];
   return <aside className="veto-academy-result-meaning">
     <div className="veto-academy-result-meaning__header"><Lightbulb size={17}/><div><span>{t.title}</span><small>{t.subtitle}</small></div></div>
