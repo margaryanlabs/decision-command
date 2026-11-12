@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKey
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
+import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
@@ -583,6 +584,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <h3>{member?.displayName?"С возвращением, "+member.displayName:"VETO Command Center"}</h3>
                 <p>Ваш командный центр: наблюдения, Paper-боты, проверяемые решения и рынки в одном пространстве.</p>
               </div>
+              {member&&<VetoChartsFounderWelcome key={member.user.id} userId={member.user.id}
+                createdAt={member.user.created_at} locale={member.locale} displayName={member.displayName}
+                onOpenPaper={()=>setTab("bots")}/>}
               <section className="vc111-resume" aria-label="Продолжить работу">
                 <div className="vc111-resume-copy">
                   <span className="vc111-eyebrow">ПРОДОЛЖИТЬ ИССЛЕДОВАНИЕ</span>
