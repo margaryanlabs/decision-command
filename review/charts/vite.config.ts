@@ -1,11 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("./", import.meta.url));
 const source = fileURLToPath(new URL("../../src", import.meta.url));
 export default defineConfig({
   root,
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   // Do not expose production auth navigation in the standalone public review.
   define: { "import.meta.env.VITE_CHARTS_REVIEW": JSON.stringify("true") },
   // Publish only review/charts/public/veto-mark.svg, never the production
