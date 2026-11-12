@@ -24,9 +24,9 @@ export function eyeTopic(title:string):{topic:EyeTopic;assets:string[]}{
     if(topic!=="CRYPTO")return {topic,assets};
     const matched:string[]=[];
     for(const [ticker,pattern] of [
-      ["BTC",/\\b(bitcoin|btc)\\b/i],["ETH",/\\b(ethereum|eth)\\b/i],
-      ["ZEC",/\\b(zcash|zec)\\b/i],["XRP",/\\b(ripple|xrp)\\b/i],
-      ["SOL",/\\b(solana|sol)\\b/i]
+      ["BTC",/\b(bitcoin|btc)\b/i],["ETH",/\b(ethereum|eth)\b/i],
+      ["ZEC",/\b(zcash|zec)\b/i],["XRP",/\b(ripple|xrp)\b/i],
+      ["SOL",/\b(solana|sol)\b/i]
     ] as const)if(pattern.test(title))matched.push(ticker);
     return {topic,assets:matched};
   }
