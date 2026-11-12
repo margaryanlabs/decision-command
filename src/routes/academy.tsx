@@ -11,6 +11,7 @@ import { AcademyStrategyLab } from "@/components/academy/strategy-lab";
 import { AcademyMonteCarloLab } from "@/components/academy/monte-carlo-lab";
 import { AcademyBehaviorLab } from "@/components/academy/behavior-lab";
 import { AcademyResearchLab } from "@/components/academy/research-lab";
+import { AcademyLearningDesk } from "@/components/academy/academy-learning-desk";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -120,6 +121,7 @@ export function Academy() {
           </div>
         </section>
 
+        <AcademyLearningDesk language={language} />
         <section id="curriculum" className="border-t border-white/10 pt-10">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#923347]">/ {standalone ? "05" : "09"}</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
