@@ -207,3 +207,19 @@
 @media(max-width:550px){.vc86-eye-lite-link{min-height:36px;padding:7px 8px;gap:4px;font-size:10px}.vc86-landing .vc86-eye-lite-link svg{width:13px;height:13px}}
 @media(max-width:390px){.vc86-landing .vc86-signin{display:none}.vc86-eye-lite-link{padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.vc86-eye-lite-link{transition:none}.vc86-eye-lite-link:hover{transform:none}}
+
+/* Community shortcut keeps the feature discoverable when the landing nav collapses. */
+.vc86-landing .vc86-community-shortcut{display:none}
+@media(max-width:1120px){
+  .vc86-landing .vc86-community-shortcut{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:36px;height:36px;min-width:36px;border-radius:9px;
+    background:#21141c;border:1px solid rgba(195,91,99,.31);color:#d9a3b1;
+  }
+  .vc86-landing .vc86-community-shortcut span{display:none}
+  .vc86-landing .vc86-community-shortcut:hover{background:#34202b;border-color:#bc6d80}
+}
+@media(max-width:370px){
+  .vc86-landing .vc86-header{padding-inline:10px}
+  .vc86-landing .vc86-community-shortcut{width:30px;min-width:30px;height:34px}
+}
