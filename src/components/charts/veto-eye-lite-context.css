@@ -131,3 +131,6 @@ body:has([data-veto-eye-lite]) .veto-appearance-toggle{display:none!important}
 .vel-shell .vel-research-footer>a{background:#1b232c;border-color:#3d4b56;color:#e4e9ed}
 .vel-shell .vel-hubs summary{color:#a9b5c1}
 .vel-shell .vel-intro h1 em{color:#b4a2ad}
+
+.vel-shell .vel-feed-original{display:block;color:#85909c;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.vel-shell .vel-impact-advice{padding:11px 12px;border:1px solid #35424c;border-radius:9px;background:#121921;color:#c4cdd5;font-size:11px;line-height:1.6}
