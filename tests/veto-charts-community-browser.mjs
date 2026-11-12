@@ -38,18 +38,19 @@ try{
   desktop.on("pageerror",error=>errors.push(error.message));
   await desktop.goto(base+"/community",{waitUntil:"networkidle",timeout:30000});
   await desktop.locator(".vcom-root").waitFor({timeout:15000});
+  await desktop.locator(".vcom-idea-card").first().waitFor({timeout:15000});
   assert.ok(await desktop.locator(".vcom-idea-card").count()>=1,"Expected labeled examples in logged-out preview");
   await desktop.locator(".vcom-lang button").first().click();
-  assert.equal(await desktop.locator("html").getAttribute("lang"),"ru");
+  await desktop.waitForFunction(()=>document.documentElement.lang==="ru");
   assert.ok((await desktop.locator("h1").first().innerText()).includes("Думай"));
   await desktop.screenshot({path:shots+"/desktop-ru.png",fullPage:true});
   await desktop.locator(".vcom-lang button").last().click();
-  assert.equal(await desktop.locator("html").getAttribute("lang"),"en");
+  await desktop.waitForFunction(()=>document.documentElement.lang==="en");
   await desktop.locator(".vcom-hero-actions .vcom-primary").click();
   await desktop.locator("#vcom-studio-title").waitFor();
   assert.ok((await desktop.locator(".vcom-auth-prompt").count())===1,"Signed-out publish requires account");
   await desktop.keyboard.press("Escape");
-  assert.equal(await desktop.locator(".vcom-studio").count(),0);
+  await desktop.locator(".vcom-studio").waitFor({state:"detached",timeout:5000});
   assert.deepEqual(errors,[],"Community had runtime errors");
 
   const mobile=await browser.newPage({viewport:{width:390,height:844},locale:"ru-RU",deviceScaleFactor:1});
