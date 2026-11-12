@@ -13,6 +13,8 @@ import { EyeEventRadar } from "./eye-event-radar";
 import { VetoEyeLiteDesk } from "@/components/charts/veto-eye-lite-desk";
 import { VetoEyeGlobeBriefing } from "@/components/charts/veto-eye-globe-briefing";
 import type { EyeLiveContext } from "@/domain/eye-lite-context";
+import type { EyeMarketReport,EyeMarketSymbol } from "@/domain/eye-lite-market";
+import { VetoEyeMarketLens,VetoEyeHubLens } from "@/components/charts/veto-eye-market-lens";
 import "@/components/charts/veto-eye-globe-briefing.css";
 import { withinEyeWindow, eyeReplayWindow, type EyeReplaySelection } from "@/domain/eye-event-research";
 
@@ -30,6 +32,13 @@ const HUBS: readonly Hub[] = [
   { id:"fra", en:"Frankfurt", ru:"Франкфурт", lon:8.683, lat:50.111, roleEn:"European market hub", roleRu:"Европейский рыночный центр" },
   { id:"dxb", en:"Dubai", ru:"Дубай", lon:55.270, lat:25.205, roleEn:"Middle East financial hub", roleRu:"Финансовый центр Ближнего Востока" },
   { id:"sgp", en:"Singapore", ru:"Сингапур", lon:103.820, lat:1.352, roleEn:"Asia-Pacific financial hub", roleRu:"Финансовый центр Азиатско-Тихоокеанского региона" },
+  { id:"mum", en:"Mumbai", ru:"Мумбаи", lon:72.8777, lat:19.0760, roleEn:"India equity and financial services hub", roleRu:"Финансовый центр Индии" },
+  { id:"sha", en:"Shanghai", ru:"Шанхай", lon:121.4737, lat:31.2304, roleEn:"Chinese financial markets", roleRu:"Финансовый центр Китая" },
+  { id:"sel", en:"Seoul", ru:"Сеул", lon:126.9780, lat:37.5665, roleEn:"South Korean capital markets", roleRu:"Рынки капитала Южной Кореи" },
+  { id:"tor", en:"Toronto", ru:"Торонто", lon:-79.3832, lat:43.6532, roleEn:"Canadian financial center", roleRu:"Финансовый центр Канады" },
+  { id:"sao", en:"São Paulo", ru:"Сан-Паулу", lon:-46.6333, lat:-23.5505, roleEn:"Brazilian financial center", roleRu:"Финансовый центр Бразилии" },
+  { id:"jhb", en:"Johannesburg", ru:"Йоханнесбург", lon:28.0473, lat:-26.2041, roleEn:"South African financial center", roleRu:"Финансовый центр ЮАР" },
+  { id:"riy", en:"Riyadh", ru:"Эр-Рияд", lon:46.6753, lat:24.7136, roleEn:"Saudi financial market hub", roleRu:"Финансовый центр Саудовской Аравии" },
   { id:"hkg", en:"Hong Kong", ru:"Гонконг", lon:114.169, lat:22.320, roleEn:"Asia financial hub", roleRu:"Азиатский финансовый центр" },
   { id:"tyo", en:"Tokyo", ru:"Токио", lon:139.692, lat:35.690, roleEn:"Japan financial hub", roleRu:"Финансовый центр Японии" },
   { id:"syd", en:"Sydney", ru:"Сидней", lon:151.209, lat:-33.869, roleEn:"Pacific markets hub", roleRu:"Центр рынков Тихоокеанского региона" },
@@ -300,10 +309,11 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,liteMode=false,context,contextReady=false,onContextInspect,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,liteMode=false,context,contextReady=false,onContextInspect,marketReport,selectedMarket="BTC",
 }:{
   ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;liteMode?:boolean;
   context?:EyeLiveContext;contextReady?:boolean;onContextInspect?:(id:string)=>void;
+  marketReport?:EyeMarketReport;selectedMarket?:EyeMarketSymbol;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const glCanvas=useRef<HTMLCanvasElement|null>(null);
@@ -542,6 +552,7 @@ export function VetoWorldEye({
               {liteLayer==="policy"?(ru?"ФИНАНСОВЫЕ СОБЫТИЯ":"FINANCIAL EVENTS"):(ru?"СОБЫТИЯ МИРА":"WORLD OBSERVATIONS")}
               <small>{ru?"Не торговые сигналы":"Not trading signals"}</small>
             </div>
+            {marketReport?<VetoEyeMarketLens ru={ru} selected={selectedMarket} report={marketReport}/>:null}
             <div className="veto-world-eye__controls vel-globe-controls">
               <button type="button" aria-label={spinning?(ru?"Пауза":"Pause rotation"):(ru?"Вращать Землю":"Rotate Earth")} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
               <button type="button" aria-label={ru?"Приблизить":"Zoom in"} onClick={()=>changeZoom(.1)} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
@@ -550,6 +561,9 @@ export function VetoWorldEye({
             </div>
             <div className="vel-globe-coordinates"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(1)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(1)}° {chosen.lon>=0?"E":"W"}</div>
           </div>
+          <VetoEyeHubLens ru={ru} name={ru?chosen.ru:chosen.en}
+            description={ru?chosen.roleRu:chosen.roleEn}
+            publisherCount={visiblePolicyDocs.filter(doc=>Math.abs(normLon(doc.publisherLon-chosen.lon))<=4&&Math.abs(doc.publisherLat-chosen.lat)<=4).length}/>
           <div className="vel-briefing-strip">
             {context?<VetoEyeGlobeBriefing ru={ru} context={context} ready={contextReady}
               observations={visibleEvents} worldFeeds={feeds} policyCount={visiblePolicyDocs.length}
