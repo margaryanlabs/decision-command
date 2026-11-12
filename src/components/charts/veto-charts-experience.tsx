@@ -1420,6 +1420,7 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
+        <Link className="v18-signin" to="/community" aria-label={ru ? "Сообщество VETO" : "VETO Community"}><MessageSquare size={16}/><span>{ru ? "Сообщество" : "Community"}</span></Link>
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
@@ -1461,6 +1462,9 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
+            <a className="vcom-chart-share-idea" href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}>
+              <MessageSquare size={15}/>{ru?"Опубликовать идею по этому рынку":"Publish an idea for this market"}<ArrowUpRight size={13}/>
+            </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
               ["research", "Research Lab"],

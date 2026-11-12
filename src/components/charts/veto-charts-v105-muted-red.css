@@ -92,3 +92,13 @@
     transition:none!important;
   }
 }
+
+/* Product-safe Chart → Community research handoff, no data fabrication. */
+.v10-workspace .v18-research-menu .vcom-chart-share-idea{
+  display:flex;align-items:center;gap:8px;padding:12px 14px;
+  color:var(--v105-red,#c35b63);border-top:1px solid rgba(195,91,99,.18);
+  text-decoration:none;font-size:11px;font-weight:650;
+}
+.v10-workspace .v18-research-menu .vcom-chart-share-idea:hover{
+  background:rgba(195,91,99,.09);color:#e7b5bf;
+}
