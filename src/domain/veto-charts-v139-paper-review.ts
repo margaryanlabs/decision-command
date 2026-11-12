@@ -28,10 +28,10 @@ export function buildChartPaperReviewReceipt(context:ChartContext,
     !Number.isFinite(decision.lastClose)||context.replaying||
     context.asOf<decision.lastClose)return null;
  const candidates=[decision.above,decision.below].filter((value):value is ChartScenario=>value!==null);
- const selected=scenario&&candidates.find(candidate=>
+ const selected=scenario?candidates.find(candidate=>
    candidate.id===scenario.id&&candidate.contextKey===scenario.contextKey&&
    candidate.evidenceObjectId===scenario.evidenceObjectId&&
-   candidate.state==="CONDITIONAL"&&candidate.historicalOutcome===null)??null;
+   candidate.state==="CONDITIONAL"&&candidate.historicalOutcome===null)??null:null;
  if(scenario&&!selected)return null;
  return {
    kind:"VETO_CHARTS_LOCAL_PAPER_REVIEW",symbol:context.symbol,
