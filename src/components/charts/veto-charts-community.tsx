@@ -119,7 +119,7 @@ const copy = {
       ["ETH Discussions","Как отделять сильный импульс от рыночного шума?","Контекст и ликвидность"],
       ["Macro Desk","Как макрособытия меняют допущения трейдера?","Макроэкономика"],
     ],
-    arenaTitle:"Два сценария. Один рынок.", arenaSub:"Будущая площадка для аргументированных дебатов с фиксированными условиями проверки.",
+    arenaTitle:"Два сценария. Один рынок.", arenaSub:"Сравнивайте опубликованные гипотезы роста и снижения — без выдуманных голосов и подтверждений.",arenaReal:"Гипотезы участников",arenaEmpty:"По этому рынку пока нет опубликованных направленных сценариев.",arenaStart:"Опубликовать гипотезу",arenaRisk:"Условие отмены",arenaSides:"Сравнение направлений",
     bullCase:"Сценарий роста", bearCase:"Сценарий снижения",
     bullDesc:"Подтверждение импульса, удержание уровня, объём.", bearDesc:"Ложный пробой, потеря уровня, слабость структуры.",
     chooseCase:"Выбрать для сравнения", chosen:"Выбран для просмотра",
@@ -183,7 +183,7 @@ const copy = {
       ["ETH Discussions","How can we separate momentum from market noise?","Context and liquidity"],
       ["Macro Desk","How do macro events change trading assumptions?","Macroeconomics"],
     ],
-    arenaTitle:"Two scenarios. One market.",arenaSub:"A future space for evidence-based debates with predefined verification rules.",
+    arenaTitle:"Two scenarios. One market.",arenaSub:"Compare published bullish and bearish hypotheses, with no fabricated votes or outcomes.",arenaReal:"Member hypotheses",arenaEmpty:"No published directional hypotheses for this market yet.",arenaStart:"Publish a hypothesis",arenaRisk:"Invalidation",arenaSides:"Compare scenarios",
     bullCase:"Bull case",bearCase:"Bear case",
     bullDesc:"Momentum confirmation, level holds, volume.",bearDesc:"Failed breakout, lost support, weak structure.",
     chooseCase:"Compare this case",chosen:"Selected for review",
@@ -257,6 +257,7 @@ export function VetoChartsCommunity() {
   const [comments,setComments] = useState<Record<string,string[]>>({});
   const [notice,setNotice] = useState("");
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
+  const [arenaMarket,setArenaMarket] = useState<MarketRoom>("BTC");
   const [activeRoom,setActiveRoom] = useState<MarketRoom>("BTC");
   // Unpublished research stays in this browser tab; it is not sent to the server.
   const [form,setForm] = useState(()=>{
@@ -333,6 +334,10 @@ export function VetoChartsCommunity() {
       published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
     };
   });
+  const arenaIdeas=dbIdeas.filter(idea=>
+    idea.symbol===arenaMarket && (idea.direction==="long"||idea.direction==="short") &&
+    (!caseSelected||idea.direction===(caseSelected==="bull"?"long":"short"))
+  );
   const entries = useMemo(()=>{
     // Show labeled mock cards only until the first real public idea exists.
     const raw=dbIdeas.length?dbIdeas:(community.loading||community.error?[]:sampleIdeas);
@@ -806,14 +811,48 @@ export function VetoChartsCommunity() {
               </div>)}
             </div>}
           </section>}
-          {tab==="arena"&&<section className="vcom-arena-view"><span className="vcom-eyebrow">VETO / {t.arenaKicker}</span><h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p><div className="vcom-arena-cases">
-            {(["bull","bear"] as const).map(side=><button key={side} type="button" className={`vcom-arena-case ${side}`} aria-pressed={caseSelected===side} onClick={()=>setCaseSelected(side)}>
-              {side==="bull"?<TrendingUp size={25}/>:<TrendingDown size={25}/>}
-              <small>{side==="bull"?t.bullCase:t.bearCase}</small>
-              <h3>{side==="bull"?t.bullCase:t.bearCase}</h3><p>{side==="bull"?t.bullDesc:t.bearDesc}</p>
-              <span>{caseSelected===side?t.chosen:t.chooseCase}<ArrowUpRight size={15}/></span>
-            </button>)}
-          </div><div className="vcom-inline-note"><ShieldCheck size={17}/>{t.arenaNotice}</div></section>}
+          {tab==="arena"&&<section className="vcom-arena-view">
+            <span className="vcom-eyebrow">VETO / {t.arenaKicker}</span>
+            <h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p>
+            <div className="vcom-arena-cases">
+              {(["bull","bear"] as const).map(side=><button key={side} type="button"
+                className={`vcom-arena-case ${side}`} aria-pressed={caseSelected===side}
+                onClick={()=>setCaseSelected(previous=>previous===side?null:side)}>
+                {side==="bull"?<TrendingUp size={25}/>:<TrendingDown size={25}/>}
+                <small>{side==="bull"?t.bullCase:t.bearCase}</small>
+                <h3>{side==="bull"?t.bullCase:t.bearCase}</h3>
+                <p>{side==="bull"?t.bullDesc:t.bearDesc}</p>
+                <span>{caseSelected===side?t.chosen:t.chooseCase}<ArrowUpRight size={15}/></span>
+              </button>)}
+            </div>
+            <div className="vcom-arena-real">
+              <div className="vcom-arena-real-head">
+                <div><span className="vcom-eyebrow">{t.arenaSides}</span><h3>{t.arenaReal}</h3></div>
+                <button type="button" className="vcom-create-small" onClick={()=>{
+                  setForm(previous=>({...previous,symbol:arenaMarket,
+                    researchTags:normalizeCommunityTags(["validation",...previous.researchTags])}));
+                  setStudioOpen(true);setStudioStep(0);
+                }}><Plus size={16}/>{t.arenaStart}</button>
+              </div>
+              <div className="vcom-arena-market" role="group" aria-label={t.filter}>
+                {(["BTC","ETH","SOL","MACRO"] as MarketRoom[]).map(symbol=><button key={symbol}
+                  type="button" aria-pressed={arenaMarket===symbol} onClick={()=>setArenaMarket(symbol)}>{symbol}</button>)}
+              </div>
+              {arenaIdeas.length>0?<div className="vcom-arena-ideas">
+                {arenaIdeas.map(idea=><button type="button" key={idea.id}
+                  className="vcom-arena-idea" data-direction={idea.direction} onClick={()=>openIdea(idea,true)}>
+                  <span className="vcom-arena-side-marker">{idea.direction==="long"?<TrendingUp size={16}/>:<TrendingDown size={16}/>}
+                    {idea.direction==="long"?t.bullCase:t.bearCase}</span>
+                  <span className="vcom-arena-idea-title">{idea.title[language]}</span>
+                  <span className="vcom-arena-idea-risk"><ShieldCheck size={14}/>{t.arenaRisk}: {idea.invalidation[language]}</span>
+                  <span className="vcom-arena-idea-by">{idea.author} · {idea.timeframe} · {t.unverified}</span>
+                </button>)}
+              </div>:<div className="vcom-arena-empty">
+                <Swords size={23}/><p>{t.arenaEmpty}</p>
+              </div>}
+            </div>
+            <div className="vcom-inline-note"><ShieldCheck size={17}/>{t.arenaNotice}</div>
+          </section>}
           {tab==="rooms"&&<section className="vcom-rooms-view">
             <span className="vcom-eyebrow">{t.roomsKicker}</span>
             <h2>{t.roomsTitle}</h2>
