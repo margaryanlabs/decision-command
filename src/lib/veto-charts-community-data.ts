@@ -185,3 +185,16 @@ export async function updateCommunityProfile(
   if(error||!data)throw cleanError(error,"Unable to update community profile");
   return data as CommunityProfileRow;
 }
+
+export async function readCommunityIdea(
+  client:CommunityClient,id:string,
+):Promise<{idea:CommunityIdeaRow;profile:CommunityProfileRow|null}|null>{
+  const {data,error}=await client.from("vc_community_ideas")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .eq("id",id).eq("status","published").maybeSingle();
+  if(error)throw cleanError(error,"Unable to read idea");
+  if(!data)return null;
+  const idea=data as CommunityIdeaRow;
+  const profile=await readCommunityProfile(client,idea.author_id);
+  return {idea,profile};
+}
