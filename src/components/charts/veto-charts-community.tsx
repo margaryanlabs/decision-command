@@ -423,16 +423,49 @@ export function VetoChartsCommunity() {
     setBusy(true);
     try{
       await ensureChartsCommunityProfile(community.client,community.user,language);
-      await createCommunityIdea(community.client,community.user.id,{
+      if(chartDraft&&(chartDraft.symbol!==form.symbol||chartDraft.timeframe!==form.timeframe)){
+        setNotice(t.chartMismatch);return;
+      }
+      const created=await createCommunityIdea(community.client,community.user.id,{
         symbol:form.symbol,timeframe:form.timeframe,direction:form.direction,
         title:form.title,thesis:form.thesis,invalidation:form.risk,
       });
+      let attachmentFailed=false;
+      if(chartDraft){
+        try{
+          await uploadCommunityChartSnapshot(community.client,created.id,chartDraft);
+          clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+        }catch{attachmentFailed=true;setPendingSnapshotIdeaId(created.id);}
+      }
       await community.refreshFeed();
       setTab("ideas");setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setTopic("all");setQuery("");
       setStudioOpen(false);setStudioStep(0);setForm({title:"",symbol:"BTC",timeframe:"4h",
         direction:"neutral",thesis:"",risk:""});
-      setNotice(t.created);
+      setNotice(attachmentFailed?t.chartUploadFailed:t.created);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const selectImage=async(file:File|null)=>{
+    if(!file)return;
+    setBusy(true);
+    try{
+      const draft=await captureUploadedImage(file,form.symbol,form.timeframe);
+      rememberChartDraft(draft);setChartDraft(draft);setNotice("");
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const removeChart=()=>{
+    clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+  };
+  const retryChartAttachment=async()=>{
+    if(!selected||selected.sample||!selected.mine||!chartDraft||
+       !community.client||!community.user||pendingSnapshotIdeaId!==selected.id)return;
+    setBusy(true);
+    try{
+      await uploadCommunityChartSnapshot(community.client,selected.id,chartDraft);
+      clearChartDraft();setChartDraft(null);setPendingSnapshotIdeaId(null);
+      await community.refreshSnapshot(selected.id);setNotice(t.chartCaptured);
+    }catch{setNotice(t.chartUploadFailed);}
     finally{setBusy(false);}
   };
   const addComment=async()=>{
