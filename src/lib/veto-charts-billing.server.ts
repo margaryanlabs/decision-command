@@ -19,7 +19,7 @@ import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
 
 export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
 export const CHARTS_SITE_ORIGIN="https://vetointelligence.com";
-export const PAY_CURRENCIES=["usdttrc20","usdterc20","usdc","btc","eth"] as const;
+export const PAY_CURRENCIES=["usdttrc20","usdterc20","btc","eth"] as const;
 export type ChartsPayCurrency=typeof PAY_CURRENCIES[number];
 export type ChartsBillablePlan="PLUS"|"PRO"|"RESEARCH";
 export type ChartsOrder= {
@@ -217,6 +217,15 @@ export async function beginChartsPayment(input:{
  if(input.plan==="RESEARCH"&&env("VETO_CHARTS_RESEARCH_ENABLED")!=="true")
    throw Error("RESEARCH_NOT_LAUNCHED");
  const client=db();
+ // An interrupted provider API call can leave an unbound intent. No wallet
+ // was ever released. Unlock only those aged >=15 minutes, never a real
+ // payment with a provider id or a deposit address.
+ const stale=await client.from("vc_billing_orders")
+  .update({status:"expired",updated_at:new Date().toISOString()})
+  .eq("user_id",input.userId).eq("status","created")
+  .is("provider_payment_id",null).is("pay_address",null)
+  .lt("created_at",new Date(Date.now()-15*60_000).toISOString());
+ if(stale.error)throw Error("STALE_ORDER_CLEANUP_UNAVAILABLE");
  const existing=await client.from("vc_billing_orders").select("*")
    .eq("user_id",input.userId).in("status",pending)
    .order("created_at",{ascending:false}).limit(1);
