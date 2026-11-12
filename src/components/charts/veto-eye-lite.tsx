@@ -65,6 +65,6 @@ export function VetoEyeLitePage() {
         <Link to="/veto-charts">{ru?"Открыть торговый терминал":"Open trading terminal"}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники: ФРС · ЕС · CoinDesk · BBC · ForkLog* · GDELT* · Bluesky · NASA · USGS":"Sources: Fed · EU · CoinDesk · BBC · ForkLog* · GDELT* · Bluesky · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
   </div>;
 }
