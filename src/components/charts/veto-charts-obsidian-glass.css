@@ -3,7 +3,8 @@
  * Activated in the Charts SSR product and the isolated Render static review app.
  * Presentation only: never style candles, the plot/canvas, axes, P&L, risk
  * status, LIVE/STALE provenance, trade admission, or system alerts.
- * All selectors require html[data-veto-charts-glass=true] to defeat lazy legacy skins\n * and avoid affecting VETO Intelligence.
+ * All selectors require html[data-veto-charts-glass=true] to defeat lazy legacy skins
+ * and avoid affecting VETO Intelligence.
  */
 html[data-veto-charts-glass="true"] .v10-workspace,
 html[data-veto-charts-glass="true"] .vc86-landing,
@@ -158,6 +159,10 @@ html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth {
   background-color: var(--vog-obsidian);
   background-image: radial-gradient(ellipse 60% 35% at 86% -9%, rgba(117,40,63,.095), transparent 75%);
 }
+/* The member shell currently has a legacy !important black background. */
+html[data-veto-charts-glass="true"] .vc73-auth.vc111-auth.vc110-auth {
+  background-color: var(--vog-obsidian) !important;
+}
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-card {
   background: linear-gradient(160deg, rgba(33,36,47,.94), rgba(14,17,24,.97));
   border: 1px solid var(--vog-edge);
@@ -191,6 +196,7 @@ html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-input-wrap {
 
 /* Eye Lite: the globe and geographic evidence are never blurred or recolored. */
 html[data-veto-charts-glass="true"] .vel-shell {
+  background: var(--vog-obsidian) !important;
   --vel-burgundy: var(--vog-wine);
   --vel-burgundy-soft: var(--vog-wine-bright);
   --vel-line: var(--vog-edge);
