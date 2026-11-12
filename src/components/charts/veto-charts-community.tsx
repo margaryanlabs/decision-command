@@ -122,7 +122,7 @@ const copy = {
     preview:"INTERACTIVE PREVIEW",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
     newIdea:"Create idea",explore:"Explore ideas",
-    search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following", followingFeed:"Following authors",
+    search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
     discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
     sidebarTop:"SECTIONS",yourSpace:"YOUR SPACE",saved:"Bookmarks",profile:"My profile",
     sessionOnly:"Arena and illustrative examples are previews. Member ideas, comments and follows are persisted.",
