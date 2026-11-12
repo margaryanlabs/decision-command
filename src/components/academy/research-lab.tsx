@@ -1,3 +1,4 @@
+import { AcademyResearchPractice } from "@/components/academy/academy-practice-cards";
 import { AcademyResearchMeaning } from "@/components/academy/academy-result-meaning";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -211,6 +212,10 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
       </div>
     </details>
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#d58fa5]"/><AcademyLabMore language={language} text={t.caveat}/></div>
+    <AcademyResearchPractice
+      key={`${series.kind}:${r.rows}:${r.firstDate}:${r.lastDate}:${r.linkedOosReturnPct}:${r.linkedBenchmarkReturnPct}:${fee}`}
+      language={language} netReturnPct={r.linkedOosReturnPct} benchmarkReturnPct={r.linkedBenchmarkReturnPct}
+      sourceKind={series.kind}/>
     <a href="/academy/book#chapter-28" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white"><BookOpen className="size-4"/>{t.reader}<ArrowRight className="size-4"/></a>
   </section>;
 }
