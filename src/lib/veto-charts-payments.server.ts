@@ -3,8 +3,8 @@
  * credentials or institutional Supabase. Not wired to a live payment endpoint.
  */
 import {createHmac,timingSafeEqual} from "node:crypto";
-import {CHARTS_COMMERCE} from "@/domain/veto-charts-commerce";
-import {VETO_CHARTS_PUBLIC_ORIGIN} from "@/domain/veto-charts-public-origin";
+import {CHARTS_COMMERCE} from "../domain/veto-charts-commerce.ts";
+import {VETO_CHARTS_PUBLIC_ORIGIN} from "../domain/veto-charts-public-origin.ts";
 
 function sortDeep(value:unknown):unknown{
   if(Array.isArray(value))return value.map(sortDeep);
