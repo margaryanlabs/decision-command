@@ -247,3 +247,58 @@
   .vcom-practice-mobile{margin:0 0 15px}
   .vcom-practice-mobile-scroll button{min-width:192px}
 }
+
+/* Arena is a genuine comparison of member hypotheses, not a vote counter. */
+.vcom-arena-real{
+  margin:22px 0 17px;padding:19px;
+  border:1px solid rgba(170,100,130,.32);border-radius:14px;
+  background:
+    radial-gradient(ellipse 49% 61% at 87% 0%,rgba(121,57,86,.13),transparent),
+    #14141a;
+}
+.vcom-arena-real-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.vcom-arena-real-head h3{margin:6px 0 0;color:#f1e7ed;font-size:18px;letter-spacing:-.03em}
+.vcom-arena-real-head .vcom-create-small{flex:none}
+.vcom-arena-market{display:flex;flex-wrap:wrap;gap:7px;margin:17px 0 15px}
+.vcom-arena-market button{
+  border:1px solid #49313e;background:#261a25;border-radius:7px;
+  color:#c4b3be;font:700 10px var(--vc-mono,monospace);
+  padding:9px 12px;
+}
+.vcom-arena-market button[aria-pressed=true]{
+  background:linear-gradient(145deg,#6a354b,#3c2639);
+  border-color:#b37690;color:#fff;
+}
+.vcom-arena-ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vcom-arena-idea{
+  display:grid;gap:10px;text-align:left;min-width:0;
+  padding:16px;border:1px solid #453443;border-radius:11px;
+  background:#1d1920;color:#f1eaee;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.vcom-arena-idea:hover{background:#28202a;border-color:#875a71;transform:translateY(-1px)}
+.vcom-arena-side-marker{display:flex;align-items:center;gap:8px;color:#b2cdbf;font:700 10px var(--vc-mono,monospace)}
+.vcom-arena-idea[data-direction="short"] .vcom-arena-side-marker{color:#e3a2ad}
+.vcom-arena-idea-title{font-size:13px;line-height:1.55;font-weight:740;min-height:40px}
+.vcom-arena-idea-risk{display:flex;align-items:flex-start;gap:7px;color:#ac9ca9;font-size:11px;line-height:1.6}
+.vcom-arena-idea-risk svg{flex:none;margin-top:1px;color:#ba91a0}
+.vcom-arena-idea-by{font:660 9px var(--vc-mono,monospace);color:#998b9b;line-height:1.5}
+.vcom-arena-empty{
+  min-height:142px;display:flex;align-items:center;justify-content:center;gap:13px;
+  flex-direction:column;border:1px dashed rgba(175,110,143,.30);
+  border-radius:11px;color:#ae9ba9;padding:18px;text-align:center;
+}
+.vcom-arena-empty svg{color:#c38fa7}
+.vcom-arena-empty p{font-size:12px;line-height:1.6;max-width:310px}
+@media(max-width:560px){
+  .vcom-arena-real{padding:13px}
+  .vcom-arena-real-head{align-items:flex-start}
+  .vcom-arena-real-head .vcom-create-small{padding:8px;white-space:normal;font-size:10px}
+  .vcom-arena-real-head h3{font-size:16px}
+  .vcom-arena-ideas{grid-template-columns:1fr}
+  .vcom-arena-idea{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .vcom-arena-idea{transition:none}
+  .vcom-arena-idea:hover{transform:none}
+}
