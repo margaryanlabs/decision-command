@@ -20,7 +20,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
    .sort((a,b)=>b.relevance-a.relevance||b.article.publishedAt-a.article.publishedAt),[data.news,data.asOf]);
  const filtered=articles.filter(x=>filter==="ALL"||x.level===filter);
  const current=market.markets.find(x=>x.symbol===selectedMarket);
- const availableSymbols=Array.from(new Set([selectedMarket,...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8);
+ const availableSymbols=market.markets.length?Array.from(new Set([...(current?[selectedMarket]:[]),...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8):[];
  const highlighted=articles.filter(x=>x.level==="FOCUS").length;
  const topicCounts=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES"].map(topic=>({
    topic,count:articles.filter(x=>x.article.topic===topic).length
@@ -88,6 +88,9 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <span>Hyperliquid</span>
        </div>
        <div className="vel-trader-symbols" role="group" aria-label={ru?"Выбранный актив":"Selected asset"}>
+         {!availableSymbols.length?<div className="vel-trader-unavailable" role="status">
+           {ru?"Реальные котировки временно недоступны.":"Observed market quotes are unavailable."}
+         </div>:null}
          {availableSymbols.map(symbol=><button key={symbol}
             type="button" aria-pressed={symbol===selectedMarket} onClick={()=>onSelectMarket(symbol)}>{symbol}</button>)}
        </div>
