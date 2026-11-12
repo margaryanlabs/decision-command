@@ -552,7 +552,7 @@ export function VetoChartsCommunity() {
     }));
   };
   const startPractice=(tag:CommunityResearchTag)=>{
-    setForm(previous=>({...previous,researchTags:normalizeCommunityTags([...previous.researchTags,tag])}));
+    setForm(previous=>({...previous,researchTags:normalizeCommunityTags([tag,...previous.researchTags.filter(item=>item!==tag)])}));
     setStudioOpen(true);setStudioStep(tag==="risk"?1:0);setNotice("");
   };
   const studioChecks=[
@@ -736,6 +736,20 @@ export function VetoChartsCommunity() {
                   <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
                 </button>)}
             </div>
+            <section className="vcom-practice-mobile" aria-label={t.practiceTitle}>
+              <div className="vcom-practice-mobile-title"><Flame size={14}/><strong>{t.practiceTitle}</strong><small>{t.rhythmNote}</small></div>
+              <div className="vcom-practice-mobile-scroll">
+                {([
+                  ["risk",t.practiceRisk,t.practiceRiskInfo],
+                  ["breakout",t.practiceBreakout,t.practiceBreakoutInfo],
+                  ["validation",t.practiceChallenge,t.practiceChallengeInfo],
+                ] as [CommunityResearchTag,string,string][]).map(([tag,title,detail])=>
+                  <button type="button" key={tag} data-tag={tag} onClick={()=>startPractice(tag)}>
+                    <span className="vcom-pill-spark" aria-hidden="true"/><strong>{title}</strong>
+                    <small>{detail}</small><ArrowUpRight size={14}/>
+                  </button>)}
+              </div>
+            </section>
             {notice && <p role="status" className="vcom-notice">{notice}<button type="button" aria-label={t.close} onClick={()=>setNotice("")}><X size={13}/></button></p>}
             {community.error && <div role="alert" className="vcom-inline-note"><ShieldAlert size={16}/>{t.unavailable} <button type="button" onClick={()=>void community.refreshFeed()}>{t.refresh}</button></div>}
             {community.loading && <p role="status" className="vcom-loading">{ru?"Загрузка идей…":"Loading ideas…"}</p>}
