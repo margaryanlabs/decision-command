@@ -676,6 +676,13 @@ export function VetoChartsCommunity() {
             <button className="vcom-primary" type="button" onClick={()=>{setStudioOpen(true);setNotice("");}}><Plus size={17}/>{t.newIdea}<ArrowUpRight size={15}/></button>
             <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({behavior:"smooth"});}}>{t.explore}<ArrowRight size={16}/></button>
           </div>
+          <div className="vcom-research-rhythm" aria-label={t.rhythmNote}>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm1}</span>
+            <span className="vcom-rhythm-link" aria-hidden="true"/>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm2}</span>
+            <span className="vcom-rhythm-link" aria-hidden="true"/>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm3}</span>
+          </div>
         </div>
         <div className="vcom-hero-art" aria-hidden="true"><div className="vcom-orbit a"/><div className="vcom-orbit b"/><div className="vcom-orbit c"/><div className="vcom-center-mark"><img src="/veto-mark.svg" alt=""/></div><div className="vcom-orbit-dot one"/><div className="vcom-orbit-dot two"/></div>
       </section>
@@ -718,6 +725,16 @@ export function VetoChartsCommunity() {
                 {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
               </select><ChevronDown size={13}/></label>
             </div>
+            <div className="vcom-research-filter" role="group" aria-label={t.tagFilter}>
+              <button type="button" className="vcom-filter-pill" data-active={activeTag==="all"} aria-pressed={activeTag==="all"} onClick={()=>setActiveTag("all")}>
+                <Sparkles size={14}/>{t.tagAll}
+              </button>
+              {COMMUNITY_RESEARCH_TAGS.map(item=><button type="button" key={item.id}
+                className="vcom-filter-pill" data-tag={item.id} data-active={activeTag===item.id}
+                aria-pressed={activeTag===item.id} onClick={()=>setActiveTag(item.id)}>
+                  <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
+                </button>)}
+            </div>
             {notice && <p role="status" className="vcom-notice">{notice}<button type="button" aria-label={t.close} onClick={()=>setNotice("")}><X size={13}/></button></p>}
             {community.error && <div role="alert" className="vcom-inline-note"><ShieldAlert size={16}/>{t.unavailable} <button type="button" onClick={()=>void community.refreshFeed()}>{t.refresh}</button></div>}
             {community.loading && <p role="status" className="vcom-loading">{ru?"Загрузка идей…":"Loading ideas…"}</p>}
@@ -730,6 +747,9 @@ export function VetoChartsCommunity() {
                 <button type="button" className="vcom-card-open" onClick={()=>openIdea(idea)}>
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
+                  {idea.researchTags.length>0&&<div className="vcom-idea-tags">
+                    {idea.researchTags.map(tag=><span key={tag} className="vcom-research-tag" data-tag={tag}><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
+                  </div>
                 </button>
                 {idea.sample
                   ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button>
@@ -890,6 +910,11 @@ export function VetoChartsCommunity() {
           <div className="vcom-studio-review-meta"><span>{form.symbol} · {form.timeframe.toUpperCase()}</span>
             <DirectionTag direction={form.direction} labels={t}/></div>
           <h3>{form.title.trim()||t.studioNotFilled}</h3>
+          {form.researchTags.length>0&&<div className="vcom-idea-tags">
+            {form.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag">
+              <span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}
+            </span>)}
+          </div>
           <div><small>{t.premise}</small><p>{form.thesis.trim()||t.studioNotFilled}</p></div>
           <div><small>{t.invalidation}</small><p>{form.risk.trim()||t.studioNotFilled}</p></div>
           <div className="vcom-studio-readiness">
@@ -931,6 +956,9 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
+        {selected.researchTags.length>0&&<div className="vcom-idea-tags vcom-detail-tags">
+          {selected.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag"><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
+        </div>
         {selected.sample
           ?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>
           :community.snapshots[selected.id]
