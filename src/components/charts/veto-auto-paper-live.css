@@ -299,3 +299,28 @@
  .v75-engine-status{font-size:9px;padding:9px 12px}
  .v75-drawer .v75-choice:not(.list) button b{font-size:9px}
 }
+
+/* V139 read-only comparison: explicit independent provenance, no fake Decision ID join. */
+.v139-paper-review{display:grid;gap:10px;margin:10px 16px 14px;padding:13px 14px;
+border:1px solid var(--v19-line-strong,#604756);border-radius:11px;
+background:var(--v19-panel,#18151b);color:var(--v19-text,#f2eaf0);min-width:0}
+.v139-paper-review>header{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap}
+.v139-paper-review>header strong{font:780 11px/1.4 ui-monospace,monospace;letter-spacing:.055em}
+.v139-paper-review>header span{font:600 10px/1.4 system-ui;color:var(--v19-muted,#b4a5ae)}
+.v139-paper-review-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.v139-paper-review-columns>div{display:grid;gap:5px;align-content:start;min-width:0;padding:11px;
+border:1px solid var(--v19-line,#47353e);border-radius:8px;
+background:var(--v19-control,#211b23)}
+.v139-paper-review-columns small{font:700 9px/1.4 ui-monospace,monospace;color:var(--v19-muted,#bcaeba)}
+.v139-paper-review-columns strong{font:770 13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.v139-paper-review-columns span{font:560 11px/1.4 system-ui;color:var(--v19-muted,#b8aab5);overflow-wrap:anywhere}
+.v139-review-verdict{margin:0;padding:9px 11px;border-radius:7px;border:1px solid #78495f;
+background:rgba(113,38,69,.15);color:var(--v19-text,#f3eaf1);font:630 11px/1.55 system-ui}
+.v139-paper-review>small{font:560 10px/1.6 system-ui;color:var(--v19-muted,#b3a9b0)}
+.v139-review-switch{justify-self:start;min-height:41px;display:inline-flex;align-items:center;gap:8px;
+padding:8px 10px;border:1px solid #805568;border-radius:8px;
+background:#3e2733;color:#f5e5ef;font:710 11px system-ui;cursor:pointer}
+.v139-review-switch:focus-visible{outline:2px solid #c198ac;outline-offset:2px}
+@media(max-width:700px){.v139-paper-review{margin:8px 10px 12px;padding:11px}
+.v139-paper-review-columns{grid-template-columns:1fr}.v139-paper-review-columns>div{padding:9px}}
+@media(prefers-reduced-motion:reduce){.v139-paper-review *{animation:none!important;transition:none!important}}
