@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Globe2, Menu, Radio } from "lucide-react";
+import { ArrowRight, Globe2, Menu, Radio, BookOpen, ChartCandlestick, GraduationCap } from "lucide-react";
 import "./public-nav-v2.css";
+import "./charts-academy-nav.css";
 import { Wordmark } from "@/components/shared/logo";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import { LOCALE_OPTIONS, type Locale, useI18n } from "@/lib/i18n";
@@ -29,6 +30,24 @@ export function PublicNav() {
   const copy = PUBLIC_COPY[locale];
   const ru = locale === "ru";
   const trackNav = (destination: string) => trackProductEvent("cta_click", { source: "public_nav", destination, locale });
+  // This is the physically separate Charts static preview, not Intelligence.
+  // Prevent broken /app, /auth and /research links while keeping the same
+  // education manuscripts and public pages.
+  if (import.meta.env["VITE_CHARTS_REVIEW"] === "true") {
+    return <header className="veto-charts-academy-nav">
+      <div className="veto-charts-academy-nav__inner">
+        <Link to="/academy" className="veto-charts-academy-nav__brand">
+          VETO<i>.</i><small> ACADEMY</small>
+        </Link>
+        <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO" : "VETO sections"}>
+          <Link to="/academy" activeProps={{"aria-current":"page"}}><GraduationCap size={14}/>{ru?"Академия":"Academy"}</Link>
+          <Link to="/academy/book" activeProps={{"aria-current":"page"}}><BookOpen size={14}/>{ru?"Книга":"Book"}</Link>
+          <Link to="/academy/foundation" activeProps={{"aria-current":"page"}}>{ru?"Обучение":"Courses"}</Link>
+          <Link to="/veto-charts" className="veto-charts-academy-nav__chart"><ChartCandlestick size={14}/>{ru?"График":"Chart"}</Link>
+        </nav>
+      </div>
+    </header>;
+  }
   const primary = [
     { to: "/live", label: "VETO NOW", key: "veto_now" },
     { to: "/markets", label: copy.markets, key: "markets" },
