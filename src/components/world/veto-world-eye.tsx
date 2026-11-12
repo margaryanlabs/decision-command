@@ -311,7 +311,7 @@ export function VetoWorldEye({
   const currentPainter=useRef<()=>void>(()=>{});
   const pendingPaint=useRef<number|null>(null);
   const inertiaRaf=useRef<number|null>(null);
-  const frame=useRef<View>(liteMode?{lon:-25,lat:30,zoom:1.04}:{lon:39,lat:20,zoom:1});
+  const frame=useRef<View>(liteMode?{lon:0,lat:26,zoom:1.04}:{lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
   const [selected,setSelected]=useState(liteMode?"ldn":"dxb");
@@ -523,7 +523,7 @@ export function VetoWorldEye({
   };
   const reset=()=>{
     stopInertia();setDragging(false);
-    frame.current=liteMode?{lon:-25,lat:30,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
+    frame.current=liteMode?{lon:0,lat:26,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
   if(liteMode) return (
     <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Финансовая обсерватория VETO Eye Lite":"VETO Eye Lite financial observatory"}>
