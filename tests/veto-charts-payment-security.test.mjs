@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createHmac} from "node:crypto";
+import {
+  chartsIpnCallbackUrl,chartsPaymentsConfigured,verifyChartsIpnSignature,
+} from "../src/lib/veto-charts-payments.server.ts";
+
+const secret="a-long-charts-only-secret-that-is-not-the-institutional-key";
+const payload={payment_status:"finished",payment_id:123456789,order_id:"vc_pro_monthly_11111111-1111-4111-8111-111111111111"};
+const canonical=JSON.stringify({order_id:payload.order_id,payment_id:payload.payment_id,payment_status:payload.payment_status});
+const signed=createHmac("sha512",secret).update(canonical).digest("hex");
+
+test("valid NOWPayments IPN signature uses Charts-only HMAC-SHA512",()=>{
+  assert.equal(verifyChartsIpnSignature(payload,signed,secret),true);
+  assert.equal(verifyChartsIpnSignature({...payload,payment_status:"waiting"},signed,secret),false);
+  assert.equal(verifyChartsIpnSignature(payload,signed,"another-separate-secret-that-is-different"),false);
+  assert.equal(verifyChartsIpnSignature(payload,"x",secret),false);
+  assert.equal(verifyChartsIpnSignature(payload,null,secret),false);
+  assert.equal(verifyChartsIpnSignature(payload,signed,""),false);
+});
+
+test("nested payload signatures are canonical regardless of object key order",()=>{
+  const nested={z:[{b:2,a:1}],a:"1"};
+  const signature=createHmac("sha512",secret).update('{"a":"1","z":[{"a":1,"b":2}]}').digest("hex");
+  assert.equal(verifyChartsIpnSignature(nested,signature,secret),true);
+});
+
+test("explicit launch gate remains closed even with all sample credentials present",()=>{
+  const env={
+    VETO_CHARTS_PAYMENTS_ENABLED:"true",
+    VETO_CHARTS_SUPABASE_URL:"https://zomtqhwbkzvgbaxfzxvs.supabase.co",
+    VETO_CHARTS_SUPABASE_SECRET_KEY:"test-secret-only-for-unit-tests",
+    VETO_CHARTS_NOWPAYMENTS_API_KEY:"test-merchant-api-key",
+    VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:secret,
+  };
+  assert.equal(chartsPaymentsConfigured(env),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_SUPABASE_URL:"https://example.supabase.co"}),false);
+});
+
+test("signed callback URL never derives from attacker Host or preview domain",()=>{
+  assert.equal(chartsIpnCallbackUrl("https://vetointelligence.com"),
+    "https://vetointelligence.com/api/vc-billing/nowpayments/ipn");
+  for(const origin of [
+    "http://vetointelligence.com","https://preview.onrender.com",
+    "https://vetointelligence.com.evil.com","https://vetointelligence.com:443",
+    "https://vetointelligence.com/redirect","https://evil.com@vetointelligence.com",
+  ])assert.equal(chartsIpnCallbackUrl(origin),null,origin);
+});
