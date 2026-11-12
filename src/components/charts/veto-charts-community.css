@@ -503,3 +503,33 @@
 @media(prefers-reduced-motion:reduce){
   .vcom-preview-alert summary>svg:last-child{transition:none}
 }
+
+/* Discussions become actual research threads when member ideas exist. */
+.vcom-live-threads,.vcom-topic-examples{display:grid;gap:11px}
+.vcom-live-threads>.vcom-eyebrow,.vcom-topic-examples>.vcom-eyebrow{margin-bottom:6px}
+.vcom-live-thread{
+  display:flex;align-items:center;width:100%;min-height:108px;
+  gap:15px;padding:18px;text-align:left;
+  border:1px solid #392b36;border-radius:13px;
+  color:#f4e9ed;background:#131014;
+  transition:border-color .2s,background .2s,transform .2s;
+}
+.vcom-live-thread:hover{border-color:#99546b;background:#1d131c;transform:translateY(-1px)}
+.vcom-live-thread-mark{
+  flex:none;display:grid;place-items:center;border-radius:10px;
+  width:40px;height:40px;color:#e7b3c4;background:#301a28;border:1px solid #664353;
+}
+.vcom-live-thread-body{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.vcom-live-thread-body small{font:700 10px var(--vc-mono);color:#b78d9c;line-height:1.4}
+.vcom-live-thread-body strong{font-size:14px;font-weight:710;line-height:1.45}
+.vcom-live-thread-body>span{font-size:11px;line-height:1.5;color:#a69aa4;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vcom-live-thread-action{display:flex;align-items:center;gap:6px;
+  color:#e4b3c5;font-size:11px;font-weight:690;flex:none}
+@media(max-width:560px){
+  .vcom-live-thread{min-height:90px;padding:13px;gap:11px}
+  .vcom-live-thread-mark{width:34px;height:34px}
+  .vcom-live-thread-action{font-size:0}
+  .vcom-live-thread-action svg{width:19px;height:19px}
+  .vcom-live-thread-body strong{font-size:12px}
+}
