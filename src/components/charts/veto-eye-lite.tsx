@@ -45,6 +45,11 @@ export function VetoEyeLitePage() {
       <VetoEyePulseStrip data={liveContext} state={liveState} ru={ru}/>
       <div className="vel-world-frame">
         <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode/>
+        <a href="#eye-lite-context" className="vel-globe-news-link" aria-label={ru?"Перейти к мировым новостям и социальным сигналам":"Open world news and social context"}>
+          <span>{ru?"ГЛОБАЛЬНЫЙ КОНТЕКСТ":"GLOBAL CONTEXT"}</span>
+          <strong>{liveState==="ready"?(liveContext.news.length+" "+(ru?"новостей":"news")+" · "+liveContext.social.length+" "+(ru?"соцсигналов":"social")):(ru?"Проверка источников":"Checking sources")}</strong>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}/>
       <div className="vel-research-footer">
