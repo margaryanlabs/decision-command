@@ -651,17 +651,79 @@ export function VetoChartsCommunity() {
       </div>
       <footer className="vcom-footer"><div><img src="/veto-mark.svg" alt="" width="25" height="25"/><strong>VETO</strong><span>COMMUNITY</span></div><p>{t.legal}</p><Link to="/veto-charts">{t.charts}<ArrowUpRight size={14}/></Link></footer>
     </div>
-    {studioOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setStudioOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-studio-title" className="vcom-modal vcom-studio">
-      <div className="vcom-modal-head"><span>{t.studio}</span><button type="button" aria-label={t.close} onClick={()=>{setStudioOpen(false);setNotice("");}}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><h2 id="vcom-studio-title">{t.studioTitle}</h2><p>{t.studioText}</p>{!community.user&&<Link className="vcom-auth-prompt" to="/login">{t.signInPrompt}<ArrowUpRight size={15}/></Link>}
-        <label>{t.title}<input maxLength={140} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={t.titlePlaceholder}/></label>
-        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{Array.from(new Set(["BTC","ETH","SOL",form.symbol])).map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value as CommunityTimeframe})}>{(["15m","1h","4h","1d"] as CommunityTimeframe[]).map(x=><option value={x} key={x}>{x.toUpperCase()}</option>)}</select></label></div>
-        <div className="vcom-form-direction"><span>{t.direction}</span><div>{(["long","short","neutral"] as const).map(d=><button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>{d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}</button>)}</div></div>
-        <label>{t.thesis}<textarea rows={5} value={form.thesis} onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
-        <label>{t.risk}<textarea rows={3} value={form.risk} onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
+    {studioOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{
+      if(event.target===event.currentTarget){setStudioOpen(false);setStudioStep(0);}
+    }}><section role="dialog" aria-modal="true" aria-labelledby="vcom-studio-title" className="vcom-modal vcom-studio">
+      <div className="vcom-modal-head"><span>{t.studio}</span><button type="button" aria-label={t.close} onClick={()=>{
+        setStudioOpen(false);setStudioStep(0);setNotice("");
+      }}><X size={19}/></button></div>
+      <div className="vcom-modal-content">
+        <h2 id="vcom-studio-title" tabIndex={-1}>{t.studioTitle}</h2>
+        <p>{t.studioText}</p>
+        <nav className="vcom-studio-steps" aria-label={t.studio}>
+          {([t.studioStepMarket,t.studioStepEvidence,t.studioStepReview] as string[]).map((label,index)=>
+            <button type="button" key={label} aria-current={studioStep===index?"step":undefined}
+              onClick={()=>{setStudioStep(index as 0|1|2);setNotice("");}}>
+              <span>{index+1}</span><span>{label}</span>
+            </button>)}
+        </nav>
+        {!community.user&&<div className="vcom-studio-auth">
+          <span><LockKeyhole size={14}/>{t.signInRequired}</span>
+          <Link className="vcom-auth-prompt" to="/login">{t.signInPrompt}<ArrowUpRight size={15}/></Link>
+        </div>}
+        <p className="vcom-studio-draft"><ShieldCheck size={14}/>{t.studioDraft}</p>
+        {studioStep===0&&<div className="vcom-studio-pane">
+          <label>{t.title}<input maxLength={140} value={form.title}
+            onChange={e=>setForm({...form,title:e.target.value})} placeholder={t.titlePlaceholder}/></label>
+          <div className="vcom-form-grid">
+            <label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>
+              {Array.from(new Set(["BTC","ETH","SOL",form.symbol])).map(x=><option key={x}>{x}</option>)}
+            </select></label>
+            <label>{t.horizon}<select value={form.timeframe}
+              onChange={e=>setForm({...form,timeframe:e.target.value as CommunityTimeframe})}>
+              {(["15m","1h","4h","1d"] as CommunityTimeframe[]).map(x=><option value={x} key={x}>{x.toUpperCase()}</option>)}
+            </select></label>
+          </div>
+          <div className="vcom-form-direction"><span>{t.direction}</span>
+            <div>{(["long","short","neutral"] as const).map(d=>
+              <button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>
+                {d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}
+              </button>)}</div>
+          </div>
+        </div>}
+        {studioStep===1&&<div className="vcom-studio-pane">
+          <label>{t.thesis}<textarea rows={5} maxLength={4000} value={form.thesis}
+            onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
+          <label>{t.risk}<textarea rows={3} maxLength={2000} value={form.risk}
+            onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
+        </div>}
+        {studioStep===2&&<div className="vcom-studio-review">
+          <div className="vcom-eyebrow">{t.studioPreviewLabel}</div>
+          <div className="vcom-studio-review-meta"><span>{form.symbol} · {form.timeframe.toUpperCase()}</span>
+            <DirectionTag direction={form.direction} labels={t}/></div>
+          <h3>{form.title.trim()||t.studioNotFilled}</h3>
+          <div><small>{t.premise}</small><p>{form.thesis.trim()||t.studioNotFilled}</p></div>
+          <div><small>{t.invalidation}</small><p>{form.risk.trim()||t.studioNotFilled}</p></div>
+          <p className="vcom-studio-review-warning"><ShieldAlert size={15}/>{t.studioReviewWarning}</p>
+        </div>}
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
-        <button className="vcom-primary vcom-form-submit" disabled={busy} type="button" onClick={()=>void submitIdea()}><Plus size={17}/>{busy?t.waiting:t.publishPreview}</button>
-      </div></section></div>}
+        <div className="vcom-studio-actions">
+          {studioStep>0&&<button type="button" className="vcom-secondary"
+            onClick={()=>{setStudioStep(studioStep===2?1:0);setNotice("");}}>
+            <ArrowLeft size={16}/>{t.studioBack}
+          </button>}
+          {studioStep<2?<button type="button" className="vcom-primary"
+            onClick={()=>{setStudioStep(studioStep===0?1:2);setNotice("");}}>
+            {t.studioNext}<ArrowRight size={16}/>
+          </button>:community.user?<button className="vcom-primary vcom-form-submit"
+            disabled={busy} type="button" onClick={()=>void submitIdea()}>
+            <Plus size={17}/>{busy?t.waiting:t.publishPreview}
+          </button>:<Link className="vcom-primary vcom-form-submit" to="/login">
+            <LockKeyhole size={16}/>{t.signInPrompt}<ArrowUpRight size={14}/>
+          </Link>}
+        </div>
+      </div>
+    </section></div>}
     {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)closeIdea();}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
