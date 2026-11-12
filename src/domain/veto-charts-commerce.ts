@@ -34,13 +34,13 @@ export const CHARTS_PLANS: Record<ChartsPlanId, {
   PLUS: {
     monthlyUsd: 19,
     annualUsd: 190,
-    available: false,
+    available: true,
     features: ["chart", "decision_card", "risk_budget", "journal", "basic_alerts"],
   },
   PRO: {
     monthlyUsd: 49,
     annualUsd: 490,
-    available: false,
+    available: true,
     features: ["plus", "ai_context", "strategy_lab", "paper_bot", "challenge_engine"],
   },
   RESEARCH: {
@@ -56,8 +56,13 @@ export function chartsPriceUsd(plan: ChartsPlanId, cycle: ChartsBillingCycle): n
   return cycle === "annual" ? item.annualUsd : item.monthlyUsd;
 }
 
-export function canPurchaseChartsPlan(plan: ChartsPlanId): boolean {
-  return CHARTS_COMMERCE.paymentsLive && CHARTS_PLANS[plan].available && plan !== "FREE";
+/**
+ * A static catalogue cannot confirm checkout readiness. Runtime availability
+ * must come from the Charts-only server /api/vc-billing/availability.
+ * The default argument is intentionally OFF for all static/SSR previews.
+ */
+export function canPurchaseChartsPlan(plan: ChartsPlanId, serverReady = false): boolean {
+  return serverReady && CHARTS_PLANS[plan].available && plan !== "FREE";
 }
 
 export function canClaimFoundingCharts(): boolean {
