@@ -12,7 +12,7 @@ type LearningState = { chapterId:string; chapterPercent:number; readCount:number
 const INITIAL:LearningState = { chapterId:"00",chapterPercent:0,readCount:0,lessonCount:0 };
 const WORDING:Record<AcademyLanguage,{
   eyebrow:string;title:string;intro:string;resume:string;readLabel:string;chapter:string;readProgress:string;
-  foundation:string;foundationBody:string;foundationCta:string;labs:string;labsBody:string;labsCta:string;
+  foundation:string;foundationBody:string;foundationCta:string;labs:string;labsBody:string;labsCta:string;labsCompletedCta:string;
   chart:string;chartBody:string;chartCta:string;deviceOnly:string;
 }> = {
   ru:{
@@ -21,7 +21,7 @@ const WORDING:Record<AcademyLanguage,{
     resume:"ПРОДОЛЖИТЬ ЧТЕНИЕ",readLabel:"Открыть главу",chapter:"Глава",
     readProgress:"Пройдено глав",foundation:"FOUNDATION / 09",foundationBody:"Девять последовательных блоков с короткими проверками понимания.",
     foundationCta:"Перейти к урокам",labs:"LABORATORY / 09",labsBody:"Девять практикумов. От размера риска до честного walk-forward.",
-    labsCta:"Открыть лаборатории",chart:"CHART → EXPLAIN",chartBody:"Посмотри рыночные данные и исследуй, почему система может выбрать WAIT.",
+    labsCta:"Открыть лаборатории",labsCompletedCta:"Повторить практикумы",chart:"CHART → EXPLAIN",chartBody:"Посмотри рыночные данные и исследуй, почему система может выбрать WAIT.",
     chartCta:"Перейти к графику",deviceOnly:"Прогресс сохраняется только в этом браузере — не в аккаунте и не на сервере.",
   },
   en:{
@@ -30,7 +30,7 @@ const WORDING:Record<AcademyLanguage,{
     resume:"CONTINUE READING",readLabel:"Open chapter",chapter:"Chapter",
     readProgress:"Chapters finished",foundation:"FOUNDATION / 09",foundationBody:"Nine ordered modules with short checks of understanding.",
     foundationCta:"Open lessons",labs:"LABORATORY / 09",labsBody:"Nine hands-on labs, from position risk to honest walk-forward testing.",
-    labsCta:"Explore labs",chart:"CHART → EXPLAIN",chartBody:"Inspect live-source market data and why a system may choose WAIT.",
+    labsCta:"Explore labs",labsCompletedCta:"Review the labs",chart:"CHART → EXPLAIN",chartBody:"Inspect live-source market data and why a system may choose WAIT.",
     chartCta:"Go to chart",deviceOnly:"Progress is saved only in this browser, not in your account or on a server.",
   },
   hy:{
@@ -39,13 +39,14 @@ const WORDING:Record<AcademyLanguage,{
     resume:"ՇԱՐՈՒՆԱԿԵԼ ԸՆԹԵՐՑՈՒՄԸ",readLabel:"Բացել գլուխը",chapter:"Գլուխ",
     readProgress:"Ավարտված գլուխներ",foundation:"FOUNDATION / 09",foundationBody:"Ինը դաս՝ կարճ ստուգիչ հարցերով։",
     foundationCta:"Բացել դասերը",labs:"LABORATORY / 09",labsBody:"Ինը գործնական փորձ՝ ռիսկից մինչև walk-forward ստուգում։",
-    labsCta:"Բացել լաբորատորիաները",chart:"CHART → EXPLAIN",chartBody:"Դիտիր շուկայական տվյալները և պարզիր, թե ինչու համակարգը կարող է ընտրել WAIT։",
+    labsCta:"Բացել լաբորատորիաները",labsCompletedCta:"Կրկնել լաբորատորիաները",chart:"CHART → EXPLAIN",chartBody:"Դիտիր շուկայական տվյալները և պարզիր, թե ինչու համակարգը կարող է ընտրել WAIT։",
     chartCta:"Դեպի գրաֆիկ",deviceOnly:"Առաջընթացը պահվում է միայն այս բրաուզերում, ոչ սերվերում։",
   },
 };
 
 export function AcademyLearningDesk({language,completedLabs}:{language:AcademyLanguage;completedLabs:readonly AcademyLabId[]}){
-  const nextLabId=nextUnexploredAcademyLab(completedLabs)??"research-lab";
+  const allLabsExplored=completedLabs.length===9;
+  const nextLabId=nextUnexploredAcademyLab(completedLabs)??"reality-lab";
   const t=WORDING[language];
   const [state,setState]=useState<LearningState>(INITIAL);
   useEffect(()=>{
@@ -88,7 +89,7 @@ export function AcademyLearningDesk({language,completedLabs}:{language:AcademyLa
           <p>{t.labsBody}</p>
           <div className="academy-learning-desk__tile-bottom">
             <span className="academy-learning-desk__lab-count">{completedLabs.length}/9</span>
-            <a href={"#"+nextLabId}>{t.labsCta}<ArrowUpRight size={14}/></a>
+            <a href={"#"+nextLabId}>{allLabsExplored?t.labsCompletedCta:t.labsCta}<ArrowUpRight size={14}/></a>
           </div>
           <div className="academy-learning-desk__lab-track" role="progressbar"
             aria-label={language==="ru"?"Изученные лаборатории":language==="hy"?"Ուսումնասիրված լաբորատորիաներ":"Labs explored"}
