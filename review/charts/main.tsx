@@ -18,6 +18,8 @@ const VetoChartsExperience = lazy(() =>
 // Eagerly load Community in the isolated review shell to avoid flaky
 // dynamic CSS preload on Render CDN; production TanStack routes stay separate.
 import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
+// Eager module for isolated Render review: prevent CDN dynamic-CSS preload failures.
+import {VetoCommunityModeration} from "@/components/charts/veto-community-moderation";
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsAccountPage = lazy(() =>
@@ -76,6 +78,7 @@ function VetoChartsHome(){
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
 const community = createRoute({ getParentRoute: () => root, path: "/community", component: VetoChartsCommunity });
+const moderation = createRoute({ getParentRoute: () => root, path: "/community/moderation", component: VetoCommunityModeration });
 const academy = createRoute({getParentRoute:()=>root,path:"/academy",component:AcademyHome});
 const book = createRoute({getParentRoute:()=>root,path:"/academy/book",component:AcademyBook});
 const foundation = createRoute({getParentRoute:()=>root,path:"/academy/foundation",component:AcademyFoundation});
@@ -95,6 +98,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, community, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, community, moderation, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

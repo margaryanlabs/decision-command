@@ -7,6 +7,7 @@
  */
 import type { User } from "@supabase/supabase-js";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import {normalizeCommunityTags,type CommunityResearchTag} from "@/lib/veto-community-research-tags";
 
 export type CommunityClient = NonNullable<ReturnType<typeof vetoChartsSupabase>>;
 export type CommunityDirection = "long" | "short" | "neutral";
@@ -21,6 +22,7 @@ export type CommunityIdeaRow = {
   title: string;
   thesis: string;
   invalidation: string;
+  research_tags:CommunityResearchTag[];
   status: "published" | "hidden" | "removed";
   created_at: string;
 };
@@ -35,6 +37,7 @@ export type CommunityCommentRow = {
   idea_id: string;
   author_id: string;
   body: string;
+  parent_id: string | null;
   created_at: string;
 };
 
@@ -60,7 +63,7 @@ export async function readCommunityFeed(
   client:CommunityClient, limit=30,
 ):Promise<{ideas:CommunityIdeaRow[];profiles:Record<string,CommunityProfileRow>}> {
   const {data,error} = await client.from("vc_community_ideas")
-    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at")
     .eq("status","published").order("created_at",{ascending:false})
     .limit(Math.min(Math.max(1,limit),50));
   if(error)throw cleanError(error,"Unable to read community ideas");
@@ -79,7 +82,7 @@ export async function readCommunityComments(
   client:CommunityClient, ideaId:string,
 ):Promise<{comments:CommunityCommentRow[];profiles:Record<string,CommunityProfileRow>}>{
   const {data,error}=await client.from("vc_community_comments")
-    .select("id,idea_id,author_id,body,created_at").eq("idea_id",ideaId)
+    .select("id,idea_id,author_id,body,parent_id,created_at").eq("idea_id",ideaId)
     .eq("status","published").order("created_at",{ascending:true}).limit(150);
   if(error)throw cleanError(error,"Unable to read comments");
   const comments=(data||[]) as CommunityCommentRow[];
@@ -114,24 +117,25 @@ export async function readCommunityUserState(
 export async function createCommunityIdea(
   client:CommunityClient,userId:string,fields:{
     symbol:string;timeframe:CommunityTimeframe;direction:CommunityDirection;
-    title:string;thesis:string;invalidation:string;
+    title:string;thesis:string;invalidation:string;researchTags:CommunityResearchTag[];
   },
 ):Promise<CommunityIdeaRow> {
   const {data,error}=await client.from("vc_community_ideas").insert({
     author_id:userId,symbol:fields.symbol,timeframe:fields.timeframe,
     direction:fields.direction,title:fields.title.trim(),thesis:fields.thesis.trim(),
-    invalidation:fields.invalidation.trim(),
-  }).select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at").single();
+    invalidation:fields.invalidation.trim(),research_tags:normalizeCommunityTags(fields.researchTags),
+  }).select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at").single();
   if(error||!data)throw cleanError(error,"Unable to publish idea");
   return data as CommunityIdeaRow;
 }
 
 export async function createCommunityComment(
-  client:CommunityClient,userId:string,ideaId:string,body:string,
+  client:CommunityClient,userId:string,ideaId:string,body:string,parentId:string|null=null,
 ):Promise<CommunityCommentRow>{
   const {data,error}=await client.from("vc_community_comments").insert({
     author_id:userId,idea_id:ideaId,body:body.trim(),
-  }).select("id,idea_id,author_id,body,created_at").single();
+    ...(parentId ? {parent_id:parentId} : {}),
+  }).select("id,idea_id,author_id,body,parent_id,created_at").single();
   if(error||!data)throw cleanError(error,"Unable to add comment");
   return data as CommunityCommentRow;
 }
@@ -206,11 +210,81 @@ export async function readCommunityIdea(
   client:CommunityClient,id:string,
 ):Promise<{idea:CommunityIdeaRow;profile:CommunityProfileRow|null}|null>{
   const {data,error}=await client.from("vc_community_ideas")
-    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at")
     .eq("id",id).eq("status","published").maybeSingle();
   if(error)throw cleanError(error,"Unable to read idea");
   if(!data)return null;
   const idea=data as CommunityIdeaRow;
   const profile=await readCommunityProfile(client,idea.author_id);
   return {idea,profile};
+}
+
+/** Private bucket, expiring public URLs for currently published research posts. */
+export const COMMUNITY_CHART_BUCKET="vc-community-charts";
+export type CommunitySnapshotRow={
+  idea_id:string;storage_path:string;source_type:"charts_capture"|"local_image";
+  captured_at:string;observed_close_at:string|null;chart_symbol:string;
+  chart_timeframe:string;width:number;height:number;byte_size:number;
+};
+export type CommunitySnapshotDisplay={
+  signedUrl:string;sourceType:CommunitySnapshotRow["source_type"];
+  capturedAt:string;observedCloseAt:string|null;
+};
+export type CommunityChartDraft={
+  dataUrl:string;symbol:string;timeframe:string;capturedAt:string;
+  observedCloseAt:string|null;sourceType:"charts_capture"|"local_image";
+  width:number;height:number;
+};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CHART_PATH=(ideaId:string)=>`${ideaId}/chart.webp`;
+export async function readCommunitySnapshotDisplays(
+  client:CommunityClient,ideaIds:string[],
+):Promise<Record<string,CommunitySnapshotDisplay>> {
+  const ids=Array.from(new Set(ideaIds.filter(id=>UUID.test(id)))).slice(0,50);
+  if(!ids.length)return {};
+  const {data,error}=await client.from("vc_community_idea_snapshots")
+    .select("idea_id,storage_path,source_type,captured_at,observed_close_at")
+    .in("idea_id",ids);
+  if(error)throw cleanError(error,"Unable to load chart snapshots");
+  const rows=(data||[]) as CommunitySnapshotRow[];
+  if(!rows.length)return {};
+  const {data:urls,error:urlError}=await client.storage
+    .from(COMMUNITY_CHART_BUCKET).createSignedUrls(rows.map(r=>r.storage_path),600);
+  if(urlError)throw cleanError(urlError,"Unable to sign chart snapshot URLs");
+  const output:Record<string,CommunitySnapshotDisplay>={};
+  for(let i=0;i<rows.length;i++){
+    const signedUrl=urls?.[i]?.signedUrl;
+    if(!signedUrl)continue;
+    output[rows[i]!.idea_id]={
+      signedUrl,sourceType:rows[i]!.source_type,
+      capturedAt:rows[i]!.captured_at,observedCloseAt:rows[i]!.observed_close_at,
+    };
+  }
+  return output;
+}
+
+export async function uploadCommunityChartSnapshot(
+  client:CommunityClient,ideaId:string,draft:CommunityChartDraft,
+):Promise<void>{
+  if(!UUID.test(ideaId)||!draft.dataUrl.startsWith("data:image/webp;base64,"))
+    throw new Error("CHART_SNAPSHOT_INVALID");
+  const response=await fetch(draft.dataUrl);
+  const blob=await response.blob();
+  if(blob.type!=="image/webp"||blob.size<256||blob.size>2_097_152)
+    throw new Error("CHART_SNAPSHOT_FILE_INVALID");
+  const path=CHART_PATH(ideaId);
+  const {error:uploadError}=await client.storage.from(COMMUNITY_CHART_BUCKET)
+    .upload(path,blob,{contentType:"image/webp",cacheControl:"600",upsert:false});
+  if(uploadError)throw cleanError(uploadError,"Unable to upload chart image");
+  const {error:attachError}=await client.from("vc_community_idea_snapshots").insert({
+    idea_id:ideaId,storage_path:path,source_type:draft.sourceType,
+    captured_at:draft.capturedAt,observed_close_at:draft.observedCloseAt,
+    chart_symbol:draft.symbol,chart_timeframe:draft.timeframe,
+    width:draft.width,height:draft.height,byte_size:blob.size,
+  });
+  if(attachError){
+    // Only unlinked files may be deleted (storage RLS enforces this).
+    await client.storage.from(COMMUNITY_CHART_BUCKET).remove([path]).catch(()=>{});
+    throw cleanError(attachError,"Unable to attach chart to idea");
+  }
 }
