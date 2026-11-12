@@ -20,6 +20,22 @@ export function VetoChartsV125DecisionSurface({context,ru,onScenario,onWatch}:{
  const nearest=data.state==="READY"&&data.currentPrice!==null
    ?watchable.sort((a,b)=>Math.abs(a.trigger!-data.currentPrice!)-
      Math.abs(b.trigger!-data.currentPrice!))[0]??null:null;
+ const alternative=watchable.find(s=>s!==nearest)??null;
+ const evidenceReady=data.state==="READY";
+ const reason=evidenceReady
+   ? (nearest
+     ? (ru?"Есть условная гипотеза, но допуска к сделке нет.":"Conditional hypothesis exists; trade admission is not verified.")
+     : (ru?"Нет проверенного условия для входа.":"No verified entry condition."))
+   : (ru?"Проверка рынка не пройдена. Сигнал и риск не подтверждены.":"Market validation failed. Signal and risk unverified.");
+ const checks=[
+   {id:"source",ok:evidenceReady,label:ru?"Проверенные закрытые свечи":"Verified closed candles",
+     detail:ru?"Без свечей решение блокируется":"No decision without verified bars"},
+   {id:"viewport",ok:data.reason!=="REPLAY"&&data.reason!=="HISTORICAL_PAN",
+     label:ru?"Текущий график, не Replay":"Current chart, not Replay",
+     detail:ru?"История не даёт текущий сигнал":"Historical observations are not live signals"},
+   {id:"scenario",ok:!!nearest,label:ru?"Проверенная условная граница":"Verified conditional boundary",
+     detail:ru?"Условие — не исполненная сделка":"A condition is not an execution"},
+ ];
  const details=data.reason==="HISTORICAL_PAN"?
    (ru?"Вы просматриваете историю. Вернитесь к последней свече для текущих условий.":"Historical viewport. Return to the latest candle for current conditions."):
    data.reason==="REPLAY"?(ru?"Replay: текущие условия скрыты.":"Replay: current conditions withheld."):
@@ -51,6 +67,40 @@ export function VetoChartsV125DecisionSurface({context,ru,onScenario,onWatch}:{
     <span><Compass size={14}/> VETO / DECISION SURFACE</span>
     <span className="v125-regime">{ru?"РЕЖИМ":"REGIME"} · {regime}</span>
    </header>
+   <section className="v136-decision-card" data-v136-decision-card
+     aria-label={ru?"Карточка решения VETO":"VETO decision card"}>
+     <div className="v136-decision-head">
+       <div><small>VETO / DECISION CARD</small>
+         <strong>WAIT <span>· NO TRADE</span></strong></div>
+       <span className="v136-decision-reason">{reason}</span>
+     </div>
+     <div className="v136-hypothesis-grid">
+       <div><small>{ru?"Основная гипотеза":"Primary hypothesis"}</small>
+         <strong>{nearest?
+           (nearest.direction==="ABOVE"?(ru?"Если выше ":"If above "):(ru?"Если ниже ":"If below "))+
+           formatVetoPrice(nearest.trigger):
+           (ru?"Данных недостаточно":"Evidence unavailable")}</strong>
+         <p>{nearest?(ru?"Нужны два следующих закрытия; не прогноз.":"Two future closed bars required; not a forecast."):
+           (ru?"Нет проверенного текущего сценария.":"No verified current-slice scenario.")}</p>
+       </div>
+       <div><small>{ru?"Альтернативная гипотеза":"Alternative hypothesis"}</small>
+         <strong>{alternative?
+           (alternative.direction==="ABOVE"?(ru?"Если выше ":"If above "):(ru?"Если ниже ":"If below "))+
+           formatVetoPrice(alternative.trigger):
+           (ru?"Не подтверждена":"Not established")}</strong>
+         <p>{ru?"Уровни могут быть отменены новыми данными.":"Boundaries may be invalidated by new evidence."}</p>
+       </div>
+     </div>
+     <details className="v136-challenge">
+       <summary>{ru?"Challenge Engine · почему VETO не торгует":"Challenge Engine · why VETO does not trade"}
+         <span>{checks.filter(c=>c.ok).length}/{checks.length} {ru?"проверок данных":"data checks"}</span></summary>
+       <ul>{checks.map(c=><li key={c.id} data-verified={c.ok}>
+         <b>{c.ok?"OBSERVED":"BLOCKED"}</b><div><strong>{c.label}</strong><small>{c.detail}</small></div>
+       </li>)}</ul>
+       <p>{ru?"Риск, комиссии, ликвидность и исполнение здесь не сертифицированы. Никаких автоматических ордеров.":
+         "Risk, fees, liquidity and execution are not certified here. No automatic orders."}</p>
+     </details>
+   </section>
    {data.state==="WITHHELD"?<p role="status" className="v125-source-gate"><Info size={14}/>{details}</p>:
    <div className="v125-surface-grid">
     {renderBoundary(data.above,"ABOVE")}
