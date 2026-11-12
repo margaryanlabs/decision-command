@@ -5,6 +5,8 @@ import {
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import "./academy-tailwind.css";
+// Shared Charts-only presentation, higher specificity than lazy legacy skins.
+import "@/components/charts/veto-charts-obsidian-glass.css";
 import {v86LegacyChartDestination} from "@/domain/veto-charts-v86-entry";
 // The heavy chart runtime is unnecessary for someone reading Privacy or Terms.
 const VetoChartsLanding = lazy(() =>
