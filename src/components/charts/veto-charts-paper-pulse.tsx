@@ -2,30 +2,12 @@
 import {useEffect,useState} from "react";
 import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-type Run={id:string;public_observer:boolean;symbol:string;strategy:string;status:string;
-  equity:number;initial:number;last_observed_at:string|null;last_decision:string;};
+import {parsePaperDockOwnerRuns,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
+type Run=PaperDockRun;
 type State={kind:"loading"|"ready"|"empty"|"error";runs:Run[];reason?:string};
 const client=vetoChartsSupabase();
 const fresh=(s:string|null,now:number)=>!!s&&Number.isFinite(Date.parse(s))&&
  now>=Date.parse(s)&&now-Date.parse(s)<160000;
-function verified(data:unknown):Run[]{
- const value=(data as {runs?:unknown}|null)?.runs;
- if(!Array.isArray(value))throw Error("PAPER_LEDGER_INVALID");
- return value.filter((candidate):candidate is Run=>{
-  if(!candidate||typeof candidate!=="object")throw Error("PAPER_RUN_INVALID");
-  const r=candidate as Partial<Run>;
-  if(r.public_observer===true)return false;
-  if(r.public_observer!==false)throw Error("PAPER_RUN_INVALID");
-  const verified=typeof r.id==="string"&&
-   typeof r.symbol==="string"&&typeof r.strategy==="string"&&
-   typeof r.status==="string"&&typeof r.last_decision==="string"&&
-   typeof r.equity==="number"&&Number.isFinite(r.equity)&&
-   typeof r.initial==="number"&&Number.isFinite(r.initial)&&
-   (r.last_observed_at===null||typeof r.last_observed_at==="string");
-  if(!verified)throw Error("PAPER_RUN_INVALID");
-  return verified;
- });
-}
 const botLabel=(r:Run)=>({
   VETO_GUARDED:"Guarded Fusion",
   MOMENTUM:"Momentum 5/20",
@@ -46,22 +28,48 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
  },[]);
  useEffect(()=>{
   let active=true;
+  let version=0;
+  let deferredAuth:number|null=null;
   setState({kind:"loading",runs:[]});
   const load=async()=>{
+   const request=++version;
    try{
     if(!client)throw Error("PAPER_BACKEND_UNCONFIGURED");
+    const first=await client.auth.getUser();
+    if(!active||request!==version)return;
+    if(first.error||first.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
     const {data,error}=await client.rpc("veto_chart_paper_dashboard");
+    if(!active||request!==version)return;
     if(error)throw error;
-    const runs=verified(data);
-    if(active)setState({kind:runs.length?"ready":"empty",runs});
-   }catch(e){if(active)setState({kind:"error",runs:[],
-    reason:e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE"});}
+    const second=await client.auth.getUser();
+    if(!active||request!==version)return;
+    if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
+    const runs=parsePaperDockOwnerRuns(data);
+    setState({kind:runs.length?"ready":"empty",runs});
+   }catch(e){
+    if(active&&request===version)setState({kind:"error",runs:[],
+      reason:e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE"});
+   }
   };
   void load();
   const timer=window.setInterval(()=>{
-   if(document.visibilityState==="visible")void load();
+    if(document.visibilityState==="visible")void load();
   },60000);
-  return()=>{active=false;window.clearInterval(timer);};
+  const subscription=client?.auth.onAuthStateChange(()=>{
+    // A/B switches invalidate in-flight responses and remove old equity now.
+    version++;
+    if(active)setState({kind:"loading",runs:[]});
+    if(deferredAuth!==null)window.clearTimeout(deferredAuth);
+    deferredAuth=window.setTimeout(()=>{
+      deferredAuth=null;
+      if(active)void load();
+    },0);
+  });
+  return()=>{
+    active=false;version++;window.clearInterval(timer);
+    if(deferredAuth!==null)window.clearTimeout(deferredAuth);
+    subscription?.data.subscription.unsubscribe();
+  };
  },[userId]);
  const active=state.runs.filter(r=>r.status==="RUNNING"&&fresh(r.last_observed_at,now)).length;
  const stale=state.runs.filter(r=>r.status==="RUNNING"&&!fresh(r.last_observed_at,now)).length;

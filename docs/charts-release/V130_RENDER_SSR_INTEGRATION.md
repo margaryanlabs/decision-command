@@ -90,3 +90,112 @@ configured or printed here.
 - **No production cutover** before Render SSR and mobile real-session tests.
 - No Paper-to-live-trading enablement, no automatic orders, no fake P&L.
 - No cross-project access between consumer Charts and institutional Intelligence.
+
+## V132 — real Auth smoke staging (login-only)
+Separate Render staging uses the actual **public** publishable key for the
+same pinned consumer Charts project. Unlike mock-only QA, this can request a
+real OTP for an **already enrolled** account. Its frontend `VITE_VETO_CHARTS_EXISTING_USER_QA=true`
+forces Login mode and `shouldCreateUser=false`; no signup button appears.
+This is only a UI guard; anyone can call the public Supabase Auth REST API,
+so it does **not** disable project-wide signup. No account creation is attempted.
+
+**No automatic OTP email is sent by CI.** A trusted tester can initiate
+an actual login in the isolated browser with their own email/code, then
+verify session restore and private Paper reads. Never paste or log codes,
+JWTs or real personal information into the developer chat.
+
+Auth email-link redirect URLs must first be allowlisted by the project
+administrator for the exact staging origin. The email-code route is
+supported without clicking magic links. The Supabase email template must
+be inspected before changing the currently configured eight-digit input.
+Real two-owner authorization still needs distinct enrolled accounts and
+an existing private Paper run. Until then: NOT_PRODUCTION_CERTIFIED.
+
+## V133 — Account A/B UI race lock
+Account profile/watchlist/entitlement refreshes now carry a monotonic
+authentication generation, re-fetch the authoritative Charts Supabase user
+AFTER completing database reads, and display rows only if the verified
+owner ID and generation still match. Auth state events synchronously
+revoke the old account view; network signout hides private cards before
+awaiting the server. Timers and subscriptions are cancelled on unmount.
+The UI guard supplements existing RLS; it is not an alternative to RLS.
+
+## V133 — OTP email template lengths
+
+The browser allows exactly six or eight numeric OTP digits: a standard
+Supabase six-digit email template or a customized eight-digit template.
+Seven-digit/malformed inputs remain disabled. Only the server verification
+via auth.verifyOtp authenticates; this does not prove email delivery,
+successful login or redirect allowlisting.
+
+## V133 — Personal Paper Pulse A/B owner safety
+
+Command Center Paper Pulse verifies the currently authenticated consumer
+Charts user BOTH before and after its private dashboard RPC. If user A
+signs out while a network response is pending, the response is rejected
+and any prior equity is hidden immediately upon Auth state change.
+Rows share the strict V129 validator; no unverified server balance is
+accepted as a new owner result.
+
+## V133 — Paper overlay A/B run isolation
+
+The existing Paper Bot overlay now rechecks Charts Auth after its personal
+ledger RPC before rendering a private run. Auth state changes immediately
+clear private runs, selected receipt and owner ID; they invalidate any
+in-flight load generation. Public observer output remains separate and
+read-only. The authoritative server `auth.uid()` owner checks still apply
+for control commands, and the code never bypasses RLS.
+
+## V134 — Production candidate, not a production signoff
+
+The charts-facing account, header Paper Bot, contextual Paper Dock, mobile
+account navigation and personal workspace no longer rely on the developer-only
+`VITE_CHARTS_REVIEW=true` switch. Public releases can set
+`VITE_CHARTS_REVIEW=false`, `VITE_VETO_CHARTS_MEMBER_EXPERIENCE=true`.
+Developer performance/mocked QA diagnostics remain behind the review flag.
+
+The V134 candidate preflight is **opt-in** on isolated Render only:
+`VETO_CHARTS_PRODUCTION_CANDIDATE=true`. In that mode the build requires
+actual consumer Charts public credentials, NO synthetic QA, review mode OFF,
+member UX ON, existing-user-only Auth, prospective Memory writes OFF, and
+a strict `npm run audit:charts:gate` pass (no HIGH/CRITICAL npm advisories
+and valid npm advisory service response). It fails closed otherwise.
+The user-facing production URL and V109 original are unchanged.
+
+The temporary existing-user-only guard is intentional: no new account emails
+or production signups should be opened before real SMTP/OTP, redirect and
+two-owner A/B privacy acceptance. Owner Memory is excluded until a secure,
+dedicated Charts-only server credential and A/B validation are complete.
+This is a release candidate, NOT proof of full product production readiness.
+
+## V134 controlled public access (optional safe first phase)
+
+A limited public rollout may set `VITE_VETO_CHARTS_EXISTING_USER_ONLY=true`
+instead of the staging-only `VITE_VETO_CHARTS_EXISTING_USER_QA=true`.
+Both force login mode and `shouldCreateUser=false`, but the public mode
+renders an explicit **early access** banner, not a synthetic QA claim.
+Public charts can remain accessible while full signup, SSR owner Memory
+and unverified multi-account Paper workflows await the independent owner
+A/B + OTP release gates. The server Paper access remains subject to
+the existing `auth.uid()` checks. Never call this a complete paid launch.
+
+## V134 Paper Bot alternate Auth entry guard
+
+The Paper Bot overlay includes a second email entry. It now respects
+the same login-only gate as the main account: both staging's
+`VITE_VETO_CHARTS_EXISTING_USER_QA=true` and limited public access'
+`VITE_VETO_CHARTS_EXISTING_USER_ONLY=true` force
+`signInWithOtp(... options.shouldCreateUser=false)` in that dialog.
+No alternative flow should silently create an account during the
+controlled launch. Supabase project settings remain authoritative;
+this is a client safety measure, not a project-wide signup shutdown.
+
+## V134 unified Paper authentication in controlled rollout
+
+The Paper Bot's separate magic-link dialog now displays a direct
+`/login/` button if either `VITE_VETO_CHARTS_EXISTING_USER_ONLY=true`
+or `VITE_VETO_CHARTS_EXISTING_USER_QA=true`. This routes visitors to the
+same six-/eight-digit email OTP entry used by the account, avoiding
+unverified Supabase magic-link redirects and a secondary signup bypass.
+In the open-registration future mode the original magic-link UI stays
+available only after separately verifying the allowed redirect origin.

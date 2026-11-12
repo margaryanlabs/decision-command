@@ -65,7 +65,7 @@ test("no signed browser claims or client privileged secrets",()=>{
   assert.doesNotMatch(page,/initDataUnsafe/);
   assert.doesNotMatch(client,/service_role|SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(client,/VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(page,/shouldCreateUser:mode==="register"/);
+  assert.match(page,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
   assert.match(page,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
   assert.match(page,/type:"email"/);
   assert.match(page,/vc_watchlist/);
@@ -84,7 +84,7 @@ test("V73 mobile account and isolated public release are routed, without changin
   const email=read("docs/charts-v73/emails/confirm-otp.html");
   const css=read("src/components/charts/veto-charts-account.css");
   assert.match(router,/path:"\/account"/);
-  assert.match(chart,/standaloneReview \? <Link className="v18-signin vc86-terminal-signup"/);
+  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin vc86-terminal-signup"/);
   assert.match(chart,/to=\{memberSignedIn\?"\/account":"\/register"\} data-v73-account-link/);
   assert.match(read("src/components/charts/veto-charts-legal-links.tsx"),/VITE_CHARTS_REVIEW/);
   assert.match(read("src/components/charts/veto-charts-account.tsx"),/<Link to="\/terms"/);

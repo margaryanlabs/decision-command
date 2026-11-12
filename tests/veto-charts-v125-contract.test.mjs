@@ -97,3 +97,101 @@ test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()
  assert.match(dock,/paperDockRunStatus\(run,now\)/);
  assert.doesNotMatch(dock,/exchangeOrder|submitOrder|service_role|fakeFills|fetchCandles/);
 });
+
+test("V132 real-auth QA uses exact Charts publishable client and existing-user OTP only",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const client=read("../src/lib/veto-charts-identity.ts");
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
+ assert.match(account,/existingUserOnly\?"login":initialMode/);
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(account,/\{!existingUserOnly&&<button/);
+ assert.match(account,/data-v132-real-auth-qa/);
+ assert.match(client,/verifiedVetoChartsPublicConfig/);
+ assert.doesNotMatch(account,/VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("V133 real Charts account revokes stale owner data after session switch",()=>{
+ const src=read("../src/components/charts/veto-charts-account.tsx");
+ assert.match(src,/isCurrentChartsMember\(generation,authGenerationRef.current/);
+ assert.match(src,/authGenerationRef.current\+\+/);
+ assert.match(src,/setMember\(previous=>previous\?\.user.id===session\?\.user\?\.id\?previous:null\)/);
+});
+
+test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{
+ const src=read("../src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(src,/const first=await client.auth.getUser\(\)/);
+ assert.match(src,/first\.data\.user\?\.id!==userId/);
+ assert.match(src,/const second=await client.auth.getUser\(\)/);
+ assert.match(src,/second\.data\.user\?\.id!==userId/);
+ assert.match(src,/parsePaperDockOwnerRuns\(data\)/);
+ assert.match(src,/auth.onAuthStateChange/);
+ assert.match(src,/version\+\+;\s*if\(active\)setState\(\{kind:"loading",runs:\[\]\}\)/);
+ assert.doesNotMatch(src,/function verified\(/);
+});
+
+test("V133 Paper overlay blocks stale private runs after owner switch",()=>{
+ const src=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(src,/const verifiedUser=await supabase.auth.getUser\(\)/);
+ assert.match(src,/verifiedUser\.data\.user\?\.id!==userId/);
+ assert.match(src,/generation.current\+\+;\s*formerOwner.current=null;\s*setRuns\(\[\]\)/);
+ assert.match(src,/setOwner\(null\)/);
+ assert.match(src,/setSelected\("observer"\)/);
+});
+
+test("V134 production member experience is independent from developer-only review mode",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ assert.match(chart,/VITE_VETO_CHARTS_MEMBER_EXPERIENCE"\] === "true"/);
+ assert.match(chart,/if\(!memberExperienceEnabled\)return/);
+ assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
+ assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
+ assert.match(chart,/memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
+ assert.match(chart,/const perfProbe=standaloneReview&&/);
+ assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
+});
+
+test("V134 controlled public access never creates accounts in browser",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
+ assert.match(account,/existingUserOnly\?"login":initialMode/);
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(account,/\{!existingUserOnly&&<button type="button"/);
+ assert.match(account,/data-v134-controlled-access/);
+});
+
+test("V134 Paper overlay cannot bypass controlled-launch no-signup access",()=>{
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ const overlay=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
+ assert.match(overlay,/shouldCreateUser:!controlledAccountAccess/);
+ assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
+ assert.match(overlay,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
+ assert.match(overlay,/emailRedirectTo:window.location.origin/);
+});
+
+test("V134 controlled Paper auth uses one account code flow, not unverified magic links",()=>{
+ const src=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(src,/data-v134-paper-login-route/);
+ assert.match(src,/window.location.assign\("\/login\/"\)/);
+ assert.match(src,/controlledAccountAccess\?/);
+ assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
+});
+
+test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",()=>{
+ const home=read("../src/routes/index.tsx");
+ const root=read("../src/routes/__root.tsx");
+ const account=read("../src/routes/_shell.account.tsx");
+ const shell=read("../src/routes/_shell.tsx");
+ const login=read("../src/routes/login.tsx");
+ const register=read("../src/routes/register.tsx");
+ const smoke=read("../scripts/veto-charts-v131-local-ssr-smoke.mjs");
+ assert.match(home,/VETO_CHARTS_PRODUCT_SITE/);
+ assert.match(home,/VetoChartsLanding/);
+ assert.match(root,/!chartsProductSite&&pathname!==/);
+ assert.match(root,/landing&&!chartsProductSite/);
+ assert.match(account,/chartsProductSite\)return <VetoChartsAccountPage/);
+ assert.match(shell,/pathname==="\/account"/);
+ assert.match(login,/VetoChartsAccountPage initialMode="login"/);
+ assert.match(register,/VetoChartsAccountPage initialMode="register"/);
+ assert.match(smoke,/PASS V135 actual storefront SSR/);
+});

@@ -38,9 +38,10 @@ try{
     executablePath:process.env.VETO_CHROMIUM_EXECUTABLE||undefined,
     headless:true,args:["--no-sandbox","--disable-dev-shm-usage"],
   });
-  for(const width of [360,390,768,1440]){
+  for(const width of [360,390,768,829,1440]){
     const ctx=await browser.newContext({
-      viewport:{width,height:900},isMobile:width<700,hasTouch:width<700,
+      viewport:{width,height:width===829?690:900},isMobile:width<700||width===829,
+      hasTouch:width<700||width===829,deviceScaleFactor:width===829?2.625:1,
       reducedMotion:"reduce",locale:"en-US",
     });
     // Deterministic exchange fixture; never substitute a fabricated quotation.
@@ -189,6 +190,12 @@ try{
       await code.fill("12345678");
       assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
         "complete eight-digit OTP is accepted without sending it in QA");
+      await code.fill("123456");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),false,
+        "valid six-digit OTP can also be submitted to Supabase Auth");
+      await code.fill("1234567");
+      assert.equal(await account.getByRole("button",{name:"Подтвердить email"}).isDisabled(),true,
+        "unsupported seven-digit OTP is withheld");
       await page.goto(address+"/account/");
       await account.waitFor({state:"visible",timeout:15000});
       assert.equal(await account.locator("[data-v110-member-dashboard]").count(),0,

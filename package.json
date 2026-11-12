@@ -28,7 +28,7 @@
     "test:research-forward": "node scripts/test-research-forward.mjs",
     "typecheck:charts": "tsc --noEmit --pretty false -p tsconfig.charts-v10.json",
     "test:charts-owner-boundary-v124": "node --experimental-strip-types --test tests/veto-charts-v124-owner-boundary.test.mjs",
-    "build:charts-server-v124": "npm run typecheck:charts && npm run test:charts-memory && npm run test:charts-intelligence-bridge-v121 && npm run test:charts-owner-boundary-v124 && node scripts/generate-route-tree.mjs && npm run typecheck && npx vite build",
+    "build:charts-server-v124": "node scripts/veto-charts-v134-candidate-gate.mjs && npm run typecheck:charts && npm run test:charts-memory && npm run test:charts-intelligence-bridge-v121 && npm run test:charts-owner-boundary-v124 && node scripts/generate-route-tree.mjs && npm run typecheck && npx vite build && node scripts/veto-charts-v132-auth-connectivity.mjs",
     "start:charts-server-v124": "node .output/server/index.mjs",
     "qa:charts-server-v124": "node scripts/veto-charts-v124-server-smoke.mjs",
     "build:charts-review": "vite build --config review/charts/vite.config.ts && node scripts/prepare-charts-render-preview.mjs",
@@ -136,9 +136,11 @@
     "test:charts-surveillance-v116": "node --test tests/veto-charts-v116-surveillance.test.mjs",
     "test:charts-audit-v117": "node --experimental-strip-types --test tests/veto-charts-v117-audit-chain.test.mjs tests/veto-paper-proof-gate-v119.test.mjs",
     "test:charts-checkpoint-v118": "node --test tests/veto-charts-v118-checkpoint.test.mjs",
-    "test:charts-integration-v130": "node --experimental-strip-types --test tests/veto-charts-v130-project-isolation.test.mjs tests/veto-charts-v129-paper-dock.test.mjs tests/veto-charts-v124-owner-boundary.test.mjs tests/veto-charts-v131-ssr-smoke-contract.test.mjs",
+    "test:charts-integration-v130": "node --experimental-strip-types --test tests/veto-charts-v130-project-isolation.test.mjs tests/veto-charts-v129-paper-dock.test.mjs tests/veto-charts-v124-owner-boundary.test.mjs tests/veto-charts-v131-ssr-smoke-contract.test.mjs tests/veto-charts-v132-public-preflight-contract.test.mjs tests/veto-charts-v133-owner-guard.test.mjs tests/veto-charts-v75-account-guard.test.mjs tests/veto-charts-v125-contract.test.mjs tests/veto-charts-v134-candidate-contract.test.mjs",
     "build:charts-v130-render-qa": "npm run build:charts-render && npm run test:charts-integration-v130 && npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs",
-    "qa:charts-paper-owner-v130": "node scripts/veto-charts-v130-paper-owner-qa.mjs"
+    "qa:charts-paper-owner-v130": "node scripts/veto-charts-v130-paper-owner-qa.mjs",
+    "test:charts-owner-v133": "node --experimental-strip-types --test tests/veto-charts-v133-owner-guard.test.mjs tests/veto-charts-v75-account-guard.test.mjs tests/veto-charts-v125-contract.test.mjs",
+    "qa:charts-v134-candidate": "npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs && npm run test:charts-integration-v130"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

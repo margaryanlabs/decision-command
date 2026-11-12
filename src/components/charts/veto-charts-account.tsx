@@ -3,6 +3,7 @@ import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
+import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
@@ -75,7 +76,15 @@ function telegramError(code:string):string{
 
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
   const navigate=useNavigate();
-  const [mode,setMode]=useState<Mode>(initialMode);
+  // V132: an explicit QA frontend with a real public Charts key must never
+  // *offer* self-signup; only pre-existing Charts accounts can request OTP.
+  // This is a UI safety gate, not server enforcement of Supabase signups.
+  const existingUserQa=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
+  // A controlled public launch permits existing sign-ins while new-account
+  // email flow and two-owner paper isolation await actual acceptance.
+  const existingUserOnly=existingUserQa||
+    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true";
+  const [mode,setMode]=useState<Mode>(existingUserOnly?"login":initialMode);
   const emailPublicReady=v86PublicEmailReadiness(
     import.meta.env["VITE_VETO_CHARTS_EMAIL_PUBLIC_READY"]);
   const [email,setEmail]=useState("");
@@ -86,6 +95,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [busy,setBusy]=useState(false);
   // Prevent two rapid Enter/touch events from launching overlapping OTP requests.
   const otpInFlight=useRef(false);
+  // Monotonic generation: every auth change revokes outstanding profile reads.
+  // An old request must never repopulate another person's workspace.
+  const authGenerationRef=useRef(0);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [member,setMember]=useState<Member|null>(null);
@@ -136,6 +148,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
 
   const loadMember=useCallback(async(user:User)=>{
     if(!client)return;
+    const generation=authGenerationRef.current;
     // No trusted tier or telegram id is taken from editable user_metadata.
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
@@ -148,6 +161,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     if(profile.error)throw profile.error;
     if(watchlist.error)throw watchlist.error;
     if(entitlement.error)throw entitlement.error;
+    // Supabase RLS protects the database; this second identity check also
+    // prevents an obsolete async result from being painted into the UI.
+    const verified=await client.auth.getUser();
+    if(!isCurrentChartsMember(generation,authGenerationRef.current,
+        user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
     setMember({
@@ -163,16 +181,40 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   useEffect(()=>{
     if(!client)return;
     let active=true;
+    const generation=authGenerationRef.current;
+    let pending:number|null=null;
     void client.auth.getUser().then(({data,error:authError})=>{
-      if(active&&data.user&&!authError)void loadMember(data.user).catch(e=>setError(message(e)));
+      if(active&&generation===authGenerationRef.current&&data.user&&!authError)
+        void loadMember(data.user).catch(e=>{
+          if(active&&generation===authGenerationRef.current)setError(message(e));
+        });
     });
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       if(!active)return;
-      if(!session?.user){setMember(null);return;}
-      // Avoid awaiting other Supabase calls inside the auth callback.
-      setTimeout(()=>{if(active)void loadMember(session.user).catch(e=>setError(message(e)));},0);
+      const latest=++authGenerationRef.current;
+      // Reset the prior owner's details synchronously on logout or A/B switch.
+      setMember(previous=>previous?.user.id===session?.user?.id?previous:null);
+      if(!session?.user){
+        setName("");
+        setSelectedBotRunId(null);
+        return;
+      }
+      // Never await Supabase Auth reads under the Auth callback's lock.
+      if(pending!==null)window.clearTimeout(pending);
+      pending=window.setTimeout(()=>{
+        pending=null;
+        if(!active||latest!==authGenerationRef.current)return;
+        void loadMember(session.user).catch(e=>{
+          if(active&&latest===authGenerationRef.current)setError(message(e));
+        });
+      },0);
     });
-    return()=>{active=false;subscription.unsubscribe();};
+    return()=>{
+      active=false;
+      authGenerationRef.current++;
+      if(pending!==null)window.clearTimeout(pending);
+      subscription.unsubscribe();
+    };
   },[loadMember]);
 
   useEffect(()=>{
@@ -213,7 +255,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{
-          shouldCreateUser:mode==="register",
+          shouldCreateUser:!existingUserOnly&&mode==="register",
           // The default Supabase SITE_URL can still point at localhost.
           // Return to the exact HTTPS origin that initiated this login.
           emailRedirectTo:new URL("/account",window.location.origin).toString(),
@@ -223,7 +265,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setEmail(emailValue);setCode("");setCodeSent(true);
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
-      setNotice("Письмо отправлено. Введите полный восьмизначный код. Если подтвердите вход по кнопке из письма, код станет недействителен.");
+      setNotice("Письмо отправлено. Введите все цифры кода (6 или 8) из письма. После подтверждения по ссылке код может стать недействительным.");
     }catch(e){setError(deliveryError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -232,7 +274,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     otpInFlight.current=true;
     setBusy(true);setError("");setNotice("");
     try{
-      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите все восемь цифр из письма.");
+      if(!isValidVetoEmailOtp(code.trim()))throw Error("Введите полный код из письма — 6 или 8 цифр.");
       const {data,error:authError}=await client.auth.verifyOtp({
         email,token:code.trim(),type:"email",
       });
@@ -343,9 +385,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         setTelegram(null);
       }
       if(member&&client){
+        // Withdraw private UI immediately, before network sign-out completes.
+        authGenerationRef.current++;
+        setMember(null);
+        setName("");
+        setSelectedBotRunId(null);
         const {error:e}=await client.auth.signOut();
         if(e)throw e;
-        setMember(null);
       }
       setNotice("Вы вышли из аккаунта. Сессия завершена.");
     }catch(e){setError(message(e));}
@@ -396,22 +442,44 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               Личные аккаунты и серверные Paper-команды здесь недоступны.
               Это не production VETO Charts.</span>
           </div>}
+        {existingUserQa&&<div className="vc125-qa-banner" data-v132-real-auth-qa role="status">
+          <ShieldAlert size={17}/>
+          <span><strong>RENDER QA / REAL CHARTS AUTH · NOT PRODUCTION</strong>
+            Тестовая среда подключена к настоящей авторизации Charts Supabase.
+            Здесь разрешён вход только в уже существующий аккаунт; создание
+            нового аккаунта через этот интерфейс отключено.
+            Для проверки используйте код из письма. Перенаправление по ссылке
+            пока не сертифицировано для данного Render-адреса.
+            Никогда не вводите одноразовый код или токены в чат.
+          </span>
+        </div>}
+        {existingUserOnly&&!existingUserQa&&
+          <div className="vc125-qa-banner" data-v134-controlled-access role="status">
+            <ShieldAlert size={17}/>
+            <span><strong>VETO CHARTS · РАННИЙ ДОСТУП</strong>
+              Графики и открытые исследования доступны без регистрации.
+              Вход пока открыт только для существующих аккаунтов.
+              Новая регистрация и приватная Memory будут включены
+              после проверки email-доставки и изоляции двух владельцев.
+              Виртуальные Paper-боты не выполняют реальные ордера.
+            </span>
+          </div>}
         {!client&&<div className="vc73-alert" role="alert">
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
-            <button type="button" aria-pressed={mode==="register"}
+            {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
-              Регистрация</button>
+              Регистрация</button>}
             <button type="button" aria-pressed={mode==="login"}
               onClick={()=>{setMode("login");setCodeSent(false);setError("");setNotice("");}}>
               Вход</button>
           </div>
           <div className="vc73-auth-hint">
             {codeSent
-              ?"Проверка почты · восемь цифр, без пароля"
+              ?"Проверка почты · 6 или 8 цифр, без пароля"
               :mode==="register"?"Создать бесплатный аккаунт":"Войти в существующий аккаунт"}
           </div>
           {!codeSent?<>
@@ -430,10 +498,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             <div className="vc73-input-wrap"><KeyRound size={17}/>
               <input id="vc73-code" type="text" inputMode="numeric"
                 pattern="[0-9]*" maxLength={VETO_EMAIL_OTP_LENGTH} autoComplete="one-time-code"
-                value={code} placeholder="••••••••" aria-describedby="vc110-code-help"
+                value={code} placeholder="6 или 8 цифр" aria-describedby="vc110-code-help"
                 onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
-            <p className="vc110-code-help" id="vc110-code-help">В письме восемь цифр. Вставьте код полностью или подтвердите по ссылке — повторно использовать его нельзя.</p>
+            <p className="vc110-code-help" id="vc110-code-help">Введите ровно тот код, который пришёл в письме: 6 или 8 цифр. После подтверждения по ссылке код может стать недействительным.</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
               onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
