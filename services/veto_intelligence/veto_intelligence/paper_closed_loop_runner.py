@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from collections.abc import Awaitable
 from typing import TypeVar
 
@@ -17,6 +18,23 @@ PAPER_CLOSED_LOOP_VERSION = "paper-closed-loop-v4-rotating-symbols"
 # all-symbols bridge was regularly timing out at 60s and starving later stages.
 # No risk gate is weakened and no paper or live order can be created by batching.
 PAPER_SYMBOLS_PER_TICK = 2
+
+
+@dataclass(frozen=True, slots=True)
+class PaperBotTickReport:
+    """Observe a closed-loop tick; never confer execution authority.
+
+    None in a stage result means the stage failed, timed out, or was skipped.
+    A zero result is successful work that wrote no new rows.
+    """
+    symbols: tuple[str, ...]
+    marked: int | None
+    pretrade: int | None
+    autonomy: int | None
+    accounted: int | None
+    risk_reconciled: int | None
+    blocked_reason: str | None
+    live_execution_authority: bool = False
 
 
 def rotating_paper_symbol_batch(
@@ -62,33 +80,69 @@ async def _run_stage(
     return result
 
 
-async def paper_closed_loop_tick(pool: asyncpg.Pool, symbols: tuple[str, ...]) -> None:
-    await _run_stage(
+async def paper_closed_loop_tick(
+    pool: asyncpg.Pool,
+    symbols: tuple[str, ...],
+) -> PaperBotTickReport:
+    """Execute one PAPER-only tick with fail-closed upstream dependencies.
+
+    The paper autonomy bridge must not reuse a previously persisted admission,
+    allocation, or execution plan after a current mark/pretrade stage fails.
+    Accounting and risk reconciliation always run to handle pending paper
+    positions even when new paper entry authorization is blocked.
+    """
+    marked = await _run_stage(
         "paper-mark",
         mark_bound_paper_positions(pool),
         timeout_seconds=10,
     )
-    await _run_stage(
-        "paper-pretrade",
-        produce_paper_pretrade_evidence(pool, symbols),
-        timeout_seconds=30,
-    )
-    await _run_stage(
-        "paper-autonomy-bridge",
-        evaluate_paper_autonomy_cycles(pool, symbols),
-        timeout_seconds=60,
-    )
-    await _run_stage(
+    pretrade: int | None = None
+    autonomy: int | None = None
+    blocked_reason: str | None = None
+
+    if not symbols:
+        blocked_reason = "NO_PAPER_SYMBOLS"
+    elif marked is None:
+        blocked_reason = "PAPER_MARK_FAILED"
+    else:
+        pretrade = await _run_stage(
+            "paper-pretrade",
+            produce_paper_pretrade_evidence(pool, symbols),
+            timeout_seconds=30,
+        )
+        if pretrade is None:
+            blocked_reason = "PAPER_PRETRADE_FAILED"
+        else:
+            autonomy = await _run_stage(
+                "paper-autonomy-bridge",
+                evaluate_paper_autonomy_cycles(pool, symbols),
+                timeout_seconds=60,
+            )
+            if autonomy is None:
+                blocked_reason = "PAPER_AUTONOMY_FAILED"
+
+    if blocked_reason:
+        print(f"paper bot entry gate: {blocked_reason}; new autonomy work skipped where unsafe")
+
+    accounted = await _run_stage(
         "paper-accounting",
         apply_pending_paper_fills(pool),
         timeout_seconds=15,
     )
-    await _run_stage(
+    risk_reconciled = await _run_stage(
         "paper-intent-risk",
         reconcile_paper_intent_loss_streak(pool),
         timeout_seconds=10,
     )
-
+    return PaperBotTickReport(
+        symbols=tuple(symbols),
+        marked=marked,
+        pretrade=pretrade,
+        autonomy=autonomy,
+        accounted=accounted,
+        risk_reconciled=risk_reconciled,
+        blocked_reason=blocked_reason,
+    )
 
 async def paper_closed_loop_loop(
     pool: asyncpg.Pool,
