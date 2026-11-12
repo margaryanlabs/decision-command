@@ -41,7 +41,9 @@ test("Charts route and UX disclose limitations and preserve bilingual sources",(
   assert.match(ui,/X\/Twitter not connected/);
   assert.match(ui,/not a forecast/);
   assert.match(ui,/role="img"/);
-  assert.match(main,/VetoEyePulseStrip/);
+  assert.match(main,/VetoEyeMarketBar/);
+  assert.match(main,/useEyeLiteMarketReport/);
+  assert.match(main,/marketReport=\{marketReport\}/);
   assert.match(main,/VetoEyeContextBoard/);
   assert.match(css,/body:has\(\[data-veto-eye-lite\]\) \.veto-appearance-toggle/);
   assert.match(css,/@media\(max-width:680px\)/);
