@@ -51,7 +51,7 @@ const COPY: Record<AcademyLanguage,{
   },
 };
 
-function FoundationPath(){
+export function FoundationPath(){
   const {language,changeLanguage}=useAcademyLanguage();
   const t=COPY[language];
   const [lessonId,setLessonId]=useState<FoundationLessonId>("001");
