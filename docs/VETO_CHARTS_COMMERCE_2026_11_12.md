@@ -56,7 +56,7 @@
 7. Obtain Charts-only merchant API key/IPN secret and put them in private Render service settings, never `VITE_*`, GitHub or browser. No production settings are changed by this branch.
 
 ## Payments implementation — separate follow-on
-- Create new `vc_payment_orders`, `vc_subscriptions` and `vc_membership_events` with RLS and server-only privilege grants. Do not alter existing institutional tables/migrations.
+- Draft separate `vc_billing_orders`, `vc_billing_memberships`, `vc_billing_events` and Founding seats with RLS and server-only privilege grants. Do not alter existing institutional tables/migrations.
 - A Charts-only server endpoint calculates server-owned plan price; never trust browser price, plan privileges or user_id.
 - Verify original signed NOWPayments IPN plus provider-fetched payment details, matching currency, amount, provider payment ID, order ID and owner. Make state transitions idempotent and monotonic; refuse replay/fake successes.
 - Do not grant entitlement on success-page navigation or user-controlled metadata. Grant only after verified paid state and durable database transaction.
@@ -74,15 +74,13 @@
 - [ ] Data, privacy, refund, cancellation and risk disclosures reviewed
 - [ ] Only then open paid checkout and approved lifecycle sends
 
-## Domain operations (discovered setup)
-- Domain registrar and previous DNS editor: **Namecheap Advanced DNS**. Website is hosted on Render.
-- Earlier web DNS configuration used an apex A record to Render and a `www` CNAME to Render. **Never delete, overwrite or reset nameservers** when enabling mail.
-- Namecheap Free Email Forwarding is available only when the domain uses Namecheap BasicDNS/PremiumDNS/FreeDNS, not arbitrary external nameservers.
-- In Namecheap: Domain List → Manage → Advanced DNS → Mail Settings → Email Forwarding → Save, then Domain tab → Redirect Email → Add Forwarder with alias `payments` and destination `84fd943c@eomelausil.resend.app`.
-- The Mail Settings change can generate MX and SPF settings. Review the existing records and preserve verified Resend sender DKIM and SPF arrangements. Do not blindly switch MX if another receiving provider exists.
-- Wait for DNS propagation, then test email from a separate external address, and inspect the Resend Labs forwarding inbox before registering a merchant.
-- Authoritative vendor instructions: https://www.namecheap.com/support/knowledgebase/article.aspx/308/2214/how-to-set-up-free-email-forwarding/
-- This PR does not access or change Namecheap DNS. Resend inbox exists but receiving at the branded address is **not** verified yet.
+## Domain & incoming mail — corrected registrar information
+- The founder clarified that the domain was bought through **“Тотел”** (provider spelling and DNS delegation still need independent confirmation). Prior Namecheap registrar assumptions were incorrect.
+- The public Charts site is hosted in the **Render Labs** workspace; the domain provider/registrar and authoritative DNS manager may differ from the hosting service.
+- Do NOT change MX, SPF, DKIM, DMARC, nameservers or Render A/CNAME records without first checking the authoritative DNS zone.
+- Resend Labs sending domain is verified; a forwarding inbox for `payments@vetointelligence.com` exists, but branded inbound mail remains unverified until a forwarder is configured with the actual DNS/mail provider.
+- Destination of the existing Resend forwarding inbox: `84fd943c@eomelausil.resend.app`.
+- Test delivery using an external mailbox after setting up forwarding. No inbound routing or production DNS was changed by this branch.
 
 ## Consumer OAuth and institutional merchant isolation
 - A production-only OAuth helper allows Google/Apple only after individual provider-ready flags are set. Both flags default to absent (hidden UI).
@@ -109,3 +107,13 @@
 - Paid products need a test run with two distinct users to confirm RLS and access isolation (read own membership, no read of other owner, no client insert/update/delete).
 - Existing `vc_entitlements` permits only `FREE` and `PRO`; new subscription tiers are not active and must not be shown as unlocked.
 - No public website visual QA or end-to-end payment has been verified in this session.
+
+## Premium commercial UX / user journey (2026-11-12)
+- Membership Studio fully redesigned with the evidence-first VETO visual language (graphite + muted burgundy, restrained glass, responsive mobile layout), four honest provisional plans, an illustrative Decision Workflow, accessible plan comparison, FAQ and founder note.
+- All paid CTA links lead only to current Free account/register routes, never a nonfunctional checkout. Existing-user-only QA mode still routes to Login.
+- Founding Circle shows the prospective 100-person plan without claiming reservations, sales, lifetime pricing or live availability.
+- New member welcome in account asks for research intent (Charts / Eye Lite / Paper Bot / Academy), stores the choice only in owner-keyed localStorage, and navigates to an actual product route.
+- Membership journey in account shows server-read Free/Pro label plus a clearly inactive Founding preview. Consumer Auth remains in Charts Supabase only.
+- Paper bot shows a contextual, honest plan discovery notice after at least **3 owner-scoped server-recorded closed virtual fills** (never counts public observer fills). No demo stops, premium privileges or live payments are granted by this notice.
+- Email sending is not yet wired to registration; welcome HTML and plaintext are prepared as templates only. No messages are sent without a verified reply address, duplicate prevention and delivery QA.
+- IMPORTANT: Render Labs **veto-charts-live** still deploys from release/veto-charts-v134-production-candidate-20261111 and auto deploy is OFF. Commercial work uses a separate branch based on V140 Academy; central release coordinator must reconcile branches prior to release. No production switch performed.
