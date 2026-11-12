@@ -33,15 +33,15 @@ async function newsItems(now:number):Promise<EyeHeadline[]>{
   q.searchParams.set("mode","artlist");q.searchParams.set("format","json");
   q.searchParams.set("maxrecords","30");q.searchParams.set("timespan","2days");q.searchParams.set("sort","datedesc");
   const parsed=record(await externalJson(q.toString()));
-  if(!Array.isArray(parsed.articles))throw Error("GDELT_SCHEMA");
+  if(!Array.isArray(parsed["articles"]))throw Error("GDELT_SCHEMA");
   const output:EyeHeadline[]=[],seen=new Set<string>();
-  for(const entry of parsed.articles){
-    const obj=record(entry),url=safeHttps(obj.url),title=text(obj.title,210),date=gdeltDate(obj.seendate);
+  for(const entry of parsed["articles"]){
+    const obj=record(entry),url=safeHttps(obj["url"]),title=text(obj["title"],210),date=gdeltDate(obj["seendate"]);
     if(!url||!title||!date||date>now+300_000||now-date>2*86400000||seen.has(url))continue;
     seen.add(url);
     const {topic,assets}=eyeTopic(title);
-    output.push({id:url,title,url,source:text(obj.domain,70)||new URL(url).hostname,
-      publishedAt:date,topic,assets,language:text(obj.language,30)||"English"});
+    output.push({id:url,title,url,source:text(obj["domain"],70)||new URL(url).hostname,
+      publishedAt:date,topic,assets,language:text(obj["language"],30)||"English"});
     if(output.length>=18)break;
   }
   return output.sort((a,b)=>b.publishedAt-a.publishedAt);
@@ -51,28 +51,28 @@ async function socialItems(now:number):Promise<EyePost[]>{
   const q=new URL("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts");
   q.searchParams.set("q","bitcoin");q.searchParams.set("sort","latest");q.searchParams.set("limit","24");
   const parsed=record(await externalJson(q.toString()));
-  if(!Array.isArray(parsed.posts))throw Error("BLUESKY_SCHEMA");
+  if(!Array.isArray(parsed["posts"]))throw Error("BLUESKY_SCHEMA");
   const output:EyePost[]=[],seen=new Set<string>();
-  for(const item of parsed.posts){
-    const p=record(item),author=record(p.author),post=record(p.record);
-    const handle=text(author.handle,80),uri=text(p.uri,230),body=text(post.text,370);
-    const at=Date.parse(text(post.createdAt,50));
+  for(const item of parsed["posts"]){
+    const p=record(item),author=record(p["author"]),post=record(p["record"]);
+    const handle=text(author["handle"],80),uri=text(p["uri"],230),body=text(post["text"],370);
+    const at=Date.parse(text(post["createdAt"],50));
     const match=uri.match(/^at:\/\/did:[a-z0-9:._%-]+\/app\.bsky\.feed\.post\/([a-zA-Z0-9_-]+)$/);
     if(!match||!handle||!body||!Number.isFinite(at)||at>now+300_000||now-at>2*86400000||seen.has(uri))continue;
     seen.add(uri);
     const safeHandle=encodeURIComponent(handle);
     output.push({id:uri,text:body,url:"https://bsky.app/profile/"+safeHandle+"/post/"+match[1],
-      author:handle,publishedAt:at,likes:Math.max(0,Math.min(999999,Number(p.likeCount)||0))});
+      author:handle,publishedAt:at,likes:Math.max(0,Math.min(999999,Number(p["likeCount"])||0))});
     if(output.length>=10)break;
   }
   return output;
 }
 async function sentiment(now:number):Promise<EyeSentiment>{
   const parsed=record(await externalJson("https://api.alternative.me/fng/?limit=1&format=json"));
-  const raw=Array.isArray(parsed.data)?record(parsed.data[0]):{};
-  const value=Number(raw.value),publishedAt=Number(raw.timestamp)*1000;
+  const raw=Array.isArray(parsed["data"])?record(parsed["data"][0]):{};
+  const value=Number(raw["value"]),publishedAt=Number(raw["timestamp"])*1000;
   if(!Number.isInteger(value)||value<0||value>100||!Number.isFinite(publishedAt)||publishedAt>now+300000||now-publishedAt>3*86400000)throw Error("SENTIMENT_STALE");
-  return {value,label:text(raw.value_classification,60),publishedAt,sourceUrl:"https://alternative.me/crypto/fear-and-greed-index/"};
+  return {value,label:text(raw["value"]_classification,60),publishedAt,sourceUrl:"https://alternative.me/crypto/fear-and-greed-index/"};
 }
 async function fetchFresh():Promise<EyeLiveContext>{
   const now=Date.now();
