@@ -4,6 +4,7 @@ import {
   createRootRoute, createRoute, createRouter, Outlet, RouterProvider,
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
+import "./academy-tailwind.css";
 import {v86LegacyChartDestination} from "@/domain/veto-charts-v86-entry";
 // The heavy chart runtime is unnecessary for someone reading Privacy or Terms.
 const VetoChartsLanding = lazy(() =>
@@ -25,6 +26,13 @@ const VetoChartsLegalPage = lazy(() =>
     default: module.VetoChartsLegalPage,
   })),
 );
+
+// Keep education pages lazy so the first chart paint and public landing remain small.
+const AcademyHome = lazy(() => import("@/routes/academy").then(m => ({default:m.Academy})));
+const AcademyBook = lazy(() => import("@/routes/academy.book").then(m => ({default:m.BookReader})));
+const AcademyFoundation = lazy(() => import("@/routes/academy.foundation").then(m => ({default:m.FoundationPath})));
+const AcademyProfessional = lazy(() => import("@/routes/academy.professional").then(m => ({default:m.ProfessionalCasebook})));
+const AcademyQuantitative = lazy(() => import("@/routes/academy.quantitative").then(m => ({default:m.QuantitativeResearch})));
 
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
@@ -56,6 +64,11 @@ function VetoChartsHome(){
 }
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
+const academy = createRoute({getParentRoute:()=>root,path:"/academy",component:AcademyHome});
+const book = createRoute({getParentRoute:()=>root,path:"/academy/book",component:AcademyBook});
+const foundation = createRoute({getParentRoute:()=>root,path:"/academy/foundation",component:AcademyFoundation});
+const professional = createRoute({getParentRoute:()=>root,path:"/academy/professional",component:AcademyProfessional});
+const quantitative = createRoute({getParentRoute:()=>root,path:"/academy/quantitative",component:AcademyQuantitative});
 const account = createRoute({getParentRoute:()=>root,path:"/account",component:VetoChartsAccountPage});
 const register = createRoute({getParentRoute:()=>root,path:"/register",
   component:()=> <VetoChartsAccountPage initialMode="register"/>});
@@ -70,6 +83,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

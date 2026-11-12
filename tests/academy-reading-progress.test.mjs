@@ -45,3 +45,11 @@ test("reader does not crash if storage is unavailable or corrupt", () => {
   assert.equal(setReaderProgress(blocked, "ru", "01", 41), 41);
   assert.deepEqual(setCompletedChapters(blocked, "ru", ["01"]), ["01"]);
 });
+
+test("extended book IDs persist without invalidating legacy completion",()=>{
+  const store=memoryStore({"veto-academy-read-v1-ru":JSON.stringify(["01","33"])});
+  assert.deepEqual(getCompletedChapters(store,"ru"),["01","33"]);
+  assert.deepEqual(setCompletedChapters(store,"ru",["00","01","33","34","35","36","99"]),["00","01","33","34","35"]);
+  assert.equal(getReaderProgress(store,"ru","00"),100);
+  assert.equal(getReaderProgress(store,"ru","35"),100);
+});

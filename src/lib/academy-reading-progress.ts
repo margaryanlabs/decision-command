@@ -35,7 +35,7 @@ export function getCompletedChapters(store: ReaderStorage, locale: ReaderLocale)
     const decoded: unknown = JSON.parse(store.getItem(COMPLETED_PREFIX + locale) ?? "[]");
     if (!Array.isArray(decoded)) return [];
     return [...new Set(decoded.filter(
-      (value): value is string => typeof value === "string" && /^(0[1-9]|[12][0-9]|3[0-3])$/.test(value)
+      (value): value is string => typeof value === "string" && /^(0[1-9]|[12][0-9]|3[0-3]|3[45]|00)$/.test(value)
     ))];
   } catch {
     return [];
