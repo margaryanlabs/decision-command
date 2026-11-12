@@ -1,0 +1,38 @@
+/** Public VETO Eye Lite context. No proprietary scores, fabricated headlines or personal data. */
+export type EyeTopic="MACRO"|"CRYPTO"|"ENERGY"|"GEOPOLITICS"|"EQUITIES"|"GENERAL";
+export type EyeSourceState="READY"|"EMPTY"|"UNAVAILABLE";
+export type EyeHeadline={id:string;title:string;url:string;source:string;publishedAt:number;topic:EyeTopic;assets:string[];language:string};
+export type EyePost={id:string;text:string;url:string;author:string;publishedAt:number;likes:number};
+export type EyeSentiment={value:number;label:string;publishedAt:number;sourceUrl:string}|null;
+export type EyeLiveContext={
+  asOf:number;
+  news:EyeHeadline[];
+  social:EyePost[];
+  sentiment:EyeSentiment;
+  sources:{news:EyeSourceState;social:EyeSourceState;sentiment:EyeSourceState;x:"NOT_CONNECTED"};
+};
+const topicMatchers:[EyeTopic,RegExp,string[]][]=[
+  ["MACRO",/\b(fed|fomc|ecb|central bank|treasury|bond|inflation|cpi|ppi|rate cuts?|interest rates?|payroll|employment|yield|dollar)\b/i,["USD","UST","XAU","BTC"]],
+  ["CRYPTO",/\b(bitcoin|btc|ethereum|eth|stablecoin|crypto|blockchain|etf|token)\b/i,["BTC","ETH"]],
+  ["ENERGY",/\b(oil|crude|opec|gas prices?|energy|brent)\b/i,["OIL","USD"]],
+  ["GEOPOLITICS",/\b(sanction|tariff|trade war|conflict|war|geopolitic|ceasefire|export ban)\b/i,["OIL","XAU","USD"]],
+  ["EQUITIES",/\b(stock|equities|s&p|nasdaq|earnings|wall street|nvidia)\b/i,["SPX","NDX"]],
+];
+export function eyeTopic(title:string):{topic:EyeTopic;assets:string[]}{
+  for(const [topic,rx,assets] of topicMatchers)if(rx.test(title))return {topic,assets};
+  return {topic:"GENERAL",assets:[]};
+}
+export function eyeTopicLabel(topic:EyeTopic,ru:boolean){
+  const labels:{[K in EyeTopic]:[string,string]}={
+    MACRO:["Макроэкономика","Macroeconomics"],CRYPTO:["Крипторынок","Crypto"],
+    ENERGY:["Энергетика","Energy"],GEOPOLITICS:["Геополитика","Geopolitics"],
+    EQUITIES:["Фондовый рынок","Equities"],GENERAL:["Другие новости","Other news"]
+  };
+  return labels[topic][ru?0:1];
+}
+export function eyeSentimentLabel(value:number,ru:boolean){
+  if(!Number.isFinite(value)||value<0||value>100)return ru?"Недоступно":"Unavailable";
+  const key=value<25?0:value<45?1:value<=55?2:value<=75?3:4;
+  return (ru?["Экстремальный страх","Страх","Нейтрально","Жадность","Экстремальная жадность"]:
+    ["Extreme fear","Fear","Neutral","Greed","Extreme greed"])[key];
+}
