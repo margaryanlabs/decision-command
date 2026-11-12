@@ -502,6 +502,44 @@ export function VetoWorldEye({
     stopInertia();setDragging(false);
     frame.current=liteMode?{lon:-25,lat:30,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
+  if(liteMode) return (
+    <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Финансовая обсерватория VETO Eye Lite":"VETO Eye Lite financial observatory"}>
+      <div className="vel-observatory-layout">
+        <div className="vel-globe-room">
+          <div className="vel-globe-toolbar">
+            <span><Globe2 size={15} aria-hidden="true"/> EARTH / OBSIDIAN</span>
+            <span>{ru?"ГЕОГРАФИЯ ИСТОЧНИКОВ":"SOURCE GEOGRAPHY"}</span>
+          </div>
+          <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
+            <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
+            <canvas ref={canvas} className="veto-world-eye__canvas" style={{height:size.height}}
+              role="img" aria-label={ru?"Вращаемая Земля с финансовыми центрами и официальными публикациями":"Rotatable globe with financial centers and official publications"}
+              onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}/>
+            <div className="vel-globe-label"><span className="vel-pulse" aria-hidden="true"/>
+              {liteLayer==="policy"?(ru?"ФИНАНСОВЫЕ СОБЫТИЯ":"FINANCIAL EVENTS"):(ru?"СОБЫТИЯ МИРА":"WORLD OBSERVATIONS")}
+              <small>{ru?"Не торговые сигналы":"Not trading signals"}</small>
+            </div>
+            <div className="veto-world-eye__controls vel-globe-controls">
+              <button type="button" aria-label={spinning?(ru?"Пауза":"Pause rotation"):(ru?"Вращать Землю":"Rotate Earth")} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
+              <button type="button" aria-label={ru?"Приблизить":"Zoom in"} onClick={()=>changeZoom(.1)} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
+              <button type="button" aria-label={ru?"Отдалить":"Zoom out"} onClick={()=>changeZoom(-.1)} disabled={zoom<=.76}><ZoomOut size={16}/></button>
+              <button type="button" aria-label={ru?"Сбросить вид":"Reset view"} onClick={reset}><RotateCcw size={16}/></button>
+            </div>
+            <div className="vel-globe-coordinates"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(1)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(1)}° {chosen.lon>=0?"E":"W"}</div>
+          </div>
+          <div className="vel-globe-under"><span>{ru?"Двигайте и приближайте глобус · нажимайте на точки":"Drag to rotate · tap a point to inspect"}</span><span>{liteLayer==="policy"?(ru?"Точки издателей и финансовые центры":"Publishers and financial hubs"):"NASA EONET · USGS"}</span></div>
+        </div>
+        <VetoEyeLiteDesk ru={ru} publications={visiblePolicyDocs} events={visibleEvents} feeds={feeds}
+          selectedPolicy={chosenPolicy} selectedWorld={chosenEvent} selectedHub={selected}
+          onPolicy={focusPolicy} onWorld={focusEvent} onHub={id=>{const hub=HUBS.find(x=>x.id===id);if(hub)focus(hub);}}
+          onMode={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}/>
+      </div>
+      <div className="vel-policy-provider" aria-hidden="true">
+        <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
+          replayWindow={replayWindow} selectedPolicyId={activePolicyId}/>
+      </div>
+    </section>
+  );
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
       <header className="veto-world-eye__head">
