@@ -2,7 +2,7 @@ import {useMemo,useState} from "react";
 import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
-import {eyeUsdCompact} from "@/domain/eye-lite-market";
+import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 
 type FilterValue="ALL"|EyePriority;
@@ -96,7 +96,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-quote">
          <span>{selectedMarket} · {ru?"Наблюдаемые показатели":"Observed metrics"}</span>
-         <strong>{current?"$"+new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:0}).format(current.markPx):"—"}</strong>
+         <strong>{current?"$"+eyePrice(current.markPx,ru):"—"}</strong>
          <small>{ru?"Изменение за 24 ч":"24h change"}:
            <b data-trend={current?(current.change24hPct>=0?"up":"down"):"none"}>{current?(current.change24hPct>=0?"+":"")+current.change24hPct.toFixed(2)+"%":"—"}</b>
          </small>
