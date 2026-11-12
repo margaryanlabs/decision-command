@@ -202,7 +202,11 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
           <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
           <p>{selected.title}</p><p className="vel-impact-advice">{checkLens[selected.topic][ru?0:1]}</p>
           <div className="vel-relations" aria-label={ru?"Гипотезы для проверки":"Research links"}>
-            {(ru?lenses:lensesEn)[selected.topic].map((label,i)=><div key={label}>
+            {(selected.topic==="CRYPTO"?[
+              (ru?lenses:lensesEn).CRYPTO[0]??"Crypto",
+              selected.assets.length?selected.assets.join(" / "):(ru?"Конкретный актив не установлен":"No named asset"),
+              (ru?lenses:lensesEn).CRYPTO[2]??"Liquidity"
+            ]:(ru?lenses:lensesEn)[selected.topic]).map((label,i)=><div key={label}>
               <span className={i===2?"vel-relation-highlight":""}>{label}</span>
               {i!==2?<i aria-hidden="true">↓</i>:null}</div>)}
           </div>
