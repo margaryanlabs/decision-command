@@ -10,6 +10,7 @@ import {
 } from "@/lib/veto-charts-community-moderation";
 import "./veto-charts-community.css";
 import "./veto-community-moderation.css";
+import "./veto-community-obsidian.css";
 
 const copy={
   ru:{
