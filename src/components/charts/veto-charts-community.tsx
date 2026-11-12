@@ -376,7 +376,7 @@ export function VetoChartsCommunity() {
             <button type="button" aria-pressed={ru} onClick={()=>setLocale("ru")}>RU</button>
             <button type="button" aria-pressed={!ru} onClick={()=>setLocale("en")}>EN</button>
           </div>
-          <Link className="vcom-account" to="/login"><UserRound size={16}/><span>{t.login}</span></Link>
+          <Link className="vcom-account" to={community.user?"/account":"/login"}><UserRound size={16}/><span>{community.user?(ru?"Кабинет":"Account"):t.login}</span></Link>
         </div>
       </div>
     </header>
@@ -413,7 +413,7 @@ export function VetoChartsCommunity() {
             <small className="vcom-side-label">{t.yourSpace}</small>
             <div className="vcom-side-tabs">
               <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
-              <button type="button" onClick={()=>{setProfileAuthor(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
+              <button type="button" onClick={()=>{setProfileAuthor(null);setProfileAuthorId(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
             </div>
             <div className="vcom-side-disclaimer"><ShieldCheck size={16}/><p>{t.legal}</p></div>
           </div>
@@ -431,25 +431,27 @@ export function VetoChartsCommunity() {
               </select><ChevronDown size={13}/></label>
             </div>
             {notice && <p role="status" className="vcom-notice">{notice}<button type="button" aria-label={t.close} onClick={()=>setNotice("")}><X size={13}/></button></p>}
+            {community.error && <div role="alert" className="vcom-inline-note"><ShieldAlert size={16}/>{t.unavailable} <button type="button" onClick={()=>void community.refreshFeed()}>{t.refresh}</button></div>}
+            {community.loading && <p role="status" className="vcom-loading">{ru?"Загрузка идей…":"Loading ideas…"}</p>}
             <div className="vcom-feed-list">
               {entries.map(idea=><article className="vcom-idea-card" key={idea.id}>
                 <div className="vcom-card-author">
-                  <button type="button" className="vcom-author" onClick={()=>{setProfileAuthor(idea.author);setSelected(null);setProfileOpen(true);}}><span className="vcom-avatar">{idea.initials}</span><span><strong>{idea.author}</strong><small>{idea.sample?t.example:t.draft} · {idea.timeframe}</small></span></button>
-                  <button type="button" className="vcom-icon-button" aria-label={saved.includes(idea.id)?t.removeSave:t.save} aria-pressed={saved.includes(idea.id)} onClick={()=>toggle(saved,idea.id,setSaved)}><Bookmark size={18} fill={saved.includes(idea.id)?"currentColor":"none"}/></button>
+                  <button type="button" className="vcom-author" onClick={()=>{setProfileAuthor(idea.author);setProfileAuthorId(idea.authorId||null);setSelected(null);setProfileOpen(true);}}><span className="vcom-avatar">{idea.initials}</span><span><strong>{idea.author}</strong><small>{idea.sample?t.example:t.published} · {idea.timeframe}</small></span></button>
+                  <button type="button" className="vcom-icon-button" aria-label={saved.includes(idea.id)?t.removeSave:t.save} aria-pressed={saved.includes(idea.id)} onClick={()=>void toggleRemote(idea,"bookmark")}><Bookmark size={18} fill={saved.includes(idea.id)?"currentColor":"none"}/></button>
                 </div>
                 <button type="button" className="vcom-card-open" onClick={()=>openIdea(idea)}>
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
                 </button>
-                <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote}/></button>
+                {idea.sample ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote}/></button> : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
                 <div className="vcom-card-footer">
-                  <button type="button" onClick={()=>toggle(liked,idea.id,setLiked)} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
-                  <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{comments[idea.id]?.length? <span>{comments[idea.id].length}</span>:null}</button>
+                  <button type="button" onClick={()=>void toggleRemote(idea,"like")} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
+                  <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{(idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length)? <span>{idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length}</span>:null}</button>
                   <button type="button" onClick={()=>openIdea(idea,true)}><Swords size={16}/>{t.challenge}</button>
-                  <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.draft}</span>
+                  <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.unverified}</span>
                 </div>
               </article>)}
-              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&localIdeas.length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
+              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
             </div>
           </>}
           {tab==="discussions"&&<section className="vcom-topic-view"><div className="vcom-section-heading"><div><span className="vcom-eyebrow">MARKET CONVERSATIONS</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p></div></div>
@@ -477,30 +479,33 @@ export function VetoChartsCommunity() {
     </div>
     {studioOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setStudioOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-studio-title" className="vcom-modal vcom-studio">
       <div className="vcom-modal-head"><span>{t.studio}</span><button type="button" aria-label={t.close} onClick={()=>{setStudioOpen(false);setNotice("");}}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><h2 id="vcom-studio-title">{t.studioTitle}</h2><p>{t.studioText}</p>
+      <div className="vcom-modal-content"><h2 id="vcom-studio-title">{t.studioTitle}</h2><p>{t.studioText}</p>{!community.user&&<Link className="vcom-auth-prompt" to="/login">{t.signInPrompt}<ArrowUpRight size={15}/></Link>}
         <label>{t.title}<input maxLength={140} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={t.titlePlaceholder}/></label>
-        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{["BTC","ETH","SOL"].map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{["15m","1H","4H","1D"].map(x=><option key={x}>{x}</option>)}</select></label></div>
+        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{["BTC","ETH","SOL"].map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{(["15m","1h","4h","1d"] as CommunityTimeframe[]).map(x=><option value={x} key={x}>{x.toUpperCase()}</option>)}</select></label></div>
         <div className="vcom-form-direction"><span>{t.direction}</span><div>{(["long","short","neutral"] as const).map(d=><button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>{d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}</button>)}</div></div>
         <label>{t.thesis}<textarea rows={5} value={form.thesis} onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
         <label>{t.risk}<textarea rows={3} value={form.risk} onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
-        <button className="vcom-primary vcom-form-submit" type="button" onClick={submitIdea}><Plus size={17}/>{t.publishPreview}</button>
+        <button className="vcom-primary vcom-form-submit" disabled={busy} type="button" onClick={()=>void submitIdea()}><Plus size={17}/>{busy?t.waiting:t.publishPreview}</button>
       </div></section></div>}
     {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setSelected(null);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><button type="button" aria-label={t.close} onClick={()=>setSelected(null)}><X size={19}/></button></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
-        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.draft}</p>
-        <IdeaChart symbol={selected.symbol} label={t.chartNote}/>
+        <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
+        {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
-          {(comments[selected.id]||[]).length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:(comments[selected.id]||[]).map((comment,i)=><p key={i} className="vcom-preview-comment"><strong>{ru?"Вы":"You"}</strong>{comment}</p>)}
+          {displayedComments.length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:displayedComments.map((comment,i)=><p key={i} className="vcom-preview-comment"><strong>{comment.name}</strong>{comment.body}</p>)}
           <label htmlFor="vcom-comment">{t.response}</label><textarea id="vcom-comment" value={discussionDraft} onChange={e=>setDiscussionDraft(e.target.value)} rows={3} placeholder={t.responsePlaceholder}/>
-          <button type="button" className="vcom-primary" disabled={discussionDraft.trim().length<3} onClick={addComment}><Send size={15}/>{t.send}</button>
-        </div><p className="vcom-detail-disclaimer">{t.detailNote} {t.sessionOnly}</p>
+          <button type="button" className="vcom-primary" disabled={busy||discussionDraft.trim().length<3} onClick={()=>void addComment()}><Send size={15}/>{busy?t.waiting:selected.sample?t.sendPreview:t.send}</button>
+        </div>
+        {!selected.sample&&<div className="vcom-report-area"><button type="button" onClick={()=>setReportOpen(!reportOpen)}><ShieldAlert size={15}/>{t.report}</button>{reportOpen&&<div><textarea rows={3} value={reportText} onChange={e=>setReportText(e.target.value)} placeholder={t.reportReason}/><button className="vcom-secondary" type="button" disabled={busy||reportText.trim().length<15} onClick={()=>void submitReport()}>{busy?t.waiting:t.report}</button></div>}</div>}
+        {notice&&<p className="vcom-notice" role="status">{notice}</p>}
+        <p className="vcom-detail-disclaimer">{t.detailNote} {selected.sample?t.previewText:""}</p>
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
       <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p><div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?sampleIdeas.filter(idea=>idea.author===profileAuthor):localIdeas).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?sampleIdeas.filter(idea=>idea.author===profileAuthor):localIdeas).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
     </section></div>}
   </div>;
 }
