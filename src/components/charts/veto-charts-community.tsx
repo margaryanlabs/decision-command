@@ -750,7 +750,7 @@ export function VetoChartsCommunity() {
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
                   {idea.researchTags.length>0&&<div className="vcom-idea-tags">
                     {idea.researchTags.map(tag=><span key={tag} className="vcom-research-tag" data-tag={tag}><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
-                  </div>
+                  </div>}
                 </button>
                 {idea.sample
                   ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button>
@@ -942,7 +942,7 @@ export function VetoChartsCommunity() {
             {form.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag">
               <span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}
             </span>)}
-          </div>
+          </div>}
           <div><small>{t.premise}</small><p>{form.thesis.trim()||t.studioNotFilled}</p></div>
           <div><small>{t.invalidation}</small><p>{form.risk.trim()||t.studioNotFilled}</p></div>
           <div className="vcom-studio-readiness">
@@ -986,7 +986,7 @@ export function VetoChartsCommunity() {
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
         {selected.researchTags.length>0&&<div className="vcom-idea-tags vcom-detail-tags">
           {selected.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag"><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
-        </div>
+        </div>}
         {selected.sample
           ?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>
           :community.snapshots[selected.id]
