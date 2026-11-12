@@ -142,6 +142,7 @@ export function VetoChartsLanding(){
       <nav className="vc86-nav" aria-label={ru?"Основная навигация":"Main navigation"}>
         <a href="#capabilities">{t.navOverview}</a>
         <a href="#workflow">{t.navMethod}</a>
+        <Link to="/academy">{ru?"Академия":"Academy"}</Link>
       </nav>
       <div className="vc86-head-actions">
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
