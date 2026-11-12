@@ -47,7 +47,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const m=snapshot.membership;
  const active=snapshot.active&&m;
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
- const renewalAvailable=!!active&&days<=7&&!m.cancelAtPeriodEnd;
+ const renewalAvailable=!!active&&m.status!=="legacy"&&days<=7&&!m.cancelAtPeriodEnd;
  const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
@@ -82,7 +82,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   {active?<div className="vc-paid-period">
    <div><small>{ru?"ТАРИФ":"MEMBERSHIP"}</small><strong>{m!.tier}</strong></div>
    <div><small>{ru?"ОПЛАЧЕНО ДО":"PAID THROUGH"}</small><strong>{formatDate(m!.activeUntil,locale)}</strong></div>
-   <div><small>{ru?"ОПЛАТА":"CHARGING"}</small><strong>{ru?"Вручную":"Manual"}</strong></div>
+   <div><small>{ru?"ОПЛАТА":"CHARGING"}</small><strong>{m?.status==="legacy"?(ru?"Особый доступ":"Existing grant"):(ru?"Вручную":"Manual")}</strong></div>
   </div>:<div className="vc-paid-inactive">
    <LockKeyhole size={18}/>{ru?"Нет активной оплаченной подписки.":"No active paid membership."}
   </div>}
@@ -94,7 +94,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    {(!active||renewalAvailable)?<a href={"/billing?plan="+(m?.tier==="PLUS"?"PLUS":"PRO")+"&cycle="+(m?.cycle??"monthly")}>
      <CalendarClock size={15}/>{active?(ru?"Продлить подписку":"Renew membership"):(ru?"Выбрать подписку":"Choose membership")}<ArrowRight size={15}/>
    </a>:null}
-   {active&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
+   {active&&m!.status!=="legacy"&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
     {ru?"Закончить доступ по окончании срока":"End at paid period expiration"}</button>:null}
   </div>
   {snapshot.orders.length>0?<div className="vc-paid-history">
