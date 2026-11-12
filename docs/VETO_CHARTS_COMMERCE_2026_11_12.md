@@ -126,3 +126,46 @@
 - The strict V134 candidate gate now also asserts `VITE_VETO_CHARTS_PRODUCT_SITE=true` before deployment to prevent a misleading $99 institutional pricing view on the Charts website.
 - Paid checkout, merchant credentials, Founding seat allocation and welcome email sends remain disabled. No changes were made to the live Render service, SQL, DNS or private Auth accounts.
 - This work targets the existing Render service via a dedicated pull request. The central release manager should merge/deploy only after the service's exact branch HEAD, production env and QA are re-verified.
+
+## Charts-only full billing and post-payment lifecycle (2026-11-12)
+
+Target is EXISTING Render Labs web service veto-charts-live, source branch release/veto-charts-v134-production-candidate-20261111, with the code changes in live-first draft PR #793. No new website and no production deployment.
+Applied to LABS2 Charts Supabase only (zomtqhwbkzvgbaxfzxvs):
+- supabase/charts-migrations/20261112172617_vc_charts_one_time_billing_atomic_foundation.sql
+- supabase/charts-migrations/20261112173647_vc_billing_refund_revoke_without_date_constraint_violation.sql
+- supabase/charts-migrations/20261112174105_vc_charts_founder_welcome_idempotent_delivery_log.sql
+Database rollback smoke tested: finished grants PRO once; duplicate finished does not extend; refunded revokes to FREE. No test account, order or subscription persisted. Ordinary users have owner-read-only access; they cannot mutate paid state or call service-only settlement functions. Founder welcome unique claim returned true once/false on replay in rollback test.
+
+### Entire consumer journey
+1. /pricing is the real Charts membership page (RU/EN). Only Plus and Pro appear purchasable when Charts server GET /api/vc-billing/availability returns ready. Founding and Research remain closed.
+2. /billing lets an authenticated, verified Charts user choose Plus $19/190 or Pro $49/490, one-time monthly or annual, and supported crypto asset/network. The server, not browser, computes USD price and owner identity.
+3. POST /api/vc-billing/checkout creates a private order, prevents duplicates or overlapping plans, requests NOWPayments POST /v1/payment and validates provider payment ID, amount, currency, order ID and wallet before displaying a deposit address.
+4. The user pays only the displayed address and correct network. GET /api/vc-billing/status shows user-owned status, POST /api/vc-billing/reconcile is rate-limited to 45 seconds, and browser refresh can recover the pending server order.
+5. POST /api/vc-billing/nowpayments/ipn requires Charts-only HMAC signature, server independently fetches GET /v1/payment/{id}, validates stored identity and state, then calls the atomic service-role RPC. Only provider-fetched finished grants access; no pending/partial payment can unlock Pro.
+6. /account shows verified tier, paid-through date, order history, payment/refund notices and a personal founder greeting. Manual same-tier renewal is allowed within seven days of expiry; plan switching waits until expiry. No automatic charges. Cancellation is an end-of-term preference, not an instant refund. Refunded latest order revokes linked paid membership.
+7. On first verified account visit the client calls POST /api/vc-communications/welcome. The server checks Charts identity and a once-only private mail ledger and sends a branded RU/EN Resend founder email ONLY when a verified sender, monitored reply-to and explicit mail-enabled switch are configured. Currently OFF.
+
+### Server-only Render environment values to verify later (do not share keys in chats)
+- VETO_CHARTS_PRODUCT_SITE=true and VITE_VETO_CHARTS_PRODUCT_SITE=true (the second is a build flag for this product).
+- VETO_CHARTS_SUPABASE_URL=https://zomtqhwbkzvgbaxfzxvs.supabase.co
+- VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY = existing Charts public publishable key.
+- VETO_CHARTS_SUPABASE_SECRET_KEY = Charts-only backend secret key (not institutional, never VITE_). Legacy VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY is also supported in code, but production candidate gate prohibits it by name.
+- VETO_CHARTS_NOWPAYMENTS_API_KEY = YOUR FUTURE NOWPAYMENTS MERCHANT API KEY.
+- VETO_CHARTS_NOWPAYMENTS_IPN_SECRET = YOUR FUTURE NOWPAYMENTS IPN SECRET.
+- VETO_CHARTS_PAYMENTS_ENABLED=false until signed provider test and security review; toggle true only as last rollout action.
+- VETO_CHARTS_RESEARCH_ENABLED=false (Research not sold).
+- VETO_CHARTS_EMAIL_SENDING_ENABLED=false until operational email tested.
+- VETO_CHARTS_RESEND_API_KEY = private Resend key if welcome email is enabled.
+- VETO_CHARTS_EMAIL_FROM = verified founder@vetointelligence.com or allowed address.
+- VETO_CHARTS_EMAIL_REPLY_TO = truly monitored and verified inbox (separate sending-domain verification alone is not sufficient).
+- VETO_CHARTS_REPLY_INBOX_VERIFIED=false until confirmed inbound test.
+
+NOWPayments webhook URL planned: https://vetointelligence.com/api/vc-billing/nowpayments/ipn . VERIFY THIS DOMAIN AND PATH ROUTE TO CURRENT CHARTS SSR SERVICE BEFORE USING. Never point it to institutional VETO or a static-only website.
+
+### QA and release blockers
+- Full live-first branch TypeScript+SSR CI has NOT passed: GitHub Actions has startup_failure and an unrelated Vercel account build-rate-limit failure.
+- Before merge: run npm run test:charts-commerce ; npm run typecheck ; npm run typecheck:charts ; npm run qa:charts-v134-candidate on a functioning runner.
+- Test actual live and callback routing, merchant wallet/currency/network fees, small real test payment and refund, duplicate/partial/expired callbacks, browser refresh, owner A/B security and user-facing mobile/desktop /pricing /billing /account plus original Charts/Academy/Paper/Eye Lite.
+- Confirm legal refund/cancel/risk/privacy/support terms and release through the existing Render Labs service only with central release manager and rollback.
+- No production payment API key, secret, merchant wallet, DNS change, live deploy or promotional blast has been performed.
+- Founding 100 ($29 first 12 months), Research $199 and auto-renew are NOT activated. Founding needs atomic reservations with expiry to avoid overselling. Individual premium feature backend gates still require module-by-module integration; entitlement registry and capability policy are prepared but not blanket-enforced over all older public APIs.
