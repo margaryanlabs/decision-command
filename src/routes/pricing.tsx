@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BrainCircuit, Check, DatabaseZap, Layers3, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
+import { VetoChartsMembership } from "@/components/charts/veto-charts-membership";
 import { useI18n } from "@/lib/i18n";
 import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
@@ -11,8 +12,13 @@ export const Route = createFileRoute("/pricing")({
       { name: "description", content: "VETO plans for live market intelligence, private decision governance, portfolio-aware risk, controlled execution and decision memory." },
     ],
   }),
-  component: PricingPage,
+  component: VetoPricingByProduct,
 });
+
+function VetoPricingByProduct(){
+  return import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"
+    ? <VetoChartsMembership/> : <PricingPage/>;
+}
 
 function PricingPage() {
   const { locale } = useI18n();
