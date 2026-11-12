@@ -55,7 +55,7 @@ const format=(value:number,digits=2)=>new Intl.NumberFormat("en-US",{maximumFrac
 function Metric({title,value,accent=false}:{title:string;value:string;accent?:boolean}){
   return <div className="min-w-0 border-b border-white/10 pb-4">
     <div className="min-h-9 break-words text-[11px] leading-5 text-white/50">{title}</div>
-    <div className={`mt-2 break-all font-mono text-xl font-bold sm:text-[25px] ${accent?"text-[#ff6753]":"text-white"}`}>{value}</div>
+    <div className={`mt-2 break-all font-mono text-xl font-bold sm:text-[25px] ${accent?"text-[#d58fa5]":"text-white"}`}>{value}</div>
   </div>;
 }
 function RiskBands({bands}:{bands:{step:number;p10:number;p50:number;p90:number}[]}){
@@ -69,10 +69,10 @@ function RiskBands({bands}:{bands:{step:number;p10:number;p50:number;p90:number}
   return <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Synthetic 10th, median and 90th equity percentile trajectories"
     className="mt-5 block aspect-[2.65/1] w-full min-w-0 rounded-xl border border-white/10 bg-[#08090b]">
     {[.25,.5,.75].map(p=><line key={p} x1={pad} x2={w-pad} y1={pad+p*(h-2*pad)} y2={pad+p*(h-2*pad)} stroke="white" strokeOpacity=".13" strokeDasharray="3 5"/>)}
-    <polygon points={envelope} fill="#ff553d" fillOpacity=".11"/>
-    <polyline points={line("p10")} fill="none" stroke="#ff553d" strokeOpacity=".55" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/>
-    <polyline points={line("p90")} fill="none" stroke="#ff553d" strokeOpacity=".55" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/>
-    <polyline points={line("p50")} fill="none" stroke="#ff553d" strokeWidth="2.7" vectorEffect="non-scaling-stroke"/>
+    <polygon points={envelope} fill="#a95270" fillOpacity=".11"/>
+    <polyline points={line("p10")} fill="none" stroke="#a95270" strokeOpacity=".55" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/>
+    <polyline points={line("p90")} fill="none" stroke="#a95270" strokeOpacity=".55" strokeWidth="1.7" vectorEffect="non-scaling-stroke"/>
+    <polyline points={line("p50")} fill="none" stroke="#a95270" strokeWidth="2.7" vectorEffect="non-scaling-stroke"/>
     <line x1={pad} x2={w-pad} y1={y(50)} y2={y(50)} stroke="white" strokeOpacity=".45" strokeDasharray="6 4" vectorEffect="non-scaling-stroke"/>
   </svg>;
 }
@@ -80,13 +80,13 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
   const t=T[language];const [config,setConfig]=useState<RiskAssumptions>(INITIAL);
   const r=useMemo(()=>simulateRiskPaths(config,400),[config]);
   return <section id="monte-carlo-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
-    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#ff553d]"><Activity className="size-4"/>{t.kicker}</div>
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#a95270]"><Activity className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
     <p className="mt-4 max-w-4xl text-sm leading-7 text-white/55">{t.description}</p>
     <div className="mt-8 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-[10px] font-bold tracking-[.16em] text-[#ff6652]">{t.paths}</span>
+          <span className="text-[10px] font-bold tracking-[.16em] text-[#d58fa5]">{t.paths}</span>
           <button type="button" onClick={()=>setConfig(INITIAL)} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-white/60 hover:bg-white/5"><RotateCcw className="size-4"/>{t.reset}</button>
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2">
@@ -94,22 +94,22 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
             <span className="min-h-10 text-[11px] leading-5 text-white/60">{t[f.key]}</span>
             <input aria-label={t[f.key]} type="number" inputMode="decimal" value={config[f.key]} min={f.min} max={f.max} step={f.step}
               onChange={e=>{const next=Number(e.target.value);if(Number.isFinite(next))setConfig(prev=>({...prev,[f.key]:Math.min(f.max,Math.max(f.min,next))}));}}
-              className="w-full min-w-0 bg-transparent font-mono text-lg font-bold text-white outline-none focus:text-[#ff553d]"/>
+              className="w-full min-w-0 bg-transparent font-mono text-lg font-bold text-white outline-none focus:text-[#a95270]"/>
           </label>)}
         </div>
-        <div className="mt-5 flex gap-3 rounded-xl border border-[#ff553d]/20 bg-[#ff553d]/[.045] p-4">
-          <AlertTriangle className="mt-1 size-4 shrink-0 text-[#ff553d]"/>
-          <div><div className="text-xs font-bold leading-6 text-[#ff6652]">{t.warningTitle}</div><p className="mt-2 text-xs leading-6 text-white/55">{t.warning}</p></div>
+        <div className="mt-5 flex gap-3 rounded-xl border border-[#a95270]/20 bg-[#a95270]/[.045] p-4">
+          <AlertTriangle className="mt-1 size-4 shrink-0 text-[#a95270]"/>
+          <div><div className="text-xs font-bold leading-6 text-[#d58fa5]">{t.warningTitle}</div><p className="mt-2 text-xs leading-6 text-white/55">{t.warning}</p></div>
         </div>
       </div>
-      <div className="min-w-0 rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(255,85,61,.10),transparent_55%),#0b0c0f] p-3 min-[380px]:p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-bold tracking-[.12em] text-[#ff553d]">
+      <div className="min-w-0 rounded-2xl border border-[#a95270]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(169,82,112,.10),transparent_55%),#0b0c0f] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-bold tracking-[.12em] text-[#a95270]">
           <span>{t.chart}</span><span>n = {r.n} · seed {r.config.seed}</span>
         </div>
         <RiskBands bands={r.bands}/>
         <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-white/55">
-          <span>p10 / p90 <i className="ml-2 inline-block h-[2px] w-5 bg-[#ff553d]/50 align-middle"/></span>
-          <span>p50 <i className="ml-2 inline-block h-[3px] w-5 bg-[#ff553d] align-middle"/></span>
+          <span>p10 / p90 <i className="ml-2 inline-block h-[2px] w-5 bg-[#a95270]/50 align-middle"/></span>
+          <span>p50 <i className="ml-2 inline-block h-[3px] w-5 bg-[#a95270] align-middle"/></span>
           <span>initial 50% <i className="ml-2 inline-block w-5 border-t border-dashed border-white/40 align-middle"/></span>
         </div>
         <div className="mt-8 grid min-w-0 grid-cols-1 gap-4 min-[390px]:grid-cols-2">
@@ -125,7 +125,7 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
         <p className="mt-7 border-t border-white/10 pt-5 text-xs leading-6 text-white/55">{t.note}</p>
       </div>
     </div>
-    <a href="/academy/book#chapter-24" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#ff6652] hover:text-white">
+    <a href="/academy/book#chapter-24" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white">
       <BookOpenText className="size-4"/>{t.learn}
     </a>
   </section>;
