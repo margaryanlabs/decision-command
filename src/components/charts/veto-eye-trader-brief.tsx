@@ -52,7 +52,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
            <article className="vel-trader-story" key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
-               <span className="vel-topic-tag">{priorityTagName(tag,ru)}</span>
+               <span className="vel-topic-tag" data-topic={tag}>{priorityTagName(tag,ru)}</span>
                {official?<span className="vel-official-tag">{ru?"Официальный":"Official"}</span>:null}
              </div>
              <button type="button" className="vel-story-open" onClick={()=>onInspect(article.id)}
@@ -119,7 +119,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-topics">
          <span><CalendarClock size={13}/>{ru?"Темы в полученной выборке":"Topics in retrieved sample"}</span>
-         <div>{topicCounts.map(x=><span key={x.topic}>{x.topic} <b>{x.count}</b></span>)}</div>
+         <div>{topicCounts.map(x=><span key={x.topic} data-topic={x.topic}>{x.topic} <b>{x.count}</b></span>)}</div>
        </div>
      </div>
    </div>
