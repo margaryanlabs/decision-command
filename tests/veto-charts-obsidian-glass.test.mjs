@@ -115,3 +115,35 @@ test("stylesheet remains syntactically balanced",()=>{
   }
   assert.equal(count,0,"unclosed stylesheet block");
 });
+
+test("premium glass is only a presentation layer over the existing VETO terminal",()=>{
+  const terminal=readFileSync("src/components/charts/veto-terminal-v18.tsx","utf8");
+  const decision=readFileSync("src/components/charts/veto-charts-v125-decision-surface.tsx","utf8");
+  const paper=readFileSync("src/components/charts/veto-charts-v129-paper-dock.tsx","utf8");
+  const landing=readFileSync("src/components/charts/veto-charts-v86-landing.tsx","utf8");
+
+  // Match actual DOM components, not a standalone design concept.
+  assert.match(terminal,/className="v18-header"/);
+  assert.match(terminal,/className="v18-tabs"/);
+  assert.match(decision,/className="v125-decision-surface"/);
+  assert.match(paper,/className="v129-paper-dock"/);
+  assert.match(landing,/className="vc86-landing vc92-cinematic"/);
+  assert.match(landing,/className="vc86-card"/);
+
+  // The real app owns the overall theme, chart and state palette.
+  assert.doesNotMatch(glass,/--v19-(?:bg|header|surface|panel|control|rail|hover|text|muted|subtle):/);
+  assert.doesNotMatch(glass,/--vc106-(?:bg|surface|elevated|ruby)/);
+  assert.doesNotMatch(glass,/--vc-bg:|--vcm-bg:|--vel-burgundy:/);
+  assert.doesNotMatch(glass,/\.v10-workspace\[data-theme="dark"\]\s*\{[^}]*background:/);
+  assert.doesNotMatch(glass,/\.vc86-landing\[data-v106-landing\]\s*\{[^}]*background:/);
+  assert.doesNotMatch(glass,/\.(?:v10-panel|v10-canvas)\s*\{[^}]*background:/);
+
+  const statePanelStart=glass.indexOf("/* Borders only: selected/disabled/risk state fills");
+  const statePanelEnd=glass.indexOf("/*",statePanelStart+4);
+  assert.ok(statePanelStart>0 && statePanelEnd>statePanelStart);
+  assert.doesNotMatch(glass.slice(statePanelStart,statePanelEnd),/background:/);
+
+  assert.match(glass,/\.v129-paper-dock\),/);
+  assert.match(glass,/blur\(9px\)/);
+  assert.match(glass,/@media \(max-width: 799px\), \(prefers-reduced-transparency: reduce\)/);
+});
