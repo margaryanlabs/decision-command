@@ -141,7 +141,7 @@
     "qa:charts-paper-owner-v130": "node scripts/veto-charts-v130-paper-owner-qa.mjs",
     "test:charts-owner-v133": "node --experimental-strip-types --test tests/veto-charts-v133-owner-guard.test.mjs tests/veto-charts-v75-account-guard.test.mjs tests/veto-charts-v125-contract.test.mjs",
     "qa:charts-v134-candidate": "npm run test:academy && npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs && npm run test:charts-integration-v130",
-    "test:charts-commerce": "node --experimental-strip-types --test tests/veto-charts-commerce.test.mjs tests/veto-charts-payment-protocol.test.mjs tests/veto-charts-payment-security.test.mjs"
+    "test:charts-commerce": "node --experimental-strip-types --test tests/veto-charts-commerce.test.mjs tests/veto-charts-payment-protocol.test.mjs tests/veto-charts-payment-security.test.mjs tests/veto-charts-commercial-ux.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
