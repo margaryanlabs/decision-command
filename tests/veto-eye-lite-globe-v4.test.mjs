@@ -89,3 +89,9 @@ test("V4.1 visible graphite globe in WebGL and Canvas fallback",()=>{
   assert.match(cpu,/const sea=\[26,29,34\],land=\[111,121,130\]/);
   assert.match(cpu,/\(\.53\+\.43\*sunlight\)/);
 });
+
+test("V4.1 globe opens on European and African land rather than empty Atlantic",()=>{
+  const earth=read("src/components/world/veto-world-eye.tsx");
+  assert.match(earth,/useRef<View>\(liteMode\?\{lon:0,lat:26,zoom:1\.04\}/);
+  assert.match(earth,/frame\.current=liteMode\?\{lon:0,lat:26,zoom:1\.04\}/);
+});
