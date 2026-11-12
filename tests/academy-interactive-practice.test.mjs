@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { riskCoverageAnswer, researchComparisonAnswer } from "../src/lib/academy-practice-checks.ts";
+import { riskCoverageAnswer, researchComparisonAnswer, bondPriceDirectionAnswer, snapshotFillAnswer } from "../src/lib/academy-practice-checks.ts";
+import { valueFixedBond } from "../src/domain/education/bond-math.ts";
+import { simulateSnapshotExecution } from "../src/domain/education/execution-math.ts";
 import { calculateRiskLab } from "../src/domain/education/risk-math.ts";
 import { readFileSync } from "node:fs";
 const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
@@ -58,4 +60,56 @@ test("Practice cards are accessible, reset on calculation changes and never clai
   assert.ok(styles.includes(".academy-practice__option"),"choices have scoped presentation");
   assert.ok(!styles.includes("body{")&&!styles.includes(":root{"),"must not touch chart terminal CSS");
   assert.ok(!quiz.includes("fetch(")&&!quiz.includes("supabase"),"learning check stays local");
+});
+
+test("Bond exercise follows exact repriced cash flows, including zero and reversed shocks",()=>{
+  const defaults={face:1000,years:5,couponPct:5,yieldPct:5,shockBasisPoints:100};
+  const risingYield=valueFixedBond(defaults);
+  assert.equal(bondPriceDirectionAnswer(risingYield.price,risingYield.shockedPrice),"down");
+  const fallingYield=valueFixedBond({...defaults,shockBasisPoints:-100});
+  assert.equal(bondPriceDirectionAnswer(fallingYield.price,fallingYield.shockedPrice),"up");
+  const sameYield=valueFixedBond({...defaults,shockBasisPoints:0});
+  assert.equal(bondPriceDirectionAnswer(sameYield.price,sameYield.shockedPrice),"same");
+  assert.equal(bondPriceDirectionAnswer(100,100.0000000001),"same");
+  assert.equal(bondPriceDirectionAnswer(100,99.99),"down");
+  assert.equal(bondPriceDirectionAnswer(100,100.01),"up");
+  for(const invalid of [NaN,Infinity,-Infinity,0,-1])assert.equal(bondPriceDirectionAnswer(invalid,100),null);
+});
+
+test("Frozen order-book exercise identifies partial orders without inventing live fills",()=>{
+  const asks=[{price:100.10,size:2},{price:100.20,size:3},{price:100.50,size:5}];
+  const bids=[{price:100,size:2},{price:99.90,size:3},{price:99.60,size:5}];
+  const original=simulateSnapshotExecution({side:"buy",quantity:6,takerFeeBps:10,bids,asks});
+  assert.equal(original.remaining,0);
+  assert.equal(snapshotFillAnswer(original.quantity,original.filled,original.remaining),"full");
+  const stressed=simulateSnapshotExecution({side:"buy",quantity:12,takerFeeBps:10,bids,asks});
+  assert.equal(stressed.filled,10);
+  assert.equal(stressed.remaining,2);
+  assert.equal(snapshotFillAnswer(stressed.quantity,stressed.filled,stressed.remaining),"partial");
+  const sell=simulateSnapshotExecution({side:"sell",quantity:12,takerFeeBps:10,bids,asks});
+  assert.equal(snapshotFillAnswer(sell.quantity,sell.filled,sell.remaining),"partial");
+  assert.equal(snapshotFillAnswer(10,10,0),"full");
+  assert.equal(snapshotFillAnswer(10,10,1),null,"inconsistent fills must fail closed");
+  assert.equal(snapshotFillAnswer(0,0,0),null,"zero order is not an execution");
+  assert.equal(snapshotFillAnswer(10,NaN,0),null);
+  assert.equal(snapshotFillAnswer(10,11,-1),null);
+});
+
+test("Bond and execution lessons reset the answer when their displayed numbers change",()=>{
+  const card=source("src/components/academy/academy-practice-cards.tsx");
+  const bond=source("src/components/academy/bond-lab.tsx");
+  const execution=source("src/components/academy/execution-lab.tsx");
+  for(const name of ["AcademyBondPractice","AcademyExecutionPractice"])
+    assert.ok(card.includes("export function "+name),"missing short quiz: "+name);
+  for(const locale of ["ru","en","hy"]){
+    assert.ok(card.includes(locale+": {"),"missing translation "+locale);
+  }
+  assert.ok(bond.includes("<AcademyBondPractice key="),"bond test must reset after repricing");
+  assert.ok(bond.includes("price={r.price} shockedPrice={r.shockedPrice}"),"bond uses computed prices");
+  assert.ok(bond.includes("shockBasisPoints:previous.shockBasisPoints>=0?-100:100"),"bond reverse shock adjusts underlying inputs");
+  assert.ok(execution.includes('mode==="book"&&<AcademyExecutionPractice key='),"never quiz synthetic book from perp result");
+  assert.ok(execution.includes("requested={fill.quantity} filled={fill.filled} remaining={fill.remaining}"),"book quiz reflects real modeled fills");
+  assert.ok(execution.includes("onStress={()=>setQuantity(12)}"),"stress changes input quantity");
+  assert.ok(card.includes("not market quotes or forecasts")&&card.includes("Real execution may differ"),"honest limitations");
+  assert.ok(!card.includes("dangerouslySetInnerHTML"),"no unsafe markup");
 });
