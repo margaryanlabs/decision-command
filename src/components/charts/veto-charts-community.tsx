@@ -717,6 +717,19 @@ export function VetoChartsCommunity() {
           <div className="vcom-tabs-mobile" role="tablist" aria-label={t.community}>
             {navTabs.map(({key,icon:Icon})=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>selectTab(key)}><Icon size={15}/>{t.tabs[key]}</button>)}
           </div>
+          <details className="vcom-mobile-drills">
+            <summary><Sparkles size={15}/><strong>{t.practiceTitle}</strong><span>{t.practiceSubtitle}</span><ChevronDown size={15}/></summary>
+            <div className="vcom-mobile-drill-links">
+              {([
+                ["risk",t.practiceRisk],
+                ["breakout",t.practiceBreakout],
+                ["validation",t.practiceChallenge],
+              ] as [CommunityResearchTag,string][]).map(([tag,title])=>
+                <button type="button" key={tag} onClick={()=>startPractice(tag)}>
+                  <span className="vcom-pill-spark" aria-hidden="true"/>{title}<ArrowUpRight size={14}/>
+                </button>)}
+            </div>
+          </details>
           {tab==="ideas" && <>
             <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.curated}</span><h2>{mineOnly?t.mine:savedOnly?t.saved:followingOnly?t.followingFeed:t.feedTitle}</h2><p>{t.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{t.newIdea}</span></button></div>
             <div className="vcom-feed-tools">
