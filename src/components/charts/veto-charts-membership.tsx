@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {ArrowRight,Check,ShieldCheck,Sparkles,Users} from "lucide-react";
-import {CHARTS_COMMERCE,CHARTS_PLANS,chartsPriceUsd,type ChartsPlanId,type ChartsBillingCycle}
+import {CHARTS_PLANS,chartsPriceUsd,type ChartsPlanId,type ChartsBillingCycle}
   from "@/domain/veto-charts-commerce";
 import "./veto-charts-membership.css";
 
@@ -16,7 +16,7 @@ const content={
    value:"Что получает участник",safety:"Никаких обещаний прибыли. Ни одна функция не списывает средства или не открывает Pro без подтверждённого платежа.",
    goChart:"Исследовать графики",goAcademy:"Открыть Академию",
    plans:[
-    {id:"FREE",title:"Free",subtitle:"Исследуйте рынок",details:["Публичные графики и рыночные данные","Открытые материалы Academy и Community","Демонстрационные возможности Paper Bot"]},
+    {id:"FREE",title:"Free",subtitle:"Исследуйте рынок",details:["Публичные графики и рыночные данные","Открытые материалы Academy","Community и Paper Bot — по мере запуска"]},
     {id:"PLUS",title:"Plus",subtitle:"Решения с контекстом",details:["Decision Cards и журнал","Risk Budget и разбор сценариев","Базовые персональные уведомления"]},
     {id:"PRO",title:"Pro",subtitle:"Глубокий анализ и практика",details:["Возможности Plus","Расширенный AI-контекст и Challenge Engine","Strategy Lab и Paper Bot с серверной проверкой"]},
     {id:"RESEARCH",title:"Research",subtitle:"Для опытных исследователей",details:["Расширенная аналитика и лимиты","Глубокие исследования и доказательства","API после отдельного релиза"]},
@@ -33,7 +33,7 @@ const content={
    value:"Member benefits",safety:"No promised returns. No payments or Pro access are enabled without verified server-side confirmation.",
    goChart:"Explore charts",goAcademy:"Visit Academy",
    plans:[
-    {id:"FREE",title:"Free",subtitle:"Explore the market",details:["Public charts and market data","Open Academy and Community content","Paper Bot demonstration features"]},
+    {id:"FREE",title:"Free",subtitle:"Explore the market",details:["Public charts and market data","Open Academy materials","Community and Paper Bot as they launch"]},
     {id:"PLUS",title:"Plus",subtitle:"Decisions in context",details:["Decision Cards and journal","Risk Budget and scenarios","Basic personal alerts"]},
     {id:"PRO",title:"Pro",subtitle:"Deep research and practice",details:["Everything in Plus","Deeper AI context and Challenge Engine","Strategy Lab and server-verified Paper Bot"]},
     {id:"RESEARCH",title:"Research",subtitle:"For advanced researchers",details:["Extended research and limits","Deeper research evidence","API in a separate future release"]},
