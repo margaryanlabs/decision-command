@@ -71,3 +71,18 @@ test("Research exercises are reachable on phone and keep a selected topic when t
   assert.match(css,/@media\(max-width:1000px\)/);
   assert.match(css,/scroll-snap-type:x proximity/);
 });
+
+test("Arena presents real opposing public ideas, not fake votes or rankings",()=>{
+  assert.match(ui,/const arenaIdeas=dbIdeas\.filter/);
+  assert.match(ui,/idea\.symbol===arenaMarket/);
+  assert.match(ui,/idea\.direction==="long"\|\|idea\.direction==="short"/);
+  assert.match(ui,/className="vcom-arena-real"/);
+  assert.match(ui,/className="vcom-arena-market"/);
+  assert.match(ui,/arenaIdeas\.map\(idea=><button/);
+  assert.match(ui,/onClick=\{\(\)=>openIdea\(idea,true\)\}/);
+  assert.match(ui,/arenaEmpty:"По этому рынку пока нет опубликованных/);
+  assert.match(ui,/arenaEmpty:"No published directional hypotheses/);
+  assert.match(css,/\.vcom-arena-ideas/);
+  assert.match(css,/\.vcom-arena-empty/);
+  assert.doesNotMatch(ui,/fakeVotes|fakeScore|simulatedWinRate|leaderboardRank/);
+});
