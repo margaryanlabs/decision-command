@@ -4,6 +4,7 @@ import { ArrowUpRight, BookOpen, GraduationCap, LineChart, FlaskConical } from "
 import { BOOK_CHAPTERS } from "@/lib/academy-manuscripts";
 import { getCompletedChapters, getReaderProgress } from "@/lib/academy-reading-progress";
 import { getFoundationMilestones } from "@/lib/academy-foundation-progress";
+import { nextUnexploredAcademyLab, type AcademyLabId } from "@/lib/academy-lab-milestones";
 import type { AcademyLanguage } from "@/lib/academy-language";
 import "./academy-learning-desk.css";
 
@@ -43,7 +44,8 @@ const WORDING:Record<AcademyLanguage,{
   },
 };
 
-export function AcademyLearningDesk({language}:{language:AcademyLanguage}){
+export function AcademyLearningDesk({language,completedLabs}:{language:AcademyLanguage;completedLabs:readonly AcademyLabId[]}){
+  const nextLabId=nextUnexploredAcademyLab(completedLabs)??"research-lab";
   const t=WORDING[language];
   const [state,setState]=useState<LearningState>(INITIAL);
   useEffect(()=>{
@@ -84,7 +86,15 @@ export function AcademyLearningDesk({language}:{language:AcademyLanguage}){
         <article className="academy-learning-desk__tile">
           <div className="academy-learning-desk__top"><FlaskConical size={20}/><span>{t.labs}</span></div>
           <p>{t.labsBody}</p>
-          <div className="academy-learning-desk__tile-bottom"><span>09</span><a href="#research-lab">{t.labsCta}<ArrowUpRight size={14}/></a></div>
+          <div className="academy-learning-desk__tile-bottom">
+            <span className="academy-learning-desk__lab-count">{completedLabs.length}/9</span>
+            <a href={"#"+nextLabId}>{t.labsCta}<ArrowUpRight size={14}/></a>
+          </div>
+          <div className="academy-learning-desk__lab-track" role="progressbar"
+            aria-label={language==="ru"?"Изученные лаборатории":language==="hy"?"Ուսումնասիրված լաբորատորիաներ":"Labs explored"}
+            aria-valuemin={0} aria-valuemax={9} aria-valuenow={completedLabs.length}>
+            <span style={{width:(completedLabs.length/9*100)+"%"}}/>
+          </div>
         </article>
       </div>
       <article className="academy-learning-desk__chart">
