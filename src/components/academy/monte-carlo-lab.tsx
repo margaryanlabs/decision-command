@@ -1,3 +1,4 @@
+import { AcademyMontePractice } from "@/components/academy/academy-five-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useMemo,useState} from "react";
 import {Activity,AlertTriangle,BarChart3,BookOpenText,RotateCcw} from "lucide-react";
@@ -126,6 +127,10 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
         <AcademyLabMore language={language} text={t.note}/>
       </div>
     </div>
+    <AcademyMontePractice key={`${r.config.seed}:${r.config.stakePct}:${r.config.tradeCount}:${r.terminalP10Equity}`}
+      language={language} p10={r.terminalP10Equity} n={r.n}
+      onExample={()=>setConfig(previous=>({...previous,stakePct:25}))}
+      onReset={()=>setConfig(previous=>({...previous,stakePct:5}))}/>
     <a href="/academy/book#chapter-24" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white">
       <BookOpenText className="size-4"/>{t.learn}
     </a>
