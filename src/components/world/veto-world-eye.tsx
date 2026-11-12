@@ -526,6 +526,8 @@ export function VetoWorldEye({
         return {doc,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
       }).filter(a=>a.depth>.025&&a.distance<25).sort((a,b)=>a.distance-b.distance)[0];
       if(source){focusPolicy(source.doc);return;}
+      // Financial centers remain clickable in either layer; a real world-event
+      // pin wins in World mode if both share the same pixel.
       if(liteLayer==="policy"){
         const hit=HUBS.map(hub=>{
           const p=project(hub.lon,hub.lat,frame.current,cx,cy,radius);
@@ -538,7 +540,14 @@ export function VetoWorldEye({
       const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
       return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
     }).filter(e=>e.depth>.025 && e.distance<19).sort((a,b)=>a.distance-b.distance)[0];
-    if(nearest)focusEvent(nearest.event);
+    if(nearest){focusEvent(nearest.event);return;}
+    if(liteMode&&liteLayer==="world"){
+      const hit=HUBS.map(hub=>{
+        const p=project(hub.lon,hub.lat,frame.current,cx,cy,radius);
+        return {hub,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
+      }).filter(a=>a.depth>.025&&a.distance<19).sort((a,b)=>a.distance-b.distance)[0];
+      if(hit)focus(hit.hub);
+    }
   };
   const changeZoom=(delta:number)=>{
     stopInertia();setDragging(false);
