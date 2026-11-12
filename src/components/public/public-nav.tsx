@@ -33,7 +33,7 @@ export function PublicNav() {
   // This is the physically separate Charts static preview, not Intelligence.
   // Prevent broken /app, /auth and /research links while keeping the same
   // education manuscripts and public pages.
-  if (import.meta.env["VITE_CHARTS_REVIEW"] === "true") {
+  if (import.meta.env.VITE_CHARTS_REVIEW === "true") {
     return <header className="veto-charts-academy-nav">
       <div className="veto-charts-academy-nav__inner">
         <Link to="/academy" className="veto-charts-academy-nav__brand">
