@@ -21,14 +21,30 @@ function policyTitle(title:string,source:"FED_MONETARY"|"EU_SANCTIONS_GUIDANCE",
   if(/sanctions guidance/i.test(title))return "Обновление разъяснений по санкциям Еврокомиссии";
   return source==="FED_MONETARY"?"Документ Федеральной резервной системы":"Документ Европейской комиссии";
 }
+function worldTitle(title:string,ru:boolean){
+  if(!ru)return title;
+  const earthquake=title.match(/^M\s*([0-9.]+)\s*-\s*(.+)$/i);
+  if(earthquake){
+    const place=(earthquake[2]??"").replace(/off the coast of /i,"у побережья ")
+      .replace(/\bkm (NNE|NNW|SSE|SSW|NE|NW|SE|SW|E|W|N|S) of /i,(_v,dir:string)=>
+        "км "+({NNE:"к северо-северо-востоку",NNW:"к северо-северо-западу",
+          SSE:"к юго-юго-востоку",SSW:"к юго-юго-западу",NE:"к северо-востоку",
+          NW:"к северо-западу",SE:"к юго-востоку",SW:"к юго-западу",
+          E:"к востоку",W:"к западу",N:"к северу",S:"к югу"} as Record<string,string>)[dir]+" от ");
+    return "Землетрясение M"+earthquake[1]+" — "+place;
+  }
+  return title.replace(/Tropical Storm /i,"Тропический шторм ")
+    .replace(/Wildfire/i,"Лесной пожар").replace(/Volcano/i,"Вулкан");
+}
 const utc=(value:number,ru:boolean)=>new Date(value).toLocaleString(ru?"ru-RU":"en-US",{
   timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"
 })+" UTC";
 
 export function VetoEyeLiteDesk({
-  ru,publications,events,feeds,selectedPolicy,selectedWorld,selectedHub,onPolicy,onWorld,onHub,onMode,
+  ru,mode,publications,events,feeds,selectedPolicy,selectedWorld,selectedHub,onPolicy,onWorld,onHub,onMode,
 }:{
   ru:boolean;
+  mode:"policy"|"world";
   publications:readonly PolicyPublication[];
   events:readonly WorldEvent[];
   feeds:readonly WorldFeedStatus[];
@@ -40,7 +56,6 @@ export function VetoEyeLiteDesk({
   onHub:(hubId:string)=>void;
   onMode:(mode:"policy"|"world")=>void;
 }){
-  const [mode,setMode]=useState<"policy"|"world">("policy");
   const [expanded,setExpanded]=useState(false);
   const [reaction,setReaction]=useState<PolicyMarketReaction|null>(null);
   const [measuring,setMeasuring]=useState(false);
@@ -70,15 +85,15 @@ export function VetoEyeLiteDesk({
 
   return <aside className="vel-desk" aria-label={ru?"Интеллектуальная карта событий":"Global source intelligence"}>
     <div className="vel-desk-heading">
-      <div className="vel-desk-super"><span className="vel-pulse" aria-hidden="true"/> VETO / EVIDENCE DESK</div>
+      <div className="vel-desk-super"><span className="vel-pulse" aria-hidden="true"/> {ru?"VETO / ПАНЕЛЬ ИСТОЧНИКОВ":"VETO / EVIDENCE DESK"}</div>
       <h2>{ru?"Контекст, не шум." : "Context over noise."}</h2>
       <p>{ru?"Первоисточники, время и точки, за которыми действительно стоит наблюдать.":"Primary sources, dates and the developments worth investigating."}</p>
     </div>
     <div className="vel-desk-modes" role="group" aria-label={ru?"Слой событий":"Event layers"}>
-      <button type="button" aria-pressed={mode==="policy"} onClick={()=>{setMode("policy");onMode("policy");setExpanded(false);}}>
+      <button type="button" aria-pressed={mode==="policy"} onClick={()=>{onMode("policy");setExpanded(false);}}>
         <Landmark size={15} aria-hidden="true"/>{ru?"Финансы":"Finance"}<span>{sortedPolicy.length}</span>
       </button>
-      <button type="button" aria-pressed={mode==="world"} onClick={()=>{setMode("world");onMode("world");setExpanded(false);}}>
+      <button type="button" aria-pressed={mode==="world"} onClick={()=>{onMode("world");setExpanded(false);}}>
         <Globe2 size={15} aria-hidden="true"/>{ru?"Мир":"World"}<span>{sortedWorld.length}</span>
       </button>
     </div>
@@ -95,7 +110,7 @@ export function VetoEyeLiteDesk({
       ):sortedWorld.slice(0,itemsVisible).map(evt=>
         <button type="button" key={evt.id} className="vel-feed-entry" data-selected={focusWorld?.id===evt.id} onClick={()=>onWorld(evt)}>
           <span className="vel-feed-top"><span>{evt.source}</span><time>{utc(evt.observedAt,ru)}</time></span>
-          <strong>{evt.title}</strong><span className="vel-feed-location"><MapPinned size={12} aria-hidden="true"/>{evt.latitude.toFixed(1)}°, {evt.longitude.toFixed(1)}°</span>
+          <strong>{worldTitle(evt.title,ru)}</strong><span className="vel-feed-location"><MapPinned size={12} aria-hidden="true"/>{evt.latitude.toFixed(1)}°, {evt.longitude.toFixed(1)}°</span>
         </button>
       )}
       {count>3?<button type="button" className="vel-expand" onClick={()=>setExpanded(v=>!v)}>
@@ -126,7 +141,7 @@ export function VetoEyeLiteDesk({
         </div>
         <a href={focusPolicy.sourceUrl} rel="noopener noreferrer" target="_blank">{ru?"Открыть первоисточник":"Open original source"}<ArrowUpRight size={15} aria-hidden="true"/></a>
       </div>:mode==="world"&&focusWorld?<div className="vel-focus-content">
-        <strong>{focusWorld.title}</strong>
+        <strong>{worldTitle(focusWorld.title,ru)}</strong>
         <p>{ru?"Официальное природное наблюдение с координатами. Экономическое влияние неизвестно, пока не подтверждено независимыми данными.":"A georeferenced natural observation. Financial relevance is unknown without independent evidence."}</p>
         <a href={focusWorld.sourceUrl} rel="noopener noreferrer" target="_blank">{ru?"Открыть наблюдение":"Open official observation"}<ArrowUpRight size={15} aria-hidden="true"/></a>
       </div>:<p className="vel-desk-empty">{ru?"Выберите публикацию, чтобы изучить её источник и возможные рыночные каналы.":"Choose a publication to inspect its source and possible market channels."}</p>}

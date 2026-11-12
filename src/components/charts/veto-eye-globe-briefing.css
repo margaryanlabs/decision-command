@@ -1,0 +1,128 @@
+/* VETO Eye Lite V4 — live, in-scene evidence HUD; no synthetic world pins. */
+.vel-shell .vel-globe-canvas{isolation:isolate}
+.vel-radar{position:absolute;z-index:5;right:15px;top:57px;width:min(340px,41%);
+  max-height:calc(100% - 74px);display:flex;flex-direction:column;gap:0;
+  overflow:hidden;pointer-events:auto;user-select:text;
+  border:1px solid rgba(109,127,145,.36);border-radius:13px;
+  color:#e8eef4;background:linear-gradient(160deg,rgba(14,20,27,.95),rgba(6,9,14,.94));
+  box-shadow:0 16px 48px #000a,0 0 35px #0b111b66;backdrop-filter:blur(14px)}
+.vel-radar button,.vel-radar a,.vel-radar select{font-family:inherit;cursor:pointer}
+.vel-radar button:focus-visible,.vel-radar a:focus-visible,.vel-radar select:focus-visible{outline:2px solid #93aabf;outline-offset:2px}
+.vel-radar button:disabled{opacity:.4;cursor:default}
+.vel-radar-top{display:flex;align-items:center;gap:9px;padding:11px 12px 9px;border-bottom:1px solid #27313b}
+.vel-radar-eyebrow{display:flex;align-items:center;gap:7px;color:#d4e0e8;font:780 10px/1.3 ui-monospace,monospace;letter-spacing:.095em;white-space:nowrap}
+.vel-radar-eyebrow>i{display:block;flex:none;width:6px;height:6px;background:#88b3a2;border-radius:50%;box-shadow:0 0 10px #579d87}
+.vel-radar-stamp{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-left:auto;min-width:0;overflow:hidden;
+  color:#7f909e;font:600 9px/1.3 ui-monospace,monospace;white-space:nowrap;text-overflow:ellipsis}
+.vel-radar-collapse{display:grid;place-items:center;width:26px;height:26px;flex:none;border:1px solid #35424e;border-radius:7px;background:#19212a;color:#abb9c6}
+.vel-radar-collapse svg{transition:transform .18s}
+.vel-radar[data-expanded=true] .vel-radar-collapse svg{transform:rotate(180deg)}
+.vel-radar-numbers{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:8px 11px;border-bottom:1px solid #202831;background:#101720}
+.vel-radar-numbers>span{display:flex;align-items:center;gap:4px;color:#98a7b5;font-size:9px;white-space:nowrap}
+.vel-radar-numbers svg{color:#8194a6}
+.vel-radar-numbers b{font:750 12px ui-monospace,monospace;color:#f2f4f7}
+.vel-radar-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 8px;border-bottom:1px solid #26303a}
+.vel-radar-tabs button{min-width:0;min-height:31px;padding:7px 4px;border:1px solid transparent;border-radius:7px;
+  background:transparent;color:#a4b0bb;font-size:9px;font-weight:710;white-space:nowrap}
+.vel-radar-tabs button:hover{color:#e8f1f8}
+.vel-radar-tabs button[aria-selected=true]{background:#292e34;border-color:#45596a;color:#edf3f7}
+.vel-radar-body{padding:10px 12px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4f5e6b transparent}
+.vel-radar-section-title{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 8px;
+  color:#a1b0bc;font:730 9px/1.4 ui-monospace,monospace;letter-spacing:.075em}
+.vel-radar-section-title span:last-child{color:#8095a6}
+.vel-radar-feature{display:grid;gap:7px}
+.vel-radar-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.vel-radar-meta span{color:#bfcbd5;font-size:10px;font-weight:690;min-width:0;overflow-wrap:anywhere}
+.vel-radar-meta time{color:#8694a2;font:600 9px/1.4 ui-monospace,monospace;white-space:nowrap}
+.vel-radar-feature strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;
+  color:#f5f7f9;font-size:12px;line-height:1.48;font-weight:715;overflow-wrap:anywhere}
+.vel-radar-feature>small,.vel-radar-note{color:#8899a7;font-size:9px;line-height:1.5}
+.vel-radar-relations{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.vel-radar-relations span:not(.vel-radar-arrow){border:1px solid #344351;background:#171f28;color:#d5e0e9;
+  border-radius:6px;padding:5px 6px;font-size:9px;line-height:1.3}
+.vel-radar-relations .vel-radar-arrow{color:#8fa2b1;font-size:11px}
+.vel-radar-feature>p{margin:0;color:#8798a7;font-size:9px;line-height:1.52}
+.vel-radar-feature>p.vel-radar-social-text{color:#d5e0e8;font-size:11px;white-space:pre-wrap;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.vel-radar-actions{display:flex;align-items:center;gap:5px}
+.vel-radar-actions>button,.vel-radar-actions>a{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:30px;padding:7px 9px;border:1px solid #465d6d;border-radius:7px;background:#272d33;color:#e6f0f5;font-size:10px;font-weight:730}
+.vel-radar-actions>button{flex:1}.vel-radar-actions>a:hover,.vel-radar-actions>button:hover{background:#30383e}
+.vel-radar-actions>span{color:#a3b0bc;font-size:11px;margin-right:auto}
+.vel-radar-feature-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.vel-radar-feature-nav>button{display:grid;place-items:center;min-width:31px;height:29px;padding:0;border:1px solid #354452;
+  background:#161e27;color:#d4e0e7;border-radius:6px}
+.vel-radar-feature-nav>small{color:#8797a5;font-size:9px;text-align:center}
+.vel-radar-filter{display:flex;align-items:center;gap:5px;min-width:0;color:#93a3b2}
+.vel-radar-filter select{width:auto;max-width:130px;min-width:0;border:1px solid #313f4e;border-radius:6px;
+  background:#111a22;color:#d5e1e9;padding:6px 4px;font-size:10px}
+.vel-radar-empty{margin:7px 0;color:#b0bec9;font-size:11px;line-height:1.6}
+.vel-radar-layer-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:9px}
+.vel-radar-layer-switch button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:5px;
+  border:1px solid #354553;border-radius:7px;color:#b5c3ce;background:#151e27;font-size:10px}
+.vel-radar-layer-switch button[aria-pressed=true]{background:#313940;border-color:#71889c;color:#f5f7f9}
+.vel-radar-geo{display:grid;gap:5px}
+.vel-radar-geo>button{display:grid;gap:5px;padding:9px 10px;border:1px solid #303f4c;border-radius:8px;background:#141b23;text-align:left}
+.vel-radar-geo>button:hover{border-color:#71879b;background:#253342}
+.vel-radar-geo span,.vel-radar-geo small{color:#8798a6;font-size:9px}
+.vel-radar-geo strong{color:#dce6ee;font-size:11px;font-weight:670;line-height:1.44;overflow-wrap:anywhere}
+.vel-radar-note{display:block;margin-top:10px}
+.vel-radar-ledger{display:grid;gap:0;border:1px solid #26333e;border-radius:9px;overflow:hidden}
+.vel-radar-ledger>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border-bottom:1px solid #26333e;color:#a9b7c2;font-size:10px}
+.vel-radar-ledger>div:last-child{border-bottom:0}
+.vel-radar-ledger b{color:#c9d7df;font-size:10px;font-weight:650;text-align:right}
+.vel-radar-ledger b[data-state=READY]{color:#95baa8}
+.vel-radar-ledger b[data-state=UNAVAILABLE]{color:#a7adb6}
+.vel-radar-bottom{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #27333d;background:#0b1119}
+.vel-radar-bottom span{display:flex;align-items:center;gap:5px;color:#9aabb9;font-size:9px}
+.vel-radar-bottom strong{margin-left:auto;color:#dfe6ec;font-size:10px;font-weight:740;text-align:right}
+.vel-radar-bottom>a{display:grid;place-items:center;color:#9daebd}
+.vel-radar[data-expanded=false] .vel-radar-geo>button:nth-child(n+3){display:none}
+@media(min-width:901px){.vel-radar[data-expanded=true]{max-height:calc(100% - 73px)}.vel-radar[data-expanded=false] .vel-radar-body{max-height:255px}}
+@media(max-width:900px){
+ .vel-radar{top:52px;right:11px;width:min(305px,52%);max-height:calc(100% - 65px)}
+ .vel-radar-body{padding:9px}
+ .vel-radar-feature strong{font-size:11px}
+ .vel-radar-top{padding:8px}
+ .vel-radar-stamp{display:none}
+ .vel-radar-tabs{padding:5px}
+}
+@media(max-width:610px){
+ .vel-shell .vel-globe-label{top:11px;left:10px;max-width:calc(100% - 20px);font-size:8px}
+ .vel-radar{left:10px;right:10px;top:49px;width:auto;max-height:205px;border-radius:10px}
+ .vel-radar[data-expanded=true]{max-height:min(278px,calc(100% - 71px))}
+ .vel-radar-top{padding:7px 10px 6px}
+ .vel-radar-eyebrow{font-size:9px}
+ .vel-radar-eyebrow>i{width:5px;height:5px}
+ .vel-radar-numbers{padding:5px 8px}
+ .vel-radar-numbers>span{font-size:8px}
+ .vel-radar-numbers svg{width:10px;height:10px}
+ .vel-radar-numbers b{font-size:10px}
+ .vel-radar-tabs{padding:4px 6px}
+ .vel-radar-tabs button{min-height:27px;padding:5px 3px;font-size:9px}
+ .vel-radar-body{padding:7px 9px}
+ .vel-radar-section-title{margin-bottom:5px;font-size:8px}
+ .vel-radar-feature{gap:4px}
+ .vel-radar-feature strong{-webkit-line-clamp:2;font-size:10px;line-height:1.33}
+ .vel-radar-meta time{font-size:8px}
+ .vel-radar-feature>small{font-size:8px}
+ .vel-radar-relations,.vel-radar-feature>p,.vel-radar-feature-nav,.vel-radar-actions{display:none}
+ .vel-radar[data-expanded=true] .vel-radar-relations{display:flex}
+ .vel-radar[data-expanded=true] .vel-radar-feature>p{display:block}
+ .vel-radar[data-expanded=true] .vel-radar-actions{display:flex}
+ .vel-radar[data-expanded=true] .vel-radar-feature-nav{display:flex}
+ .vel-radar-bottom{padding:6px 9px}
+ .vel-radar-bottom span{font-size:8px}
+ .vel-radar-bottom strong{font-size:9px}
+ .vel-radar-feature>p.vel-radar-social-text{-webkit-line-clamp:3;font-size:10px}
+ .vel-radar[data-expanded=true] .vel-radar-feature>p.vel-radar-social-text{-webkit-line-clamp:6}
+ .vel-shell .vel-globe-controls{z-index:6}
+}
+@media(max-width:365px){
+ .vel-radar-tabs button{font-size:8px}
+ .vel-radar-bottom>span{font-size:0}.vel-radar-bottom>span svg{width:13px}
+}
+@media(prefers-reduced-motion:reduce){.vel-radar *, .vel-radar *::before{transition:none!important;animation:none!important}}
+
+/* Focus the fuller report beneath the fixed VETO header. */
+.vel-shell #eye-lite-context{scroll-margin-top:83px}

@@ -10,9 +10,16 @@ import "./veto-eye-lite.css";
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const [ru,setRu]=useState(true);
+  const [selectedNewsId,setSelectedNewsId]=useState("");
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
-  useEffect(()=>{setRu(navigator.language.toLowerCase().startsWith("ru"));},[]);
-  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="obsidian-v2">
+  useEffect(()=>{
+    try{const saved=window.localStorage.getItem("veto-eye-lite-language");
+      setRu(saved==="ru"?true:saved==="en"?false:navigator.language.toLowerCase().startsWith("ru"));
+    }catch{setRu(navigator.language.toLowerCase().startsWith("ru"));}
+  },[]);
+  const toggleLanguage=()=>{const next=!ru;setRu(next);try{window.localStorage.setItem("veto-eye-lite-language",next?"ru":"en");}catch{/* private browsing */}};
+  const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
+  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="intelligence-v4">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
@@ -24,14 +31,14 @@ export function VetoEyeLitePage() {
         <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> Eye Lite</Link>
       </nav>
       <div className="vel-top-actions">
-        <button type="button" className="vel-language" onClick={()=>setRu(x=>!x)} aria-label={ru?"Switch to English":"Переключить на русский"}>{ru?"RU":"EN"}</button>
+        <button type="button" className="vel-language" onClick={toggleLanguage} aria-label={ru?"Switch to English":"Переключить на русский"}>{ru?"RU":"EN"}</button>
         <Link to="/account" className="vel-account">{ru?"Кабинет":"Account"}</Link>
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
       <div className="vel-intro">
         <div className="vel-copy">
-          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> GLOBAL INTELLIGENCE / 01</div>
+          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"ГЛОБАЛЬНАЯ АНАЛИТИКА / 01":"GLOBAL INTELLIGENCE / 01"}</div>
           <h1>VETO Eye <em>Lite.</em></h1>
           <p>{ru
             ?"Мир — не лента случайных новостей. Исследуйте официальные события, их источник и возможный рыночный контекст."
@@ -44,14 +51,11 @@ export function VetoEyeLitePage() {
       </div>
       <VetoEyePulseStrip data={liveContext} state={liveState} ru={ru}/>
       <div className="vel-world-frame">
-        <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode/>
-        <a href="#eye-lite-context" className="vel-globe-news-link" aria-label={ru?"Перейти к мировым новостям и социальным сигналам":"Open world news and social context"}>
-          <span>{ru?"ГЛОБАЛЬНЫЙ КОНТЕКСТ":"GLOBAL CONTEXT"}</span>
-          <strong>{liveState==="ready"?(liveContext.news.length+" "+(ru?"новостей":"news")+" · "+liveContext.social.length+" "+(ru?"соцсигналов":"social")):(ru?"Проверка источников":"Checking sources")}</strong>
-          <span aria-hidden="true">↗</span>
-        </a>
+        <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode
+          context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}/>
       </div>
-      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}/>
+      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
+        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <div className="vel-research-footer">
         <div>
           <span>{ru?"КАК ЧИТАТЬ КАРТУ":"HOW TO READ THE MAP"}</span>
@@ -61,6 +65,6 @@ export function VetoEyeLitePage() {
         <Link to="/veto-charts">{ru?"Открыть торговый терминал":"Open trading terminal"}<ArrowUpRight size={16} aria-hidden="true"/></Link>
       </div>
     </main>
-    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Данные: ФРС · ЕС · GDELT · Bluesky · Alternative.me · NASA · USGS":"Data: Fed · EU · GDELT · Bluesky · Alternative.me · NASA · USGS"}</span></footer>
+    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
   </div>;
 }

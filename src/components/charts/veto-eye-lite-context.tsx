@@ -92,18 +92,21 @@ const lensesEn:Record<EyeTopic,string[]>={MACRO:["Fed / rates","USD / UST","Gold
   EQUITIES:["Equities","Indices","Risk assets"],GENERAL:["Event","Primary source","Market data"]};
 const filters:EyeTopic[]=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES","GENERAL"];
 
-export function VetoEyeContextBoard({data,state,reload,ru}:{
+export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsSelect}:{
   data:EyeLiveContext;state:LoadState;reload:()=>void;ru:boolean;
+  selectedNewsId:string;onNewsSelect:(id:string)=>void;
 }){
   const [tab,setTab]=useState<"news"|"social">("news");
   const [topic,setTopic]=useState<EyeTopic|"ALL">("ALL");
-  const [selectedId,setSelectedId]=useState("");
   const [query,setQuery]=useState("");
   const [more,setMore]=useState(false);
-  const list=useMemo(()=>data.news.filter(article=>(topic==="ALL"||article.topic===topic)&&
-    (!query||article.title.toLowerCase().includes(query.toLowerCase())||article.source.toLowerCase().includes(query.toLowerCase()))),
-  [data.news,topic,query]);
-  const selected=list.find(x=>x.id===selectedId)??list[0]??null;
+  const list=useMemo(()=>{
+    const candidates=data.news.filter(article=>(topic==="ALL"||article.topic===topic)&&
+      (!query||article.title.toLowerCase().includes(query.toLowerCase())||article.source.toLowerCase().includes(query.toLowerCase())));
+    if(ru)candidates.sort((a,b)=>Number(b.language==="Russian")-Number(a.language==="Russian")||b.publishedAt-a.publishedAt);
+    return candidates;
+  },[data.news,topic,query,ru]);
+  const selected=data.news.find(x=>x.id===selectedNewsId)??list[0]??null;
   const social=data.social.filter(x=>!query||x.text.toLowerCase().includes(query.toLowerCase())||
     x.author.toLowerCase().includes(query.toLowerCase()));
   const topTopics=filters.map(cat=>({cat,count:data.news.filter(x=>x.topic===cat).length})).filter(x=>x.count>0)
@@ -111,7 +114,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
   const sourceTime=fmt(data.asOf,ru);
   return <section className="vel-context-board" id="eye-lite-context" aria-label={ru?"Глобальные новости и рыночный контекст":"Global news and market context"}>
     <div className="vel-context-heading">
-      <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> VETO / GLOBAL CONTEXT</span>
+      <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> {ru?"VETO / ГЛОБАЛЬНЫЙ КОНТЕКСТ":"VETO / GLOBAL CONTEXT"}</span>
         <h2>{ru?"Контекст вокруг рынка":"Context around the market"}</h2>
         <p>{ru?"Новости, открытые обсуждения и наблюдаемое настроение крипторынка. Факты отдельно от гипотез.":
           "Public headlines, discussion and observed crypto sentiment. Facts and hypotheses kept separate."}</p></div>
@@ -125,7 +128,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
           <button type="button" key={x.cat} onClick={()=>{setTab("news");setTopic(x.cat);setMore(false);}}>
             <span>{eyeTopicLabel(x.cat,ru)}</span><strong>{x.count}</strong></button>)}</div>:
           <p className="vel-muted">{state==="loading"?(ru?"Получаем данные…":"Loading…"):(ru?"Новостная лента пока недоступна.":"No available news items.")}</p>}
-        <small>{ru?"Частоты тем только в полученной выборке GDELT — не оценка настроений или важности.":"Topic counts only in the retrieved GDELT sample, not a sentiment or importance score."}</small>
+        <small>{ru?"Частоты тем только среди полученных публикаций, не оценка влияния на рынок.":"Topic counts within retrieved headlines only, not a measure of market impact."}</small>
       </article>
       <article className="vel-sentiment-card">
         <div className="vel-card-heading"><Activity size={16} aria-hidden="true"/>{ru?"Настроение крипторынка":"Crypto market sentiment"}</div>
@@ -149,7 +152,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
     <div className="vel-brief-layout">
       <div className="vel-feed-panel">
         <div className="vel-feed-header">
-          <div><span className="vel-section-kicker">INTELLIGENCE FEED</span><h3>{ru?"Лента событий":"Event feed"}</h3></div>
+          <div><span className="vel-section-kicker">{ru?"ЛЕНТА МИРОВЫХ СОБЫТИЙ":"INTELLIGENCE FEED"}</span><h3>{ru?"Лента событий":"Event feed"}</h3></div>
           <div className="vel-feed-tabs" role="group" aria-label={ru?"Тип информации":"Information type"}>
             <button type="button" aria-pressed={tab==="news"} onClick={()=>{setTab("news");setMore(false);}}><Newspaper size={14}/>{ru?"Новости":"News"}</button>
             <button type="button" aria-pressed={tab==="social"} onClick={()=>{setTab("social");setMore(false);}}><RadioTower size={14}/>{ru?"Соцсети":"Social"}</button>
@@ -164,10 +167,10 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
         <div className="vel-feed-items">
           {tab==="news"?list.slice(0,more?15:6).map(item=>
             <article key={item.id} className="vel-news-item" data-selected={selected?.id===item.id}>
-              <button type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selected?.id===item.id}>
+              <button type="button" onClick={()=>onNewsSelect(item.id)} aria-pressed={selected?.id===item.id}>
                 <span className="vel-news-meta"><b>{eyeTopicLabel(item.topic,ru)}</b><span>{item.source}</span><time>{fmt(item.publishedAt,ru)}</time></span>
-                <strong>{item.title}</strong>
-                <small>{ru?"Оригинальный заголовок · ":"Original headline · "}{item.assets.length?
+                <strong lang={item.language==="Russian"?"ru":"en"}>{item.title}</strong>
+                <small>{ru?(item.language==="Russian"?"Оригинал на русском · ":"Оригинал на английском · "):"Original headline · "}{item.assets.length?
                   (ru?"Темы для проверки: ":"Research assets: ")+item.assets.join(" · "):
                   (ru?"Связь с активами не установлена":"No asset link identified")}</small>
               </button>
@@ -189,7 +192,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
         {(tab==="news"?list.length:social.length)>(tab==="news"?6:5)?
           <button className="vel-feed-more" onClick={()=>setMore(x=>!x)} type="button">{more?(ru?"Свернуть":"Show less"):(ru?"Ещё записи":"More entries")}<ChevronDown size={14}/></button>:null}
         <footer className="vel-feed-disclosure"><ShieldCheck size={15}/>
-          {tab==="news"?(ru?"GDELT, CoinDesk, BBC и ФРС: только заголовки и ссылки на издателей.":"GDELT and publisher RSS: headlines and links only; articles remain with publishers."):
+          {tab==="news"?(ru?"Новостные RSS банков и изданий: заголовки со ссылками. Доступность источников может различаться.":"Publisher and central-bank RSS: linked headlines only. Source availability varies."):
             (ru?"Bluesky — пользовательские сообщения. X/Twitter не подключён.":"Bluesky public posts. X/Twitter not connected.")}</footer>
       </div>
       <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
@@ -199,7 +202,11 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
           <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
           <p>{selected.title}</p><p className="vel-impact-advice">{checkLens[selected.topic][ru?0:1]}</p>
           <div className="vel-relations" aria-label={ru?"Гипотезы для проверки":"Research links"}>
-            {(ru?lenses:lensesEn)[selected.topic].map((label,i)=><div key={label}>
+            {(selected.topic==="CRYPTO"?[
+              (ru?lenses:lensesEn).CRYPTO[0]??"Crypto",
+              selected.assets.length?selected.assets.join(" / "):(ru?"Конкретный актив не установлен":"No named asset"),
+              (ru?lenses:lensesEn).CRYPTO[2]??"Liquidity"
+            ]:(ru?lenses:lensesEn)[selected.topic]).map((label,i)=><div key={label}>
               <span className={i===2?"vel-relation-highlight":""}>{label}</span>
               {i!==2?<i aria-hidden="true">↓</i>:null}</div>)}
           </div>

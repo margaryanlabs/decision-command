@@ -8,7 +8,7 @@ test("Eye Lite remains a public independent Charts route",()=>{
   const route=read("src/routes/eye-lite.tsx");
   const page=read("src/components/charts/veto-eye-lite.tsx");
   assert.match(route,/createFileRoute\("\/eye-lite"\)/);
-  assert.match(page,/<VetoWorldEye[^>]*publicMode liteMode\s*\/>/);
+  assert.match(page,/<VetoWorldEye[^>]*publicMode liteMode\s+context=\{liveContext\}/);
   assert.match(page,/VETO Eye/);
   assert.doesNotMatch(page,/service_role|serviceRole|getSession\(|placeOrder\(|createOrder\(/i);
 });
@@ -28,9 +28,11 @@ test("Obsidian is opt-in only, and the finance view hides nature event clutter",
   assert.match(shader,/u_obsidian>\.5/);
   assert.match(earth,/createEyeWebGlobe\(element,imagery,landMask\(\),liteMode\)/);
   assert.match(earth,/liteMode&&liteLayer==="policy"\?\[\]:filteredEvents/);
-  assert.match(desk,/setMode\("policy"\);onMode\("policy"\)/);
-  assert.match(desk,/setMode\("world"\);onMode\("world"\)/);
+  assert.match(desk,/onMode\("policy"\)/);
+  assert.match(desk,/onMode\("world"\)/);
   assert.match(earth,/WorldPolicyDesk/);
+  assert.match(earth,/mode=\{liteLayer\}/);
+  assert.match(earth,/VetoEyeGlobeBriefing/);
   assert.match(earth,/useWorldEvents/);
   assert.doesNotMatch(desk,/\bprofit guaranteed\b|make a trade|predict 100%/i);
 });
