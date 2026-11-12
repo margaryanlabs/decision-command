@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import {Activity,ArrowDownRight,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Clock3,ExternalLink,Globe2,Landmark,Newspaper,RadioTower,ShieldCheck,SlidersHorizontal} from "lucide-react";
-import {eyeSentimentLabel,eyeTopicLabel,type EyeHeadline,type EyeLiveContext,type EyeTopic} from "@/domain/eye-lite-context";
+import {eyeSentimentLabel,eyeTopicLabel,eyeHeadlinePriority,type EyeHeadline,type EyeLiveContext,type EyeTopic} from "@/domain/eye-lite-context";
 import type {WorldEvent,WorldFeedStatus} from "@/components/world/use-world-events";
 
 type Channel="headlines"|"social"|"planet"|"sources";
@@ -48,8 +48,10 @@ export function VetoEyeGlobeBriefing({
   const news=useMemo(()=>{
     const candidates=context.news.filter(item=>topic==="ALL"||item.topic===topic);
     const sorted=[...candidates];
-    // Prefer authentic Russian-language publishers in Russian mode, never machine-invent titles.
-    if(ru)sorted.sort((a,b)=>(Number(b.language==="Russian")-Number(a.language==="Russian"))||b.publishedAt-a.publishedAt);
+    // Leading story is selected by documented editorial heuristics, not perceived impact.
+    // Do not elevate an isolated hacking story over macro releases by language alone.
+    if(topic==="ALL")sorted.sort((a,b)=>eyeHeadlinePriority(b)-eyeHeadlinePriority(a)||b.publishedAt-a.publishedAt);
+    else sorted.sort((a,b)=>b.publishedAt-a.publishedAt);
     return sorted;
   },[context.news,topic,ru]);
   useEffect(()=>setIndex(0),[topic,ru,context.news]);

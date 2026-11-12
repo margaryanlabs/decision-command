@@ -41,6 +41,25 @@ export function eyeTopic(title:string):{topic:EyeTopic;assets:string[]}{
   }
   return {topic:"GENERAL",assets:[]};
 }
+/**
+ * Editorial headline ordering only. It never represents price impact or a trade signal.
+ * Macroeconomic releases take precedence over isolated security/crime stories in the
+ * default globe briefing. Filtering still exposes every source headline.
+ */
+export function eyeHeadlinePriority(article:EyeHeadline):number{
+  const weights:Record<EyeTopic,number>={
+    MACRO:85,ENERGY:66,GEOPOLITICS:62,EQUITIES:60,CRYPTO:50,GENERAL:15
+  };
+  let score=weights[article.topic];
+  const title=article.title;
+  const source=article.source.toLowerCase();
+  if(/federal reserve|банк россии|central bank|ecb|европейск.{0,8}центробанк/i.test(source))score+=33;
+  if(/\b(?:inflation|cpi|gdp|fomc|interest rates?|fed rates?|opec|treasury yields?)\b|инфляц|ключев.{0,8}ставк|фрс|цен[ыа].{0,8}нефть|решени.{0,8}цб/i.test(title))score+=18;
+  if(/\b(?:bitcoin|ethereum|crypto etf|spot etf|sec approves?)\b|биткоин|эфириум|криптовалют.{0,8}etf/i.test(title))score+=7;
+  if(/\b(?:hacker|hackers|hacking|breach|stolen|phishing|ransomware)\b|хакер|взлом|похит|утечк|вымогател/i.test(title))score-=52;
+  if(article.language==="Russian")score+=3; // RU convenience, not a credibility rating
+  return score;
+}
 export function eyeTopicLabel(topic:EyeTopic,ru:boolean){
   const labels:{[K in EyeTopic]:[string,string]}={
     MACRO:["Макроэкономика","Macroeconomics"],CRYPTO:["Крипторынок","Crypto"],
