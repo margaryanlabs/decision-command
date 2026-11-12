@@ -1419,6 +1419,9 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
+        <Link className="v18-signin" to="/community" aria-label={ru ? "Сообщество VETO" : "VETO Community"}>
+          <MessageSquare size={16}/><span>{ru ? "Сообщество" : "Community"}</span>
+        </Link>
         {memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
           aria-expanded={autoTradeOpen}
