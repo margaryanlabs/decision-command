@@ -5,15 +5,17 @@ import {
   ChartCandlestick, Check, ChevronDown, CircleHelp, Compass, ExternalLink,
   Eye, Filter, Globe2, Heart, Image as ImageIcon, Layers3, LockKeyhole, Menu, MessageCircle,
   MoreHorizontal, Network, Plus, Search, Send, ShieldCheck, ShieldAlert,
-  Sparkles, Swords, TrendingDown, TrendingUp, UserRound, Users, X,
+  Sparkles, Swords, Tag, Flame, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
 import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,uploadCommunityChartSnapshot,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
 import {captureUploadedImage,clearChartDraft,readChartDraft,rememberChartDraft,type CommunityChartDraft} from "@/lib/veto-community-chart-snapshot";
+import {COMMUNITY_RESEARCH_TAGS,MAX_COMMUNITY_TAGS,normalizeCommunityTags,researchTagName,type CommunityResearchTag} from "@/lib/veto-community-research-tags";
 import "./veto-charts-community.css";
 import "./veto-community-obsidian.css";
+import "./veto-community-resonance.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
@@ -34,6 +36,7 @@ type Idea = {
   sample: boolean;
   mine?: boolean;
   authorId?: string;
+  researchTags:CommunityResearchTag[];
 };
 
 const sampleIdeas: Idea[] = [
@@ -43,7 +46,7 @@ const sampleIdeas: Idea[] = [
     title: { ru: "BTC: сценарий пробоя после сжатия диапазона", en: "BTC: breakout scenario after range compression" },
     thesis: { ru: "Наблюдаемая структура допускает продолжение движения при подтверждении пробоя закрытой свечой. Это гипотеза, не торговый сигнал.", en: "The observed structure allows for a continuation scenario if a closed candle confirms the breakout. A hypothesis, not a trading signal." },
     invalidation: { ru: "Закрытие ниже границы диапазона и отсутствие последующего подтверждения.", en: "A close back below the range and no subsequent confirmation." },
-    published: "01", sample: true,
+    published: "01", sample: true, researchTags:["structure","breakout"],
   },
   {
     id: "example-eth", author: "Example Analyst", initials: "E", symbol: "ETH", timeframe: "1D",
@@ -51,7 +54,7 @@ const sampleIdeas: Idea[] = [
     title: { ru: "ETH: стоит ли ждать подтверждения тренда?", en: "ETH: should we wait for trend confirmation?" },
     thesis: { ru: "Рассматриваем два условных сценария: удержание поддержки и возврат к медиане. Данных недостаточно для уверенного направления.", en: "Two conditional paths: a support hold or a return to the mean. Evidence is insufficient to prefer a direction." },
     invalidation: { ru: "Устойчивое движение вне наблюдаемого диапазона.", en: "Sustained movement outside the observed range." },
-    published: "02", sample: true,
+    published: "02", sample: true, researchTags:["liquidity","validation"],
   },
   {
     id: "example-sol", author: "VETO Research", initials: "V", symbol: "SOL", timeframe: "1H",
@@ -59,7 +62,7 @@ const sampleIdeas: Idea[] = [
     title: { ru: "SOL: проверка риска ложного пробоя", en: "SOL: testing a possible failed breakout" },
     thesis: { ru: "Пример исследования альтернативного сценария: преждевременный вход может ухудшить отношение риска к потенциальному результату.", en: "An example of an alternative scenario: early entry may weaken the risk-to-potential-outcome ratio." },
     invalidation: { ru: "Повторное закрепление над уровнем с подтверждением.", en: "A confirmed reclaim above the watched level." },
-    published: "03", sample: true,
+    published: "03", sample: true, researchTags:["risk","breakout"],
   },
 ];
 
@@ -71,6 +74,10 @@ const copy = {
     intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
     preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ",previewCompact:"Демо-публикации и схемы — не реальные рыночные данные", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
     firstNav:"Обзор", tabs:{ideas:"Идеи",discussions:"Обсуждения",arena:"Арена",rooms:"Комнаты"},
+    tagAll:"Все темы",tagFilter:"Фильтр по тегам исследований",tagTitle:"Теги исследований",tagHint:"Выберите до трёх тем. Они сохранятся вместе с исходной идеей.",
+    practiceEyebrow:"VETO / RESEARCH DRILLS",practiceTitle:"Тренировка мышления",practiceSubtitle:"Мини-задания для осознанного анализа. Без баллов и выдуманных достижений.",practiceAction:"Начать",
+    practiceRisk:"Найди условие отмены",practiceRiskInfo:"Что опровергнет сценарий?",practiceBreakout:"Проверь пробой",practiceBreakoutInfo:"Какая закрытая свеча подтвердит идею?",practiceChallenge:"Предложи контрсценарий",practiceChallengeInfo:"Какой аргумент окажется сильнее?",
+    rhythm1:"НАБЛЮДАЙ",rhythm2:"ОСПАРИВАЙ",rhythm3:"ПРОВЕРЯЙ",rhythmNote:"Практика исследования, не торговые сигналы.",
     newIdea:"Создать идею", explore:"Исследовать идеи",
     search:"Поиск по идеям или тикерам...", filter:"Рынки", all:"Все рынки", following:"Подписки",
     discover:"Исследовать", curated:"Исследовательская лента", curatedSub:"Структурированные гипотезы, а не сигналы",
@@ -131,6 +138,10 @@ const copy = {
     intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
     preview:"INTERACTIVE PREVIEW",previewCompact:"Illustrative posts and charts — not live market data",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
+    tagAll:"All topics",tagFilter:"Filter by research tags",tagTitle:"Research tags",tagHint:"Choose up to three topics. Your original idea keeps these labels.",
+    practiceEyebrow:"VETO / RESEARCH DRILLS",practiceTitle:"Train your reasoning",practiceSubtitle:"Small exercises for deliberate research. No fake points or achievements.",practiceAction:"Start",
+    practiceRisk:"Find invalidation",practiceRiskInfo:"What would disprove the setup?",practiceBreakout:"Test a breakout",practiceBreakoutInfo:"Which closed candle would confirm it?",practiceChallenge:"Build a countercase",practiceChallengeInfo:"What competing argument is strongest?",
+    rhythm1:"OBSERVE",rhythm2:"CHALLENGE",rhythm3:"VERIFY",rhythmNote:"Research practice, not trading signals.",
     newIdea:"Create idea",explore:"Explore ideas",
     search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
     discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
@@ -225,6 +236,7 @@ export function VetoChartsCommunity() {
   const community = useChartsCommunity(language);
   const [tab,setTab] = useState<Tab>("ideas");
   const [topic,setTopic] = useState<Topic>("all");
+  const [activeTag,setActiveTag] = useState<CommunityResearchTag|"all">("all");
   const [query,setQuery] = useState("");
   const [sampleSaved,setSampleSaved] = useState<string[]>([]);
   const [sampleLiked,setSampleLiked] = useState<string[]>([]);
@@ -249,7 +261,7 @@ export function VetoChartsCommunity() {
   // Unpublished research stays in this browser tab; it is not sent to the server.
   const [form,setForm] = useState(()=>{
     const empty={title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
-      direction:"neutral" as Direction,thesis:"",risk:""};
+      direction:"neutral" as Direction,thesis:"",risk:"",researchTags:[] as CommunityResearchTag[]};
     if(typeof window==="undefined")return empty;
     try{
       const draft=JSON.parse(window.sessionStorage.getItem("veto-community-idea-draft-v1")||"null");
@@ -260,7 +272,8 @@ export function VetoChartsCommunity() {
         symbol:/^[A-Z0-9._-]{1,24}$/.test(symbol)?symbol:"BTC",
         timeframe:(["15m","1h","4h","1d"].includes(tf)?tf:"4h") as CommunityTimeframe,
         direction:(["long","short","neutral"].includes(dir)?dir:"neutral") as Direction,
-        thesis:pick("thesis",4000),risk:pick("risk",2000)};
+        thesis:pick("thesis",4000),risk:pick("risk",2000),
+        researchTags:normalizeCommunityTags(Array.isArray(draft.researchTags)?draft.researchTags:[])};
     }catch{return empty;}
   });
   useEffect(()=>{
@@ -316,6 +329,7 @@ export function VetoChartsCommunity() {
       timeframe:row.timeframe.toUpperCase(),direction:row.direction,
       title:{ru:row.title,en:row.title},thesis:{ru:row.thesis,en:row.thesis},
       invalidation:{ru:row.invalidation,en:row.invalidation},
+      researchTags:row.research_tags||[],
       published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
     };
   });
@@ -327,12 +341,13 @@ export function VetoChartsCommunity() {
       (!mineOnly||item.mine) && (!savedOnly||saved.includes(item.id)) &&
       (!followingOnly||(!!item.authorId&&community.follows.includes(item.authorId))) &&
       (topic==="all"||item.symbol===topic) &&
+      (activeTag==="all"||item.researchTags.includes(activeTag)) &&
       (!needle||[item.symbol,item.author,item.title.ru,item.title.en,item.thesis.ru,item.thesis.en]
         .some(s=>s.toLocaleLowerCase().includes(needle)))
     );
   },[community.ideas,community.profiles,community.loading,community.error,community.user?.id,
-    query,topic,mineOnly,savedOnly,followingOnly,community.bookmarks,sampleSaved,community.follows]);
-  const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setQuery("");};
+    query,topic,activeTag,mineOnly,savedOnly,followingOnly,community.bookmarks,sampleSaved,community.follows]);
+  const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setActiveTag("all");setQuery("");};
   const openIdea=(idea:Idea,challengeMode=false)=>{
     setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReplyTarget(null);setReportOpen(false);setReportText("");setReportedCommentId(null);setReportedCommentReason("");
     if(!idea.sample&&typeof window!=="undefined"){
@@ -386,6 +401,7 @@ export function VetoChartsCommunity() {
         initials:name.slice(0,1).toUpperCase(),symbol:row.symbol,
         timeframe:row.timeframe.toUpperCase(),direction:row.direction,
         title:{ru:row.title,en:row.title},
+        researchTags:row.research_tags||[],
         thesis:{ru:row.thesis,en:row.thesis},
         invalidation:{ru:row.invalidation,en:row.invalidation},
         published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
@@ -433,6 +449,7 @@ export function VetoChartsCommunity() {
       const created=await createCommunityIdea(community.client,community.user.id,{
         symbol:form.symbol,timeframe:form.timeframe,direction:form.direction,
         title:form.title,thesis:form.thesis,invalidation:form.risk,
+        researchTags:form.researchTags,
       });
       let attachmentFailed=false;
       if(chartDraft){
@@ -444,7 +461,7 @@ export function VetoChartsCommunity() {
       await community.refreshFeed();
       setTab("ideas");setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setTopic("all");setQuery("");
       setStudioOpen(false);setStudioStep(0);setForm({title:"",symbol:"BTC",timeframe:"4h",
-        direction:"neutral",thesis:"",risk:""});
+        direction:"neutral",thesis:"",risk:"",researchTags:[]});
       setNotice(attachmentFailed?t.chartUploadFailed:t.created);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
@@ -526,6 +543,17 @@ export function VetoChartsCommunity() {
       setReportOpen(false);setReportText("");setNotice(t.reportSent);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
+  };
+  const toggleStudioTag=(id:CommunityResearchTag)=>{
+    setForm(previous=>({
+      ...previous,researchTags:previous.researchTags.includes(id)
+        ?previous.researchTags.filter(item=>item!==id)
+        :normalizeCommunityTags([...previous.researchTags,id]),
+    }));
+  };
+  const startPractice=(tag:CommunityResearchTag)=>{
+    setForm(previous=>({...previous,researchTags:normalizeCommunityTags([...previous.researchTags,tag])}));
+    setStudioOpen(true);setStudioStep(tag==="risk"?1:0);setNotice("");
   };
   const studioChecks=[
     {label:t.studioTitleCheck,ok:form.title.trim().length>=6},
@@ -649,6 +677,13 @@ export function VetoChartsCommunity() {
             <button className="vcom-primary" type="button" onClick={()=>{setStudioOpen(true);setNotice("");}}><Plus size={17}/>{t.newIdea}<ArrowUpRight size={15}/></button>
             <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({behavior:"smooth"});}}>{t.explore}<ArrowRight size={16}/></button>
           </div>
+          <div className="vcom-research-rhythm" aria-label={t.rhythmNote}>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm1}</span>
+            <span className="vcom-rhythm-link" aria-hidden="true"/>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm2}</span>
+            <span className="vcom-rhythm-link" aria-hidden="true"/>
+            <span><span className="vcom-rhythm-dot"/>{t.rhythm3}</span>
+          </div>
         </div>
         <div className="vcom-hero-art" aria-hidden="true"><div className="vcom-orbit a"/><div className="vcom-orbit b"/><div className="vcom-orbit c"/><div className="vcom-center-mark"><img src="/veto-mark.svg" alt=""/></div><div className="vcom-orbit-dot one"/><div className="vcom-orbit-dot two"/></div>
       </section>
@@ -691,6 +726,16 @@ export function VetoChartsCommunity() {
                 {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
               </select><ChevronDown size={13}/></label>
             </div>
+            <div className="vcom-research-filter" role="group" aria-label={t.tagFilter}>
+              <button type="button" className="vcom-filter-pill" data-active={activeTag==="all"} aria-pressed={activeTag==="all"} onClick={()=>setActiveTag("all")}>
+                <Sparkles size={14}/>{t.tagAll}
+              </button>
+              {COMMUNITY_RESEARCH_TAGS.map(item=><button type="button" key={item.id}
+                className="vcom-filter-pill" data-tag={item.id} data-active={activeTag===item.id}
+                aria-pressed={activeTag===item.id} onClick={()=>setActiveTag(item.id)}>
+                  <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
+                </button>)}
+            </div>
             {notice && <p role="status" className="vcom-notice">{notice}<button type="button" aria-label={t.close} onClick={()=>setNotice("")}><X size={13}/></button></p>}
             {community.error && <div role="alert" className="vcom-inline-note"><ShieldAlert size={16}/>{t.unavailable} <button type="button" onClick={()=>void community.refreshFeed()}>{t.refresh}</button></div>}
             {community.loading && <p role="status" className="vcom-loading">{ru?"Загрузка идей…":"Loading ideas…"}</p>}
@@ -703,6 +748,9 @@ export function VetoChartsCommunity() {
                 <button type="button" className="vcom-card-open" onClick={()=>openIdea(idea)}>
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
+                  {idea.researchTags.length>0&&<div className="vcom-idea-tags">
+                    {idea.researchTags.map(tag=><span key={tag} className="vcom-research-tag" data-tag={tag}><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
+                  </div>
                 </button>
                 {idea.sample
                   ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button>
@@ -719,7 +767,7 @@ export function VetoChartsCommunity() {
                   <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.unverified}</span>
                 </div>
               </article>)}
-              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
+              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setActiveTag("all");setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>
             </div>
           </>}
           {tab==="discussions"&&<section className="vcom-topic-view">
@@ -791,6 +839,20 @@ export function VetoChartsCommunity() {
             <div className="vcom-research-card"><small>{t.rightEyebrow}</small><div className="vcom-research-symbol"><Network size={26}/></div><h3>{t.rightTitle}</h3><p>{t.rightInfo}</p><div className="vcom-feature-lines">
               {[t.rightFeature1,t.rightFeature2,t.rightFeature3].map(item=><div key={item}><ShieldCheck size={14}/>{item}<span>{t.future}</span></div>)}
             </div></div>
+            <div className="vcom-practice-panel">
+              <div className="vcom-practice-head"><Flame size={17}/><span>{t.practiceEyebrow}</span></div>
+              <h3>{t.practiceTitle}</h3><p>{t.practiceSubtitle}</p>
+              {([
+                ["risk",t.practiceRisk,t.practiceRiskInfo],
+                ["breakout",t.practiceBreakout,t.practiceBreakoutInfo],
+                ["validation",t.practiceChallenge,t.practiceChallengeInfo],
+              ] as [CommunityResearchTag,string,string][]).map(([tag,title,detail],i)=>
+                <button type="button" key={tag} className="vcom-practice-task" data-tag={tag} onClick={()=>startPractice(tag)}>
+                  <span className="vcom-practice-index">0{i+1}</span>
+                  <span><strong>{title}</strong><small>{detail}</small></span>
+                  <ArrowUpRight size={15}/>
+                </button>)}
+            </div>
             <div className="vcom-sidebar-footer"><span>VETO / COMMUNITY</span><p>{t.sessionOnly}</p></div>
           </div>
         </aside>
@@ -836,6 +898,19 @@ export function VetoChartsCommunity() {
                 {d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}
               </button>)}</div>
           </div>
+          <div className="vcom-studio-tags">
+            <div className="vcom-studio-tags-top"><strong><Tag size={15}/>{t.tagTitle}</strong><small>{form.researchTags.length} / {MAX_COMMUNITY_TAGS}</small></div>
+            <p>{t.tagHint}</p>
+            <div className="vcom-studio-tag-options">
+              {COMMUNITY_RESEARCH_TAGS.map(item=><button type="button" key={item.id}
+                data-tag={item.id} aria-pressed={form.researchTags.includes(item.id)}
+                disabled={form.researchTags.length>=MAX_COMMUNITY_TAGS&&!form.researchTags.includes(item.id)}
+                onClick={()=>toggleStudioTag(item.id)}>
+                <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
+                {form.researchTags.includes(item.id)&&<Check size={13}/>}
+              </button>)}
+            </div>
+          </div>
         </div>}
         {studioStep===1&&<div className="vcom-studio-pane">
           <label>{t.thesis}<textarea rows={5} maxLength={4000} value={form.thesis}
@@ -863,6 +938,11 @@ export function VetoChartsCommunity() {
           <div className="vcom-studio-review-meta"><span>{form.symbol} · {form.timeframe.toUpperCase()}</span>
             <DirectionTag direction={form.direction} labels={t}/></div>
           <h3>{form.title.trim()||t.studioNotFilled}</h3>
+          {form.researchTags.length>0&&<div className="vcom-idea-tags">
+            {form.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag">
+              <span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}
+            </span>)}
+          </div>
           <div><small>{t.premise}</small><p>{form.thesis.trim()||t.studioNotFilled}</p></div>
           <div><small>{t.invalidation}</small><p>{form.risk.trim()||t.studioNotFilled}</p></div>
           <div className="vcom-studio-readiness">
@@ -904,6 +984,9 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
+        {selected.researchTags.length>0&&<div className="vcom-idea-tags vcom-detail-tags">
+          {selected.researchTags.map(tag=><span key={tag} data-tag={tag} className="vcom-research-tag"><span className="vcom-pill-spark" aria-hidden="true"/>{researchTagName(tag,language)}</span>)}
+        </div>
         {selected.sample
           ?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>
           :community.snapshots[selected.id]

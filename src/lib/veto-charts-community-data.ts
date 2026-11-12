@@ -7,6 +7,7 @@
  */
 import type { User } from "@supabase/supabase-js";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import {normalizeCommunityTags,type CommunityResearchTag} from "@/lib/veto-community-research-tags";
 
 export type CommunityClient = NonNullable<ReturnType<typeof vetoChartsSupabase>>;
 export type CommunityDirection = "long" | "short" | "neutral";
@@ -21,6 +22,7 @@ export type CommunityIdeaRow = {
   title: string;
   thesis: string;
   invalidation: string;
+  research_tags:CommunityResearchTag[];
   status: "published" | "hidden" | "removed";
   created_at: string;
 };
@@ -61,7 +63,7 @@ export async function readCommunityFeed(
   client:CommunityClient, limit=30,
 ):Promise<{ideas:CommunityIdeaRow[];profiles:Record<string,CommunityProfileRow>}> {
   const {data,error} = await client.from("vc_community_ideas")
-    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at")
     .eq("status","published").order("created_at",{ascending:false})
     .limit(Math.min(Math.max(1,limit),50));
   if(error)throw cleanError(error,"Unable to read community ideas");
@@ -115,14 +117,14 @@ export async function readCommunityUserState(
 export async function createCommunityIdea(
   client:CommunityClient,userId:string,fields:{
     symbol:string;timeframe:CommunityTimeframe;direction:CommunityDirection;
-    title:string;thesis:string;invalidation:string;
+    title:string;thesis:string;invalidation:string;researchTags:CommunityResearchTag[];
   },
 ):Promise<CommunityIdeaRow> {
   const {data,error}=await client.from("vc_community_ideas").insert({
     author_id:userId,symbol:fields.symbol,timeframe:fields.timeframe,
     direction:fields.direction,title:fields.title.trim(),thesis:fields.thesis.trim(),
-    invalidation:fields.invalidation.trim(),
-  }).select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at").single();
+    invalidation:fields.invalidation.trim(),research_tags:normalizeCommunityTags(fields.researchTags),
+  }).select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at").single();
   if(error||!data)throw cleanError(error,"Unable to publish idea");
   return data as CommunityIdeaRow;
 }
@@ -208,7 +210,7 @@ export async function readCommunityIdea(
   client:CommunityClient,id:string,
 ):Promise<{idea:CommunityIdeaRow;profile:CommunityProfileRow|null}|null>{
   const {data,error}=await client.from("vc_community_ideas")
-    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,research_tags,status,created_at")
     .eq("id",id).eq("status","published").maybeSingle();
   if(error)throw cleanError(error,"Unable to read idea");
   if(!data)return null;
