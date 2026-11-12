@@ -16,7 +16,7 @@ export const Route = createFileRoute("/academy/book")({
 
 const UI = {
   ru: {
-    back:"В Академию",volume:"КНИГА / ЧАСТИ I–X",draft:"Редакционный черновик",
+    back:"В Академию",volume:"КНИГА / ПРОЛОГ И ЧАСТИ I–XI",draft:"Редакционный черновик",
     note:"35 глав и пролог: рынки, крипто, риск, психология и исследование стратегий. Книга ещё в работе.",
     progress:"Прочитано",sources:"Проверяемые первоисточники",chapters:"Оглавление",next:"Следующая глава",
     previous:"Назад",end:"Продолжение книги готовится",
@@ -27,7 +27,7 @@ const UI = {
     completed:"Завершено", markRead:"Отметить главу прочитанной", unmarkRead:"Вернуть в чтение", completedBadge:"Прочитано",
   },
   en: {
-    back:"Back to Academy",volume:"BOOK / PARTS I–X",draft:"Editorial draft",
+    back:"Back to Academy",volume:"BOOK / PROLOGUE + PARTS I–XI",draft:"Editorial draft",
     note:"35 draft chapters and a prologue covering markets, crypto, risk and strategy research. Editing continues.",
     progress:"Read",sources:"Primary source references",chapters:"Contents",next:"Next chapter",
     previous:"Previous",end:"More chapters in development",
@@ -38,7 +38,7 @@ const UI = {
     completed:"Completed", markRead:"Mark chapter as read", unmarkRead:"Mark as unfinished", completedBadge:"Read",
   },
   hy: {
-    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՄԱՍԵՐ I–X",draft:"Խմբագրական սևագիր",
+    back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՆԱԽԱԲԱՆ + ՄԱՍԵՐ I–XI",draft:"Խմբագրական սևագիր",
     note:"35 գլուխ և նախաբան՝ ֆինանսներ, կրիպտո, ռիսկեր և ռազմավարության ստուգում։ Խմբագրումը շարունակվում է։",
     progress:"Կարդացված",sources:"Սկզբնաղբյուրներ",chapters:"Բովանդակություն",next:"Հաջորդ գլուխը",
     previous:"Նախորդը",end:"Գրքի շարունակությունը պատրաստվում է",
