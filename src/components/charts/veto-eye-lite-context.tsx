@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { eyeSentimentLabel, eyeTopicLabel, type EyeHeadline, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
+import { eyeSentimentLabel, eyeTopicLabel, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
 
 type LoadState="loading"|"ready"|"error";
 const empty:EyeLiveContext={asOf:0,news:[],social:[],sentiment:null,
@@ -70,6 +70,20 @@ export function VetoEyePulseStrip({data,state,ru}:{
   </section>;
 }
 
+const checkLens:{[K in EyeTopic]:[string,string]}={
+  MACRO:["Проверяйте экономические ожидания и решение ЦБ отдельно; сравните реакцию доходностей облигаций, DXY, золота и BTC.",
+    "Check consensus and central-bank decisions separately; compare treasury yields, DXY, gold and BTC."],
+  CRYPTO:["Сопоставляйте новость со спотовым объёмом, funding, открытым интересом и ликвидностью. Сам заголовок не доказывает направление рынка.",
+    "Compare headlines with spot volume, funding, open interest and liquidity. A title is not directional evidence."],
+  ENERGY:["Проверяйте нефтяные котировки, энергетическую инфляцию и ожидания ставок. Не приписывайте движение одному заголовку.",
+    "Inspect oil prices, energy inflation and rates expectations; avoid single-headline causality."],
+  GEOPOLITICS:["Уточняйте первоисточник, время и фактические ограничения; затем проверяйте сырьё, доллар и волатильность.",
+    "Verify original statements, timing and actual restrictions; then inspect commodities, USD and volatility."],
+  EQUITIES:["Проверяйте реальные отчёты, ожидания аналитиков и движение индексов; различайте реакцию сектора и рынка в целом.",
+    "Check official earnings, consensus and index reactions; distinguish sector moves from broad market moves."],
+  GENERAL:["Первый шаг — прочитать первоисточник и установить, какие финансовые активы действительно связаны с событием.",
+    "First read the original source and establish whether any financial assets are actually relevant."],
+};
 const lenses:Record<EyeTopic,string[]>={MACRO:["ФРС / ставки","USD / UST","Золото / BTC"],CRYPTO:["Крипторынок","BTC / ETH","Ликвидность"],
   ENERGY:["Энергетика","Нефть","Инфляционные ожидания"],GEOPOLITICS:["Геополитика","Сырьё","Риск-аппетит"],
   EQUITIES:["Фондовый рынок","Индексы","Риск-активы"],GENERAL:["Событие","Первоисточник","Рыночные данные"]};
@@ -183,7 +197,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
         {selected&&tab==="news"?<div className="vel-impact-selection">
           <span className="vel-impact-source">{selected.source} · {fmt(selected.publishedAt,ru)}</span>
           <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
-          <p>{selected.title}</p>
+          <p>{selected.title}</p><p className="vel-impact-advice">{checkLens[selected.topic][ru?0:1]}</p>
           <div className="vel-relations" aria-label={ru?"Гипотезы для проверки":"Research links"}>
             {(ru?lenses:lensesEn)[selected.topic].map((label,i)=><div key={label}>
               <span className={i===2?"vel-relation-highlight":""}>{label}</span>
