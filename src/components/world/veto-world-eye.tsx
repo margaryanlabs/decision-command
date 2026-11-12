@@ -174,7 +174,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean,obsidian=false){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean,obsidian=false,ru=false){
   const dpr=Math.min(window.devicePixelRatio||1,2);
   const backingWidth=Math.max(1,Math.round(size.width*dpr));
   const backingHeight=Math.max(1,Math.round(size.height*dpr));
@@ -241,7 +241,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
-    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?"FED · PUBLISHER":"EU · PUBLISHER",p.x+18,p.y-16);}
+    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
     ctx.restore();
   }
   // Subtle geographical reference lines in the Lite mode. Never capital-flow claims.
@@ -280,7 +280,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     if(active || (w>640 && ["nyc","ldn","tyo","sgp"].includes(hub.id))){
       ctx.font=(active?"700 11px":"600 10px")+" system-ui, sans-serif";
       ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#edd9e0":"#99939c"):(active?"#f9d6c7":"#bfd8e1");
-      ctx.fillText(hub.en.toUpperCase(),p.x+11,p.y-11);
+      ctx.fillText((ru?hub.ru:hub.en).toUpperCase(),p.x+11,p.y-11);
     }
     ctx.restore();
   }
@@ -382,10 +382,10 @@ export function VetoWorldEye({
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
-        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode);
+        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode,ru);
     };
     paint();
-  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging,liteMode,liteLayer]);
+  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging,liteMode,liteLayer,ru]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
