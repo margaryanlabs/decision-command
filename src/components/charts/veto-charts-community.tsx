@@ -112,7 +112,7 @@ const copy = {
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
     mine:"Мои идеи", myIdeasEmpty:"У вас пока нет опубликованных идей.",
-    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", following:"Вы подписаны", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", following:"Вы подписаны", followingFeed:"Подписки", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
@@ -122,7 +122,7 @@ const copy = {
     preview:"INTERACTIVE PREVIEW",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
     newIdea:"Create idea",explore:"Explore ideas",
-    search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following",
+    search:"Search ideas or symbols...",filter:"Markets",all:"All markets",following:"Following", followingFeed:"Following authors",
     discover:"Discover",curated:"Research feed",curatedSub:"Structured hypotheses, not signals",
     sidebarTop:"SECTIONS",yourSpace:"YOUR SPACE",saved:"Bookmarks",profile:"My profile",
     sessionOnly:"Arena and illustrative examples are previews. Member ideas, comments and follows are persisted.",
@@ -215,6 +215,7 @@ export function VetoChartsCommunity() {
   const [sampleLiked,setSampleLiked] = useState<string[]>([]);
   const [mineOnly,setMineOnly] = useState(false);
   const [savedOnly,setSavedOnly] = useState(false);
+  const [followingOnly,setFollowingOnly] = useState(false);
   const [selected,setSelected] = useState<Idea|null>(null);
   const [profileOpen,setProfileOpen] = useState(false);
   const [profileAuthor,setProfileAuthor] = useState<string|null>(null);
@@ -277,13 +278,14 @@ export function VetoChartsCommunity() {
     const needle=query.trim().toLocaleLowerCase();
     return raw.filter(item=>
       (!mineOnly||item.mine) && (!savedOnly||saved.includes(item.id)) &&
+      (!followingOnly||(!!item.authorId&&community.follows.includes(item.authorId))) &&
       (topic==="all"||item.symbol===topic) &&
       (!needle||[item.symbol,item.author,item.title.ru,item.title.en,item.thesis.ru,item.thesis.en]
         .some(s=>s.toLocaleLowerCase().includes(needle)))
     );
   },[community.ideas,community.profiles,community.loading,community.error,community.user?.id,
-    query,topic,mineOnly,savedOnly,community.bookmarks,sampleSaved]);
-  const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setQuery("");};
+    query,topic,mineOnly,savedOnly,followingOnly,community.bookmarks,sampleSaved,community.follows]);
+  const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setQuery("");};
   const openIdea=(idea:Idea,challengeMode=false)=>{
     setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");
     if(!idea.sample&&community.client){
@@ -329,7 +331,7 @@ export function VetoChartsCommunity() {
         title:form.title,thesis:form.thesis,invalidation:form.risk,
       });
       await community.refreshFeed();
-      setTab("ideas");setMineOnly(false);setSavedOnly(false);setTopic("all");setQuery("");
+      setTab("ideas");setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setTopic("all");setQuery("");
       setStudioOpen(false);setForm({title:"",symbol:"BTC",timeframe:"4h",
         direction:"neutral",thesis:"",risk:""});
       setNotice(t.created);
@@ -478,6 +480,8 @@ export function VetoChartsCommunity() {
             <small className="vcom-side-label">{t.yourSpace}</small>
             <div className="vcom-side-tabs">
               <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
+              <button type="button" aria-pressed={followingOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setFollowingOnly(true);setSavedOnly(false);setMineOnly(false);}}><Users size={17}/>{t.followingFeed}</button>
+              <button type="button" onClick={()=>{setTab("ideas");setMineOnly(true);setSavedOnly(false);setFollowingOnly(false);}}><BookOpen size={17}/>{t.mine}</button>
               <button type="button" onClick={()=>{setProfileAuthor(null);setProfileAuthorId(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
             </div>
             <div className="vcom-side-disclaimer"><ShieldCheck size={16}/><p>{t.legal}</p></div>
@@ -488,9 +492,10 @@ export function VetoChartsCommunity() {
             {navTabs.map(({key,icon:Icon})=><button key={key} role="tab" aria-selected={tab===key} onClick={()=>selectTab(key)}><Icon size={15}/>{t.tabs[key]}</button>)}
           </div>
           {tab==="ideas" && <>
-            <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.curated}</span><h2>{mineOnly?t.mine:savedOnly?t.saved:t.feedTitle}</h2><p>{t.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{t.newIdea}</span></button></div>
+            <div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.curated}</span><h2>{mineOnly?t.mine:savedOnly?t.saved:followingOnly?t.followingFeed:t.feedTitle}</h2><p>{t.feedSub}</p></div><button type="button" className="vcom-create-small" onClick={()=>setStudioOpen(true)}><Plus size={17}/><span>{t.newIdea}</span></button></div>
             <div className="vcom-feed-tools">
               <label className="vcom-search"><Search size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={t.search} aria-label={t.search}/></label>
+              <button type="button" className="vcom-following-filter" aria-pressed={followingOnly} onClick={()=>{setFollowingOnly(!followingOnly);setMineOnly(false);setSavedOnly(false);}}><Users size={14}/>{t.followingFeed}</button>
               <label className="vcom-select"><Filter size={15}/><select value={topic} onChange={event=>setTopic(event.target.value as Topic)} aria-label={t.filter}>
                 {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
               </select><ChevronDown size={13}/></label>
