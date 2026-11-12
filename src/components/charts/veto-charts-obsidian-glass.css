@@ -279,6 +279,28 @@ html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Aca
 }
 
 
+/* Consistent button hierarchy: authority accents are wine, not neon coral. */
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta) {
+  color:#fff!important;
+  border-color:rgba(209,160,177,.45);
+  background:linear-gradient(125deg,#8c3d58,#69263c);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 9px 22px rgba(49,13,30,.18);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta):hover {
+  background:linear-gradient(125deg,#a04a66,#7c2b46);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-primary:disabled {
+  opacity:.5;cursor:not-allowed;box-shadow:none;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-primary {
+  background:linear-gradient(125deg,#8c3d58,#69263c);
+  border-color:rgba(209,160,177,.43);
+  color:#fff;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-primary:hover {
+  background:linear-gradient(125deg,#a04a66,#7c2b46);
+}
+
 /* Membership / Founder: shared palette only; entitlement states stay untouched. */
 html[data-veto-charts-glass="true"] .vc-money {
   --vcm-bg:var(--vog-obsidian);--vcm-panel:#131721;--vcm-panel2:var(--vog-graphite);
@@ -381,8 +403,10 @@ html[data-veto-charts-glass="true"] :is(.academy-practice,.veto-academy-checkpoi
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc86-cta-primary),
-  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-room) {
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-room),
+  html[data-veto-charts-glass="true"] .vc-money .vc-money-plan {
     transition: none;
+    transform: none;
   }
 }
 /* Access: keyboard focus is consistent but never conveys a trading signal. */
