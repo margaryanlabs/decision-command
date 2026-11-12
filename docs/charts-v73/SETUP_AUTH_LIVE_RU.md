@@ -1,3 +1,16 @@
+## Актуальная настройка 10 ноября 2026 — VETO Charts
+
+**Этот блок заменяет прежние рекомендации с promptence.tech и Render V73.** Текущий выделенный Supabase: zomtqhwbkzvgbaxfzxvs (LABS2).
+
+- Resend: проверенный домен vetointelligence.com; отправитель VETO Intelligence <auth@vetointelligence.com>.
+- Supabase Authentication > URL Configuration: Site URL = https://vetointelligence.com ; Redirect URLs включают https://vetointelligence.com/account. localhost НЕ должен быть Site URL.
+- Supabase Authentication > Email Templates: отдельно обновить Confirm signup (тема: VETO Intelligence — подтвердите email) и Magic Link (тема: VETO Intelligence — код входа). В ОБА вставить весь HTML файла docs/charts-v73/emails/confirm-otp.html.
+- Шаблон использует {{ .Token }}. Это код из 6 цифр, который вводится в /account. Кнопка «Открыть VETO Charts» ведёт на /account, а не на Supabase ConfirmationURL.
+- Фирменный PNG загружается с HTTPS Render-сайта по ссылке из HTML; проверить отображение, затем при готовности нового домена можно перевести источник PNG на vetointelligence.com.
+- Код в репозитории не устанавливает шаблоны или Site URL на хостинговом Supabase автоматически. Нужна настройка в Dashboard и реальный OTP-тест.
+
+---
+
 # VETO Charts V73 — завершение регистрации (LABS2 / Labssss)
 
 Состояние на 8 ноября 2026:
