@@ -9,6 +9,7 @@ import {Activity,Bot,Check,ChevronRight,Clock3,Eye,History,KeyRound,
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
+import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
 
@@ -30,7 +31,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;chartReview?:ChartPaperReviewReceipt|null};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -159,7 +160,7 @@ function EquityPlot({run}:{run:BotRun}){
 }
 
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
@@ -252,6 +253,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const run=selected==="observer"?observer:
   selected.startsWith("public:")?publicRuns.find(r=>"public:"+r.id===selected)??observer:
   runs.find(r=>r.id===selected)??observer;
+ const paperReviewStatus=chartReview?compareChartPaperReview(chartReview,run??null):null;
+ const matchingPublic=chartReview?publicRuns.find(item=>
+   item.public_observer===true&&item.symbol===chartReview.symbol):null;
+ const matchingPersonal=chartReview&&owner?runs.find(item=>
+   item.public_observer===false&&item.symbol===chartReview.symbol):null;
+ const chartPaperSameMarket=Boolean(chartReview&&run?.symbol===chartReview.symbol);
  const asset=run?.symbol??symbol;
  useEffect(()=>{
   const abort=new AbortController();
@@ -337,7 +344,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
-     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":"/register/"}>
+     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":controlledAccountAccess?"/login/":"/register/"}>
        <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
      </a>}
      {!embedded&&<button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>}
@@ -352,6 +359,49 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
       <span className="locked"><LockKeyhole size={14}/> REAL TRADING <small>SOON</small></span></div>
     </div>
+    {chartReview&&<section className="v139-paper-review" data-v139-paper-review
+      data-v139-comparison={paperReviewStatus}
+      aria-label={ru?"Сравнение графика и серверного Paper-журнала":"Chart and Paper ledger comparison"}>
+      <header><strong>DECISION → PAPER → OUTCOME</strong>
+        <span>{ru?"Только сверка · без исполнения":"Review only · no execution"}</span></header>
+      <div className="v139-paper-review-columns">
+        <div><small>{ru?"ГРАФИК · ПОДТВЕРЖДЁННЫЙ СРЕЗ":"CHART · VERIFIED SLICE"}</small>
+          <strong>{chartReview.symbol} / {chartReview.interval.toUpperCase()}</strong>
+          <span>{ru?"Закрытая свеча":"Closed candle"}: {clock(new Date(chartReview.closedAt).toISOString(),ru)} UTC</span>
+          <span>{ru?"Условие":"Condition"}: {chartReview.direction??"WAIT"}
+            {chartReview.trigger!==null?" · "+fmt(chartReview.trigger):""}</span>
+        </div>
+        <div><small>{ru?"PAPER · СЕРВЕРНЫЙ ЖУРНАЛ":"PAPER · SERVER LEDGER"}</small>
+          <strong>{chartPaperSameMarket&&run?run.symbol+" · "+run.strategy:
+            (ru?"Совпадение не подтверждено":"No verified match")}</strong>
+          <span>{ru?"Последнее наблюдение":"Last observation"}: {chartPaperSameMarket?clock(run?.last_observed_at,ru)+" UTC":"—"}</span>
+          <span>{ru?"Решение":"Decision"}: {chartPaperSameMarket?(run?.last_decision??"—"):"—"}
+            {" · "}{ru?"Закрытых исполнений":"Closed fills"}: {chartPaperSameMarket?
+              (run?.fills.filter(f=>f.action==="CLOSE").length??0):"—"}</span>
+        </div>
+      </div>
+      <p className="v139-review-verdict" role="status">{paperReviewStatus==="DIFFERENT_MARKET"?
+          (ru?"Выбран другой рынок. Его прибыль нельзя приписывать сценарию графика.":
+            "A different market is selected. Its P&L cannot be attributed to the chart scenario."):
+        paperReviewStatus==="PAPER_OBSERVATION_OLDER"?
+          (ru?"Последняя серверная запись старше среза графика. Это не результат данного сценария.":
+            "The last server observation predates this chart slice; it is not the scenario outcome."):
+        paperReviewStatus==="SAME_MARKET_UNLINKED"?
+          (ru?"Рынок совпадает, но Decision ID не связан с Paper Run ID. Показаны независимые наблюдения.":
+            "Same market, but there is no Decision ID ↔ Paper Run ID join. These are independent observations."):
+        (ru?"Нет подтверждённого серверного наблюдения для сверки. Результат неизвестен.":
+          "No verified server observation to compare. The outcome is unknown.")}</p>
+      {paperReviewStatus==="DIFFERENT_MARKET"&&
+        (matchingPersonal||matchingPublic)&&<button type="button" className="v139-review-switch"
+        onClick={()=>{
+          if(matchingPersonal)setSelected(matchingPersonal.id);
+          else if(matchingPublic)setSelected("public:"+matchingPublic.id);
+          setPicked(null);
+        }}>{ru?"Показать Paper-журнал этого рынка":"Show same-market Paper ledger"}<ChevronRight size={14}/></button>}
+      <small>{ru?
+        "Сценарий на графике не запускает Paper Bot, не изменяет стратегию и не создаёт сделку. Для доказанной цепочки Decision → Paper → Outcome потребуется отдельная серверная запись связи.":
+        "The chart scenario never starts a Paper Bot, changes a strategy, or creates a fill. A proven Decision → Paper → Outcome chain requires a persisted server-side link."}</small>
+    </section>}
     <div className="v75-select-run">
      <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
       <Eye size={16}/>{ru?"VETO Fusion · VP-01":"VETO Fusion · VP-01"}

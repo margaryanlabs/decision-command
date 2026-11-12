@@ -129,6 +129,7 @@ import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
 import { VetoChartsV137DecisionHud } from "./veto-charts-v137-chart-decision-hud";
+import type {ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
@@ -237,6 +238,7 @@ export function VetoChartsExperience() {
   const ru = locale === "ru";
   const [autoTradeOpen,setAutoTradeOpen] = useState(false);
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
+  const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
   // Production members must not disappear when developer-only review mode
   // is OFF. Release configuration opts into the same secured Charts features.
@@ -1423,7 +1425,8 @@ export function VetoChartsExperience() {
           aria-controls="v74-auto-trade-native"
           data-v74-auto-trade-entry
           onClick={() => {
-            setAutoTradeOpen(v=>!v);
+            setPaperReview(null);
+             setAutoTradeOpen(v=>!v);
             setMoreOpen(false);
             setPanelOpen(false);
             setTimelineOpen(false);
@@ -2022,7 +2025,17 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               {view.mode!=="clean" && <VetoChartsV137DecisionHud context={context} ru={ru}
-                onScenario={showScenarioOnChart}/>}
+                onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
+                onReviewPaper={receipt=>{
+                  if(!memberExperienceEnabled||receipt.symbol!==symbol||
+                     receipt.chartSliceKey!==activeChartSliceKey)return;
+                  setPaperReview(receipt);
+                  setFocusedPaperRunId(null);
+                  setAutoTradeOpen(true);
+                  setMoreOpen(false);
+                  setPanelOpen(false);
+                  setTimelineOpen(false);
+                }}/>}
               <div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
                 <button type="button" className="v17-lens-trigger"
                   aria-expanded={lensOpen}
@@ -2158,6 +2171,7 @@ export function VetoChartsExperience() {
                 view.viewport.endTime>=result.lastCloseTime)&&
               <VetoChartsV129PaperDock symbol={symbol} ru={ru}
                 onOpenPaper={runId=>{
+                  setPaperReview(null);
                   setFocusedPaperRunId(runId);
                   setAutoTradeOpen(true);
                 }}/>}
@@ -2925,8 +2939,8 @@ export function VetoChartsExperience() {
       {memberExperienceEnabled && autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
-             initialRunId={focusedPaperRunId}
-             onClose={() => setAutoTradeOpen(false)}/>
+             initialRunId={focusedPaperRunId} chartReview={paperReview}
+             onClose={() => {setAutoTradeOpen(false);setPaperReview(null);}}/>
         </Suspense>
       </div>}
     </div>
