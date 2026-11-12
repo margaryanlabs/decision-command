@@ -404,7 +404,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     <div className="vc73-aura vc73-aura-b" aria-hidden="true"/>
     <header className="vc73-top">
       <Link to="/" className="vc73-back"><ArrowLeft size={16}/><span>VETO CHARTS</span></Link>
-      <span className="vc73-topmark">MARGARYAN LABS <i/> INTELLIGENCE</span>
+      <span className="vc73-topmark">MARGARYAN LABS <i/> CHARTS</span>
       <span className="vc92-auth-build">{authenticated?"MEMBER SPACE":"SECURE ACCESS"}</span>
     </header>
     <div className="vc73-frame">

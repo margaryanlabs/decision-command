@@ -241,6 +241,8 @@ export function VetoChartsExperience() {
   // is OFF. Release configuration opts into the same secured Charts features.
   const memberExperienceEnabled = standaloneReview ||
     import.meta.env["VITE_VETO_CHARTS_MEMBER_EXPERIENCE"] === "true";
+  const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
+    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
   const [memberSignedIn,setMemberSignedIn]=useState(false);
   useEffect(()=>{
     if(!memberExperienceEnabled)return;
@@ -1476,10 +1478,10 @@ export function VetoChartsExperience() {
           onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU" : "EN"}</button>
         {copyMessage && <span className="v10-copy-state" role="status">{copyMessage}</span>}
         {memberExperienceEnabled ? <Link className="v18-signin vc86-terminal-signup"
-          to={memberSignedIn?"/account":"/register"} data-v73-account-link
+          to={memberSignedIn?"/account":existingUserOnly?"/login":"/register"} data-v73-account-link
           aria-label={memberSignedIn?(ru?"Мой кабинет VETO":"My VETO account"):(ru?"Регистрация или вход в VETO Charts":"Create account or sign in")}>
           <UserRound size={16}/>
-          <span className="vc86-signup-desktop">{memberSignedIn?(ru?"Кабинет":"My account"):(ru?"Регистрация":"Sign up")}</span>
+          <span className="vc86-signup-desktop">{memberSignedIn?(ru?"Кабинет":"My account"):existingUserOnly?(ru?"Войти":"Sign in"):(ru?"Регистрация":"Sign up")}</span>
           <span className="vc86-signup-mobile">{memberSignedIn?(ru?"Кабинет":"Account"):(ru?"Войти":"Login")}</span>
         </Link> : <a className="v18-signin" href="/auth?next=%2Fveto-charts">
           {ru ? "Войти" : "Sign in"}<ArrowUpRight size={13}/>
@@ -1521,6 +1523,25 @@ export function VetoChartsExperience() {
             }
           }}
         />
+        {memberExperienceEnabled && <section className="v136-paper-entry" data-v136-paper-entry
+          aria-label={ru?"Открыть Paper Bot VETO Charts":"Open VETO Charts Paper Bot"}>
+          <div className="v136-paper-entry-copy"><Bot size={17}/>
+            <div><strong>VETO CHARTS / PAPER BOT</strong>
+              <small>{ru?"Публичные наблюдения без входа. Личные виртуальные боты — после подтверждения email.":
+                "Public observations require no sign-in. Personal virtual bots require verified email."}</small></div>
+          </div>
+          <div className="v136-paper-entry-actions">
+            <span>FORWARD PAPER · NO REAL ORDERS</span>
+            <button type="button" aria-expanded={autoTradeOpen} aria-controls="v74-auto-trade-native"
+              data-v136-open-paper onClick={()=>{
+                setFocusedPaperRunId(null);
+                setAutoTradeOpen(true);
+                setMoreOpen(false);
+                setPanelOpen(false);
+                setTimelineOpen(false);
+              }}><Bot size={15}/>{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowUpRight size={14}/></button>
+          </div>
+        </section>}
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
@@ -1533,7 +1554,7 @@ export function VetoChartsExperience() {
             />
             <div id="v16-advanced-controls" className={"v16-advanced-controls" + (toolsExpanded ? " is-expanded" : "")}>
             <div className="v10-chart-toolbar" data-v15-chart-controls>
-              <span className="vc92-terminal-release" aria-label="VETO Charts V105 preview">V105 · RESEARCH</span>
+              <span className="vc92-terminal-release" aria-label="VETO Charts research terminal">VETO CHARTS · RESEARCH</span>
               <button type="button" className="vc93-mobile-focus"
                 onClick={() => void toggleFocus()} aria-pressed={focus}
                 title={focus?(ru?"Закрыть режим фокуса":"Exit focus mode")

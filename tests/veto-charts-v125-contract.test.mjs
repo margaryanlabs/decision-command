@@ -177,6 +177,43 @@ test("V134 controlled Paper auth uses one account code flow, not unverified magi
  assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
 });
 
+test("V136 public Charts terminal discovers Paper Bot without logging in",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(chart,/data-v136-paper-entry/);
+ assert.match(chart,/data-v136-open-paper/);
+ assert.match(chart,/setAutoTradeOpen\(true\)/);
+ assert.match(chart,/existingUserOnly\?"\/login":"\/register"/);
+ assert.match(paper,/veto_chart_paper_observer/);
+ assert.match(paper,/veto_chart_paper_public_runs/);
+ assert.match(paper,/public_observer===true/);
+ assert.match(paper,/veto_chart_paper_dashboard/);
+});
+test("V136 Decision Card withholds trades and shows verified conditional hypotheses",()=>{
+ const chart=read("../src/components/charts/veto-charts-experience.tsx");
+ const surface=read("../src/components/charts/veto-charts-v125-decision-surface.tsx");
+ const domain=read("../src/domain/veto-charts-v125-decision-surface.ts");
+ assert.match(chart,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+ assert.match(surface,/data-v136-decision-card/);
+ assert.match(surface,/WAIT <span>· NO TRADE<\/span>/);
+ assert.match(surface,/Primary hypothesis/);
+ assert.match(surface,/Alternative hypothesis/);
+ assert.match(surface,/Challenge Engine/);
+ assert.match(surface,/data-verified=\{c.ok\}/);
+ assert.match(domain,/context.replaying/);
+ assert.match(domain,/HISTORICAL_PAN/);
+ assert.match(domain,/TWO_FUTURE_CONSECUTIVE_CLOSES/);
+ assert.doesNotMatch(surface,/submitOrder|placeOrder|exchangeOrder|guaranteed profit/i);
+});
+
+test("V136 Paper and consumer account identify the Charts product, not Intelligence",()=>{
+ const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
+ const account=read("../src/components/charts/veto-charts-account.tsx");
+ assert.ok(paper.includes("VETO CHARTS / FORWARD PAPER"));
+ assert.ok(!paper.includes("VETO INTELLIGENCE / FORWARD PAPER"));
+ assert.ok(account.includes("MARGARYAN LABS <i/> CHARTS"));
+});
+
 test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",()=>{
  const home=read("../src/routes/index.tsx");
  const root=read("../src/routes/__root.tsx");

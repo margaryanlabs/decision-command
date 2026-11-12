@@ -345,7 +345,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    </header>
    <div className="v74-at-scroll">
     <div className="v75-title-bar">
-     <div><span>VETO INTELLIGENCE / FORWARD PAPER</span>
+     <div><span>VETO CHARTS / FORWARD PAPER</span>
       <h1 id="v75-title">AUTO TRADE <small> / LIVE PAPER</small></h1>
       <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
      </div>
