@@ -16,6 +16,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
  onInspect:(id:string)=>void;
 }){
  const [filter,setFilter]=useState<FilterValue>("ALL");
+ const [showAll,setShowAll]=useState(false);
  const articles=useMemo(()=>data.news.map(x=>classifyEyePriority(x,data.asOf||Date.now()))
    .sort((a,b)=>b.relevance-a.relevance||b.article.publishedAt-a.article.publishedAt),[data.news,data.asOf]);
  const filtered=articles.filter(x=>filter==="ALL"||x.level===filter);
@@ -42,13 +43,13 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-filters" role="group" aria-label={ru?"Фильтр важности":"Priority filter"}>
          {(["ALL","FOCUS","WATCH","CONTEXT"] as FilterValue[]).map(f=><button type="button" key={f}
-           aria-pressed={filter===f} onClick={()=>setFilter(f)}>
+           aria-pressed={filter===f} onClick={()=>{setFilter(f);setShowAll(false);}}>
            {f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
            <span>{f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
          </button>)}
        </div>
        <div className="vel-trader-items">
-         {filtered.slice(0,5).map(({article,level,tag,official,reasons})=>
+         {filtered.slice(0,showAll?filtered.length:5).map(({article,level,tag,official,reasons})=>
            <article className="vel-trader-story" key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
@@ -73,6 +74,11 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
                  {ru?"Источник":"Source"} <ExternalLink size={12}/></a>:null}
              </div>
            </article>)}
+         {filtered.length>5?<button type="button" className="vel-trader-more"
+           aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)}>
+           {showAll?(ru?"Свернуть список":"Show fewer"):
+             (ru?"Показать ещё "+(filtered.length-5)+" событий":"Show "+(filtered.length-5)+" more events")}
+         </button>:null}
          {!filtered.length?<div className="vel-trader-empty">
            {articles.length?(ru?"В этой категории событий нет.":"No events in this priority group."):
              (ru?"Ожидаем проверенные новости от источников.":"Waiting for verified source headlines.")}
