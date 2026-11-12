@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKey
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
+import {VetoChartsAccessJourney} from "./veto-charts-access-journey";
 import {chartsOAuthEnabled,verifiedChartsOAuthRedirect,type ChartsOAuthProvider} from "@/domain/veto-charts-oauth-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -683,11 +684,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-research-note"><Layers3 size={19}/>
                 <p><strong>Исследования остаются в терминале.</strong> VETO показывает проверяемые данные и сценарии. До завершения облачного журнала здесь не отображаются выдуманные сделки, доходности или сигналы.</p>
               </div>
-              <div className="vc110-plan">
-                <div><small>ВАШ ТАРИФ</small><strong>{member?.plan??"FREE"}</strong>
-                  <p>{member?.plan==="PRO"?"Расширенный доступ активен.":"Бесплатный доступ к аналитическому терминалу. Оплата Pro пока не открыта."}</p>
-                  <Link to="/pricing" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#d7a8b5]">Тарифы VETO Charts <ArrowRight size={13}/></Link></div>
-                <ShieldCheck size={23}/></div>
+              {member?<VetoChartsAccessJourney plan={member.plan} locale={member.locale}/>:
+                <div className="vc110-plan"><div><small>MEMBERSHIP</small><strong>FREE</strong><p>Для тарифов и личного доступа войдите через email.</p><Link to="/pricing">Тарифы VETO Charts <ArrowRight size={13}/></Link></div></div>}
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
               </div>}
