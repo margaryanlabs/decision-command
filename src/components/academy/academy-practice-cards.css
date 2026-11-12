@@ -1,0 +1,34 @@
+/* VETO Academy / practice — restrained burgundy, no trading-terminal global rules. */
+.academy-practice{min-width:0;margin:20px 0 8px;padding:clamp(16px,2vw,23px);border:1px solid rgba(177,82,111,.28);border-radius:17px;background:linear-gradient(144deg,rgba(111,37,60,.16),rgba(255,255,255,.018) 53%,rgba(255,255,255,.008));color:#f3eaf0}
+.academy-practice__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.academy-practice__eyebrow{display:inline-flex;align-items:center;gap:8px;color:#d2a1b3;font:800 10px/1.5 Inter,system-ui,sans-serif;letter-spacing:.13em}
+.academy-practice__eyebrow svg{flex:none}
+.academy-practice__sub{max-width:350px;color:#aaa3ae;font:500 11px/1.55 Inter,system-ui,sans-serif}
+.academy-practice h3{margin:15px 0 18px;color:#f6ebef;font:750 clamp(17px,2vw,21px)/1.45 Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.academy-practice__choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:9px}
+.academy-practice__option{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:11px 13px;text-align:left;cursor:pointer;border:1px solid rgba(235,218,229,.15);border-radius:11px;background:rgba(8,8,13,.48);color:#ded2da;font:650 12px/1.5 Inter,system-ui,sans-serif;transition:border-color .15s,background .15s}
+.academy-practice__option:hover{border-color:rgba(204,137,161,.6)}
+.academy-practice__option[data-selected=true]{border-color:#b56b85;background:rgba(166,76,108,.17);color:#fff}
+.academy-practice__radio{display:grid;place-items:center;flex:none;width:19px;height:19px;border:1px solid rgba(224,189,202,.54);border-radius:50%;color:#f7d6e2}
+.academy-practice__feedback{margin-top:15px;padding:15px;border:1px solid rgba(210,151,172,.23);border-radius:12px;background:rgba(255,255,255,.024)}
+.academy-practice__feedback[data-correct=true]{border-color:rgba(211,174,187,.35)}
+.academy-practice__feedback-heading{display:flex;align-items:center;gap:8px;font:700 13px/1.4 Inter,system-ui,sans-serif;color:#e7d5dc}
+.academy-practice__feedback-heading svg{flex:none;color:#cd8fa7}
+.academy-practice__explain{display:block;margin-top:12px;font:800 10px/1.5 Inter,system-ui,sans-serif;letter-spacing:.12em;color:#bb93a1}
+.academy-practice__feedback p{margin:7px 0 0;color:#e5d9e0;font:500 13px/1.75 Inter,system-ui,sans-serif}
+.academy-practice__caution{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:#a9a0aa;font:500 11px/1.6 Inter,system-ui,sans-serif}
+.academy-practice__caution svg{flex:none;margin-top:2px;color:#bb8198}
+.academy-practice__actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:15px}
+.academy-practice__action,.academy-practice__reset{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 13px;border-radius:10px;cursor:pointer;font:700 12px/1.45 Inter,system-ui,sans-serif}
+.academy-practice__action{background:rgba(143,48,79,.26);color:#f8e8ee;border:1px solid rgba(193,104,132,.47)}
+.academy-practice__reset{background:rgba(255,255,255,.02);color:#d5c8d0;border:1px solid rgba(255,255,255,.12)}
+.academy-practice :is(button):focus-visible{outline:2px solid #d5a1b3;outline-offset:3px}
+@media(max-width:680px){
+ .academy-practice{padding:15px;margin-top:16px;border-radius:14px}
+ .academy-practice__head{align-items:flex-start;gap:7px}
+ .academy-practice__choices{grid-template-columns:1fr}
+ .academy-practice__actions{display:grid;grid-template-columns:1fr}
+ .academy-practice__action,.academy-practice__reset{width:100%}
+ .academy-practice__option{min-height:49px}
+}
+@media(prefers-reduced-motion:reduce){.academy-practice__option{transition:none}}

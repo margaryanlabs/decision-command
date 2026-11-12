@@ -1,0 +1,73 @@
+name: Charts v147 integrated candidate QA
+
+on:
+  push:
+    branches:
+      - release-candidate/veto-charts-integrated-v147-20261112
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: charts-v147-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrated-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CI: "true"
+      VITE_VETO_CHARTS_PRODUCT_SITE: "true"
+    steps:
+      - name: Checkout exact candidate commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check Charts integrated routes and safe visual contract
+        run: node --test tests/veto-charts-v147-integration.test.mjs tests/veto-charts-obsidian-glass.test.mjs tests/veto-charts-community-preview.test.mjs tests/veto-eye-lite-charts.test.mjs tests/veto-charts-v140-paper-chain.test.mjs
+      - name: Check Commerce protocol, identity and checkout controls
+        run: npm run test:charts-commerce
+      - name: Check Academy calculations and learning flows
+        run: npm run test:academy
+      - name: Generate SSR routes
+        run: node scripts/generate-route-tree.mjs
+      - name: Charts and integrated TS typecheck
+        run: npm run typecheck:charts && npm run typecheck
+      - name: Build actual isolated static Charts app
+        run: npm run build:charts-review
+      - name: Confirm generated deep links and product CSS
+        run: |
+          node --input-type=module - <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync, readdirSync, existsSync} from "node:fs";
+          const root="dist/charts-review";
+          const html=readFileSync(root+"/index.html","utf8");
+          assert.match(html,/data-veto-charts-glass="true"/);
+          for(const page of ["veto-charts","eye-lite","community","pricing","academy","account"]) {
+            assert.ok(existsSync(root+"/"+page+"/index.html"),"missing published deep link "+page);
+          }
+          const css=readdirSync(root+"/assets").filter(x=>x.endsWith(".css"));
+          assert.ok(css.some(file=>readFileSync(root+"/assets/"+file,"utf8").includes("data-veto-charts-glass")));
+          console.log("PASS: v147 isolated app, deep links, and styles packaged");
+          NODE
+      - name: Install Chromium for actual render receipts
+        run: npx playwright install --with-deps chromium
+      - name: Capture real desktop, phone and Z Fold UI
+        run: node tests/veto-charts-v147-visual-browser.mjs
+      - name: Upload exact built UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veto-charts-v147-real-browser-ui
+          path: artifacts/charts-v147-visual/
+          if-no-files-found: warn
+          retention-days: 14

@@ -5,15 +5,29 @@ import {
 } from "@tanstack/react-router";
 import { I18nProvider } from "@/lib/i18n";
 import "./academy-tailwind.css";
+// Shared Charts-only presentation, higher specificity than lazy legacy skins.
+import "@/components/charts/veto-charts-obsidian-glass.css";
 import {v86LegacyChartDestination} from "@/domain/veto-charts-v86-entry";
 // The heavy chart runtime is unnecessary for someone reading Privacy or Terms.
 const VetoChartsLanding = lazy(() =>
   import("@/components/charts/veto-charts-v86-landing").then(module => ({
     default: module.VetoChartsLanding,
   })));
+const VetoChartsMembership = lazy(() =>
+  import("@/components/charts/veto-charts-membership").then(module => ({
+    default: module.VetoChartsMembership,
+  })));
 const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
+  })));
+// Eagerly load Community in the isolated review shell to avoid flaky
+// dynamic CSS preload on Render CDN; production TanStack routes stay separate.
+import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
+// The immersive globe is route-lazy so the chart and landing are not slowed.
+const VetoEyeLitePage = lazy(() =>
+  import("@/components/charts/veto-eye-lite").then(module => ({
+    default: module.VetoEyeLitePage,
   })));
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
@@ -37,6 +51,14 @@ const AcademyQuantitative = lazy(() => import("@/routes/academy.quantitative").t
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
 const root = createRootRoute({
+  // Review site only: surface the actual error cause instead of TanStack's
+  // generic "Something went wrong" so a failed QA artifact cannot look ready.
+  errorComponent: ({error}) => <main role="alert" style={{
+    minHeight:"100dvh",background:"#07090b",color:"#f1dce5",
+    padding:"48px 24px",fontFamily:"system-ui,sans-serif",
+  }}><h1>VETO Community · REVIEW ERROR</h1>
+    <p>{error instanceof Error?error.message.slice(0,500):"Unknown route error"}</p>
+  </main>,
   component: () => <I18nProvider><Suspense fallback={
     <main role="status" aria-live="polite"
       style={{minHeight:"100dvh",background:"#07090b",color:"#d6e0e6",
@@ -64,6 +86,9 @@ function VetoChartsHome(){
 }
 const index = createRoute({getParentRoute:()=>root,path:"/",component:VetoChartsHome});
 const charts = createRoute({ getParentRoute: () => root, path: "/veto-charts", component: VetoChartsExperience });
+const eyeLite = createRoute({ getParentRoute: () => root, path: "/eye-lite", component: VetoEyeLitePage });
+const community = createRoute({ getParentRoute: () => root, path: "/community", component: VetoChartsCommunity });
+const pricing = createRoute({getParentRoute:()=>root,path:"/pricing",component:VetoChartsMembership});
 const academy = createRoute({getParentRoute:()=>root,path:"/academy",component:AcademyHome});
 const book = createRoute({getParentRoute:()=>root,path:"/academy/book",component:AcademyBook});
 const foundation = createRoute({getParentRoute:()=>root,path:"/academy/foundation",component:AcademyFoundation});
@@ -83,6 +108,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, eyeLite, community, pricing, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

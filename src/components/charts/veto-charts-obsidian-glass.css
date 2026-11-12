@@ -1,0 +1,428 @@
+/*
+ * VETO Obsidian Glass / Charts product only.
+ * Activated in the Charts SSR product and the isolated Render static review app.
+ * Presentation only: never style candles, the plot/canvas, axes, P&L, risk
+ * status, LIVE/STALE provenance, trade admission, or system alerts.
+ * All selectors require html[data-veto-charts-glass=true] to defeat lazy legacy skins
+ * and avoid affecting VETO Intelligence.
+ */
+html[data-veto-charts-glass="true"] .v10-workspace,
+html[data-veto-charts-glass="true"] .vc86-landing,
+html[data-veto-charts-glass="true"] .vc73-auth,
+html[data-veto-charts-glass="true"] .vel-shell,
+html[data-veto-charts-glass="true"] .vcom-root,
+html[data-veto-charts-glass="true"] .veto-academy-theme-page,
+html[data-veto-charts-glass="true"] .vc-money {
+  --vog-ink: #e8eaf0;
+  --vog-muted: #adb6c4;
+  --vog-obsidian: #0b0e13;
+  --vog-graphite: #171b23;
+  --vog-wine: #75283f;
+  --vog-wine-bright: #a54761;
+  --vog-rose: #d1a0b1;
+  --vog-edge: rgba(214, 222, 233, .145);
+  --vog-edge-accent: rgba(184, 100, 131, .30);
+  --vog-reflection: rgba(255, 255, 255, .052);
+  --vog-shadow: 0 16px 44px rgba(0, 0, 0, .27);
+}
+
+/* Preserve the real terminal theme: chart and market token values are not remapped. */
+/* Only elevated chrome receives translucency. The candle canvas stays opaque. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
+  background: linear-gradient(135deg, rgba(26,27,33,.84), rgba(12,15,20,.89));
+  border-color: var(--vog-edge);
+  box-shadow: inset 0 1px rgba(255,255,255,.085), 0 10px 22px rgba(0,0,0,.13);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v17-lens-explanation,
+  .v125-decision-surface,
+  .v129-paper-dock,
+  .v140-paper-chain,
+  .v97-scenario-focus
+) {
+  border-color: var(--vog-edge);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(34, 35, 44, .88), rgba(16, 19, 27, .91));
+  box-shadow: inset 0 1px var(--vog-reflection), var(--vog-shadow);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v125-decision-surface, .v129-paper-dock, .v140-paper-chain) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Borders only: selected/disabled/risk state fills remain owned by VETO. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-boundary,
+  .v125-effort,
+  .v140-chain-row,
+  .v140-chain-identity
+) {
+  border-color: var(--vog-edge);
+  border-radius: 11px;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-boundary:not(:disabled):hover,
+  .v140-chain-body > header button:hover
+) {
+  border-color: var(--vog-edge-accent);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-regime,
+  .v129-paper-flag,
+  .vc92-terminal-release
+) {
+  border-color: var(--vog-edge-accent);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-decision-surface,
+  .v129-paper-dock
+) :is(h2, h3, strong) {
+  text-wrap: pretty;
+}
+
+/* Keep the original market summary visually untouched; style tabs only. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs {
+  border-color: var(--vog-edge);
+  background-color: rgba(15, 18, 25, .88);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v18-header, .v18-market, .v18-tabs, .v10-panel, .v125-decision-surface)
+  :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--vog-rose);
+  outline-offset: 3px;
+}
+
+/* Landing: editorial typography remains dominant; no blur over live chart. */
+/* Landing retains its own cinematic scene, lettering and brand color tokens. */
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-header {
+  background: linear-gradient(140deg, rgba(24,26,32,.85), rgba(12,14,20,.90));
+  border-bottom-color: var(--vog-edge);
+  box-shadow: inset 0 1px rgba(255,255,255,.065), inset 0 -1px var(--vog-reflection);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(
+  .vc86-card,
+  .vc106-process-step,
+  .vc107-method-detail,
+  .vc109-deep-dive,
+  .vc106-final
+) {
+  border: 1px solid var(--vog-edge);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(35,39,50,.83), rgba(14,18,26,.89));
+  box-shadow: inset 0 1px var(--vog-reflection), 0 16px 44px rgba(0,0,0,.16);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc106-process-step):hover {
+  border-color: var(--vog-edge-accent);
+  box-shadow: inset 0 1px var(--vog-reflection), 0 18px 43px rgba(0,0,0,.26);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc92-visual-shell {
+  border-color: var(--vog-edge);
+  box-shadow: 0 27px 90px rgba(0,0,0,.40);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary) {
+  background: linear-gradient(135deg, #8c3c56, #69263c) !important;
+  border-color: rgba(202,142,162,.44) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), 0 10px 27px rgba(71,14,36,.23);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary):hover {
+  background: linear-gradient(135deg, #a44d69, #7b2b45) !important;
+}
+
+/* Auth and member portal: keep form fields opaque for readability. */
+/* Account page background is owned by the existing product; glass is card-only. */
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-card {
+  background: linear-gradient(160deg, rgba(33,36,47,.94), rgba(14,17,24,.97));
+  border: 1px solid var(--vog-edge);
+  border-radius: 19px;
+  box-shadow: inset 0 1px var(--vog-reflection), 0 28px 70px rgba(0,0,0,.38);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(
+  .vc110-stats > div,
+  .vc110-plan,
+  .vc110-shortcut,
+  .vc111-resume,
+  .vc125-bots,
+  .vc111-cloud-page
+) {
+  border-color: var(--vog-edge);
+  border-radius: 14px;
+  background: linear-gradient(150deg, rgba(33,37,48,.88), rgba(17,20,28,.92));
+  box-shadow: inset 0 1px var(--vog-reflection);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc111-sidebar, .vc111-mobile-nav) {
+  background: rgba(15, 18, 25, .92);
+  border-color: var(--vog-edge);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc110-shortcut:hover {
+  border-color: var(--vog-edge-accent);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-input-wrap {
+  background: #10141c;
+  border-color: var(--vog-edge);
+}
+
+/* Eye Lite: the globe and geographic evidence are never blurred or recolored. */
+/* Globe rendering and entire Eye Lite shell keep their original palette. */
+html[data-veto-charts-glass="true"] .vel-shell .vel-top {
+  background: rgba(12, 15, 21, .94);
+  border-bottom-color: var(--vog-edge);
+}
+html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-frame, .vel-method, .vel-step) {
+  border-color: var(--vog-edge);
+  box-shadow: inset 0 1px var(--vog-reflection);
+}
+html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-caption, .veto-world-eye__desk) {
+  background: rgba(17, 20, 29, .90);
+  border-color: var(--vog-edge);
+}
+
+/* Community: styles activate when the independent Community branch is merged. */
+/* Community retains its existing brand layout and overall background. */
+html[data-veto-charts-glass="true"] .vcom-root .vcom-header {
+  background: rgba(12, 15, 21, .93);
+  border-bottom-color: var(--vog-edge);
+}
+html[data-veto-charts-glass="true"] .vcom-root :is(
+  .vcom-side,
+  .vcom-right,
+  .vcom-idea-card,
+  .vcom-topic-card,
+  .vcom-arena-case,
+  .vcom-room,
+  .vcom-research-card,
+  .vcom-modal
+) {
+  border-color: var(--vog-edge);
+  background: linear-gradient(145deg, rgba(32,36,47,.93), rgba(15,19,27,.95));
+  box-shadow: inset 0 1px var(--vog-reflection);
+}
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-topic-card, .vcom-room):hover {
+  border-color: var(--vog-edge-accent);
+}
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-search, .vcom-select, textarea, input) {
+  background-color: #11151d;
+}
+
+/* Academy: reading remains opaque; only curriculum cards and nav get depth. */
+/* Academy text and reading surfaces keep the existing contrast and background. */
+html[data-veto-charts-glass="true"] .veto-academy-theme-page #curriculum article {
+  border-color: var(--vog-edge);
+  background: linear-gradient(145deg, rgba(31,35,46,.86), rgba(15,19,26,.93));
+  box-shadow: inset 0 1px var(--vog-reflection), 0 16px 42px rgba(0,0,0,.16);
+}
+html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Academy lab navigation"] {
+  background: rgba(12,15,21,.93);
+  border-color: var(--vog-edge);
+}
+
+
+/* Consistent button hierarchy: authority accents are wine, not neon coral. */
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta) {
+  color:#fff!important;
+  border-color:rgba(209,160,177,.45);
+  background:linear-gradient(125deg,#8c3d58,#69263c);
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 9px 22px rgba(49,13,30,.18);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta):hover {
+  background:linear-gradient(125deg,#a04a66,#7c2b46);
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-primary:disabled {
+  opacity:.5;cursor:not-allowed;box-shadow:none;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-primary {
+  background:linear-gradient(125deg,#8c3d58,#69263c);
+  border-color:rgba(209,160,177,.43);
+  color:#fff;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-primary:hover {
+  background:linear-gradient(125deg,#a04a66,#7c2b46);
+}
+
+/* Membership / Founder: shared palette only; entitlement states stay untouched. */
+/* Membership keeps its existing content and page palette. Only cards acquire glass. */
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-ticker,.vc-money-nav) {
+  border-color:var(--vog-edge);background:rgba(13,17,24,.93);
+}
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-plan,.vc-money-founding,.vc-money-flow,.vc-money-values,.vc-money-table-wrap) {
+  border-color:var(--vog-edge);
+  background:linear-gradient(145deg,rgba(30,34,44,.97),rgba(14,18,26,.98));
+  box-shadow:inset 0 1px var(--vog-reflection);
+}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan {border-radius:17px;transition:border-color .2s,box-shadow .2s,transform .2s}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro {
+  border-color:var(--vog-edge-accent);
+  background:radial-gradient(ellipse at 82% 0%,rgba(117,40,63,.24),transparent 74%),
+    linear-gradient(145deg,#23202b,#11151d 76%);
+  box-shadow:inset 0 1px rgba(224,184,200,.14),0 20px 52px rgba(35,10,21,.17);
+}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan:hover {
+  border-color:rgba(209,160,177,.52);
+  box-shadow:inset 0 1px var(--vog-reflection),0 18px 38px rgba(0,0,0,.22);
+}
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-pro .vc-money-plan-button) {
+  background:linear-gradient(125deg,#8c3d58,#69263c);color:#fff!important;
+  border-color:rgba(209,160,177,.45);box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 25px rgba(49,13,30,.20);
+}
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-pro .vc-money-plan-button):hover {
+  background:linear-gradient(125deg,#a04a66,#7c2b46);
+}
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-button):disabled {
+  opacity:.55;cursor:not-allowed;box-shadow:none;
+}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-terminal {
+  border-color:var(--vog-edge-accent);background:#11151e;box-shadow:0 26px 84px rgba(0,0,0,.39);
+}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-table-wrap {
+  overflow-x:auto;overscroll-behavior-x:contain;
+}
+/* Chart artwork and price-comparison tables must stay sharp, not transparent. */
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-chart,.vc-money-terminal-inside,.vc-money-table-wrap table) {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-veto-charts-glass="true"] :is(.vc-founder,.vc-access-current,.vc-access-founders,.vc-commerce-paper-milestone) {
+  border-color:var(--vog-edge-accent);border-radius:17px;
+  background:radial-gradient(ellipse at 100% 0%,rgba(117,40,63,.16),transparent 72%),
+    linear-gradient(145deg,rgba(32,35,46,.96),rgba(15,19,27,.98));
+  color:var(--vog-ink,#e8eaf0);
+  box-shadow:inset 0 1px rgba(255,255,255,.052),0 16px 42px rgba(0,0,0,.18);
+}
+html[data-veto-charts-glass="true"] :is(.vc-founder,.vc-commerce-paper-milestone) :is(button,a):focus-visible {
+  outline:2px solid var(--vog-rose,#d1a0b1);outline-offset:3px;
+}
+/* Academy v146: glass for exercise containers, NEVER selected answers or score. */
+html[data-veto-charts-glass="true"] :is(
+  .academy-learning-desk,.academy-practice,.veto-academy-checkpoint,
+  .academy-learning-desk__feature,.academy-learning-desk__tile,.academy-learning-desk__chart
+) {
+  border-color:var(--vog-edge,rgba(214,222,233,.145));
+  background:linear-gradient(145deg,rgba(28,32,42,.96),rgba(14,18,26,.97));
+  box-shadow:inset 0 1px rgba(255,255,255,.052);
+  color:var(--vog-ink,#e8eaf0);
+}
+html[data-veto-charts-glass="true"] :is(.academy-learning-desk,.academy-practice,.veto-academy-checkpoint) {
+  border-radius:18px;min-width:0;overflow-wrap:anywhere;
+}
+html[data-veto-charts-glass="true"] :is(.academy-practice,.veto-academy-checkpoint) :is(a,button):focus-visible {
+  outline:2px solid var(--vog-rose,#d1a0b1);outline-offset:3px;
+}
+
+/* Glass only on small, selected navigation/decision layers on capable devices. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (min-width: 800px) {
+    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
+    html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+    html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+    html[data-veto-charts-glass="true"] .vel-shell .vel-top,
+    html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
+    html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
+      -webkit-backdrop-filter: blur(9px) saturate(110%);
+      backdrop-filter: blur(9px) saturate(110%);
+    }
+  }
+}
+
+/* Transparent UI must not cost FPS during gestures on mobile devices. */
+@media (max-width: 799px), (prefers-reduced-transparency: reduce) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+  html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+  html[data-veto-charts-glass="true"] .vel-shell .vel-top,
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
+    html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc86-cta-primary),
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-room),
+  html[data-veto-charts-glass="true"] .vc-money .vc-money-plan {
+    transition: none;
+    transform: none;
+  }
+}
+/* Galaxy Z Fold inner display may exceed 800 CSS px but still needs touch-speed. */
+@media (pointer: coarse) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+  html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+  html[data-veto-charts-glass="true"] .vel-shell .vel-top,
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
+  html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Access: keyboard focus is consistent but never conveys a trading signal. */
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(a,button):focus-visible,
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(a,button,input):focus-visible,
+html[data-veto-charts-glass="true"] .vel-shell :is(a,button,summary):focus-visible,
+html[data-veto-charts-glass="true"] .vcom-root :is(a,button,input,textarea,select):focus-visible {
+  outline: 2px solid var(--vog-rose);
+  outline-offset: 3px;
+}
+
+/* v147 polish: visible premium accents without changing data or state colors. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-decision-surface, .v129-paper-dock
+) {
+  position: relative;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
+  .v125-decision-surface, .v129-paper-dock
+)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(209,160,177,.43) 42%, transparent);
+  pointer-events: none;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v125-surface-title, .v129-paper-dock > header) {
+  border-bottom-color: var(--vog-edge);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
+  :is(.v125-surface-title > span:first-child, .v129-paper-dock > header > div) {
+  color: var(--vog-rose);
+  letter-spacing: .085em;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-header-edition {
+  color: var(--vog-muted);
+  letter-spacing: .12em;
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"] {
+  color: var(--vog-ink);
+  background: linear-gradient(180deg, rgba(117,40,63,.13), transparent);
+}
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"]::after {
+  background: var(--vog-wine-bright);
+  box-shadow: 0 0 12px rgba(165,71,97,.18);
+}
+/* Legacy orange-red decorative icons are not trading signals. */
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-card-top {
+  color: var(--vog-rose);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-card-top small {
+  color: var(--vog-muted);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-live-dot {
+  background: var(--vog-wine-bright);
+  box-shadow: 0 0 10px rgba(165,71,97,.20);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-features-toggle {
+  border-color: var(--vog-edge);
+  color: var(--vog-rose);
+}
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-features-toggle:hover {
+  border-color: var(--vog-edge-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs button[aria-current="page"]::after {
+    transition: none;
+  }
+}

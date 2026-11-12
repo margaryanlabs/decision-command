@@ -1,72 +1,70 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, BrainCircuit, ChartCandlestick, Globe2, Link2, Radar, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
+import { useVetoEyeLiveContext, VetoEyePulseStrip, VetoEyeContextBoard } from "./veto-eye-lite-context";
+import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
 
-/**
- * Charts-only, read-only VETO Eye Lite. Reuses the existing audited public globe
- * and official NASA/USGS/Fed/EU feeds without the institutional session,
- * Intelligence Postgres, service keys, paper controls or trade authority.
- */
+/** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
-  const [ru, setRu] = useState(true);
-  useEffect(() => { setRu(navigator.language.toLowerCase().startsWith("ru")); }, []);
-  return (
-    <div className="veto-client-shell vel-shell" data-veto-eye-lite="true">
-      <a className="vel-skip" href="#veto-eye-lite-main">{ru ? "Перейти к карте" : "Skip to world map"}</a>
-      <header className="vel-top">
-        <Link to="/" className="vel-wordmark" aria-label="VETO Intelligence home">
-          <img src="/veto-mark.svg" alt="" width={35} height={35}/>
-          <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
-        </Link>
-        <nav className="vel-nav" aria-label={ru ? "Разделы VETO" : "VETO sections"}>
-          <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={16} aria-hidden="true"/> Charts</Link>
-          <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={16} aria-hidden="true"/> Eye Lite</Link>
-        </nav>
-        <div className="vel-top-actions">
-          <button type="button" className="vel-language" onClick={() => setRu(value => !value)} aria-label={ru ? "Switch to English" : "Переключить на русский"}>{ru ? "RU" : "EN"}</button>
-          <Link to="/account" className="vel-account">{ru ? "Кабинет" : "Account"} <ArrowRight size={14} aria-hidden="true"/></Link>
+  const [ru,setRu]=useState(true);
+  const [selectedNewsId,setSelectedNewsId]=useState("");
+  const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
+  useEffect(()=>{
+    try{const saved=window.localStorage.getItem("veto-eye-lite-language");
+      setRu(saved==="ru"?true:saved==="en"?false:navigator.language.toLowerCase().startsWith("ru"));
+    }catch{setRu(navigator.language.toLowerCase().startsWith("ru"));}
+  },[]);
+  const toggleLanguage=()=>{const next=!ru;setRu(next);try{window.localStorage.setItem("veto-eye-lite-language",next?"ru":"en");}catch{/* private browsing */}};
+  const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
+  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="intelligence-v4">
+    <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
+    <header className="vel-top">
+      <Link to="/" className="vel-wordmark" aria-label="VETO home">
+        <img src="/veto-mark.svg" alt="" width={34} height={34}/>
+        <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
+      </Link>
+      <nav className="vel-nav" aria-label={ru?"Продукты VETO":"VETO products"}>
+        <Link to="/veto-charts" className="vel-nav-item"><ChartCandlestick size={15} aria-hidden="true"/> Charts</Link>
+        <Link to="/eye-lite" className="vel-nav-item vel-nav-item--active" aria-current="page"><Globe2 size={15} aria-hidden="true"/> Eye Lite</Link>
+      </nav>
+      <div className="vel-top-actions">
+        <button type="button" className="vel-language" onClick={toggleLanguage} aria-label={ru?"Switch to English":"Переключить на русский"}>{ru?"RU":"EN"}</button>
+        <Link to="/account" className="vel-account">{ru?"Кабинет":"Account"}</Link>
+      </div>
+    </header>
+    <main id="veto-eye-lite-main" className="vel-main">
+      <div className="vel-intro">
+        <div className="vel-copy">
+          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"ГЛОБАЛЬНАЯ АНАЛИТИКА / 01":"GLOBAL INTELLIGENCE / 01"}</div>
+          <h1>VETO Eye <em>Lite.</em></h1>
+          <p>{ru
+            ?"Мир — не лента случайных новостей. Исследуйте официальные события, их источник и возможный рыночный контекст."
+            :"The world is more than a noisy news feed. Explore official events, original sources and possible market context."}</p>
         </div>
-      </header>
-      <main id="veto-eye-lite-main" className="vel-main">
-        <div className="vel-intro">
-          <div className="vel-copy">
-            <div className="vel-kicker"><span className="vel-kicker-dot" aria-hidden="true"/> VETO EYE LITE <span className="vel-kicker-separator">/</span> GLOBAL CONTEXT</div>
-            <h1>{ru ? "Мир влияет на рынок." : "The world moves markets."}<span>{ru ? " Узнай, почему." : " Understand why."}</span></h1>
-            <p>{ru
-              ? "Вращайте Землю, выбирайте проверенные события и исследуйте возможные рыночные последствия. Источники видны, предположения отделены от фактов."
-              : "Explore Earth, inspect sourced events and research their possible market relevance. Original sources stay visible; hypotheses never masquerade as facts."}</p>
-          </div>
-          <div className="vel-intro-rail">
-            <span className="vel-readonly"><ShieldCheck size={15} aria-hidden="true"/> {ru ? "ОТКРЫТЫЕ ИСТОЧНИКИ" : "PUBLIC SOURCES"}</span>
-            <Link to="/veto-charts" className="vel-go-charts"><ArrowLeft size={15} aria-hidden="true"/> {ru ? "К графикам" : "Back to Charts"}</Link>
-          </div>
+        <div className="vel-intro-rail">
+          <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"ПРОВЕРЯЕМЫЕ ИСТОЧНИКИ":"VERIFIABLE SOURCES"}</span>
+          <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
         </div>
-        <div className="vel-world-frame">
-          <div className="vel-world-caption">
-            <span><Radar size={15} aria-hidden="true"/> {ru ? "ОБЗОР ГЛОБАЛЬНЫХ СОБЫТИЙ" : "GLOBAL EVENT OBSERVATORY"}</span>
-            <span className="vel-source-hint"><span aria-hidden="true"/> {ru ? "Только подтверждённые публикации" : "Only source-verified publications"}</span>
-          </div>
-          <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode/>
+      </div>
+      <VetoEyePulseStrip data={liveContext} state={liveState} ru={ru}/>
+      <div className="vel-world-frame">
+        <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode
+          context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}/>
+      </div>
+      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
+        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
+      <div className="vel-research-footer">
+        <div>
+          <span>{ru?"КАК ЧИТАТЬ КАРТУ":"HOW TO READ THE MAP"}</span>
+          <p>{ru?"Точки — подтверждённые места публикаций и географические ориентиры. Связи с активами обозначают гипотезы для проверки, не доказанные потоки капитала."
+            :"Pins locate official publications and geographical reference points. Asset links are research hypotheses, not evidence of capital flows."}</p>
         </div>
-        <section className="vel-method" aria-label={ru ? "Как VETO связывает данные" : "How VETO connects evidence"}>
-          <div className="vel-method-heading">
-            <div><span className="vel-kicker">EVIDENCE BEFORE NARRATIVE</span><h2>{ru ? "От события — к пониманию." : "From event to understanding."}</h2></div>
-            <p>{ru ? "Линии на карте — ориентиры, а не доказанные потоки капитала. Проверка возможного влияния происходит отдельно." : "Geographic markers are reference points, not evidence of capital flows. Market impact needs independent verification."}</p>
-          </div>
-          <div className="vel-method-row">
-            <div className="vel-step"><ShieldCheck size={20} aria-hidden="true"/><div><strong>01 / {ru ? "Источник" : "Source"}</strong><span>{ru ? "Проверяем дату, происхождение и ссылку" : "Verify publication time, provenance and URL"}</span></div></div>
-            <Link2 size={19} aria-hidden="true" className="vel-step-arrow"/>
-            <div className="vel-step"><Radar size={20} aria-hidden="true"/><div><strong>02 / {ru ? "Событие" : "Event"}</strong><span>{ru ? "Отделяем наблюдение от предположения" : "Separate observations from interpretations"}</span></div></div>
-            <Link2 size={19} aria-hidden="true" className="vel-step-arrow"/>
-            <div className="vel-step"><BrainCircuit size={20} aria-hidden="true"/><div><strong>03 / {ru ? "Рыночный контекст" : "Market context"}</strong><span>{ru ? "Проверяем реакцию и альтернативные причины" : "Test reactions and alternative explanations"}</span></div></div>
-          </div>
-          <div className="vel-bottom-cta"><span><Sparkles size={15} aria-hidden="true"/> {ru ? "Результат события не равен торговому сигналу." : "An event does not constitute a trade signal."}</span><Link to="/veto-charts">{ru ? "Исследовать в Charts" : "Explore in Charts"} <ArrowRight size={16} aria-hidden="true"/></Link></div>
-        </section>
-      </main>
-      <footer className="vel-footer"><span>VETO INTELLIGENCE / EYE LITE</span><span>{ru ? "Источники NASA EONET · USGS · Federal Reserve · European Commission" : "Sources: NASA EONET · USGS · Federal Reserve · European Commission"}</span></footer>
-    </div>
-  );
+        <Link to="/veto-charts">{ru?"Открыть торговый терминал":"Open trading terminal"}<ArrowUpRight size={16} aria-hidden="true"/></Link>
+      </div>
+    </main>
+    <footer className="vel-footer"><span>VETO / EYE LITE</span><span>{ru?"Источники по доступности: ФРС · ЕС · Банк России · Ведомости · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS":"Sources when available: Fed · EU · Central Bank of Russia · Vedomosti · ForkLog · BBC · CoinDesk · Bluesky · NASA · USGS"}</span></footer>
+  </div>;
 }

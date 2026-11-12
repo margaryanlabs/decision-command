@@ -1,3 +1,5 @@
+import { AcademyBondPractice } from "@/components/academy/academy-practice-cards";
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Activity, BookOpenText, RotateCcw } from "lucide-react";
 import {valueFixedBond, type BondInput} from "@/domain/education/bond-math";
@@ -42,15 +44,15 @@ const COPY={
 };
 function num(x:number,digits=2){return new Intl.NumberFormat("en-US",{maximumFractionDigits:digits}).format(x)}
 function Result({label,value,highlight=false}:{label:string;value:string;highlight?:boolean}){
-  return <div className="border-b border-white/10 pb-4"><div className="text-[11px] leading-5 text-white/50">{label}</div><div className={`mt-2 break-words font-mono text-lg font-semibold sm:text-2xl ${highlight?"text-[#ff553d]":"text-white"}`}>{value}</div></div>;
+  return <div className="border-b border-white/10 pb-4"><div className="text-[11px] leading-5 text-white/50">{label}</div><div className={`mt-2 break-words font-mono text-lg font-semibold sm:text-2xl ${highlight?"text-[#a95270]":"text-white"}`}>{value}</div></div>;
 }
 export function AcademyBondLab({language}:{language:AcademyLanguage}){
   const t=COPY[language]; const [input,setInput]=useState<BondInput>(INIT);
   const r=useMemo(()=>valueFixedBond(input),[input]);
   return <section id="bond-lab" className="mt-16 scroll-mt-36 border-t border-white/10 pt-14">
-    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#ff553d]"><Activity className="size-4"/>{t.kicker}</div>
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a95270]"><Activity className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-[900px] text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-4 max-w-[850px] text-sm leading-7 text-white/55">{t.description}</p>
+    <AcademyLabIntro lab="bond" language={language} details={t.description}/>
     <div className="mt-9 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="font-mono text-[10px] tracking-[.2em] text-white/40">CASH-FLOW INPUTS</span>
@@ -60,12 +62,12 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
           <span className="min-h-10 text-[11px] leading-5 text-white/55">{t[f.key]}</span>
           <input type="number" inputMode="decimal" value={input[f.key]} min={f.min} max={f.max} step={f.step}
             onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n))setInput(old=>({...old,[f.key]:Math.max(f.min,Math.min(f.max,n))}));}}
-            className="min-w-0 w-full bg-transparent font-mono text-base font-bold text-white outline-none focus:text-[#ff553d] sm:text-xl"/>
+            className="min-w-0 w-full bg-transparent font-mono text-base font-bold text-white outline-none focus:text-[#a95270] sm:text-xl"/>
         </label>)}</div>
-        <p className="mt-6 border-l-2 border-[#ff553d] pl-4 text-xs leading-6 text-white/55">{t.insight}</p>
+        <p className="mt-6 border-l-2 border-[#a95270] pl-4 text-xs leading-6 text-white/55">{t.insight}</p>
       </div>
-      <div className="min-w-0 rounded-2xl border border-[#ff553d]/20 bg-[radial-gradient(circle_at_95%_0%,rgba(255,85,61,.10),transparent_50%),#0b0d10] p-3 min-[380px]:p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-bold tracking-[.1em] text-[#ff553d]">BOND REPRICING <span>{num(r.yieldPct)}% → {num(r.shockedYieldPct)}%</span></div>
+      <div className="min-w-0 rounded-2xl border border-[#a95270]/20 bg-[radial-gradient(circle_at_95%_0%,rgba(169,82,112,.10),transparent_50%),#0b0d10] p-3 min-[380px]:p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[10px] font-bold tracking-[.1em] text-[#a95270]">BOND REPRICING <span>{num(r.yieldPct)}% → {num(r.shockedYieldPct)}%</span></div>
         <div className="mt-7 grid min-w-0 gap-5 min-[410px]:grid-cols-2">
           <Result label={t.current} value={num(r.price)}/>
           <Result label={t.after} value={num(r.shockedPrice)}/>
@@ -76,8 +78,13 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
           <Result label={t.convexity} value={num(r.convexity,3)}/>
           <Result label="COUPON / 6 MONTHS" value={num(r.couponPerHalfYear)}/>
         </div>
-        <div className="mt-7 flex items-start gap-3 border-t border-white/10 pt-5 text-xs leading-6 text-white/50"><BookOpenText className="mt-1 size-4 shrink-0 text-[#ff553d]"/>{t.model}</div>
+        <div className="mt-7 flex items-start gap-3 border-t border-white/10 pt-5 text-xs leading-6 text-white/50"><BookOpenText className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.model}/></div>
       </div>
     </div>
+    <AcademyBondPractice key={`${r.price}:${r.shockedPrice}:${r.yieldPct}:${r.shockedYieldPct}`}
+      language={language} price={r.price} shockedPrice={r.shockedPrice}
+      yieldPct={r.yieldPct} shockedYieldPct={r.shockedYieldPct}
+      onReverse={()=>setInput(previous=>({...previous,shockBasisPoints:previous.shockBasisPoints>=0?-100:100}))}
+      onReset={()=>setInput(previous=>({...previous,shockBasisPoints:100}))}/>
   </section>;
 }

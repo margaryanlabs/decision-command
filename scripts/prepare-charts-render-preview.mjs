@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // authenticated VETO app, alter its routes, or require a Nitro service.
 const output = new URL("../dist/charts-review/", import.meta.url);
 const index = new URL("index.html", output);
-const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "veto-charts", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
+const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "community", "eye-lite", "veto-charts", "pricing", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
 const html = await readFile(index, "utf8");
 assert.match(html, /<div id="root"><\/div>/);
 assert.match(html, /\/assets\/[^" ]+\.js/);
@@ -38,4 +38,4 @@ console.log("VETO Charts V91 Review-ready artifact:");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
 for (const path of publicPaths) console.log("  route: /" + path + "/");
-console.log("  source: exact React charts plus bilingual legal routes; no mock market feed");
+console.log("  source: exact React Charts and bilingual Community (sample research illustrations clearly labeled)");

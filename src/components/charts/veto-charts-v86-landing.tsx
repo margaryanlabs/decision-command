@@ -1,9 +1,10 @@
 import {useEffect,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
-  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,
+  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,Users,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
@@ -74,11 +75,11 @@ const content={
 } as const;
 
 export function VetoChartsLanding(){
+ const {locale,setLocale}=useI18n();
  const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
  const memberLink=(signedIn:boolean)=>signedIn?"/account":existingUserOnly?"/login":"/register";
-  const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
-    navigator.language.toLowerCase().startsWith("ru"));
+  const ru=locale==="ru";
   const [showAllFeatures,setShowAllFeatures]=useState(false);
   const [activeMethod,setActiveMethod]=useState(0);
   const [signedIn,setSignedIn]=useState(false);
@@ -143,10 +144,13 @@ export function VetoChartsLanding(){
         <a href="#capabilities">{t.navOverview}</a>
         <a href="#workflow">{t.navMethod}</a>
         <Link to="/academy">{ru?"Академия":"Academy"}</Link>
+        <Link to="/pricing">{ru?"Тарифы":"Membership"}</Link>
+        <Link to="/community">{ru ? "Сообщество" : "Community"}</Link>
       </nav>
       <div className="vc86-head-actions">
+        <Link to="/community" className="vc86-community-shortcut" aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}><Users size={16}/><span>{ru?"Сообщество":"Community"}</span></Link>
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
-        <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
+        <button type="button" className="vc86-lang" onClick={()=>setLocale(ru?"en":"ru")}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
         <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
         <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
