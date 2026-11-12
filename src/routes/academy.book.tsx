@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, ExternalLink, Languages } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, ExternalLink, Languages, Bookmark, Search, Settings2 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 import { BOOK_CHAPTERS, CHAPTER_TEXT, ACADEMY_SOURCES, type ChapterId } from "@/lib/academy-manuscripts";
 import { getCompletedChapters, getReaderProgress, setCompletedChapters, setReaderProgress } from "@/lib/academy-reading-progress";
+import { DEFAULT_READING_PREFERENCES, getBookmarkedChapters, getReadingPreferences, saveReadingPreferences, toggleBookmarkedChapter, type ReadingPreferences } from "@/lib/academy-reader-preferences";
+import "@/components/academy/academy-reader-premium.css";
 
 export const Route = createFileRoute("/academy/book")({
   head: () => ({ meta: [
@@ -25,6 +27,7 @@ const UI = {
     chapterCount:"35 глав + пролог · бесплатно",openChapters:"Открыть оглавление",closeChapters:"Свернуть оглавление",
     disclosure:"Этот материал предназначен для образования, а не для получения индивидуальной инвестиционной рекомендации.",
     completed:"Завершено", markRead:"Отметить главу прочитанной", unmarkRead:"Вернуть в чтение", completedBadge:"Прочитано",
+    settings:"Настройки чтения",theme:"Фон страницы",scale:"Размер текста",measure:"Ширина строки",night:"Тёмный",paper:"Бумага",regular:"Обычный",large:"Крупный",extra:"Очень крупный",focused:"Удобная",wide:"Широкая",search:"Поиск по главам и текстам",noResults:"По запросу ничего не найдено",bookmark:"Сохранить главу",unbookmark:"Убрать закладку",bookmarked:"Закладка",
   },
   en: {
     back:"Back to Academy",volume:"BOOK / PROLOGUE + PARTS I–XI",draft:"Editorial draft",
@@ -36,6 +39,7 @@ const UI = {
     chapterCount:"35 chapters + prologue · free",openChapters:"Open chapter list",closeChapters:"Close chapter list",
     disclosure:"Educational material only, not personalised investment advice.",
     completed:"Completed", markRead:"Mark chapter as read", unmarkRead:"Mark as unfinished", completedBadge:"Read",
+    settings:"Reading settings",theme:"Page theme",scale:"Text size",measure:"Reading width",night:"Dark",paper:"Paper",regular:"Normal",large:"Large",extra:"Extra large",focused:"Comfortable",wide:"Wide",search:"Search chapters and texts",noResults:"No matching chapters",bookmark:"Bookmark chapter",unbookmark:"Remove bookmark",bookmarked:"Saved",
   },
   hy: {
     back:"Վերադառնալ ակադեմիա",volume:"ԳԻՐՔ / ՆԱԽԱԲԱՆ + ՄԱՍԵՐ I–XI",draft:"Խմբագրական սևագիր",
@@ -47,14 +51,18 @@ const UI = {
     chapterCount:"35 գլուխ + նախաբան · անվճար",openChapters:"Բացել բովանդակությունը",closeChapters:"Փակել բովանդակությունը",
     disclosure:"Միայն կրթական նպատակներով, ոչ անհատական ներդրումային խորհուրդ։",
     completed:"Ավարտված", markRead:"Նշել գլուխը որպես կարդացված", unmarkRead:"Նշել որպես չավարտված", completedBadge:"Կարդացված",
+    settings:"Ընթերցման կարգավորումներ",theme:"Էջի թեմա",scale:"Տառաչափ",measure:"Տեքստի լայնություն",night:"Մուգ",paper:"Թուղթ",regular:"Սովորական",large:"Մեծ",extra:"Շատ մեծ",focused:"Հարմար",wide:"Լայն",search:"Գլուխների և տեքստի որոնում",noResults:"Գլուխ չի գտնվել",bookmark:"Պահպանել գլուխը",unbookmark:"Հեռացնել էջանիշը",bookmarked:"Էջանիշ",
   },
 } satisfies Record<AcademyLanguage,Record<string,string>>;
 
 function TextWithEmphasis({text}:{text:string}) {
-  return <>{text.split(/(\*\*[^*]+\*\*)/g).map((chunk,index)=>
+  // Editorial emphasis only. Text remains escaped by React, never parsed as HTML.
+  return <>{text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((chunk,index)=>
     chunk.startsWith("**")&&chunk.endsWith("**")
       ? <strong key={index} className="font-semibold text-[#f5f5f3]">{chunk.slice(2,-2)}</strong>
-      : <span key={index}>{chunk}</span>
+      : chunk.startsWith("*")&&chunk.endsWith("*")&&chunk.length>2
+        ? <em key={index} className="italic">{chunk.slice(1,-1)}</em>
+        : <span key={index}>{chunk}</span>
   )}</>;
 }
 
@@ -65,11 +73,21 @@ export function BookReader(){
   const [openContents,setOpenContents]=useState(false);
   const [progress,setProgress]=useState(0);
   const [completed,setCompleted]=useState<string[]>([]);
+  const [bookmarks,setBookmarks]=useState<string[]>([]);
+  const [preferences,setPreferences]=useState<ReadingPreferences>(DEFAULT_READING_PREFERENCES);
+  const [searchQuery,setSearchQuery]=useState("");
   const chapterIndex=BOOK_CHAPTERS.findIndex(ch=>ch.id===chapterId);
   const chapter=BOOK_CHAPTERS[chapterIndex] ?? BOOK_CHAPTERS[0];
   const previous=BOOK_CHAPTERS[chapterIndex-1];
   const next=BOOK_CHAPTERS[chapterIndex+1];
   const sections=useMemo(()=>CHAPTER_TEXT[language][chapter.id].trim().split(/\n\s*\n/),[language,chapter.id]);
+  const matchingChapters=useMemo(()=>{
+    const query=searchQuery.trim().toLocaleLowerCase();
+    if(!query)return BOOK_CHAPTERS;
+    return BOOK_CHAPTERS.filter(ch=>
+      ch.title[language].toLocaleLowerCase().includes(query) ||
+      CHAPTER_TEXT[language][ch.id].toLocaleLowerCase().includes(query));
+  },[language,searchQuery]);
   const partTitle=chapter.part===0?t.part0:chapter.part===11?t.part11:chapter.part===1?t.part1:chapter.part===2?t.part2:chapter.part===3?t.part3:chapter.part===4?t.part4:chapter.part===5?t.part5:chapter.part===6?t.part6:chapter.part===7?t.part7:chapter.part===8?t.part8:chapter.part===9?t.part9:t.part10;
 
   useEffect(()=>{
@@ -89,6 +107,10 @@ export function BookReader(){
   useEffect(()=>{
     setCompleted(getCompletedChapters(window.localStorage,language));
   },[language]);
+  useEffect(()=>{
+    setBookmarks(getBookmarkedChapters(window.localStorage));
+    setPreferences(getReadingPreferences(window.localStorage));
+  },[]);
 
   useEffect(()=>{
     try{window.localStorage.setItem("veto-academy-last-chapter",chapter.id);}catch{/* optional storage */}
@@ -119,6 +141,12 @@ export function BookReader(){
     if(next.includes(chapter.id))setProgress(100);
   }
 
+  function changePreference(next:ReadingPreferences){
+    setPreferences(saveReadingPreferences(window.localStorage,next));
+  }
+  function toggleBookmark(){
+    setBookmarks(toggleBookmarkedChapter(window.localStorage,chapter.id));
+  }
   function choose(id:ChapterId){
     setChapterId(id);
     setOpenContents(false);
