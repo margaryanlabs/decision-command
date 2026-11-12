@@ -74,7 +74,7 @@ const copy = {
     intro:"Пространство торговых гипотез, аргументов и исследований. Здесь важнее объяснить своё решение, чем угадать следующую свечу.",
     preview:"ИНТЕРАКТИВНОЕ ПРЕВЬЮ",previewCompact:"Демо-публикации и схемы — не реальные рыночные данные", previewText:"Иллюстративные примеры помечены отдельно. Публикации и комментарии участников хранятся в Charts. Схематичные графики не показывают реальные цены.",
     firstNav:"Обзор", tabs:{ideas:"Идеи",discussions:"Обсуждения",arena:"Арена",rooms:"Комнаты"},
-    tagAll:"Все темы",tagFilter:"Фильтр по тегам исследований",tagTitle:"Теги исследований",tagHint:"Выберите до трёх тем. Они сохранятся вместе с исходной идеей.",
+    tagAll:"Все темы",tagFilter:"Фильтр по тегам исследований",tagMore:"Показать следующие теги",tagBack:"Предыдущие теги",tagTitle:"Теги исследований",tagHint:"Выберите до трёх тем. Они сохранятся вместе с исходной идеей.",
     practiceEyebrow:"VETO / RESEARCH DRILLS",practiceTitle:"Тренировка мышления",practiceSubtitle:"Мини-задания для осознанного анализа. Без баллов и выдуманных достижений.",practiceAction:"Начать",
     practiceRisk:"Найди условие отмены",practiceRiskInfo:"Что опровергнет сценарий?",practiceBreakout:"Проверь пробой",practiceBreakoutInfo:"Какая закрытая свеча подтвердит идею?",practiceChallenge:"Предложи контрсценарий",practiceChallengeInfo:"Какой аргумент окажется сильнее?",
     rhythm1:"НАБЛЮДАЙ",rhythm2:"ОСПАРИВАЙ",rhythm3:"ПРОВЕРЯЙ",rhythmNote:"Практика исследования, не торговые сигналы.",
@@ -138,7 +138,7 @@ const copy = {
     intro:"A space for market hypotheses, arguments and research. Explaining a decision matters more than guessing the next candle.",
     preview:"INTERACTIVE PREVIEW",previewCompact:"Illustrative posts and charts — not live market data",previewText:"Illustrative examples are labeled. Member posts and comments are stored in Charts. Schematic charts do not show live prices.",
     firstNav:"Overview",tabs:{ideas:"Ideas",discussions:"Discussions",arena:"Arena",rooms:"Rooms"},
-    tagAll:"All topics",tagFilter:"Filter by research tags",tagTitle:"Research tags",tagHint:"Choose up to three topics. Your original idea keeps these labels.",
+    tagAll:"All topics",tagFilter:"Filter by research tags",tagMore:"Show more research tags",tagBack:"Previous research tags",tagTitle:"Research tags",tagHint:"Choose up to three topics. Your original idea keeps these labels.",
     practiceEyebrow:"VETO / RESEARCH DRILLS",practiceTitle:"Train your reasoning",practiceSubtitle:"Small exercises for deliberate research. No fake points or achievements.",practiceAction:"Start",
     practiceRisk:"Find invalidation",practiceRiskInfo:"What would disprove the setup?",practiceBreakout:"Test a breakout",practiceBreakoutInfo:"Which closed candle would confirm it?",practiceChallenge:"Build a countercase",practiceChallengeInfo:"What competing argument is strongest?",
     rhythm1:"OBSERVE",rhythm2:"CHALLENGE",rhythm3:"VERIFY",rhythmNote:"Research practice, not trading signals.",
@@ -237,6 +237,24 @@ export function VetoChartsCommunity() {
   const [tab,setTab] = useState<Tab>("ideas");
   const [topic,setTopic] = useState<Topic>("all");
   const [activeTag,setActiveTag] = useState<CommunityResearchTag|"all">("all");
+  const tagsTrackRef=useRef<HTMLDivElement|null>(null);
+  const [canScrollTags,setCanScrollTags]=useState(false);
+  const [canScrollTagsBack,setCanScrollTagsBack]=useState(false);
+  useEffect(()=>{
+    if(tab!=="ideas"||typeof window==="undefined")return;
+    const track=tagsTrackRef.current;
+    if(!track)return;
+    const update=()=>{
+      setCanScrollTags(track.scrollLeft+track.clientWidth<track.scrollWidth-4);
+      setCanScrollTagsBack(track.scrollLeft>4);
+    };
+    update();
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(update):null;
+    observer?.observe(track);
+    window.addEventListener("resize",update);
+    track.addEventListener("scroll",update,{passive:true});
+    return()=>{observer?.disconnect();window.removeEventListener("resize",update);track.removeEventListener("scroll",update);};
+  },[tab,language]);
   const [query,setQuery] = useState("");
   const [sampleSaved,setSampleSaved] = useState<string[]>([]);
   const [sampleLiked,setSampleLiked] = useState<string[]>([]);
@@ -731,7 +749,8 @@ export function VetoChartsCommunity() {
                 {(["all","BTC","ETH","SOL","MACRO"] as Topic[]).map(item=><option value={item} key={item}>{item==="all"?t.all:item}</option>)}
               </select><ChevronDown size={13}/></label>
             </div>
-            <div className="vcom-research-filter" role="group" aria-label={t.tagFilter}>
+            <div className="vcom-tag-scroll-shell">
+              <div ref={tagsTrackRef} className="vcom-research-filter" role="group" aria-label={t.tagFilter}>
               <button type="button" className="vcom-filter-pill" data-active={activeTag==="all"} aria-pressed={activeTag==="all"} onClick={()=>setActiveTag("all")}>
                 <Sparkles size={14}/>{t.tagAll}
               </button>
@@ -740,6 +759,15 @@ export function VetoChartsCommunity() {
                 aria-pressed={activeTag===item.id} onClick={()=>setActiveTag(item.id)}>
                   <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
                 </button>)}
+              </div>
+              {canScrollTagsBack&&<button type="button" className="vcom-tag-nav vcom-tag-nav-prev"
+                aria-label={t.tagBack} onClick={()=>tagsTrackRef.current?.scrollBy({left:-245,behavior:"smooth"})}>
+                <ArrowLeft size={16}/>
+              </button>}
+              {canScrollTags&&<button type="button" className="vcom-tag-nav vcom-tag-nav-next"
+                aria-label={t.tagMore} onClick={()=>tagsTrackRef.current?.scrollBy({left:245,behavior:"smooth"})}>
+                <ArrowRight size={16}/>
+              </button>}
             </div>
             <section className="vcom-practice-mobile" aria-label={t.practiceTitle}>
               <div className="vcom-practice-mobile-title"><Flame size={14}/><strong>{t.practiceTitle}</strong><small>{t.rhythmNote}</small></div>
@@ -748,10 +776,11 @@ export function VetoChartsCommunity() {
                   ["risk",t.practiceRisk,t.practiceRiskInfo],
                   ["breakout",t.practiceBreakout,t.practiceBreakoutInfo],
                   ["validation",t.practiceChallenge,t.practiceChallengeInfo],
-                ] as [CommunityResearchTag,string,string][]).map(([tag,title,detail])=>
+                ] as [CommunityResearchTag,string,string][]).map(([tag,title,detail],index)=>
                   <button type="button" key={tag} data-tag={tag} onClick={()=>startPractice(tag)}>
-                    <span className="vcom-pill-spark" aria-hidden="true"/><strong>{title}</strong>
-                    <small>{detail}</small><ArrowUpRight size={14}/>
+                    <span className="vcom-mobile-drill-mark"><span className="vcom-pill-spark" aria-hidden="true"/><b>0{index+1}</b></span>
+                    <strong>{title}</strong>
+                    <small>{detail}</small><ArrowUpRight size={16}/>
                   </button>)}
               </div>
             </section>
