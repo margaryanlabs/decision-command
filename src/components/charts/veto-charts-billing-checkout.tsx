@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,CheckCircle2,Copy,ExternalLink,LockKeyhole,
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-billing.css";
+import "./veto-charts-billing-glass.css";
 type Plan="PLUS"|"PRO";
 type Coin="usdttrc20"|"usdterc20"|"btc"|"eth";
 type Order={
@@ -161,16 +162,30 @@ export function VetoChartsBillingCheckout(){
  },[order?.orderId,order?.status,membershipConfirmed]);
  const amount=chartsPriceUsd(plan,cycle);
  const paid=order?.status==="finished"&&membershipConfirmed;
+ const currentStep=order?(paid?3:2):1;
  return <main className="vc-billing" lang={ru?"ru":"en"}>
   <header className="vc-billing-header">
    <a href="/pricing"><ArrowLeft size={15}/>{ru?"Тарифы":"Membership"}</a>
    <strong>VETO <span>CHARTS</span></strong>
    <button onClick={()=>setRu(v=>!v)} type="button">{ru?"RU / EN":"EN / RU"}</button>
   </header>
+  <nav className="vc-billing-progress" aria-label={ru?"Этапы оформления подписки":"Membership checkout steps"}>
+   <ol>
+    {[
+     ru?"Выбор тарифа":"Select plan",
+     ru?"Оплата":"Payment",
+     ru?"Доступ":"Access",
+    ].map((name,index)=><li key={name}
+     aria-current={index+1===currentStep?"step":undefined}
+     data-completed={index+1<currentStep?"true":"false"}>
+      <b>{String(index+1).padStart(2,"0")}</b><span>{name}</span>
+     </li>)}
+   </ol>
+  </nav>
   <div className="vc-billing-layout">
    <section className="vc-billing-intro">
     <small>VETO / SECURE MEMBERSHIP</small>
-    <h1>{ru?"Исследуй глубже.":"Research without limits."}</h1>
+    <h1>{ru?"Исследуй":"Research"}<span>{ru?"глубже.":"deeper."}</span></h1>
     <p>{ru
      ?"Один платёж — один оплаченный период. Мы не списываем деньги автоматически. Права открываются только после серверного подтверждения NOWPayments."
      :"One payment buys one period. There are no recurring charges. Access opens only after independent server verification from NOWPayments."}</p>
@@ -179,6 +194,7 @@ export function VetoChartsBillingCheckout(){
      <li><LockKeyhole size={17}/>{ru?"Отдельная база Charts":"Separate Charts database"}</li>
      <li><Wallet size={17}/>{ru?"Криптовалюта через NOWPayments":"Crypto via NOWPayments"}</li>
     </ul>
+    <p className="vc-billing-aside-foot">EXPLAIN / CHALLENGE / DECIDE</p>
    </section>
    <section className="vc-billing-card">
     <div className="vc-billing-kicker">VETO / {order?"PAYMENT STATUS":"PLAN SELECTION"}</div>
