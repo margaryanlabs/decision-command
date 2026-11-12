@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Activity, BookOpenText, RotateCcw } from "lucide-react";
 import {valueFixedBond, type BondInput} from "@/domain/education/bond-math";
@@ -50,7 +51,7 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
   return <section id="bond-lab" className="mt-16 scroll-mt-36 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a95270]"><Activity className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-[900px] text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-4 max-w-[850px] text-sm leading-7 text-white/55">{t.description}</p>
+    <AcademyLabIntro lab="bond" language={language} details={t.description}/>
     <div className="mt-9 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><span className="font-mono text-[10px] tracking-[.2em] text-white/40">CASH-FLOW INPUTS</span>
@@ -76,7 +77,7 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
           <Result label={t.convexity} value={num(r.convexity,3)}/>
           <Result label="COUPON / 6 MONTHS" value={num(r.couponPerHalfYear)}/>
         </div>
-        <div className="mt-7 flex items-start gap-3 border-t border-white/10 pt-5 text-xs leading-6 text-white/50"><BookOpenText className="mt-1 size-4 shrink-0 text-[#a95270]"/>{t.model}</div>
+        <div className="mt-7 flex items-start gap-3 border-t border-white/10 pt-5 text-xs leading-6 text-white/50"><BookOpenText className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.model}/></div>
       </div>
     </div>
   </section>;
