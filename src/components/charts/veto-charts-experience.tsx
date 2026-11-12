@@ -125,7 +125,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
-import {captureVisibleVetoChart,rememberChartDraft} from "@/lib/veto-community-chart-snapshot";
+import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
@@ -1475,7 +1475,8 @@ export function VetoChartsExperience() {
                   rememberChartDraft(draft);
                   window.location.assign(url);
                 }catch{
-                  // Do not fabricate screenshots when data are stale or replaying.
+                  // Never silently attach a previous market's evidence.
+                  clearChartDraft();
                   window.location.assign(url+"&capture_error=1");
                 }
               }}>
