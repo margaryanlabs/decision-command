@@ -183,6 +183,7 @@ import "./veto-charts-v104-scenario-visibility.css";
 import "./veto-charts-v105-muted-red.css";
 import "./veto-charts-v125-decision-surface.css";
 import "./veto-charts-v129-paper-dock.css";
+import "./veto-charts-academy-entry.css";
 import "./veto-autotrade.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
@@ -1419,8 +1420,11 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
-        <Link className="v18-signin" to="/community" aria-label={ru ? "Сообщество VETO" : "VETO Community"}>
-          <MessageSquare size={16}/><span>{ru ? "Сообщество" : "Community"}</span>
+        <Link className="v18-signin" to="/community" aria-label={ru ? "Сообщество VETO" : "VETO Community"}><MessageSquare size={16}/><span>{ru ? "Сообщество" : "Community"}</span></Link>
+        <Link to="/academy" className="v18-academy-entry"
+          aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
+          title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
+          <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
         {memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}

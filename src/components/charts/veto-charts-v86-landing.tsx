@@ -143,6 +143,7 @@ export function VetoChartsLanding(){
       <nav className="vc86-nav" aria-label={ru?"Основная навигация":"Main navigation"}>
         <a href="#capabilities">{t.navOverview}</a>
         <a href="#workflow">{t.navMethod}</a>
+        <Link to="/academy">{ru?"Академия":"Academy"}</Link>
         <Link to="/community">{ru ? "Сообщество" : "Community"}</Link>
       </nav>
       <div className="vc86-head-actions">

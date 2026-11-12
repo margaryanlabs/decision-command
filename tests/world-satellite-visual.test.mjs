@@ -36,8 +36,8 @@ test("satellite renderer retains genuine Earth cartography, live source pins, an
   const shader=read("src/components/world/veto-earth-shader.ts");
   const css=read("src/components/world/veto-world-eye.css");
   assert.match(world,/loadEarthImagery\(\)\.then/);
-  assert.match(world,/renderTexturedEarth\(ctx,cx,cy,radius,view,imagery,new Date\(\),quality\)/);
-  assert.match(world,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\)\)/);
+  assert.match(world,/renderTexturedEarth\(ctx,cx,cy,radius,view,imagery,new Date\(\),quality,obsidian\)/);
+  assert.match(world,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\),obsidian\)/);
   assert.match(world,/drawGrid\(ctx,cx,cy,radius,view\)/);
   assert.match(world,/project\(observation\.longitude,observation\.latitude,view,cx,cy,radius\)/);
   assert.match(world,/<WorldEventsDesk/);

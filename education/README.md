@@ -32,6 +32,16 @@ Research memo → Russian draft → maths and factual review → source verifica
 
 `/academy` — Academy front page, book/course/lab status; `/academy/book` — reader with RU/EN/HY selector and local reading progress.
 
+## Charts standalone educational release — November 2026
+
+The Charts product's separate Vite/Render artifact now mounts the same canonical Academy manuscripts and existing Foundation, Professional and Quantitative experiences at:
+`/academy`, `/academy/book`, `/academy/foundation`, `/academy/professional`, and `/academy/quantitative`.
+These routes are lazy-loaded in `review/charts/main.tsx`; the book, course and lab implementation remains in `src/routes/academy*.tsx` / `src/components/academy`. No duplicate manuscripts or trading logic were created.
+
+The book now comprises a founder-narrative prologue (ID 00), the original 33 draft chapters (01–33), and two new narrative/research chapters (34–35) in RU/EN/HY. Prologue and new chapters are **editorial drafts**, not verified autobiography. Private financial/family information is intentionally excluded. English/Armenian adaptations need native editorial review. Previously saved reader progress uses unchanged keys.
+
+Discovery, Evidence Review, Falsification and Forward Paper are not exposed from the Charts standalone Academy until their complete routes and infrastructure are safely ported. They remain in the Intelligence application.
+
 The full book (target 500–700 pages) and course (target 80–100 hours) **are not finished**. A chapter preview and a working editorial pipeline are the first deliverable.
 
 ## Reader release: local chapter milestones (October 2026)

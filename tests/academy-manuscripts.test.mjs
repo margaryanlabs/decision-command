@@ -51,6 +51,24 @@ for(const locale of ["ru","en","hy"]){
   });
 }
 
+test("founder prologue and two new chapters exist in every language",()=>{
+  const additions=["00-founder-preface","34-from-indicators-to-evidence","35-the-right-to-wait"];
+  for(const locale of ["ru","en","hy"]) for(const slug of additions){
+    const body=readFileSync(resolve(`education/book/${locale}/${slug}.md`),"utf8");
+    assert.ok(body.startsWith("# "),"missing heading: "+locale+"/"+slug);
+    assert.ok(body.length>1200,"new book draft too short: "+locale+"/"+slug);
+    assert.ok(body.includes("## "),"missing sections: "+locale+"/"+slug);
+    assert.ok(!body.includes("TODO"),"no placeholder prose allowed");
+  }
+  const index=readFileSync(resolve("src/lib/academy-manuscripts.ts"),"utf8");
+  for(const id of ["00","34","35"]){
+    assert.ok(index.includes(`id:"${id}"`),"missing reader chapter "+id);
+    for(const locale of ["ru","en","hy"])
+      assert.ok(index.includes(`"${id}":${locale}${Number(id)}`) || (id==="00" && index.includes(`"00":${locale}0`)),
+        "unmapped manuscript "+locale+"/"+id);
+  }
+});
+
 test("chapter 01 opens as a book, not a course promotion",()=>{
   const openings={
     ru:["Ты был прав. И всё равно потерял","курс"],

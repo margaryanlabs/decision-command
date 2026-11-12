@@ -10,6 +10,7 @@ import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 import { EyeEventRadar } from "./eye-event-radar";
+import { VetoEyeLiteDesk } from "@/components/charts/veto-eye-lite-desk";
 import { withinEyeWindow, eyeReplayWindow, type EyeReplaySelection } from "@/domain/eye-event-research";
 
 type Hub = {
@@ -88,7 +89,7 @@ function project(lon:number,lat:number,view:View,cx:number,cy:number,r:number) {
 
 function drawSphere(
   ctx: CanvasRenderingContext2D,
-  x:number,y:number,r:number,view:View,mask:Mask,
+  x:number,y:number,r:number,view:View,mask:Mask,obsidian=false,
 ) {
   const n=Math.max(1,Math.round(r*2));
   const tile=document.createElement("canvas");
@@ -116,11 +117,16 @@ function drawSphere(
       const lit=clamp(.45 + Math.max(0,xx*-.32+yy*.40+z*.82)*.57,0,1.1);
       const ambient=clamp(.34+z*.7,0,1);
       const k=(row*n+col)*4;
-      if(land){
+      if(obsidian){
+        const tone=land?(coast?126:66):12;
+        out[k]=Math.round(tone*lit+(land?18:5));
+        out[k+1]=Math.round(tone*lit*.86+(land?14:5));
+        out[k+2]=Math.round(tone*lit*.99+(land?20:9));
+      }else if(land){
         out[k]=Math.round((coast?102:30)*lit+12);
         out[k+1]=Math.round((coast?181:102)*lit+11);
         out[k+2]=Math.round((coast?181:123)*lit+13);
-      } else {
+      }else{
         out[k]=Math.round(7*lit+8);
         out[k+1]=Math.round(48*lit+7);
         out[k+2]=Math.round(79*lit+12);
@@ -134,13 +140,13 @@ function drawSphere(
   }
   tc.putImageData(data,0,0);
   ctx.save();
-  ctx.shadowColor="rgba(48,163,204,.54)";
+  ctx.shadowColor=obsidian?"rgba(152,52,91,.40)":"rgba(48,163,204,.54)";
   ctx.shadowBlur=35;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);
-  ctx.fillStyle="#0c344b";ctx.fill();
+  ctx.fillStyle=obsidian?"#09060c":"#0c344b";ctx.fill();
   ctx.shadowBlur=0;
   ctx.drawImage(tile,x-r,y-r,r*2,r*2);
-  ctx.strokeStyle="rgba(144,207,226,.36)";
+  ctx.strokeStyle=obsidian?"rgba(180,90,121,.30)":"rgba(144,207,226,.36)";
   ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.stroke();
   ctx.restore();
@@ -168,7 +174,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean,obsidian=false){
   const dpr=Math.min(window.devicePixelRatio||1,2);
   const backingWidth=Math.max(1,Math.round(size.width*dpr));
   const backingHeight=Math.max(1,Math.round(size.height*dpr));
@@ -181,24 +187,24 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.clearRect(0,0,w,h);
   if(!webglActive){
   const bg=ctx.createLinearGradient(0,0,w,h);
-  bg.addColorStop(0,"#080e16");bg.addColorStop(.55,"#101c2a");bg.addColorStop(1,"#071018");
+  bg.addColorStop(0,obsidian?"#020103":"#080e16");bg.addColorStop(.55,obsidian?"#090407":"#101c2a");bg.addColorStop(1,obsidian?"#000000":"#071018");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   // Stable starfield, drawn procedurally; no false event markers.
   for(let i=0;i<88;i++){
     const sx=((i*127.13+19)%w),sy=((i*71.41+17)%h);
     const opacity=.11+((i*17)%33)/170;
-    ctx.fillStyle="rgba(178,216,231,"+opacity.toFixed(3)+")";
+    ctx.fillStyle=(obsidian?"rgba(195,148,175,":"rgba(178,216,231,")+opacity.toFixed(3)+")";
     ctx.beginPath();ctx.arc(sx,sy,i%9===0?1.1:.5,0,PI*2);ctx.fill();
   }
   ctx.save();
-  ctx.strokeStyle="rgba(126,190,213,.085)";ctx.lineWidth=1;
+  ctx.strokeStyle=obsidian?"rgba(150,77,105,.12)":"rgba(126,190,213,.085)";ctx.lineWidth=1;
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
-  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality);
+  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality,obsidian);
   if(!textured) {
     // Never leave the public Eye blank when satellite imagery is unavailable.
-    drawSphere(ctx,cx,cy,radius,view,landMask());
+    drawSphere(ctx,cx,cy,radius,view,landMask(),obsidian);
     drawGrid(ctx,cx,cy,radius,view);
   }
   } // GPU Earth supplies atmosphere, true depth and the entire background.
@@ -211,7 +217,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const color=EVENT_COLORS[observation.category];
     ctx.save();
     ctx.beginPath();ctx.arc(p.x,p.y,active?15:8.5,0,PI*2);
-    ctx.fillStyle="rgba(224,232,238,.09)";ctx.fill();
+    ctx.fillStyle=obsidian?"rgba(190,102,133,.11)":"rgba(224,232,238,.09)";ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?5.7:3.4,0,PI*2);
     ctx.fillStyle=color;ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.1;ctx.stroke();
@@ -231,12 +237,31 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const active=published.id===activePolicyId ||
       policyDocs.some(doc=>doc.id===activePolicyId&&doc.source===source);
     ctx.save();
-    ctx.fillStyle=active?"#ffe0af":"#f4c68d";ctx.strokeStyle="#f4c68d";
+    ctx.fillStyle=obsidian?(active?"#f4d8e3":"#bc607b"):(active?"#ffe0af":"#f4c68d");ctx.strokeStyle=obsidian?"#a4506b":"#f4c68d";
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
     if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?"FED · PUBLISHER":"EU · PUBLISHER",p.x+18,p.y-16);}
     ctx.restore();
+  }
+  // Subtle geographical reference lines in the Lite mode. Never capital-flow claims.
+  if(obsidian){
+    const origin=HUBS.find(h=>h.id===selected);
+    if(origin){
+      const a=project(origin.lon,origin.lat,view,cx,cy,radius);
+      for(const id of ["nyc","ldn","sgp","tyo"]){
+        const hub=HUBS.find(h=>h.id===id);
+        if(!hub||hub.id===origin.id)continue;
+        const b=project(hub.lon,hub.lat,view,cx,cy,radius);
+        if(a.depth<.14||b.depth<.14)continue;
+        const span=Math.hypot(b.x-a.x,b.y-a.y);
+        ctx.save();
+        ctx.beginPath();ctx.moveTo(a.x,a.y);
+        ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(47,span*.18),b.x,b.y);
+        ctx.strokeStyle="rgba(159,81,113,.24)";ctx.lineWidth=1;ctx.setLineDash([3,7]);ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
   for(const hub of HUBS) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
@@ -244,17 +269,17 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const active=hub.id===selected;
     ctx.save();
     ctx.beginPath();ctx.arc(p.x,p.y,active?13:8,0,PI*2);
-    ctx.fillStyle=active?"rgba(245,155,124,.14)":"rgba(110,213,230,.10)";ctx.fill();
+    ctx.fillStyle=obsidian?(active?"rgba(185,66,111,.21)":"rgba(155,117,131,.12)"):(active?"rgba(245,155,124,.14)":"rgba(110,213,230,.10)");ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?4.8:3.2,0,PI*2);
-    ctx.fillStyle=active?"#ffbba7":"#96d6de";ctx.fill();
-    ctx.strokeStyle=active?"#ffcbb9":"rgba(180,226,231,.7)";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle=obsidian?(active?"#e4a2b7":"#aaa0ab"):(active?"#ffbba7":"#96d6de");ctx.fill();
+    ctx.strokeStyle=obsidian?(active?"#da819e":"rgba(174,150,166,.62)"):(active?"#ffcbb9":"rgba(180,226,231,.7)");ctx.lineWidth=1.2;ctx.stroke();
     if(active) {
       ctx.strokeStyle="rgba(251,188,166,.72)";
       ctx.beginPath();ctx.arc(p.x,p.y,17,0,PI*2);ctx.stroke();
     }
     if(active || (w>640 && ["nyc","ldn","tyo","sgp"].includes(hub.id))){
       ctx.font=(active?"700 11px":"600 10px")+" system-ui, sans-serif";
-      ctx.textBaseline="middle";ctx.fillStyle=active?"#f9d6c7":"#bfd8e1";
+      ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#edd9e0":"#99939c"):(active?"#f9d6c7":"#bfd8e1");
       ctx.fillText(hub.en.toUpperCase(),p.x+11,p.y-11);
     }
     ctx.restore();
@@ -267,14 +292,14 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.moveTo(pad,h-pad-30);ctx.lineTo(pad,h-pad);ctx.lineTo(pad+30,h-pad);
   ctx.moveTo(w-pad-30,h-pad);ctx.lineTo(w-pad,h-pad);ctx.lineTo(w-pad,h-pad-30);ctx.stroke();
   ctx.font="600 10px ui-monospace, monospace";ctx.fillStyle="rgba(179,209,222,.67)";
-  ctx.fillText("VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
+  ctx.fillText(obsidian?"VETO / OBSIDIAN EARTH":"VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
   ctx.restore();
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,liteMode=false,
 }:{
-  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;liteMode?:boolean;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const glCanvas=useRef<HTMLCanvasElement|null>(null);
@@ -282,10 +307,11 @@ export function VetoWorldEye({
   const currentPainter=useRef<()=>void>(()=>{});
   const pendingPaint=useRef<number|null>(null);
   const inertiaRaf=useRef<number|null>(null);
-  const frame=useRef<View>({lon:39,lat:20,zoom:1});
+  const frame=useRef<View>(liteMode?{lon:-25,lat:30,zoom:1.04}:{lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
-  const [selected,setSelected]=useState("dxb");
+  const [selected,setSelected]=useState(liteMode?"ldn":"dxb");
+   const [liteLayer,setLiteLayer]=useState<"policy"|"world">("policy");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
   const [dragging,setDragging]=useState(false);
@@ -332,7 +358,7 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=window.innerWidth<=740||width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=liteMode?(width<610?Math.min(460,Math.max(355,width*1.03)):Math.min(640,Math.max(500,width*.72))):(window.innerWidth<=740||width<610?415:640);setSize(old=>old.width===width&&old.height===height?old:{width,height});};
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
     window.addEventListener("resize",measure,{passive:true});
     return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
@@ -340,14 +366,14 @@ export function VetoWorldEye({
   useEffect(()=>{
     const element=glCanvas.current;
     if(!element)return;
-    const renderer=createEyeWebGlobe(element,imagery,landMask());
+    const renderer=createEyeWebGlobe(element,imagery,landMask(),liteMode);
     gpu.current=renderer;
     paint();
     return()=>{
       if(gpu.current===renderer)gpu.current=null;
       renderer?.destroy();
     };
-  },[imagery]);
+  },[imagery,liteMode]);
   useEffect(()=>{
     currentPainter.current=()=>{
       const layout=eyeGeometry(size,frame.current.zoom);
@@ -356,10 +382,10 @@ export function VetoWorldEye({
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
-        filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer);
+        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode);
     };
     paint();
-  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging]);
+  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging,liteMode,liteLayer]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -461,12 +487,26 @@ export function VetoWorldEye({
     }
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
-    if(!tapped || !filteredEvents.length)return;
+    if(!tapped)return;
     const bounds=event.currentTarget.getBoundingClientRect();
     const x=(event.clientX-bounds.left)/bounds.width*size.width;
     const y=(event.clientY-bounds.top)/bounds.height*size.height;
     const {cx,cy,radius}=eyeGeometry(size,frame.current.zoom);
-    const nearest=filteredEvents.map(e=>{
+    if(liteMode){
+      const source=visiblePolicyDocs.map(doc=>{
+        const p=project(doc.publisherLon,doc.publisherLat,frame.current,cx,cy,radius);
+        return {doc,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
+      }).filter(a=>a.depth>.025&&a.distance<25).sort((a,b)=>a.distance-b.distance)[0];
+      if(source){focusPolicy(source.doc);return;}
+      if(liteLayer==="policy"){
+        const hit=HUBS.map(hub=>{
+          const p=project(hub.lon,hub.lat,frame.current,cx,cy,radius);
+          return {hub,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
+        }).filter(a=>a.depth>.025&&a.distance<23).sort((a,b)=>a.distance-b.distance)[0];
+        if(hit){focus(hit.hub);return;}
+      }
+    }
+    const nearest=(liteMode&&liteLayer==="policy"?[]:filteredEvents).map(e=>{
       const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
       return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
     }).filter(e=>e.depth>.025 && e.distance<19).sort((a,b)=>a.distance-b.distance)[0];
@@ -479,8 +519,46 @@ export function VetoWorldEye({
   };
   const reset=()=>{
     stopInertia();setDragging(false);
-    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
+    frame.current=liteMode?{lon:-25,lat:30,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
+  if(liteMode) return (
+    <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Финансовая обсерватория VETO Eye Lite":"VETO Eye Lite financial observatory"}>
+      <div className="vel-observatory-layout">
+        <div className="vel-globe-room">
+          <div className="vel-globe-toolbar">
+            <span><Globe2 size={15} aria-hidden="true"/> EARTH / OBSIDIAN</span>
+            <span>{ru?"ГЕОГРАФИЯ ИСТОЧНИКОВ":"SOURCE GEOGRAPHY"}</span>
+          </div>
+          <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
+            <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
+            <canvas ref={canvas} className="veto-world-eye__canvas" style={{height:size.height}}
+              role="img" aria-label={ru?"Вращаемая Земля с финансовыми центрами и официальными публикациями":"Rotatable globe with financial centers and official publications"}
+              onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}/>
+            <div className="vel-globe-label"><span className="vel-pulse" aria-hidden="true"/>
+              {liteLayer==="policy"?(ru?"ФИНАНСОВЫЕ СОБЫТИЯ":"FINANCIAL EVENTS"):(ru?"СОБЫТИЯ МИРА":"WORLD OBSERVATIONS")}
+              <small>{ru?"Не торговые сигналы":"Not trading signals"}</small>
+            </div>
+            <div className="veto-world-eye__controls vel-globe-controls">
+              <button type="button" aria-label={spinning?(ru?"Пауза":"Pause rotation"):(ru?"Вращать Землю":"Rotate Earth")} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
+              <button type="button" aria-label={ru?"Приблизить":"Zoom in"} onClick={()=>changeZoom(.1)} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
+              <button type="button" aria-label={ru?"Отдалить":"Zoom out"} onClick={()=>changeZoom(-.1)} disabled={zoom<=.76}><ZoomOut size={16}/></button>
+              <button type="button" aria-label={ru?"Сбросить вид":"Reset view"} onClick={reset}><RotateCcw size={16}/></button>
+            </div>
+            <div className="vel-globe-coordinates"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(1)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(1)}° {chosen.lon>=0?"E":"W"}</div>
+          </div>
+          <div className="vel-globe-under"><span>{ru?"Двигайте и приближайте глобус · нажимайте на точки":"Drag to rotate · tap a point to inspect"}</span><span>{liteLayer==="policy"?(ru?"Точки издателей и финансовые центры":"Publishers and financial hubs"):"NASA EONET · USGS"}</span></div>
+        </div>
+        <VetoEyeLiteDesk ru={ru} publications={visiblePolicyDocs} events={visibleEvents} feeds={feeds}
+          selectedPolicy={chosenPolicy} selectedWorld={chosenEvent} selectedHub={selected}
+          onPolicy={focusPolicy} onWorld={focusEvent} onHub={id=>{const hub=HUBS.find(x=>x.id===id);if(hub)focus(hub);}}
+          onMode={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}/>
+      </div>
+      <div className="vel-policy-provider" aria-hidden="true">
+        <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
+          replayWindow={replayWindow} selectedPolicyId={activePolicyId}/>
+      </div>
+    </section>
+  );
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
       <header className="veto-world-eye__head">
