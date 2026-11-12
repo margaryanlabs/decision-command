@@ -8,7 +8,10 @@ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("topic association is an explicit research heuristic, never a price forecast",()=>{
   assert.equal(eyeTopic("Fed signals interest rate guidance").topic,"MACRO");
-  assert.deepEqual(eyeTopic("bitcoin ETF inflows").assets,["BTC","ETH"]);
+  assert.deepEqual(eyeTopic("bitcoin ETF inflows").assets,["BTC"]);
+  assert.deepEqual(eyeTopic("Zcash treasury grant vote").assets,["ZEC"]);
+  assert.equal(eyeTopic("Zcash treasury grant vote").topic,"CRYPTO");
+  assert.equal(eyeTopic("UK economy grows faster than forecast").topic,"MACRO");
   assert.equal(eyeTopic("landmark opens in New York").topic,"GENERAL");
   assert.deepEqual(eyeTopic("landmark opens in New York").assets,[]);
   assert.equal(eyeTopicLabel("MACRO",true),"Макроэкономика");
