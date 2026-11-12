@@ -116,6 +116,22 @@ export function VetoChartsBillingCheckout(){
   },15000);
   return()=>window.clearInterval(timer);
  },[order?.orderId,order?.status]);
+ // A verified provider finish is not the same as confirmed access; continue
+ // polling the consumer membership ledger until the atomic grant is visible.
+ useEffect(()=>{
+  if(order?.status!=="finished"||membershipConfirmed)return;
+  let alive=true;
+  const check=async()=>{
+   try{
+    const result=await api("/api/vc-billing/membership","GET");
+    if(alive&&result.active===true&&result.tier===order.plan)
+      setMembershipConfirmed(true);
+   }catch{/* fail closed; never infer paid access locally */}
+  };
+  void check();
+  const timer=window.setInterval(()=>void check(),9000);
+  return()=>{alive=false;window.clearInterval(timer);};
+ },[order?.orderId,order?.status,membershipConfirmed]);
  const amount=chartsPriceUsd(plan,cycle);
  const paid=order?.status==="finished"&&membershipConfirmed;
  return <main className="vc-billing" lang={ru?"ru":"en"}>
