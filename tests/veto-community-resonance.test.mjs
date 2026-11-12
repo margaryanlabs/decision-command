@@ -62,3 +62,12 @@ test("Wine glow is restrained, mobile friendly and motion-accessible",()=>{
   assert.match(css,/@media\(max-width:560px\)/);
   assert.match(css,/focus-visible/);
 });
+
+test("Research exercises are reachable on phone and keep a selected topic when the draft is full",()=>{
+  assert.match(ui,/className="vcom-practice-mobile"/);
+  assert.match(ui,/className="vcom-practice-mobile-scroll"/);
+  assert.match(ui,/onClick=\{\(\)=>startPractice\(tag\)\}/);
+  assert.match(ui,/normalizeCommunityTags\(\[tag,\.\.\.previous\.researchTags\.filter/);
+  assert.match(css,/@media\(max-width:1000px\)/);
+  assert.match(css,/scroll-snap-type:x proximity/);
+});
