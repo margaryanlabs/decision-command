@@ -31,7 +31,9 @@ A premium, restrained glass layer for navigational chrome, research cards and se
 
 ## Safety constraints / Границы
 
-- Only included in the HTML link list when `VITE_VETO_CHARTS_PRODUCT_SITE=true`; never globally restyle Intelligence.
+- SSR app: stylesheet included only when `VITE_VETO_CHARTS_PRODUCT_SITE=true` and `<html data-veto-charts-glass="true">`.
+- Static Render Charts review: imported from `review/charts/main.tsx`, and `review/charts/index.html` supplies the same root marker.
+- All glass rules are prefixed by `html[data-veto-charts-glass="true"]`, so shared source components outside Charts in VETO Intelligence are unchanged.
 - This stylesheet must not change real market palettes: `--v19-plot`, `--v19-grid`, `--v19-bull`, `--v19-bear`, candles, P&L, SL, risk, LIVE/STALE flags.
 - Keep all chart canvases/SVGs unblurred, without a translucent backdrop.
 - Backdrop blur on selected desktop panels only (800px+); disabled on smaller viewports.
@@ -43,3 +45,14 @@ A premium, restrained glass layer for navigational chrome, research cards and se
 ## Rollout
 
 Merge through the centrally managed Charts release only, after reconciling the latest Academy, Eye Lite, Community and Commerce branches. The new CSS rule layer is isolated and must be tested against their final integrated state. Do not change the production domain or Render branch as part of this feature PR.
+
+**Integration watch (Nov 12):** the Community branch also edits `review/charts/main.tsx`. Preserve both the Community route registration and `import "@/components/charts/veto-charts-obsidian-glass.css";` when resolving this conflict. Eye Lite and Commerce modify sibling Charts components and must be reviewed visually after integration. The visual branch does not cherry-pick their functionality.
+
+## Verification state / Статус проверки
+
+- PASS: inspected source and compared the v141 branch with its v140 base.
+- PASS: static assertions for SSR opt-in, static review activation, selector isolation, responsive ordering, palette protection, low-blur fallback and accessible contrast.
+- BLOCKED: GitHub Actions reports `startup_failure` with zero jobs created on this repository; its build/test verdict is unknown. Vercel check is separately blocked by the build-rate limit.
+- NOT RUN: real browser screenshots, Lighthouse/CLS, full Vite build, TypeScript and route-level RU/EN/desktop/mobile regression.
+
+Do not call v141 production-ready until the dedicated workflow `.github/workflows/charts-v141-obsidian-glass-qa.yml` executes and visual acceptance is signed off.
