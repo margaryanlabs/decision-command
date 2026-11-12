@@ -396,6 +396,12 @@ export function VetoChartsCommunity() {
       body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",
     })):[]);
 
+  const profileIdeas=profileAuthorId
+    ? dbIdeas.filter(item=>item.authorId===profileAuthorId)
+    : profileAuthor
+      ? sampleIdeas.filter(item=>item.author===profileAuthor)
+      : dbIdeas.filter(item=>item.authorId===community.user?.id);
+
   // Keep interactive dialogs keyboard-operable and restore focus on close.
   useEffect(()=>{
     if(!studioOpen&&!selected&&!profileOpen||typeof document==="undefined")return;
@@ -479,7 +485,7 @@ export function VetoChartsCommunity() {
             <div className="vcom-side-divider"/>
             <small className="vcom-side-label">{t.yourSpace}</small>
             <div className="vcom-side-tabs">
-              <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
+              <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);setFollowingOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
               <button type="button" aria-pressed={followingOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setFollowingOnly(true);setSavedOnly(false);setMineOnly(false);}}><Users size={17}/>{t.followingFeed}</button>
               <button type="button" onClick={()=>{setTab("ideas");setMineOnly(true);setSavedOnly(false);setFollowingOnly(false);}}><BookOpen size={17}/>{t.mine}</button>
               <button type="button" onClick={()=>{setProfileAuthor(null);setProfileAuthorId(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
@@ -575,7 +581,9 @@ export function VetoChartsCommunity() {
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
       <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?entries.filter(idea=>idea.author===profileAuthor):dbIdeas.filter(idea=>idea.authorId===community.user?.id)).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>
+        {profileIdeas.length===0?<p>{t.myIdeasEmpty}</p>:profileIdeas.map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}
+        </div>{notice&&<p className="vcom-notice" role="status">{notice}</p>}</div>
     </section></div>}
   </div>;
 }
