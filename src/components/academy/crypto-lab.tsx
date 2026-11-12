@@ -1,3 +1,4 @@
+import { AcademyBitcoinPractice } from "@/components/academy/academy-five-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Bitcoin, Blocks, Fuel, TriangleAlert } from "lucide-react";
@@ -96,6 +97,10 @@ export function AcademyCryptoLab({language}:{language:AcademyLanguage}){
         {mode==="supply"&&<><Metric label={t.marketCap} value={"$"+n(x.marketCap,2)}/><Metric label={t.illustrativeFdv} value={"$"+n(x.illustrativeFdv,2)}/><Metric label={t.locked} value={n(x.locked,0)}/><Metric label={t.circulatingSharePct} value={n(x.circulatingSharePct,1)+"%"}/></>}
       </div>
     </div>
+    {mode==="bitcoin"&&<AcademyBitcoinPractice key={`${b.inputTotal}:${b.receiver}:${b.fee}:${b.valid}`}
+      language={language} inputs={b.inputTotal} recipient={b.receiver} fee={b.fee}
+      onExample={()=>setBtc(previous=>({...previous,receiver:130000}))}
+      onReset={()=>setBtc(previous=>({...previous,receiver:90000}))}/>}
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4">
       <TriangleAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/>
       <div className="text-xs leading-6 text-white/55"><div className="font-semibold text-white/70">{t.units}</div><AcademyLabMore language={language} text={t.caution}/></div>
