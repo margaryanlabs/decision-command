@@ -100,7 +100,7 @@ const copy = {
     rightInfo:"Опубликованные идеи уже получают серверную временную метку и исходную запись. Проверенные результаты появятся отдельно после интеграции Evidence.",
     future:"ПЛАНИРУЕТСЯ", rightFeature1:"История версий",rightFeature2:"Paper Proof",rightFeature3:"Аргументированный Challenge",
     noItems:"По вашему запросу ничего не найдено.", clearFilter:"Сбросить фильтры",
-    discussionsKicker:"РЫНОЧНЫЕ ДИСКУССИИ",arenaKicker:"РАЗБОР АРГУМЕНТОВ",roomsKicker:"ИССЛЕДОВАТЕЛЬСКИЕ ГРУППЫ",visualExample:"ПРИМЕР",visualNote:"СХЕМА / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",profileKicker:"ПРОФИЛЬ",discussionsTitle:"Обсуждения рынков", discussionsSub:"Разговоры по делу: контекст, аргументы и вопросы. Пока — примеры тем.",
+    discussionsKicker:"РЫНОЧНЫЕ ДИСКУССИИ",arenaKicker:"РАЗБОР АРГУМЕНТОВ",roomsKicker:"ИССЛЕДОВАТЕЛЬСКИЕ ГРУППЫ",visualExample:"ПРИМЕР",visualNote:"СХЕМА / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",profileKicker:"ПРОФИЛЬ",discussionsTitle:"Обсуждения рынков", discussionsSub:"Обсуждайте опубликованные гипотезы с аргументами и условиями проверки.",liveDiscussions:"ОБСУЖДЕНИЯ УЧАСТНИКОВ",discussionExamples:"ПРИМЕРЫ ТЕМ / ПУБЛИКАЦИЙ ПОКА НЕТ",
     roomNote:"Комнаты и живые обсуждения подключатся после завершения системы безопасности и модерации.",
     topics:[
       ["BTC Research","Что считать настоящим подтверждением пробоя?","Рыночная структура"],
@@ -159,7 +159,7 @@ const copy = {
     rightInfo:"Public ideas now receive server timestamps and preserved originals. Verified results will be separate after Evidence integration.",
     future:"PLANNED",rightFeature1:"Version history",rightFeature2:"Paper Proof",rightFeature3:"Reasoned challenge",
     noItems:"No ideas match your search.",clearFilter:"Clear filters",
-    discussionsKicker:"MARKET CONVERSATIONS",arenaKicker:"REASONED CHALLENGE",roomsKicker:"RESEARCH COLLECTIVES",visualExample:"EXAMPLE",visualNote:"ILLUSTRATION / NOT LIVE DATA",profileKicker:"PROFILE",discussionsTitle:"Market discussions",discussionsSub:"Context, arguments and questions. Topic examples for now.",
+    discussionsKicker:"MARKET CONVERSATIONS",arenaKicker:"REASONED CHALLENGE",roomsKicker:"RESEARCH COLLECTIVES",visualExample:"EXAMPLE",visualNote:"ILLUSTRATION / NOT LIVE DATA",profileKicker:"PROFILE",discussionsTitle:"Market discussions",discussionsSub:"Discuss published hypotheses with evidence and invalidation conditions.",liveDiscussions:"MEMBER DISCUSSIONS",discussionExamples:"TOPIC EXAMPLES / NO POSTS YET",
     roomNote:"Rooms and live discussions will open after safety and moderation are ready.",
     topics:[
       ["BTC Research","What truly confirms a breakout?","Market structure"],
@@ -628,8 +628,28 @@ export function VetoChartsCommunity() {
               {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
             </div>
           </>}
-          {tab==="discussions"&&<section className="vcom-topic-view"><div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.discussionsKicker}</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p></div></div>
-            {t.topics.map(([name,question,sub],i)=><div key={name} className="vcom-topic-card"><div className="vcom-topic-symbol">{i===0?"₿":i===1?"Ξ":"M"}</div><div><small>{name} · {sub}</small><h3>{question}</h3><p>{t.roomNote}</p></div><ArrowUpRight size={17}/></div>)}</section>}
+          {tab==="discussions"&&<section className="vcom-topic-view">
+            <div className="vcom-section-heading"><div>
+              <span className="vcom-eyebrow">{t.discussionsKicker}</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p>
+            </div><button type="button" className="vcom-create-small" onClick={()=>{setStudioOpen(true);setStudioStep(0);}}>
+              <Plus size={16}/>{t.newIdea}</button></div>
+            {dbIdeas.length>0?<div className="vcom-live-threads">
+              <div className="vcom-eyebrow">{t.liveDiscussions}</div>
+              {dbIdeas.map(idea=><button className="vcom-live-thread" type="button" key={idea.id} onClick={()=>openIdea(idea)}>
+                <span className="vcom-live-thread-mark"><MessageCircle size={19}/></span>
+                <span className="vcom-live-thread-body"><small>{idea.symbol} · {idea.timeframe} · {idea.author}</small>
+                  <strong>{idea.title[language]}</strong><span>{idea.thesis[language]}</span></span>
+                <span className="vcom-live-thread-action">{t.discuss}<ArrowUpRight size={15}/></span>
+              </button>)}
+            </div>:<div className="vcom-topic-examples">
+              <div className="vcom-eyebrow">{t.discussionExamples}</div>
+              {t.topics.map(([name,question,sub],i)=><div key={name} className="vcom-topic-card">
+                <div className="vcom-topic-symbol">{i===0?"₿":i===1?"Ξ":"M"}</div>
+                <div><small>{name} · {sub}</small><h3>{question}</h3><p>{t.roomNote}</p></div>
+                <ArrowUpRight size={17}/>
+              </div>)}
+            </div>}
+          </section>}
           {tab==="arena"&&<section className="vcom-arena-view"><span className="vcom-eyebrow">VETO / {t.arenaKicker}</span><h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p><div className="vcom-arena-cases">
             {(["bull","bear"] as const).map(side=><button key={side} type="button" className={`vcom-arena-case ${side}`} aria-pressed={caseSelected===side} onClick={()=>setCaseSelected(side)}>
               {side==="bull"?<TrendingUp size={25}/>:<TrendingDown size={25}/>}
