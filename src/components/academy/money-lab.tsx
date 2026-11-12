@@ -45,29 +45,29 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
   const data=useMemo(()=>calculateBalanceScenario(scenario,amount),[scenario,amount]);
   const index=SCENARIOS.indexOf(scenario);
   return <section id="money-lab" className="mt-16 scroll-mt-32 border-t border-white/10 pt-14">
-    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#ff553d]"><Landmark className="size-4"/>{t.kicker}</div>
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a95270]"><Landmark className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-[900px] text-3xl font-bold tracking-[-.04em] sm:text-5xl">{t.heading}</h2>
     <p className="mt-5 max-w-[850px] text-sm leading-7 text-white/55">{t.intro}</p>
     <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Banking scenario">
       {SCENARIOS.map(item=><button type="button" key={item} onClick={()=>setScenario(item)} aria-pressed={scenario===item}
-        className={`min-h-[44px] max-w-full break-words rounded-xl border px-4 py-3 text-xs font-semibold transition ${scenario===item?"border-[#ff553d]/70 bg-[#ff553d]/[.12] text-[#ff553d]":"border-white/10 bg-white/[.025] text-white/60 hover:border-white/25"}`}>{t[item]}</button>)}
+        className={`min-h-[44px] max-w-full break-words rounded-xl border px-4 py-3 text-xs font-semibold transition ${scenario===item?"border-[#a95270]/70 bg-[#a95270]/[.12] text-[#a95270]":"border-white/10 bg-white/[.025] text-white/60 hover:border-white/25"}`}>{t[item]}</button>)}
     </div>
     <div className="mt-7 min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div className="inline-flex items-center gap-2 text-sm font-semibold text-white/80"><ArrowRightLeft className="size-4 text-[#ff553d]"/>{t[scenario]}</div>
+        <div className="inline-flex items-center gap-2 text-sm font-semibold text-white/80"><ArrowRightLeft className="size-4 text-[#a95270]"/>{t[scenario]}</div>
         <label className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-white/60 min-[480px]:w-auto">{t.amount}
           <input type="number" min={1} max={1000000} step={100} value={amount}
             onChange={e=>{const n=Number(e.target.value);if(Number.isFinite(n))setAmount(Math.max(1,Math.min(1000000,Math.round(n))));}}
-            className="min-h-[44px] w-28 max-w-full min-w-0 rounded-lg border border-white/15 bg-[#0c0e10] p-3 font-mono text-base font-semibold text-white outline-none focus:border-[#ff553d]"/>
+            className="min-h-[44px] w-28 max-w-full min-w-0 rounded-lg border border-white/15 bg-[#0c0e10] p-3 font-mono text-base font-semibold text-white outline-none focus:border-[#a95270]"/>
         </label>
       </div>
-      <p className="mt-5 border-l-2 border-[#ff553d] pl-4 text-sm leading-7 text-white/65">{t.notes[index]}</p>
+      <p className="mt-5 border-l-2 border-[#a95270] pl-4 text-sm leading-7 text-white/65">{t.notes[index]}</p>
       <div className="mt-7 grid gap-4 lg:grid-cols-2">
         <Balance name={t.bankA} value={data.bankA} t={t}/>
         <Balance name={t.bankB} value={data.bankB} t={t}/>
       </div>
       <div className="mt-6 flex items-start gap-3 border-t border-white/10 pt-6 text-xs leading-6 text-white/50">
-        <Landmark className="mt-0.5 size-4 shrink-0 text-[#ff553d]"/>
+        <Landmark className="mt-0.5 size-4 shrink-0 text-[#a95270]"/>
         <div><div className="font-semibold text-white/75">{t.check}</div><div className="mt-2">{t.caveat}</div></div>
       </div>
     </div>
@@ -77,7 +77,7 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
 function Balance({name,value,t}:{name:string;value:AccountDeltas;t:typeof COPY["en"]}){
   const items=[{key:"loans",value:value.loans},{key:"reserves",value:value.reserves},{key:"deposits",value:value.deposits},{key:"equity",value:value.equity}] as const;
   return <div className="min-w-0 rounded-xl border border-white/10 bg-[#08090b] p-4 sm:p-5">
-    <div className="text-[11px] font-black tracking-[.16em] text-[#ff553d]">{name}</div>
+    <div className="text-[11px] font-black tracking-[.16em] text-[#a95270]">{name}</div>
     <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 min-[390px]:grid-cols-2">
       <div><div className="border-b border-white/10 pb-2 text-[10px] tracking-[.12em] text-white/40">{t.assets}</div>
         {items.filter(i=>i.key==="loans"||i.key==="reserves").map(i=><Line key={i.key} title={t[i.key]} value={i.value}/>)}
@@ -89,5 +89,5 @@ function Balance({name,value,t}:{name:string;value:AccountDeltas;t:typeof COPY["
   </div>;
 }
 function Line({title,value}:{title:string;value:number}){
-  return <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-1"><span className="text-[11px] text-white/50">{title}</span><span className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-white">{value>0?<Plus className="size-3 text-[#ff553d]"/>:value<0?<Minus className="size-3 text-white/50"/>:null}{fmt(value).replace(/^[+−]/,"")}</span></div>;
+  return <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-1"><span className="text-[11px] text-white/50">{title}</span><span className="inline-flex items-center gap-1 font-mono text-sm font-semibold text-white">{value>0?<Plus className="size-3 text-[#a95270]"/>:value<0?<Minus className="size-3 text-white/50"/>:null}{fmt(value).replace(/^[+−]/,"")}</span></div>;
 }
