@@ -1,4 +1,5 @@
 import { eyeTopic, type EyeHeadline, type EyePost, type EyeLiveContext, type EyeSentiment } from "@/domain/eye-lite-context";
+import {normalizeEyeRss,type EyeRssSource} from "@/domain/eye-lite-rss";
 
 /** Bounded server-side public-source adapter. No client keys, user accounts or X scraping. */
 const FETCH_TIMEOUT=6500, CACHE_MS=4*60_000;
@@ -27,7 +28,7 @@ function gdeltDate(value:unknown):number|null{
   const at=Date.parse(s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8)+"T"+s.slice(8,10)+":"+s.slice(10,12)+":"+s.slice(12,14)+"Z");
   return Number.isFinite(at)?at:null;
 }
-async function newsItems(now:number):Promise<EyeHeadline[]>{
+async function gdeltNews(now:number):Promise<EyeHeadline[]>{
   const q=new URL("https://api.gdeltproject.org/api/v2/doc/doc");
   q.searchParams.set("query","(\"Federal Reserve\" OR inflation OR bitcoin OR oil OR sanctions OR ECB OR markets) sourcelang:english");
   q.searchParams.set("mode","artlist");q.searchParams.set("format","json");
@@ -46,20 +47,53 @@ async function newsItems(now:number):Promise<EyeHeadline[]>{
   }
   return output.sort((a,b)=>b.publishedAt-a.publishedAt);
 }
+const rssFeeds:ReadonlyArray<{source:EyeRssSource;url:string}>=[
+  {source:"COINDESK",url:"https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"},
+  {source:"BBC_BUSINESS",url:"https://feeds.bbci.co.uk/news/business/rss.xml"},
+  {source:"FEDERAL_RESERVE",url:"https://www.federalreserve.gov/feeds/press_all.xml"},
+];
+async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHeadline[]>{
+  const response=await fetch(url,{signal:AbortSignal.timeout(FETCH_TIMEOUT),cache:"no-store",
+    headers:{"Accept":"application/rss+xml, text/xml, application/xml","User-Agent":"VETO-Eye-Lite/1.0 RSS reader"}});
+  if(!response.ok)throw Error("RSS_HTTP_"+response.status);
+  const xml=await response.text();
+  return normalizeEyeRss(xml,source,now);
+}
+async function rssNews(now:number):Promise<EyeHeadline[]>{
+  const results=await Promise.allSettled(rssFeeds.map(feed=>rssFeed(feed.url,feed.source,now)));
+  const items=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+  if(results.every(r=>r.status==="rejected"))throw Error("RSS_ALL_UNAVAILABLE");
+  const seen=new Set<string>();
+  return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;})
+    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,18);
+}
+/** GDELT broad discovery + publisher RSS resilience, both labelled by original source. */
+async function newsItems(now:number):Promise<EyeHeadline[]>{
+  const [gdelt,rss]=await Promise.allSettled([gdeltNews(now),rssNews(now)]);
+  const items=[
+    ...(gdelt.status==="fulfilled"?gdelt.value:[]),
+    ...(rss.status==="fulfilled"?rss.value:[]),
+  ].sort((a,b)=>b.publishedAt-a.publishedAt);
+  if(!items.length&&gdelt.status==="rejected"&&rss.status==="rejected")throw Error("NEWS_ALL_UNAVAILABLE");
+  const seen=new Set<string>();
+  return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;}).slice(0,18);
+}
+const blockedSocial=/\\b(?:onlyfans|camgirls?|porn|xxx|sex\\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\\s+signals?|join\\s+(my|our)\\s+telegram|buy\\s+followers|adult\\s+content)\\b/i;
 async function socialItems(now:number):Promise<EyePost[]>{
   // Public Bluesky AppView, NOT X/Twitter. No stored handles, bot score or sentiment inference.
   const q=new URL("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts");
   q.searchParams.set("q","bitcoin");q.searchParams.set("sort","latest");q.searchParams.set("limit","24");
   const parsed=record(await externalJson(q.toString()));
   if(!Array.isArray(parsed["posts"]))throw Error("BLUESKY_SCHEMA");
-  const output:EyePost[]=[],seen=new Set<string>();
+  const output:EyePost[]=[],seen=new Set<string>(),authors=new Map<string,number>();
   for(const item of parsed["posts"]){
     const p=record(item),author=record(p["author"]),post=record(p["record"]);
     const handle=text(author["handle"],80),uri=text(p["uri"],230),body=text(post["text"],370);
     const at=Date.parse(text(post["createdAt"],50));
     const match=uri.match(/^at:\/\/did:[a-z0-9:._%-]+\/app\.bsky\.feed\.post\/([a-zA-Z0-9_-]+)$/);
-    if(!match||!handle||!body||!Number.isFinite(at)||at>now+300_000||now-at>2*86400000||seen.has(uri))continue;
-    seen.add(uri);
+    if(!match||!handle||body.length<55||blockedSocial.test(body)||!Number.isFinite(at)||
+      at>now+300_000||now-at>2*86400000||seen.has(uri)||((authors.get(handle)??0)>=2))continue;
+    seen.add(uri);authors.set(handle,(authors.get(handle)??0)+1);
     const safeHandle=encodeURIComponent(handle);
     output.push({id:uri,text:body,url:"https://bsky.app/profile/"+safeHandle+"/post/"+match[1],
       author:handle,publishedAt:at,likes:Math.max(0,Math.min(999999,Number(p["likeCount"])||0))});
