@@ -38,6 +38,14 @@
   - explicit confirmation that the CEO sender name and reply handling are accurate.
 - Paid promotions require marketing consent, and successful paper observations must come from server-verified forward trades only.
 
+## Verified Resend Labs state (2026-11-12)
+- `vetointelligence.com` verified for **sending**; receiving disabled for this Resend domain.
+- A new **forwarding-mode** Resend inbox was created for `payments@vetointelligence.com`.
+- Inbox forwarding target: `84fd943c@eomelausil.resend.app`.
+- **Not functional for incoming domain email yet**: current mail/DNS provider must forward messages sent to `payments@vetointelligence.com` to that receiving target.
+- Do not change primary domain MX records blindly, since other mail routing might already exist. Test inbound and outgoing replies before using this as an official payment provider address.
+- No customer-facing emails were sent.
+
 ## Corporate email / NOWPayments onboarding checklist
 1. Check existing DNS/MX ownership and hosting for `vetointelligence.com`; do not overwrite records blindly.
 2. Create `payments@vetointelligence.com` receiving email, and `support@... ` as a monitored reply destination; verify mail in and mail out.
