@@ -332,3 +332,204 @@
 .vcom-comment-report-editor textarea{background:#110c12;border:1px solid #563743;color:#f0dfe8;
  border-radius:8px;padding:10px;resize:vertical;font-size:12px}
 .vcom-comment-report-editor button{justify-self:start}
+
+/* VETO Community 1.1: restrained obsidian glass, not a translucent feed.
+ * Glass stays on navigational chrome; research text remains opaque and readable.
+ */
+.vcom-header{
+  position:sticky;top:0;z-index:45;
+  background:rgba(8,7,10,.94);
+  box-shadow:0 11px 32px rgba(0,0,0,.22);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .vcom-header{
+    background:rgba(9,8,11,.80);
+    backdrop-filter:blur(15px) saturate(1.08);
+    -webkit-backdrop-filter:blur(15px) saturate(1.08);
+  }
+}
+.vcom-lang,.vcom-account{
+  background:linear-gradient(135deg,rgba(53,36,47,.64),rgba(17,13,18,.92));
+  border-color:rgba(186,116,142,.26);
+}
+.vcom-lang button[aria-pressed=true]{background:#422430;box-shadow:0 1px 5px rgba(0,0,0,.22)}
+.vcom-preview-alert{
+  display:block;
+  margin:18px 0 23px;
+  padding:0;
+  border-color:rgba(170,111,130,.24);
+  border-radius:12px;
+  background:linear-gradient(112deg,rgba(45,24,34,.50),rgba(15,12,16,.96) 74%);
+  box-shadow:inset 0 1px rgba(255,255,255,.025);
+}
+.vcom-preview-alert summary{
+  display:flex;align-items:center;gap:10px;list-style:none;
+  padding:10px 15px;cursor:pointer;min-height:46px;
+  color:#bca7b2;font-size:11px;line-height:1.5;
+}
+.vcom-preview-alert summary::-webkit-details-marker{display:none}
+.vcom-preview-alert summary>svg:first-child{color:#cf96a8;flex:none}
+.vcom-preview-alert summary>strong{white-space:nowrap;font-size:10px;color:#e1afbF;letter-spacing:.045em}
+.vcom-preview-alert summary>span{min-width:0;flex:1;color:#a99ba5}
+.vcom-preview-alert summary>svg:last-child{flex:none;color:#aa8e9d;transition:transform .2s}
+.vcom-preview-alert[open] summary>svg:last-child{transform:rotate(180deg)}
+.vcom-preview-alert>p{
+  padding:10px 15px 13px 41px;border-top:1px solid rgba(192,120,146,.14);
+  color:#aa9ea7;font-size:11px;line-height:1.7;
+}
+.vcom-hero:before{background:
+  radial-gradient(ellipse 35% 66% at 78% 45%,rgba(101,43,64,.14),transparent),
+  linear-gradient(90deg,var(--vc-bg),transparent 90%)}
+.vcom-idea-card{border-color:#312a32;box-shadow:inset 0 1px rgba(255,255,255,.015)}
+.vcom-card-footer button{min-height:37px}
+.vcom-room,.vcom-research-card{
+  background:linear-gradient(142deg,rgba(38,25,34,.88),rgba(12,11,14,.98) 61%);
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+.vcom-modal.vcom-studio{width:min(100%,648px);background:#100d11}
+.vcom-studio .vcom-modal-content>p{margin-bottom:13px}
+.vcom-studio-steps{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;margin:17px 0 17px;position:relative;
+}
+.vcom-studio-steps button{
+  text-align:left;display:flex;gap:9px;align-items:center;
+  border:1px solid #3b2f38;background:#151116;
+  color:#988c96;border-radius:9px;min-width:0;min-height:44px;
+  padding:9px 11px;font-size:11px;font-weight:670;
+}
+.vcom-studio-steps button span:first-child{
+  flex:none;width:22px;height:22px;display:grid;place-items:center;
+  font:750 10px var(--vc-mono);border:1px solid #513742;border-radius:7px;
+  background:#24171f;
+}
+.vcom-studio-steps button[aria-current=step]{
+  border-color:#8a4a61;color:#f8e5ee;background:#2c1924;
+  box-shadow:inset 0 1px rgba(249,189,210,.09);
+}
+.vcom-studio-steps button[aria-current=step] span:first-child{background:#74374b;color:#fff}
+.vcom-studio-auth{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  border:1px solid #543441;border-radius:10px;background:#23141c;
+  padding:11px 12px;margin-bottom:12px;
+}
+.vcom-studio-auth>span{display:flex;align-items:center;gap:8px;min-width:0;
+  color:#d6bcc7;font-size:11px;line-height:1.5}
+.vcom-studio-auth>span svg{flex:none}
+.vcom-studio-auth .vcom-auth-prompt{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  flex:none;padding:9px 10px;background:#492738;border:1px solid #835369;
+  border-radius:8px;color:#fff;font-size:11px;font-weight:690;
+}
+.vcom-studio .vcom-studio-draft{
+  display:flex;align-items:center;gap:7px;color:#918590;
+  font-size:10px;line-height:1.45;margin:7px 0 16px;
+}
+.vcom-studio-draft svg{color:#bd8497;flex:none}
+.vcom-studio-pane>label{
+  display:grid;gap:8px;margin:0 0 18px;color:#dacbd4;
+  font-weight:650;font-size:12px;
+}
+.vcom-studio-pane .vcom-form-grid label{font-size:12px}
+.vcom-studio-pane textarea{min-height:120px}
+.vcom-studio-review{
+  padding:17px;background:linear-gradient(140deg,#1a1119,#0c0b0e);
+  border:1px solid #49313d;border-radius:12px;display:grid;gap:13px;
+}
+.vcom-studio-review-meta{display:flex;align-items:center;gap:12px;font:750 11px var(--vc-mono);color:#d9b3c3}
+.vcom-studio-review h3{font-size:18px;letter-spacing:-.025em;line-height:1.38}
+.vcom-studio-review>div:not(.vcom-studio-review-meta):not(.vcom-eyebrow){
+  border-top:1px solid #352730;padding-top:12px;
+}
+.vcom-studio-review small{display:block;color:#bd8b9d;font:700 10px var(--vc-mono);margin-bottom:5px}
+.vcom-studio-review p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#ded3d9}
+.vcom-studio-review .vcom-studio-review-warning{
+  display:flex;gap:8px;align-items:flex-start;
+  color:#a99aa4;font-size:10px;line-height:1.55;
+}
+.vcom-studio-review-warning svg{flex:none;color:#c18b9f}
+.vcom-studio-actions{
+  display:flex;justify-content:flex-end;align-items:center;gap:10px;
+  position:sticky;bottom:-24px;z-index:2;
+  padding:13px 24px;margin:18px -24px -24px;
+  background:rgba(18,14,19,.98);border-top:1px solid #3d2a36;
+}
+.vcom-studio-actions .vcom-primary{min-width:146px}
+.vcom-studio-actions .vcom-secondary{margin-right:auto}
+@media(max-width:1024px){
+  .vcom-hero{min-height:0}
+  .vcom-hero-inner{padding:39px 0 33px}
+  .vcom-hero h1{font-size:clamp(35px,5.2vw,53px);margin:16px 0 15px}
+  .vcom-hero p{font-size:12px;max-width:470px;line-height:1.65}
+  .vcom-hero-actions{margin-top:21px}
+  .vcom-hero-art{transform:scale(.84);transform-origin:70% 40%;opacity:.62}
+  .vcom-preview-alert{margin:14px 0 20px}
+}
+@media(max-width:850px){
+  .vcom-tabs-mobile{
+    position:sticky;top:73px;z-index:20;
+    margin:0 -6px 9px;padding:8px 6px 10px;
+    background:rgba(7,6,9,.95);border-bottom:1px solid rgba(153,101,124,.13);
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .vcom-tabs-mobile{background:rgba(9,7,11,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  }
+  .vcom-section-heading{margin-top:12px}
+}
+@media(max-width:560px){
+  .vcom-header{height:60px}
+  .vcom-hero-inner{padding:28px 0 25px}
+  .vcom-hero h1{font-size:clamp(31px,9vw,43px);letter-spacing:-.055em;margin:12px 0 12px}
+  .vcom-hero p{font-size:12px;line-height:1.58}
+  .vcom-hero-actions{margin-top:18px}
+  .vcom-hero-art{transform:scale(.70);opacity:.24;right:-146px}
+  .vcom-preview-alert summary{padding:10px 11px;gap:8px}
+  .vcom-preview-alert summary>strong{font-size:9px}
+  .vcom-preview-alert summary>span{font-size:10px}
+  .vcom-preview-alert>p{padding:10px 13px}
+  .vcom-tabs-mobile{top:60px}
+  .vcom-modal-backdrop{align-items:flex-end;padding:0}
+  .vcom-modal.vcom-studio{border-radius:18px 18px 0 0;max-height:94dvh;width:100%}
+  .vcom-studio .vcom-modal-content{padding:18px}
+  .vcom-studio-steps{gap:6px;margin:12px 0}
+  .vcom-studio-steps button{padding:7px 8px;gap:6px;font-size:10px;min-height:44px}
+  .vcom-studio-steps button span:first-child{width:20px;height:20px}
+  .vcom-studio-auth{flex-direction:column;align-items:stretch}
+  .vcom-studio-auth .vcom-auth-prompt{align-self:flex-start}
+  .vcom-studio-actions{margin:13px -18px -18px;padding:12px 18px;bottom:-18px}
+  .vcom-studio-actions .vcom-primary{min-width:0;flex:1}
+  .vcom-studio-actions .vcom-secondary{flex:1;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .vcom-preview-alert summary>svg:last-child{transition:none}
+}
+
+/* Discussions become actual research threads when member ideas exist. */
+.vcom-live-threads,.vcom-topic-examples{display:grid;gap:11px}
+.vcom-live-threads>.vcom-eyebrow,.vcom-topic-examples>.vcom-eyebrow{margin-bottom:6px}
+.vcom-live-thread{
+  display:flex;align-items:center;width:100%;min-height:108px;
+  gap:15px;padding:18px;text-align:left;
+  border:1px solid #392b36;border-radius:13px;
+  color:#f4e9ed;background:#131014;
+  transition:border-color .2s,background .2s,transform .2s;
+}
+.vcom-live-thread:hover{border-color:#99546b;background:#1d131c;transform:translateY(-1px)}
+.vcom-live-thread-mark{
+  flex:none;display:grid;place-items:center;border-radius:10px;
+  width:40px;height:40px;color:#e7b3c4;background:#301a28;border:1px solid #664353;
+}
+.vcom-live-thread-body{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.vcom-live-thread-body small{font:700 10px var(--vc-mono);color:#b78d9c;line-height:1.4}
+.vcom-live-thread-body strong{font-size:14px;font-weight:710;line-height:1.45}
+.vcom-live-thread-body>span{font-size:11px;line-height:1.5;color:#a69aa4;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vcom-live-thread-action{display:flex;align-items:center;gap:6px;
+  color:#e4b3c5;font-size:11px;font-weight:690;flex:none}
+@media(max-width:560px){
+  .vcom-live-thread{min-height:90px;padding:13px;gap:11px}
+  .vcom-live-thread-mark{width:34px;height:34px}
+  .vcom-live-thread-action{font-size:0}
+  .vcom-live-thread-action svg{width:19px;height:19px}
+  .vcom-live-thread-body strong{font-size:12px}
+}
