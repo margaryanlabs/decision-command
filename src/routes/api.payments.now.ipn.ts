@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { persistPaymentIpn, verifyNowPaymentsIpn } from "@/lib/nowpayments.server";
+import { persistPaymentIpn, verifyNowPaymentsIpn, vetoPaymentsEnabled } from "@/lib/nowpayments.server";
 import { grantFinishedNowPaymentEntitlement } from "@/lib/commerce.server";
 
 export const Route = createFileRoute("/api/payments/now/ipn")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!vetoPaymentsEnabled()) {
+          return Response.json({ok:false,code:"PAYMENTS_DISABLED"}, {status:503});
+        }
         let payload: Record<string, unknown>;
         try { payload = await request.json(); } catch { return Response.json({ ok: false }, { status: 400 }); }
         const signature = request.headers.get("x-nowpayments-sig");
