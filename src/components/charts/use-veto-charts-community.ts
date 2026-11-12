@@ -2,7 +2,8 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import type {User} from "@supabase/supabase-js";
 import {
   chartsCommunityClient,ensureChartsCommunityProfile,readCommunityFeed,
-  readCommunityComments,readCommunityUserState,
+  readCommunityComments,readCommunityUserState,readCommunitySnapshotDisplays,
+  type CommunitySnapshotDisplay,
   type CommunityIdeaRow,type CommunityCommentRow,type CommunityProfileRow,
 } from "@/lib/veto-charts-community-data";
 
@@ -15,6 +16,7 @@ export function useChartsCommunity(locale:"ru"|"en"){
   const [error,setError]=useState<string|null>(null);
   const [ideas,setIdeas]=useState<CommunityIdeaRow[]>([]);
   const [profiles,setProfiles]=useState<Record<string,CommunityProfileRow>>({});
+  const [snapshots,setSnapshots]=useState<Record<string,CommunitySnapshotDisplay>>({});
   const [bookmarks,setBookmarks]=useState<string[]>([]);
   const [reactions,setReactions]=useState<string[]>([]);
   const [follows,setFollows]=useState<string[]>([]);
@@ -39,6 +41,10 @@ export function useChartsCommunity(locale:"ru"|"en"){
     try{
       const result=await readCommunityFeed(client);
       setIdeas(result.ideas);setProfiles(result.profiles);setError(null);
+      try{
+        const next=await readCommunitySnapshotDisplays(client,result.ideas.map(idea=>idea.id));
+        setSnapshots(next);
+      }catch{setSnapshots({});} // Feed remains available if Storage URLs fail.
     }catch(error){
       setError(error instanceof Error?error.message:String(error));
     }finally{setLoading(false);}
@@ -66,6 +72,12 @@ export function useChartsCommunity(locale:"ru"|"en"){
     return()=>{active=false;};
   },[client,user?.id,ready,locale]);
 
+  const refreshSnapshot=useCallback(async(ideaId:string)=>{
+    if(!client)return;
+    const found=await readCommunitySnapshotDisplays(client,[ideaId]);
+    setSnapshots(previous=>({...previous,...found}));
+  },[client]);
+
   const refreshComments=useCallback(async(ideaId:string)=>{
     if(!client)return;
     const result=await readCommunityComments(client,ideaId);
@@ -74,7 +86,7 @@ export function useChartsCommunity(locale:"ru"|"en"){
   },[client]);
 
   return {
-    client,user,ready,loading,error,ideas,profiles,
+    client,user,ready,loading,error,ideas,profiles,snapshots,refreshSnapshot,
     bookmarks,setBookmarks,reactions,setReactions,follows,setFollows,
     commentMap,commentAuthorMap,refreshFeed,refreshComments,setCommentMap,setError,
   };
