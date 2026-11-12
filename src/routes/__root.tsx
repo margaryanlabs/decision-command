@@ -23,6 +23,7 @@ import researchPremiumCss from "../research-premium-2026.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
 import researchVisualSystemCss from "../research-visual-system.css?url";
 import vetoLightAppearanceCss from "../veto-light-appearance.css?url";
+import vetoChartsObsidianGlassCss from "@/components/charts/veto-charts-obsidian-glass.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -125,6 +126,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoDesignSystemCss },
       // Touch, safe-area and small-screen constraints must remain last.
       { rel: "stylesheet", href: responsiveSafetyCss },
+      // Charts-only visual layer: never restyle standalone Intelligence workspaces.
+      ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
