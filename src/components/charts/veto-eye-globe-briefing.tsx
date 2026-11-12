@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {Activity,ArrowDownRight,ArrowUpRight,ChevronDown,ChevronLeft,ChevronRight,Clock3,ExternalLink,Globe2,Landmark,Newspaper,RadioTower,ShieldCheck,SlidersHorizontal} from "lucide-react";
 import {eyeSentimentLabel,eyeTopicLabel,eyeHeadlinePriority,type EyeHeadline,type EyeLiveContext,type EyeTopic} from "@/domain/eye-lite-context";
+import {classifyEyePriority,priorityName} from "@/domain/eye-lite-priority";
 import type {WorldEvent,WorldFeedStatus} from "@/components/world/use-world-events";
 
 type Channel="headlines"|"social"|"planet"|"sources";
@@ -87,7 +88,11 @@ export function VetoEyeGlobeBriefing({
         <span aria-hidden="true">·</span>
         {article?.source??(ru?"Проверка":"Checking")}
       </span>
-      <strong lang={article?.language==="Russian"?"ru":"en"}>{article?.title??(ru?"Проверяем свежие новости и контекст":"Checking fresh news and context")}</strong>
+      <div className="vel-radar-peek-headline">
+        {article?<span className="vel-radar-priority" data-tier={classifyEyePriority(article,context.asOf||Date.now()).level}>
+          {priorityName(classifyEyePriority(article,context.asOf||Date.now()).level,ru)}</span>:null}
+        <strong lang={article?.language==="Russian"?"ru":"en"}>{article?.title??(ru?"Проверяем свежие новости и контекст":"Checking fresh news and context")}</strong>
+      </div>
       <span className="vel-radar-peek-tail">{context.news.length} {ru?"новостей":"headlines"} · {context.sentiment?context.sentiment.value+"/100 "+eyeSentimentLabel(context.sentiment.value,ru):(ru?"индекс недоступен":"sentiment unavailable")}</span>
       <button type="button" onClick={()=>setExpanded(true)} aria-label={ru?"Открыть обзор событий":"Open event briefing"}>{ru?"Открыть":"Open"} <ChevronDown size={13}/></button>
     </div>
