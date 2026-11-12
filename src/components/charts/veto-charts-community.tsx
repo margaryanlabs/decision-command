@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark,
+  Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark, Copy,
   ChartCandlestick, Check, ChevronDown, CircleHelp, Compass, ExternalLink,
   Eye, Filter, Globe2, Heart, Layers3, LockKeyhole, Menu, MessageCircle,
   MoreHorizontal, Network, Plus, Search, Send, ShieldCheck, ShieldAlert,
@@ -112,7 +112,7 @@ const copy = {
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
     mine:"Мои идеи", myIdeasEmpty:"У вас пока нет опубликованных идей.",
-    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", following:"Вы подписаны", followingFeed:"Подписки", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить",
+    english:"English", russian:"Русский", legal:"Исследование рынка. Не финансовая рекомендация.", published:"Опубликовано", signInRequired:"Для публикации войдите в аккаунт Charts.", signInPrompt:"Войти в Charts", unavailable:"Сервис сообщества сейчас недоступен. Попробуйте позже.", report:"Пожаловаться", reportReason:"Причина жалобы (от 15 символов)", reportSent:"Жалоба отправлена модераторам.", profileName:"Имя в сообществе", profileBio:"О себе", profileSave:"Сохранить профиль", profileSaved:"Профиль обновлён.", follow:"Подписаться", following:"Вы подписаны", followingFeed:"Подписки", commentsLoading:"Загрузка обсуждения…", noChart:"Снимок графика пока не прикреплён. Это не подтверждённый прогноз.", waiting:"Отправляем…", createdAt:"Время публикации", refresh:"Обновить", copied:"Ссылка на идею скопирована.",
   },
   en: {
     community:"Community",charts:"Charts",academy:"Academy",login:"Sign in",
@@ -167,7 +167,7 @@ const copy = {
     openLater:"Available after launch",
     profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
     mine:"My ideas",myIdeasEmpty:"You have not published any ideas yet.",
-    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", profileName:"Community name", profileBio:"About me", profileSave:"Save profile", profileSaved:"Profile updated.", follow:"Follow", following:"Following", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh",
+    english:"English",russian:"Русский",legal:"Market research, not financial advice.", published:"Published", signInRequired:"Sign in to your Charts account to publish.", signInPrompt:"Sign in to Charts", unavailable:"Community service is unavailable. Please retry later.", report:"Report", reportReason:"Reason for report (15+ characters)", reportSent:"Report sent to moderators.", profileName:"Community name", profileBio:"About me", profileSave:"Save profile", profileSaved:"Profile updated.", follow:"Follow", following:"Following", commentsLoading:"Loading discussion…", noChart:"No chart snapshot is attached yet. This is not a verified forecast.", waiting:"Saving…", createdAt:"Published at", refresh:"Refresh", copied:"Idea link copied.",
   },
 } as const;
 
@@ -288,11 +288,43 @@ export function VetoChartsCommunity() {
   const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setQuery("");};
   const openIdea=(idea:Idea,challengeMode=false)=>{
     setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");
+    if(!idea.sample&&typeof window!=="undefined"){
+      const url=new URL(window.location.href);
+      url.searchParams.set("idea",idea.id);
+      window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+    }
     if(!idea.sample&&community.client){
       void community.refreshComments(idea.id).catch(error=>
         setNotice(error instanceof Error?error.message:String(error)));
     }
   };
+  const closeIdea=()=>{
+    setSelected(null);
+    if(typeof window!=="undefined"){
+      const url=new URL(window.location.href);
+      url.searchParams.delete("idea");
+      window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+    }
+  };
+  const copyIdeaLink=async()=>{
+    if(!selected||selected.sample||typeof window==="undefined")return;
+    const url=new URL(window.location.href);
+    url.searchParams.set("idea",selected.id);
+    try{
+      await navigator.clipboard.writeText(url.href);
+      setNotice(t.copied);
+    }catch{setNotice(url.href);}
+  };
+  useEffect(()=>{
+    if(typeof window==="undefined"||community.loading||selected)return;
+    const id=new URLSearchParams(window.location.search).get("idea");
+    if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;
+    const idea=dbIdeas.find(item=>item.id===id);
+    if(idea){
+      setSelected(idea);
+      if(community.client)void community.refreshComments(id).catch(()=>{});
+    }
+  },[community.loading,community.ideas,community.profiles,selected?.id]);
   const localToggle=(values:string[],item:string,setter:(value:string[])=>void)=>
     setter(values.includes(item)?values.filter(v=>v!==item):[...values,item]);
   const requireMember=():boolean=>{
@@ -416,7 +448,7 @@ export function VetoChartsCommunity() {
     const onKey=(event:KeyboardEvent)=>{
       if(event.key==="Escape"){
         event.preventDefault();
-        setStudioOpen(false);setSelected(null);setProfileOpen(false);return;
+        setStudioOpen(false);closeIdea();setProfileOpen(false);return;
       }
       if(event.key!=="Tab")return;
       const elements=getFocusable();
@@ -564,8 +596,8 @@ export function VetoChartsCommunity() {
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
         <button className="vcom-primary vcom-form-submit" disabled={busy} type="button" onClick={()=>void submitIdea()}><Plus size={17}/>{busy?t.waiting:t.publishPreview}</button>
       </div></section></div>}
-    {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setSelected(null);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
-      <div className="vcom-modal-head"><span>VETO / {t.details}</span><button type="button" aria-label={t.close} onClick={()=>setSelected(null)}><X size={19}/></button></div>
+    {selected&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)closeIdea();}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-idea-title" className="vcom-modal vcom-detail">
+      <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
         {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
