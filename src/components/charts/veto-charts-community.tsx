@@ -393,6 +393,34 @@ export function VetoChartsCommunity() {
     :(selected?(community.commentMap[selected.id]||[]).map(item=>({
       body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",
     })):[]);
+
+  // Keep interactive dialogs keyboard-operable and restore focus on close.
+  useEffect(()=>{
+    if(!studioOpen&&!selected&&!profileOpen||typeof document==="undefined")return;
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const modal=document.querySelector<HTMLElement>(".vcom-modal");
+    const oldOverflow=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    const getFocusable=()=>Array.from(modal?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    )||[]).filter(node=>node.offsetParent!==null);
+    (getFocusable()[0]||modal)?.focus();
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){
+        event.preventDefault();
+        setStudioOpen(false);setSelected(null);setProfileOpen(false);return;
+      }
+      if(event.key!=="Tab")return;
+      const elements=getFocusable();
+      if(!elements.length){event.preventDefault();return;}
+      const first=elements[0]!,last=elements[elements.length-1]!;
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    };
+    document.addEventListener("keydown",onKey);
+    return()=>{document.removeEventListener("keydown",onKey);
+      document.body.style.overflow=oldOverflow;previous?.focus();};
+  },[studioOpen,selected,profileOpen]);
   const navTabs: {key:Tab;icon:typeof Compass}[] = [
     {key:"ideas",icon:Compass},{key:"discussions",icon:MessageCircle},
     {key:"arena",icon:Swords},{key:"rooms",icon:Users},
