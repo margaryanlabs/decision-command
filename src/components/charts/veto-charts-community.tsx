@@ -18,6 +18,7 @@ type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
 type Topic = "all" | "BTC" | "ETH" | "SOL" | "MACRO";
 type MarketRoom = Exclude<Topic,"all">;
+type DisplayedComment = {id:string|null;parentId:string|null;createdAt:string|null;name:string;body:string};
 type Idea = {
   id: string;
   author: string;
@@ -83,7 +84,7 @@ const copy = {
     premise:"Основной сценарий", invalidation:"Что отменяет идею", proof:"Проверка результата",
     noProof:"Результат пока не подтверждён. В демонстрации не используются выдуманные сделки или доходность.",
     response:"Ваш комментарий", responsePlaceholder:"Добавьте аргумент или вопрос...", send:"Опубликовать комментарий",sendPreview:"Добавить в превью",
-    commentsEmpty:"Комментариев ещё нет. Напишите первый аргумент в этом сеансе.",
+    commentsEmpty:"Комментариев ещё нет. Добавьте первый аргумент.",reply:"Ответить",replyTo:"Ответ для",cancelReply:"Отменить ответ",discussionThread:"Ветка обсуждения",
     challengePrompt:"Для оспаривания опишите альтернативный сценарий и условия, при которых он будет верным.",
     studio:"IDEA STUDIO", studioTitle:"Оформить свою гипотезу",
     studioStepMarket:"Сценарий",studioStepEvidence:"Аргументы",studioStepReview:"Предпросмотр",
@@ -142,7 +143,7 @@ const copy = {
     premise:"Primary scenario",invalidation:"What invalidates it",proof:"Outcome verification",
     noProof:"No verified outcome exists. The preview never fabricates fills, results or returns.",
     response:"Your comment",responsePlaceholder:"Add an argument or question...",send:"Post comment",sendPreview:"Add to preview",
-    commentsEmpty:"No comments yet. Add the first argument in this session.",
+    commentsEmpty:"No comments yet. Add the first argument.",reply:"Reply",replyTo:"Replying to",cancelReply:"Cancel reply",discussionThread:"Discussion thread",
     challengePrompt:"When challenging an idea, describe an alternative scenario and its confirmation conditions.",
     studio:"IDEA STUDIO",studioTitle:"Frame your hypothesis",
     studioStepMarket:"Scenario",studioStepEvidence:"Reasoning",studioStepReview:"Review",
@@ -235,6 +236,7 @@ export function VetoChartsCommunity() {
   const [studioStep,setStudioStep] = useState<0|1|2>(0);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
+  const [replyTarget,setReplyTarget] = useState<{id:string;name:string}|null>(null);
   const [comments,setComments] = useState<Record<string,string[]>>({});
   const [notice,setNotice] = useState("");
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
@@ -325,7 +327,7 @@ export function VetoChartsCommunity() {
     query,topic,mineOnly,savedOnly,followingOnly,community.bookmarks,sampleSaved,community.follows]);
   const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setQuery("");};
   const openIdea=(idea:Idea,challengeMode=false)=>{
-    setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");setReportedCommentId(null);setReportedCommentReason("");
+    setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReplyTarget(null);setReportOpen(false);setReportText("");setReportedCommentId(null);setReportedCommentReason("");
     if(!idea.sample&&typeof window!=="undefined"){
       const url=new URL(window.location.href);
       url.searchParams.set("idea",idea.id);
@@ -337,7 +339,7 @@ export function VetoChartsCommunity() {
     }
   };
   const closeIdea=()=>{
-    setSelected(null);
+    setSelected(null);setReplyTarget(null);
     if(typeof window!=="undefined"){
       const url=new URL(window.location.href);
       url.searchParams.delete("idea");
@@ -437,9 +439,9 @@ export function VetoChartsCommunity() {
     setBusy(true);
     try{
       await ensureChartsCommunityProfile(community.client,community.user,language);
-      await createCommunityComment(community.client,community.user.id,selected.id,value);
+      await createCommunityComment(community.client,community.user.id,selected.id,value,replyTarget?.id??null);
       await community.refreshComments(selected.id);
-      setDiscussionDraft("");setChallenge(false);setNotice("");
+      setDiscussionDraft("");setReplyTarget(null);setChallenge(false);setNotice("");
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
   };
@@ -491,11 +493,43 @@ export function VetoChartsCommunity() {
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
   };
-  const displayedComments=selected?.sample
-    ?(comments[selected.id]||[]).map(body=>({body,name:ru?"Вы":"You",id:null as string|null}))
+  const displayedComments:DisplayedComment[]=selected?.sample
+    ?(comments[selected.id]||[]).map(body=>({
+      body,name:ru?"Вы":"You",id:null,parentId:null,createdAt:null,
+    }))
     :(selected?(community.commentMap[selected.id]||[]).map(item=>({
-      body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",id:item.id,
+      body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",
+      id:item.id,parentId:item.parent_id,createdAt:item.created_at,
     })):[]);
+  const visibleIds=new Set(displayedComments.map(item=>item.id).filter(Boolean));
+  const rootComments=displayedComments.filter(item=>!item.parentId||!visibleIds.has(item.parentId));
+  const repliesTo=(id:string|null)=>id?displayedComments.filter(item=>item.parentId===id):[];
+  const commentNode=(comment:DisplayedComment,isReply=false)=><div
+      key={comment.id||comment.body} className={isReply?"vcom-thread-reply vcom-preview-comment":"vcom-preview-comment"}>
+    <div className="vcom-comment-heading">
+      <strong>{comment.name}</strong>
+      {comment.createdAt&&<time dateTime={comment.createdAt}>
+        {new Date(comment.createdAt).toLocaleString(ru?"ru-RU":"en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}
+      </time>}
+    </div>
+    <p>{comment.body}</p>
+    {comment.id&&<div className="vcom-comment-actions">
+      <button type="button" onClick={()=>{
+        setReplyTarget({id:comment.parentId||comment.id!,name:comment.name});
+        document.getElementById("vcom-comment")?.focus();
+      }}><MessageCircle size={13}/>{t.reply}</button>
+      <button type="button" onClick={()=>{
+        setReportedCommentId(reportedCommentId===comment.id?null:comment.id);
+        setReportedCommentReason("");
+      }}><ShieldAlert size={13}/>{t.commentReport}</button>
+    </div>}
+    {comment.id&&reportedCommentId===comment.id&&<div className="vcom-comment-report-editor">
+      <textarea rows={3} maxLength={1000} placeholder={t.commentReportReason}
+        value={reportedCommentReason} onChange={e=>setReportedCommentReason(e.target.value)}/>
+      <button className="vcom-secondary" type="button" disabled={busy||reportedCommentReason.trim().length<15}
+        onClick={()=>void submitCommentReport()}>{busy?t.waiting:t.report}</button>
+    </div>}
+  </div>;
 
   const profileIdeas=profileAuthorId
     ? dbIdeas.filter(item=>item.authorId===profileAuthorId)
