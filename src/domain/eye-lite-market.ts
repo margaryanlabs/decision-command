@@ -57,7 +57,11 @@ export function realizedHourlyVol24h(candles:readonly {t:number;T:number;c:numbe
  const rv=100*Math.sqrt(ret.reduce((sum,v)=>sum+v*v,0));
  return Number.isFinite(rv)&&rv>=0&&rv<1000?rv:null;
 }
-export const eyePrice=(n:number,ru:boolean)=>n>0&&Number.isFinite(n)?
- new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:n>=10?0:2}).format(n):"—";
+export const eyePrice=(n:number,ru:boolean)=>{
+ if(!(n>0)||!Number.isFinite(n))return "—";
+ if(n<0.00000001)return n.toExponential(2);
+ const digits=n>=1000?0:n>=10?2:n>=1?3:n>=0.01?4:n>=0.0001?6:8;
+ return new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:digits}).format(n);
+};
 export const eyeUsdCompact=(n:number,ru:boolean)=>Number.isFinite(n)&&n>=0?
  new Intl.NumberFormat(ru?"ru-RU":"en-US",{notation:"compact",maximumFractionDigits:1}).format(n)+" $":"—";
