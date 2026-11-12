@@ -78,7 +78,7 @@ async function newsItems(now:number):Promise<EyeHeadline[]>{
   const seen=new Set<string>();
   return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;}).slice(0,18);
 }
-const blockedSocial=/\b(?:onlyfans|camgirls?|porn|xxx|sex\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\s+signals?|join\s+(my|our)\s+telegram|buy\s+followers|adult\s+content)\b/i;
+const blockedSocial=/\b(?:onlyfans|camgirls?|porn|xxx|memes?|stickers?|sex\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\s+signals?|join\s+(my|our)\s+telegram|buy\s+followers|adult\s+content)\b/i;
 async function socialItems(now:number):Promise<EyePost[]>{
   // Public Bluesky AppView, NOT X/Twitter. No stored handles, bot score or sentiment inference.
   const q=new URL("https://api.bsky.app/xrpc/app.bsky.feed.searchPosts");
