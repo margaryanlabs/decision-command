@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Activity,ArrowRight,BookOpen,Database,FileUp,RotateCcw,ShieldAlert} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
@@ -125,7 +126,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
   return <section id="research-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#a95270]"><Activity className="size-4"/>{t.tag}</div>
     <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.desc}</p>
+    <AcademyLabIntro lab="research" language={language} details={t.desc}/>
     <div className="mt-8 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
       <div className="min-w-0 space-y-4 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#d58fa5]"><Database className="size-4"/>{t.status}</div>
@@ -148,7 +149,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
           </button>
           {venueMetadata&&<p className="mt-3 break-words font-mono text-[11px] leading-5 text-white/65">{t.loaded}: {venueMetadata.instrument} · {venueMetadata.bars} bars · {new Date(venueMetadata.lastClosedAt).toISOString().slice(0,16)} UTC</p>}
           {marketError&&<p role="alert" className="mt-3 break-words rounded-lg border border-[#a95270]/40 p-3 text-xs leading-5 text-[#e7adbd]">{t.error}: {marketError}</p>}
-          <p className="mt-4 text-[11px] leading-6 text-white/50">{t.marketDisclaimer}</p>
+          <AcademyLabMore language={language} text={t.marketDisclaimer}/>
         </div>
         <label className="flex min-h-[60px] min-w-0 cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-[#a95270]/60 bg-[#a95270]/[.08] px-4 py-3 text-center text-xs font-bold text-white transition hover:bg-[#a95270]/[.16]">
           <FileUp className="size-5 shrink-0 text-[#d58fa5]"/>{t.drop}
@@ -172,7 +173,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
             </label>
           </div>
           {capsuleError&&<p role="alert" className="mt-3 text-xs leading-6 text-[#e7adbd]">{capsuleError}</p>}
-          <p className="mt-3 text-[11px] leading-6 text-white/45">{t.capsuleWarning}</p>
+          <AcademyLabMore language={language} text={t.capsuleWarning}/>
         </div>
         <p className="text-xs leading-6 text-white/45">{t.privacy}</p>
       </div>
@@ -188,7 +189,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
           <Stat label={t.stress} value={pct(r.linkedDoubleFeeReturnPct)} hot/>
           <Stat label={t.beats} value={r.oosBeatsBaselineCount+" / "+r.folds.length}/>
         </div>
-        <div className="mt-6 border-t border-white/10 pt-5 text-xs leading-6 text-white/55">{t.reason}</div>
+        <AcademyLabMore language={language} text={t.reason}/>
       </div>
     </div>
     <div className="mt-5 min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[.025]">
@@ -205,7 +206,7 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
         </div>)}
       </div>
     </div>
-    <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#d58fa5]"/>{t.caveat}</div>
+    <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#d58fa5]"/><AcademyLabMore language={language} text={t.caveat}/></div>
     <a href="/academy/book#chapter-28" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white"><BookOpen className="size-4"/>{t.reader}<ArrowRight className="size-4"/></a>
   </section>;
 }
