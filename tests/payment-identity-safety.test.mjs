@@ -4,7 +4,7 @@ import {createHmac} from "node:crypto";
 import {nowPaymentsCallbackUrl, vetoPaymentsEnabled, verifyNowPaymentsIpn, persistPaymentIpn} from "../src/lib/nowpayments.server.ts";
 
 const ORDER_ID="veto_pro_monthly_11111111-1111-4111-8111-111111111111";
-const ENV_KEYS=["NOWPAYMENTS_API_KEY","NOWPAYMENTS_IPN_SECRET","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","VITE_PUBLIC_APP_URL","VETO_PAYMENTS_ENABLED"];
+const ENV_KEYS=["NOWPAYMENTS_API_KEY","NOWPAYMENTS_IPN_SECRET","SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","VITE_PUBLIC_APP_URL","VETO_PAYMENTS_ENABLED","VITE_VETO_CHARTS_PRODUCT_SITE","VETO_CHARTS_PRODUCT_SITE"];
 
 async function isolated(fn) {
  const original=new Map(ENV_KEYS.map(key=>[key,process.env[key]]));
@@ -91,4 +91,17 @@ test("already completed payment cannot be overwritten by a replay",async()=>{
   assert.equal(r.status,"finished");
   assert.equal(seen.filter(x=>x.method==="PATCH").length,0);
  });
+});
+
+test("institutional merchant is never enabled inside a consumer Charts deployment",async()=>{
+  await isolated(async()=>{
+    process.env.VETO_PAYMENTS_ENABLED="true";
+    process.env.VITE_VETO_CHARTS_PRODUCT_SITE="true";
+    assert.equal(vetoPaymentsEnabled(),false);
+    delete process.env.VITE_VETO_CHARTS_PRODUCT_SITE;
+    process.env.VETO_CHARTS_PRODUCT_SITE="true";
+    assert.equal(vetoPaymentsEnabled(),false);
+    delete process.env.VETO_CHARTS_PRODUCT_SITE;
+    assert.equal(vetoPaymentsEnabled(),true);
+  });
 });
