@@ -159,8 +159,8 @@ test("V144 guided practice connects all nine labs without touching Charts engine
   assert.ok(desk.includes("aria-valuenow={completedLabs.length}"),"progress must reflect explored count");
 });
 
-test("V144 lab milestones validate input, keep locales separate and survive blocked storage",async()=>{
-  const {ACADEMY_LAB_IDS,ACADEMY_LAB_MILESTONES_PREFIX, getAcademyLabMilestones,
+test("V148 lab milestones unify languages, migrate old per-language data and survive blocked storage",async()=>{
+  const {ACADEMY_LAB_IDS,ACADEMY_LAB_MILESTONES_PREFIX,ACADEMY_LAB_UNIFIED_KEY,getAcademyLabMilestones,
     saveAcademyLabMilestones,toggleAcademyLabMilestone,nextUnexploredAcademyLab} =
     await import("../src/lib/academy-lab-milestones.ts");
   assert.equal(ACADEMY_LAB_IDS.length,9);
@@ -171,13 +171,19 @@ test("V144 lab milestones validate input, keep locales separate and survive bloc
   assert.deepEqual(toggleAcademyLabMilestone([],"reality-lab"),["reality-lab"]);
   assert.deepEqual(toggleAcademyLabMilestone(["reality-lab"],"reality-lab"),[]);
   assert.deepEqual(toggleAcademyLabMilestone([],"fake-lab"),[]);
+  values.set(ACADEMY_LAB_MILESTONES_PREFIX+"ru",JSON.stringify(["reality-lab","invalid"]));
+  values.set(ACADEMY_LAB_MILESTONES_PREFIX+"en",JSON.stringify(["research-lab"]));
+  values.set(ACADEMY_LAB_MILESTONES_PREFIX+"hy","{broken");
+  assert.deepEqual(getAcademyLabMilestones(store,"hy"),["reality-lab","research-lab"],"merge valid legacy data across languages");
   assert.deepEqual(saveAcademyLabMilestones(store,"ru",["research-lab","fake-lab","research-lab","reality-lab"]),["reality-lab","research-lab"]);
   assert.deepEqual(getAcademyLabMilestones(store,"ru"),["reality-lab","research-lab"]);
-  assert.deepEqual(getAcademyLabMilestones(store,"en"),[]);
+  assert.deepEqual(getAcademyLabMilestones(store,"en"),["reality-lab","research-lab"],"same practice across translations");
   assert.equal(nextUnexploredAcademyLab(["reality-lab"]),"money-lab");
   assert.equal(nextUnexploredAcademyLab(ACADEMY_LAB_IDS),null);
-  values.set(ACADEMY_LAB_MILESTONES_PREFIX+"ru","{broken");
-  assert.deepEqual(getAcademyLabMilestones(store,"ru"),[]);
+  saveAcademyLabMilestones(store,"en",[]);
+  assert.deepEqual(getAcademyLabMilestones(store,"ru"),[],"explicit unmark-all cannot resurrect legacy data");
+  values.set(ACADEMY_LAB_UNIFIED_KEY,"{broken");
+  assert.deepEqual(getAcademyLabMilestones(store,"ru"),[],"broken canonical data fails closed");
   const blocked={getItem:()=>{throw Error("blocked");},setItem:()=>{throw Error("blocked");}};
   assert.deepEqual(getAcademyLabMilestones(blocked,"ru"),[]);
   assert.deepEqual(saveAcademyLabMilestones(blocked,"ru",["reality-lab"]),["reality-lab"]);
@@ -198,4 +204,15 @@ test("V144 risk and research interpretations use real computed values and preser
   assert.ok(meaning.includes("not a forecast")||meaning.includes("Not a forecast"));
   assert.ok(meaning.includes("unverified"),"never authenticate uploaded CSV without evidence");
   assert.ok(!meaning.includes("dangerouslySetInnerHTML"),"copy must be escaped");
+});
+
+test("V148 final Academy mobile/readability release details stay within education routes",()=>{
+  const page=read("src/routes/academy.tsx");
+  const desk=read("src/components/academy/academy-learning-desk.tsx");
+  const css=read("src/components/academy/academy-mobile-labs.css");
+  assert.ok(!page.includes("rgba(255,85,61"),"Academy cover must use muted burgundy, never bright orange");
+  assert.ok(desk.includes("allLabsExplored?t.labsCompletedCta:t.labsCta"),"9/9 must suggest review, not falsely claim a new lab");
+  assert.ok(desk.includes('??"reality-lab"'),"review starts from the first lab");
+  assert.ok(css.includes('scroll-margin-top:160px'),"mobile deep-linked lab must clear both sticky navs");
+  assert.ok(!css.includes("body{"),"education CSS must not override trading terminal styles");
 });
