@@ -25,7 +25,7 @@
 .vel-radar-tabs button{min-width:0;min-height:31px;padding:7px 4px;border:1px solid transparent;border-radius:7px;
   background:transparent;color:#a4b0bb;font-size:9px;font-weight:710;white-space:nowrap}
 .vel-radar-tabs button:hover{color:#e8f1f8}
-.vel-radar-tabs button[aria-selected=true]{background:#273440;border-color:#45596a;color:#edf3f7}
+.vel-radar-tabs button[aria-selected=true]{background:#292e34;border-color:#45596a;color:#edf3f7}
 .vel-radar-body{padding:10px 12px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4f5e6b transparent}
 .vel-radar-section-title{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 8px;
   color:#a1b0bc;font:730 9px/1.4 ui-monospace,monospace;letter-spacing:.075em}
@@ -46,8 +46,8 @@
   overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .vel-radar-actions{display:flex;align-items:center;gap:5px}
 .vel-radar-actions>button,.vel-radar-actions>a{display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  min-height:30px;padding:7px 9px;border:1px solid #465d6d;border-radius:7px;background:#22303d;color:#e6f0f5;font-size:10px;font-weight:730}
-.vel-radar-actions>button{flex:1}.vel-radar-actions>a:hover,.vel-radar-actions>button:hover{background:#2a4050}
+  min-height:30px;padding:7px 9px;border:1px solid #465d6d;border-radius:7px;background:#272d33;color:#e6f0f5;font-size:10px;font-weight:730}
+.vel-radar-actions>button{flex:1}.vel-radar-actions>a:hover,.vel-radar-actions>button:hover{background:#30383e}
 .vel-radar-actions>span{color:#a3b0bc;font-size:11px;margin-right:auto}
 .vel-radar-feature-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
 .vel-radar-feature-nav>button{display:grid;place-items:center;min-width:31px;height:29px;padding:0;border:1px solid #354452;
@@ -60,7 +60,7 @@
 .vel-radar-layer-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:9px}
 .vel-radar-layer-switch button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:5px;
   border:1px solid #354553;border-radius:7px;color:#b5c3ce;background:#151e27;font-size:10px}
-.vel-radar-layer-switch button[aria-pressed=true]{background:#304353;border-color:#71889c;color:#f5f7f9}
+.vel-radar-layer-switch button[aria-pressed=true]{background:#313940;border-color:#71889c;color:#f5f7f9}
 .vel-radar-geo{display:grid;gap:5px}
 .vel-radar-geo>button{display:grid;gap:5px;padding:9px 10px;border:1px solid #303f4c;border-radius:8px;background:#141b23;text-align:left}
 .vel-radar-geo>button:hover{border-color:#71879b;background:#253342}
@@ -123,3 +123,6 @@
  .vel-radar-bottom>span{font-size:0}.vel-radar-bottom>span svg{width:13px}
 }
 @media(prefers-reduced-motion:reduce){.vel-radar *, .vel-radar *::before{transition:none!important;animation:none!important}}
+
+/* Focus the fuller report beneath the fixed VETO header. */
+.vel-shell #eye-lite-context{scroll-margin-top:83px}
