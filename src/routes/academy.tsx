@@ -1,4 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import "@/components/academy/academy-mobile-labs.css";
 import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { AcademyRiskLab } from "@/components/academy/risk-lab";
@@ -76,6 +78,25 @@ const LAB_LABELS:Record<AcademyLanguage,readonly string[]> = {
 export function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
+  const [activeMobileLab,setActiveMobileLab]=useState<(typeof LAB_ANCHORS)[number]>("reality-lab");
+  useEffect(()=>{
+    const syncFromHash=()=>{
+      const id=window.location.hash.slice(1);
+      const match=LAB_ANCHORS.find(anchor=>anchor===id);
+      if(match)setActiveMobileLab(match);
+    };
+    syncFromHash();
+    window.addEventListener("hashchange",syncFromHash);
+    return()=>window.removeEventListener("hashchange",syncFromHash);
+  },[]);
+  useEffect(()=>{
+    if(typeof window==="undefined"||window.innerWidth>=768)return;
+    if(window.location.hash!==("#"+activeMobileLab))return;
+    const frame=window.requestAnimationFrame(()=>{
+      document.getElementById(activeMobileLab)?.scrollIntoView({behavior:"auto",block:"start"});
+    });
+    return()=>window.cancelAnimationFrame(frame);
+  },[activeMobileLab]);
   const t = COPY[language];
   const standalone = (import.meta.env.VITE_CHARTS_REVIEW === "true" ||
     import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true");
@@ -137,25 +158,30 @@ export function Academy() {
           </div>
         </section>
 
-        <nav aria-label="Academy lab navigation" className="sticky top-16 z-20 -mx-3 mt-9 border-y border-white/10 bg-[#090a0c]/95 py-2 shadow-[0_18px_35px_rgba(0,0,0,.3)] backdrop-blur-xl min-[380px]:-mx-5 sm:top-20 sm:-mx-8">
+        <nav aria-label="Academy lab navigation" className="veto-academy-lab-nav sticky top-16 z-20 -mx-3 mt-9 border-y border-white/10 bg-[#090a0c]/95 py-2 shadow-[0_18px_35px_rgba(0,0,0,.3)] backdrop-blur-xl min-[380px]:-mx-5 sm:top-20 sm:-mx-8">
           <div className="flex min-w-0 items-center gap-3 px-3 min-[380px]:px-5 sm:px-8">
             <div className="hidden shrink-0 border-r border-white/15 pr-4 text-[10px] font-bold tracking-[.13em] text-[#bb5a6f] lg:block">LABS / 09</div>
             <div className="flex min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto pb-1 touch-pan-x" style={{scrollbarWidth:"thin",scrollbarColor:"#343434 transparent"}}>
-              {LAB_ANCHORS.map((id,index)=><a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/[.035] px-3 py-2 text-[11px] font-semibold text-white/70 transition hover:border-[#923347]/60 hover:bg-[#923347]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#923347]">
+              {LAB_ANCHORS.map((id,index)=><a key={id} href={`#${id}`} onClick={()=>setActiveMobileLab(id)} aria-current={activeMobileLab===id?"location":undefined}
+                className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/[.035] px-3 py-2 text-[11px] font-semibold text-white/70 transition hover:border-[#923347]/60 hover:bg-[#923347]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#923347]">
                 <span className="font-mono text-[#bb5a6f]">{String(index+1).padStart(2,"0")}</span>{LAB_LABELS[language][index]}
               </a>)}
             </div>
           </div>
         </nav>
-        <AcademyRiskLab language={language} />
-        <AcademyMoneyLab language={language} />
-        <AcademyBondLab language={language} />
-        <AcademyCryptoLab language={language} />
-        <AcademyExecutionLab language={language} />
-        <AcademyStrategyLab language={language} />
-        <AcademyMonteCarloLab language={language} />
-        <AcademyBehaviorLab language={language} />
-        <AcademyResearchLab language={language} />
+        <div role="status" className="veto-academy-mobile-lab-state md:hidden">
+          <span>{language==="ru"?"Выбрана лаборатория":language==="hy"?"Ընտրված լաբորատորիա":"Selected lab"}</span>
+          <strong>{String(LAB_ANCHORS.indexOf(activeMobileLab)+1).padStart(2,"0")} / 09 · {LAB_LABELS[language][LAB_ANCHORS.indexOf(activeMobileLab)]}</strong>
+        </div>
+        <div className={activeMobileLab==="reality-lab"?"block":"hidden md:block"}><AcademyRiskLab language={language} /></div>
+        <div className={activeMobileLab==="money-lab"?"block":"hidden md:block"}><AcademyMoneyLab language={language} /></div>
+        <div className={activeMobileLab==="bond-lab"?"block":"hidden md:block"}><AcademyBondLab language={language} /></div>
+        <div className={activeMobileLab==="crypto-lab"?"block":"hidden md:block"}><AcademyCryptoLab language={language} /></div>
+        <div className={activeMobileLab==="execution-lab"?"block":"hidden md:block"}><AcademyExecutionLab language={language} /></div>
+        <div className={activeMobileLab==="strategy-lab"?"block":"hidden md:block"}><AcademyStrategyLab language={language} /></div>
+        <div className={activeMobileLab==="monte-carlo-lab"?"block":"hidden md:block"}><AcademyMonteCarloLab language={language} /></div>
+        <div className={activeMobileLab==="behavior-lab"?"block":"hidden md:block"}><AcademyBehaviorLab language={language} /></div>
+        <div className={activeMobileLab==="research-lab"?"block":"hidden md:block"}><AcademyResearchLab language={language} /></div>
         <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#923347]"/>{t.disclaimer}</div>
       </div>

@@ -86,3 +86,29 @@ test("V141 bookmarks and preferences validate input and fail closed on broken br
   assert.deepEqual(getBookmarkedChapters(broken),[]);
   assert.deepEqual(getReadingPreferences(broken),{theme:"night",scale:"regular",measure:"focused"});
 });
+
+test("V142 mobile Academy shows one lab at a time while desktop retains all nine",()=>{
+  const page=read("src/routes/academy.tsx");
+  const css=read("src/components/academy/academy-mobile-labs.css");
+  for(const id of ["reality-lab","money-lab","bond-lab","crypto-lab","execution-lab","strategy-lab","monte-carlo-lab","behavior-lab","research-lab"]){
+    assert.ok(page.includes('activeMobileLab==="'+id+'"'),"mobile lab selector missing "+id);
+  }
+  assert.ok(page.includes('window.addEventListener("hashchange",syncFromHash)'),"deep linked labs must be selectable");
+  assert.ok(page.includes('document.getElementById(activeMobileLab)?.scrollIntoView'),"hash navigation must scroll visible lab");
+  assert.ok(page.includes('"hidden md:block"'),"unselected labs must remain visible on desktop");
+  assert.ok(page.includes('aria-current={activeMobileLab===id?"location":undefined}'),"selected lab is accessible");
+  assert.ok(css.includes(".veto-academy-theme-page .veto-charts-academy-nav__inner"),"mobile nav scoped to Academy");
+  assert.ok(css.includes(".veto-academy-lab-nav"),"lab tab styling must be scoped");
+  assert.ok(!css.includes("body{"),"must not change Charts terminal global CSS");
+});
+
+test("V142 Academy learning labs use restrained burgundy, not bright historic orange-red",()=>{
+  for(const lab of ["risk","money","bond","crypto","execution","strategy","monte-carlo","behavior","research"]){
+    const src=read("src/components/academy/"+lab+"-lab.tsx");
+    assert.ok(!src.includes("#ff553d")&&!src.includes("#ff6652")&&!src.includes("#ff6753")&&!src.includes("#ff7764"),"bright accent still present in "+lab);
+    assert.ok(src.includes("#a95270")||src.includes("#d58fa5"),"new accent not applied to "+lab);
+  }
+  const research=read("src/components/academy/research-lab.tsx");
+  assert.ok(research.includes("min-[480px]:grid-cols-3"),"fold metrics must be readable on narrow phones");
+  assert.ok(research.includes("bg-[#cb92a5]"),"primary education fetch action needs accessible, restrained contrast");
+});

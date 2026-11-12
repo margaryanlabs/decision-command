@@ -51,13 +51,13 @@ function Field({label,value,onChange,max=100_000_000_000,step=1}:{label:string;v
     <span className="min-h-9 break-words text-xs leading-5 text-white/60">{label}</span>
     <input aria-label={label} type="number" inputMode="decimal" min={0} max={max} step={step} value={value}
       onChange={e=>{const next=Number(e.target.value);if(Number.isFinite(next))onChange(Math.max(0,Math.min(max,next)));}}
-      className="min-w-0 w-full bg-transparent font-mono text-lg font-semibold text-white outline-none focus:text-[#ff553d]"/>
+      className="min-w-0 w-full bg-transparent font-mono text-lg font-semibold text-white outline-none focus:text-[#a95270]"/>
   </label>;
 }
 function Metric({label,value,warning}:{label:string;value:string;warning?:boolean}){
   return <div className="min-w-0 rounded-xl border border-white/10 bg-white/[.02] p-4">
     <div className="text-xs text-white/50">{label}</div>
-    <div className={`mt-2 break-all font-mono text-xl font-bold min-[400px]:text-2xl ${warning?"text-[#ff6652]":"text-white"}`}>{value}</div>
+    <div className={`mt-2 break-all font-mono text-xl font-bold min-[400px]:text-2xl ${warning?"text-[#d58fa5]":"text-white"}`}>{value}</div>
   </div>;
 }
 const n=(v:number,d=2)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:d}).format(v);
@@ -74,12 +74,12 @@ export function AcademyCryptoLab({language}:{language:AcademyLanguage}){
   const gasField=(key:keyof GasExample,label:string)=><Field label={label} value={gas[key]} step={key==="gasUsed"?1000:0.5} onChange={val=>setGas(prev=>({...prev,[key]:val}))}/>;
   const tokenField=(key:keyof TokenExample,label:string)=><Field label={label} value={token[key]} step={key==="price"?0.05:1000} onChange={val=>setToken(prev=>({...prev,[key]:val}))}/>;
   return <section id="crypto-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
-    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#ff553d]"><Blocks className="size-4"/>{t.eyebrow}</div>
+    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#a95270]"><Blocks className="size-4"/>{t.eyebrow}</div>
     <h2 className="mt-4 max-w-4xl break-words text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
     <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.description}</p>
     <div role="group" aria-label="Crypto education tools" className="mt-8 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
       {(["bitcoin","gas","supply"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
-        className={`flex min-h-12 min-w-0 items-center justify-center gap-2 break-words rounded-xl border px-2 py-3 text-center text-xs font-semibold transition ${mode===id?"border-[#ff553d]/60 bg-[#ff553d]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>
+        className={`flex min-h-12 min-w-0 items-center justify-center gap-2 break-words rounded-xl border px-2 py-3 text-center text-xs font-semibold transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>
         {id==="bitcoin"?<Bitcoin className="size-4 shrink-0"/>:id==="gas"?<Fuel className="size-4 shrink-0"/>:<Blocks className="size-4 shrink-0"/>}{t[id]}
       </button>)}
     </div>
@@ -96,7 +96,7 @@ export function AcademyCryptoLab({language}:{language:AcademyLanguage}){
       </div>
     </div>
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4">
-      <TriangleAlert className="mt-1 size-4 shrink-0 text-[#ff553d]"/>
+      <TriangleAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/>
       <div className="text-xs leading-6 text-white/55">{t.caution}<div className="mt-2 font-semibold text-white/70">{t.units}</div></div>
     </div>
   </section>;
