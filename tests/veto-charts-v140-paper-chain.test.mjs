@@ -64,7 +64,7 @@ test("V140 SQL is strictly read-only, owner-scoped with public observers and bou
  assert.match(sql,/a\.public_observer IS TRUE/);
  assert.match(sql,/a\.owner_user_id=v_uid/);
  assert.match(sql,/p_limit>40/);
- assert.match(sql,/p_run_id=p_run_id/);
+ assert.match(sql,/t\\.run_id=p_run_id/);
  assert.match(sql,/f\.run_id=t\.run_id AND f\.slot=t\.slot/);
  assert.match(sql,/r\.decision='CLOSE' AND r\.fill_action='CLOSE'/);
  assert.match(sql,/FROM PUBLIC,anon,authenticated/);
