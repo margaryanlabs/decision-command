@@ -74,6 +74,9 @@ const content={
 } as const;
 
 export function VetoChartsLanding(){
+ const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
+   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
+ const memberLink=(signedIn:boolean)=>signedIn?"/account":existingUserOnly?"/login":"/register";
   const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
     navigator.language.toLowerCase().startsWith("ru"));
   const [showAllFeatures,setShowAllFeatures]=useState(false);
@@ -144,7 +147,7 @@ export function VetoChartsLanding(){
         <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
         <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
-        <Link to={signedIn?"/account":"/register"} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):t.signUp}<ArrowUpRight size={15}/></Link>
+        <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
       </div>
     </header>
     <main>
@@ -172,7 +175,7 @@ export function VetoChartsLanding(){
             <Link to="/veto-charts" className="vc86-cta-primary">
               {t.explore}<ArrowUpRight size={20}/>
             </Link>
-            <Link to={signedIn?"/account":"/register"} className="vc86-cta-secondary">
+            <Link to={memberLink(signedIn)} className="vc86-cta-secondary">
               {signedIn?(ru?"Личный кабинет":"Dashboard"):t.create}<ArrowRight size={18}/>
             </Link>
           </div>
@@ -261,7 +264,7 @@ export function VetoChartsLanding(){
         <div><small>{t.finalKicker}</small><h2>{t.finalHead}</h2><p>{t.finalBody}</p></div>
         <div className="vc106-final-actions">
           <Link to="/veto-charts" className="vc86-cta-secondary">{t.terminal}<ArrowUpRight size={19}/></Link>
-          <Link to={signedIn?"/account":"/register"} className="vc86-cta-primary">{signedIn?(ru?"Мой кабинет":"Dashboard"):t.create}<ArrowRight size={19}/></Link>
+          <Link to={memberLink(signedIn)} className="vc86-cta-primary">{signedIn?(ru?"Мой кабинет":"Dashboard"):existingUserOnly?t.logIn:t.create}<ArrowRight size={19}/></Link>
         </div>
       </section>
     </main>

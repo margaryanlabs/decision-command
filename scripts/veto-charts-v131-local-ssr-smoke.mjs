@@ -99,6 +99,23 @@ try{
     assert.ok(html.length>1000&&/VETO/i.test(html),
       "SSR route must render real app, not blank or fallback");
   }
+  if(process.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true"){
+    for(const [path,needle] of [
+      ["/","data-v86-landing"],["/login/","VETO ACCESS"],
+      ["/register/","VETO ACCESS"],["/account/","VETO ACCESS"],
+    ]){
+      const response=await fetch(origin+path,{
+        cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(7000),
+      });
+      assert.equal(response.status,200,"Charts storefront route must exist: "+path);
+      assert.match(response.headers.get("content-type")??"",/text\/html/);
+      const html=await response.text();
+      assert.ok(html.includes(needle),"V135 route renders wrong product: "+path);
+      if(path==="/")assert.ok(!html.includes("veto-home-hero"),
+        "Charts storefront must not render institutional landing");
+    }
+    console.log("PASS V135 actual storefront SSR: Charts home, OTP login/register and consumer account, no institutional landing");
+  }
   console.log("PASS V131 local Nitro SSR: Charts-only identity, health 200, private APIs 401, malformed IDs 400, Pages 200, no real orders or writes");
 }catch(error){
   console.error("FAIL V131 local Nitro SSR:",error instanceof Error?error.message.slice(0,220):"Unknown");

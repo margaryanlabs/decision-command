@@ -176,3 +176,22 @@ test("V134 controlled Paper auth uses one account code flow, not unverified magi
  assert.match(src,/controlledAccountAccess\?/);
  assert.match(src,/shouldCreateUser:!controlledAccountAccess/);
 });
+
+test("V135 Render Charts storefront uses Charts landing and consumer OTP pages",()=>{
+ const home=read("../src/routes/index.tsx");
+ const root=read("../src/routes/__root.tsx");
+ const account=read("../src/routes/_shell.account.tsx");
+ const shell=read("../src/routes/_shell.tsx");
+ const login=read("../src/routes/login.tsx");
+ const register=read("../src/routes/register.tsx");
+ const smoke=read("../scripts/veto-charts-v131-local-ssr-smoke.mjs");
+ assert.match(home,/VETO_CHARTS_PRODUCT_SITE/);
+ assert.match(home,/VetoChartsLanding/);
+ assert.match(root,/!chartsProductSite&&pathname!==/);
+ assert.match(root,/landing&&!chartsProductSite/);
+ assert.match(account,/chartsProductSite\)return <VetoChartsAccountPage/);
+ assert.match(shell,/pathname==="\/account"/);
+ assert.match(login,/VetoChartsAccountPage initialMode="login"/);
+ assert.match(register,/VetoChartsAccountPage initialMode="register"/);
+ assert.match(smoke,/PASS V135 actual storefront SSR/);
+});
