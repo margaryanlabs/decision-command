@@ -3,36 +3,93 @@ import {readFileSync} from "node:fs";
 import {test} from "node:test";
 
 const root=readFileSync("src/routes/__root.tsx","utf8");
+const review=readFileSync("review/charts/main.tsx","utf8");
+const reviewHtml=readFileSync("review/charts/index.html","utf8");
 const glass=readFileSync("src/components/charts/veto-charts-obsidian-glass.css","utf8");
+const scope='html[data-veto-charts-glass="true"]';
 
-test("Obsidian Glass is opt-in for the Charts product deployment",()=>{
+test("same visual skin loads in both product build architectures",()=>{
+  // SSR Charts site: never append the skin to the institutional app.
   assert.match(root,/import vetoChartsObsidianGlassCss from/);
   assert.match(root,/\.\.\.\(chartsProductSite \? \[\{ rel: "stylesheet", href: vetoChartsObsidianGlassCss \}\] : \[\]\)/);
+  assert.match(root,/data-veto-charts-glass=\{chartsProductSite \? "true" : undefined\}/);
+  // Static Charts Vite review: separate product entrypoint, not shared Intelligence.
+  assert.match(review,/import "@\/components\/charts\/veto-charts-obsidian-glass.css";/);
+  assert.match(reviewHtml,/<html lang="ru" data-veto-charts-glass="true">/);
 });
 
-test("visual system covers Charts workspaces without global body overrides",()=>{
-  for(const scope of [
-    '.v10-workspace[data-theme="dark"]',
-    '.vc86-landing[data-v106-landing]',
-    '.vc73-auth.vc110-auth',
-    '.vel-shell',
-    '.vcom-root',
-    '.veto-academy-theme-page',
-  ])assert.ok(glass.includes(scope),scope);
+test("responsive safety CSS remains the last stylesheet on SSR",()=>{
+  const skin=root.indexOf('href: vetoChartsObsidianGlassCss');
+  const responsive=root.indexOf('href: responsiveSafetyCss');
+  assert.ok(skin>0 && responsive>skin,"responsive constraints must override the optional skin");
+  assert.doesNotMatch(root.slice(responsive),/href: [a-zA-Z]+Css/);
+});
+
+test("all design surfaces require the Charts-only root marker",()=>{
+  const surfaces=[
+    ".v10-workspace",
+    ".vc86-landing",
+    ".vc73-auth",
+    ".vel-shell",
+    ".vcom-root",
+    ".veto-academy-theme-page",
+  ];
+  for(const surface of surfaces)assert.ok(glass.includes(scope+" "+surface),surface);
+  // Unscoped main selectors would inadvertently affect charts inside Intelligence.
+  assert.doesNotMatch(glass,/^\s*\.(?:v10-workspace|vc86-landing|vc73-auth|vel-shell|vcom-root|veto-academy-theme-page)(?:[.[:#\s,{]|$)/m);
   assert.doesNotMatch(glass,/^\s*(?:body|html|:root)\s*\{/m);
 });
 
-test("market data surfaces and statuses remain untouched",()=>{
-  for(const token of ["--v19-plot:","--v19-bull:","--v19-bear:","--v19-grid:"]){
-    assert.ok(!glass.includes(token),token);
-  }
-  for(const forbidden of [".v17-price-canvas {",".v10-canvas {",".veto-world-eye__gpu-canvas {"]){
-    assert.ok(!glass.includes(forbidden),forbidden);
+test("market and risk semantics never get cosmetic glass overrides",()=>{
+  for(const token of [
+    "--v19-plot:", "--v19-bull:", "--v19-bear:", "--v19-grid:",
+    "--pos:", "--neg:", "--warn:",
+  ])assert.ok(!glass.includes(token),token);
+  for(const forbidden of [
+    ".v17-price-canvas {", ".v10-canvas {", ".veto-world-eye__gpu-canvas {",
+    ".v10-ohlcv {", ".veto-world-eye__canvas {",
+  ])assert.ok(!glass.includes(forbidden),forbidden);
+});
+
+test("glass is optional and respects mobility, reduced motion and transparency",()=>{
+  assert.match(glass,/@supports \(\(backdrop-filter: blur\(1px\)\)/);
+  assert.match(glass,/@media \(min-width: 800px\)/);
+  assert.match(glass,/@media \(max-width: 799px\), \(prefers-reduced-transparency: reduce\)/);
+  assert.match(glass,/@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(glass,/-webkit-backdrop-filter: none;/);
+  assert.match(glass,/backdrop-filter: none;/);
+  assert.match(glass,/:focus-visible/);
+});
+
+test("core ink, muted ink and rose focus pass AA contrast on graphite",()=>{
+  const getHex=(name)=>{
+    const m=glass.match(new RegExp("--"+name+":\\s*(#[0-9a-f]{6})\\s*;","i"));
+    assert.ok(m,"missing token "+name);
+    return m[1];
+  };
+  const luminance=(hex)=>{
+    const a=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+    const [r,g,b]=a.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+  };
+  const ratio=(x,y)=>{
+    const [a,b]=[luminance(x),luminance(y)].sort((a,b)=>b-a);
+    return (a+.05)/(b+.05);
+  };
+  const surface=getHex("vog-graphite");
+  for(const label of ["vog-ink","vog-muted","vog-rose"]){
+    const contrast=ratio(getHex(label),surface);
+    assert.ok(contrast>=4.5,label+" contrast "+contrast.toFixed(2)+" is below WCAG AA");
   }
 });
 
-test("glass has a low-cost mobile and reduced-motion fallback",()=>{
-  assert.match(glass,/@media \(max-width: 799px\), \(prefers-reduced-transparency: reduce\)/);
-  assert.match(glass,/@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(glass,/backdrop-filter: none;/);
+test("stylesheet remains syntactically balanced",()=>{
+  const css=glass.replace(/\/\*[\s\S]*?\*\//g,"");
+  let count=0;
+  for(const char of css){
+    if(char==="{")count++;
+    if(char==="}")count--;
+    assert.ok(count>=0,"unmatched closing brace");
+  }
+  assert.equal(count,0,"unclosed stylesheet block");
 });
