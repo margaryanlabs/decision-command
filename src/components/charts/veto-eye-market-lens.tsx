@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp} from "lucide-react";
+import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp,ChevronLeft,ChevronRight} from "lucide-react";
 import {EYE_MARKETS,eyePrice,eyeUsdCompact,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
 
 const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
@@ -111,9 +111,9 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
          onClick={onRetry}>{ru?"Повторить":"Retry"}</button>:null}
        <div className="vel-tape-arrows" aria-label={ru?"Прокрутка рыночной ленты":"Market tape navigation"}>
          <button type="button" onClick={()=>moveTape(-1)} disabled={!tapeEdges.left}
-           aria-label={ru?"Рынки влево":"Scroll markets left"}><ChevronUp size={14}/></button>
+           aria-label={ru?"Рынки влево":"Scroll markets left"}><ChevronLeft size={15}/></button>
          <button type="button" onClick={()=>moveTape(1)} disabled={!tapeEdges.right}
-           aria-label={ru?"Рынки вправо":"Scroll markets right"}><ChevronDown size={14}/></button>
+           aria-label={ru?"Рынки вправо":"Scroll markets right"}><ChevronRight size={15}/></button>
        </div>
      </div>
    </div>
