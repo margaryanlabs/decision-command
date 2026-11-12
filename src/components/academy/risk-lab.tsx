@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Calculator, RotateCcw } from "lucide-react";
 import { calculateRiskLab, type RiskLabInput } from "@/domain/education/risk-math";
@@ -72,7 +73,7 @@ export function AcademyRiskLab({language}:{language:AcademyLanguage}){
       <h2 className="mt-4 max-w-[820px] text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2></div>
       <button type="button" onClick={()=>setValues(INITIAL)} className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-xs font-semibold text-white/75 hover:bg-white/[.05]"><RotateCcw className="size-4"/>{t.reset}</button>
     </div>
-    <p className="mt-5 max-w-[770px] text-sm leading-7 text-white/55">{t.intro}</p>
+    <AcademyLabIntro lab="risk" language={language} details={t.intro}/>
     <div className="mt-9 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,.95fr)]">
       <div className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-3 min-[410px]:grid-cols-2 sm:p-6">
         {FIELDS.map(({key,min,max,step})=><label key={key} className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/[.07] bg-[#0d0f11] p-3">
@@ -93,7 +94,7 @@ export function AcademyRiskLab({language}:{language:AcademyLanguage}){
           <Stat title={t.remaining} value={money(result.illustrativeEquityAfter)}/>
           <Stat title={t.expectancy} value={money(result.expectancy)}/>
         </div>
-        <div className="mt-auto flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4"><AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#a95270]"/><div className="text-[11px] leading-6 text-white/55">{t.caveat}<div className="mt-2 font-semibold text-white/80">{t.noForecast}</div></div></div>
+        <div className="mt-auto flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4"><AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#a95270]"/><div className="text-[11px] leading-6 text-white/55"><div className="font-semibold text-white/80">{t.noForecast}</div><AcademyLabMore language={language} text={t.caveat}/></div></div>
       </div>
     </div>
   </section>;
