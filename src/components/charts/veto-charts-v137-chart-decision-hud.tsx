@@ -4,6 +4,7 @@ import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
 import {formatVetoPrice} from "@/domain/veto-price-format";
+import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 
 export function VetoChartsV137DecisionHud({context,ru,onScenario}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
@@ -48,6 +49,17 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario}:{
      </div>
      <small>{ru?"Условные уровни из проверенных свечей. Требуются два следующих закрытия. Это не вход, стоп или рекомендация.":
        "Conditional levels from verified closed bars. Two future closes required. Not an entry, stop or recommendation."}</small>
+     <div className="v138-hud-provenance" data-v138-hud-provenance>
+       <small>{ru?"Рыночный срез":"Market snapshot"}</small>
+       <strong>{valid&&data.lastClose!==null?
+         new Date(data.lastClose).toLocaleString(ru?"ru-RU":"en-GB",{
+           timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
+         })+" UTC":"—"}</strong>
+       <span>{ru?"Только проверенные закрытые свечи · не прямой приказ боту":
+         "Verified closed candles only · not an instruction to a bot"}</span>
+     </div>
+     <VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
+       ru={ru} sourceReady={valid} above={data.above} below={data.below}/>
      <div className="v137-hud-veto">WAIT · NO TRADE
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
    </div>

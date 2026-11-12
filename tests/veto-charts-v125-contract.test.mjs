@@ -1,5 +1,6 @@
 import test from "node:test";
 import "./veto-charts-v129-paper-dock.test.mjs";
+import "./veto-charts-v138-risk-budget.test.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=(file)=>readFileSync(new URL(file,import.meta.url),"utf8");
