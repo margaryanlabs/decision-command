@@ -1,3 +1,4 @@
+import { AcademyRiskPractice } from "@/components/academy/academy-practice-cards";
 import { AcademyRiskMeaning } from "@/components/academy/academy-result-meaning";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
@@ -100,6 +101,13 @@ export function AcademyRiskLab({language}:{language:AcademyLanguage}){
         <div className="mt-auto flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4"><AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#a95270]"/><div className="text-[11px] leading-6 text-white/55"><div className="font-semibold text-white/80">{t.noForecast}</div><AcademyLabMore language={language} text={t.caveat}/></div></div>
       </div>
     </div>
+    <AcademyRiskPractice key={`${result.capital}:${result.totalLoss}`} language={language}
+      capital={result.capital} totalLoss={result.totalLoss}
+      onStress={()=>setValues(previous=>({
+        ...previous,leverage:Math.max(20,previous.leverage),
+        adverseMovePct:Math.max(6,previous.adverseMovePct),
+      }))}
+      onReset={()=>setValues(INITIAL)}/>
   </section>;
 }
 
