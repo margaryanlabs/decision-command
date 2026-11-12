@@ -587,6 +587,14 @@ export function VetoWorldEye({
           <VetoEyeHubLens ru={ru} name={ru?chosen.ru:chosen.en}
             description={ru?chosen.roleRu:chosen.roleEn}
             publisherCount={visiblePolicyDocs.filter(doc=>Math.abs(normLon(doc.publisherLon-chosen.lon))<=4&&Math.abs(doc.publisherLat-chosen.lat)<=4).length}/>
+          <nav className="vel-hub-shortcuts" aria-label={ru?"Быстрый переход к финансовому центру":"Jump to financial center"}>
+            <span>{ru?"ЦЕНТРЫ":"HUBS"}</span>
+            {["ldn","nyc","fra","dxb","sgp","tyo","hkg"].map(id=>{
+              const hub=HUBS.find(x=>x.id===id);
+              return hub?<button type="button" key={hub.id} aria-pressed={selected===hub.id}
+                onClick={()=>focus(hub)}>{ru?hub.ru:hub.en}</button>:null;
+            })}
+          </nav>
           <div className="vel-briefing-strip">
             {context?<VetoEyeGlobeBriefing ru={ru} context={context} ready={contextReady}
               observations={visibleEvents} worldFeeds={feeds} policyCount={visiblePolicyDocs.length}
