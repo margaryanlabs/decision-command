@@ -56,7 +56,7 @@ test("V141 Academy learning path and reader settings remain isolated from Charts
   const desk=read("src/components/academy/academy-learning-desk.tsx");
   const reader=read("src/routes/academy.book.tsx");
   const css=read("src/components/academy/academy-reader-premium.css");
-  assert.ok(academy.includes("<AcademyLearningDesk language={language} />"),"Academy desk visible");
+  assert.ok(academy.includes("<AcademyLearningDesk language={language} completedLabs={completedLabs} />"),"Academy desk visible");
   for(const marker of ["veto-academy-last-chapter","getFoundationMilestones","getCompletedChapters","getReaderProgress"])
     assert.ok(desk.includes(marker),"missing source-grounded progress: "+marker);
   for(const marker of ["toggleBookmark","data-reading-theme","data-reading-scale","matchingChapters","veto-reader-rule","veto-reader-paragraph","veto-reader-control"])
