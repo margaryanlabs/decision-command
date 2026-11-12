@@ -91,11 +91,11 @@ const copy = {
     direction:"Сценарий", publishPreview:"Опубликовать идею", error:"Укажите название от 6 символов, аргументы от 20 символов и условия отмены от 10 символов.",
     created:"Идея опубликована в Community. Её исходная версия сохранена.",
     detailNote:"Информация предназначена для исследования, а не для инвестиционной рекомендации.",
-    rightEyebrow:"RESEARCH DESK", rightTitle:"Доказательства важнее шума",
+    rightEyebrow:"ИССЛЕДОВАТЕЛЬСКИЙ ЦЕНТР", rightTitle:"Доказательства важнее шума",
     rightInfo:"Опубликованные идеи уже получают серверную временную метку и исходную запись. Проверенные результаты появятся отдельно после интеграции Evidence.",
     future:"ПЛАНИРУЕТСЯ", rightFeature1:"История версий",rightFeature2:"Paper Proof",rightFeature3:"Аргументированный Challenge",
     noItems:"По вашему запросу ничего не найдено.", clearFilter:"Сбросить фильтры",
-    discussionsTitle:"Обсуждения рынков", discussionsSub:"Разговоры по делу: контекст, аргументы и вопросы. Пока — примеры тем.",
+    discussionsKicker:"РЫНОЧНЫЕ ДИСКУССИИ",arenaKicker:"РАЗБОР АРГУМЕНТОВ",roomsKicker:"ИССЛЕДОВАТЕЛЬСКИЕ ГРУППЫ",visualExample:"ПРИМЕР",visualNote:"СХЕМА / НЕ РЕАЛЬНЫЕ КОТИРОВКИ",profileKicker:"ПРОФИЛЬ",discussionsTitle:"Обсуждения рынков", discussionsSub:"Разговоры по делу: контекст, аргументы и вопросы. Пока — примеры тем.",
     roomNote:"Комнаты и живые обсуждения подключатся после завершения системы безопасности и модерации.",
     topics:[
       ["BTC Research","Что считать настоящим подтверждением пробоя?","Рыночная структура"],
@@ -150,7 +150,7 @@ const copy = {
     rightInfo:"Public ideas now receive server timestamps and preserved originals. Verified results will be separate after Evidence integration.",
     future:"PLANNED",rightFeature1:"Version history",rightFeature2:"Paper Proof",rightFeature3:"Reasoned challenge",
     noItems:"No ideas match your search.",clearFilter:"Clear filters",
-    discussionsTitle:"Market discussions",discussionsSub:"Context, arguments and questions. Topic examples for now.",
+    discussionsKicker:"MARKET CONVERSATIONS",arenaKicker:"REASONED CHALLENGE",roomsKicker:"RESEARCH COLLECTIVES",visualExample:"EXAMPLE",visualNote:"ILLUSTRATION / NOT LIVE DATA",profileKicker:"PROFILE",discussionsTitle:"Market discussions",discussionsSub:"Context, arguments and questions. Topic examples for now.",
     roomNote:"Rooms and live discussions will open after safety and moderation are ready.",
     topics:[
       ["BTC Research","What truly confirms a breakout?","Market structure"],
@@ -172,10 +172,10 @@ const copy = {
 } as const;
 
 const candles = [74, 68, 72, 61, 64, 70, 59, 53, 60, 56, 50, 42, 49, 40, 35, 38, 31, 24, 28, 19];
-function IdeaChart({ symbol, label }: { symbol: string; label: string }) {
+function IdeaChart({ symbol, label, ru }: { symbol: string; label: string; ru:boolean }) {
   const wave = symbol === "ETH" ? 14 : symbol === "SOL" ? -7 : 0;
   return <div className="vcom-chart" role="img" aria-label={label}>
-    <div className="vcom-chart-top"><span>{symbol} / USD</span><span>VETO · EXAMPLE</span></div>
+    <div className="vcom-chart-top"><span>{symbol} / USD</span><span>VETO · {ru?"ПРИМЕР":"EXAMPLE"}</span></div>
     <svg viewBox="0 0 620 168" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="vcom-chart-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#B6576B" stopOpacity=".14"/><stop offset="1" stopColor="#B6576B" stopOpacity="0"/></linearGradient></defs>
       {[22,58,94,130].map(y=><line key={y} x1="0" y1={y} x2="620" y2={y} stroke="#3B343A" strokeOpacity=".55" strokeDasharray="3 6"/>)}
@@ -193,7 +193,7 @@ function IdeaChart({ symbol, label }: { symbol: string; label: string }) {
       })}
       <path d={symbol==="SOL"?"M460 58 Q535 75 620 118":"M460 56 Q535 35 620 17"} fill="none" stroke="#C57B91" strokeDasharray="5 5" strokeWidth="1.6"/>
     </svg>
-    <div className="vcom-chart-bottom"><span>RESEARCH VISUAL</span><span>NOT LIVE DATA</span></div>
+    <div className="vcom-chart-bottom"><span>{ru?"ИССЛЕДОВАТЕЛЬСКАЯ СХЕМА":"RESEARCH VISUAL"}</span><span>{ru?"НЕ КОТИРОВКИ":"NOT LIVE DATA"}</span></div>
   </div>;
 }
 
@@ -570,7 +570,7 @@ export function VetoChartsCommunity() {
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
                 </button>
-                {idea.sample ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote}/></button> : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+                {idea.sample ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button> : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
                 <div className="vcom-card-footer">
                   <button type="button" onClick={()=>void toggleRemote(idea,"like")} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
                   <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{(idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length)? <span>{idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length}</span>:null}</button>
@@ -581,17 +581,17 @@ export function VetoChartsCommunity() {
               {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
             </div>
           </>}
-          {tab==="discussions"&&<section className="vcom-topic-view"><div className="vcom-section-heading"><div><span className="vcom-eyebrow">MARKET CONVERSATIONS</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p></div></div>
+          {tab==="discussions"&&<section className="vcom-topic-view"><div className="vcom-section-heading"><div><span className="vcom-eyebrow">{t.discussionsKicker}</span><h2>{t.discussionsTitle}</h2><p>{t.discussionsSub}</p></div></div>
             {t.topics.map(([name,question,sub],i)=><div key={name} className="vcom-topic-card"><div className="vcom-topic-symbol">{i===0?"₿":i===1?"Ξ":"M"}</div><div><small>{name} · {sub}</small><h3>{question}</h3><p>{t.roomNote}</p></div><ArrowUpRight size={17}/></div>)}</section>}
-          {tab==="arena"&&<section className="vcom-arena-view"><span className="vcom-eyebrow">VETO / REASONED CHALLENGE</span><h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p><div className="vcom-arena-cases">
+          {tab==="arena"&&<section className="vcom-arena-view"><span className="vcom-eyebrow">VETO / {t.arenaKicker}</span><h2>{t.arenaTitle}</h2><p className="vcom-view-intro">{t.arenaSub}</p><div className="vcom-arena-cases">
             {(["bull","bear"] as const).map(side=><button key={side} type="button" className={`vcom-arena-case ${side}`} aria-pressed={caseSelected===side} onClick={()=>setCaseSelected(side)}>
               {side==="bull"?<TrendingUp size={25}/>:<TrendingDown size={25}/>}
-              <small>{side==="bull"?"BULL CASE":"BEAR CASE"}</small>
+              <small>{side==="bull"?t.bullCase:t.bearCase}</small>
               <h3>{side==="bull"?t.bullCase:t.bearCase}</h3><p>{side==="bull"?t.bullDesc:t.bearDesc}</p>
               <span>{caseSelected===side?t.chosen:t.chooseCase}<ArrowUpRight size={15}/></span>
             </button>)}
           </div><div className="vcom-inline-note"><ShieldCheck size={17}/>{t.arenaNotice}</div></section>}
-          {tab==="rooms"&&<section className="vcom-rooms-view"><span className="vcom-eyebrow">RESEARCH COLLECTIVES</span><h2>{t.roomsTitle}</h2><p className="vcom-view-intro">{t.roomsSub}</p><div className="vcom-room-grid">{t.roomList.map(([name,desc],i)=><article className="vcom-room" key={name}><span className="vcom-room-icon">{i===0?<ChartCandlestick/>:i===1?<Layers3/>:i===2?<ShieldCheck/>:<BookOpen/>}</span><h3>{name}</h3><p>{desc}</p><div><LockKeyhole size={14}/>{t.openLater}</div></article>)}</div></section>}
+          {tab==="rooms"&&<section className="vcom-rooms-view"><span className="vcom-eyebrow">{t.roomsKicker}</span><h2>{t.roomsTitle}</h2><p className="vcom-view-intro">{t.roomsSub}</p><div className="vcom-room-grid">{t.roomList.map(([name,desc],i)=><article className="vcom-room" key={name}><span className="vcom-room-icon">{i===0?<ChartCandlestick/>:i===1?<Layers3/>:i===2?<ShieldCheck/>:<BookOpen/>}</span><h3>{name}</h3><p>{desc}</p><div><LockKeyhole size={14}/>{t.openLater}</div></article>)}</div></section>}
         </main>
         <aside className="vcom-right">
           <div className="vcom-right-sticky">
@@ -619,7 +619,7 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
-        {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+        {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
           {displayedComments.length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:displayedComments.map((comment,i)=><p key={i} className="vcom-preview-comment"><strong>{comment.name}</strong>{comment.body}</p>)}
@@ -631,7 +631,7 @@ export function VetoChartsCommunity() {
         <p className="vcom-detail-disclaimer">{t.detailNote} {selected.sample?t.previewText:""}</p>
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
-      <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
+      <div className="vcom-modal-head"><span>VETO / {t.profileKicker}</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
       <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p>{!profileAuthor&&community.user&&<div className="vcom-profile-edit"><label>{t.profileName}<input maxLength={48} value={profileDraft} onChange={e=>setProfileDraft(e.target.value)}/></label><label>{t.profileBio}<textarea rows={3} maxLength={300} value={profileBio} onChange={e=>setProfileBio(e.target.value)}/></label><button className="vcom-primary" disabled={busy||profileDraft.trim().length<2} type="button" onClick={()=>void saveProfile()}>{busy?t.waiting:t.profileSave}</button></div>}{profileAuthorId&&profileAuthorId!==community.user?.id&&<button type="button" disabled={busy} className="vcom-secondary vcom-follow" onClick={()=>void changeFollow()}><Users size={15}/>{community.follows.includes(profileAuthorId)?t.following:t.follow}</button>}<div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>
         {profileIdeas.length===0?<p>{t.myIdeasEmpty}</p>:profileIdeas.map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}
         </div>{notice&&<p className="vcom-notice" role="status">{notice}</p>}</div>
