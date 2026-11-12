@@ -46,7 +46,10 @@ test("interactive map has verified policy-source tags, finance/world switches an
  assert.match(earth,/aria-pressed=\{liteLayer==="world"\}/);
  assert.match(earth,/liteMode&&liteLayer==="world"\?\[\]:visiblePolicyDocs/);
  assert.match(earth,/Source-neutral geographical connections/);
- assert.doesNotMatch(earth,/className="vel-globe-canvas"[\s\S]*?<VetoEyeGlobeBriefing/);
+ const canvasStart=earth.indexOf('className="veto-world-eye__canvas-wrap vel-globe-canvas"');
+ const belowGlobe=earth.indexOf('className="vel-briefing-strip"',canvasStart);
+ assert.ok(canvasStart>=0&&belowGlobe>canvasStart);
+ assert.doesNotMatch(earth.slice(canvasStart,belowGlobe),/VetoEyeGlobeBriefing/);
 });
 test("V6 uses scoped obsidian and burgundy rather than cold cyan panels; mobile keeps no giant central overlay",()=>{
  const css=read("src/components/charts/veto-eye-v6.css");
