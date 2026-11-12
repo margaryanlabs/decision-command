@@ -227,6 +227,22 @@ export function VetoChartsCommunity() {
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
   const [form,setForm] = useState({title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
     direction:"neutral" as Direction,thesis:"",risk:""});
+  // Chart → Idea Studio handoff: market/timeframe only, no invented chart evidence.
+  useEffect(()=>{
+    if(typeof window==="undefined")return;
+    const params=new URLSearchParams(window.location.search);
+    if(params.get("compose")!=="1")return;
+    const candidate=(params.get("symbol")||"BTC").toUpperCase();
+    const symbol=/^[A-Z0-9._-]{1,24}$/.test(candidate)?candidate:"BTC";
+    const candidateTimeframe=(params.get("timeframe")||"4h").toLowerCase();
+    const timeframe:CommunityTimeframe=(["15m","1h","4h","1d"] as string[])
+      .includes(candidateTimeframe)?candidateTimeframe as CommunityTimeframe:"4h";
+    setForm(previous=>({...previous,symbol,timeframe}));
+    setStudioOpen(true);
+    const url=new URL(window.location.href);
+    url.searchParams.delete("compose");
+    window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+  },[]);
   const [busy,setBusy] = useState(false);
   const [reportOpen,setReportOpen] = useState(false);
   const [reportText,setReportText] = useState("");
@@ -481,7 +497,7 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>{t.studio}</span><button type="button" aria-label={t.close} onClick={()=>{setStudioOpen(false);setNotice("");}}><X size={19}/></button></div>
       <div className="vcom-modal-content"><h2 id="vcom-studio-title">{t.studioTitle}</h2><p>{t.studioText}</p>{!community.user&&<Link className="vcom-auth-prompt" to="/login">{t.signInPrompt}<ArrowUpRight size={15}/></Link>}
         <label>{t.title}<input maxLength={140} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder={t.titlePlaceholder}/></label>
-        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{["BTC","ETH","SOL"].map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{(["15m","1h","4h","1d"] as CommunityTimeframe[]).map(x=><option value={x} key={x}>{x.toUpperCase()}</option>)}</select></label></div>
+        <div className="vcom-form-grid"><label>{t.symbol}<select value={form.symbol} onChange={e=>setForm({...form,symbol:e.target.value})}>{Array.from(new Set(["BTC","ETH","SOL",form.symbol])).map(x=><option key={x}>{x}</option>)}</select></label><label>{t.horizon}<select value={form.timeframe} onChange={e=>setForm({...form,timeframe:e.target.value})}>{(["15m","1h","4h","1d"] as CommunityTimeframe[]).map(x=><option value={x} key={x}>{x.toUpperCase()}</option>)}</select></label></div>
         <div className="vcom-form-direction"><span>{t.direction}</span><div>{(["long","short","neutral"] as const).map(d=><button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>{d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}</button>)}</div></div>
         <label>{t.thesis}<textarea rows={5} value={form.thesis} onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
         <label>{t.risk}<textarea rows={3} value={form.risk} onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
