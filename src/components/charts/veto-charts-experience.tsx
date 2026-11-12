@@ -1458,6 +1458,9 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
+            <a className="vcom-chart-share-idea" href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}>
+              <MessageSquare size={15}/>{ru?"Опубликовать идею по этому рынку":"Publish an idea for this market"}<ArrowUpRight size={13}/>
+            </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
               ["research", "Research Lab"],
