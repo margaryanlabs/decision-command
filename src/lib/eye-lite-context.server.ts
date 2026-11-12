@@ -51,6 +51,7 @@ const rssFeeds:ReadonlyArray<{source:EyeRssSource;url:string}>=[
   {source:"COINDESK",url:"https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"},
   {source:"BBC_BUSINESS",url:"https://feeds.bbci.co.uk/news/business/rss.xml"},
   {source:"FEDERAL_RESERVE",url:"https://www.federalreserve.gov/feeds/press_all.xml"},
+  {source:"FORKLOG",url:"https://forklog.com/feed/"},
 ];
 async function rssFeed(url:string,source:EyeRssSource,now:number):Promise<EyeHeadline[]>{
   const response=await fetch(url,{signal:AbortSignal.timeout(FETCH_TIMEOUT),cache:"no-store",
@@ -65,7 +66,7 @@ async function rssNews(now:number):Promise<EyeHeadline[]>{
   if(results.every(r=>r.status==="rejected"))throw Error("RSS_ALL_UNAVAILABLE");
   const seen=new Set<string>();
   return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;})
-    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,18);
+    .sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,24);
 }
 /** GDELT broad discovery + publisher RSS resilience, both labelled by original source. */
 async function newsItems(now:number):Promise<EyeHeadline[]>{
@@ -76,7 +77,7 @@ async function newsItems(now:number):Promise<EyeHeadline[]>{
   ].sort((a,b)=>b.publishedAt-a.publishedAt);
   if(!items.length&&gdelt.status==="rejected"&&rss.status==="rejected")throw Error("NEWS_ALL_UNAVAILABLE");
   const seen=new Set<string>();
-  return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;}).slice(0,18);
+  return items.filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;}).slice(0,24);
 }
 const blockedSocial=/\b(?:onlyfans|camgirls?|porn|xxx|memes?|stickers?|sex\s+party|nsfw|pussy|fucky|femdom|findom|fetish|escorts?|nudes?|casino|airdrop|giveaway|free\s+signals?|join\s+(my|our)\s+telegram|buy\s+followers|adult\s+content)\b/i;
 async function socialItems(now:number):Promise<EyePost[]>{
