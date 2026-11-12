@@ -201,3 +201,67 @@
   .vel-shell .vel-stat small{font-size:8px!important}
 }
 @media(prefers-reduced-motion:reduce){.vel-shell .vel-radar{transition:none}}
+
+/* V4.2 screenshot correction — no floating card is allowed over the Earth.
+   The research dock is part of the normal globe-room flow on ALL viewports. */
+.vel-shell .vel-observatory-layout{display:block;grid-template-columns:none}
+.vel-shell .vel-globe-room{min-width:0;width:100%}
+.vel-shell .vel-briefing-strip{position:relative;z-index:2;width:100%;background:#090c10;border-top:1px solid #2a323b}
+.vel-shell .vel-briefing-strip .vel-radar,
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false],
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=true]{
+  position:relative;inset:auto;top:auto;right:auto;bottom:auto;left:auto;
+  transform:none;display:flex;width:100%;max-width:none;max-height:none;
+  border:0;border-radius:0;box-shadow:none;backdrop-filter:none;
+  background:#0a0e13;transition:none;overflow:visible;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-top{
+  min-height:0;padding:6px 14px 0;border-bottom:0;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-collapse{display:none}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-stamp{display:none}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;
+  gap:6px 12px;padding:3px 14px 10px;align-items:center;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek-eyebrow,
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek-tail{display:none}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek>strong{
+  grid-column:1;grid-row:1;font-size:12px;line-height:1.5;min-width:0;
+  max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek>button{
+  grid-column:2;grid-row:1;min-width:82px;min-height:34px;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=true] .vel-radar-top{
+  padding:10px 14px;border-bottom:1px solid #2d363f;
+}
+.vel-shell .vel-briefing-strip .vel-radar[data-expanded=true] .vel-radar-body{
+  max-height:310px;overflow:auto;overscroll-behavior:contain;
+}
+.vel-shell .vel-evidence-details{display:block;margin:0;border-top:1px solid #2e363e;background:#080b10}
+.vel-shell .vel-evidence-details summary{
+  display:flex;align-items:center;gap:10px;min-height:49px;padding:12px 19px;
+  list-style:none;cursor:pointer;color:#d7e0e8;font-size:11px;font-weight:700;
+}
+.vel-shell .vel-evidence-details summary::-webkit-details-marker{display:none}
+.vel-shell .vel-evidence-details summary>svg{flex:none;color:#9aaebd}
+.vel-shell .vel-evidence-details summary>span:not(.vel-evidence-chevron){flex:1;min-width:0}
+.vel-shell .vel-evidence-details summary>small{font-size:10px;font-weight:500;color:#8999a7;white-space:nowrap}
+.vel-shell .vel-evidence-chevron{font-size:20px;line-height:1;color:#c0ced8}
+.vel-shell .vel-evidence-details[open] .vel-evidence-chevron{transform:rotate(180deg)}
+.vel-shell .vel-evidence-details summary:focus-visible{outline:2px solid #9bafc0;outline-offset:-3px}
+.vel-shell .vel-evidence-details .vel-desk{
+  border:0;border-top:1px solid #26313b;display:flex;flex-direction:column;background:#0a0c10;
+}
+.vel-shell .vel-evidence-details .vel-desk-stream{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:680px){
+ .vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-top{padding:5px 10px 0}
+ .vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek{padding:3px 10px 8px;gap:8px}
+ .vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek>strong{font-size:11px}
+ .vel-shell .vel-briefing-strip .vel-radar[data-expanded=false] .vel-radar-peek>button{min-width:69px;min-height:30px}
+ .vel-shell .vel-briefing-strip .vel-radar[data-expanded=true] .vel-radar-body{max-height:235px}
+ .vel-shell .vel-evidence-details summary{padding:11px 12px;gap:7px}
+ .vel-shell .vel-evidence-details summary>small{font-size:9px}
+ .vel-shell .vel-evidence-details .vel-desk-stream{display:grid;grid-template-columns:1fr}
+}
