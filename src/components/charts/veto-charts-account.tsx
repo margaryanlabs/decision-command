@@ -233,6 +233,30 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   },[loadMember]);
 
   useEffect(()=>{
+    // Only a verified Charts session can request a single transactional
+    // welcome. The server's owner-bound unique mail ledger prevents repeats.
+    // No outbound email until sender + reply-to are independently verified.
+    if(!member?.user.id||!member.user.email_confirmed_at)return;
+    const joined=Date.parse(member.user.created_at);
+    if(!Number.isFinite(joined)||Date.now()-joined>21*86_400_000||joined>Date.now())return;
+    let active=true;
+    const trigger=async()=>{
+      try{
+        const {data,error:sessionError}=await client?.auth.getSession()??{data:{session:null},error:null};
+        if(sessionError||!active||data.session?.user.id!==member.user.id)return;
+        await fetch("/api/vc-communications/welcome",{
+          method:"POST",cache:"no-store",
+          headers:{Authorization:"Bearer "+data.session.access_token},
+        });
+      }catch{
+        // Welcome is noncritical: never block access or show raw mail errors.
+      }
+    };
+    void trigger();
+    return()=>{active=false;};
+  },[member?.user.id,member?.user.email_confirmed_at,member?.user.created_at]);
+
+  useEffect(()=>{
     const initData=readTelegramInitData();
     if(!initData)return;
     setTelegramReady(true);
