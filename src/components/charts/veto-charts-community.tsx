@@ -820,19 +820,20 @@ export function VetoChartsCommunity() {
         {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
-          {displayedComments.length===0?<p className="vcom-empty-comments">{t.commentsEmpty}</p>:displayedComments.map((comment,i)=><div key={comment.id||i} className="vcom-preview-comment">
-            <strong>{comment.name}</strong><p>{comment.body}</p>
-            {comment.id&&<button className="vcom-comment-report-button" type="button" onClick={()=>{
-              setReportedCommentId(reportedCommentId===comment.id?null:comment.id);
-              setReportedCommentReason("");
-            }}><ShieldAlert size={13}/>{t.commentReport}</button>}
-            {comment.id&&reportedCommentId===comment.id&&<div className="vcom-comment-report-editor">
-              <textarea rows={3} maxLength={1000} placeholder={t.commentReportReason}
-                value={reportedCommentReason} onChange={e=>setReportedCommentReason(e.target.value)}/>
-              <button className="vcom-secondary" type="button" disabled={busy||reportedCommentReason.trim().length<15}
-                onClick={()=>void submitCommentReport()}>{busy?t.waiting:t.report}</button>
+          {displayedComments.length===0
+            ?<p className="vcom-empty-comments">{t.commentsEmpty}</p>
+            :<div className="vcom-thread-list" aria-label={t.discussionThread}>
+              {rootComments.map((comment,i)=><div className="vcom-thread" key={comment.id||i}>
+                {commentNode(comment)}
+                {repliesTo(comment.id).length>0&&<div className="vcom-thread-children">
+                  {repliesTo(comment.id).map(reply=>commentNode(reply,true))}
+                </div>}
+              </div>)}
             </div>}
-          </div>)}
+          {replyTarget&&<div className="vcom-reply-target">
+            <MessageCircle size={15}/><span>{t.replyTo} <strong>{replyTarget.name}</strong></span>
+            <button type="button" onClick={()=>setReplyTarget(null)} aria-label={t.cancelReply}><X size={15}/></button>
+          </div>}
           <label htmlFor="vcom-comment">{t.response}</label><textarea id="vcom-comment" value={discussionDraft} onChange={e=>setDiscussionDraft(e.target.value)} rows={3} placeholder={t.responsePlaceholder}/>
           <button type="button" className="vcom-primary" disabled={busy||discussionDraft.trim().length<3} onClick={()=>void addComment()}><Send size={15}/>{busy?t.waiting:selected.sample?t.sendPreview:t.send}</button>
         </div>
