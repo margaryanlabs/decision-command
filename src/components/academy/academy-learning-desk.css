@@ -1,0 +1,36 @@
+/* Scoped Academy journey cards. Design language: obsidian, ash, restrained burgundy. */
+.academy-learning-desk{position:relative;margin:6px 0 56px;padding:clamp(22px,3vw,38px);border:1px solid rgba(208,184,190,.12);border-radius:24px;background:radial-gradient(ellipse 80% 110% at 95% 0%,rgba(107,32,51,.16),transparent 65%),linear-gradient(145deg,#111114,#09090c);color:#f4f0f0;box-shadow:0 34px 100px rgba(0,0,0,.18)}
+.academy-learning-desk *{box-sizing:border-box}
+.academy-learning-desk__intro{display:flex;gap:18px;align-items:end;justify-content:space-between;margin-bottom:25px}
+.academy-learning-desk__intro>div{min-width:0}
+.academy-learning-desk__eyebrow{font-size:10px;font-weight:750;letter-spacing:.18em;color:#c18c9e;margin:0 0 9px}
+.academy-learning-desk__intro h2{font-size:clamp(25px,3vw,39px);font-weight:800;line-height:1.1;letter-spacing:-.045em;max-width:700px;margin:0}
+.academy-learning-desk__intro>p{font-size:13px;line-height:1.75;color:#99949c;max-width:300px;margin:0}
+.academy-learning-desk__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.86fr) minmax(0,.9fr);gap:13px;align-items:stretch}
+.academy-learning-desk__feature,.academy-learning-desk__chart,.academy-learning-desk__tile{min-width:0;border:1px solid rgba(208,184,190,.13);border-radius:17px;padding:22px;background:rgba(255,255,255,.025)}
+.academy-learning-desk__feature{display:flex;flex-direction:column;background:linear-gradient(145deg,rgba(118,39,63,.20),rgba(255,255,255,.02));border-color:rgba(159,73,99,.30)}
+.academy-learning-desk__top{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.13em;color:#d7adb9;font-weight:750}
+.academy-learning-desk__top>svg{flex:none;color:#c2778e}
+.academy-learning-desk__chapter{display:flex;flex-direction:column;gap:9px;margin:23px 0 auto;font-size:clamp(17px,2vw,26px);line-height:1.35;letter-spacing:-.03em;font-weight:700;min-height:108px}
+.academy-learning-desk__chapter>span{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#bcacb4}
+.academy-learning-desk__reading-progress{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#c8b5bb;margin:14px 0 9px}
+.academy-learning-desk__track{height:4px;border-radius:20px;background:rgba(255,255,255,.10);overflow:hidden}
+.academy-learning-desk__track>div{height:100%;border-radius:20px;background:#af5774;transition:width .2s}
+.academy-learning-desk__cta{margin-top:20px;min-height:44px;display:inline-flex;align-items:center;justify-content:space-between;gap:12px;width:max-content;max-width:100%;padding:9px 14px;border:1px solid rgba(186,90,119,.48);border-radius:10px;color:#f5e9ed!important;background:rgba(147,57,78,.2);font-size:12px;font-weight:750;text-decoration:none!important}
+.academy-learning-desk__cta:hover{background:rgba(147,57,78,.35)}
+.academy-learning-desk__stack{display:grid;gap:13px;grid-template-rows:1fr 1fr;min-width:0}
+.academy-learning-desk__tile{display:flex;flex-direction:column;padding:19px}
+.academy-learning-desk__tile>p{font-size:12px;line-height:1.7;color:#aaa6aa;margin:13px 0 16px}
+.academy-learning-desk__tile-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:12px}
+.academy-learning-desk__tile-bottom>span{font-size:12px;color:#d29aab;letter-spacing:.08em}
+.academy-learning-desk__tile-bottom a{display:inline-flex;align-items:center;gap:5px;color:#e3cad3;text-decoration:none;font-size:11px;font-weight:750}
+.academy-learning-desk__chart{display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(160deg,rgba(78,64,73,.12),rgba(52,28,37,.07))}
+.academy-learning-desk__chart-lines{margin-top:25px;opacity:.95;flex:1;min-height:95px;max-height:152px}
+.academy-learning-desk__chart-lines svg{height:100%;width:100%}
+.academy-learning-desk__chart>p{font-size:12px;line-height:1.7;color:#aaa6aa;margin:10px 0 0}
+.academy-learning-desk__chart>.academy-learning-desk__cta{margin-top:auto}
+.academy-learning-desk__footnote{font-size:10px;line-height:1.6;color:#747179;margin:17px 0 0}
+.academy-learning-desk a:focus-visible{outline:2px solid #cf8aa2;outline-offset:4px}
+@media(max-width:1050px){.academy-learning-desk__grid{grid-template-columns:1fr 1fr}.academy-learning-desk__chart{grid-column:1 / -1}.academy-learning-desk__chart-lines{max-height:100px}.academy-learning-desk__chart>.academy-learning-desk__cta{margin-top:17px}}
+@media(max-width:680px){.academy-learning-desk{padding:18px;border-radius:17px;margin:0 0 36px}.academy-learning-desk__intro{display:block}.academy-learning-desk__intro>p{max-width:none;margin-top:12px}.academy-learning-desk__grid{grid-template-columns:minmax(0,1fr)}.academy-learning-desk__stack{grid-template-rows:auto}.academy-learning-desk__chart{grid-column:auto}.academy-learning-desk__chapter{min-height:70px}.academy-learning-desk__tile{min-height:160px}.academy-learning-desk__chart-lines{max-height:95px}}
+@media(prefers-reduced-motion:reduce){.academy-learning-desk__track>div{transition:none}}
