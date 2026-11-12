@@ -1,3 +1,4 @@
+import { AcademyExecutionPractice } from "@/components/academy/academy-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { ArrowDownUp, Activity, AlertTriangle, Layers3 } from "lucide-react";
@@ -149,6 +150,9 @@ export function AcademyExecutionLab({language}:{language:AcademyLanguage}){
         <Value label={t.remainingMargin} value={"$"+fmt(perp.hypotheticalRemainingMargin,4)} accent={perp.hypotheticalRemainingMargin<0}/>
       </div>
     </div>}
+    {mode==="book"&&<AcademyExecutionPractice key={`${fill.side}:${fill.quantity}:${fill.filled}:${fill.remaining}:${fill.takerFeeBps}`}
+      language={language} requested={fill.quantity} filled={fill.filled} remaining={fill.remaining}
+      onStress={()=>setQuantity(12)} onReset={()=>setQuantity(6)}/>}
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55">
       <AlertTriangle className="mt-1 size-4 shrink-0 text-[#a95270]"/>
       <AcademyLabMore language={language} text={mode==="book"?t.cautionBook:t.cautionPerp}/>
