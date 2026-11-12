@@ -34,3 +34,9 @@
 @media(max-width:1050px){.academy-learning-desk__grid{grid-template-columns:1fr 1fr}.academy-learning-desk__chart{grid-column:1 / -1}.academy-learning-desk__chart-lines{max-height:100px}.academy-learning-desk__chart>.academy-learning-desk__cta{margin-top:17px}}
 @media(max-width:680px){.academy-learning-desk{padding:18px;border-radius:17px;margin:0 0 36px}.academy-learning-desk__intro{display:block}.academy-learning-desk__intro>p{max-width:none;margin-top:12px}.academy-learning-desk__grid{grid-template-columns:minmax(0,1fr)}.academy-learning-desk__stack{grid-template-rows:auto}.academy-learning-desk__chart{grid-column:auto}.academy-learning-desk__chapter{min-height:70px}.academy-learning-desk__tile{min-height:160px}.academy-learning-desk__chart-lines{max-height:95px}}
 @media(prefers-reduced-motion:reduce){.academy-learning-desk__track>div{transition:none}}
+
+/* V144: actual voluntary practice checkpoints, never an accredited result. */
+.academy-learning-desk__lab-count{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#d29aab}
+.academy-learning-desk__lab-track{margin-top:13px;width:100%;height:4px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.10)}
+.academy-learning-desk__lab-track>span{display:block;height:100%;border-radius:8px;background:#a95473;transition:width .2s}
+@media(prefers-reduced-motion:reduce){.academy-learning-desk__lab-track>span{transition:none}}
