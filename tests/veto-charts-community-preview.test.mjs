@@ -6,11 +6,16 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const page = read("src/components/charts/veto-charts-community.tsx");
 const css = read("src/components/charts/veto-charts-community.css");
 const route = read("src/routes/community.tsx");
+const review = read("review/charts/main.tsx");
+const preview = read("scripts/prepare-charts-render-preview.mjs");
 const landing = read("src/components/charts/veto-charts-v86-landing.tsx");
 const chart = read("src/components/charts/veto-charts-experience.tsx");
 
 test("VETO Community has its own registered route and Charts entry points", () => {
   assert.match(route, /createFileRoute\("\/community"\)/);
+  assert.match(review, /path:"\/community"/);
+  assert.match(review, /VetoChartsCommunity/);
+  assert.match(preview, /"community"/);
   assert.match(landing, /<Link to="\/community"/);
   assert.match(chart, /to="\/community"/);
 });
