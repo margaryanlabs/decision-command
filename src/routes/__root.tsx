@@ -124,10 +124,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // design-system + responsive CSS keep their established final positions.
       { rel: "stylesheet", href: vetoLightAppearanceCss },
       { rel: "stylesheet", href: vetoDesignSystemCss },
+      // Charts-only visual layer. Load before the final touch/accessibility safeguards.
+      ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
       // Touch, safe-area and small-screen constraints must remain last.
       { rel: "stylesheet", href: responsiveSafetyCss },
-      // Charts-only visual layer: never restyle standalone Intelligence workspaces.
-      ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
       { rel: "shortcut icon", href: "/veto-mark.svg", type: "image/svg+xml" },
     ],
@@ -140,7 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
