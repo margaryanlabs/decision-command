@@ -5,9 +5,11 @@ import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
+import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,onScenario}:{
+export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
+ onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;
 }){
  const data=buildV125DecisionSurface(context);
  const valid=data.state==="READY";
@@ -17,6 +19,7 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario}:{
    [...candidates].sort((a,b)=>Math.abs(a.trigger!-data.currentPrice!)-
      Math.abs(b.trigger!-data.currentPrice!))[0]??null:candidates[0]??null;
  const secondary=candidates.find(s=>s!==primary)??null;
+ const paperReview=buildChartPaperReviewReceipt(context,primary);
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
    data.regime==="DOWN"?(ru?"Снижение":"Down"):
    data.regime==="RANGE"?(ru?"Диапазон":"Range"):"—"):"—";
@@ -58,6 +61,14 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario}:{
        <span>{ru?"Только проверенные закрытые свечи · не прямой приказ боту":
          "Verified closed candles only · not an instruction to a bot"}</span>
      </div>
+     {paperReview&&<div className="v139-review-entry" data-v139-chart-paper-entry>
+       <span>{ru?"Сценарий · независимый серверный журнал":"Scenario · independent server ledger"}</span>
+       <button type="button" onClick={()=>onReviewPaper(paperReview)}>
+         {ru?"Сверить с Paper-журналом":"Compare with Paper ledger"}<ArrowUpRight size={13}/>
+       </button>
+       <small>{ru?"Решение графика не запускало бота. Серверные записи пока не связаны общим Decision ID.":
+         "This chart scenario did not start a bot. Server records have no shared Decision ID yet."}</small>
+     </div>}
      <VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
        ru={ru} sourceReady={valid} above={data.above} below={data.below}/>
      <div className="v137-hud-veto">WAIT · NO TRADE
