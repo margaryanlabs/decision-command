@@ -50,7 +50,7 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
    });
  };
  const featured=EYE_MARKETS.filter(symbol=>report.markets.some(x=>x.symbol===symbol));
- const visibleFeatured=featured.length?featured:EYE_MARKETS;
+ const visibleFeatured=featured;
  const markets=useMemo(()=>{
    const q=query.trim().toLowerCase();
    const chosen=report.markets.filter(x=>(!q||x.symbol.toLowerCase().includes(q))&&
@@ -65,10 +65,15 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
      <small>{ru?"Hyperliquid · обновление ~90 с":"Hyperliquid · refresh ~90s"}</small>
    </div>
    <div className="vel-mkt-assets">
+     {!visibleFeatured.length?<div className="vel-market-unavailable" role="status">
+       {report.observedAt===0
+         ?(ru?"Загружаем подтверждённые рынки…":"Loading observed markets…")
+         :(ru?"Рынок Hyperliquid недоступен. Данные не подменяются примерными котировками.":"Hyperliquid is unavailable. No sample quotes are substituted.")}
+     </div>:null}
      {visibleFeatured.map(symbol=>{
        const quote=report.markets.find(x=>x.symbol===symbol);
        return <button type="button" key={symbol} data-active={selected===symbol}
-         disabled={report.markets.length>0&&!quote} onClick={()=>onSelect(symbol)}>
+         disabled={!quote} onClick={()=>onSelect(symbol)}>
          <span className="vel-mkt-symbol"><span className="vel-mkt-orb" data-coin={symbol}/><strong>{symbol}</strong>
            <span className="vel-mkt-change" data-move={quote?(quote.change24hPct>=0?"up":"down"):"none"}>
              {quote?percent(quote.change24hPct):"—"}
