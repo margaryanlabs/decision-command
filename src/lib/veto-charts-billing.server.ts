@@ -178,7 +178,7 @@ export async function chartsAccountSnapshot(userId:string){
    }:legacyActive?{
     tier:"PRO",cycle:"legacy",status:"legacy",
     activeFrom:legacy.data?.updated_at??new Date().toISOString(),
-    activeUntil:legacy.data!.active_until,
+    activeUntil:legacy.data?.active_until??"",
     cancelAtPeriodEnd:false,
    }:null,
    orders:orders.data??[],notifications:notices.data??[],
