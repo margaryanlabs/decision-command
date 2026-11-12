@@ -43,7 +43,7 @@ export function getCompletedChapters(store: ReaderStorage, locale: ReaderLocale)
 }
 
 export function setCompletedChapters(store: ReaderStorage, locale: ReaderLocale, chapters: readonly string[]): string[] {
-  const safe = [...new Set(chapters.filter(value => /^(0[1-9]|[12][0-9]|3[0-3])$/.test(value)))];
+  const safe = [...new Set(chapters.filter(value => /^(00|0[1-9]|[12][0-9]|3[0-5])$/.test(value)))];
   try {
     store.setItem(COMPLETED_PREFIX + locale, JSON.stringify(safe));
     for (const id of safe) setReaderProgress(store, locale, id, 100);
