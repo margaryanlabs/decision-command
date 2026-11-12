@@ -17,6 +17,7 @@ import "./veto-community-obsidian.css";
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
 type Topic = "all" | "BTC" | "ETH" | "SOL" | "MACRO";
+type MarketRoom = Exclude<Topic,"all">;
 type Idea = {
   id: string;
   author: string;
@@ -113,7 +114,7 @@ const copy = {
     bullDesc:"Подтверждение импульса, удержание уровня, объём.", bearDesc:"Ложный пробой, потеря уровня, слабость структуры.",
     chooseCase:"Выбрать для сравнения", chosen:"Выбран для просмотра",
     arenaNotice:"Ваш выбор локальный и не является прогнозом или голосованием сообщества.",
-    roomsTitle:"Комнаты исследователей", roomsSub:"Не бесконечный чат, а организованные пространства по интересам.",
+    roomsTitle:"Исследовательские комнаты", roomsSub:"Тематические ленты реальных гипотез и комментариев. Не имитация онлайн-чата.",roomPosts:"Исследования участников",roomEmpty:"Здесь ещё нет опубликованных идей. Начните исследование — оно появится в комнате после публикации.",roomCreate:"Написать гипотезу",roomAsync:"Тематическая лента · не чат в реальном времени",
     roomList:[["BTC LAB","Структура Bitcoin и торговые сценарии"],["QUANT DESK","Идеи стратегий и проверка статистики"],["RISK OFFICE","Риск-менеджмент и капитал"],["ACADEMY CIRCLE","Вопросы, обучение и практические разборы"]],
     openLater:"Откроется после запуска",
     profileTitle:"Профиль участника", profileText:"В профиле появятся публикации, прозрачная история проверок и подписки — без искусственно нарисованной статистики.",
@@ -172,7 +173,7 @@ const copy = {
     bullDesc:"Momentum confirmation, level holds, volume.",bearDesc:"Failed breakout, lost support, weak structure.",
     chooseCase:"Compare this case",chosen:"Selected for review",
     arenaNotice:"Your selection is local and is neither a prediction nor a community vote.",
-    roomsTitle:"Research rooms",roomsSub:"Not an endless chat, but organized spaces for focused work.",
+    roomsTitle:"Research rooms",roomsSub:"Focused feeds of real ideas and comments. No simulated live-chat activity.",roomPosts:"Member research",roomEmpty:"No published ideas here yet. Publish a hypothesis to start the conversation.",roomCreate:"Post a hypothesis",roomAsync:"Topic feed · not real-time chat",
     roomList:[["BTC LAB","Bitcoin structure and market scenarios"],["QUANT DESK","Strategy ideas and statistical validation"],["RISK OFFICE","Risk management and capital"],["ACADEMY CIRCLE","Questions, education and practice"]],
     openLater:"Available after launch",
     profileTitle:"Member profile",profileText:"Profiles will show publications, transparent proof history and follows without invented performance figures.",
@@ -237,6 +238,7 @@ export function VetoChartsCommunity() {
   const [comments,setComments] = useState<Record<string,string[]>>({});
   const [notice,setNotice] = useState("");
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
+  const [activeRoom,setActiveRoom] = useState<MarketRoom>("BTC");
   // Unpublished research stays in this browser tab; it is not sent to the server.
   const [form,setForm] = useState(()=>{
     const empty={title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
@@ -659,7 +661,39 @@ export function VetoChartsCommunity() {
               <span>{caseSelected===side?t.chosen:t.chooseCase}<ArrowUpRight size={15}/></span>
             </button>)}
           </div><div className="vcom-inline-note"><ShieldCheck size={17}/>{t.arenaNotice}</div></section>}
-          {tab==="rooms"&&<section className="vcom-rooms-view"><span className="vcom-eyebrow">{t.roomsKicker}</span><h2>{t.roomsTitle}</h2><p className="vcom-view-intro">{t.roomsSub}</p><div className="vcom-room-grid">{t.roomList.map(([name,desc],i)=><article className="vcom-room" key={name}><span className="vcom-room-icon">{i===0?<ChartCandlestick/>:i===1?<Layers3/>:i===2?<ShieldCheck/>:<BookOpen/>}</span><h3>{name}</h3><p>{desc}</p><div><LockKeyhole size={14}/>{t.openLater}</div></article>)}</div></section>}
+          {tab==="rooms"&&<section className="vcom-rooms-view">
+            <span className="vcom-eyebrow">{t.roomsKicker}</span>
+            <h2>{t.roomsTitle}</h2>
+            <p className="vcom-view-intro">{t.roomsSub}</p>
+            <div className="vcom-room-grid">
+              {(["BTC","ETH","SOL","MACRO"] as MarketRoom[]).map((market,index)=>
+                <button type="button" key={market} className="vcom-room vcom-room-button" aria-pressed={activeRoom===market} onClick={()=>setActiveRoom(market)}>
+                  <span className="vcom-room-icon">{index===0?<ChartCandlestick/>:index===1?<Layers3/>:index===2?<Activity/>:<Globe2/>}</span>
+                  <h3>{market==="BTC"?"BTC LAB":market==="ETH"?"ETH DESK":market==="SOL"?"SOL RESEARCH":"MACRO DESK"}</h3>
+                  <p>{market==="BTC"?(ru?"Структура Bitcoin и сценарии":"Bitcoin structure and scenarios"):market==="ETH"?(ru?"Контекст Ethereum и движение цены":"Ethereum context and price structure"):market==="SOL"?(ru?"Режимы и гипотезы по Solana":"Solana regimes and hypotheses"):(ru?"События и влияние на рынки":"Events and their market impact")}</p>
+                  <div><MessageCircle size={14}/>{t.roomAsync}</div>
+                </button>)}
+            </div>
+            <section className="vcom-room-research" aria-label={t.roomPosts}>
+              <div className="vcom-room-research-heading">
+                <div><span className="vcom-eyebrow">{t.roomPosts}</span><h3>{activeRoom==="BTC"?"BTC LAB":activeRoom==="ETH"?"ETH DESK":activeRoom==="SOL"?"SOL RESEARCH":"MACRO DESK"}</h3></div>
+                <button type="button" className="vcom-create-small" onClick={()=>{
+                  setForm(previous=>({...previous,symbol:activeRoom}));
+                  setStudioOpen(true);setStudioStep(0);
+                }}><Plus size={16}/><span>{t.roomCreate}</span></button>
+              </div>
+              {dbIdeas.filter(idea=>idea.symbol===activeRoom).length
+                ? <div className="vcom-live-threads">
+                    {dbIdeas.filter(idea=>idea.symbol===activeRoom).map(idea=><button type="button" className="vcom-live-thread" key={idea.id} onClick={()=>openIdea(idea)}>
+                      <span className="vcom-live-thread-mark"><MessageCircle size={19}/></span>
+                      <span className="vcom-live-thread-body"><small>{idea.symbol} · {idea.timeframe} · {idea.author}</small>
+                        <strong>{idea.title[language]}</strong><span>{idea.thesis[language]}</span></span>
+                      <span className="vcom-live-thread-action">{t.discuss}<ArrowUpRight size={15}/></span>
+                    </button>)}
+                  </div>
+                : <div className="vcom-room-empty"><MessageCircle size={23}/><p>{t.roomEmpty}</p></div>}
+            </section>
+          </section>}
         </main>
         <aside className="vcom-right">
           <div className="vcom-right-sticky">
