@@ -193,11 +193,11 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   for(let i=0;i<88;i++){
     const sx=((i*127.13+19)%w),sy=((i*71.41+17)%h);
     const opacity=.11+((i*17)%33)/170;
-    ctx.fillStyle="rgba(178,216,231,"+opacity.toFixed(3)+")";
+    ctx.fillStyle=(obsidian?"rgba(195,148,175,":"rgba(178,216,231,")+opacity.toFixed(3)+")";
     ctx.beginPath();ctx.arc(sx,sy,i%9===0?1.1:.5,0,PI*2);ctx.fill();
   }
   ctx.save();
-  ctx.strokeStyle="rgba(126,190,213,.085)";ctx.lineWidth=1;
+  ctx.strokeStyle=obsidian?"rgba(150,77,105,.12)":"rgba(126,190,213,.085)";ctx.lineWidth=1;
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
@@ -243,6 +243,25 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
     if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?"FED · PUBLISHER":"EU · PUBLISHER",p.x+18,p.y-16);}
     ctx.restore();
+  }
+  // Subtle geographical reference lines in the Lite mode. Never capital-flow claims.
+  if(obsidian){
+    const origin=HUBS.find(h=>h.id===selected);
+    if(origin){
+      const a=project(origin.lon,origin.lat,view,cx,cy,radius);
+      for(const id of ["nyc","ldn","sgp","tyo"]){
+        const hub=HUBS.find(h=>h.id===id);
+        if(!hub||hub.id===origin.id)continue;
+        const b=project(hub.lon,hub.lat,view,cx,cy,radius);
+        if(a.depth<.14||b.depth<.14)continue;
+        const span=Math.hypot(b.x-a.x,b.y-a.y);
+        ctx.save();
+        ctx.beginPath();ctx.moveTo(a.x,a.y);
+        ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(47,span*.18),b.x,b.y);
+        ctx.strokeStyle="rgba(159,81,113,.24)";ctx.lineWidth=1;ctx.setLineDash([3,7]);ctx.stroke();
+        ctx.restore();
+      }
+    }
   }
   for(const hub of HUBS) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
