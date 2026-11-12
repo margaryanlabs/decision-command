@@ -137,11 +137,7 @@
 .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-topic-tag[data-topic=SECURITY]{background:#34191c!important;border-color:#974c54!important;color:#f4abb0!important;}
 .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-official-tag{background:#10271d!important;border-color:#2f694e!important;color:#97dbb7!important;}
 .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-topic-filters button[aria-pressed=true]{background:#1f313d!important;border-color:#4e7793!important;color:#d8efff!important;}
-.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-shell :is(a,
-.vel-shell[data-veto-eye-lite="market-intelligence-v6"] button,
-.vel-shell[data-veto-eye-lite="market-intelligence-v6"] input,
-.vel-shell[data-veto-eye-lite="market-intelligence-v6"] select,
-.vel-shell[data-veto-eye-lite="market-intelligence-v6"] summary):focus-visible{outline:2px solid #8bbdd6!important;outline-offset:2px!important;}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] :focus-visible{outline:2px solid #8bbdd6!important;outline-offset:2px!important;}
 
 @media (max-width:680px){
  .vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-mkt-assets>button{flex-basis:137px!important;min-height:62px!important;padding:8px 9px!important;}
