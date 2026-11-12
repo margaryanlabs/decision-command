@@ -13,7 +13,7 @@ const chart = read("src/components/charts/veto-charts-experience.tsx");
 
 test("VETO Community has its own registered route and Charts entry points", () => {
   assert.match(route, /createFileRoute\("\/community"\)/);
-  assert.match(review, /path:"\/community"/);
+  assert.match(review, /path:\s*"\/community"/);
   assert.match(review, /VetoChartsCommunity/);
   assert.match(preview, /"community"/);
   assert.match(landing, /<Link to="\/community"/);
