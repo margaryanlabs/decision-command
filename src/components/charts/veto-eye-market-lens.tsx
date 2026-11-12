@@ -58,7 +58,7 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
    </div>
    <div className="vel-mkt-bar-foot">
      <span><ShieldCheck size={12}/>{loaded?(ru?"Фактические данные; волатильность по часовым свечам":"Observed data; volatility from hourly candles"):
-       (ru?"Котировки недоступны — значения не подставляются":"Prices unavailable — no fabricated values")}</span>
+       (report.observedAt===0?(ru?"Загружаем рыночные данные…":"Loading market data…"):(ru?"Котировки недоступны — значения не подставляются":"Prices unavailable — no fabricated values"))}</span>
      <span>{ru?"Не прогноз · не торговый сигнал":"Not a forecast · not a trading signal"}</span>
    </div>
  </section>;
@@ -79,11 +79,11 @@ export function VetoEyeMarketLens({report,selected,ru}:{
      <div className="vel-market-lens-stats">
        <span>{ru?"Реализ. вол. / 24ч":"Realized vol / 24h"}<b>{market.realizedVol24hPct!==null?market.realizedVol24hPct.toFixed(2)+"%":"—"}</b></span>
        <span>{ru?"Объём / 24ч":"Volume / 24h"}<b>{eyeUsdCompact(market.volume24hUsd,ru)}</b></span>
-       <span>Open Interest<b>{eyeUsdCompact(market.openInterestUsd,ru)}</b></span>
-       <span>Funding<b>{(market.fundingRate*100).toFixed(4)}%</b></span>
+       <span>{ru?"Открытый интерес":"Open interest"}<b>{eyeUsdCompact(market.openInterestUsd,ru)}</b></span>
+       <span>{ru?"Фандинг":"Funding"}<b>{(market.fundingRate*100).toFixed(4)}%</b></span>
      </div>
      <small>{fresh?(ru?"Подтверждённый снимок Hyperliquid":"Hyperliquid snapshot"):(ru?"Обновление данных…":"Refreshing observation…")}</small>
-   </div>:<p>{ru?"Нет подтверждённых котировок.":"Verified quote unavailable."}</p>}
+   </div>:<p>{report.observedAt===0?(ru?"Получаем котировки…":"Loading quotes…"):(ru?"Котировки недоступны.":"Quotes unavailable.")}</p>}
  </div>;
 }
 export function VetoEyeHubLens({name,description,publisherCount,ru}:{
