@@ -3,14 +3,15 @@ import { Link } from "@tanstack/react-router";
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, Bell, BookOpen, Bookmark, Copy,
   ChartCandlestick, Check, ChevronDown, CircleHelp, Compass, ExternalLink,
-  Eye, Filter, Globe2, Heart, Layers3, LockKeyhole, Menu, MessageCircle,
+  Eye, Filter, Globe2, Heart, Image as ImageIcon, Layers3, LockKeyhole, Menu, MessageCircle,
   MoreHorizontal, Network, Plus, Search, Send, ShieldCheck, ShieldAlert,
   Sparkles, Swords, TrendingDown, TrendingUp, UserRound, Users, X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useChartsCommunity } from "./use-veto-charts-community";
 import { reportCommunityComment } from "@/lib/veto-charts-community-moderation";
-import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import { createCommunityIdea,createCommunityComment,ensureChartsCommunityProfile,reportCommunityIdea,toggleCommunityRelation,readCommunityProfile,updateCommunityProfile,readCommunityIdea,uploadCommunityChartSnapshot,type CommunityTimeframe } from "@/lib/veto-charts-community-data";
+import {captureUploadedImage,clearChartDraft,readChartDraft,rememberChartDraft,type CommunityChartDraft} from "@/lib/veto-community-chart-snapshot";
 import "./veto-charts-community.css";
 import "./veto-community-obsidian.css";
 
@@ -90,7 +91,8 @@ const copy = {
     studioStepMarket:"Сценарий",studioStepEvidence:"Аргументы",studioStepReview:"Предпросмотр",
     studioNext:"Продолжить",studioBack:"Назад",studioDraft:"Черновик хранится только во вкладке браузера. Он не опубликован.",
     studioPreviewLabel:"Проверьте идею перед публикацией",studioNotFilled:"Не указано",
-    studioReviewWarning:"Проверка заполнения, а не оценка качества прогноза.",studioReadiness:"Готовность к публикации",studioTitleCheck:"Название — минимум 6 символов",studioReasonCheck:"Аргументы — минимум 20 символов",studioRiskCheck:"Условия отмены — минимум 10 символов",
+    studioReviewWarning:"Проверка заполнения, а не оценка качества прогноза.",chartAttach:"Снимок графика",chartAttachHelp:"Приложите PNG, JPG или WebP — до 8 МБ.",chartPrivate:"До публикации изображение остаётся только в текущей вкладке.",chartSourceCapture:"Захвачено из VETO Charts",chartSourceLocal:"Изображение участника",chartNoProof:"Изображение предоставлено пользователем. Цены и результаты независимо не проверены.",chartChoose:"Выбрать изображение",chartRemove:"Убрать снимок",chartMismatch:"Снимок относится к другому рынку или интервалу.",chartUploadFailed:"Идея опубликована, но снимок не прикрепился. Попробуйте ещё раз в своей идее.",chartRetry:"Повторить прикрепление",chartCaptured:"Снимок прикреплён",chartCapturedAt:"Получено",chartNoCapture:"Снимок пока не добавлен",
+    studioReadiness:"Готовность к публикации",studioTitleCheck:"Название — минимум 6 символов",studioReasonCheck:"Аргументы — минимум 20 символов",studioRiskCheck:"Условия отмены — минимум 10 символов",
     studioText:"После входа в Charts ваша идея будет сохранена с серверной временной меткой и неизменяемой исходной версией. Это не торговый сигнал.",
     title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
     symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
@@ -149,7 +151,8 @@ const copy = {
     studioStepMarket:"Scenario",studioStepEvidence:"Reasoning",studioStepReview:"Review",
     studioNext:"Continue",studioBack:"Back",studioDraft:"Draft saved in this browser tab only. Not published.",
     studioPreviewLabel:"Review your idea before publishing",studioNotFilled:"Not provided",
-    studioReviewWarning:"Completeness checks, not a rating of market-prediction quality.",studioReadiness:"Publication readiness",studioTitleCheck:"Title — at least 6 characters",studioReasonCheck:"Reasoning — at least 20 characters",studioRiskCheck:"Invalidation — at least 10 characters",
+    studioReviewWarning:"Completeness checks, not a rating of market-prediction quality.",chartAttach:"Chart snapshot",chartAttachHelp:"Attach PNG, JPEG or WebP (up to 8 MB).",chartPrivate:"Before publishing, the image stays in this browser tab only.",chartSourceCapture:"Captured from VETO Charts",chartSourceLocal:"Member-supplied image",chartNoProof:"This image is user-provided. Prices and outcomes are not independently verified.",chartChoose:"Choose image",chartRemove:"Remove image",chartMismatch:"The image belongs to a different market or timeframe.",chartUploadFailed:"Idea published, but the image was not attached. Retry from your idea.",chartRetry:"Retry attachment",chartCaptured:"Snapshot attached",chartCapturedAt:"Captured",chartNoCapture:"No chart attached yet",
+    studioReadiness:"Publication readiness",studioTitleCheck:"Title — at least 6 characters",studioReasonCheck:"Reasoning — at least 20 characters",studioRiskCheck:"Invalidation — at least 10 characters",
     studioText:"When signed in to Charts, your idea is stored with a server timestamp and an immutable original version. This is not a trade signal.",
     title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
     symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
@@ -234,6 +237,8 @@ export function VetoChartsCommunity() {
   const [profileAuthorId,setProfileAuthorId] = useState<string|null>(null);
   const [studioOpen,setStudioOpen] = useState(false);
   const [studioStep,setStudioStep] = useState<0|1|2>(0);
+  const [chartDraft,setChartDraft] = useState<CommunityChartDraft|null>(()=>readChartDraft());
+  const [pendingSnapshotIdeaId,setPendingSnapshotIdeaId] = useState<string|null>(null);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
   const [replyTarget,setReplyTarget] = useState<{id:string;name:string}|null>(null);
@@ -277,8 +282,10 @@ export function VetoChartsCommunity() {
       .includes(candidateTimeframe)?candidateTimeframe as CommunityTimeframe:"4h";
     setForm(previous=>({...previous,symbol,timeframe}));
     setStudioOpen(true);setStudioStep(0);
+    if(params.get("capture_error")==="1")setNotice(ru?"Снимок не получен: нужны свежие реальные свечи. Вы можете добавить изображение вручную.":"Chart was not captured: fresh observed candles are required. You can attach an image manually.");
     const url=new URL(window.location.href);
     url.searchParams.delete("compose");
+    url.searchParams.delete("capture_error");
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[]);
   const [busy,setBusy] = useState(false);
