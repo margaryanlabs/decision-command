@@ -7,10 +7,15 @@ import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
-    meta: [
-      { title: "Pricing — VETO" },
-      { name: "description", content: "VETO plans for live market intelligence, private decision governance, portfolio-aware risk, controlled execution and decision memory." },
-    ],
+    meta: import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true"
+      ? [
+        { title: "VETO Charts — Membership · Free, Plus, Pro" },
+        { name: "description", content: "Explore VETO Charts membership: free chart research and proposed Plus, Pro, Founding and Research plans. Paid enrollment is not yet open." },
+      ]
+      : [
+        { title: "Pricing — VETO" },
+        { name: "description", content: "VETO plans for live market intelligence, private decision governance, portfolio-aware risk, controlled execution and decision memory." },
+      ],
   }),
   component: VetoPricingByProduct,
 });
