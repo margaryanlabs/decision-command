@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import "@/components/academy/academy-mobile-labs.css";
-import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight } from "lucide-react";
+import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight, Check } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { AcademyRiskLab } from "@/components/academy/risk-lab";
 import { AcademyKnowledgeCheck } from "@/components/academy/knowledge-check";
@@ -14,6 +14,8 @@ import { AcademyMonteCarloLab } from "@/components/academy/monte-carlo-lab";
 import { AcademyBehaviorLab } from "@/components/academy/behavior-lab";
 import { AcademyResearchLab } from "@/components/academy/research-lab";
 import { AcademyLearningDesk } from "@/components/academy/academy-learning-desk";
+import { AcademyLabCheckpoint } from "@/components/academy/academy-lab-checkpoint";
+import { ACADEMY_LAB_IDS, getAcademyLabMilestones, saveAcademyLabMilestones, toggleAcademyLabMilestone, type AcademyLabId } from "@/lib/academy-lab-milestones";
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
@@ -66,10 +68,7 @@ const COPY: Record<AcademyLanguage, {
   },
 };
 
-const LAB_ANCHORS = [
-  "reality-lab","money-lab","bond-lab","crypto-lab","execution-lab",
-  "strategy-lab","monte-carlo-lab","behavior-lab","research-lab"
-] as const;
+const LAB_ANCHORS = ACADEMY_LAB_IDS;
 const LAB_LABELS:Record<AcademyLanguage,readonly string[]> = {
   ru:["Риск","Деньги","Облигации","Крипто","Стакан","Стратегии","Monte Carlo","Психология","Исследование"],
   en:["Risk","Money","Bonds","Crypto","Execution","Strategy","Monte Carlo","Behavior","Research"],
@@ -78,7 +77,23 @@ const LAB_LABELS:Record<AcademyLanguage,readonly string[]> = {
 export function Academy() {
   const pathname = useRouterState({ select: state => state.location.pathname });
   const { language, changeLanguage } = useAcademyLanguage();
-  const [activeMobileLab,setActiveMobileLab]=useState<(typeof LAB_ANCHORS)[number]>("reality-lab");
+  const [activeMobileLab,setActiveMobileLab]=useState<AcademyLabId>("reality-lab");
+  const [completedLabs,setCompletedLabs]=useState<AcademyLabId[]>([]);
+  useEffect(()=>{
+    try{setCompletedLabs(getAcademyLabMilestones(window.localStorage,language));}
+    catch{setCompletedLabs([]);}
+  },[language]);
+  const toggleLab=(id:AcademyLabId)=>{
+    setCompletedLabs(previous=>{
+      const updated=toggleAcademyLabMilestone(previous,id);
+      try{return saveAcademyLabMilestones(window.localStorage,language,updated);}
+      catch{return updated;}
+    });
+  };
+  const nextLab=(id:AcademyLabId):AcademyLabId|null=>{
+    const position=LAB_ANCHORS.indexOf(id);
+    return LAB_ANCHORS[position+1]??null;
+  };
   useEffect(()=>{
     const syncFromHash=()=>{
       const id=window.location.hash.slice(1);
@@ -142,7 +157,7 @@ export function Academy() {
           </div>
         </section>
 
-        <AcademyLearningDesk language={language} />
+        <AcademyLearningDesk language={language} completedLabs={completedLabs} />
         <section id="curriculum" className="border-t border-white/10 pt-10">
           <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><h2 className="break-words text-2xl font-semibold tracking-[-.04em] sm:text-3xl">VETO ACADEMY <span className="text-[#923347]">/ {standalone ? "05" : "09"}</span></h2><span className="text-xs text-white/55">{t.principle}</span></div>
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -165,23 +180,65 @@ export function Academy() {
               {LAB_ANCHORS.map((id,index)=><a key={id} href={`#${id}`} onClick={()=>setActiveMobileLab(id)} aria-current={activeMobileLab===id?"location":undefined}
                 className="inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/[.035] px-3 py-2 text-[11px] font-semibold text-white/70 transition hover:border-[#923347]/60 hover:bg-[#923347]/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#923347]">
                 <span className="font-mono text-[#bb5a6f]">{String(index+1).padStart(2,"0")}</span>{LAB_LABELS[language][index]}
+                 {completedLabs.includes(id)&&<Check size={13} className="veto-academy-lab-nav__check" aria-label={language==="ru"?"Изучено":language==="hy"?"Ուսումնասիրված":"Explored"}/>} 
               </a>)}
             </div>
+          </div>
+          <div className="veto-academy-lab-navigation-progress" role="status">
+            <span>{language==="ru"?"Мои практикумы":language==="hy"?"Իմ գործնականները":"My practice labs"}</span>
+            <strong>{completedLabs.length}/9</strong>
+            <span className="veto-academy-lab-navigation-progress__track" aria-hidden="true"><span style={{width:(completedLabs.length/9*100)+"%"}}/></span>
           </div>
         </nav>
         <div role="status" className="veto-academy-mobile-lab-state md:hidden">
           <span>{language==="ru"?"Выбрана лаборатория":language==="hy"?"Ընտրված լաբորատորիա":"Selected lab"}</span>
           <strong>{String(LAB_ANCHORS.indexOf(activeMobileLab)+1).padStart(2,"0")} / 09 · {LAB_LABELS[language][LAB_ANCHORS.indexOf(activeMobileLab)]}</strong>
         </div>
-        <div className={activeMobileLab==="reality-lab"?"block":"hidden md:block"}><AcademyRiskLab language={language} /></div>
-        <div className={activeMobileLab==="money-lab"?"block":"hidden md:block"}><AcademyMoneyLab language={language} /></div>
-        <div className={activeMobileLab==="bond-lab"?"block":"hidden md:block"}><AcademyBondLab language={language} /></div>
-        <div className={activeMobileLab==="crypto-lab"?"block":"hidden md:block"}><AcademyCryptoLab language={language} /></div>
-        <div className={activeMobileLab==="execution-lab"?"block":"hidden md:block"}><AcademyExecutionLab language={language} /></div>
-        <div className={activeMobileLab==="strategy-lab"?"block":"hidden md:block"}><AcademyStrategyLab language={language} /></div>
-        <div className={activeMobileLab==="monte-carlo-lab"?"block":"hidden md:block"}><AcademyMonteCarloLab language={language} /></div>
-        <div className={activeMobileLab==="behavior-lab"?"block":"hidden md:block"}><AcademyBehaviorLab language={language} /></div>
-        <div className={activeMobileLab==="research-lab"?"block":"hidden md:block"}><AcademyResearchLab language={language} /></div>
+        <div className={activeMobileLab==="reality-lab"?"block":"hidden md:block"}>
+          <AcademyRiskLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="reality-lab" completed={completedLabs.includes("reality-lab")}
+            nextLabId={nextLab("reality-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="money-lab"?"block":"hidden md:block"}>
+          <AcademyMoneyLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="money-lab" completed={completedLabs.includes("money-lab")}
+            nextLabId={nextLab("money-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="bond-lab"?"block":"hidden md:block"}>
+          <AcademyBondLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="bond-lab" completed={completedLabs.includes("bond-lab")}
+            nextLabId={nextLab("bond-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="crypto-lab"?"block":"hidden md:block"}>
+          <AcademyCryptoLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="crypto-lab" completed={completedLabs.includes("crypto-lab")}
+            nextLabId={nextLab("crypto-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="execution-lab"?"block":"hidden md:block"}>
+          <AcademyExecutionLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="execution-lab" completed={completedLabs.includes("execution-lab")}
+            nextLabId={nextLab("execution-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="strategy-lab"?"block":"hidden md:block"}>
+          <AcademyStrategyLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="strategy-lab" completed={completedLabs.includes("strategy-lab")}
+            nextLabId={nextLab("strategy-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="monte-carlo-lab"?"block":"hidden md:block"}>
+          <AcademyMonteCarloLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="monte-carlo-lab" completed={completedLabs.includes("monte-carlo-lab")}
+            nextLabId={nextLab("monte-carlo-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="behavior-lab"?"block":"hidden md:block"}>
+          <AcademyBehaviorLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="behavior-lab" completed={completedLabs.includes("behavior-lab")}
+            nextLabId={nextLab("behavior-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
+        <div className={activeMobileLab==="research-lab"?"block":"hidden md:block"}>
+          <AcademyResearchLab language={language} />
+          <AcademyLabCheckpoint language={language} labId="research-lab" completed={completedLabs.includes("research-lab")}
+            nextLabId={nextLab("research-lab")} onToggle={toggleLab} onNavigate={setActiveMobileLab}/>
+        </div>
         <AcademyKnowledgeCheck language={language} />
         <div className="mt-14 flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-white/55"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#923347]"/>{t.disclaimer}</div>
       </div>

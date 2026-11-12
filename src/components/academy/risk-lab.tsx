@@ -1,3 +1,4 @@
+import { AcademyRiskMeaning } from "@/components/academy/academy-result-meaning";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Calculator, RotateCcw } from "lucide-react";
@@ -94,6 +95,8 @@ export function AcademyRiskLab({language}:{language:AcademyLanguage}){
           <Stat title={t.remaining} value={money(result.illustrativeEquityAfter)}/>
           <Stat title={t.expectancy} value={money(result.expectancy)}/>
         </div>
+        <AcademyRiskMeaning language={language} startingCapital={values.capital}
+          remainingCapital={result.illustrativeEquityAfter} requiredMonthlyReturnPct={result.requiredMonthlyReturnPct}/>
         <div className="mt-auto flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4"><AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#a95270]"/><div className="text-[11px] leading-6 text-white/55"><div className="font-semibold text-white/80">{t.noForecast}</div><AcademyLabMore language={language} text={t.caveat}/></div></div>
       </div>
     </div>

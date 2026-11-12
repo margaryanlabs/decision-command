@@ -140,3 +140,62 @@ test("V143 Research Lab keeps source caveats and research receipts but collapses
   for(const action of ["fetchBinanceAcademyHistory","fetchAcademyPublicHistory","createResearchCapsule","validateResearchCapsule","r.folds.map"])
     assert.ok(research.includes(action),"must retain source provenance and verifiable math "+action);
 });
+
+test("V144 guided practice connects all nine labs without touching Charts engine",()=>{
+  const page=read("src/routes/academy.tsx");
+  const checkpoint=read("src/components/academy/academy-lab-checkpoint.tsx");
+  const desk=read("src/components/academy/academy-learning-desk.tsx");
+  for(const id of ["reality-lab","money-lab","bond-lab","crypto-lab","execution-lab","strategy-lab","monte-carlo-lab","behavior-lab","research-lab"]){
+    assert.ok(page.includes('labId="'+id+'"'),"missing lab checkpoint "+id);
+    assert.ok(page.includes('completedLabs.includes("'+id+'")'),"milestones must follow lab IDs");
+  }
+  assert.ok(page.includes("getAcademyLabMilestones"),"must restore persisted practice state");
+  assert.ok(page.includes("saveAcademyLabMilestones"),"must save device-local practice state");
+  assert.ok(page.includes('onNavigate={setActiveMobileLab}'),"next-lab link must select hidden mobile lab");
+  assert.ok(checkpoint.includes('aria-pressed={completed}'),"milestone must expose pressed state");
+  assert.ok(checkpoint.includes('href={"#"+nextLabId}'),"preserve deep link navigation");
+  assert.ok(checkpoint.includes("not proof of competence"),"no implied accreditation");
+  assert.ok(desk.includes("nextUnexploredAcademyLab(completedLabs)"),"desk must resume the next unvisited lab");
+  assert.ok(desk.includes("aria-valuenow={completedLabs.length}"),"progress must reflect explored count");
+});
+
+test("V144 lab milestones validate input, keep locales separate and survive blocked storage",async()=>{
+  const {ACADEMY_LAB_IDS,ACADEMY_LAB_MILESTONES_PREFIX, getAcademyLabMilestones,
+    saveAcademyLabMilestones,toggleAcademyLabMilestone,nextUnexploredAcademyLab} =
+    await import("../src/lib/academy-lab-milestones.ts");
+  assert.equal(ACADEMY_LAB_IDS.length,9);
+  const values=new Map();
+  const store={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+  assert.deepEqual(getAcademyLabMilestones(store,"ru"),[]);
+  assert.equal(nextUnexploredAcademyLab([]),"reality-lab");
+  assert.deepEqual(toggleAcademyLabMilestone([],"reality-lab"),["reality-lab"]);
+  assert.deepEqual(toggleAcademyLabMilestone(["reality-lab"],"reality-lab"),[]);
+  assert.deepEqual(toggleAcademyLabMilestone([],"fake-lab"),[]);
+  assert.deepEqual(saveAcademyLabMilestones(store,"ru",["research-lab","fake-lab","research-lab","reality-lab"]),["reality-lab","research-lab"]);
+  assert.deepEqual(getAcademyLabMilestones(store,"ru"),["reality-lab","research-lab"]);
+  assert.deepEqual(getAcademyLabMilestones(store,"en"),[]);
+  assert.equal(nextUnexploredAcademyLab(["reality-lab"]),"money-lab");
+  assert.equal(nextUnexploredAcademyLab(ACADEMY_LAB_IDS),null);
+  values.set(ACADEMY_LAB_MILESTONES_PREFIX+"ru","{broken");
+  assert.deepEqual(getAcademyLabMilestones(store,"ru"),[]);
+  const blocked={getItem:()=>{throw Error("blocked");},setItem:()=>{throw Error("blocked");}};
+  assert.deepEqual(getAcademyLabMilestones(blocked,"ru"),[]);
+  assert.deepEqual(saveAcademyLabMilestones(blocked,"ru",["reality-lab"]),["reality-lab"]);
+});
+
+test("V144 risk and research interpretations use real computed values and preserve safety bounds",()=>{
+  const meaning=read("src/components/academy/academy-result-meaning.tsx");
+  const risk=read("src/components/academy/risk-lab.tsx");
+  const research=read("src/components/academy/research-lab.tsx");
+  assert.ok(risk.includes("AcademyRiskMeaning"));
+  assert.ok(risk.includes("remainingCapital={result.illustrativeEquityAfter}"));
+  assert.ok(risk.includes("requiredMonthlyReturnPct={result.requiredMonthlyReturnPct}"));
+  assert.ok(research.includes("AcademyResearchMeaning"));
+  assert.ok(research.includes("netReturnPct={r.linkedOosReturnPct}"));
+  assert.ok(research.includes("benchmarkReturnPct={r.linkedBenchmarkReturnPct}"));
+  assert.ok(research.includes('series.kind==="synthetic"'),"must tell users when data are synthetic");
+  assert.ok(meaning.includes("not executed trades")||meaning.includes("not executed"),"should mention no live execution");
+  assert.ok(meaning.includes("not a forecast")||meaning.includes("Not a forecast"));
+  assert.ok(meaning.includes("unverified"),"never authenticate uploaded CSV without evidence");
+  assert.ok(!meaning.includes("dangerouslySetInnerHTML"),"copy must be escaped");
+});
