@@ -542,11 +542,6 @@ export function VetoWorldEye({
               {liteLayer==="policy"?(ru?"ФИНАНСОВЫЕ СОБЫТИЯ":"FINANCIAL EVENTS"):(ru?"СОБЫТИЯ МИРА":"WORLD OBSERVATIONS")}
               <small>{ru?"Не торговые сигналы":"Not trading signals"}</small>
             </div>
-            {context?<VetoEyeGlobeBriefing ru={ru} context={context} ready={contextReady}
-              observations={visibleEvents} worldFeeds={feeds} policyCount={visiblePolicyDocs.length}
-              layer={liteLayer} onChangeLayer={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}
-              onSelectGeo={event=>{setLiteLayer("world");focusEvent(event);}}
-              onInspect={onContextInspect??(()=>{})}/>:null}
             <div className="veto-world-eye__controls vel-globe-controls">
               <button type="button" aria-label={spinning?(ru?"Пауза":"Pause rotation"):(ru?"Вращать Землю":"Rotate Earth")} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
               <button type="button" aria-label={ru?"Приблизить":"Zoom in"} onClick={()=>changeZoom(.1)} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
@@ -555,13 +550,28 @@ export function VetoWorldEye({
             </div>
             <div className="vel-globe-coordinates"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(1)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(1)}° {chosen.lon>=0?"E":"W"}</div>
           </div>
+          <div className="vel-briefing-strip">
+            {context?<VetoEyeGlobeBriefing ru={ru} context={context} ready={contextReady}
+              observations={visibleEvents} worldFeeds={feeds} policyCount={visiblePolicyDocs.length}
+              layer={liteLayer} onChangeLayer={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}
+              onSelectGeo={event=>{setLiteLayer("world");focusEvent(event);}}
+              onInspect={onContextInspect??(()=>{})}/>:null}
+          </div>
           <div className="vel-globe-under"><span>{ru?"Двигайте и приближайте глобус · нажимайте на точки":"Drag to rotate · tap a point to inspect"}</span><span>{liteLayer==="policy"?(ru?"Точки издателей и финансовые центры":"Publishers and financial hubs"):"NASA EONET · USGS"}</span></div>
         </div>
+      </div>
+      <details className="vel-evidence-details" id="veto-eye-stage">
+        <summary>
+          <ShieldCheck size={15} aria-hidden="true"/>
+          <span>{ru?"Официальные публикации и точки на карте":"Official publications and map observations"}</span>
+          <small>{ru?"Финансы":"Finance"} · {visiblePolicyDocs.length} &nbsp; {ru?"Мир":"World"} · {visibleEvents.length}</small>
+          <span className="vel-evidence-chevron" aria-hidden="true">⌄</span>
+        </summary>
         <VetoEyeLiteDesk ru={ru} mode={liteLayer} publications={visiblePolicyDocs} events={visibleEvents} feeds={feeds}
           selectedPolicy={chosenPolicy} selectedWorld={chosenEvent} selectedHub={selected}
           onPolicy={focusPolicy} onWorld={focusEvent} onHub={id=>{const hub=HUBS.find(x=>x.id===id);if(hub)focus(hub);}}
           onMode={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}/>
-      </div>
+      </details>
       <div className="vel-policy-provider" aria-hidden="true">
         <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
           replayWindow={replayWindow} selectedPolicyId={activePolicyId}/>
