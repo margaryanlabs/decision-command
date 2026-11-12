@@ -10,6 +10,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
+import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
 
@@ -541,6 +542,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <strong>{fmt(t.market_price)}</strong></div>)}
       {!run?.ticks.length&&<p>{ru?"Ожидание первой проверки рынка на сервере":"Awaiting first server cycle"}</p>}</div>
     </section>
+    {run&&<VetoChartsV140PaperDecisionChain
+      key={run.id+":"+authRevision+":"+(owner??"public")}
+      ru={ru} runId={run.id} publicObserver={run.public_observer}
+      ownerId={owner} authRevision={authRevision}/>}
     <footer className="v75-page-footer"><span>VETO / MARGARYAN LABS</span>
      <span>{ru?"Серверный Paper Bot · виртуальные исполнения · никаких реальных ордеров":
       "Forward server Paper Bot · modeled fills · no exchange orders"}</span>
