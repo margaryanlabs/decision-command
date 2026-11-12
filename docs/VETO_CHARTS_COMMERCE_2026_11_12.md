@@ -73,3 +73,22 @@
 - [ ] NOWPayments merchant acceptance and sandbox to signed IPN
 - [ ] Data, privacy, refund, cancellation and risk disclosures reviewed
 - [ ] Only then open paid checkout and approved lifecycle sends
+
+## Domain operations (discovered setup)
+- Domain registrar and previous DNS editor: **Namecheap Advanced DNS**. Website is hosted on Render.
+- Earlier web DNS configuration used an apex A record to Render and a `www` CNAME to Render. **Never delete, overwrite or reset nameservers** when enabling mail.
+- Namecheap Free Email Forwarding is available only when the domain uses Namecheap BasicDNS/PremiumDNS/FreeDNS, not arbitrary external nameservers.
+- In Namecheap: Domain List → Manage → Advanced DNS → Mail Settings → Email Forwarding → Save, then Domain tab → Redirect Email → Add Forwarder with alias `payments` and destination `84fd943c@eomelausil.resend.app`.
+- The Mail Settings change can generate MX and SPF settings. Review the existing records and preserve verified Resend sender DKIM and SPF arrangements. Do not blindly switch MX if another receiving provider exists.
+- Wait for DNS propagation, then test email from a separate external address, and inspect the Resend Labs forwarding inbox before registering a merchant.
+- Authoritative vendor instructions: https://www.namecheap.com/support/knowledgebase/article.aspx/308/2214/how-to-set-up-free-email-forwarding/
+- This PR does not access or change Namecheap DNS. Resend inbox exists but receiving at the branded address is **not** verified yet.
+
+## Consumer OAuth and institutional merchant isolation
+- A production-only OAuth helper allows Google/Apple only after individual provider-ready flags are set. Both flags default to absent (hidden UI).
+- These providers use the **Charts Supabase** client and a verified `https://vetointelligence.com/account` return path, not Intelligence Supabase.
+- If existing-user-only access is enabled, social sign-in buttons remain hidden to avoid opening registration in the QA environment.
+- The institutional `/checkout` page redirects consumer Charts builds to the Charts membership preview.
+- Institutional payment create/IPN/status and institutional entitlement endpoints are blocked or unavailable in Charts mode; a shared merchant env flag must not open VETO Intelligence $99 subscriptions on Charts.
+- Added tests for OAuth redirect validation and institutional merchant disabling.
+- Avoid enabling OAuth before registering the website and Supabase callback URLs with the individual identity providers.
