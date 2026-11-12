@@ -2,15 +2,20 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
-import { useVetoEyeLiveContext, VetoEyePulseStrip, VetoEyeContextBoard } from "./veto-eye-lite-context";
+import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
+import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
+import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
 import "./veto-eye-lite-context.css";
 import "@/components/world/veto-world-eye.css";
 import "./veto-eye-lite.css";
+import "./veto-eye-v5.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const [ru,setRu]=useState(true);
   const [selectedNewsId,setSelectedNewsId]=useState("");
+  const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
+  const {report:marketReport}=useEyeLiteMarketReport();
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   useEffect(()=>{
     try{const saved=window.localStorage.getItem("veto-eye-lite-language");
@@ -19,7 +24,7 @@ export function VetoEyeLitePage() {
   },[]);
   const toggleLanguage=()=>{const next=!ru;setRu(next);try{window.localStorage.setItem("veto-eye-lite-language",next?"ru":"en");}catch{/* private browsing */}};
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="intelligence-v4">
+  return <div className="veto-client-shell vel-shell" data-veto-eye-lite="market-observatory-v5">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
     <header className="vel-top">
       <Link to="/" className="vel-wordmark" aria-label="VETO home">
@@ -49,10 +54,11 @@ export function VetoEyeLitePage() {
           <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
         </div>
       </div>
-      <VetoEyePulseStrip data={liveContext} state={liveState} ru={ru}/>
+      <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}/>
       <div className="vel-world-frame">
         <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode
-          context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}/>
+          context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
+          marketReport={marketReport} selectedMarket={selectedMarket}/>
       </div>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
