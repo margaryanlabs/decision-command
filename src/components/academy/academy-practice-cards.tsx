@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ArrowRight, Check, HelpCircle, RotateCcw, ShieldCheck, X } from "lucide-react";
 import type { AcademyLanguage } from "@/lib/academy-language";
-import { riskCoverageAnswer, researchComparisonAnswer, type RiskCoverageAnswer, type ResearchComparisonAnswer } from "@/lib/academy-practice-checks";
+import { riskCoverageAnswer, researchComparisonAnswer, bondPriceDirectionAnswer, snapshotFillAnswer, type RiskCoverageAnswer, type ResearchComparisonAnswer, type BondPriceDirectionAnswer, type SnapshotFillAnswer } from "@/lib/academy-practice-checks";
 import "./academy-practice-cards.css";
 
 const COPY = {
@@ -17,6 +17,16 @@ const COPY = {
     researchReason:"Модель: {model}; удержание: {benchmark}. Сравниваем процентную доходность: менее отрицательный результат тоже считается выше.",
     researchWarning:"Сравнение прошлых периодов не доказывает будущую прибыльность. Проверь источник данных и ограничения.",
     riskWarning:"Это упрощённая арифметика: не учитывает ликвидацию, проскальзывание и реальные условия исполнения.",
+    bondQuestion:"Как изменилась цена облигации после изменения доходности?",
+    bondUp:"Выросла",bondDown:"Снизилась",bondSame:"Не изменилась",
+    bondReason:"При доходности {initialYield} цена по модели {initialPrice}; при {finalYield} — {finalPrice}.",
+    bondWarning:"Это цены упрощённой модели, не биржевые котировки и не прогноз.",
+    bondStress:"Развернуть изменение ставки",bondReset:"Вернуть исходный шок",
+    executionQuestion:"Исполнится ли вся заявка из показанного стакана?",
+    executionFull:"Да, целиком",executionPartial:"Нет, только часть",
+    executionReason:"Заявка: {requested} ед.; исполнено: {filled}; осталось: {remaining}.",
+    executionWarning:"Стакан вымышленный и заморожен. Реальное исполнение может отличаться.",
+    executionStress:"Увеличить заявку до 12",executionReset:"Вернуть размер 6",
   },
   en: {
     eyebrow:"CHECK YOUR REASONING",sub:"One question about the numbers above. No grades or certificates.",
@@ -30,6 +40,16 @@ const COPY = {
     researchReason:"Model: {model}; holding: {benchmark}. We compare percentage returns; a less-negative return is also higher.",
     researchWarning:"A historical comparison cannot establish future profitability. Check the data source and limitations.",
     riskWarning:"This simplified arithmetic omits liquidation mechanics, slippage and actual execution.",
+    bondQuestion:"How did the modeled bond price change after the yield shift?",
+    bondUp:"It rose",bondDown:"It fell",bondSame:"Unchanged",
+    bondReason:"At {initialYield} yield, the model price is {initialPrice}; at {finalYield}, it is {finalPrice}.",
+    bondWarning:"These are simplified model prices, not market quotes or forecasts.",
+    bondStress:"Reverse the yield shock",bondReset:"Restore starting shock",
+    executionQuestion:"Will this entire order fill against the shown book?",
+    executionFull:"Yes, completely",executionPartial:"No, only partially",
+    executionReason:"Requested: {requested} units; filled: {filled}; unfilled: {remaining}.",
+    executionWarning:"The displayed book is invented and frozen. Real execution may differ.",
+    executionStress:"Increase order to 12",executionReset:"Restore quantity 6",
   },
   hy: {
     eyebrow:"ՍՏՈՒԳԻՐ ՔՈ ՊԱՏԱՍԽԱՆԸ",sub:"Մեկ հարց՝ ցուցադրված թվերի մասին։ Առանց գնահատականի կամ վկայականի։",
@@ -43,6 +63,16 @@ const COPY = {
     researchReason:"Մոդել՝ {model}, պահում՝ {benchmark}։ Համեմատում ենք տոկոսային արդյունքները. պակաս բացասականը նույնպես ավելի բարձր է։",
     researchWarning:"Անցյալի արդյունքները չեն ապացուցում ապագա եկամտաբերությունը։ Ստուգիր տվյալների աղբյուրը և սահմանափակումները։",
     riskWarning:"Պարզեցված հաշվարկը չի ներառում լիկվիդացումը, սլիպեջը և իրական կատարումը։",
+    bondQuestion:"Ինչպե՞ս փոխվեց պարտատոմսի մոդելային գինը եկամտաբերության փոփոխությունից հետո։",
+    bondUp:"Բարձրացավ",bondDown:"Նվազեց",bondSame:"Չփոխվեց",
+    bondReason:"{initialYield} եկամտաբերության դեպքում մոդելային գինը {initialPrice} է, իսկ {finalYield}-ի դեպքում՝ {finalPrice}։",
+    bondWarning:"Սրանք պարզեցված մոդելի գներ են, ոչ իրական գնանշումներ կամ կանխատեսումներ։",
+    bondStress:"Փոխել տոկոսի շոկի ուղղությունը",bondReset:"Վերականգնել սկզբնական շոկը",
+    executionQuestion:"Ամբողջ պատվերը կկատարվի՞ ցուցադրված գրքով։",
+    executionFull:"Այո, ամբողջությամբ",executionPartial:"Ոչ, միայն մասամբ",
+    executionReason:"Պահանջվել է {requested}, կատարվել է {filled}, մնացել է {remaining} միավոր։",
+    executionWarning:"Ցուցադրված գիրքը պայմանական է և սառեցված։ Իրական կատարումը կարող է տարբերվել։",
+    executionStress:"Մեծացնել պատվերը մինչև 12",executionReset:"Վերադարձնել քանակը 6",
   }
 } as const;
 type Copy=typeof COPY[keyof typeof COPY];
@@ -137,5 +167,60 @@ export function AcademyResearchPractice({
       options={[{value:"model",label:t.model},{value:"hold",label:t.hold},{value:"tie",label:t.tie}]}/>
     {chosen!==null&&<Feedback t={t} correct={chosen===answer} reason={reason}
       warning={t.researchWarning+sourceLine}/>}
+  </PracticeFrame>;
+}
+
+/**
+ * Each exercise is keyed by its computed model results in the parent lab;
+ * changes to assumptions clear stale selections automatically.
+ */
+export function AcademyBondPractice({
+  language,price,shockedPrice,yieldPct,shockedYieldPct,onReverse,onReset
+}:{
+  language:AcademyLanguage;price:number;shockedPrice:number;
+  yieldPct:number;shockedYieldPct:number;onReverse:()=>void;onReset:()=>void;
+}){
+  const t=COPY[language];
+  const answer=bondPriceDirectionAnswer(price,shockedPrice);
+  const [chosen,setChosen]=useState<BondPriceDirectionAnswer|null>(null);
+  if(answer===null)return null;
+  const number=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
+  const reason=interpolate(t.bondReason,{
+    initialYield:percentage(yieldPct),finalYield:percentage(shockedYieldPct),
+    initialPrice:number(price),finalPrice:number(shockedPrice),
+  });
+  return <PracticeFrame language={language} question={t.bondQuestion}>
+    <ChoiceButtons<BondPriceDirectionAnswer> chosen={chosen} onChoose={setChosen}
+      options={[{value:"up",label:t.bondUp},{value:"down",label:t.bondDown},{value:"same",label:t.bondSame}]}/>
+    {chosen!==null&&<Feedback t={t} correct={chosen===answer} reason={reason} warning={t.bondWarning}/>}
+    <div className="academy-practice__actions">
+      <button type="button" className="academy-practice__action" onClick={onReverse}>{t.bondStress}<ArrowRight size={15}/></button>
+      <button type="button" className="academy-practice__reset" onClick={onReset}><RotateCcw size={14}/>{t.bondReset}</button>
+    </div>
+  </PracticeFrame>;
+}
+
+export function AcademyExecutionPractice({
+  language,requested,filled,remaining,onStress,onReset
+}:{
+  language:AcademyLanguage;requested:number;filled:number;remaining:number;
+  onStress:()=>void;onReset:()=>void;
+}){
+  const t=COPY[language];
+  const answer=snapshotFillAnswer(requested,filled,remaining);
+  const [chosen,setChosen]=useState<SnapshotFillAnswer|null>(null);
+  if(answer===null)return null;
+  const number=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
+  const reason=interpolate(t.executionReason,{
+    requested:number(requested),filled:number(filled),remaining:number(remaining),
+  });
+  return <PracticeFrame language={language} question={t.executionQuestion}>
+    <ChoiceButtons<SnapshotFillAnswer> chosen={chosen} onChoose={setChosen}
+      options={[{value:"full",label:t.executionFull},{value:"partial",label:t.executionPartial}]}/>
+    {chosen!==null&&<Feedback t={t} correct={chosen===answer} reason={reason} warning={t.executionWarning}/>}
+    <div className="academy-practice__actions">
+      <button type="button" className="academy-practice__action" onClick={onStress}>{t.executionStress}<ArrowRight size={15}/></button>
+      <button type="button" className="academy-practice__reset" onClick={onReset}><RotateCcw size={14}/>{t.executionReset}</button>
+    </div>
   </PracticeFrame>;
 }
