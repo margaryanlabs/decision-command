@@ -1,3 +1,4 @@
+import { AcademyStrategyPractice } from "@/components/academy/academy-five-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Activity, BookOpenCheck, ShieldAlert, SlidersHorizontal } from "lucide-react";
@@ -125,6 +126,10 @@ export function AcademyStrategyLab({language}:{language:AcademyLanguage}){
         <AcademyLabMore language={language} text={t.proofText}/>
       </div>
     </div>
+    <AcademyStrategyPractice key={`${regime}:${fee}:${split}:${r.holdout.gainPct}:${r.holdoutBaseline.gainPct}`}
+      language={language} modelReturn={r.holdout.gainPct} holdReturn={r.holdoutBaseline.gainPct}
+      onExample={()=>setRegime(previous=>previous==="reversal"?"trend":"reversal")}
+      onReset={()=>setRegime("reversal")}/>
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55">
       <ShieldAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.disclaimer}/>
     </div>
