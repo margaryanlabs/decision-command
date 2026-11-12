@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { CheckCircle2, Copy, Loader2, ShieldCheck } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { useI18n } from "@/lib/i18n";
@@ -9,7 +9,7 @@ import { PlanAccessBadge, usePlanAccess } from "@/components/system/plan-access-
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({ meta: [{ title: "VETO PRO — Crypto checkout" }] }),
-  component: CheckoutPage,
+  component: CheckoutByProduct,
 });
 
 type PaymentResponse = {
@@ -19,6 +19,13 @@ type PaymentResponse = {
   plan?: { priceUsd: number; label: string };
   payment?: { payment_id: string | number; payment_status: string; pay_address?: string; pay_amount?: number; pay_currency?: string };
 };
+
+function CheckoutByProduct() {
+  if (import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true") {
+    return <Navigate to="/pricing" replace />;
+  }
+  return <CheckoutPage />;
+}
 
 function CheckoutPage() {
   const { locale } = useI18n();
