@@ -146,7 +146,7 @@ export function Academy() {
           </div>
           <div className="relative mx-auto w-full max-w-[440px] min-w-0 px-3 py-4 min-[380px]:px-6 sm:max-w-[470px] lg:px-6">
             <div className="absolute inset-x-0 bottom-0 h-36 rounded-full bg-[#923347]/[.075] blur-[75px]" />
-            <div className="relative aspect-[.73] overflow-hidden rounded-r-lg border border-white/[.16] bg-[radial-gradient(circle_at_78%_75%,rgba(255,85,61,.21),transparent_45%),linear-gradient(135deg,#191c21,#07080a_55%,#100b0c)] shadow-[-13px_15px_0_#131519,0_45px_120px_rgba(0,0,0,.6)]">
+            <div className="relative aspect-[.73] overflow-hidden rounded-r-lg border border-white/[.16] bg-[radial-gradient(circle_at_78%_75%,rgba(125,43,72,.22),transparent_45%),linear-gradient(135deg,#191c21,#07080a_55%,#100b0c)] shadow-[-13px_15px_0_#131519,0_45px_120px_rgba(0,0,0,.6)]">
               <div className="absolute inset-y-0 left-0 w-3 border-r border-white/10 bg-gradient-to-r from-black/80 to-white/[.045]" />
               <div className="flex h-full min-w-0 flex-col justify-between px-6 py-9 min-[380px]:px-8 sm:px-10 sm:py-12">
                 <div><div className="text-2xl font-black tracking-[.12em] sm:text-3xl">VETO<span className="text-[#923347]">.</span></div><div className="mt-3 text-[9px] font-semibold tracking-[.28em] text-white/40">EDUCATION / VOLUME 01</div></div>
