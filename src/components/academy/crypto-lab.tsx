@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Bitcoin, Blocks, Fuel, TriangleAlert } from "lucide-react";
 import type { AcademyLanguage } from "@/lib/academy-language";
@@ -76,7 +77,7 @@ export function AcademyCryptoLab({language}:{language:AcademyLanguage}){
   return <section id="crypto-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.15em] text-[#a95270]"><Blocks className="size-4"/>{t.eyebrow}</div>
     <h2 className="mt-4 max-w-4xl break-words text-3xl font-bold tracking-[-.045em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.description}</p>
+    <AcademyLabIntro lab="crypto" language={language} details={t.description}/>
     <div role="group" aria-label="Crypto education tools" className="mt-8 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
       {(["bitcoin","gas","supply"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
         className={`flex min-h-12 min-w-0 items-center justify-center gap-2 break-words rounded-xl border px-2 py-3 text-center text-xs font-semibold transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>
@@ -97,7 +98,7 @@ export function AcademyCryptoLab({language}:{language:AcademyLanguage}){
     </div>
     <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4">
       <TriangleAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/>
-      <div className="text-xs leading-6 text-white/55">{t.caution}<div className="mt-2 font-semibold text-white/70">{t.units}</div></div>
+      <div className="text-xs leading-6 text-white/55"><div className="font-semibold text-white/70">{t.units}</div><AcademyLabMore language={language} text={t.caution}/></div>
     </div>
   </section>;
 }
