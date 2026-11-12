@@ -12,6 +12,7 @@ import "./veto-eye-lite.css";
 import "./veto-eye-v5.css";
 import "./veto-eye-v6.css";
 import "./veto-eye-market-directory.css";
+import "./veto-eye-carbon.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
