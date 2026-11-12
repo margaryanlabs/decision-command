@@ -14,6 +14,7 @@ import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-mile
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
+import "./veto-charts-commerce-milestone.css";
 
 // Isolated consumer auth: never reuse institutional Decision Command sessions.
 const supabase=vetoChartsSupabase();
