@@ -92,3 +92,20 @@
 - Institutional payment create/IPN/status and institutional entitlement endpoints are blocked or unavailable in Charts mode; a shared merchant env flag must not open VETO Intelligence $99 subscriptions on Charts.
 - Added tests for OAuth redirect validation and institutional merchant disabling.
 - Avoid enabling OAuth before registering the website and Supabase callback URLs with the individual identity providers.
+
+## V141 draft — server-side settlement protocol, NO deployment (2026-11-12)
+- New `src/domain/veto-charts-payment-protocol.ts`: exact server-defined USD prices, fixed integer cents, allowed NOWPayments states, monotonic state transitions, strict order/provider/coin identity comparison, and month-end-safe period arithmetic.
+- New `src/lib/veto-charts-payments.server.ts`: independent Charts merchant namespace and HMAC-SHA512 canonical IPN validation with constant-time signature comparison. Required Charts-only credentials are NOT currently configured. Hard-coded catalogue launch switch remains OFF.
+- New **unapplied** `docs/sql/VETO_CHARTS_COMMERCE_SCHEMA_PREVIEW.sql`: owner-read-only `vc_billing_orders`/`vc_billing_memberships`, private `vc_billing_events`, founding seats restricted to 1–100, RLS plus REVOKE/grants. This is an engineering proposal, NOT a migration; it must be generated with Supabase CLI and tested before applying.
+- Additional security tests in `tests/veto-charts-payment-protocol.test.mjs` and `tests/veto-charts-payment-security.test.mjs`. `npm run test:charts-commerce` now gates prebuild.
+- **Signed callback AND server-fetched provider receipt** are required before an order is even eligible for settlement; *both checks are insufficient without an atomic database transaction* that guarantees at-most-once grant and refund/revocation handling. That transaction and real Charts checkout API have NOT been implemented.
+- `created`, `waiting`, `confirming`, `confirmed`, `sending`, and `partially_paid` must NOT grant access. `finished` is necessary but only verified server-side; `refunded` revokes/adjusts access per reviewed policy. Do not trust a success page or raw IPN.
+- NOWPayments docs: https://nowpayments.io/help/dashboard/how-to-view-past-payments-and-purchases ; https://nowpayments.io/help/what-is/what-is-ipn
+
+### QA blockers and existing Supabase security advisories
+- GitHub Actions workflow failed to start and Vercel returned a build-rate-limit check on the prior commit; that is an **infrastructure/CI blocker, not proof that this implementation passed tests**.
+- Supabase LABS2 security advisor shows existing public-callable `SECURITY DEFINER` Paper/observer functions and authenticated-callable privileged functions. These MAY be intentional public observers. Check source, intended privileges and owner authorization before commercial release; do not revoke blindly because public Paper products may depend on them.
+  https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable
+- Paid products need a test run with two distinct users to confirm RLS and access isolation (read own membership, no read of other owner, no client insert/update/delete).
+- Existing `vc_entitlements` permits only `FREE` and `PRO`; new subscription tiers are not active and must not be shown as unlocked.
+- No public website visual QA or end-to-end payment has been verified in this session.
