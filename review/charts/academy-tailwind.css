@@ -21,9 +21,10 @@
 }
 .veto-academy-theme-page{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .veto-academy-theme-page *, .veto-academy-theme-page *::before,.veto-academy-theme-page *::after{box-sizing:border-box}
-.veto-academy-theme-page button,.veto-academy-theme-page input,.veto-academy-theme-page select{font:inherit}
+.veto-academy-theme-page button,.veto-academy-theme-page input,.veto-academy-theme-page select{font-family:inherit}
 .veto-academy-theme-page button{cursor:pointer}
 .veto-academy-theme-page a{text-decoration:none;color:inherit}
 .veto-academy-theme-page button:focus-visible,.veto-academy-theme-page a:focus-visible{outline:2px solid #bd5a6f;outline-offset:2px}
-.veto-academy-theme-page :is(h1,h2,h3,p){margin-top:0}
-.veto-academy-theme-page ol,.veto-academy-theme-page ul{margin-top:0}
+@layer base {
+  .veto-academy-theme-page :is(h1,h2,h3,p,ol,ul){margin:0}
+}
