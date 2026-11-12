@@ -1,8 +1,8 @@
 /* The standalone Charts preview previously had no Tailwind compiler.
    Build utilities used by the Academy only, without the global preflight reset
    that could change trading-chart canvas or interaction styling. */
-@import "tailwindcss/theme";
-@import "tailwindcss/utilities" source(none);
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
 @source "../../src/routes/academy.tsx";
 @source "../../src/routes/academy.book.tsx";
 @source "../../src/routes/academy.foundation.tsx";
