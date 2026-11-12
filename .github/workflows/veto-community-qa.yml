@@ -43,3 +43,15 @@ jobs:
         run: npm run typecheck:charts
       - name: Build compiled application
         run: npx vite build
+      - name: Install Chromium dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Smoke-test Community in desktop and mobile Chromium
+        run: node tests/veto-charts-community-browser.mjs
+      - name: Upload screenshots even if browser check fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: veto-community-qa-${{ github.run_id }}
+          path: docs/community-preview/screenshots/
+          if-no-files-found: warn
+          retention-days: 7
