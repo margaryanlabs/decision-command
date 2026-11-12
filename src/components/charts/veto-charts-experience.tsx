@@ -128,6 +128,7 @@ import { VetoChartsCanvas } from "./veto-charts-canvas";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
+import { VetoChartsV137DecisionHud } from "./veto-charts-v137-chart-decision-hud";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
@@ -1523,25 +1524,6 @@ export function VetoChartsExperience() {
             }
           }}
         />
-        {memberExperienceEnabled && <section className="v136-paper-entry" data-v136-paper-entry
-          aria-label={ru?"Открыть Paper Bot VETO Charts":"Open VETO Charts Paper Bot"}>
-          <div className="v136-paper-entry-copy"><Bot size={17}/>
-            <div><strong>VETO CHARTS / PAPER BOT</strong>
-              <small>{ru?"Публичные наблюдения без входа. Личные виртуальные боты — после подтверждения email.":
-                "Public observations require no sign-in. Personal virtual bots require verified email."}</small></div>
-          </div>
-          <div className="v136-paper-entry-actions">
-            <span>FORWARD PAPER · NO REAL ORDERS</span>
-            <button type="button" aria-expanded={autoTradeOpen} aria-controls="v74-auto-trade-native"
-              data-v136-open-paper onClick={()=>{
-                setFocusedPaperRunId(null);
-                setAutoTradeOpen(true);
-                setMoreOpen(false);
-                setPanelOpen(false);
-                setTimelineOpen(false);
-              }}><Bot size={15}/>{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowUpRight size={14}/></button>
-          </div>
-        </section>}
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
@@ -1985,91 +1967,6 @@ export function VetoChartsExperience() {
                   </button>
                 </div>
               )}
-            <section className="v52-market-read" data-v52-market-read
-              data-market-state={marketRead.state}
-              aria-label={ru ? "Что происходит на рынке" : "What's happening in the market"}>
-              <div className="v52-market-read-lead">
-                <span className="v52-market-read-kicker">VETO / {ru ? "СЕЙЧАС" : "NOW"}</span>
-                <strong>{marketRead.state === "WITHHELD"
-                  ? (ru ? "Данные не подтверждены" : "Source unverified")
-                  : marketRead.direction === "UP"
-                    ? (ru ? "Структура: рост" : "Structure: rising")
-                    : marketRead.direction === "DOWN"
-                      ? (ru ? "Структура: снижение" : "Structure: falling")
-                      : (ru ? "Структура: диапазон" : "Structure: range")}</strong>
-                <small title={marketRead.lastCloseTime != null
-                  ? date(marketRead.lastCloseTime, ru) : undefined}>
-                  {marketRead.state === "WITHHELD"
-                    ? (ru ? "Не использовать как текущую котировку" : "Not a current price")
-                    : marketRead.latestClose != null
-                      ? (ru ? "Закр. " : "Close ") + fmt(marketRead.latestClose) +
-                        (marketRead.changePct != null
-                          ? " · " + (marketRead.changePct > 0 ? "+" : "") +
-                              marketRead.changePct.toFixed(2) + "%" : "")
-                      : (ru ? "Нет закрытой свечи" : "No closed candle")}
-                </small>
-              </div>
-              <div className="v52-market-read-condition">
-                <span>{ru ? "БЛИЖАЙШАЯ ГРАНИЦА" : "NEAREST BOUNDARY"}</span>
-                <strong>{marketRead.nearest
-                  ? (marketRead.nearest.direction === "ABOVE"
-                      ? (ru ? "Выше " : "Above ") : (ru ? "Ниже " : "Below ")) +
-                    fmt(marketRead.nearest.trigger)
-                  : (ru ? "Нет подтверждённого уровня" : "No verified level")}</strong>
-                <small>{marketRead.nearest
-                  ? marketRead.nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
-                    ? (ru ? "Пробой не подтверждён" : "Break not yet confirmed")
-                    : (ru ? "От закрытия " : "From close ") +
-                      marketRead.nearest.distancePct.toFixed(2) + "%"
-                  : (ru ? "Не строим прогноз без данных" : "No forecast without evidence")}</small>
-              </div>
-              <button type="button" className="v52-market-read-action"
-                onClick={() => openTab("overview")}>
-                {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
-              </button>
-            </section>
-            {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
-              onScenario={showScenarioOnChart}
-              onWatch={(candidate)=>{
-                if(replaying||!ready||candidate.state!=="CONDITIONAL"||
-                  candidate.contextKey!==chartSliceKey(context))return;
-                setWatchFollowRequest(previous=>({
-                  nonce:(previous?.nonce??0)+1,scenario:candidate,
-                }));
-                openTab("scenarios");
-                setWatchFocusNonce(n=>n+1);
-              }}/>} 
-            {memberExperienceEnabled&&memberSignedIn&&!replaying&&
-              (view.viewport.endTime===null||result.lastCloseTime===null||
-                view.viewport.endTime>=result.lastCloseTime)&&
-              <VetoChartsV129PaperDock symbol={symbol} ru={ru}
-                onOpenPaper={runId=>{
-                  setFocusedPaperRunId(runId);
-                  setAutoTradeOpen(true);
-                }}/>}
-            <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
-              onExplainLevel={(id)=>inspect(id,false,false)}
-              onCondition={(id)=>{
-                const candidate=quickScenarios.find(item=>item.id===id);
-                if(candidate)showScenarioOnChart(candidate);
-              }}/>
-            {scenario && (
-              <VetoChartsV97ScenarioFocus
-                scenario={scenario}
-                context={context}
-                ru={ru}
-                onDismiss={()=>setSelectedScenario(null)}
-                onOpenScenarios={()=>openTab("scenarios")}
-                onOpenEvidence={(id)=>inspect(id,false,true)}
-                onFocusEvidence={focusScenarioLevel}
-                onSelectScenario={showScenarioOnChart}
-                selectedEvidenceId={selected?.id ?? null}
-                chartShowingHistorical={v104PlotVisibility === "HISTORICAL"}
-                onReturnToLatest={() => setView({
-                  viewport: v104ReturnToLatestViewport(view.viewport),
-                })}
-              />
-            )}
             <div className="v17-lens-stage" data-veto-lens-stage>
               <div className="v17-price-canvas">
             <VetoChartsErrorBoundary key={key} ru={ru}>
@@ -2124,6 +2021,8 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
+              {view.mode!=="clean" && <VetoChartsV137DecisionHud context={context} ru={ru}
+                onScenario={showScenarioOnChart}/>}
               <div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
                 <button type="button" className="v17-lens-trigger"
                   aria-expanded={lensOpen}
@@ -2237,6 +2136,97 @@ export function VetoChartsExperience() {
                 )}
               </div>
               </div>
+            {scenario && (
+              <VetoChartsV97ScenarioFocus
+                scenario={scenario}
+                context={context}
+                ru={ru}
+                onDismiss={()=>setSelectedScenario(null)}
+                onOpenScenarios={()=>openTab("scenarios")}
+                onOpenEvidence={(id)=>inspect(id,false,true)}
+                onFocusEvidence={focusScenarioLevel}
+                onSelectScenario={showScenarioOnChart}
+                selectedEvidenceId={selected?.id ?? null}
+                chartShowingHistorical={v104PlotVisibility === "HISTORICAL"}
+                onReturnToLatest={() => setView({
+                  viewport: v104ReturnToLatestViewport(view.viewport),
+                })}
+              />
+            )}
+            {memberExperienceEnabled&&memberSignedIn&&!replaying&&
+              (view.viewport.endTime===null||result.lastCloseTime===null||
+                view.viewport.endTime>=result.lastCloseTime)&&
+              <VetoChartsV129PaperDock symbol={symbol} ru={ru}
+                onOpenPaper={runId=>{
+                  setFocusedPaperRunId(runId);
+                  setAutoTradeOpen(true);
+                }}/>}
+
+            <details className="v137-secondary-research" data-v137-secondary-research>
+              <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
+                <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
+                <ChevronDown size={14}/></summary>
+            <section className="v52-market-read" data-v52-market-read
+              data-market-state={marketRead.state}
+              aria-label={ru ? "Что происходит на рынке" : "What's happening in the market"}>
+              <div className="v52-market-read-lead">
+                <span className="v52-market-read-kicker">VETO / {ru ? "СЕЙЧАС" : "NOW"}</span>
+                <strong>{marketRead.state === "WITHHELD"
+                  ? (ru ? "Данные не подтверждены" : "Source unverified")
+                  : marketRead.direction === "UP"
+                    ? (ru ? "Структура: рост" : "Structure: rising")
+                    : marketRead.direction === "DOWN"
+                      ? (ru ? "Структура: снижение" : "Structure: falling")
+                      : (ru ? "Структура: диапазон" : "Structure: range")}</strong>
+                <small title={marketRead.lastCloseTime != null
+                  ? date(marketRead.lastCloseTime, ru) : undefined}>
+                  {marketRead.state === "WITHHELD"
+                    ? (ru ? "Не использовать как текущую котировку" : "Not a current price")
+                    : marketRead.latestClose != null
+                      ? (ru ? "Закр. " : "Close ") + fmt(marketRead.latestClose) +
+                        (marketRead.changePct != null
+                          ? " · " + (marketRead.changePct > 0 ? "+" : "") +
+                              marketRead.changePct.toFixed(2) + "%" : "")
+                      : (ru ? "Нет закрытой свечи" : "No closed candle")}
+                </small>
+              </div>
+              <div className="v52-market-read-condition">
+                <span>{ru ? "БЛИЖАЙШАЯ ГРАНИЦА" : "NEAREST BOUNDARY"}</span>
+                <strong>{marketRead.nearest
+                  ? (marketRead.nearest.direction === "ABOVE"
+                      ? (ru ? "Выше " : "Above ") : (ru ? "Ниже " : "Below ")) +
+                    fmt(marketRead.nearest.trigger)
+                  : (ru ? "Нет подтверждённого уровня" : "No verified level")}</strong>
+                <small>{marketRead.nearest
+                  ? marketRead.nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
+                    ? (ru ? "Пробой не подтверждён" : "Break not yet confirmed")
+                    : (ru ? "От закрытия " : "From close ") +
+                      marketRead.nearest.distancePct.toFixed(2) + "%"
+                  : (ru ? "Не строим прогноз без данных" : "No forecast without evidence")}</small>
+              </div>
+              <button type="button" className="v52-market-read-action"
+                onClick={() => openTab("overview")}>
+                {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
+              </button>
+            </section>
+            {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
+              onScenario={showScenarioOnChart}
+              onWatch={(candidate)=>{
+                if(replaying||!ready||candidate.state!=="CONDITIONAL"||
+                  candidate.contextKey!==chartSliceKey(context))return;
+                setWatchFollowRequest(previous=>({
+                  nonce:(previous?.nonce??0)+1,scenario:candidate,
+                }));
+                openTab("scenarios");
+                setWatchFocusNonce(n=>n+1);
+              }}/>} 
+            <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
+              onExplainLevel={(id)=>inspect(id,false,false)}
+              onCondition={(id)=>{
+                const candidate=quickScenarios.find(item=>item.id===id);
+                if(candidate)showScenarioOnChart(candidate);
+              }}/>
+            </details>
             {!focus && <VetoTerminalIntelligence
               ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
               observedBars={result.rows.length}
