@@ -114,7 +114,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
   const sourceTime=fmt(data.asOf,ru);
   return <section className="vel-context-board" id="eye-lite-context" aria-label={ru?"Глобальные новости и рыночный контекст":"Global news and market context"}>
     <div className="vel-context-heading">
-      <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> VETO / GLOBAL CONTEXT</span>
+      <div><span className="vel-section-kicker"><Sparkles size={14} aria-hidden="true"/> {ru?"VETO / ГЛОБАЛЬНЫЙ КОНТЕКСТ":"VETO / GLOBAL CONTEXT"}</span>
         <h2>{ru?"Контекст вокруг рынка":"Context around the market"}</h2>
         <p>{ru?"Новости, открытые обсуждения и наблюдаемое настроение крипторынка. Факты отдельно от гипотез.":
           "Public headlines, discussion and observed crypto sentiment. Facts and hypotheses kept separate."}</p></div>
@@ -152,7 +152,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
     <div className="vel-brief-layout">
       <div className="vel-feed-panel">
         <div className="vel-feed-header">
-          <div><span className="vel-section-kicker">INTELLIGENCE FEED</span><h3>{ru?"Лента событий":"Event feed"}</h3></div>
+          <div><span className="vel-section-kicker">{ru?"ЛЕНТА МИРОВЫХ СОБЫТИЙ":"INTELLIGENCE FEED"}</span><h3>{ru?"Лента событий":"Event feed"}</h3></div>
           <div className="vel-feed-tabs" role="group" aria-label={ru?"Тип информации":"Information type"}>
             <button type="button" aria-pressed={tab==="news"} onClick={()=>{setTab("news");setMore(false);}}><Newspaper size={14}/>{ru?"Новости":"News"}</button>
             <button type="button" aria-pressed={tab==="social"} onClick={()=>{setTab("social");setMore(false);}}><RadioTower size={14}/>{ru?"Соцсети":"Social"}</button>
