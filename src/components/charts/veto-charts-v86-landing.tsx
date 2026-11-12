@@ -1,5 +1,6 @@
 import {useEffect,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
@@ -74,6 +75,7 @@ const content={
 } as const;
 
 export function VetoChartsLanding(){
+ const {setLocale}=useI18n();
  const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
  const memberLink=(signedIn:boolean)=>signedIn?"/account":existingUserOnly?"/login":"/register";
@@ -145,7 +147,7 @@ export function VetoChartsLanding(){
         <Link to="/community">{ru ? "Сообщество" : "Community"}</Link>
       </nav>
       <div className="vc86-head-actions">
-        <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
+        <button type="button" className="vc86-lang" onClick={()=>{setRu(!ru);setLocale(ru?"en":"ru");}}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
         <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
         <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
