@@ -66,5 +66,5 @@ test("standalone Render charts router exposes membership and static pricing fall
  assert.match(router,/const VetoChartsMembership = lazy/);
  assert.match(router,/path:"\/pricing",component:VetoChartsMembership/);
  assert.match(router,/root\.addChildren\(\[index, charts, pricing,/);
- assert.match(prep,/"veto-charts", "pricing", "register"/);
+ assert.match(prep,/"veto-charts", "pricing", "billing", "register"/);
 });
