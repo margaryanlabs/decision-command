@@ -185,7 +185,7 @@ export function VetoEyeContextBoard({data,state,reload,ru}:{
           <h3>{eyeTopicLabel(selected.topic,ru)}</h3>
           <p>{selected.title}</p>
           <div className="vel-relations" aria-label={ru?"Гипотезы для проверки":"Research links"}>
-            {(ru?lenses:selected&&lensesEn)[selected.topic].map((label,i)=><div key={label}>
+            {(ru?lenses:lensesEn)[selected.topic].map((label,i)=><div key={label}>
               <span className={i===2?"vel-relation-highlight":""}>{label}</span>
               {i!==2?<i aria-hidden="true">↓</i>:null}</div>)}
           </div>
