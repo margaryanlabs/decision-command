@@ -213,3 +213,8 @@
  .vc73-auth.vc111-auth .vc112-mobile-more>div button{width:auto;min-height:30px;padding:5px}
  .vc73-auth.vc111-auth .vc112-mobile-more button:active{background:#272428}
 }
+
+/* Eye Lite in the member tools drawer: preserve same tap target as buttons. */
+.vc73-auth.vc111-auth .vc112-mobile-more > a[href="/eye-lite"]{display:flex;align-items:center;gap:13px;min-height:44px;width:100%;padding:10px 12px;border-radius:9px;color:#e8dfe5;text-decoration:none;font-size:12px;font-weight:700}
+.vc73-auth.vc111-auth .vc112-mobile-more > a[href="/eye-lite"] svg{color:#bc657f}
+.vc73-auth.vc111-auth .vc112-mobile-more > a[href="/eye-lite"]:hover{background:#25131a}
