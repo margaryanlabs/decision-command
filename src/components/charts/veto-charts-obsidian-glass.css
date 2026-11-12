@@ -26,37 +26,13 @@ html[data-veto-charts-glass="true"] .vc-money {
   --vog-shadow: 0 16px 44px rgba(0, 0, 0, .27);
 }
 
-/* Chart: maintain untouched original renderer, crosshair, scale and overlays. */
-html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] {
-  --v19-bg: var(--vog-obsidian);
-  --v19-header: #0d1016;
-  --v19-surface: #0f1319;
-  --v19-elevated: #171b23;
-  --v19-panel: #141821;
-  --v19-control: #191d26;
-  --v19-control-active: #28222e;
-  --v19-line: rgba(220, 225, 235, .115);
-  --v19-line-strong: rgba(220, 225, 235, .19);
-  --v19-rail: #10141c;
-  --v19-hover: #24232b;
-  --v19-text: var(--vog-ink);
-  --v19-muted: var(--vog-muted);
-  --v19-subtle: #9099a7;
-  --v105-red: #c991a5;
-  --v105-pressed: var(--vog-wine);
-  --v105-faint: rgba(117, 40, 63, .065);
-  --v105-soft: rgba(165, 71, 97, .15);
-  --v105-border: var(--vog-edge-accent);
-  background: var(--vog-obsidian);
-}
-
+/* Preserve the real terminal theme: chart and market token values are not remapped. */
 /* Only elevated chrome receives translucency. The candle canvas stays opaque. */
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
   background: rgba(13, 16, 22, .92);
   border-color: var(--vog-edge);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
-  .v10-panel,
   .v17-lens-explanation,
   .v125-decision-surface,
   .v129-paper-dock,
@@ -97,17 +73,16 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   border-color: var(--vog-edge-accent);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
-  .v10-panel,
   .v125-decision-surface,
   .v129-paper-dock
 ) :is(h2, h3, strong) {
   text-wrap: pretty;
 }
 
-/* Navigation is an opaque, stable frame around the market visualization. */
-html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-market, .v18-tabs) {
+/* Keep the original market summary visually untouched; style tabs only. */
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] .v18-tabs {
   border-color: var(--vog-edge);
-  background-color: #10141b;
+  background-color: rgba(15, 18, 25, .88);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
   :is(.v18-header, .v18-market, .v18-tabs, .v10-panel, .v125-decision-surface)
@@ -117,21 +92,7 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
 }
 
 /* Landing: editorial typography remains dominant; no blur over live chart. */
-html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] {
-  --vc106-bg: var(--vog-obsidian);
-  --vc106-surface: #101319;
-  --vc106-elevated: var(--vog-graphite);
-  --vc106-line: var(--vog-edge);
-  --vc106-line-strong: rgba(214,222,233,.22);
-  --vc106-ruby: var(--vog-wine-bright);
-  --vc106-ruby-deep: var(--vog-wine);
-  --vc106-rose: var(--vog-rose);
-  --vc106-ruby-soft: rgba(117,40,63,.09);
-  --vc106-ruby-border: var(--vog-edge-accent);
-  --vc108-brand-deep: var(--vog-wine);
-  background-color: var(--vog-obsidian);
-  color: var(--vog-ink);
-}
+/* Landing retains its own cinematic scene, lettering and brand color tokens. */
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-header {
   background: rgba(13, 16, 22, .90);
   border-bottom-color: var(--vog-edge);
@@ -168,14 +129,7 @@ html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-h
 }
 
 /* Auth and member portal: keep form fields opaque for readability. */
-html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth {
-  background-color: var(--vog-obsidian);
-  background-image: radial-gradient(ellipse 60% 35% at 86% -9%, rgba(117,40,63,.095), transparent 75%);
-}
-/* The member shell currently has a legacy !important black background. */
-html[data-veto-charts-glass="true"] .vc73-auth.vc111-auth.vc110-auth {
-  background-color: var(--vog-obsidian) !important;
-}
+/* Account page background is owned by the existing product; glass is card-only. */
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-card {
   background: linear-gradient(160deg, rgba(33,36,47,.94), rgba(14,17,24,.97));
   border: 1px solid var(--vog-edge);
@@ -208,12 +162,7 @@ html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-input-wrap {
 }
 
 /* Eye Lite: the globe and geographic evidence are never blurred or recolored. */
-html[data-veto-charts-glass="true"] .vel-shell {
-  background: var(--vog-obsidian) !important;
-  --vel-burgundy: var(--vog-wine);
-  --vel-burgundy-soft: var(--vog-wine-bright);
-  --vel-line: var(--vog-edge);
-}
+/* Globe rendering and entire Eye Lite shell keep their original palette. */
 html[data-veto-charts-glass="true"] .vel-shell .vel-top {
   background: rgba(12, 15, 21, .94);
   border-bottom-color: var(--vog-edge);
@@ -228,17 +177,7 @@ html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-caption, .veto-wor
 }
 
 /* Community: styles activate when the independent Community branch is merged. */
-html[data-veto-charts-glass="true"] .vcom-root {
-  --vc-bg: var(--vog-obsidian);
-  --vc-panel: #141821;
-  --vc-elevated: var(--vog-graphite);
-  --vc-line: var(--vog-edge);
-  --vc-ink: var(--vog-ink);
-  --vc-muted: var(--vog-muted);
-  --vc-brand: #c991a5;
-  --vc-brand-deep: var(--vog-wine);
-  background-color: var(--vog-obsidian);
-}
+/* Community retains its existing brand layout and overall background. */
 html[data-veto-charts-glass="true"] .vcom-root .vcom-header {
   background: rgba(12, 15, 21, .93);
   border-bottom-color: var(--vog-edge);
@@ -265,9 +204,7 @@ html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-search, .vcom-select, t
 }
 
 /* Academy: reading remains opaque; only curriculum cards and nav get depth. */
-html[data-veto-charts-glass="true"] .veto-academy-theme-page {
-  background-color: var(--vog-obsidian);
-}
+/* Academy text and reading surfaces keep the existing contrast and background. */
 html[data-veto-charts-glass="true"] .veto-academy-theme-page #curriculum article {
   border-color: var(--vog-edge);
   background: linear-gradient(145deg, rgba(31,35,46,.86), rgba(15,19,26,.93));
@@ -302,12 +239,7 @@ html[data-veto-charts-glass="true"] .vcom-root .vcom-primary:hover {
 }
 
 /* Membership / Founder: shared palette only; entitlement states stay untouched. */
-html[data-veto-charts-glass="true"] .vc-money {
-  --vcm-bg:var(--vog-obsidian);--vcm-panel:#131721;--vcm-panel2:var(--vog-graphite);
-  --vcm-line:var(--vog-edge);--vcm-muted:var(--vog-muted);--vcm-text:var(--vog-ink);
-  --vcm-accent:var(--vog-wine-bright);--vcm-ink:var(--vog-wine);--vcm-light:var(--vog-rose);
-  background-color:var(--vog-obsidian);
-}
+/* Membership keeps its existing content and page palette. Only cards acquire glass. */
 html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-ticker,.vc-money-nav) {
   border-color:var(--vog-edge);background:rgba(13,17,24,.93);
 }
