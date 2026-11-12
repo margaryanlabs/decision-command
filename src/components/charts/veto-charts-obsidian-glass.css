@@ -29,8 +29,9 @@ html[data-veto-charts-glass="true"] .vc-money {
 /* Preserve the real terminal theme: chart and market token values are not remapped. */
 /* Only elevated chrome receives translucency. The candle canvas stays opaque. */
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
-  background: rgba(13, 16, 22, .92);
+  background: linear-gradient(135deg, rgba(26,27,33,.84), rgba(12,15,20,.89));
   border-color: var(--vog-edge);
+  box-shadow: inset 0 1px rgba(255,255,255,.085), 0 10px 22px rgba(0,0,0,.13);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v17-lens-explanation,
@@ -41,20 +42,20 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
 ) {
   border-color: var(--vog-edge);
   border-radius: 15px;
-  background: linear-gradient(145deg, rgba(32, 35, 46, .93), rgba(16, 20, 28, .94));
+  background: linear-gradient(145deg, rgba(34, 35, 44, .88), rgba(16, 19, 27, .91));
   box-shadow: inset 0 1px var(--vog-reflection), var(--vog-shadow);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v125-decision-surface, .v129-paper-dock, .v140-paper-chain) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Borders only: selected/disabled/risk state fills remain owned by VETO. */
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v125-boundary,
   .v125-effort,
   .v140-chain-row,
   .v140-chain-identity
 ) {
-  background: rgba(24, 28, 37, .80);
   border-color: var(--vog-edge);
   border-radius: 11px;
   box-shadow: inset 0 1px rgba(255,255,255,.025);
@@ -94,9 +95,9 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"]
 /* Landing: editorial typography remains dominant; no blur over live chart. */
 /* Landing retains its own cinematic scene, lettering and brand color tokens. */
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-header {
-  background: rgba(13, 16, 22, .90);
+  background: linear-gradient(140deg, rgba(24,26,32,.85), rgba(12,14,20,.90));
   border-bottom-color: var(--vog-edge);
-  box-shadow: inset 0 -1px var(--vog-reflection);
+  box-shadow: inset 0 1px rgba(255,255,255,.065), inset 0 -1px var(--vog-reflection);
 }
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(
   .vc86-card,
@@ -309,24 +310,24 @@ html[data-veto-charts-glass="true"] :is(.academy-practice,.veto-academy-checkpoi
 /* Glass only on small, selected navigation/decision layers on capable devices. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (min-width: 800px) {
-    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface),
+    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
     html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
     html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
-    html[data-veto-charts-glass="true"] .vel-shell :is(.vel-top, .vel-world-caption),
+    html[data-veto-charts-glass="true"] .vel-shell .vel-top,
     html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
     html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
-      -webkit-backdrop-filter: blur(13px) saturate(116%);
-      backdrop-filter: blur(13px) saturate(116%);
+      -webkit-backdrop-filter: blur(9px) saturate(110%);
+      backdrop-filter: blur(9px) saturate(110%);
     }
   }
 }
 
 /* Transparent UI must not cost FPS during gestures on mobile devices. */
 @media (max-width: 799px), (prefers-reduced-transparency: reduce) {
-  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v125-decision-surface, .v129-paper-dock),
   html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
   html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
-  html[data-veto-charts-glass="true"] .vel-shell :is(.vel-top, .vel-world-caption),
+  html[data-veto-charts-glass="true"] .vel-shell .vel-top,
   html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal),
     html[data-veto-charts-glass="true"] .vc-money .vc-money-nav {
     -webkit-backdrop-filter: none;
