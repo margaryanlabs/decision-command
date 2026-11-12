@@ -214,6 +214,7 @@ export function VetoChartsCommunity() {
   const [savedOnly,setSavedOnly] = useState(false);
   const [selected,setSelected] = useState<Idea|null>(null);
   const [profileOpen,setProfileOpen] = useState(false);
+  const [profileAuthor,setProfileAuthor] = useState<string|null>(null);
   const [studioOpen,setStudioOpen] = useState(false);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
@@ -311,7 +312,7 @@ export function VetoChartsCommunity() {
             <small className="vcom-side-label">{t.yourSpace}</small>
             <div className="vcom-side-tabs">
               <button type="button" aria-pressed={savedOnly&&tab==="ideas"} onClick={()=>{setTab("ideas");setSavedOnly(true);setMineOnly(false);}}><Bookmark size={17}/>{t.saved}<span className="vcom-count">{saved.length}</span></button>
-              <button type="button" onClick={()=>setProfileOpen(true)}><UserRound size={17}/>{t.profile}</button>
+              <button type="button" onClick={()=>{setProfileAuthor(null);setProfileOpen(true);}}><UserRound size={17}/>{t.profile}</button>
             </div>
             <div className="vcom-side-disclaimer"><ShieldCheck size={16}/><p>{t.legal}</p></div>
           </div>
@@ -332,7 +333,7 @@ export function VetoChartsCommunity() {
             <div className="vcom-feed-list">
               {entries.map(idea=><article className="vcom-idea-card" key={idea.id}>
                 <div className="vcom-card-author">
-                  <button type="button" className="vcom-author" onClick={()=>{setSelected(null);setProfileOpen(true);}}><span className="vcom-avatar">{idea.initials}</span><span><strong>{idea.author}</strong><small>{idea.sample?t.example:t.draft} · {idea.timeframe}</small></span></button>
+                  <button type="button" className="vcom-author" onClick={()=>{setProfileAuthor(idea.author);setSelected(null);setProfileOpen(true);}}><span className="vcom-avatar">{idea.initials}</span><span><strong>{idea.author}</strong><small>{idea.sample?t.example:t.draft} · {idea.timeframe}</small></span></button>
                   <button type="button" className="vcom-icon-button" aria-label={saved.includes(idea.id)?t.removeSave:t.save} aria-pressed={saved.includes(idea.id)} onClick={()=>toggle(saved,idea.id,setSaved)}><Bookmark size={18} fill={saved.includes(idea.id)?"currentColor":"none"}/></button>
                 </div>
                 <button type="button" className="vcom-card-open" onClick={()=>openIdea(idea)}>
@@ -398,7 +399,7 @@ export function VetoChartsCommunity() {
       </div></section></div>}
     {profileOpen&&<div className="vcom-modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="vcom-profile-title" className="vcom-modal vcom-profile">
       <div className="vcom-modal-head"><span>VETO / PROFILE</span><button type="button" aria-label={t.close} onClick={()=>setProfileOpen(false)}><X size={19}/></button></div>
-      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{t.profileTitle}</h2><p>{t.profileText}</p><div className="vcom-profile-list"><strong>{t.mine}</strong>{localIdeas.length===0?<p>{t.myIdeasEmpty}</p>:localIdeas.map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
+      <div className="vcom-modal-content"><div className="vcom-profile-avatar"><UserRound size={30}/></div><h2 id="vcom-profile-title">{profileAuthor||t.profileTitle}</h2><p>{t.profileText}</p><div className="vcom-profile-list"><strong>{profileAuthor?t.feedTitle:t.mine}</strong>{(profileAuthor?sampleIdeas.filter(idea=>idea.author===profileAuthor):localIdeas).length===0?<p>{t.myIdeasEmpty}</p>:(profileAuthor?sampleIdeas.filter(idea=>idea.author===profileAuthor):localIdeas).map(idea=><button type="button" key={idea.id} onClick={()=>{setProfileOpen(false);openIdea(idea);}}>{idea.title[language]}<ArrowUpRight size={15}/></button>)}</div></div>
     </section></div>}
   </div>;
 }
