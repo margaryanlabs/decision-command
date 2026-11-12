@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { ArrowRightLeft, Landmark, Minus, Plus } from "lucide-react";
 import { calculateBalanceScenario, type MoneyScenario, type AccountDeltas } from "@/domain/education/money-math";
@@ -47,7 +48,7 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
   return <section id="money-lab" className="mt-16 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.18em] text-[#a95270]"><Landmark className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-[900px] text-3xl font-bold tracking-[-.04em] sm:text-5xl">{t.heading}</h2>
-    <p className="mt-5 max-w-[850px] text-sm leading-7 text-white/55">{t.intro}</p>
+    <AcademyLabIntro lab="money" language={language} details={t.intro}/>
     <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Banking scenario">
       {SCENARIOS.map(item=><button type="button" key={item} onClick={()=>setScenario(item)} aria-pressed={scenario===item}
         className={`min-h-[44px] max-w-full break-words rounded-xl border px-4 py-3 text-xs font-semibold transition ${scenario===item?"border-[#a95270]/70 bg-[#a95270]/[.12] text-[#a95270]":"border-white/10 bg-white/[.025] text-white/60 hover:border-white/25"}`}>{t[item]}</button>)}
@@ -68,7 +69,7 @@ export function AcademyMoneyLab({language}:{language:AcademyLanguage}) {
       </div>
       <div className="mt-6 flex items-start gap-3 border-t border-white/10 pt-6 text-xs leading-6 text-white/50">
         <Landmark className="mt-0.5 size-4 shrink-0 text-[#a95270]"/>
-        <div><div className="font-semibold text-white/75">{t.check}</div><div className="mt-2">{t.caveat}</div></div>
+        <div><div className="font-semibold text-white/75">{t.check}</div><AcademyLabMore language={language} text={t.caveat}/></div>
       </div>
     </div>
   </section>;
