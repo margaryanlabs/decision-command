@@ -28,6 +28,9 @@ A premium, restrained glass layer for navigational chrome, research cards and se
 - Eye Lite: navigation and context only; globe GPU canvas remains untouched.
 - Academy: curriculum cards and labs navigation; reading surfaces remain opaque.
 - Community: `.vcom-*` selectors provided for integration once that independent feature branch is merged.
+- Membership / Commerce (pending merge): `.vc-money` pricing cards, plan highlighting, table, FAQ, member CTAs, Founding Access and founder welcome surfaces.
+- Academy v146 (pending merge): exercise cards, interactive practice desk and optional lab checkpoints. Existing answer/feedback semantics remain in the Academy-owned styles.
+- Member + Community calls to action: a common oxblood gradient replaces residual coral branding, without overriding disabled state.
 
 ## Safety constraints / Границы
 
@@ -36,7 +39,7 @@ A premium, restrained glass layer for navigational chrome, research cards and se
 - All glass rules are prefixed by `html[data-veto-charts-glass="true"]`, so shared source components outside Charts in VETO Intelligence are unchanged.
 - This stylesheet must not change real market palettes: `--v19-plot`, `--v19-grid`, `--v19-bull`, `--v19-bear`, candles, P&L, SL, risk, LIVE/STALE flags.
 - Keep all chart canvases/SVGs unblurred, without a translucent backdrop.
-- Backdrop blur on selected desktop panels only (800px+); disabled on smaller viewports.
+- Backdrop blur on selected desktop panels only (800px+); disabled on smaller viewports. Pricing cards, tables, market charts, Academy answer controls and long-form reading remain opaque; the pricing nav is the only new blur target.
 - Preserve all RU/EN copy and accessibility focus treatment; no new labels/data introduced by the visual layer.
 - Light theme stays under its existing high-contrast design contract.
 - No auth, payment, database, API, Trading/Intelligence backend or Render configuration changes.
@@ -56,3 +59,17 @@ Merge through the centrally managed Charts release only, after reconciling the l
 - NOT RUN: real browser screenshots, Lighthouse/CLS, full Vite build, TypeScript and route-level RU/EN/desktop/mobile regression.
 
 Do not call v141 production-ready until the dedicated workflow `.github/workflows/charts-v141-obsidian-glass-qa.yml` executes and visual acceptance is signed off.
+
+## Integration matrix / Матрица объединения
+
+| Area | Feature branch under parallel development | Obsidian Glass selector | Preserve on merge |
+|---|---|---|---|
+| Core Charts / Paper | v140 release base | `.v10-workspace`, `.v125-*`, `.v129-*`, `.v140-*` | Chart rendering, provenance and Risk Budget |
+| Community | `feat/veto-charts-community-ru-en-20261112` | `.vcom-root` | `review/charts/main.tsx` route + lang selector |
+| Membership / Founding | `feat/veto-charts-commerce-foundation-20261112` | `.vc-money`, `.vc-founder`, `.vc-access-*` | Pricing, entitlement, payment-disabled flags, welcome copy |
+| Academy v146 | `feat/charts-academy-bond-execution-practice-v146-20261112` | `.academy-learning-desk`, `.academy-practice`, `.veto-academy-checkpoint` | Scoring, selected answers and exercise accessibility |
+| Eye Lite | `feat/veto-eye-lite-charts-20261112` | `.vel-shell` | Globe rendering, source evidence, event data |
+
+**Pricing / sale integrity:** premium visual emphasis must never convert a disabled or unavailable plan into a claim that checkout is enabled. Do not add artificial countdowns, P&L or verified badges.
+
+**Rendering performance:** chart SVG/canvas is never blurred. On touch-sized screens the blur layer is disabled. Check contrast, Chart readability, CSS specificity, Academy scoring highlights, Founding intro and Community interaction after all branch merges.
