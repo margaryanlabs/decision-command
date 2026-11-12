@@ -37,7 +37,7 @@ export function PublicNav() {
     return <header className="veto-charts-academy-nav">
       <div className="veto-charts-academy-nav__inner">
         <Link to="/academy" className="veto-charts-academy-nav__brand">
-          VETO<i>.</i><small> ACADEMY</small>
+          <img src="/veto-mark.svg" width={22} height={22} alt="" aria-hidden="true"/>VETO<i>.</i><small> ACADEMY</small>
         </Link>
         <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO" : "VETO sections"}>
           <Link to="/academy" activeProps={{"aria-current":"page"}}><GraduationCap size={14}/>{ru?"Академия":"Academy"}</Link>
