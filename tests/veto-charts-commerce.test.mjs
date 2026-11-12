@@ -47,3 +47,28 @@ test("founder copy exists in both languages and is not a profit claim",()=>{
     assert.ok(!/guaranteed profit|гарантированная прибыль/i.test(msg.body));
   }
 });
+
+import {verifiedChartsOAuthRedirect, chartsOAuthEnabled}
+  from "../src/domain/veto-charts-oauth-guard.ts";
+
+test("consumer OAuth is pinned to official production Charts origin",()=>{
+  assert.equal(verifiedChartsOAuthRedirect("https://vetointelligence.com"),"https://vetointelligence.com/account");
+  assert.equal(verifiedChartsOAuthRedirect("https://www.vetointelligence.com"),"https://www.vetointelligence.com/account");
+  for(const origin of [
+    "http://vetointelligence.com","http://localhost:3000","https://preview.onrender.com",
+    "https://vetointelligence.com.evil.com","https://evil.com@vetointelligence.com",
+    "https://vetointelligence.com/redirect","https://vetointelligence.com?next=https://evil.test",
+  ])assert.equal(verifiedChartsOAuthRedirect(origin),null,origin);
+});
+
+test("consumer OAuth remains off without provider setup or during existing-account-only QA",()=>{
+  const enabled={
+    productSite:true,existingUserOnly:false,googleConfigured:true,appleConfigured:false,
+    origin:"https://vetointelligence.com",
+  };
+  assert.equal(chartsOAuthEnabled("google",enabled),true);
+  assert.equal(chartsOAuthEnabled("apple",enabled),false);
+  assert.equal(chartsOAuthEnabled("google",{...enabled,existingUserOnly:true}),false);
+  assert.equal(chartsOAuthEnabled("google",{...enabled,productSite:false}),false);
+  assert.equal(chartsOAuthEnabled("google",{...enabled,origin:"https://preview.onrender.com"}),false);
+});
