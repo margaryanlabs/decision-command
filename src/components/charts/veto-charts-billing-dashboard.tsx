@@ -97,6 +97,16 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    {active&&m!.status!=="legacy"&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
     {ru?"Закончить доступ по окончании срока":"End at paid period expiration"}</button>:null}
   </div>
+  {snapshot.notifications.length>0?<div className="vc-paid-history" aria-label={ru?"Уведомления по оплате":"Billing notices"}>
+   <h3>{ru?"СОБЫТИЯ ПОДПИСКИ":"MEMBERSHIP EVENTS"}</h3>
+   {snapshot.notifications.slice(0,3).map(event=><div key={event.id}>
+    <span>{event.kind==="payment_refunded"
+      ?(ru?"Возврат платежа":"Payment refunded")
+      :(ru?"Платёж подтверждён":"Payment confirmed")}
+     <small>{formatDate(event.created_at,locale)}</small></span>
+    <small className="vc-paid-history-status">{event.kind==="payment_refunded"?"REFUND":"VERIFIED"}</small>
+   </div>)}
+  </div>:null}
   {snapshot.orders.length>0?<div className="vc-paid-history">
    <h3>{ru?"ИСТОРИЯ ЗАКАЗОВ":"ORDER HISTORY"}</h3>
    {snapshot.orders.slice(0,5).map(o=><div key={o.order_id}>
