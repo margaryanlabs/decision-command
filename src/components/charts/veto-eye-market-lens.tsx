@@ -67,8 +67,11 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
  useEffect(()=>{
    const node=tapeRef.current;
    if(!node)return;
-   const measure=()=>setTapeEdges({left:node.scrollLeft>5,
-     right:node.scrollWidth-node.clientWidth-node.scrollLeft>5});
+   const measure=()=>{
+     const left=node.scrollLeft>5;
+     const right=node.scrollWidth-node.clientWidth-node.scrollLeft>5;
+     setTapeEdges(previous=>previous.left===left&&previous.right===right?previous:{left,right});
+   };
    measure();
    node.addEventListener("scroll",measure,{passive:true});
    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
