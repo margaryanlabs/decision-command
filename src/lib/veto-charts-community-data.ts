@@ -43,7 +43,7 @@ const safeName = (user:User):string => {
     ? user.user_metadata.full_name
     : typeof user.user_metadata?.name === "string" ? user.user_metadata.name : "";
   const raw = candidate.trim().replace(/[\u0000-\u001f\u007f]/g,"");
-  return raw.length >= 2 ? raw.slice(0,48) : "VETO Member";
+  return raw.length >= 2 ? raw.slice(0,48) : "VETO Member "+user.id.slice(0,5).toUpperCase();
 };
 const cleanError = (error: {message:string} | null, fallback:string) =>
   new Error(error?.message || fallback);
@@ -161,4 +161,27 @@ export async function reportCommunityIdea(
     reporter_id:userId,idea_id:ideaId,reason:reason.trim(),
   });
   if(error)throw cleanError(error,"Unable to submit report");
+}
+
+export async function readCommunityProfile(
+  client:CommunityClient,userId:string,
+):Promise<CommunityProfileRow|null>{
+  const {data,error}=await client.from("vc_community_profiles")
+    .select("user_id,display_name,bio,locale").eq("user_id",userId).maybeSingle();
+  if(error)throw cleanError(error,"Unable to read community profile");
+  return (data||null) as CommunityProfileRow|null;
+}
+
+export async function updateCommunityProfile(
+  client:CommunityClient,userId:string,displayName:string,bio:string,
+):Promise<CommunityProfileRow>{
+  const cleanName=displayName.trim();
+  if(cleanName.length<2||cleanName.length>48||bio.length>300){
+    throw new Error("PROFILE_INPUT_INVALID");
+  }
+  const {data,error}=await client.from("vc_community_profiles")
+    .update({display_name:cleanName,bio:bio.trim()})
+    .eq("user_id",userId).select("user_id,display_name,bio,locale").single();
+  if(error||!data)throw cleanError(error,"Unable to update community profile");
+  return data as CommunityProfileRow;
 }
