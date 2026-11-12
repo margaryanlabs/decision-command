@@ -81,6 +81,12 @@ export function verifyChartsProviderReceipt(
   if(!receipt||typeof receipt!=="object"||Array.isArray(receipt))
     return {ok:false,reason:"INVALID_PROVIDER_RECEIPT"};
   const body=receipt as Record<string,unknown>;
+  if(!/^vc_(plus|pro|research)_(monthly|annual)_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.orderId))
+    return {ok:false,reason:"INVALID_STORED_CHARTS_ORDER"};
+  if(!/^[0-9]{1,32}$/.test(stored.providerPaymentId))
+    return {ok:false,reason:"INVALID_STORED_PROVIDER_ID"};
+  if(!["usdttrc20","usdterc20","usdc","btc","eth"].includes(stored.payCurrency))
+    return {ok:false,reason:"INVALID_STORED_PAY_CURRENCY"};
   if(typeof body["order_id"]!=="string"||body["order_id"]!==stored.orderId)
     return {ok:false,reason:"ORDER_ID_MISMATCH"};
   if(String(body["payment_id"]??"")!==stored.providerPaymentId)
