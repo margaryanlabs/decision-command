@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { ArrowUpRight, ChevronDown, CircleHelp, Clock3, Globe2, Landmark, Link2, MapPinned, RadioTower, ShieldCheck } from "lucide-react";
-import type { PolicyPublication } from "@/domain/world-policy-evidence";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, CircleHelp, Globe2, Landmark, Link2, MapPinned, RadioTower, ShieldCheck } from "lucide-react";
+import type { PolicyPublication, PolicyMarketReaction } from "@/domain/world-policy-evidence";
+import { getMeasuredPolicyReaction } from "@/components/world/policy-news.functions";
 import type { WorldEvent, WorldFeedStatus } from "@/components/world/use-world-events";
 
 const hubs=[
@@ -32,10 +33,28 @@ export function VetoEyeLiteDesk({
 }){
   const [mode,setMode]=useState<"policy"|"world">("policy");
   const [expanded,setExpanded]=useState(false);
+  const [reaction,setReaction]=useState<PolicyMarketReaction|null>(null);
+  const [measuring,setMeasuring]=useState(false);
+  const pending=useRef(0);
   const sortedPolicy=[...publications].sort((a,b)=>b.publishedAt-a.publishedAt);
   const sortedWorld=[...events].sort((a,b)=>b.observedAt-a.observedAt);
   const focusPolicy=selectedPolicy??(mode==="policy"?sortedPolicy[0]??null:null);
   const focusWorld=selectedWorld??(mode==="world"?sortedWorld[0]??null:null);
+  useEffect(()=>{pending.current+=1;setReaction(null);setMeasuring(false);},[focusPolicy?.id,mode]);
+  const measure=async()=>{
+    if(!focusPolicy||measuring)return;
+    const request=++pending.current;
+    setMeasuring(true);
+    setReaction(null);
+    try{
+      const result=await getMeasuredPolicyReaction({data:{eventId:focusPolicy.id}});
+      if(request===pending.current)setReaction(result);
+    }catch{
+      if(request===pending.current)setReaction({status:"NOT_MEASURED",reason:"Price data unavailable"});
+    }finally{
+      if(request===pending.current)setMeasuring(false);
+    }
+  };
   const count=mode==="policy"?sortedPolicy.length:sortedWorld.length;
   const itemsVisible=expanded?12:3;
   const offline=feeds.every(f=>f.state==="error");
@@ -86,6 +105,16 @@ export function VetoEyeLiteDesk({
           <span>{ru?"USD · золото · BTC?":"USD · Gold · BTC?"}</span>
         </div>
         <small>{ru?"Возможные объекты для исследования, не доказанная причинная связь.":"Research lenses, not a proven causal relationship."}</small>
+        <div className="vel-reaction">
+          <div><span>BTC / 60M</span><span>{ru?"После публикации":"After publication"}</span></div>
+          {reaction?.status==="OBSERVED"?<>
+            <strong data-direction={reaction.changePct>=0?"up":"down"}>{reaction.changePct>=0?"+":""}{reaction.changePct.toFixed(2)}%</strong>
+            <small>{ru?"Наблюдаемое изменение цены, не доказательство влияния документа.":"Observed price change, not evidence of document causality."}</small>
+          </>:reaction?.status==="NOT_MEASURED"?<small role="status">{ru?"Недоступны подтверждённые минутные свечи.":"Verified minute candles unavailable."}</small>:null}
+          <button type="button" onClick={()=>{void measure();}} disabled={measuring}>
+            {measuring?(ru?"Проверяем данные…":"Checking prices…"):(ru?"Измерить реакцию BTC":"Measure BTC reaction")}
+          </button>
+        </div>
         <a href={focusPolicy.sourceUrl} rel="noopener noreferrer" target="_blank">{ru?"Открыть первоисточник":"Open original source"}<ArrowUpRight size={15} aria-hidden="true"/></a>
       </div>:mode==="world"&&focusWorld?<div className="vel-focus-content">
         <strong>{focusWorld.title}</strong>
