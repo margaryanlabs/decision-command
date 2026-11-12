@@ -50,3 +50,39 @@ test("Academy preserves original source and new editorial manuscript ownership",
   const academy=read("src/routes/academy.tsx");
   assert.ok(academy.includes("!standalone"),"do not expose Intelligence-only lab links on Charts");
 });
+
+test("V141 Academy learning path and reader settings remain isolated from Charts execution",()=>{
+  const academy=read("src/routes/academy.tsx");
+  const desk=read("src/components/academy/academy-learning-desk.tsx");
+  const reader=read("src/routes/academy.book.tsx");
+  const css=read("src/components/academy/academy-reader-premium.css");
+  assert.ok(academy.includes("<AcademyLearningDesk language={language} />"),"Academy desk visible");
+  for(const marker of ["veto-academy-last-chapter","getFoundationMilestones","getCompletedChapters","getReaderProgress"])
+    assert.ok(desk.includes(marker),"missing source-grounded progress: "+marker);
+  for(const marker of ["toggleBookmark","data-reading-theme","data-reading-scale","matchingChapters","veto-reader-rule","veto-reader-paragraph","veto-reader-control"])
+    assert.ok(reader.includes(marker),"missing reader UX: "+marker);
+  assert.ok(css.includes('data-reading-theme="paper"'),"reader paper mode is scoped");
+  assert.ok(!desk.includes("fetch(")&&!desk.includes("supabase"),"reader desk does not access remote accounts");
+  assert.ok(!reader.includes("dangerouslySetInnerHTML"),"manuscripts must not execute HTML");
+});
+
+test("V141 bookmarks and preferences validate input and fail closed on broken browser storage",async()=>{
+  const { getReadingPreferences, saveReadingPreferences, getBookmarkedChapters, toggleBookmarkedChapter,
+    READER_PREFERENCES_KEY, READER_BOOKMARKS_KEY } = await import("../src/lib/academy-reader-preferences.ts");
+  const memory=new Map();
+  const storage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+  assert.deepEqual(getReadingPreferences(storage),{theme:"night",scale:"regular",measure:"focused"});
+  saveReadingPreferences(storage,{theme:"paper",scale:"extra",measure:"wide"});
+  assert.deepEqual(getReadingPreferences(storage),{theme:"paper",scale:"extra",measure:"wide"});
+  memory.set(READER_PREFERENCES_KEY,'{not-json');
+  assert.deepEqual(getReadingPreferences(storage),{theme:"night",scale:"regular",measure:"focused"});
+  assert.deepEqual(toggleBookmarkedChapter(storage,"34"),["34"]);
+  assert.deepEqual(toggleBookmarkedChapter(storage,"00"),["00","34"]);
+  assert.deepEqual(toggleBookmarkedChapter(storage,"34"),["00"]);
+  assert.deepEqual(toggleBookmarkedChapter(storage,"99"),["00"],"invalid chapter cannot be saved");
+  memory.set(READER_BOOKMARKS_KEY,JSON.stringify(["00","01","99","00",null,{}]));
+  assert.deepEqual(getBookmarkedChapters(storage),["00","01"]);
+  const broken={getItem:()=>{throw Error("blocked");},setItem:()=>{throw Error("blocked");}};
+  assert.deepEqual(getBookmarkedChapters(broken),[]);
+  assert.deepEqual(getReadingPreferences(broken),{theme:"night",scale:"regular",measure:"focused"});
+});
