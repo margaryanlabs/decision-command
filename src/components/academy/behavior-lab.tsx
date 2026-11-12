@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useMemo,useState} from "react";
 import {ArrowLeftRight,BrainCircuit,BookOpen,RotateCcw,ShieldAlert} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
@@ -91,7 +92,7 @@ export function AcademyBehaviorLab({language}:{language:AcademyLanguage}){
  return <section id="behavior-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
    <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#a95270]"><BrainCircuit className="size-4"/>{t.tag}</div>
    <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-   <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.intro}</p>
+   <AcademyLabIntro lab="behavior" language={language} details={t.intro}/>
    <div role="group" aria-label="Behavioral education scenarios" className="mt-8 grid grid-cols-1 gap-2 min-[390px]:grid-cols-3">
     {(["framing","sunk","turnover"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
        className={`min-h-12 min-w-0 rounded-xl border px-3 py-3 text-center text-xs font-bold leading-5 transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
@@ -147,7 +148,7 @@ export function AcademyBehaviorLab({language}:{language:AcademyLanguage}){
       </div><p className="mt-5 text-xs leading-6 text-white/55">{t.noteTurn}</p>
     </>}
    </div>
-   <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/>{t.disclosure}</div>
+   <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.disclosure}/></div>
    <a href="/academy/book#chapter-25" className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white"><BookOpen className="size-4"/>{t.read}</a>
  </section>;
 }

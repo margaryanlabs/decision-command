@@ -1,3 +1,4 @@
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useMemo,useState} from "react";
 import {Activity,AlertTriangle,BarChart3,BookOpenText,RotateCcw} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
@@ -82,7 +83,7 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
   return <section id="monte-carlo-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
     <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#a95270]"><Activity className="size-4"/>{t.kicker}</div>
     <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-    <p className="mt-4 max-w-4xl text-sm leading-7 text-white/55">{t.description}</p>
+    <AcademyLabIntro lab="monte" language={language} details={t.description}/>
     <div className="mt-8 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -99,7 +100,7 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
         </div>
         <div className="mt-5 flex gap-3 rounded-xl border border-[#a95270]/20 bg-[#a95270]/[.045] p-4">
           <AlertTriangle className="mt-1 size-4 shrink-0 text-[#a95270]"/>
-          <div><div className="text-xs font-bold leading-6 text-[#d58fa5]">{t.warningTitle}</div><p className="mt-2 text-xs leading-6 text-white/55">{t.warning}</p></div>
+          <div><div className="text-xs font-bold leading-6 text-[#d58fa5]">{t.warningTitle}</div><AcademyLabMore language={language} text={t.warning}/></div>
         </div>
       </div>
       <div className="min-w-0 rounded-2xl border border-[#a95270]/20 bg-[radial-gradient(circle_at_100%_0%,rgba(169,82,112,.10),transparent_55%),#0b0c0f] p-3 min-[380px]:p-5 sm:p-7">
@@ -122,7 +123,7 @@ export function AcademyMonteCarloLab({language}:{language:AcademyLanguage}){
           <Metric title={t.drawdown} value={format(r.averageMaxDrawdownPct)+"%"}/>
           <Metric title={t.kelly} value={format(r.theoreticalKellyFraction*100,1)+"%"}/>
         </div>
-        <p className="mt-7 border-t border-white/10 pt-5 text-xs leading-6 text-white/55">{t.note}</p>
+        <AcademyLabMore language={language} text={t.note}/>
       </div>
     </div>
     <a href="/academy/book#chapter-24" className="mt-5 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white">

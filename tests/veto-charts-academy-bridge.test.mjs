@@ -112,3 +112,31 @@ test("V142 Academy learning labs use restrained burgundy, not bright historic or
   assert.ok(research.includes("min-[480px]:grid-cols-3"),"fold metrics must be readable on narrow phones");
   assert.ok(research.includes("bg-[#cb92a5]"),"primary education fetch action needs accessible, restrained contrast");
 });
+
+test("V143 Academy replaces walls of text with concise accessible lab explanations",()=>{
+  const guide=read("src/components/academy/academy-lab-guide.tsx");
+  const css=read("src/components/academy/academy-lab-guide.css");
+  for(const lab of ["risk","money","bond","crypto","execution","strategy","monte","behavior","research"]){
+    assert.ok(guide.includes(lab+':{'),"missing multilingual guide for "+lab);
+    const filename=lab==="monte"?"monte-carlo":lab;
+    const src=read("src/components/academy/"+filename+"-lab.tsx");
+    assert.ok(src.includes('lab="'+lab+'" language={language}'),"not rendering plain language guide: "+filename);
+    assert.ok(src.includes("<AcademyLabMore"),"extended methods and limitations must remain accessible: "+filename);
+  }
+  for(const lang of ["ru","en","hy"])assert.ok(guide.includes(lang+':{'),"missing "+lang+" guide");
+  assert.ok(guide.includes("Educational model · not a trading signal"),"model must not imply verified trade signals");
+  assert.ok(guide.includes("<details"),"technical context requires explicit disclosure");
+  assert.ok(guide.includes("text>{")===false,"do not inject unescaped HTML");
+  assert.ok(css.includes("veto-academy-theme-page"),"no global chart styling");
+  assert.ok(!css.includes("body{"),"no global style reset");
+});
+
+test("V143 Research Lab keeps source caveats and research receipts but collapses fold cards",()=>{
+  const research=read("src/components/academy/research-lab.tsx");
+  assert.ok(research.includes("veto-academy-research-folds"),"detailed folds accessible on demand");
+  assert.ok(research.includes("<summary>"),"native keyboard-accessible disclosure");
+  for(const source of ["t.marketDisclaimer","t.capsuleWarning","t.reason","t.caveat"])
+    assert.ok(research.includes("text={"+source+"}"),"cannot lose essential research context: "+source);
+  for(const action of ["fetchBinanceAcademyHistory","fetchAcademyPublicHistory","createResearchCapsule","validateResearchCapsule","r.folds.map"])
+    assert.ok(research.includes(action),"must retain source provenance and verifiable math "+action);
+});
