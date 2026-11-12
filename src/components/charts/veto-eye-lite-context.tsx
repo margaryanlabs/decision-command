@@ -192,7 +192,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         {(tab==="news"?list.length:social.length)>(tab==="news"?6:5)?
           <button className="vel-feed-more" onClick={()=>setMore(x=>!x)} type="button">{more?(ru?"Свернуть":"Show less"):(ru?"Ещё записи":"More entries")}<ChevronDown size={14}/></button>:null}
         <footer className="vel-feed-disclosure"><ShieldCheck size={15}/>
-          {tab==="news"?(ru?"GDELT и RSS издателей, включая ForkLog: заголовки и ссылки, не копии статей.":"GDELT and publisher RSS, including ForkLog: headlines and links, not full articles."):
+          {tab==="news"?(ru?"Новостные RSS банков и изданий: заголовки со ссылками. Доступность источников может различаться.":"Publisher and central-bank RSS: linked headlines only. Source availability varies."):
             (ru?"Bluesky — пользовательские сообщения. X/Twitter не подключён.":"Bluesky public posts. X/Twitter not connected.")}</footer>
       </div>
       <aside className="vel-impact-panel" aria-label={ru?"Проверка рыночных связей":"Market relationship explorer"}>
