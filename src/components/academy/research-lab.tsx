@@ -1,3 +1,4 @@
+import { AcademyResearchMeaning } from "@/components/academy/academy-result-meaning";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Activity,ArrowRight,BookOpen,ChevronDown,Database,FileUp,RotateCcw,ShieldAlert} from "lucide-react";
@@ -189,6 +190,9 @@ export function AcademyResearchLab({language}:{language:AcademyLanguage}){
           <Stat label={t.stress} value={pct(r.linkedDoubleFeeReturnPct)} hot/>
           <Stat label={t.beats} value={r.oosBeatsBaselineCount+" / "+r.folds.length}/>
         </div>
+        <AcademyResearchMeaning language={language} netReturnPct={r.linkedOosReturnPct}
+          benchmarkReturnPct={r.linkedBenchmarkReturnPct} folds={r.folds.length}
+          source={series.kind==="synthetic"?"synthetic":series.kind==="venue"?"venue":"local"}/>
         <AcademyLabMore language={language} text={t.reason}/>
       </div>
     </div>
