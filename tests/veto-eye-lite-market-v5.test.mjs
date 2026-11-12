@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {realizedHourlyVol24h,EYE_MARKETS} from "../src/domain/eye-lite-market.ts";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const HOUR=3_600_000;
+test("realized volatility uses only 25 closed contiguous hourly bars with no look-ahead",()=>{
+ const initial=Date.parse("2026-11-10T00:00:00Z");
+ const bars=Array.from({length:25},(_,i)=>({t:initial+i*HOUR,T:initial+(i+1)*HOUR-1,c:100*Math.pow(1.01,i)}));
+ const now=initial+25*HOUR+10_000;
+ const value=realizedHourlyVol24h(bars,now);
+ assert.ok(value!==null&&Math.abs(value-100*Math.sqrt(24)*Math.log(1.01))<1e-6);
+ assert.equal(realizedHourlyVol24h(bars.slice(1),now),null,"24 closes insufficient for 24 returns");
+ assert.equal(realizedHourlyVol24h([...bars.slice(0,15),...bars.slice(16)],now),null,"gap invalidates sample");
+ assert.equal(realizedHourlyVol24h(bars,now-3*HOUR),null,"future closes cannot be used");
+ assert.equal(realizedHourlyVol24h(bars,now+3*HOUR),null,"stale window cannot be used");
+ assert.equal(realizedHourlyVol24h([...bars,{t:initial+25*HOUR,T:initial+26*HOUR-1,c:999}],now),value,
+  "unclosed current candle must not be used");
+});
+test("public market contract is bounded, real and never fabricates values",()=>{
+ const adapter=read("src/lib/eye-lite-market.server.ts");
+ const route=read("src/routes/api.eye-lite-market.tsx");
+ const hook=read("src/components/charts/veto-eye-market-lens.tsx");
+ assert.deepEqual(EYE_MARKETS,["BTC","ETH","SOL"]);
+ assert.match(adapter,/api\.hyperliquid\.xyz\/info/);
+ assert.match(adapter,/metaAndAssetCtxs/);
+ assert.match(adapter,/candleSnapshot/);
+ assert.match(adapter,/interval:"1h"/);
+ assert.match(adapter,/CACHE_MS=90000/);
+ assert.match(adapter,/AbortSignal\.timeout\(TIMEOUT\)/);
+ assert.match(adapter,/realizedVol24hPct:rv/);
+ assert.match(adapter,/status:"UNAVAILABLE"/);
+ assert.match(route,/createFileRoute\("\/api\/eye-lite-market"\)/);
+ assert.match(hook,/fetch\("\/api\/eye-lite-market"/);
+ assert.doesNotMatch(adapter,/Math\.random|faker|mockPrice|SUPABASE_SERVICE_ROLE|apiSecret|openai/i);
+});
+test("globally geolocated pins are reference-only, and market lens is not a fake geolocation",()=>{
+ const world=read("src/components/world/veto-world-eye.tsx");
+ const page=read("src/components/charts/veto-eye-lite.tsx");
+ const css=read("src/components/charts/veto-eye-v5.css");
+ assert.match(world,/VetoEyeMarketLens/);
+ assert.match(world,/VetoEyeHubLens/);
+ assert.match(world,/roleRu/);
+ assert.match(world,/links>=6/);
+ assert.match(world,/not capital flow|never evidence of cash movement/i);
+ assert.match(page,/VetoEyeMarketBar/);
+ assert.match(page,/marketReport=\{marketReport\}/);
+ assert.match(page,/selectedMarket=\{selectedMarket\}/);
+ assert.match(css,/\.vel-shell \.vel-context-top>article/);
+ assert.match(css,/background:#080809!important/);
+ assert.match(css,/@media\(max-width:610px\)/);
+ assert.match(css,/\.vel-market-lens/);
+});
