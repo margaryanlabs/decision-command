@@ -6,6 +6,7 @@ import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
 import {VetoChartsAccessJourney} from "./veto-charts-access-journey";
+import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
 import {chartsOAuthEnabled,verifiedChartsOAuthRedirect,type ChartsOAuthProvider} from "@/domain/veto-charts-oauth-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
@@ -160,10 +161,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
     if(upsertError)throw upsertError;
-    const [profile,watchlist,entitlement]=await Promise.all([
+    const [profile,watchlist,entitlement,billing]=await Promise.all([
       client.from("vc_profiles").select("display_name,locale").eq("user_id",user.id).single(),
       client.from("vc_watchlist").select("symbol").eq("user_id",user.id).order("created_at",{ascending:false}),
       client.from("vc_entitlements").select("tier,active_until").eq("user_id",user.id).maybeSingle(),
+      // Billing schema is optional until reviewed; missing tables never break
+      // the existing real Charts account. RLS still scopes to this user.
+      client.from("vc_billing_memberships")
+        .select("plan_code,status,active_until")
+        .eq("user_id",user.id).maybeSingle(),
     ]);
     if(profile.error)throw profile.error;
     if(watchlist.error)throw watchlist.error;
@@ -178,9 +184,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
-      plan:entitlement.data?.tier==="PRO"&&
-        !!entitlement.data?.active_until&&
-        Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
+      plan:billing.data&&billing.data.status!=="revoked"&&
+        Date.parse(billing.data.active_until)>Date.now()
+        ?billing.data.plan_code
+        :entitlement.data?.tier==="PRO"&&!!entitlement.data?.active_until&&
+          Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
     });
     setName(displayName);
   },[]);
@@ -700,8 +708,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-research-note"><Layers3 size={19}/>
                 <p><strong>Исследования остаются в терминале.</strong> VETO показывает проверяемые данные и сценарии. До завершения облачного журнала здесь не отображаются выдуманные сделки, доходности или сигналы.</p>
               </div>
-              {member?<VetoChartsAccessJourney plan={member.plan} locale={member.locale}/>:
+              {member?<VetoChartsAccessJourney plan={member.plan} locale={member.locale}/>: 
                 <div className="vc110-plan"><div><small>MEMBERSHIP</small><strong>FREE</strong><p>Для тарифов и личного доступа войдите через email.</p><Link to="/pricing">Тарифы VETO Charts <ArrowRight size={13}/></Link></div></div>}
+              {member?<VetoChartsBillingDashboard key={member.user.id} userId={member.user.id} locale={member.locale}/>:null}
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
               </div>}
