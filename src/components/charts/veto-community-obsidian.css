@@ -384,3 +384,94 @@
     transition:none!important;transform:none!important;
   }
 }
+
+/* Research Rooms: genuine asynchronous topic feeds, with visible selected context. */
+.vcom-room-button{text-align:left;cursor:pointer;width:100%}
+.vcom-room-button[aria-pressed=true]{
+  background:#1e2024;border-color:#71515b;
+  box-shadow:inset 0 3px #90505b,inset 0 1px rgba(255,255,255,.035);
+}
+.vcom-room-button[aria-pressed=true] .vcom-room-icon{
+  background:#353138;border-color:#78616a;
+}
+.vcom-room-research{
+  margin:26px 0 0;border:1px solid #30343a;border-radius:14px;
+  padding:20px;background:#101215;
+}
+.vcom-room-research-heading{display:flex;align-items:center;justify-content:space-between;gap:13px;margin-bottom:17px}
+.vcom-room-research-heading h3{font-size:20px;font-weight:710;letter-spacing:-.03em;margin:6px 0 0}
+.vcom-room-research .vcom-live-threads{gap:10px}
+.vcom-room-research .vcom-live-thread{background:#191b1f}
+.vcom-room-empty{min-height:143px;display:flex;gap:12px;align-items:center;justify-content:center;
+  flex-direction:column;padding:22px;border:1px dashed #363b42;border-radius:11px;
+  color:#949ca5;text-align:center}
+.vcom-room-empty svg{color:#898e97}
+.vcom-room-empty p{font-size:12px;line-height:1.7;max-width:360px}
+/* Moderator surfaces share the same restrained graphite language. */
+.vcom-root.vcom-moderation{background:#080a0d;color:var(--vc-ink)}
+.vcom-moderation .vcom-mod-header,
+.vcom-moderation .vcom-mod-actions{border-color:var(--vc-line)}
+.vcom-moderation .vcom-mod-brand span,.vcom-moderation .vcom-mod-intro .vcom-eyebrow{color:#b4adb2}
+.vcom-moderation .vcom-mod-nav>button[aria-pressed=true]{
+  border-color:#59545b;background:#292b2f;color:#eef0f1;
+}
+.vcom-moderation .vcom-mod-nav a{background:#202226;border-color:#3d4046;color:#e6e7e9}
+.vcom-moderation .vcom-mod-intro p{color:#a2a9b2}
+.vcom-moderation .vcom-mod-gate{
+  background:#15171b;border-color:#3a3c42;color:#b2b8bf;
+}
+.vcom-moderation .vcom-mod-gate svg{color:#a9a1a6}
+.vcom-moderation .vcom-mod-list,.vcom-moderation .vcom-mod-case{
+  background:#121418;border-color:#32353b;
+}
+.vcom-moderation .vcom-mod-list-head,.vcom-moderation .vcom-mod-filter{
+  border-color:#32363c;
+}
+.vcom-moderation .vcom-mod-list-head button{
+  background:#23262b;border-color:#41454b;color:#d3d7da;
+}
+.vcom-moderation .vcom-mod-filter select{
+  background:#24272c;border-color:#414249;color:#e3e5e8;
+}
+.vcom-moderation .vcom-mod-report{
+  background:#15171b;border-color:#30343b;color:#e7e9ed;
+}
+.vcom-moderation .vcom-mod-report:hover{background:#1d2024}
+.vcom-moderation .vcom-mod-report[aria-pressed=true]{
+  background:#28282d;box-shadow:inset 3px 0 #92505e;
+}
+.vcom-moderation .vcom-mod-report>div span{color:#c4b8bd}
+.vcom-moderation .vcom-mod-report p{color:#a0a7ae}
+.vcom-moderation .vcom-mod-case-kicker{color:#b2acb2}
+.vcom-moderation .vcom-mod-case-kicker span:last-child{
+  color:#d9dce0;border-color:#4b474c;
+}
+.vcom-moderation .vcom-mod-panel{
+  background:#1a1c20;border-color:#363a40;
+}
+.vcom-moderation .vcom-mod-panel small{color:#b6afb5}
+.vcom-moderation .vcom-mod-panel p{color:#d4d7dc}
+.vcom-moderation .vcom-mod-buttons button{
+  background:#26272b;border-color:#46444a;color:#e0d7db;
+}
+.vcom-moderation .vcom-mod-buttons button:hover{
+  background:#363035;border-color:#70525f;
+}
+.vcom-moderation .vcom-mod-confirm{
+  background:#222126;border-color:#5e4b52;
+}
+.vcom-moderation .vcom-mod-confirm label{color:#d9d5d8}
+.vcom-moderation .vcom-mod-confirm textarea{
+  background:#121416;border-color:#49474b;color:#eef0f1;
+}
+.vcom-moderation .vcom-mod-note{color:#a0a6ae}
+.vcom-moderation .vcom-mod-note svg{color:#a7a7ac}
+@media(max-width:560px){
+  .vcom-room-research{padding:14px;margin-top:19px}
+  .vcom-room-research-heading{align-items:flex-start}
+  .vcom-room-research-heading h3{font-size:18px}
+  .vcom-room-research-heading .vcom-create-small{
+    min-height:40px;padding:9px 10px;
+  }
+  .vcom-room-empty{padding:16px;min-height:120px}
+}
