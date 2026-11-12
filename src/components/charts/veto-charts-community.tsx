@@ -207,57 +207,155 @@ export function VetoChartsCommunity() {
   const ru = locale === "ru";
   const language = ru ? "ru" : "en";
   const t = copy[language];
+  const community = useChartsCommunity(language);
   const [tab,setTab] = useState<Tab>("ideas");
   const [topic,setTopic] = useState<Topic>("all");
   const [query,setQuery] = useState("");
-  const [saved,setSaved] = useState<string[]>([]);
-  const [liked,setLiked] = useState<string[]>([]);
-  const [localIdeas,setLocalIdeas] = useState<Idea[]>([]);
+  const [sampleSaved,setSampleSaved] = useState<string[]>([]);
+  const [sampleLiked,setSampleLiked] = useState<string[]>([]);
   const [mineOnly,setMineOnly] = useState(false);
   const [savedOnly,setSavedOnly] = useState(false);
   const [selected,setSelected] = useState<Idea|null>(null);
   const [profileOpen,setProfileOpen] = useState(false);
   const [profileAuthor,setProfileAuthor] = useState<string|null>(null);
+  const [profileAuthorId,setProfileAuthorId] = useState<string|null>(null);
   const [studioOpen,setStudioOpen] = useState(false);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
   const [comments,setComments] = useState<Record<string,string[]>>({});
   const [notice,setNotice] = useState("");
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
-  const [form,setForm] = useState({title:"",symbol:"BTC",timeframe:"4H",direction:"neutral" as Direction,thesis:"",risk:""});
+  const [form,setForm] = useState({title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
+    direction:"neutral" as Direction,thesis:"",risk:""});
+  const [busy,setBusy] = useState(false);
+  const [reportOpen,setReportOpen] = useState(false);
+  const [reportText,setReportText] = useState("");
+  const saved = [...new Set([...community.bookmarks,...sampleSaved])];
+  const liked = [...new Set([...community.reactions,...sampleLiked])];
+
+  const dbIdeas:Idea[]=community.ideas.map(row=>{
+    const name=community.profiles[row.author_id]?.display_name||"VETO Member";
+    return {
+      id:row.id, authorId:row.author_id, author:name,
+      initials:name.slice(0,1).toUpperCase(),symbol:row.symbol,
+      timeframe:row.timeframe.toUpperCase(),direction:row.direction,
+      title:{ru:row.title,en:row.title},thesis:{ru:row.thesis,en:row.thesis},
+      invalidation:{ru:row.invalidation,en:row.invalidation},
+      published:row.created_at,sample:false,mine:community.user?.id===row.author_id,
+    };
+  });
   const entries = useMemo(()=>{
-    const raw=[...localIdeas,...sampleIdeas];
+    // Show labeled mock cards only until the first real public idea exists.
+    const raw=dbIdeas.length?dbIdeas:(community.loading||community.error?[]:sampleIdeas);
     const needle=query.trim().toLocaleLowerCase();
     return raw.filter(item=>
       (!mineOnly||item.mine) && (!savedOnly||saved.includes(item.id)) &&
       (topic==="all"||item.symbol===topic) &&
-      (!needle||[item.symbol,item.author,item.title.ru,item.title.en,item.thesis.ru,item.thesis.en].some(s=>s.toLocaleLowerCase().includes(needle)))
+      (!needle||[item.symbol,item.author,item.title.ru,item.title.en,item.thesis.ru,item.thesis.en]
+        .some(s=>s.toLocaleLowerCase().includes(needle)))
     );
-  },[localIdeas,query,topic,mineOnly,savedOnly,saved]);
+  },[community.ideas,community.profiles,community.loading,community.error,community.user?.id,
+    query,topic,mineOnly,savedOnly,community.bookmarks,sampleSaved]);
   const selectTab=(value:Tab)=>{setTab(value);setMineOnly(false);setSavedOnly(false);setQuery("");};
-  const openIdea=(idea:Idea,challengeMode=false)=>{setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");};
-  const toggle=(items:string[],item:string,setter:(value:string[])=>void)=>setter(items.includes(item)?items.filter(v=>v!==item):[...items,item]);
-  const submitIdea=()=>{
-    if(form.title.trim().length<6||form.thesis.trim().length<20){setNotice(t.error);return;}
-    const idea:Idea={
-      id:`local-${Date.now()}`, author:ru?"Вы":"You",initials:"Y",symbol:form.symbol,
-      timeframe:form.timeframe,direction:form.direction,
-      title:{ru:form.title.trim(),en:form.title.trim()},
-      thesis:{ru:form.thesis.trim(),en:form.thesis.trim()},
-      invalidation:{ru:form.risk.trim()||"—",en:form.risk.trim()||"—"},
-      published:"LOCAL",sample:false,mine:true,
-    };
-    setLocalIdeas(previous=>[idea,...previous]);
-    setTab("ideas");setMineOnly(false);setSavedOnly(false);setTopic("all");setQuery("");
-    setStudioOpen(false);setForm({title:"",symbol:"BTC",timeframe:"4H",direction:"neutral",thesis:"",risk:""});
-    setNotice(t.created);
+  const openIdea=(idea:Idea,challengeMode=false)=>{
+    setSelected(idea);setChallenge(challengeMode);setDiscussionDraft("");setReportOpen(false);setReportText("");
+    if(!idea.sample&&community.client){
+      void community.refreshComments(idea.id).catch(error=>
+        setNotice(error instanceof Error?error.message:String(error)));
+    }
   };
-  const addComment=()=>{
+  const localToggle=(values:string[],item:string,setter:(value:string[])=>void)=>
+    setter(values.includes(item)?values.filter(v=>v!==item):[...values,item]);
+  const requireMember=():boolean=>{
+    if(!community.client){setNotice(t.unavailable);return false;}
+    if(!community.user){setNotice(t.signInRequired);return false;}
+    return true;
+  };
+  const toggleRemote=async(idea:Idea,relation:"bookmark"|"like")=>{
+    if(idea.sample){
+      if(relation==="bookmark")localToggle(sampleSaved,idea.id,setSampleSaved);
+      else localToggle(sampleLiked,idea.id,setSampleLiked);
+      return;
+    }
+    if(!requireMember()||!community.user||!community.client)return;
+    const records=relation==="bookmark"?community.bookmarks:community.reactions;
+    const setter=relation==="bookmark"?community.setBookmarks:community.setReactions;
+    try{
+      await toggleCommunityRelation(
+        community.client,relation==="bookmark"?"vc_community_bookmarks":"vc_community_reactions",
+        community.user.id,idea.id,records.includes(idea.id),
+      );
+      setter(old=>old.includes(idea.id)?old.filter(id=>id!==idea.id):[...old,idea.id]);
+      setNotice("");
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+  };
+  const submitIdea=async()=>{
+    if(form.title.trim().length<6||form.thesis.trim().length<20||form.risk.trim().length<10){
+      setNotice(t.error);return;
+    }
+    if(!requireMember()||!community.user||!community.client)return;
+    setBusy(true);
+    try{
+      await ensureChartsCommunityProfile(community.client,community.user,language);
+      await createCommunityIdea(community.client,community.user.id,{
+        symbol:form.symbol,timeframe:form.timeframe,direction:form.direction,
+        title:form.title,thesis:form.thesis,invalidation:form.risk,
+      });
+      await community.refreshFeed();
+      setTab("ideas");setMineOnly(false);setSavedOnly(false);setTopic("all");setQuery("");
+      setStudioOpen(false);setForm({title:"",symbol:"BTC",timeframe:"4h",
+        direction:"neutral",thesis:"",risk:""});
+      setNotice(t.created);
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const addComment=async()=>{
     const value=discussionDraft.trim();
     if(!selected||value.length<3)return;
-    setComments(previous=>({...previous,[selected.id]:[...(previous[selected.id]||[]),value]}));
-    setDiscussionDraft("");setChallenge(false);setNotice(t.sessionOnly);
+    if(selected.sample){
+      setComments(previous=>({...previous,[selected.id]:[...(previous[selected.id]||[]),value]}));
+      setDiscussionDraft("");setChallenge(false);return;
+    }
+    if(!requireMember()||!community.user||!community.client)return;
+    setBusy(true);
+    try{
+      await ensureChartsCommunityProfile(community.client,community.user,language);
+      await createCommunityComment(community.client,community.user.id,selected.id,value);
+      await community.refreshComments(selected.id);
+      setDiscussionDraft("");setChallenge(false);setNotice("");
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
   };
+  const changeFollow=async()=>{
+    if(!profileAuthorId||!requireMember()||!community.user||!community.client)return;
+    if(profileAuthorId===community.user.id)return;
+    setBusy(true);
+    try{
+      const has=community.follows.includes(profileAuthorId);
+      await toggleCommunityRelation(community.client,"vc_community_follows",
+        community.user.id,profileAuthorId,has);
+      community.setFollows(old=>old.includes(profileAuthorId)
+        ? old.filter(id=>id!==profileAuthorId):[...old,profileAuthorId]);
+      setNotice("");
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const submitReport=async()=>{
+    if(!selected||selected.sample||reportText.trim().length<15)return;
+    if(!requireMember()||!community.user||!community.client)return;
+    setBusy(true);
+    try{
+      await ensureChartsCommunityProfile(community.client,community.user,language);
+      await reportCommunityIdea(community.client,community.user.id,selected.id,reportText);
+      setReportOpen(false);setReportText("");setNotice(t.reportSent);
+    }catch(error){setNotice(error instanceof Error?error.message:String(error));}
+    finally{setBusy(false);}
+  };
+  const displayedComments=selected?.sample
+    ?(comments[selected.id]||[]).map(body=>({body,name:ru?"Вы":"You"}))
+    :(selected?(community.commentMap[selected.id]||[]).map(item=>({
+      body:item.body,name:community.commentAuthorMap[item.author_id]?.display_name||"VETO Member",
+    })):[]);
   const navTabs: {key:Tab;icon:typeof Compass}[] = [
     {key:"ideas",icon:Compass},{key:"discussions",icon:MessageCircle},
     {key:"arena",icon:Swords},{key:"rooms",icon:Users},
