@@ -23,7 +23,7 @@ test("mobile Idea Studio is staged and labels switch with global RU/EN",()=>{
   assert.match(page,/studioStepReview:"Review"/);
   for(const step of [0,1,2]) assert.match(page,new RegExp("studioStep==="+step));
   assert.match(page,/aria-current=\{studioStep===index\?"step":undefined\}/);
-  assert.match(page,/disabled=\{busy\} type="button" onClick=\{\(\)=>void submitIdea\(\)\}/);
+  assert.match(page,/disabled=\{busy\|\|!studioReady\} type="button" onClick=\{\(\)=>void submitIdea\(\)\}/);
   assert.match(page,/className="vcom-auth-prompt"/);
 });
 test("draft is browser-tab private and never persisted to Supabase before publish",()=>{
