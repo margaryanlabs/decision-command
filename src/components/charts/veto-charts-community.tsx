@@ -90,7 +90,7 @@ const copy = {
     studioStepMarket:"Сценарий",studioStepEvidence:"Аргументы",studioStepReview:"Предпросмотр",
     studioNext:"Продолжить",studioBack:"Назад",studioDraft:"Черновик хранится только во вкладке браузера. Он не опубликован.",
     studioPreviewLabel:"Проверьте идею перед публикацией",studioNotFilled:"Не указано",
-    studioReviewWarning:"Для публикации нужны название (6+), аргументы (20+) и условия отмены (10+).",
+    studioReviewWarning:"Проверка заполнения, а не оценка качества прогноза.",studioReadiness:"Готовность к публикации",studioTitleCheck:"Название — минимум 6 символов",studioReasonCheck:"Аргументы — минимум 20 символов",studioRiskCheck:"Условия отмены — минимум 10 символов",
     studioText:"После входа в Charts ваша идея будет сохранена с серверной временной меткой и неизменяемой исходной версией. Это не торговый сигнал.",
     title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
     symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
@@ -149,7 +149,7 @@ const copy = {
     studioStepMarket:"Scenario",studioStepEvidence:"Reasoning",studioStepReview:"Review",
     studioNext:"Continue",studioBack:"Back",studioDraft:"Draft saved in this browser tab only. Not published.",
     studioPreviewLabel:"Review your idea before publishing",studioNotFilled:"Not provided",
-    studioReviewWarning:"Publishing requires a title (6+), reasoning (20+), and invalidation (10+).",
+    studioReviewWarning:"Completeness checks, not a rating of market-prediction quality.",studioReadiness:"Publication readiness",studioTitleCheck:"Title — at least 6 characters",studioReasonCheck:"Reasoning — at least 20 characters",studioRiskCheck:"Invalidation — at least 10 characters",
     studioText:"When signed in to Charts, your idea is stored with a server timestamp and an immutable original version. This is not a trade signal.",
     title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
     symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
@@ -483,6 +483,12 @@ export function VetoChartsCommunity() {
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
     finally{setBusy(false);}
   };
+  const studioChecks=[
+    {label:t.studioTitleCheck,ok:form.title.trim().length>=6},
+    {label:t.studioReasonCheck,ok:form.thesis.trim().length>=20},
+    {label:t.studioRiskCheck,ok:form.risk.trim().length>=10},
+  ];
+  const studioReady=studioChecks.every(check=>check.ok);
   const saveProfile=async()=>{
     if(!community.client||!community.user||!requireMember())return;
     setBusy(true);
@@ -793,6 +799,16 @@ export function VetoChartsCommunity() {
           <h3>{form.title.trim()||t.studioNotFilled}</h3>
           <div><small>{t.premise}</small><p>{form.thesis.trim()||t.studioNotFilled}</p></div>
           <div><small>{t.invalidation}</small><p>{form.risk.trim()||t.studioNotFilled}</p></div>
+          <div className="vcom-studio-readiness">
+            <div className="vcom-studio-readiness-heading">
+              <strong>{t.studioReadiness}</strong>
+              <span aria-label={t.studioReadiness}>{studioChecks.filter(check=>check.ok).length} / 3</span>
+            </div>
+            <div className="vcom-studio-progress" aria-hidden="true"><span style={{width:`${studioChecks.filter(check=>check.ok).length/3*100}%`}}/></div>
+            <ul>{studioChecks.map(check=><li key={check.label} className={check.ok?"done":"pending"}>
+              {check.ok?<Check size={15}/>:<CircleHelp size={15}/>}<span>{check.label}</span>
+            </li>)}</ul>
+          </div>
           <p className="vcom-studio-review-warning"><ShieldAlert size={15}/>{t.studioReviewWarning}</p>
         </div>}
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
@@ -805,7 +821,7 @@ export function VetoChartsCommunity() {
             onClick={()=>{setStudioStep(studioStep===0?1:2);setNotice("");}}>
             {t.studioNext}<ArrowRight size={16}/>
           </button>:community.user?<button className="vcom-primary vcom-form-submit"
-            disabled={busy} type="button" onClick={()=>void submitIdea()}>
+            disabled={busy||!studioReady} type="button" onClick={()=>void submitIdea()}>
             <Plus size={17}/>{busy?t.waiting:t.publishPreview}
           </button>:<Link className="vcom-primary vcom-form-submit" to="/login">
             <LockKeyhole size={16}/>{t.signInPrompt}<ArrowUpRight size={14}/>
