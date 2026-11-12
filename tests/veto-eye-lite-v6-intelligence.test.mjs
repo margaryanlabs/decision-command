@@ -32,6 +32,7 @@ test("private or fake signal mechanics never touch the new Trader Brief",()=>{
  assert.match(code,/current\.realizedVol24hPct/);
  assert.match(code,/current\.fundingRate/);
  assert.match(code,/current\.openInterestUsd/);
+ assert.match(code,/eyePrice\(current\.markPx,ru\)/);
  assert.match(code,/onInspect\(article\.id\)/);
  assert.match(code,/eyePriorityReason\(reason,ru\)/);
  assert.match(code,/\["ALL","FOCUS","WATCH","CONTEXT"\]/);
