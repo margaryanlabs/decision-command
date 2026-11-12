@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKey
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
+import {chartsOAuthEnabled,verifiedChartsOAuthRedirect,type ChartsOAuthProvider} from "@/domain/veto-charts-oauth-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
@@ -94,6 +95,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [otpRetryAt,setOtpRetryAt]=useState(0);
   const [otpClock,setOtpClock]=useState(()=>Date.now());
   const [busy,setBusy]=useState(false);
+  const [oauthBusy,setOauthBusy]=useState(false);
+  const [oauthOrigin,setOauthOrigin]=useState("");
+  useEffect(()=>{setOauthOrigin(window.location.origin);},[]);
   // Prevent two rapid Enter/touch events from launching overlapping OTP requests.
   const otpInFlight=useRef(false);
   // Monotonic generation: every auth change revokes outstanding profile reads.
@@ -244,6 +248,29 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }).catch(e=>{if(live){setTelegramReady(false);setError(message(e));}});
     return()=>{live=false;};
   },[]);
+
+  const oauthConfig={
+    productSite:import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true",
+    existingUserOnly,
+    googleConfigured:import.meta.env["VITE_VETO_CHARTS_GOOGLE_OAUTH_READY"]==="true",
+    appleConfigured:import.meta.env["VITE_VETO_CHARTS_APPLE_OAUTH_READY"]==="true",
+    origin:oauthOrigin,
+  };
+  const googleOauthReady=!!client&&chartsOAuthEnabled("google",oauthConfig);
+  const appleOauthReady=!!client&&chartsOAuthEnabled("apple",oauthConfig);
+  const startOAuth=async(provider:ChartsOAuthProvider)=>{
+    if(!client||!chartsOAuthEnabled(provider,oauthConfig)||oauthBusy||busy)return;
+    const redirectTo=verifiedChartsOAuthRedirect(oauthOrigin);
+    if(!redirectTo)return;
+    setOauthBusy(true);setError("");setNotice("");
+    try{
+      const {error:oauthError}=await client.auth.signInWithOAuth({
+        provider, options:{redirectTo},
+      });
+      if(oauthError)throw oauthError;
+    }catch(e){setError(message(e));}
+    finally{setOauthBusy(false);}
+  };
 
   const sendOtp=async()=>{
     if(!client||busy||otpInFlight.current)return;
@@ -469,6 +496,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
+          {(googleOauthReady||appleOauthReady)&&<div className="mb-5 grid gap-2" role="group" aria-label="Social sign-in">
+            {googleOauthReady&&<button type="button" disabled={oauthBusy||busy}
+              onClick={()=>void startOAuth("google")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              <Globe2 size={17}/>{mode==="register"?"Создать аккаунт через Google":"Войти через Google"}
+            </button>}
+            {appleOauthReady&&<button type="button" disabled={oauthBusy||busy}
+              onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              <LockKeyhole size={17}/>{mode==="register"?"Создать аккаунт через Apple":"Войти через Apple"}
+            </button>}
+            <p className="text-center text-[11px] text-[#ae9baa]">или используйте одноразовый код из письма</p>
+          </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
