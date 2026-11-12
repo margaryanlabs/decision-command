@@ -766,7 +766,7 @@ export function VetoChartsCommunity() {
                   <span className="vcom-card-evidence"><ShieldCheck size={15}/>{idea.sample?t.example:t.unverified}</span>
                 </div>
               </article>)}
-              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>}
+              {entries.length===0 && <div className="vcom-empty"><Search size={25}/><h3>{mineOnly&&community.ideas.filter(idea=>idea.author_id===community.user?.id).length===0?t.myIdeasEmpty:t.noItems}</h3><button type="button" className="vcom-secondary" onClick={()=>{setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setActiveTag("all");setQuery("");setTopic("all");}}>{t.clearFilter}</button></div>
             </div>
           </>}
           {tab==="discussions"&&<section className="vcom-topic-view">
@@ -838,6 +838,20 @@ export function VetoChartsCommunity() {
             <div className="vcom-research-card"><small>{t.rightEyebrow}</small><div className="vcom-research-symbol"><Network size={26}/></div><h3>{t.rightTitle}</h3><p>{t.rightInfo}</p><div className="vcom-feature-lines">
               {[t.rightFeature1,t.rightFeature2,t.rightFeature3].map(item=><div key={item}><ShieldCheck size={14}/>{item}<span>{t.future}</span></div>)}
             </div></div>
+            <div className="vcom-practice-panel">
+              <div className="vcom-practice-head"><Flame size={17}/><span>{t.practiceEyebrow}</span></div>
+              <h3>{t.practiceTitle}</h3><p>{t.practiceSubtitle}</p>
+              {([
+                ["risk",t.practiceRisk,t.practiceRiskInfo],
+                ["breakout",t.practiceBreakout,t.practiceBreakoutInfo],
+                ["validation",t.practiceChallenge,t.practiceChallengeInfo],
+              ] as [CommunityResearchTag,string,string][]).map(([tag,title,detail],i)=>
+                <button type="button" key={tag} className="vcom-practice-task" data-tag={tag} onClick={()=>startPractice(tag)}>
+                  <span className="vcom-practice-index">0{i+1}</span>
+                  <span><strong>{title}</strong><small>{detail}</small></span>
+                  <ArrowUpRight size={15}/>
+                </button>)}
+            </div>
             <div className="vcom-sidebar-footer"><span>VETO / COMMUNITY</span><p>{t.sessionOnly}</p></div>
           </div>
         </aside>
@@ -882,6 +896,19 @@ export function VetoChartsCommunity() {
               <button type="button" key={d} aria-pressed={form.direction===d} onClick={()=>setForm({...form,direction:d})}>
                 {d==="long"?t.bullish:d==="short"?t.bearish:t.neutral}
               </button>)}</div>
+          </div>
+          <div className="vcom-studio-tags">
+            <div className="vcom-studio-tags-top"><strong><Tag size={15}/>{t.tagTitle}</strong><small>{form.researchTags.length} / {MAX_COMMUNITY_TAGS}</small></div>
+            <p>{t.tagHint}</p>
+            <div className="vcom-studio-tag-options">
+              {COMMUNITY_RESEARCH_TAGS.map(item=><button type="button" key={item.id}
+                data-tag={item.id} aria-pressed={form.researchTags.includes(item.id)}
+                disabled={form.researchTags.length>=MAX_COMMUNITY_TAGS&&!form.researchTags.includes(item.id)}
+                onClick={()=>toggleStudioTag(item.id)}>
+                <span className="vcom-pill-spark" aria-hidden="true"/>{item[language]}
+                {form.researchTags.includes(item.id)&&<Check size={13}/>}
+              </button>)}
+            </div>
           </div>
         </div>}
         {studioStep===1&&<div className="vcom-studio-pane">
