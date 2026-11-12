@@ -58,7 +58,7 @@ function TextWithEmphasis({text}:{text:string}) {
   )}</>;
 }
 
-function BookReader(){
+export function BookReader(){
   const { language, changeLanguage } = useAcademyLanguage();
   const t=UI[language];
   const [chapterId,setChapterId]=useState<ChapterId>("00");
@@ -131,12 +131,12 @@ function BookReader(){
   const contents=<div className="space-y-1.5">
     {BOOK_CHAPTERS.map((ch,index)=><div key={ch.id}>
       {(index===0||BOOK_CHAPTERS[index-1]?.part!==ch.part)&&
-        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#ff6552]">{ch.part===0?t.part0:ch.part===11?t.part11:ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:ch.part===8?t.part8:ch.part===9?t.part9:t.part10}</div>}
+        <div className="pb-2 pt-4 text-[10px] font-bold uppercase leading-5 tracking-[.12em] text-[#bb5a6f]">{ch.part===0?t.part0:ch.part===11?t.part11:ch.part===1?t.part1:ch.part===2?t.part2:ch.part===3?t.part3:ch.part===4?t.part4:ch.part===5?t.part5:ch.part===6?t.part6:ch.part===7?t.part7:ch.part===8?t.part8:ch.part===9?t.part9:t.part10}</div>}
       <button type="button" onClick={()=>choose(ch.id)} aria-current={chapterId===ch.id?"page":undefined}
-        className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${chapterId===ch.id?"border-[#ff6552]/40 bg-[#ff6552]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
-        <span className="w-7 shrink-0 font-mono text-[11px] text-[#ff6552]">{ch.id}</span>
+        className={`flex min-h-[46px] w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#bb5a6f] ${chapterId===ch.id?"border-[#bb5a6f]/40 bg-[#bb5a6f]/10 text-white":"border-white/[.07] bg-white/[.02] text-white/60 hover:bg-white/[.055] hover:text-white"}`}>
+        <span className="w-7 shrink-0 font-mono text-[11px] text-[#bb5a6f]">{ch.id}</span>
         <span className="min-w-0 flex-1 break-words text-xs font-semibold leading-5">{ch.title[language]}</span>
-        {completed.includes(ch.id)&&<Check aria-label={t.completedBadge} className="size-4 shrink-0 text-[#ff6552]"/>}
+        {completed.includes(ch.id)&&<Check aria-label={t.completedBadge} className="size-4 shrink-0 text-[#bb5a6f]"/>}
       </button>
     </div>)}
   </div>;
@@ -144,7 +144,7 @@ function BookReader(){
   return <main lang={language} className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#070809] text-[#f4f4f2]">
     <PublicNav />
     <div className="sticky top-[120px] z-40 h-[2px] bg-white/10 lg:top-[72px]" aria-hidden="true">
-      <div className="h-full bg-[#ff553d] transition-[width] duration-150" style={{width:progress+"%"}}/>
+      <div className="h-full bg-[#923347] transition-[width] duration-150" style={{width:progress+"%"}}/>
     </div>
     <div className="mx-auto grid w-full max-w-[1390px] min-w-0 grid-cols-1 gap-6 px-3 pb-20 pt-6 min-[380px]:px-5 sm:gap-9 sm:px-8 sm:pt-10 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[310px_minmax(0,1fr)]">
       <aside className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto lg:pr-2">
@@ -152,26 +152,26 @@ function BookReader(){
           <ArrowLeft className="size-4 shrink-0"/>{t.back}
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 lg:mt-8">
-          <div className="text-xs font-black tracking-[.12em]">VETO <span className="text-[#ff553d]">/</span> REAL TRADING</div>
+          <div className="text-xs font-black tracking-[.12em]">VETO <span className="text-[#923347]">/</span> REAL TRADING</div>
           <div className="text-[10px] uppercase tracking-[.13em] text-white/45">{t.volume}</div>
         </div>
 
         <div className="mt-5 grid grid-cols-3 gap-1.5" role="group" aria-label="Book language">
           {ACADEMY_LANGUAGES.map(x=><button type="button" key={x.code} onClick={()=>changeLanguage(x.code)}
             aria-pressed={language===x.code} aria-label={x.label}
-            className={`min-h-[44px] rounded-lg border px-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff6552] ${language===x.code?"border-[#ff6552] bg-[#ff553d] text-black":"border-white/15 text-white/65 hover:bg-white/5"}`}>{x.code.toUpperCase()}</button>)}
+            className={`min-h-[44px] rounded-lg border px-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#bb5a6f] ${language===x.code?"border-[#bb5a6f] bg-[#923347] text-black":"border-white/15 text-white/65 hover:bg-white/5"}`}>{x.code.toUpperCase()}</button>)}
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-2 text-[11px] text-white/50">
           <span className="inline-flex items-center gap-2"><BookOpen className="size-3.5 shrink-0"/>{t.chapterCount}</span>
           <span className="shrink-0 font-mono text-white/70">{t.progress} {progress}%</span>
         </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#ff553d]" style={{width:progress+"%"}}/></div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#923347]" style={{width:progress+"%"}}/></div>
         <div role="status" className="mt-3 text-[11px] tracking-wide text-white/55">{t.completed}: <span className="font-semibold tabular-nums text-white">{completed.length}/{BOOK_CHAPTERS.length}</span></div>
 
         <button type="button" onClick={()=>setOpenContents(v=>!v)} aria-expanded={openContents}
-          aria-controls="veto-mobile-toc" className="mt-4 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.065] px-4 text-left text-sm font-semibold text-white lg:hidden">
-          <span className="flex min-w-0 items-center gap-2"><Languages className="size-4 shrink-0 text-[#ff553d]"/><span className="truncate">{chapter.id}. {chapter.title[language]}</span></span>
+          aria-controls="veto-mobile-toc" className="mt-4 flex min-h-[48px] w-full items-center justify-between rounded-xl border border-[#923347]/25 bg-[#923347]/[.065] px-4 text-left text-sm font-semibold text-white lg:hidden">
+          <span className="flex min-w-0 items-center gap-2"><Languages className="size-4 shrink-0 text-[#923347]"/><span className="truncate">{chapter.id}. {chapter.title[language]}</span></span>
           {openContents?<ChevronUp className="ml-2 size-4 shrink-0"/>:<ChevronDown className="ml-2 size-4 shrink-0"/>}
         </button>
         {openContents&&<nav id="veto-mobile-toc" aria-label={t.chapters} className="mt-2 max-h-[min(65dvh,580px)] overflow-y-auto rounded-xl border border-white/10 bg-[#101114] p-3 lg:hidden">{contents}</nav>}
@@ -180,11 +180,11 @@ function BookReader(){
 
       <article id="veto-chapter-body" className="min-w-0 w-full max-w-[790px] scroll-mt-[142px] pb-20 lg:scroll-mt-28">
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase leading-5 tracking-[.11em] text-white/45">
-          <span className="rounded-full border border-[#ff553d]/35 px-3 py-1 text-[#ff6552]">{t.draft}</span>
+          <span className="rounded-full border border-[#923347]/35 px-3 py-1 text-[#bb5a6f]">{t.draft}</span>
           <span>VETO PRESS · 2026</span><span>{chapter.id} / {BOOK_CHAPTERS.length}</span>
         </div>
-        <div className="mt-4 text-[10px] font-bold uppercase leading-5 tracking-[.14em] text-[#ff6552]">{partTitle}</div>
-        <div aria-hidden="true" className="my-9 h-px w-24 bg-gradient-to-r from-[#ff553d] via-[#ff553d]/40 to-transparent sm:my-12" />
+        <div className="mt-4 text-[10px] font-bold uppercase leading-5 tracking-[.14em] text-[#bb5a6f]">{partTitle}</div>
+        <div aria-hidden="true" className="my-9 h-px w-24 bg-gradient-to-r from-[#923347] via-[#923347]/40 to-transparent sm:my-12" />
         <div className="space-y-5 sm:space-y-6">
           {sections.map((paragraph,index)=>{
             const item=paragraph.trim();
@@ -196,59 +196,59 @@ function BookReader(){
             if(lines.length>0&&lines.every(line=>/^[-*]\s+/.test(line)))return <ul key={index} className="list-disc space-y-2 pl-6 text-[15px] leading-[1.85] text-white/75 sm:text-[17px]">{lines.map((line,i)=><li key={i}><TextWithEmphasis text={line.replace(/^[-*]\s+/,"")}/></li>)}</ul>;
             const literaryOpening=index===2&&["00","01","02","03","31","32","33","34","35"].includes(chapter.id);
             return <p key={index} className={literaryOpening
-              ?"whitespace-pre-line break-words border-l-2 border-[#ff553d]/65 pl-4 text-[clamp(1.12rem,2.4vw,1.42rem)] font-medium leading-[1.8] tracking-[-.01em] text-white/90 [overflow-wrap:anywhere] sm:pl-6"
+              ?"whitespace-pre-line break-words border-l-2 border-[#923347]/65 pl-4 text-[clamp(1.12rem,2.4vw,1.42rem)] font-medium leading-[1.8] tracking-[-.01em] text-white/90 [overflow-wrap:anywhere] sm:pl-6"
               :"whitespace-pre-line break-words text-[15px] leading-[1.9] text-white/75 [overflow-wrap:anywhere] sm:text-[18px]"}><TextWithEmphasis text={item}/></p>;
           })}
         </div>
         {chapter.sources.length>0&&<section className="mt-14 border-t border-white/10 pt-8">
-          <h2 className="mb-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#ff6552]">{t.sources}</h2>
+          <h2 className="mb-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#bb5a6f]">{t.sources}</h2>
           <div className="grid gap-2 sm:grid-cols-2">{chapter.sources.map(key=>{const source=ACADEMY_SOURCES[key];return source?<a key={key} href={source.url} target="_blank" rel="noopener noreferrer"
             className="flex min-h-[54px] min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 p-3 text-xs leading-5 text-white/70 transition hover:border-white/25 hover:text-white">
               <span className="min-w-0 break-words">{source.title}</span><ExternalLink className="size-4 shrink-0"/>
             </a>:null;})}</div>
         </section>}
         {(chapter.id==="16"||chapter.id==="17"||chapter.id==="18")&&<a href="/academy#execution-lab"
-          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
-          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">EXECUTION LAB / 005</span>
+          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#923347]/30 bg-[#923347]/[.08] p-4 text-left transition hover:bg-[#923347]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#bb5a6f]">EXECUTION LAB / 005</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить эту механику в учебной лаборатории":language==="hy"?"Ուսումնասիրել մեխանիկան ինտերակտիվ լաբորատորիայում":"Explore this mechanism in the interactive lab"}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+          <ArrowRight className="size-5 shrink-0 text-[#bb5a6f]"/>
         </a>}
         {(chapter.id==="19"||chapter.id==="20"||chapter.id==="21")&&<a href="/academy#strategy-lab"
-          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
-          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">STRATEGY LAB / 006</span>
+          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#923347]/30 bg-[#923347]/[.08] p-4 text-left transition hover:bg-[#923347]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#bb5a6f]">STRATEGY LAB / 006</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить переобучение и комиссии на учебных данных":language==="hy"?"Ստուգել գերհարմարեցումը ուսումնական տվյալներով":"Explore selection bias and trading costs in the learning lab"}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+          <ArrowRight className="size-5 shrink-0 text-[#bb5a6f]"/>
         </a>}
         {(chapter.id==="22"||chapter.id==="23"||chapter.id==="24")&&<a href="/academy#monte-carlo-lab"
-          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
-          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">RISK LAB / 007</span>
+          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#923347]/30 bg-[#923347]/[.08] p-4 text-left transition hover:bg-[#923347]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#bb5a6f]">RISK LAB / 007</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Изучить просадки и условный риск в Monte Carlo":language==="hy"?"Ուսումնասիրել անկումը Monte Carlo լաբորատորիայում":"Explore synthetic drawdown and tail risk in Monte Carlo"}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+          <ArrowRight className="size-5 shrink-0 text-[#bb5a6f]"/>
         </a>}
         {(chapter.id==="25"||chapter.id==="26"||chapter.id==="27")&&<a href="/academy#behavior-lab"
-          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
-          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">BEHAVIOR LAB / 008</span>
+          className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#923347]/30 bg-[#923347]/[.08] p-4 text-left transition hover:bg-[#923347]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#bb5a6f]">BEHAVIOR LAB / 008</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Исследовать решения в учебной лаборатории":language==="hy"?"Ուսումնասիրել որոշումները լաբորատորիայում":"Explore decisions in the interactive lab"}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+          <ArrowRight className="size-5 shrink-0 text-[#bb5a6f]"/>
         </a>}
-        {(chapter.id==="28"||chapter.id==="29"||chapter.id==="30")&&<a href="/academy#research-lab" className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#ff553d]/30 bg-[#ff553d]/[.08] p-4 text-left transition hover:bg-[#ff553d]/[.13]">
-          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#ff6652]">RESEARCH LAB / 009</span>
+        {(chapter.id==="28"||chapter.id==="29"||chapter.id==="30")&&<a href="/academy#research-lab" className="mt-10 flex min-h-[64px] items-center justify-between gap-4 rounded-xl border border-[#923347]/30 bg-[#923347]/[.08] p-4 text-left transition hover:bg-[#923347]/[.13]">
+          <span className="min-w-0"><span className="block text-[10px] font-bold tracking-[.15em] text-[#bb5a6f]">RESEARCH LAB / 009</span>
           <span className="mt-1 block break-words text-sm font-semibold">{language==="ru"?"Проверить стратегию на своём локальном CSV":language==="hy"?"Փորձարկել ռազմավարությունը սեփական CSV-ով":"Explore walk-forward with your own local CSV"}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-[#ff6652]"/>
+          <ArrowRight className="size-5 shrink-0 text-[#bb5a6f]"/>
         </a>}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.045] p-4">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#923347]/25 bg-[#923347]/[.045] p-4">
           <span className="text-xs text-white/60">{chapter.id} / {BOOK_CHAPTERS.length} · {t.progress} {progress}%</span>
           <button type="button" onClick={toggleCompleted} aria-pressed={completed.includes(chapter.id)}
-            className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-4 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff553d] ${completed.includes(chapter.id)?"border-[#ff553d] bg-[#ff553d] text-[#160504]":"border-white/20 bg-white/[.06] text-white hover:bg-white/[.12]"}`}>
+            className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border px-4 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#923347] ${completed.includes(chapter.id)?"border-[#923347] bg-[#923347] text-[#160504]":"border-white/20 bg-white/[.06] text-white hover:bg-white/[.12]"}`}>
             <Check className="size-4" />{completed.includes(chapter.id)?t.unmarkRead:t.markRead}
           </button>
         </div>
         <div className="mt-5 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-6 text-white/55">{t.disclosure}</div>
         <nav aria-label="Reader pagination" className="mt-10 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
           {previous?<button onClick={()=>choose(previous.id)} className="flex min-h-[68px] min-w-0 items-center gap-2 rounded-xl border border-white/10 p-4 text-left hover:bg-white/5">
-            <ArrowLeft className="size-4 shrink-0 text-[#ff6552]"/><span className="min-w-0"><span className="block text-[10px] uppercase text-white/40">{t.previous}</span><span className="line-clamp-2 text-xs font-semibold">{previous.title[language]}</span></span></button>:<div className="hidden min-[360px]:block"/>}
-          {next?<button onClick={()=>choose(next.id)} className="flex min-h-[68px] min-w-0 items-center justify-between gap-2 rounded-xl border border-[#ff553d]/25 bg-[#ff553d]/[.07] p-4 text-left hover:bg-[#ff553d]/[.13]">
-            <span className="min-w-0"><span className="block text-[10px] uppercase text-[#ff6552]">{t.next}</span><span className="line-clamp-2 text-xs font-semibold">{next.title[language]}</span></span><ArrowRight className="size-4 shrink-0 text-[#ff6552]"/></button>
+            <ArrowLeft className="size-4 shrink-0 text-[#bb5a6f]"/><span className="min-w-0"><span className="block text-[10px] uppercase text-white/40">{t.previous}</span><span className="line-clamp-2 text-xs font-semibold">{previous.title[language]}</span></span></button>:<div className="hidden min-[360px]:block"/>}
+          {next?<button onClick={()=>choose(next.id)} className="flex min-h-[68px] min-w-0 items-center justify-between gap-2 rounded-xl border border-[#923347]/25 bg-[#923347]/[.07] p-4 text-left hover:bg-[#923347]/[.13]">
+            <span className="min-w-0"><span className="block text-[10px] uppercase text-[#bb5a6f]">{t.next}</span><span className="line-clamp-2 text-xs font-semibold">{next.title[language]}</span></span><ArrowRight className="size-4 shrink-0 text-[#bb5a6f]"/></button>
             :<div className="rounded-xl border border-white/10 p-4 text-xs text-white/50">{t.end}</div>}
         </nav>
       </article>
