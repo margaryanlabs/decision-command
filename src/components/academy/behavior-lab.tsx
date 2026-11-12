@@ -1,3 +1,4 @@
+import { AcademyBehaviorPractice } from "@/components/academy/academy-five-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useMemo,useState} from "react";
 import {ArrowLeftRight,BrainCircuit,BookOpen,RotateCcw,ShieldAlert} from "lucide-react";
@@ -148,6 +149,9 @@ export function AcademyBehaviorLab({language}:{language:AcademyLanguage}){
       </div><p className="mt-5 text-xs leading-6 text-white/55">{t.noteTurn}</p>
     </>}
    </div>
+   {mode==="framing"&&<AcademyBehaviorPractice key={`${frame}:${dataFrame.sureFinalWealth}:${dataFrame.lotteryExpectedWealth}`}
+     language={language} sure={dataFrame.sureFinalWealth} lotteryExpected={dataFrame.lotteryExpectedWealth}
+     onExample={()=>switchFrame(frame==="gain"?"loss":"gain")} onReset={()=>switchFrame("gain")}/>}
    <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.disclosure}/></div>
    <a href="/academy/book#chapter-25" className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white"><BookOpen className="size-4"/>{t.read}</a>
  </section>;
