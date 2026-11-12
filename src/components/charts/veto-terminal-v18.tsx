@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Globe2, Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -27,6 +28,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
       <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
     </a>
     <span className="v18-header-edition">MARKET RESEARCH TERMINAL</span>
+    <Link to="/eye-lite" className="v18-eye-lite-link" aria-label="Open VETO Eye Lite"><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
     <div className="v18-header-actions">{actions}</div>
   </header>;
 }

@@ -144,6 +144,7 @@ export function VetoChartsLanding(){
         <a href="#workflow">{t.navMethod}</a>
       </nav>
       <div className="vc86-head-actions">
+        <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
         <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
         <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
