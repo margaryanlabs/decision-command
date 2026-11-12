@@ -5,11 +5,12 @@
 .veto-charts-academy-nav a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;border-radius:10px}
 .veto-charts-academy-nav a:focus-visible{outline:2px solid #bd5a6f;outline-offset:3px}
 .veto-charts-academy-nav__brand{font-weight:850;letter-spacing:.15em;font-size:15px;white-space:nowrap}
+.veto-charts-academy-nav__brand img{display:block;object-fit:contain;flex:none}
 .veto-charts-academy-nav__brand i{font-style:normal;color:#b44a61}
 .veto-charts-academy-nav__brand small{font-size:10px;letter-spacing:.13em;font-weight:650;color:#a9a6ab}
-.veto-charts-academy-nav__links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px}
+.veto-charts-academy-nav__links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;min-width:0}
 .veto-charts-academy-nav__links a{padding:8px 11px;font-size:12px;color:#c1bfc5;border:1px solid transparent;transition:background .15s,border-color .15s}
 .veto-charts-academy-nav__links a:hover{background:rgba(151,47,76,.10);color:#fff}
 .veto-charts-academy-nav__links a[aria-current=page]{color:#f6edf0;border-color:rgba(173,73,99,.35);background:rgba(154,43,70,.11)}
 .veto-charts-academy-nav__links a.veto-charts-academy-nav__chart{border-color:rgba(255,255,255,.17);color:#f4f2f2}
-@media(max-width:560px){.veto-charts-academy-nav__inner{flex-direction:column;align-items:stretch;padding:10px 13px 7px;gap:5px}.veto-charts-academy-nav__links{justify-content:space-between;gap:0}.veto-charts-academy-nav__links a{font-size:11px;padding:7px 6px}.veto-charts-academy-nav__brand{min-height:28px!important}.veto-charts-academy-nav__brand small{font-size:9px}}
+@media(max-width:560px){.veto-charts-academy-nav__inner{flex-direction:column;align-items:stretch;padding:10px 13px 7px;gap:5px}.veto-charts-academy-nav__links{justify-content:flex-start;flex-wrap:nowrap;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin}.veto-charts-academy-nav__links a{font-size:11px;padding:7px 6px}.veto-charts-academy-nav__brand{min-height:28px!important}.veto-charts-academy-nav__brand small{font-size:9px}}
