@@ -1,16 +1,16 @@
 /*
  * VETO Obsidian Glass / Charts product only.
- * Loaded from __root.tsx only when VITE_VETO_CHARTS_PRODUCT_SITE=true.
+ * Activated in the Charts SSR product and the isolated Render static review app.
  * Presentation only: never style candles, the plot/canvas, axes, P&L, risk
  * status, LIVE/STALE provenance, trade admission, or system alerts.
- * Glass is reserved for navigation, secondary information and decision cards.
+ * All selectors require html[data-veto-charts-glass=true] to defeat lazy legacy skins\n * and avoid affecting VETO Intelligence.
  */
-.v10-workspace,
-.vc86-landing,
-.vc73-auth,
-.vel-shell,
-.vcom-root,
-.veto-academy-theme-page {
+html[data-veto-charts-glass="true"] .v10-workspace,
+html[data-veto-charts-glass="true"] .vc86-landing,
+html[data-veto-charts-glass="true"] .vc73-auth,
+html[data-veto-charts-glass="true"] .vel-shell,
+html[data-veto-charts-glass="true"] .vcom-root,
+html[data-veto-charts-glass="true"] .veto-academy-theme-page {
   --vog-ink: #e8eaf0;
   --vog-muted: #adb6c4;
   --vog-obsidian: #0b0e13;
@@ -25,7 +25,7 @@
 }
 
 /* Chart: maintain untouched original renderer, crosshair, scale and overlays. */
-.v10-workspace[data-theme="dark"] {
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] {
   --v19-bg: var(--vog-obsidian);
   --v19-header: #0d1016;
   --v19-surface: #0f1319;
@@ -49,11 +49,11 @@
 }
 
 /* Only elevated chrome receives translucency. The candle canvas stays opaque. */
-.v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
   background: rgba(13, 16, 22, .92);
   border-color: var(--vog-edge);
 }
-.v10-workspace[data-theme="dark"] :is(
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v10-panel,
   .v17-lens-explanation,
   .v125-decision-surface,
@@ -66,11 +66,11 @@
   background: linear-gradient(145deg, rgba(32, 35, 46, .93), rgba(16, 20, 28, .94));
   box-shadow: inset 0 1px var(--vog-reflection), var(--vog-shadow);
 }
-.v10-workspace[data-theme="dark"] :is(.v125-decision-surface, .v129-paper-dock, .v140-paper-chain) {
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v125-decision-surface, .v129-paper-dock, .v140-paper-chain) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.v10-workspace[data-theme="dark"] :is(
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v125-boundary,
   .v125-effort,
   .v140-chain-row,
@@ -81,20 +81,20 @@
   border-radius: 11px;
   box-shadow: inset 0 1px rgba(255,255,255,.025);
 }
-.v10-workspace[data-theme="dark"] :is(
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v125-boundary:not(:disabled):hover,
   .v140-chain-body > header button:hover
 ) {
   border-color: var(--vog-edge-accent);
 }
-.v10-workspace[data-theme="dark"] :is(
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v125-regime,
   .v129-paper-flag,
   .vc92-terminal-release
 ) {
   border-color: var(--vog-edge-accent);
 }
-.v10-workspace[data-theme="dark"] :is(
+html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v10-panel,
   .v125-decision-surface,
   .v129-paper-dock
@@ -103,7 +103,7 @@
 }
 
 /* Landing: editorial typography remains dominant; no blur over live chart. */
-.vc86-landing[data-v106-landing] {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] {
   --vc106-bg: var(--vog-obsidian);
   --vc106-surface: #101319;
   --vc106-elevated: var(--vog-graphite);
@@ -118,12 +118,12 @@
   background-color: var(--vog-obsidian);
   color: var(--vog-ink);
 }
-.vc86-landing[data-v106-landing] .vc86-header {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-header {
   background: rgba(13, 16, 22, .90);
   border-bottom-color: var(--vog-edge);
   box-shadow: inset 0 -1px var(--vog-reflection);
 }
-.vc86-landing[data-v106-landing] :is(
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(
   .vc86-card,
   .vc106-process-step,
   .vc107-method-detail,
@@ -135,36 +135,36 @@
   background: linear-gradient(145deg, rgba(35,39,50,.83), rgba(14,18,26,.89));
   box-shadow: inset 0 1px var(--vog-reflection), 0 16px 44px rgba(0,0,0,.16);
 }
-.vc86-landing[data-v106-landing] :is(.vc86-card, .vc106-process-step):hover {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc106-process-step):hover {
   border-color: var(--vog-edge-accent);
   box-shadow: inset 0 1px var(--vog-reflection), 0 18px 43px rgba(0,0,0,.26);
 }
-.vc86-landing[data-v106-landing] .vc92-visual-shell {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc92-visual-shell {
   border-color: var(--vog-edge);
   box-shadow: 0 27px 90px rgba(0,0,0,.40);
 }
-.vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary) {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary) {
   background: linear-gradient(135deg, #8c3c56, #69263c) !important;
   border-color: rgba(202,142,162,.44) !important;
   color: #fff !important;
   box-shadow: inset 0 1px rgba(255,255,255,.16), 0 10px 27px rgba(71,14,36,.23);
 }
-.vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary):hover {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary):hover {
   background: linear-gradient(135deg, #a44d69, #7b2b45) !important;
 }
 
 /* Auth and member portal: keep form fields opaque for readability. */
-.vc73-auth.vc110-auth {
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth {
   background-color: var(--vog-obsidian);
   background-image: radial-gradient(ellipse 60% 35% at 86% -9%, rgba(117,40,63,.095), transparent 75%);
 }
-.vc73-auth.vc110-auth .vc73-card {
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-card {
   background: linear-gradient(160deg, rgba(33,36,47,.94), rgba(14,17,24,.97));
   border: 1px solid var(--vog-edge);
   border-radius: 19px;
   box-shadow: inset 0 1px var(--vog-reflection), 0 28px 70px rgba(0,0,0,.38);
 }
-.vc73-auth.vc110-auth :is(
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(
   .vc110-stats > div,
   .vc110-plan,
   .vc110-shortcut,
@@ -177,39 +177,39 @@
   background: linear-gradient(150deg, rgba(33,37,48,.88), rgba(17,20,28,.92));
   box-shadow: inset 0 1px var(--vog-reflection);
 }
-.vc73-auth.vc110-auth :is(.vc111-sidebar, .vc111-mobile-nav) {
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc111-sidebar, .vc111-mobile-nav) {
   background: rgba(15, 18, 25, .92);
   border-color: var(--vog-edge);
 }
-.vc73-auth.vc110-auth .vc110-shortcut:hover {
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc110-shortcut:hover {
   border-color: var(--vog-edge-accent);
 }
-.vc73-auth.vc110-auth .vc73-input-wrap {
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-input-wrap {
   background: #10141c;
   border-color: var(--vog-edge);
 }
 
 /* Eye Lite: the globe and geographic evidence are never blurred or recolored. */
-.vel-shell {
+html[data-veto-charts-glass="true"] .vel-shell {
   --vel-burgundy: var(--vog-wine);
   --vel-burgundy-soft: var(--vog-wine-bright);
   --vel-line: var(--vog-edge);
 }
-.vel-shell .vel-top {
+html[data-veto-charts-glass="true"] .vel-shell .vel-top {
   background: rgba(12, 15, 21, .94);
   border-bottom-color: var(--vog-edge);
 }
-.vel-shell :is(.vel-world-frame, .vel-method, .vel-step) {
+html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-frame, .vel-method, .vel-step) {
   border-color: var(--vog-edge);
   box-shadow: inset 0 1px var(--vog-reflection);
 }
-.vel-shell :is(.vel-world-caption, .veto-world-eye__desk) {
+html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-caption, .veto-world-eye__desk) {
   background: rgba(17, 20, 29, .90);
   border-color: var(--vog-edge);
 }
 
 /* Community: styles activate when the independent Community branch is merged. */
-.vcom-root {
+html[data-veto-charts-glass="true"] .vcom-root {
   --vc-bg: var(--vog-obsidian);
   --vc-panel: #141821;
   --vc-elevated: var(--vog-graphite);
@@ -220,11 +220,11 @@
   --vc-brand-deep: var(--vog-wine);
   background-color: var(--vog-obsidian);
 }
-.vcom-root .vcom-header {
+html[data-veto-charts-glass="true"] .vcom-root .vcom-header {
   background: rgba(12, 15, 21, .93);
   border-bottom-color: var(--vog-edge);
 }
-.vcom-root :is(
+html[data-veto-charts-glass="true"] .vcom-root :is(
   .vcom-side,
   .vcom-right,
   .vcom-idea-card,
@@ -238,23 +238,23 @@
   background: linear-gradient(145deg, rgba(32,36,47,.93), rgba(15,19,27,.95));
   box-shadow: inset 0 1px var(--vog-reflection);
 }
-.vcom-root :is(.vcom-idea-card, .vcom-topic-card, .vcom-room):hover {
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-topic-card, .vcom-room):hover {
   border-color: var(--vog-edge-accent);
 }
-.vcom-root :is(.vcom-search, .vcom-select, textarea, input) {
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-search, .vcom-select, textarea, input) {
   background-color: #11151d;
 }
 
 /* Academy: reading remains opaque; only curriculum cards and nav get depth. */
-.veto-academy-theme-page {
+html[data-veto-charts-glass="true"] .veto-academy-theme-page {
   background-color: var(--vog-obsidian);
 }
-.veto-academy-theme-page #curriculum article {
+html[data-veto-charts-glass="true"] .veto-academy-theme-page #curriculum article {
   border-color: var(--vog-edge);
   background: linear-gradient(145deg, rgba(31,35,46,.86), rgba(15,19,26,.93));
   box-shadow: inset 0 1px var(--vog-reflection), 0 16px 42px rgba(0,0,0,.16);
 }
-.veto-academy-theme-page nav[aria-label="Academy lab navigation"] {
+html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Academy lab navigation"] {
   background: rgba(12,15,21,.93);
   border-color: var(--vog-edge);
 }
@@ -262,11 +262,11 @@
 /* Glass only on small, selected navigation/decision layers on capable devices. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media (min-width: 800px) {
-    .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
-    .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
-    .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
-    .vel-shell :is(.vel-top, .vel-world-caption),
-    .vcom-root :is(.vcom-header, .vcom-modal) {
+    html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
+    html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+    html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+    html[data-veto-charts-glass="true"] .vel-shell :is(.vel-top, .vel-world-caption),
+    html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal) {
       -webkit-backdrop-filter: blur(13px) saturate(116%);
       backdrop-filter: blur(13px) saturate(116%);
     }
@@ -275,26 +275,26 @@
 
 /* Transparent UI must not cost FPS during gestures on mobile devices. */
 @media (max-width: 799px), (prefers-reduced-transparency: reduce) {
-  .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
-  .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
-  .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
-  .vel-shell :is(.vel-top, .vel-world-caption),
-  .vcom-root :is(.vcom-header, .vcom-modal) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-panel, .v125-decision-surface, .v129-paper-dock),
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-header, .vc86-card),
+  html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-card, .vc111-sidebar),
+  html[data-veto-charts-glass="true"] .vel-shell :is(.vel-top, .vel-world-caption),
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-header, .vcom-modal) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vc86-landing[data-v106-landing] :is(.vc86-card, .vc86-cta-primary),
-  .vcom-root :is(.vcom-idea-card, .vcom-room) {
+  html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc86-cta-primary),
+  html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-room) {
     transition: none;
   }
 }
 /* Access: keyboard focus is consistent but never conveys a trading signal. */
-.vc86-landing[data-v106-landing] :is(a,button):focus-visible,
-.vc73-auth.vc110-auth :is(a,button,input):focus-visible,
-.vel-shell :is(a,button,summary):focus-visible,
-.vcom-root :is(a,button,input,textarea,select):focus-visible {
+html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(a,button):focus-visible,
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(a,button,input):focus-visible,
+html[data-veto-charts-glass="true"] .vel-shell :is(a,button,summary):focus-visible,
+html[data-veto-charts-glass="true"] .vcom-root :is(a,button,input,textarea,select):focus-visible {
   outline: 2px solid var(--vog-rose);
   outline-offset: 3px;
 }
