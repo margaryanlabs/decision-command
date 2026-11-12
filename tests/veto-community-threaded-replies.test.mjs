@@ -45,3 +45,14 @@ test("Nested replies are legible on cover-screen width and keyboard focus",()=>{
   assert.match(css,/@media\(max-width:560px\)/);
   assert.match(css,/\.vcom-comment-actions button:hover/);
 });
+
+test("Review step prevents incomplete research publication and shows RU/EN requirements",()=>{
+  assert.match(ui,/studioReadiness:"Готовность к публикации"/);
+  assert.match(ui,/studioReadiness:"Publication readiness"/);
+  assert.match(ui,/studioTitleCheck:"Название/);
+  assert.match(ui,/studioTitleCheck:"Title/);
+  assert.match(ui,/studioChecks\.every\(check=>check\.ok\)/);
+  assert.match(ui,/disabled=\{busy\|\|!studioReady\}/);
+  assert.match(ui,/studioChecks\.filter\(check=>check\.ok\)\.length/);
+  assert.match(css,/\.vcom-studio-readiness/);
+});
