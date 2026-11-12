@@ -161,12 +161,25 @@ export async function chartsAccountSnapshot(userId:string){
  if(orders.error||notices.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
  const active=!!membership&&membership.status!=="revoked"&&
    Date.parse(membership.active_until)>Date.now();
- return {tier:active?membership!.plan_code:"FREE",active,
-   membership:membership?{
+ // Existing Charts PRO entitlements predate this payment system. Keep their
+ // account badges truthful and never silently replace a valid grant with FREE.
+ const legacy=await client.from("vc_entitlements")
+   .select("tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
+ if(legacy.error)throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
+ const legacyActive=!active&&legacy.data?.tier==="PRO"&&
+   !!legacy.data.active_until&&Date.parse(legacy.data.active_until)>Date.now();
+ return {tier:active?membership!.plan_code:legacyActive?"PRO":"FREE",
+   active:active||!!legacyActive,
+   membership:active&&membership?{
     tier:membership.plan_code,cycle:membership.billing_cycle,
-    status:active?membership.status:"expired",
+    status:membership.status,
     activeFrom:membership.active_from,activeUntil:membership.active_until,
     cancelAtPeriodEnd:membership.status==="cancel_at_period_end",
+   }:legacyActive?{
+    tier:"PRO",cycle:"legacy",status:"legacy",
+    activeFrom:legacy.data?.updated_at??new Date().toISOString(),
+    activeUntil:legacy.data!.active_until,
+    cancelAtPeriodEnd:false,
    }:null,
    orders:orders.data??[],notifications:notices.data??[],
    recurring:false};
