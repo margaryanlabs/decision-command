@@ -35,19 +35,21 @@ export type ChartsMembership={
  status:"active"|"cancel_at_period_end"|"revoked";
  active_from:string;active_until:string;source_order_id:string;cancelled_at:string|null;
 };
-type VerifiedOwner={id:string;email:string|null};
+type VerifiedOwner={id:string;email:string|null;createdAt:string|null};
 
 function env(name:string){return process.env[name]??"";}
 function serviceSecret(){
  return env("VETO_CHARTS_SUPABASE_SECRET_KEY") || env("VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY");
 }
-export function chartsBillingEnabled():boolean{
+export function chartsServiceReady():boolean{
  const product=env("VETO_CHARTS_PRODUCT_SITE")==="true" ||
     env("VITE_VETO_CHARTS_PRODUCT_SITE")==="true";
- return product&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
-   env("VETO_CHARTS_SUPABASE_URL")===CHARTS_SUPABASE_URL&&
-   env("VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY").length>=20&&
-   serviceSecret().length>=24&&
+ return product&&env("VETO_CHARTS_SUPABASE_URL")===CHARTS_SUPABASE_URL&&
+  env("VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY").length>=20&&
+  serviceSecret().length>=24;
+}
+export function chartsBillingEnabled():boolean{
+ return chartsServiceReady()&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
    env("VETO_CHARTS_NOWPAYMENTS_API_KEY").length>=12&&
    env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
 }
@@ -61,12 +63,15 @@ export function safeChartsOrigin(request:Request):boolean{
  return !origin||origin===CHARTS_SITE_ORIGIN||
    origin==="https://www.vetointelligence.com";
 }
-function db():SupabaseClient{
- if(!chartsBillingEnabled())throw Error("CHARTS_BILLING_DISABLED");
+export function chartsServiceClient():SupabaseClient{
+ if(!chartsServiceReady())throw Error("CHARTS_SERVICE_DISABLED");
  return createClient(CHARTS_SUPABASE_URL,serviceSecret(),{
   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
   global:{headers:{"X-Client-Info":"veto-charts-billing-v1"}},
  });
+}
+function db():SupabaseClient{
+ return chartsServiceClient();
 }
 async function requestJSON(url:string,opts:RequestInit,timeoutMs=11000):Promise<Record<string,unknown>>{
  const response=await fetch(url,{...opts,redirect:"error",cache:"no-store",
@@ -91,7 +96,7 @@ async function providerJSON(method:"GET"|"POST",endpoint:string,body?:Record<str
 }
 export async function verifyChartsOwner(request:Request):Promise<VerifiedOwner|null>{
  const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9._-]{40,7000})$/)?.[1];
- if(!token||!chartsBillingEnabled())return null;
+ if(!token||!chartsServiceReady())return null;
  try{
   const response=await fetch(CHARTS_SUPABASE_URL+"/auth/v1/user",{
    headers:{apikey:env("VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"),authorization:"Bearer "+token},
@@ -107,7 +112,8 @@ export async function verifyChartsOwner(request:Request):Promise<VerifiedOwner|n
     !user["email_confirmed_at"]){
     return null;
   }
-  return {id:user["id"],email:typeof user["email"]==="string"?user["email"]:null};
+  return {id:user["id"],email:typeof user["email"]==="string"?user["email"]:null,
+   createdAt:typeof user["created_at"]==="string"?user["created_at"]:null};
  }catch{return null;}
 }
 export async function chartsStorageReady():Promise<boolean>{
