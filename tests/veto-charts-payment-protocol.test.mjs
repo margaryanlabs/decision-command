@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {
   CHARTS_PAYMENT_STATES,chartsFixedPriceCents,isChartsPaymentState,
   parseUsdCents,validChartsPaymentTransition,verifyChartsProviderReceipt,
-  receiptGrantsChartsAccess,nextChartsPaidThrough,
+  maySettleChartsPayment,nextChartsPaidThrough,
 } from "../src/domain/veto-charts-payment-protocol.ts";
 
 const expected={
@@ -17,6 +17,9 @@ const expected={
   payCurrency:"usdttrc20",
   state:"waiting",
 };
+const settlement={ipnSignatureVerified:true,receiptFetchedServerSide:true};
+const settlementReady=(verification)=>maySettleChartsPayment(verification,settlement);
+
 const provider={
   order_id:expected.orderId,
   payment_id:expected.providerPaymentId,
@@ -47,7 +50,15 @@ test("USD parser rejects fractional-cent tricks, values out of bound and NaN",()
 test("full provider-fetched paid receipt is required before considering access",()=>{
   const result=verifyChartsProviderReceipt(expected,provider);
   assert.deepEqual(result,{ok:true,state:"finished"});
-  assert.equal(receiptGrantsChartsAccess(result),true);
+  assert.equal(settlementReady(result),true);
+});
+
+test("signature alone or provider receipt alone cannot authorize settlement",()=>{
+  const verified=verifyChartsProviderReceipt(expected,provider);
+  assert.equal(maySettleChartsPayment(verified,{ipnSignatureVerified:false,receiptFetchedServerSide:true}),false);
+  assert.equal(maySettleChartsPayment(verified,{ipnSignatureVerified:true,receiptFetchedServerSide:false}),false);
+  assert.equal(maySettleChartsPayment(verified,{ipnSignatureVerified:false,receiptFetchedServerSide:false}),false);
+  assert.equal(maySettleChartsPayment(verified,{ipnSignatureVerified:true,receiptFetchedServerSide:true}),true);
 });
 
 test("provider receipts are bound to original identity, coin, currency, and price",()=>{
@@ -88,7 +99,7 @@ test("a callback with intermediate states or partial payment never grants access
   for(const state of ["waiting","confirming","confirmed","sending","partially_paid","expired","failed"]){
     const status=verifyChartsProviderReceipt(expected,{...provider,payment_status:state});
     assert.equal(status.ok,true,state);
-    assert.equal(receiptGrantsChartsAccess(status),false,state);
+    assert.equal(settlementReady(status),false,state);
   }
 });
 
@@ -101,10 +112,10 @@ test("payment states cannot roll back from finished or terminal errors",()=>{
   assert.equal(validChartsPaymentTransition("finished","refunded"),true);
   assert.equal(validChartsPaymentTransition("expired","finished"),false);
   assert.equal(validChartsPaymentTransition("failed","finished"),false);
-  assert.equal(receiptGrantsChartsAccess(
+  assert.equal(settlementReady(
     verifyChartsProviderReceipt({...expected,state:"expired"},provider),
   ),false);
-  assert.equal(receiptGrantsChartsAccess(
+  assert.equal(settlementReady(
     verifyChartsProviderReceipt({...expected,state:"finished"},{...provider,payment_status:"refunded"}),
   ),false);
 });
