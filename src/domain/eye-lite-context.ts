@@ -12,8 +12,8 @@ export type EyeLiveContext={
   sources:{news:EyeSourceState;social:EyeSourceState;sentiment:EyeSourceState;x:"NOT_CONNECTED"};
 };
 const topicMatchers:[EyeTopic,RegExp,string[]][]=[
-  ["MACRO",/\b(fed|fomc|ecb|central bank|treasury|bond|inflation|cpi|ppi|rate cuts?|interest rates?|payroll|employment|yield|dollar)\b/i,["USD","UST","XAU","BTC"]],
-  ["CRYPTO",/\b(bitcoin|btc|ethereum|eth|stablecoin|crypto|blockchain|etf|token)\b/i,["BTC","ETH"]],
+  ["MACRO",/\b(fed|fomc|ecb|central bank|u\.?s\.? treasury|treasury yields?|government bonds?|inflation|cpi|ppi|rate cuts?|interest rates?|payroll|employment|yield|dollar|economy|economic growth|gdp|recession)\b/i,["USD","UST","XAU","BTC"]],
+  ["CRYPTO",/\b(bitcoin|btc|ethereum|eth|stablecoin|crypto|blockchain|etf|token|zcash|zec|ripple|xrp|solana|defi|tokeniz(?:ed|ation)|digital assets?)\b/i,["BTC","ETH"]],
   ["ENERGY",/\b(oil|crude|opec|gas prices?|energy|brent)\b/i,["OIL","USD"]],
   ["GEOPOLITICS",/\b(sanction|tariff|trade war|conflict|war|geopolitic|ceasefire|export ban)\b/i,["OIL","XAU","USD"]],
   ["EQUITIES",/\b(stock|equities|s&p|nasdaq|earnings|wall street|nvidia)\b/i,["SPX","NDX"]],
