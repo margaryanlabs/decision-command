@@ -647,7 +647,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>
               <div className="vc110-plan">
                 <div><small>ВАШ ТАРИФ</small><strong>{member?.plan??"FREE"}</strong>
-                  <p>{member?.plan==="PRO"?"Расширенный доступ активен.":"Бесплатный доступ к аналитическому терминалу. Оплата Pro пока не открыта."}</p></div>
+                  <p>{member?.plan==="PRO"?"Расширенный доступ активен.":"Бесплатный доступ к аналитическому терминалу. Оплата Pro пока не открыта."}</p>
+                  <Link to="/pricing" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#d7a8b5]">Тарифы VETO Charts <ArrowRight size={13}/></Link></div>
                 <ShieldCheck size={23}/></div>
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
