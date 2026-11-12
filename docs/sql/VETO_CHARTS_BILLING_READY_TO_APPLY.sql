@@ -10,7 +10,15 @@ create table if not exists public.vc_billing_orders (
   user_id uuid not null references auth.users(id) on delete restrict,
   plan_code text not null check (plan_code in ('PLUS','PRO','RESEARCH')),
   billing_cycle text not null check (billing_cycle in ('monthly','annual')),
-  price_usd_cents integer not null check (price_usd_cents in (1900,19000,4900,49000,19900,199000)),
+  price_usd_cents integer not null,
+  constraint vc_billing_exact_catalogue_price check (
+    (plan_code='PLUS' and ((billing_cycle='monthly' and price_usd_cents=1900)
+       or (billing_cycle='annual' and price_usd_cents=19000)))
+    or (plan_code='PRO' and ((billing_cycle='monthly' and price_usd_cents=4900)
+       or (billing_cycle='annual' and price_usd_cents=49000)))
+    or (plan_code='RESEARCH' and ((billing_cycle='monthly' and price_usd_cents=19900)
+       or (billing_cycle='annual' and price_usd_cents=199000)))
+  ),
   price_currency text not null default 'usd' check (price_currency='usd'),
   pay_currency text not null check (pay_currency in ('usdttrc20','usdterc20','usdc','btc','eth')),
   provider text not null default 'NOWPAYMENTS' check (provider='NOWPAYMENTS'),
@@ -138,6 +146,10 @@ begin
     raise exception 'ORDER_TERMINAL';
   end if;
   if o.status='finished' and p_state not in ('finished','refunded') then
+    raise exception 'PAYMENT_STATE_REGRESSION';
+  end if;
+  if (o.status='confirmed' and p_state in ('created','waiting','confirming')) or
+     (o.status='sending' and p_state in ('created','waiting','confirming','confirmed')) then
     raise exception 'PAYMENT_STATE_REGRESSION';
   end if;
 
