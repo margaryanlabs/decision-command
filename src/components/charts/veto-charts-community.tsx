@@ -84,6 +84,10 @@ const copy = {
     commentsEmpty:"Комментариев ещё нет. Напишите первый аргумент в этом сеансе.",
     challengePrompt:"Для оспаривания опишите альтернативный сценарий и условия, при которых он будет верным.",
     studio:"IDEA STUDIO", studioTitle:"Оформить свою гипотезу",
+    studioStepMarket:"Сценарий",studioStepEvidence:"Аргументы",studioStepReview:"Предпросмотр",
+    studioNext:"Продолжить",studioBack:"Назад",studioDraft:"Черновик хранится только во вкладке браузера. Он не опубликован.",
+    studioPreviewLabel:"Проверьте идею перед публикацией",studioNotFilled:"Не указано",
+    studioReviewWarning:"Для публикации нужны название (6+), аргументы (20+) и условия отмены (10+).",
     studioText:"После входа в Charts ваша идея будет сохранена с серверной временной меткой и неизменяемой исходной версией. Это не торговый сигнал.",
     title:"Название", titlePlaceholder:"Например: BTC — условный сценарий роста",
     symbol:"Инструмент", horizon:"Интервал", thesis:"Ваши аргументы",
@@ -139,6 +143,10 @@ const copy = {
     commentsEmpty:"No comments yet. Add the first argument in this session.",
     challengePrompt:"When challenging an idea, describe an alternative scenario and its confirmation conditions.",
     studio:"IDEA STUDIO",studioTitle:"Frame your hypothesis",
+    studioStepMarket:"Scenario",studioStepEvidence:"Reasoning",studioStepReview:"Review",
+    studioNext:"Continue",studioBack:"Back",studioDraft:"Draft saved in this browser tab only. Not published.",
+    studioPreviewLabel:"Review your idea before publishing",studioNotFilled:"Not provided",
+    studioReviewWarning:"Publishing requires a title (6+), reasoning (20+), and invalidation (10+).",
     studioText:"When signed in to Charts, your idea is stored with a server timestamp and an immutable original version. This is not a trade signal.",
     title:"Title",titlePlaceholder:"E.g. BTC — conditional bullish scenario",
     symbol:"Market",horizon:"Timeframe",thesis:"Your reasoning",
@@ -222,13 +230,36 @@ export function VetoChartsCommunity() {
   const [profileAuthor,setProfileAuthor] = useState<string|null>(null);
   const [profileAuthorId,setProfileAuthorId] = useState<string|null>(null);
   const [studioOpen,setStudioOpen] = useState(false);
+  const [studioStep,setStudioStep] = useState<0|1|2>(0);
   const [challenge,setChallenge] = useState(false);
   const [discussionDraft,setDiscussionDraft] = useState("");
   const [comments,setComments] = useState<Record<string,string[]>>({});
   const [notice,setNotice] = useState("");
   const [caseSelected,setCaseSelected] = useState<"bull"|"bear"|null>(null);
-  const [form,setForm] = useState({title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
-    direction:"neutral" as Direction,thesis:"",risk:""});
+  // Unpublished research stays in this browser tab; it is not sent to the server.
+  const [form,setForm] = useState(()=>{
+    const empty={title:"",symbol:"BTC",timeframe:"4h" as CommunityTimeframe,
+      direction:"neutral" as Direction,thesis:"",risk:""};
+    if(typeof window==="undefined")return empty;
+    try{
+      const draft=JSON.parse(window.sessionStorage.getItem("veto-community-idea-draft-v1")||"null");
+      if(!draft||typeof draft!=="object")return empty;
+      const pick=(key:string,max:number)=>typeof draft[key]==="string"?String(draft[key]).slice(0,max):"";
+      const symbol=pick("symbol",24).toUpperCase(),tf=pick("timeframe",3),dir=pick("direction",7);
+      return {title:pick("title",140),
+        symbol:/^[A-Z0-9._-]{1,24}$/.test(symbol)?symbol:"BTC",
+        timeframe:(["15m","1h","4h","1d"].includes(tf)?tf:"4h") as CommunityTimeframe,
+        direction:(["long","short","neutral"].includes(dir)?dir:"neutral") as Direction,
+        thesis:pick("thesis",4000),risk:pick("risk",2000)};
+    }catch{return empty;}
+  });
+  useEffect(()=>{
+    if(typeof window==="undefined")return;
+    try{
+      if(form.title||form.thesis||form.risk)window.sessionStorage.setItem("veto-community-idea-draft-v1",JSON.stringify(form));
+      else window.sessionStorage.removeItem("veto-community-idea-draft-v1");
+    }catch{ /* Private browsing may restrict storage: editing remains available. */ }
+  },[form]);
   // Chart → Idea Studio handoff: market/timeframe only, no invented chart evidence.
   useEffect(()=>{
     if(typeof window==="undefined")return;
@@ -240,7 +271,7 @@ export function VetoChartsCommunity() {
     const timeframe:CommunityTimeframe=(["15m","1h","4h","1d"] as string[])
       .includes(candidateTimeframe)?candidateTimeframe as CommunityTimeframe:"4h";
     setForm(previous=>({...previous,symbol,timeframe}));
-    setStudioOpen(true);
+    setStudioOpen(true);setStudioStep(0);
     const url=new URL(window.location.href);
     url.searchParams.delete("compose");
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
@@ -386,7 +417,7 @@ export function VetoChartsCommunity() {
       });
       await community.refreshFeed();
       setTab("ideas");setMineOnly(false);setSavedOnly(false);setFollowingOnly(false);setTopic("all");setQuery("");
-      setStudioOpen(false);setForm({title:"",symbol:"BTC",timeframe:"4h",
+      setStudioOpen(false);setStudioStep(0);setForm({title:"",symbol:"BTC",timeframe:"4h",
         direction:"neutral",thesis:"",risk:""});
       setNotice(t.created);
     }catch(error){setNotice(error instanceof Error?error.message:String(error));}
