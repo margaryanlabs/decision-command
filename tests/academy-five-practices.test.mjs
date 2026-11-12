@@ -95,7 +95,7 @@ test("V147 all five practices use real simulation outputs, reset on changed calc
   }
   assert.ok(guide.includes("aria-pressed={choice===option.value}"));
   assert.ok(guide.includes('aria-live="polite"'));
-  assert.ok(guide.includes("not a real")||guide.includes("not a real probability"));
+  assert.ok(guide.includes("Not a real probability of ruin"),"simulated risk is not real-world failure probability");
   assert.ok(guide.includes("not a psychological diagnosis"));
   assert.ok(!guide.includes("dangerouslySetInnerHTML")&&!guide.includes("fetch("));
 });
