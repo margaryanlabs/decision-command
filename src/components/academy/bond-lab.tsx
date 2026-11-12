@@ -1,3 +1,4 @@
+import { AcademyBondPractice } from "@/components/academy/academy-practice-cards";
 import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import { useMemo, useState } from "react";
 import { Activity, BookOpenText, RotateCcw } from "lucide-react";
@@ -80,5 +81,10 @@ export function AcademyBondLab({language}:{language:AcademyLanguage}){
         <div className="mt-7 flex items-start gap-3 border-t border-white/10 pt-5 text-xs leading-6 text-white/50"><BookOpenText className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.model}/></div>
       </div>
     </div>
+    <AcademyBondPractice key={`${r.price}:${r.shockedPrice}:${r.yieldPct}:${r.shockedYieldPct}`}
+      language={language} price={r.price} shockedPrice={r.shockedPrice}
+      yieldPct={r.yieldPct} shockedYieldPct={r.shockedYieldPct}
+      onReverse={()=>setInput(previous=>({...previous,shockBasisPoints:previous.shockBasisPoints>=0?-100:100}))}
+      onReset={()=>setInput(previous=>({...previous,shockBasisPoints:100}))}/>
   </section>;
 }
