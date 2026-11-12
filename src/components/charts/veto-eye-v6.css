@@ -145,3 +145,21 @@
  .vel-trader-metric-grid>div{padding:13px}
 }
 @media(prefers-reduced-motion:reduce){.vel-shell[data-veto-eye-lite="market-intelligence-v6"] *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Compact briefing ticker: tag stays readable without enlarging the globe overlay. */
+.vel-shell .vel-briefing-strip .vel-radar-peek-headline{grid-column:1;grid-row:1;display:flex;
+ align-items:center;gap:9px;min-width:0;overflow:hidden}
+.vel-shell .vel-briefing-strip .vel-radar-peek-headline>strong{font-size:12px;line-height:1.45;
+ display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eaf0;min-width:0}
+.vel-shell .vel-briefing-strip .vel-radar-priority{flex:none;display:inline-flex;align-items:center;
+ padding:4px 7px;border-radius:6px;background:#27131e;border:1px solid #6d3651;
+ color:#e5a2c0;font-size:9px;font-weight:750}
+.vel-shell .vel-briefing-strip .vel-radar-priority[data-tier=FOCUS]{
+ background:#5d2440;border-color:#bb658a;color:#ffe1ed}
+.vel-shell .vel-briefing-strip .vel-radar-priority[data-tier=CONTEXT]{
+ background:#1e171d;border-color:#493441;color:#ba9daa}
+@media(max-width:610px){
+ .vel-shell .vel-briefing-strip .vel-radar-peek-headline{gap:6px}
+ .vel-shell .vel-briefing-strip .vel-radar-peek-headline>strong{font-size:10px}
+ .vel-shell .vel-briefing-strip .vel-radar-priority{font-size:8px;padding:3px 5px}
+}
