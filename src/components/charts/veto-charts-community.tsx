@@ -700,7 +700,14 @@ export function VetoChartsCommunity() {
                   <div className="vcom-card-meta"><span>{idea.symbol} / USD</span><DirectionTag direction={idea.direction} labels={t}/><span className="vcom-unverified"><ShieldAlert size={12}/>{t.unverified}</span></div>
                   <h3>{idea.title[language]}</h3><p>{idea.thesis[language]}</p>
                 </button>
-                {idea.sample ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button> : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+                {idea.sample
+                  ? <button type="button" className="vcom-chart-button" onClick={()=>openIdea(idea)} aria-label={t.details}><IdeaChart symbol={idea.symbol} label={t.chartNote} ru={ru}/></button>
+                  : community.snapshots[idea.id]
+                    ? <button type="button" className="vcom-chart-attachment" onClick={()=>openIdea(idea)} aria-label={t.details}>
+                      <img src={community.snapshots[idea.id]!.signedUrl} loading="lazy" alt={t.chartAttach}/>
+                      <span><ImageIcon size={13}/>{community.snapshots[idea.id]!.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal} · {t.unverified}</span>
+                    </button>
+                    : <div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
                 <div className="vcom-card-footer">
                   <button type="button" onClick={()=>void toggleRemote(idea,"like")} aria-pressed={liked.includes(idea.id)} aria-label={t.like}><Heart size={17} fill={liked.includes(idea.id)?"currentColor":"none"}/></button>
                   <button type="button" onClick={()=>openIdea(idea)}><MessageCircle size={17}/>{t.discuss}{(idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length)? <span>{idea.sample?comments[idea.id]?.length:community.commentMap[idea.id]?.length}</span>:null}</button>
@@ -831,6 +838,21 @@ export function VetoChartsCommunity() {
             onChange={e=>setForm({...form,thesis:e.target.value})} placeholder={t.thesisPlaceholder}/></label>
           <label>{t.risk}<textarea rows={3} maxLength={2000} value={form.risk}
             onChange={e=>setForm({...form,risk:e.target.value})} placeholder={t.riskPlaceholder}/></label>
+          <div className="vcom-chart-editor">
+            <div className="vcom-chart-editor-top"><strong><ImageIcon size={15}/>{t.chartAttach}</strong>
+              {chartDraft&&<button type="button" onClick={removeChart}><X size={14}/>{t.chartRemove}</button>}</div>
+            <p>{t.chartAttachHelp}</p>
+            {chartDraft
+              ? <figure className="vcom-chart-draft-preview"><img src={chartDraft.dataUrl} alt={t.chartAttach}/>
+                <figcaption>{chartDraft.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+                  · {chartDraft.symbol} / {chartDraft.timeframe.toUpperCase()} · {t.unverified}</figcaption>
+              </figure>
+              :<label className="vcom-chart-file"><ImageIcon size={18}/>{t.chartChoose}
+                <input type="file" accept="image/png,image/jpeg,image/webp"
+                  disabled={busy} onChange={e=>{void selectImage(e.target.files?.[0]??null);e.target.value="";}}/>
+              </label>}
+            <small>{t.chartPrivate} {t.chartNoProof}</small>
+          </div>
         </div>}
         {studioStep===2&&<div className="vcom-studio-review">
           <div className="vcom-eyebrow">{t.studioPreviewLabel}</div>
@@ -849,6 +871,11 @@ export function VetoChartsCommunity() {
               {check.ok?<Check size={15}/>:<CircleHelp size={15}/>}<span>{check.label}</span>
             </li>)}</ul>
           </div>
+          {chartDraft&&<figure className="vcom-chart-draft-preview vcom-review-image">
+            <img src={chartDraft.dataUrl} alt={t.chartAttach}/>
+            <figcaption>{chartDraft.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+              · {t.unverified}</figcaption>
+          </figure>}
           <p className="vcom-studio-review-warning"><ShieldAlert size={15}/>{t.studioReviewWarning}</p>
         </div>}
         {notice&&<div role="status" className="vcom-inline-note">{notice}</div>}
@@ -873,7 +900,19 @@ export function VetoChartsCommunity() {
       <div className="vcom-modal-head"><span>VETO / {t.details}</span><div className="vcom-detail-head-actions">{!selected.sample&&<button type="button" aria-label={t.share} onClick={()=>void copyIdeaLink()}><Copy size={17}/></button>}<button type="button" aria-label={t.close} onClick={closeIdea}><X size={19}/></button></div></div>
       <div className="vcom-modal-content"><div className="vcom-detail-meta"><span>{selected.symbol} / USD</span><DirectionTag direction={selected.direction} labels={t}/><span>{selected.timeframe}</span></div>
         <h2 id="vcom-idea-title">{selected.title[language]}</h2><p className="vcom-detail-author">{selected.author} · {selected.sample?t.example:t.published}{!selected.sample&&" · "+new Date(selected.published).toLocaleString(ru?"ru-RU":"en-US")}</p>
-        {selected.sample?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>:<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+        {selected.sample
+          ?<IdeaChart symbol={selected.symbol} label={t.chartNote} ru={ru}/>
+          :community.snapshots[selected.id]
+            ?<figure className="vcom-snapshot-detail">
+              <img src={community.snapshots[selected.id]!.signedUrl} alt={t.chartAttach}/>
+              <figcaption><ImageIcon size={14}/>{community.snapshots[selected.id]!.sourceType==="charts_capture"?t.chartSourceCapture:t.chartSourceLocal}
+                · {t.chartCapturedAt} {new Date(community.snapshots[selected.id]!.capturedAt).toLocaleString(ru?"ru-RU":"en-US")}
+                <span>{t.chartNoProof}</span></figcaption>
+            </figure>
+            :<div className="vcom-chart-missing"><ChartCandlestick size={19}/>{t.noChart}</div>}
+          {!selected.sample&&selected.mine&&pendingSnapshotIdeaId===selected.id&&chartDraft&&!community.snapshots[selected.id]&&
+            <button className="vcom-secondary vcom-snapshot-retry" type="button" disabled={busy}
+              onClick={()=>void retryChartAttachment()}><ImageIcon size={15}/>{t.chartRetry}</button>}
         <div className="vcom-proof-points"><div><small>{t.premise}</small><p>{selected.thesis[language]}</p></div><div><small>{t.invalidation}</small><p>{selected.invalidation[language]}</p></div><div><small>{t.proof}</small><p>{t.noProof}</p></div></div>
         <div className="vcom-discussion"><h3>{challenge?t.challenge:t.discuss}</h3>{challenge&&<p className="vcom-challenge-prompt">{t.challengePrompt}</p>}
           {displayedComments.length===0
