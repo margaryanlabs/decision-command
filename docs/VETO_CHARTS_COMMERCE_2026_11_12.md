@@ -169,3 +169,10 @@ NOWPayments webhook URL planned: https://vetointelligence.com/api/vc-billing/now
 - Confirm legal refund/cancel/risk/privacy/support terms and release through the existing Render Labs service only with central release manager and rollback.
 - No production payment API key, secret, merchant wallet, DNS change, live deploy or promotional blast has been performed.
 - Founding 100 ($29 first 12 months), Research $199 and auto-renew are NOT activated. Founding needs atomic reservations with expiry to avoid overselling. Individual premium feature backend gates still require module-by-module integration; entitlement registry and capability policy are prepared but not blanket-enforced over all older public APIs.
+## Checkout visual refresh — Glass V2 (2026-11-13)
+- Only the **existing Charts /billing** screen was reskinned in `src/components/charts/veto-charts-billing-glass.css`, imported after the existing checkout stylesheet. No Engine/Paper/Academy/Eye Lite theme variables were changed.
+- Obsidian `#080a0e` foundation, cool-silver separators, lightly tinted steel glass surfaces, gentle cyan ambient glow, a restrained VETO ruby primary CTA, and mint reserved for verified payment state.
+- Actual CSS uses `backdrop-filter:blur(30px)` with a solid-background fallback, responsive 850px/550px layouts, and reduced-motion support.
+- 3-stage progress indicator shows plan selection → payment → confirmed access; it does not simulate a payment on the actual site. A separate stand-alone HTML visual preview was created for review only, with an explicitly unusable demo address and no API calls.
+- Original payment business logic, owner-only access, idempotency and safe `PAYMENTS_ENABLED` default are unchanged. The primary Render service remains on its own branch and has **not** been redeployed for this styling update.
+- Local HTML preview validated in headless Chromium at desktop and phone sizes; plan/monthly/annual, simulated stages, RU/EN toggle and script execution passed. This is not a substitute for production React browser QA.
