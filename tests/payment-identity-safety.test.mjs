@@ -16,6 +16,8 @@ async function isolated(fn) {
   process.env.SUPABASE_SERVICE_ROLE_KEY="local-fake-server-secret";
   process.env.VITE_PUBLIC_APP_URL="https://veto-decision-command.vercel.app";
   delete process.env.VETO_PAYMENTS_ENABLED;
+  delete process.env.VITE_VETO_CHARTS_PRODUCT_SITE;
+  delete process.env.VETO_CHARTS_PRODUCT_SITE;
   return await fn();
  } finally {
   globalThis.fetch=previousFetch;
