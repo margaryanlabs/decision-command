@@ -125,6 +125,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import {captureVisibleVetoChart,rememberChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
@@ -1462,8 +1463,23 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
-            <a className="vcom-chart-share-idea" href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}>
-              <MessageSquare size={15}/>{ru?"Опубликовать идею по этому рынку":"Publish an idea for this market"}<ArrowUpRight size={13}/>
+            <a className="vcom-chart-share-idea" href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}
+              onClick={async event=>{
+                event.preventDefault();
+                const url=event.currentTarget.href;
+                try{
+                  const draft=await captureVisibleVetoChart({
+                    symbol,timeframe:interval,observedCloseTime:result.lastCloseTime,
+                    status:result.status,replay:!!replay,
+                  });
+                  rememberChartDraft(draft);
+                  window.location.assign(url);
+                }catch{
+                  // Do not fabricate screenshots when data are stale or replaying.
+                  window.location.assign(url+"&capture_error=1");
+                }
+              }}>
+              <MessageSquare size={15}/>{ru?"Опубликовать идею со снимком графика":"Publish idea with chart snapshot"}<ArrowUpRight size={13}/>
             </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
