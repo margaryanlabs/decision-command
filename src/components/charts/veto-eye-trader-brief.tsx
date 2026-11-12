@@ -3,9 +3,9 @@ import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldC
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyeUsdCompact} from "@/domain/eye-lite-market";
-import {classifyEyePriority,priorityName,priorityTagName,type EyePriority} from "@/domain/eye-lite-priority";
+import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 
-type FilterValue="ALL"|"FOCUS"|"WATCH";
+type FilterValue="ALL"|EyePriority;
 const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"en-GB",
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
@@ -41,14 +41,14 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <span>{ru?"Публикаций":"Publications"}: {articles.length}</span>
        </div>
        <div className="vel-trader-filters" role="group" aria-label={ru?"Фильтр важности":"Priority filter"}>
-         {(["ALL","FOCUS","WATCH"] as FilterValue[]).map(f=><button type="button" key={f}
+         {(["ALL","FOCUS","WATCH","CONTEXT"] as FilterValue[]).map(f=><button type="button" key={f}
            aria-pressed={filter===f} onClick={()=>setFilter(f)}>
            {f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
            <span>{f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
          </button>)}
        </div>
        <div className="vel-trader-items">
-         {filtered.slice(0,5).map(({article,level,tag,official})=>
+         {filtered.slice(0,5).map(({article,level,tag,official,reasons})=>
            <article className="vel-trader-story" key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
@@ -60,9 +60,17 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
                <strong lang={article.language==="Russian"?"ru":"en"}>{article.title}</strong>
                <ArrowUpRight size={15}/>
              </button>
+             <div className="vel-trader-explain" aria-label={ru?"Основания редакционного отбора":"Editorial selection reasons"}>
+               <span>{ru?"Основания":"Why shown"}:</span>
+               {reasons.filter(reason=>reason!=="PUBLISHER_HEADLINE").slice(0,3).map(reason=>
+                 <small key={reason}>{eyePriorityReason(reason,ru)}</small>)}
+             </div>
              <div className="vel-trader-meta"><span>{article.source}</span>
                <time dateTime={new Date(article.publishedAt).toISOString()}>{clock(article.publishedAt,ru)}</time>
                {article.assets.length?<small>{article.assets.join(" · ")}</small>:null}
+               {article.url.startsWith("https://")?<a href={article.url} target="_blank" rel="noopener noreferrer"
+                 aria-label={ru?"Первоисточник новости":"Original article source"}>
+                 {ru?"Источник":"Source"} <ExternalLink size={12}/></a>:null}
              </div>
            </article>)}
          {!filtered.length?<div className="vel-trader-empty">
