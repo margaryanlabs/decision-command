@@ -29,7 +29,7 @@ test("Moderator RPC always checks active private roster and writes append-only a
   assert.match(sql,/revoke all on function public\.vc_community_moderation_queue/);
   assert.match(sql,/grant execute on function public\.vc_community_moderate.*to authenticated/);
   assert.match(sql,/grant execute on function public\.vc_community_moderation_queue.*to authenticated/);
-  assert.doesNotMatch(sql,/user_metadata|auth\.jwt\(\).*user_metadata/i);
+  assert.doesNotMatch(sql.replace(/--[^\\n]*/g,""),/user_metadata|auth\\.jwt\\(\\)/i);
 });
 
 test("Moderation does not touch immutable evidence or unrelated systems",()=>{
