@@ -155,7 +155,7 @@ function fmt(n:number|null,locale:AcademyLanguage,digits=2){
   return n.toLocaleString(loc,{maximumFractionDigits:digits,minimumFractionDigits:0});
 }
 
-function ProfessionalCasebook(){
+export function ProfessionalCasebook(){
   const {language,changeLanguage}=useAcademyLanguage();
   const t=CONTENT[language];
   const [caseId,setCaseId]=useState<ProfessionalCaseId>("execution");
