@@ -1,0 +1,164 @@
+/**
+ * VETO Charts consumer-only Community access.
+ *
+ * Uses the existing Charts publishable-key Supabase singleton. This module does
+ * not import institutional clients, privileged secrets or Paper Bot storage.
+ * Database RLS is the authorization authority; client guards are UX only.
+ */
+import type { User } from "@supabase/supabase-js";
+import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+
+export type CommunityClient = NonNullable<ReturnType<typeof vetoChartsSupabase>>;
+export type CommunityDirection = "long" | "short" | "neutral";
+export type CommunityTimeframe = "15m" | "1h" | "4h" | "1d";
+
+export type CommunityIdeaRow = {
+  id: string;
+  author_id: string;
+  symbol: string;
+  timeframe: CommunityTimeframe;
+  direction: CommunityDirection;
+  title: string;
+  thesis: string;
+  invalidation: string;
+  status: "published" | "hidden" | "removed";
+  created_at: string;
+};
+export type CommunityProfileRow = {
+  user_id: string;
+  display_name: string;
+  bio: string;
+  locale: "ru" | "en";
+};
+export type CommunityCommentRow = {
+  id: string;
+  idea_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+};
+
+const safeName = (user:User):string => {
+  const candidate = typeof user.user_metadata?.full_name === "string"
+    ? user.user_metadata.full_name
+    : typeof user.user_metadata?.name === "string" ? user.user_metadata.name : "";
+  const raw = candidate.trim().replace(/[\u0000-\u001f\u007f]/g,"");
+  return raw.length >= 2 ? raw.slice(0,48) : "VETO Member";
+};
+const cleanError = (error: {message:string} | null, fallback:string) =>
+  new Error(error?.message || fallback);
+
+export function chartsCommunityClient():CommunityClient | null {
+  return vetoChartsSupabase();
+}
+
+export async function ensureChartsCommunityProfile(
+  client:CommunityClient,user:User,locale:"ru"|"en",
+):Promise<void> {
+  const {error} = await client.from("vc_community_profiles").upsert({
+    user_id:user.id, display_name:safeName(user), locale,
+  },{onConflict:"user_id",ignoreDuplicates:true});
+  if(error)throw cleanError(error,"Unable to initialize community profile");
+}
+
+export async function readCommunityFeed(
+  client:CommunityClient, limit=30,
+):Promise<{ideas:CommunityIdeaRow[];profiles:Record<string,CommunityProfileRow>}> {
+  const {data,error} = await client.from("vc_community_ideas")
+    .select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at")
+    .eq("status","published").order("created_at",{ascending:false})
+    .limit(Math.min(Math.max(1,limit),50));
+  if(error)throw cleanError(error,"Unable to read community ideas");
+  const ideas=(data||[]) as CommunityIdeaRow[];
+  const authorIds=Array.from(new Set(ideas.map(idea=>idea.author_id)));
+  if(!authorIds.length)return {ideas,profiles:{}};
+  const {data:people,error:profilesError} = await client.from("vc_community_profiles")
+    .select("user_id,display_name,bio,locale").in("user_id",authorIds);
+  if(profilesError)throw cleanError(profilesError,"Unable to read community authors");
+  return {ideas,profiles:Object.fromEntries(
+    ((people||[]) as CommunityProfileRow[]).map(profile=>[profile.user_id,profile]),
+  )};
+}
+
+export async function readCommunityComments(
+  client:CommunityClient, ideaId:string,
+):Promise<{comments:CommunityCommentRow[];profiles:Record<string,CommunityProfileRow>}>{
+  const {data,error}=await client.from("vc_community_comments")
+    .select("id,idea_id,author_id,body,created_at").eq("idea_id",ideaId)
+    .eq("status","published").order("created_at",{ascending:true}).limit(150);
+  if(error)throw cleanError(error,"Unable to read comments");
+  const comments=(data||[]) as CommunityCommentRow[];
+  const authorIds=Array.from(new Set(comments.map(c=>c.author_id)));
+  if(!authorIds.length)return {comments,profiles:{}};
+  const {data:people,error:profilesError}=await client.from("vc_community_profiles")
+    .select("user_id,display_name,bio,locale").in("user_id",authorIds);
+  if(profilesError)throw cleanError(profilesError,"Unable to read comment authors");
+  return {comments,profiles:Object.fromEntries(
+    ((people||[]) as CommunityProfileRow[]).map(p=>[p.user_id,p]),
+  )};
+}
+
+export async function readCommunityUserState(
+  client:CommunityClient,userId:string,
+):Promise<{bookmarks:string[];reactions:string[];follows:string[]}>{
+  const [saved,liked,followed]=await Promise.all([
+    client.from("vc_community_bookmarks").select("idea_id").eq("user_id",userId),
+    client.from("vc_community_reactions").select("idea_id").eq("user_id",userId),
+    client.from("vc_community_follows").select("following_id").eq("follower_id",userId),
+  ]);
+  if(saved.error || liked.error || followed.error){
+    throw cleanError(saved.error || liked.error || followed.error,"Unable to load member state");
+  }
+  return {
+    bookmarks:(saved.data||[]).map(row=>row.idea_id as string),
+    reactions:(liked.data||[]).map(row=>row.idea_id as string),
+    follows:(followed.data||[]).map(row=>row.following_id as string),
+  };
+}
+
+export async function createCommunityIdea(
+  client:CommunityClient,userId:string,fields:{
+    symbol:string;timeframe:CommunityTimeframe;direction:CommunityDirection;
+    title:string;thesis:string;invalidation:string;
+  },
+):Promise<CommunityIdeaRow> {
+  const {data,error}=await client.from("vc_community_ideas").insert({
+    author_id:userId,symbol:fields.symbol,timeframe:fields.timeframe,
+    direction:fields.direction,title:fields.title.trim(),thesis:fields.thesis.trim(),
+    invalidation:fields.invalidation.trim(),
+  }).select("id,author_id,symbol,timeframe,direction,title,thesis,invalidation,status,created_at").single();
+  if(error||!data)throw cleanError(error,"Unable to publish idea");
+  return data as CommunityIdeaRow;
+}
+
+export async function createCommunityComment(
+  client:CommunityClient,userId:string,ideaId:string,body:string,
+):Promise<CommunityCommentRow>{
+  const {data,error}=await client.from("vc_community_comments").insert({
+    author_id:userId,idea_id:ideaId,body:body.trim(),
+  }).select("id,idea_id,author_id,body,created_at").single();
+  if(error||!data)throw cleanError(error,"Unable to add comment");
+  return data as CommunityCommentRow;
+}
+
+export async function toggleCommunityRelation(
+  client:CommunityClient,
+  table:"vc_community_bookmarks"|"vc_community_reactions"|"vc_community_follows",
+  principalId:string,targetId:string,previouslyActive:boolean,
+):Promise<void>{
+  const principal=table==="vc_community_follows"?"follower_id":"user_id";
+  const target=table==="vc_community_follows"?"following_id":"idea_id";
+  const {error}=previouslyActive
+    ? await client.from(table).delete().eq(principal,principalId).eq(target,targetId)
+    : await client.from(table).insert({[principal]:principalId,[target]:targetId});
+  if(error)throw cleanError(error,"Unable to save community action");
+}
+
+export async function reportCommunityIdea(
+  client:CommunityClient,userId:string,ideaId:string,reason:string,
+):Promise<void>{
+  const {error}=await client.from("vc_community_reports").insert({
+    reporter_id:userId,idea_id:ideaId,reason:reason.trim(),
+  });
+  if(error)throw cleanError(error,"Unable to submit report");
+}
