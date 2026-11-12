@@ -141,12 +141,33 @@ export async function toggleCommunityRelation(
   table:"vc_community_bookmarks"|"vc_community_reactions"|"vc_community_follows",
   principalId:string,targetId:string,previouslyActive:boolean,
 ):Promise<void>{
-  const principal=table==="vc_community_follows"?"follower_id":"user_id";
-  const target=table==="vc_community_follows"?"following_id":"idea_id";
+  if(table==="vc_community_follows"){
+    const {error}=previouslyActive
+      ? await client.from("vc_community_follows").delete()
+          .eq("follower_id",principalId).eq("following_id",targetId)
+      : await client.from("vc_community_follows").insert({
+          follower_id:principalId,following_id:targetId,
+        });
+    if(error)throw cleanError(error,"Unable to save follow");
+    return;
+  }
+  if(table==="vc_community_bookmarks"){
+    const {error}=previouslyActive
+      ? await client.from("vc_community_bookmarks").delete()
+          .eq("user_id",principalId).eq("idea_id",targetId)
+      : await client.from("vc_community_bookmarks").insert({
+          user_id:principalId,idea_id:targetId,
+        });
+    if(error)throw cleanError(error,"Unable to save bookmark");
+    return;
+  }
   const {error}=previouslyActive
-    ? await client.from(table).delete().eq(principal,principalId).eq(target,targetId)
-    : await client.from(table).insert({[principal]:principalId,[target]:targetId});
-  if(error)throw cleanError(error,"Unable to save community action");
+    ? await client.from("vc_community_reactions").delete()
+        .eq("user_id",principalId).eq("idea_id",targetId)
+    : await client.from("vc_community_reactions").insert({
+        user_id:principalId,idea_id:targetId,
+      });
+  if(error)throw cleanError(error,"Unable to save reaction");
 }
 
 export async function reportCommunityIdea(
