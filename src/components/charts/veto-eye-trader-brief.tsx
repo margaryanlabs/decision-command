@@ -50,7 +50,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-items">
          {filtered.slice(0,showAll?filtered.length:5).map(({article,level,tag,official,reasons})=>
-           <article className="vel-trader-story" key={article.id}>
+           <article className="vel-trader-story" data-level={level} key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
                <span className="vel-topic-tag" data-topic={tag}>{priorityTagName(tag,ru)}</span>
