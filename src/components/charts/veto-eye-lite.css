@@ -104,6 +104,15 @@
 .vel-focus-content>a{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;
   padding:10px 11px;border:1px solid #6b3650;border-radius:9px;background:#341323;color:#f0d5e2;font-size:11px;font-weight:750}
 .vel-focus-content>a:hover{background:#542038}
+.vel-reaction{display:grid;gap:8px;padding:11px;border:1px solid #42243a;border-radius:9px;background:#0d080e}
+.vel-reaction>div{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#bb87a0;font:740 9px ui-monospace,monospace}
+.vel-reaction>div>span:last-child{color:#897a85;font-weight:560}
+.vel-reaction>strong{font-size:22px;color:#e7d5df;letter-spacing:-.04em}
+.vel-reaction>strong[data-direction=up]{color:#8fc2ab}
+.vel-reaction>strong[data-direction=down]{color:#d38e9e}
+.vel-reaction>small{color:#968690;font-size:10px;line-height:1.55}
+.vel-reaction>button{min-height:35px;padding:8px;border:1px solid #613148;border-radius:8px;background:#2b1321;color:#ebc8d9;font-size:11px;font-weight:700;cursor:pointer}
+.vel-reaction>button:disabled{opacity:.5;cursor:wait}
 .vel-hubs{margin:0 17px 12px;border:1px solid #35212d;border-radius:10px;background:#0d080d}
 .vel-hubs summary{display:flex;align-items:center;gap:8px;min-height:38px;padding:9px 12px;color:#c6aab8;font-size:11px;font-weight:700;cursor:pointer;list-style:none}
 .vel-hubs summary::-webkit-details-marker{display:none}.vel-hubs summary svg:last-child{margin-left:auto}
