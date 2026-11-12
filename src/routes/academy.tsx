@@ -113,7 +113,7 @@ export function Academy() {
               <div className="absolute inset-y-0 left-0 w-3 border-r border-white/10 bg-gradient-to-r from-black/80 to-white/[.045]" />
               <div className="flex h-full min-w-0 flex-col justify-between px-6 py-9 min-[380px]:px-8 sm:px-10 sm:py-12">
                 <div><div className="text-2xl font-black tracking-[.12em] sm:text-3xl">VETO<span className="text-[#923347]">.</span></div><div className="mt-3 text-[9px] font-semibold tracking-[.28em] text-white/40">EDUCATION / VOLUME 01</div></div>
-                <div><div className="text-[clamp(2.3rem,9.3vw,5rem)] font-black leading-[.93] tracking-[-.06em]">REAL<br/>TRADING<span className="text-[#923347]">.</span></div><div className="mt-6 h-[3px] w-20 bg-[#923347]"/>}<div className="mt-5 break-words text-[10px] font-semibold uppercase leading-5 tracking-[.07em] text-white/65 sm:text-[11px] sm:tracking-[.1em]">{t.subtitle}</div></div>
+                <div><div className="text-[clamp(2.3rem,9.3vw,5rem)] font-black leading-[.93] tracking-[-.06em]">REAL<br/>TRADING<span className="text-[#923347]">.</span></div><div className="mt-6 h-[3px] w-20 bg-[#923347]"/><div className="mt-5 break-words text-[10px] font-semibold uppercase leading-5 tracking-[.07em] text-white/65 sm:text-[11px] sm:tracking-[.1em]">{t.subtitle}</div></div>
                 <div className="flex flex-wrap items-end justify-between gap-2 border-t border-white/15 pt-5 text-[9px] tracking-[.08em] text-white/40"><span>FINANCE / RISK / REALITY</span><span>VETO PRESS</span></div>
               </div>
             </div>
