@@ -7,9 +7,9 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper}:{
+export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,paperEnabled}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
- onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;
+ onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
 }){
  const data=buildV125DecisionSurface(context);
  const valid=data.state==="READY";
@@ -61,7 +61,7 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper}:
        <span>{ru?"Только проверенные закрытые свечи · не прямой приказ боту":
          "Verified closed candles only · not an instruction to a bot"}</span>
      </div>
-     {paperReview&&<div className="v139-review-entry" data-v139-chart-paper-entry>
+     {paperEnabled&&paperReview&&<div className="v139-review-entry" data-v139-chart-paper-entry>
        <span>{ru?"Сценарий · независимый серверный журнал":"Scenario · independent server ledger"}</span>
        <button type="button" onClick={()=>onReviewPaper(paperReview)}>
          {ru?"Сверить с Paper-журналом":"Compare with Paper ledger"}<ArrowUpRight size={13}/>
