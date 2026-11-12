@@ -254,6 +254,21 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
     if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
+    if(obsidian){
+      const n=policyDocs.filter(doc=>doc.source===source).length;
+      const label=source==="FED_MONETARY"?(ru?"ФРС":"FED"):(ru?"ЕС":"EU");
+      const badge=label+"  ·  "+n+"  "+(ru?"ДОК.":"DOCS");
+      ctx.font="750 10px ui-monospace,monospace";
+      const width=Math.min(132,ctx.measureText(badge).width+20);
+      const tx=Math.max(8,Math.min(w-width-8,p.x+12));
+      const ty=Math.max(73,Math.min(h-35,p.y+16));
+      ctx.fillStyle="rgba(22,6,13,.95)";
+      ctx.strokeStyle=active?"#ee9fbe":"#9e5a76";
+      ctx.lineWidth=active?1.5:1;
+      ctx.beginPath();ctx.roundRect(tx,ty,width,23,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=active?"#ffdae9":"#eeb1c9";
+      ctx.textBaseline="middle";ctx.fillText(badge,tx+10,ty+11.5);
+    }
     ctx.restore();
   }
   // Source-neutral geographical connections, never evidence of cash movement.
@@ -356,6 +371,10 @@ export function VetoWorldEye({
   const filteredEvents=visibleEvents.filter(e=>filter==="all" || e.category===filter);
   const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
   const chosenPolicy=visiblePolicyDocs.find(p=>p.id===activePolicyId) ?? null;
+  const policyPins=(["FED_MONETARY","EU_SANCTIONS_GUIDANCE"] as const).map(source=>{
+    const matching=visiblePolicyDocs.filter(d=>d.source===source).sort((a,b)=>b.publishedAt-a.publishedAt);
+    return {source,doc:matching[0]??null,count:matching.length};
+  }).filter(x=>x.doc!==null);
   const pending=feeds.every(f=>f.state==="loading");
   const allFailed=feeds.every(f=>f.state==="error");
   const partialFailure=feeds.some(f=>f.state==="error");
@@ -410,7 +429,7 @@ export function VetoWorldEye({
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
-        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode,ru);
+        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,liteMode&&liteLayer==="world"?[]:visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode,ru);
     };
     paint();
   },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging,liteMode,liteLayer,ru]);
@@ -556,6 +575,22 @@ export function VetoWorldEye({
           <div className="vel-globe-toolbar">
             <span><Globe2 size={15} aria-hidden="true"/> {ru?"ЗЕМЛЯ / ОБСИДИАН":"EARTH / OBSIDIAN"}</span>
             <span>{ru?"ГЕОГРАФИЯ ИСТОЧНИКОВ":"SOURCE GEOGRAPHY"}</span>
+          </div>
+          <div className="vel-globe-source-ribbon" aria-label={ru?"Проверенные издатели и слои карты":"Verified publishers and map layers"}>
+            <span>{ru?"НА КАРТЕ":"ON GLOBE"}</span>
+            {policyPins.map(({source,doc,count})=>doc?<button key={source} type="button"
+              onClick={()=>{setLiteLayer("policy");focusPolicy(doc);}}
+              title={ru?"Показать официальные публикации на глобусе":"Locate official publications on the globe"}>
+              <i aria-hidden="true"/><strong>{source==="FED_MONETARY"?(ru?"ФРС":"FED"):(ru?"ЕС":"EU")}</strong>
+              <small>{count} {ru?"док.":"docs"}</small>
+            </button>:null)}
+            {!policyPins.length?<small>{ru?"Источники обновляются; города доступны на карте":"Sources refreshing; financial centers remain selectable"}</small>:null}
+            <div className="vel-globe-layer-buttons" role="group" aria-label={ru?"Показать слой":"Choose map layer"}>
+              <button type="button" aria-pressed={liteLayer==="policy"} onClick={()=>setLiteLayer("policy")}>
+                {ru?"Финансы":"Finance"}</button>
+              <button type="button" aria-pressed={liteLayer==="world"} onClick={()=>setLiteLayer("world")}>
+                {ru?"Природные события":"World events"}</button>
+            </div>
           </div>
           <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
             <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
