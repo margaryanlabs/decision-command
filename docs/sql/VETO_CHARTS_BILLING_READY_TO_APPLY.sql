@@ -188,7 +188,7 @@ begin
     activated:=true;
   elsif p_state='refunded' and o.status='finished' then
     update public.vc_billing_orders set status='refunded',updated_at=now() where order_id=o.order_id;
-    update public.vc_billing_memberships set status='revoked',active_until=now(),updated_at=now()
+    update public.vc_billing_memberships set status='revoked',updated_at=now()
       where user_id=o.user_id and source_order_id=o.order_id;
     revoked:=found;
     if revoked then
