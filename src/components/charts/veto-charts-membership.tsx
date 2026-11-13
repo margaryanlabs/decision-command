@@ -5,6 +5,7 @@ import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-membership.css";
+import "./veto-charts-membership-brand.css";
 
 type PlanView={id:ChartsPlanId;name:string;description:string;features:string[];status:string};
 type Copy={
