@@ -127,7 +127,8 @@
      prevent the receipt card from rendering outside the viewport. */
   .v10-workspace[data-theme] .v27-source-receipt .v27-source-popover {
     position:absolute;left:5px;right:5px;top:calc(100% + 5px);
-    width:auto;max-width:none;max-height:min(64dvh,510px);
+    width:auto;max-width:none;max-height:min(36dvh,290px);
+    min-height:0;box-shadow:0 12px 28px rgba(0,0,0,.32);
     overflow-y:auto;overscroll-behavior:contain;z-index:140;
   }
   .v10-workspace[data-theme] .v18-intervals {flex:1 1 auto;min-width:0}
