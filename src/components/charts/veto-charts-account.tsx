@@ -641,7 +641,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-side-foot">
                 <span className="vc111-plan-label">ТЕКУЩИЙ ПЛАН</span>
                 <strong>{member?.plan??"FREE"}</strong>
-                <p>{member?.plan==="PRO"?"Оплаченные функции активны":"Бесплатные исследовательские функции"}</p>
+                <p>{member&&member.plan!=="FREE"?"Оплаченный доступ подтверждён":"Бесплатные исследовательские функции"}</p>
               </div>
             </aside>
             <div className="vc111-content">
@@ -670,7 +670,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
-            <div className="vc111-page-kicker">VETO INTELLIGENCE <span/> PERSONAL WORKSPACE</div>
+            <div className="vc111-page-kicker">VETO CHARTS <span/> PERSONAL WORKSPACE</div>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <div className="vc110-welcome">
                 <span>ПЕРСОНАЛЬНЫЙ ТЕРМИНАЛ / VETO CHARTS</span>
@@ -704,7 +704,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <div><ShieldCheck size={19}/><small>Статус аккаунта</small>
                   <strong>{member?"Verified":"Telegram"}</strong><span>Вход защищён</span></div>
                 <div><Star size={19}/><small>План доступа</small>
-                  <strong>{member?.plan??"FREE"}</strong><span>{member?.plan==="PRO"?"Активный доступ":"Базовый доступ"}</span></div>
+                  <strong>{member?.plan??"FREE"}</strong><span>{member&&member.plan!=="FREE"?"Активный оплаченный доступ":"Базовый доступ"}</span></div>
               </div>
               <div className="vc110-section-head"><strong>Быстрый доступ</strong><span>Ваши инструменты</span></div>
               <div className="vc110-shortcuts">
