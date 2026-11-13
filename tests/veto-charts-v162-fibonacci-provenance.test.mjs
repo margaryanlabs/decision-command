@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 import { buildChartIntelligence } from "../src/domain/chart-intelligence.ts";
@@ -98,4 +99,41 @@ test("stale and insufficient candles never become verified Fibonacci objects",()
  assert.equal(insufficient.fibonacci.length,0);
  assert.deepEqual(buildChartIntelligence(insufficient,analyzeChartStructure(insufficient),"BTC","1h",
    insufficient.lastCloseTime+1),[]);
+});
+
+test("recorded Hyperliquid BTC 4h fixture: Fibonacci and BOS are invariant across historical as-of checkpoints",()=>{
+ const raw=JSON.parse(readFileSync(
+   new URL("./fixtures/charts-hyperliquid-btc-4h.json",import.meta.url),"utf8"));
+ const recorded=raw.map((c)=>({
+   openTime:c.t,closeTime:c.T,open:Number(c.o),high:Number(c.h),
+   low:Number(c.l),close:Number(c.c),volume:Number(c.v),trades:c.n,
+ }));
+ assert.ok(recorded.length>=200,"Recorded candles need a meaningful history");
+ let fibCheckpoints=0;
+ for(let cut=89;cut<recorded.length-1;cut+=11){
+   const now=recorded[cut].closeTime+1;
+   const prefix=recorded.slice(0,cut+1);
+   const observed=analyzeAutoChart(prefix,"4h",now);
+   const futureHeldBack=analyzeAutoChart(recorded,"4h",now);
+   assert.equal(observed.status,"READY","Snapshot must contain fresh recorded closed candles");
+   assert.deepEqual(futureHeldBack.swing,observed.swing,
+     "Later candles must not revise previously confirmed Fibonacci anchors");
+   assert.deepEqual(futureHeldBack.fibonacci,observed.fibonacci,
+     "Future candles must never leak into as-of retracements");
+   const s1=analyzeChartStructure(observed),s2=analyzeChartStructure(futureHeldBack);
+   assert.deepEqual(s2.events,s1.events,
+     "BOS and shift candidates cannot observe later closed bars");
+   if(observed.swing){
+     fibCheckpoints++;
+     assert.ok(observed.swing.confirmedAt<=now);
+     for(const f of observed.fibonacci){
+       approximately(f.price,
+         observed.swing.startPrice*f.ratio+observed.swing.endPrice*(1-f.ratio),
+         "Recorded BTC Fibonacci "+f.ratio);
+     }
+   }
+   const objects=buildChartIntelligence(observed,s1,"BTC","4h",now);
+   assert.ok(objects.every(o=>o.confirmedAt<=now&&o.source==="Hyperliquid/candleSnapshot"));
+ }
+ assert.ok(fibCheckpoints>=4,"Recorded BTC should provide multiple independent swing checkpoints");
 });
