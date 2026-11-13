@@ -164,7 +164,7 @@ export function VetoMarketPicker({
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder={ru ? "BTCUSDT, ETHBTC, NVDA…" : "BTCUSDT, ETHBTC, NVDA…"}
+            placeholder={ru ? "BTC, Apple / AAPL, ETHUSDT…" : "BTC, Apple / AAPL, ETHUSDT…"}
             maxLength={80}
             aria-label={ru ? "Поиск по всем доступным рынкам" : "Search all available markets"}
             autoComplete="off" spellCheck={false}/>
@@ -249,7 +249,9 @@ export function VetoMarketPicker({
             </div>
           ))}
           {!results.length && <p className="v43-no-market">
-            {ru ? "Нет доступного инструмента по запросу." : "No available market matches your search."}
+            {ru
+              ? "Среди подтверждённых инструментов выбранных бирж совпадений нет. Попробуйте тикер, название компании или сбросьте фильтры. Акции не подменяются HIP-3 контрактами."
+              : "No matching verified instrument on the selected venues. Try its ticker or issuer name, or reset filters. Equity-linked perps are not shares."}
           </p>}
         </div>
         {total > results.length && <p className="v43-market-limit" role="status">
