@@ -41,7 +41,7 @@ test("conditional research and Ask honor current market context and reject unver
 
 test("no invented AI, no institutional back-end and no unreviewed trading on new venues",()=>{
  assert.match(panel,/без внешнего LLM/);
- assert.match(panel,/не серверная Decision Memory/);
+ assert.match(panel,/не серверная Decision Memory/i);
  assert.match(panel,/это не сигнал и не прогноз доходности/);
  assert.match(view,/memberExperienceEnabled && !researchOnlySelected/);
  assert.match(view,/!researchOnlySelected && <VetoChartsContextPanel/);
