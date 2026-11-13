@@ -16,6 +16,7 @@ const mathematicalQA=spawnSync(process.execPath,[
  "tests/auto-chart-analysis.test.mjs",
  "tests/veto-charts-structure.test.mjs",
  "tests/veto-charts-v162-fibonacci-provenance.test.mjs",
+ "tests/veto-charts-v165-multivenue-research.test.mjs",
 ],{stdio:"inherit",env:process.env,timeout:40000});
 if(mathematicalQA.error||mathematicalQA.status!==0){
  throw new Error("CHART_MATH_QA_FAILED: "+(mathematicalQA.error?.message??mathematicalQA.status));
@@ -164,7 +165,7 @@ try{
    "Verified Binance/HIP-3 technical overlays must not be hidden");
  assert.doesNotMatch(chart,/const visible = researchOnlySelected[\s\S]{0,50}\? \[\]/,
    "Cannot show selectable layer controls while zeroing observed objects");
- assert.match(chart,/researchOnlySelected && mode === "scenarios"/,
+ assert.match(chart,/marketCapabilities\.conditionalScenarios/,
    "Read-only markets must keep VETO Decision/Scenarios blocked");
  assert.match(chartActions,/data-v60-mode-trigger/,
    "Read-only market display mode remains accessible");
