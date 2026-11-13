@@ -131,7 +131,6 @@ import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
 import { VetoChartsV137DecisionHud } from "./veto-charts-v137-chart-decision-hud";
-import { VetoChartsV156DecisionCard } from "./veto-charts-v156-decision-card";
 import type {ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
@@ -2320,9 +2319,6 @@ export function VetoChartsExperience() {
               }}
               onScenario={showScenarioOnChart}
             />}
-            {view.mode!=="clean" && !researchOnlySelected && !focus &&
-              <VetoChartsV156DecisionCard context={context} ru={ru}
-                onScenario={showScenarioOnChart}/>}
             {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
