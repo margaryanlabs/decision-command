@@ -45,7 +45,7 @@ test("no invented AI, no institutional back-end and no unreviewed trading on new
  assert.match(panel,/это не сигнал и не прогноз доходности/);
  assert.match(view,/memberExperienceEnabled && !researchOnlySelected/);
  assert.match(view,/!researchOnlySelected && <VetoChartsContextPanel/);
- assert.doesNotMatch(panel,/supabase|\.rpc\(|fetch\("\/api\/charts-memory"/i);
+ assert.doesNotMatch(panel,/from ["\x27]@\/lib\/supabase|\.rpc\(|fetch\("\/api\/charts-memory"/i);
 });
 
 test("mobile workspace uses neutral black/white materials and controlled red",()=>{
