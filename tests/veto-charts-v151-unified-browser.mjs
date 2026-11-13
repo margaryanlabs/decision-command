@@ -70,7 +70,7 @@ try{
     if(path==="/eye-lite/")
       assert.match(content,/EYE|VETO|Market|рынок/i,"Eye Lite not rendered");
     await page.screenshot({path:join(outputDir,
-      (path==="/ "?"home":path.replaceAll("/","-").replace(/^-|-$/g,"")||"home")+"-"+width+".png"),
+      (path==="/"?"home":path.replaceAll("/","-").replace(/^-|-$/g,"")||"home")+"-"+width+".png"),
       fullPage:false,animations:"disabled"});
     results.push({path,width,status:"PASS"});
     console.log("PASS V151 browser guest "+width+"px "+path);
