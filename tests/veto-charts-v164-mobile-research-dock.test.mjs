@@ -51,6 +51,7 @@ test("no invented AI, no institutional back-end and no unreviewed trading on new
 test("mobile workspace uses neutral black/white materials and controlled red",()=>{
  assert.match(css,/\.vc164-market-study/);
  assert.match(css,/#0b0b0d/);
- assert.match(newCss,/#f7f7f8/);\n assert.match(css,/#fff/);
+ assert.match(newCss,/#f7f7f8/);
+ assert.match(css,/#fff/);
  assert.doesNotMatch(newCss,/\b(?:violet|purple|burgundy|wine)\b/i);
 });
