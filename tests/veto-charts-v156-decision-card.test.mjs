@@ -35,7 +35,10 @@ test("V156 card inherits verified V125 scenarios and stays non-executable",()=>{
   assert.match(domain,/status: "pending"/);
   assert.match(terminal,/<VetoChartsV156DecisionCard context=\{context\} ru=\{ru\}/);
   assert.match(terminal,/view.mode!=="clean" && !researchOnlySelected && !focus/);
-  assert.match(card,/WAIT · NO TRADE/);
+  assert.match(card,/className="v156-verdict"/);
+  assert.match(card,/className="v156-details"/);
+  assert.match(card,/<details/);
+  assert.doesNotMatch(card,/fakePnl|fakeProfits|confidenceScore/);
   assert.match(card,/data-v156-decision-card/);
   assert.match(card,/Not an order, advice, or profit forecast/);
   assert.doesNotMatch(card,/\.rpc\(|submitOrder|placeOrder|exchangeOrder|service_role|guaranteed profit/i);
@@ -48,5 +51,17 @@ test("V156 animated landing labels the demo and respects reduced motion",()=>{
   assert.match(showcase,/DEMO · NOT A MARKET SIGNAL/);
   assert.match(showcase,/prefers-reduced-motion/);
   assert.match(showcase,/aria-pressed/);
-  assert.match(css,/@media\(max-width:520px\)/);
+  assert.match(css,/@media\\(max-width:530px\\)/);
+  assert.match(css,/#050506/);
+  assert.doesNotMatch(css,/#(?:[12][0-9a-f]1[0-9a-f]2[0-9a-f]|[3-9][0-9a-f]2[0-9a-f]3[0-9a-f])/i);
+});
+
+test("V157 compact graphite card keeps checks folded and avoids purple glass",()=>{
+  const card=read("../src/components/charts/veto-charts-v156-decision-card.tsx");
+  const css=read("../src/components/charts/veto-charts-v156-decision-card.css");
+  assert.match(card,/<details className="v156-details">/);
+  assert.match(card,/disabled=\{!card.primary\}/);
+  assert.match(css,/--d-bg:#090a0b/);
+  assert.match(css,/@media\(max-width:700px\)/);
+  assert.doesNotMatch(css,/radial-gradient|blur\(|backdrop-filter|#[0-9a-f]{2}(?:1[0-9a-f])(?:2[0-9a-f])/i);
 });
