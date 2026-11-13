@@ -12,12 +12,14 @@ export type ChartLayer = "levels" | "ema" | "fibonacci" | "pivots" | "trendlines
 export type IntelligenceKind =
   "support_zone" | "resistance_zone" | "trendline" | "swing" | "structure_event" | "fibonacci";
 export type ChartAnchor = { time: number; price: number; index: number; confirmedAt: number };
+/** The candle provider is provenance, never guessed from a display ticker. */
+export type ChartCandleSource = "Hyperliquid/candleSnapshot" | "Binance/klines";
 export type ChartIntelligenceObject = {
   id: string;
   kind: IntelligenceKind;
   symbol: string;
   interval: AutoChartInterval;
-  source: "Hyperliquid/candleSnapshot";
+  source: ChartCandleSource;
   asOf: number;
   confirmedAt: number;
   algorithmVersion: "veto-chart-objects/10.1";
@@ -146,6 +148,7 @@ export function buildChartIntelligence(
   symbol: string,
   interval: AutoChartInterval,
   asOf: number,
+  candleSource: ChartCandleSource = "Hyperliquid/candleSnapshot",
 ): ChartIntelligenceObject[] {
   if (result.status !== "READY" || result.lastCloseTime == null || result.latestPrice == null)
     return [];
@@ -165,7 +168,7 @@ export function buildChartIntelligence(
     kind,
     symbol,
     interval,
-    source: "Hyperliquid/candleSnapshot",
+    source: candleSource,
     asOf,
     confirmedAt: Math.max(...points.map((p) => p.confirmedAt)),
     algorithmVersion: "veto-chart-objects/10.1",
