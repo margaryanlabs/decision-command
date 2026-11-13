@@ -1,0 +1,70 @@
+/**
+ * VETO Charts consumer commercial catalogue.
+ * This file never grants entitlements and never initiates a payment.
+ * VETO Intelligence /pricing and $99 My VETO Pro are a separate product.
+ */
+export type ChartsBillingCycle = "monthly" | "annual";
+export type ChartsPlanId = "FREE" | "PLUS" | "PRO" | "RESEARCH";
+export type ChartsLocale = "ru" | "en";
+
+export const CHARTS_COMMERCE = {
+  product: "VETO_CHARTS",
+  publicOrigin: "https://vetointelligence.com",
+  // Keep purchase actions closed until the Charts-only payment API, merchant
+  // onboarding, signed IPN, database constraints and refund path are verified.
+  paymentsLive: false,
+  foundingEnrollmentLive: false,
+  foundingCapacity: 100,
+  foundingProMonthlyUsd: 29,
+  foundingPriceMonths: 12,
+} as const;
+
+export const CHARTS_PLANS: Record<ChartsPlanId, {
+  monthlyUsd: number;
+  annualUsd: number | null;
+  available: boolean;
+  features: readonly string[];
+}> = {
+  FREE: {
+    monthlyUsd: 0,
+    annualUsd: 0,
+    available: true,
+    features: ["chart", "public_context", "academy_open", "community_open", "paper_demo"],
+  },
+  PLUS: {
+    monthlyUsd: 19,
+    annualUsd: 190,
+    available: true,
+    features: ["chart", "decision_card", "risk_budget", "journal", "basic_alerts"],
+  },
+  PRO: {
+    monthlyUsd: 49,
+    annualUsd: 490,
+    available: true,
+    features: ["plus", "ai_context", "strategy_lab", "paper_bot", "challenge_engine"],
+  },
+  RESEARCH: {
+    monthlyUsd: 199,
+    annualUsd: 1990,
+    available: false,
+    features: ["pro", "advanced_research", "extended_limits", "api_future"],
+  },
+} as const;
+
+export function chartsPriceUsd(plan: ChartsPlanId, cycle: ChartsBillingCycle): number | null {
+  const item = CHARTS_PLANS[plan];
+  return cycle === "annual" ? item.annualUsd : item.monthlyUsd;
+}
+
+/**
+ * A static catalogue cannot confirm checkout readiness. Runtime availability
+ * must come from the Charts-only server /api/vc-billing/availability.
+ * The default argument is intentionally OFF for all static/SSR previews.
+ */
+export function canPurchaseChartsPlan(plan: ChartsPlanId, serverReady = false): boolean {
+  return serverReady && CHARTS_PLANS[plan].available && plan !== "FREE";
+}
+
+export function canClaimFoundingCharts(): boolean {
+  return CHARTS_COMMERCE.foundingEnrollmentLive && CHARTS_COMMERCE.paymentsLive;
+}

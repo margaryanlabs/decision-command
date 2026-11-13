@@ -10,9 +10,11 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
+import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
+import "./veto-charts-commerce-milestone.css";
 
 // Isolated consumer auth: never reuse institutional Decision Command sessions.
 const supabase=vetoChartsSupabase();
@@ -32,7 +34,7 @@ type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
  realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
  last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
-type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;chartReview?:ChartPaperReviewReceipt|null};
+type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;chartReview?:ChartPaperReviewReceipt|null;membershipPlan?:string};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
@@ -161,7 +163,7 @@ function EquityPlot({run}:{run:BotRun}){
 }
 
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
-export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null}:Props){
+export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  const [runs,setRuns]=useState<BotRun[]>([]);
@@ -251,6 +253,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
  },[refresh]);
  useEffect(()=>{void refresh();},[refresh,authRevision]);
+ const totalVerifiedClosedTrades=owner?verifiedChartsForwardClosedTrades(owner,runs):0;
+ const membershipMilestone=Boolean(membershipPlan==="FREE" && owner && totalVerifiedClosedTrades>=3);
  const run=selected==="observer"?observer:
   selected.startsWith("public:")?publicRuns.find(r=>"public:"+r.id===selected)??observer:
   runs.find(r=>r.id===selected)??observer;
@@ -360,6 +364,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
       <span className="locked"><LockKeyhole size={14}/> REAL TRADING <small>SOON</small></span></div>
     </div>
+    {membershipMilestone&&<section className="vc-commerce-paper-milestone" aria-label={ru?"Ваш прогресс Paper Trading":"Your Paper Trading progress"} data-charts-paper-milestone="verified">
+      <div><small>VETO / VERIFIED PAPER EXPERIENCE</small>
+        <h3>{ru?"Первый рубеж исследования пройден":"Your first research milestone is complete"}</h3>
+        <p>{ru
+         ?"В вашем личном серверном Paper-журнале зафиксировано как минимум три закрытых виртуальных исполнения. Это не реальные сделки и не показатель будущей прибыли. Pro пока не продаётся, но можно изучить будущие возможности."
+         :"Your personal server Paper ledger contains at least three closed virtual executions. These are not live trades or a prediction of future performance. Pro enrollment is not open, but you can explore the proposed capabilities."}</p>
+      </div>
+      <a href="/pricing">{ru?"Посмотреть уровни VETO":"Explore VETO memberships"}<ChevronRight size={17}/></a>
+     </section>}
     {chartReview&&<section className="v139-paper-review" data-v139-paper-review
       data-v139-comparison={paperReviewStatus}
       aria-label={ru?"Сравнение графика и серверного Paper-журнала":"Chart and Paper ledger comparison"}>

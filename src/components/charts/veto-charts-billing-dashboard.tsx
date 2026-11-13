@@ -1,0 +1,121 @@
+/**
+ * Paid Charts membership status / read-only history / explicit end-of-term
+ * cancellation. No paid badge is granted based on browser state.
+ */
+import {useCallback,useEffect,useState} from "react";
+import {ArrowRight,CalendarClock,CheckCircle2,ShieldCheck,LockKeyhole} from "lucide-react";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import "./veto-charts-billing-dashboard.css";
+type OwnerProps={userId:string;locale:"ru"|"en"};
+type Snapshot={
+ ok:boolean;ready:boolean;tier:string;active:boolean;recurring:boolean;
+ membership:null|{tier:string;cycle:string;status:string;activeFrom:string;
+  activeUntil:string;cancelAtPeriodEnd:boolean};
+ orders:ReadonlyArray<{order_id:string;plan_code:string;billing_cycle:string;
+  price_usd_cents:number;status:string;created_at:string;completed_at:string|null}>;
+ notifications:ReadonlyArray<{id:number;kind:string;order_id:string;created_at:string}>;
+};
+function formatDate(value:string,locale:"ru"|"en"){
+ const date=new Date(value);
+ return Number.isFinite(date.getTime())
+  ?new Intl.DateTimeFormat(locale==="ru"?"ru-RU":"en-US",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(date)+" UTC"
+  :value;
+}
+export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+ const [error,setError]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const ru=locale==="ru";
+ const fetchMembership=useCallback(async()=>{
+  const client=vetoChartsSupabase();if(!client)return;
+  const {data}=await client.auth.getSession();
+  if(!data.session||data.session.user.id!==userId)return;
+  const response=await fetch("/api/vc-billing/membership",{cache:"no-store",
+   headers:{Authorization:"Bearer "+data.session.access_token}});
+  if(!response.ok)throw Error("MEMBERSHIP_SERVER_UNAVAILABLE");
+  const body=await response.json() as Snapshot;
+  if(body.ok!==true)return;
+  return body;
+ },[userId]);
+ useEffect(()=>{
+  let alive=true;setSnapshot(null);setError(false);
+  void fetchMembership().then(x=>{if(alive&&x)setSnapshot(x);})
+   .catch(()=>{if(alive)setError(true);});
+  return()=>{alive=false;};
+ },[fetchMembership]);
+ if(!snapshot?.ready)return null;
+ const m=snapshot.membership;
+ const active=snapshot.active&&m;
+ const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
+ const renewalAvailable=!!active&&m?.status!=="legacy"&&days<=7&&!m?.cancelAtPeriodEnd;
+ const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
+   .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
+ const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
+ async function cancel(){
+  if(busy||!m)return;
+  setBusy(true);setError(false);
+  try{
+   const client=vetoChartsSupabase();
+   const {data}=await client!.auth.getSession();
+   if(!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
+   const response=await fetch("/api/vc-billing/membership",{
+    method:"POST",cache:"no-store",
+    headers:{Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},
+    body:JSON.stringify({action:"cancel_at_period_end"}),
+   });
+   if(!response.ok)throw Error("CANCELLATION_FAILED");
+   const next=await fetchMembership();
+   if(next)setSnapshot(next);
+  }catch{setError(true);}
+  finally{setBusy(false);}
+ }
+ return <section className="vc-paid" aria-label={ru?"Оплаченная подписка":"Paid membership"}>
+  <div className="vc-paid-top">
+   <span><ShieldCheck size={16}/> VETO / VERIFIED MEMBERSHIP</span>
+   <strong>{active?m!.tier:"FREE"}</strong>
+  </div>
+  {welcome&&active?<div className="vc-paid-welcome" role="status">
+   <CheckCircle2 size={20}/><span>{ru
+    ?"Оплата подтверждена. Добро пожаловать на новый уровень VETO Charts."
+    :"Payment verified. Welcome to your next level of VETO Charts."}</span>
+  </div>:null}
+  {active?<div className="vc-paid-period">
+   <div><small>{ru?"ТАРИФ":"MEMBERSHIP"}</small><strong>{m!.tier}</strong></div>
+   <div><small>{ru?"ОПЛАЧЕНО ДО":"PAID THROUGH"}</small><strong>{formatDate(m!.activeUntil,locale)}</strong></div>
+   <div><small>{ru?"ОПЛАТА":"CHARGING"}</small><strong>{m?.status==="legacy"?(ru?"Особый доступ":"Existing grant"):(ru?"Вручную":"Manual")}</strong></div>
+  </div>:<div className="vc-paid-inactive">
+   <LockKeyhole size={18}/>{ru?"Нет активной оплаченной подписки.":"No active paid membership."}
+  </div>}
+  {m?.cancelAtPeriodEnd?<p className="vc-paid-message">
+   {ru?"Продление отключено. Доступ сохраняется до окончания оплаченного периода.":
+    "Renewal preference cancelled. Access remains until the end of your paid period."}
+  </p>:null}
+  <div className="vc-paid-actions">
+   {(!active||renewalAvailable)?<a href={"/billing?plan="+(m?.tier==="PLUS"?"PLUS":"PRO")+"&cycle="+(m?.cycle??"monthly")}>
+     <CalendarClock size={15}/>{active?(ru?"Продлить подписку":"Renew membership"):(ru?"Выбрать подписку":"Choose membership")}<ArrowRight size={15}/>
+   </a>:null}
+   {active&&m!.status!=="legacy"&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
+    {ru?"Закончить доступ по окончании срока":"End at paid period expiration"}</button>:null}
+  </div>
+  {snapshot.notifications.length>0?<div className="vc-paid-history" aria-label={ru?"Уведомления по оплате":"Billing notices"}>
+   <h3>{ru?"СОБЫТИЯ ПОДПИСКИ":"MEMBERSHIP EVENTS"}</h3>
+   {snapshot.notifications.slice(0,3).map(event=><div key={event.id}>
+    <span>{event.kind==="payment_refunded"
+      ?(ru?"Возврат платежа":"Payment refunded")
+      :(ru?"Платёж подтверждён":"Payment confirmed")}
+     <small>{formatDate(event.created_at,locale)}</small></span>
+    <small className="vc-paid-history-status">{event.kind==="payment_refunded"?"REFUND":"VERIFIED"}</small>
+   </div>)}
+  </div>:null}
+  {snapshot.orders.length>0?<div className="vc-paid-history">
+   <h3>{ru?"ИСТОРИЯ ЗАКАЗОВ":"ORDER HISTORY"}</h3>
+   {snapshot.orders.slice(0,5).map(o=><div key={o.order_id}>
+    <span>{o.plan_code} · {o.billing_cycle} <small>{formatDate(o.created_at,locale)}</small></span>
+    <strong>{"$"+(o.price_usd_cents/100).toFixed(2)}</strong>
+    <small className="vc-paid-history-status">{o.status.toUpperCase()}</small>
+   </div>)}
+   <p>{ru?"Квитанция и подтверждение блокчейна — в истории NOWPayments; здесь указан внутренний заказ VETO.":"Blockchain receipts are held by NOWPayments; this is your VETO order record."}</p>
+  </div>:null}
+  {error?<p role="alert" className="vc-paid-message">{ru?"Статус временно недоступен. Доступ не изменён.":"Billing status is temporarily unavailable. Your access is unchanged."}</p>:null}
+ </section>;
+}
