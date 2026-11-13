@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {realizedHourlyVol24h,EYE_MARKETS} from "../src/domain/eye-lite-market.ts";
+import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe} from "../src/domain/eye-lite-market.ts";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const HOUR=3_600_000;
 test("realized volatility uses only 25 closed contiguous hourly bars with no look-ahead",()=>{
@@ -21,14 +21,14 @@ test("public market contract is bounded, real and never fabricates values",()=>{
  const adapter=read("src/lib/eye-lite-market.server.ts");
  const route=read("src/routes/api.eye-lite-market.tsx");
  const hook=read("src/components/charts/veto-eye-market-lens.tsx");
- assert.deepEqual(EYE_MARKETS,["BTC","ETH","SOL"]);
+ assert.deepEqual(EYE_MARKETS,["BTC","ETH","SOL","HYPE","XRP","DOGE","BNB","SUI"]);
  assert.match(adapter,/api\.hyperliquid\.xyz\/info/);
  assert.match(adapter,/metaAndAssetCtxs/);
  assert.match(adapter,/candleSnapshot/);
  assert.match(adapter,/interval:"1h"/);
  assert.match(adapter,/CACHE_MS=90000/);
  assert.match(adapter,/AbortSignal\.timeout\(TIMEOUT\)/);
- assert.match(adapter,/realizedVol24hPct:rv/);
+ assert.match(adapter,/realizedVol24hPct:vol/);
  assert.match(adapter,/status:"UNAVAILABLE"/);
  assert.match(route,/createFileRoute\("\/api\/eye-lite-market"\)/);
  assert.match(hook,/fetch\("\/api\/eye-lite-market"/);
@@ -50,4 +50,49 @@ test("globally geolocated pins are reference-only, and market lens is not a fake
  assert.match(css,/background:#080809!important/);
  assert.match(css,/@media\(max-width:610px\)/);
  assert.match(css,/\.vel-market-lens/);
+});
+
+test("expanded Eye Lite universe is sourced, capped and sorted by actual turnover",()=>{
+ const names=["BTC","ETH","SOL","HYPE","XRP","DOGE","BNB","SUI",...Array.from({length:80},(_,i)=>"T"+i)];
+ const universe=[...names.map(name=>({name})),{name:"invalid coin @example"}];
+ const contexts=names.map((name,i)=>({
+  markPx:i===30?"0.00001234":String(i+1),
+  prevDayPx:String(i+1),dayNtlVlm:String(1000000+i*100000),
+  openInterest:"100",funding:"0.0001"
+ })).concat([{markPx:"5",prevDayPx:"5",dayNtlVlm:"999999999",openInterest:"5",funding:"0"}]);
+ const result=selectEyeMarketUniverse(universe,contexts,Date.parse("2026-11-12T14:00:00Z"));
+ assert.equal(result.length,EYE_UNIVERSE_LIMIT);
+ assert.deepEqual(result.slice(0,8).map(x=>x.symbol),EYE_MARKETS);
+ assert.ok(result.every(x=>x.realizedVol24hPct===null),"unrequested volatility remains explicitly unknown");
+ assert.ok(result.every(x=>Number.isFinite(x.volume24hUsd)&&x.volume24hUsd>=0));
+ assert.equal(result.some(x=>x.symbol==="invalid coin @example"),false);
+ assert.equal(selectEyeMarketUniverse([],[],Date.now()).length,0);
+ assert.equal(eyeMarketNameSafe("BTC"),true);
+ assert.equal(eyeMarketNameSafe("@unsafe"),false);
+ assert.notEqual(eyePrice(0.00001234,false),"0");
+ assert.notEqual(eyePrice(0.00001234,false),"0.00");
+});
+test("expanded market browser is usable and selected vol is bounded on demand",()=>{
+ const ui=read("src/components/charts/veto-eye-market-lens.tsx");
+ const server=read("src/lib/eye-lite-market.server.ts");
+ const route=read("src/routes/api.eye-lite-market.tsx");
+ const page=read("src/components/charts/veto-eye-lite.tsx");
+ const brief=read("src/components/charts/veto-eye-trader-brief.tsx");
+ const css=read("src/components/charts/veto-eye-market-directory.css");
+ assert.match(ui,/Все рынки и поиск/);
+ assert.match(ui,/type="search"/);
+ assert.match(ui,/favorites/);
+ assert.match(ui,/gainers/);
+ assert.match(ui,/losers/);
+ assert.match(ui,/aria-pressed=\{favorites\.includes\(item\.symbol\)\}/);
+ assert.match(server,/selectEyeMarketUniverse/);
+ assert.match(server,/loadVolatility\(selected\)/);
+ assert.match(server,/pendingVolatility/);
+ assert.match(server,/CACHE_MS=90000/);
+ assert.match(route,/searchParams\.get\("symbol"\)/);
+ assert.match(page,/useEyeLiteMarketReport\(selectedMarket\)/);
+ assert.match(brief,/availableSymbols\.map/);
+ assert.match(css,/scroll-snap-type:x proximity/);
+ assert.match(css,/@media\(max-width:680px\)/);
+ assert.doesNotMatch(ui+server,/Math\.random|fakePrice|mockQuotes|placeOrder|service_role/i);
 });
