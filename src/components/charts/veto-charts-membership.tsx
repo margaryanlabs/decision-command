@@ -4,6 +4,7 @@ import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
  Globe2,LockKeyhole,ShieldCheck,Sparkles,Users} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
 
@@ -132,15 +133,9 @@ const C:Record<"ru"|"en",Copy>={
  }
 };
 const STAGES=["OBSERVE","CHALLENGE","DECIDE","PAPER","MEASURE"] as const;
-function preferredLocale():"ru"|"en" {
- if(typeof window!=="undefined"){try{
-  const v=window.localStorage.getItem("veto.charts.locale");
-  if(v==="ru"||v==="en")return v;
- }catch{}}
- return typeof navigator==="undefined"||navigator.language.toLowerCase().startsWith("ru")?"ru":"en";
-}
 export function VetoChartsMembership(){
- const [locale,setLocale]=useState<"ru"|"en">(preferredLocale);
+ const {locale:preferred,setLocale}=useI18n();
+ const locale:"ru"|"en"=preferred==="ru"?"ru":"en";
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
