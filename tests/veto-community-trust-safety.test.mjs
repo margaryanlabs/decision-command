@@ -46,7 +46,7 @@ test("Moderation does not touch immutable evidence or unrelated systems",()=>{
 test("RU/EN private console is mounted but is not advertised in ordinary Community",()=>{
   assert.match(route,/createFileRoute\("\/community\/moderation"\)/);
   assert.match(route,/noindex,nofollow,noarchive/);
-  assert.match(review,/path: "\/community\/moderation"/);
+  assert.match(review,/path:\s*"\/community\/moderation"/);
   assert.match(ui,/MODERATION_FORBIDDEN/);
   assert.match(ui,/Центр модерации/);
   assert.match(ui,/Moderation Center/);
