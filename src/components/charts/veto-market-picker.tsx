@@ -21,7 +21,7 @@ function className(market: VetoMarket, ru: boolean): string {
   const kind = marketClass(market);
   return ({
     crypto: ru ? "Крипто" : "Crypto",
-    equity: ru ? "Контракт на акцию" : "Equity-linked perp",
+    equity: ru ? "Контракт на акцию/ETF" : "Equity/ETF-linked perp",
     index: ru ? "Контракт на индекс/корзину" : "Index/basket perp",
     commodity: ru ? "Контракт на сырьё" : "Commodity-linked perp",
     hip3: "HIP-3",
@@ -31,7 +31,7 @@ const classFilterLabel = (value: MarketClassFilter, ru: boolean) =>
   ({
     all: ru ? "Все активы" : "All assets",
     crypto: ru ? "Крипто" : "Crypto",
-    equity: ru ? "Акции*" : "Stocks*",
+    equity: ru ? "Акции/ETF*" : "Stocks/ETFs*",
     index: ru ? "Индексы*" : "Indices*",
     commodity: ru ? "Сырьё*" : "Commodities*",
     hip3: "HIP-3",
@@ -119,7 +119,7 @@ export function VetoMarketPicker({
     });
   };
   const choose = (marketCoin: string) => {
-    if (!available.some(m => m.coin === marketCoin)) return;
+    if (!resolveVerifiedSelectedMarket(marketCoin, markets, perpOk, spotOk)) return;
     setRecent(previous => {
       const values = [marketCoin, ...previous.filter(x => x !== marketCoin)].slice(0, MAX_RECENT);
       persist(RECENT_KEY, values);
@@ -201,7 +201,9 @@ export function VetoMarketPicker({
         <div className="v43-market-results" role="list" data-v43-market-results>
           {results.map(market => (
             <div role="listitem" className="v43-market-row" key={market.coin}>
-              <button type="button" className="v43-market-select" aria-current={market.coin === coin ? "true" : undefined}
+              <button type="button" className="v43-market-select"
+                disabled={!resolveVerifiedSelectedMarket(market.coin, markets, perpOk, spotOk)}
+                aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
                 <span className="v43-row-mark" aria-hidden="true">{market.dex
                   ? <span className="v151-hip3-mark">{market.base.slice(0, 2).toUpperCase()}</span>
