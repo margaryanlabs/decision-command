@@ -203,8 +203,8 @@ test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  const extraIndex=chart.indexOf('className="v52-market-read"');
  assert.ok(chartIndex>0&&researchIndex>chartIndex&&dockIndex>chartIndex&&extraIndex>chartIndex,
    "The chart must come before the expanded research, paper dock and market brief");
- assert.match(chart,/view.mode!=="clean" && <VetoChartsV137DecisionHud/);
- assert.match(chart,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+ assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
  assert.match(hud,/data-v137-chart-hud/);
  assert.match(hud,/WAIT/);
  assert.match(hud,/WHY NO TRADE/);
