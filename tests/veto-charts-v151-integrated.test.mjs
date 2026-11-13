@@ -8,10 +8,8 @@ test("V151 review routes include all consumer sections without replacing chart a
   const main=read("review/charts/main.tsx");
   const paths=["/","/veto-charts","/eye-lite","/community","/community/moderation","/academy","/pricing","/billing","/account","/register","/login"];
   for(const path of paths) {
-    const token=path==="/"
-      ? 'path:"/"'
-      : 'path:"'+path+'"';
-    assert.ok(main.includes(token), "Missing static Charts route "+path);
+    assert.match(main,new RegExp('path:\\s*"'+path.replaceAll("/","\\/")+'"'),
+      "Missing static Charts route "+path);
   }
   assert.match(main,/VetoChartsExperience/);
   assert.match(main,/VetoEyeLitePage/);
