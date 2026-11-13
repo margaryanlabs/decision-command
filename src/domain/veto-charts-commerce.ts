@@ -10,9 +10,12 @@ export type ChartsLocale = "ru" | "en";
 export const CHARTS_COMMERCE = {
   product: "VETO_CHARTS",
   publicOrigin: "https://vetointelligence.com",
-  // Keep purchase actions closed until the Charts-only payment API, merchant
-  // onboarding, signed IPN, database constraints and refund path are verified.
-  paymentsLive: false,
+  // Production merchant implementation is reviewed, but this source flag
+  // NEVER opens acceptance alone. Server-only VETO_CHARTS_PAYMENTS_ENABLED,
+  // Charts Auth/Supabase, provider secrets and IPN verification all remain
+  // required. The operational Render flag is deliberately OFF until domain,
+  // callback and first-payment verification.
+  paymentsLive: true,
   foundingEnrollmentLive: false,
   foundingCapacity: 100,
   foundingProMonthlyUsd: 29,
