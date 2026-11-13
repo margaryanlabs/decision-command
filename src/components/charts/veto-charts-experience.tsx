@@ -189,6 +189,7 @@ import "./veto-charts-v125-decision-surface.css";
 import "./veto-charts-v129-paper-dock.css";
 import "./veto-charts-academy-entry.css";
 import "./veto-autotrade.css";
+import "./veto-charts-v161-mobile-polish.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
