@@ -12,9 +12,9 @@ test("owner A/B acceptance uses exact Charts Supabase and no trusted synthetic i
  assert.match(script,/AUTH_USER_VERIFICATION_FAILED/);
  assert.match(script,/OWNER_EMAIL_NOT_CONFIRMED/);
  assert.match(script,/OWNER_A_AND_B_SAME_USER/);
- assert.match(script,/assert\\.ok\\(owners\\[0\\]!==owners\\[1\\]/);
- assert.doesNotMatch(script,/assert\\.equal\\(owners\\[0\\],owners\\[1\\]/);
- assert.doesNotMatch(script,/assert\\.equal\\(profile\\.data\\[0\\]\\.user_id/);
+ assert.ok(script.includes('assert.ok(owners[0]!==owners[1]'),"Owner identity comparison must not print identifiers");
+ assert.ok(!script.includes('assert.notEqual(owners[0],owners[1]'),"Avoid PII in AssertionError diff");
+ assert.ok(!script.includes('assert.equal(profile.data[0].user_id'),"Avoid printing owner profile UUID");
  assert.match(script,/NOT_CERTIFIED/);
  assert.doesNotMatch(script,/supabase\.auth\.signUp|signInWithOtp|createUser|insert\(|delete\(|update\(/);
 });
