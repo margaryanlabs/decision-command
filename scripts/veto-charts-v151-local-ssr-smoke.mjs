@@ -17,6 +17,7 @@ const mathematicalQA=spawnSync(process.execPath,[
  "tests/veto-charts-structure.test.mjs",
  "tests/veto-charts-v162-fibonacci-provenance.test.mjs",
  "tests/veto-charts-v165-multivenue-research.test.mjs",
+ "tests/veto-charts-v164-mobile-research-dock.test.mjs",
 ],{stdio:"inherit",env:process.env,timeout:40000});
 if(mathematicalQA.error||mathematicalQA.status!==0){
  throw new Error("CHART_MATH_QA_FAILED: "+(mathematicalQA.error?.message??mathematicalQA.status));
@@ -32,7 +33,7 @@ const paymentsQA=spawnSync(process.execPath,[
  "tests/veto-charts-payment-security.test.mjs",
  "tests/veto-charts-billing-full.test.mjs",
  "tests/veto-charts-v124-owner-boundary.test.mjs",
- "tests/veto-charts-v164-mobile-research-dock.test.mjs",
+
 ],{stdio:"inherit",env:{
  ...process.env,VETO_CHARTS_PAYMENTS_ENABLED:"false",
  VETO_CHARTS_SUPABASE_SECRET_KEY:"",
