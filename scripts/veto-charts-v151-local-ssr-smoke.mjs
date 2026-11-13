@@ -82,12 +82,13 @@ try{
  const membership=await json("/api/vc-billing/membership");
  assert.equal(membership.status,200);
  assert.equal(membership.body.ready,false);
- assert.equal(membership.body.active,false);
+ assert.equal(membership.body.code,"MEMBERSHIP_NOT_CONFIGURED");
+ assert.equal(membership.body.tier,undefined,"Never label an unverifiable membership FREE");
+ assert.equal(membership.body.active,undefined,"Never invent inactive entitlement");
  const denied=[
   ["/api/vc-billing/status","GET"],
   ["/api/vc-billing/checkout","POST"],
   ["/api/vc-billing/reconcile","POST"],
-  ["/api/vc-billing/membership","POST"],
   ["/api/vc-billing/nowpayments/ipn","POST"],
  ];
  for(const [path,method] of denied){
@@ -95,6 +96,10 @@ try{
   assert.equal(result.status,503,method+" "+path+" must be closed");
   assert.equal(result.body.code,"PAYMENTS_NOT_OPEN");
  }
+ const cancelled=await json("/api/vc-billing/membership","POST",'{"action":"cancel_at_period_end"}');
+ assert.equal(cancelled.status,503);
+ assert.equal(cancelled.body.code,"MEMBERSHIP_NOT_CONFIGURED",
+  "Without storage credentials, cancellation must remain unavailable");
  for(const path of ["/","/veto-charts/","/eye-lite/","/community/","/academy/","/pricing/","/billing/","/account/"]){
   let res;
   try{res=await request(path,{accept:"text/html"});}
@@ -105,7 +110,7 @@ try{
   assert.ok(html.length>1000&&/VETO/i.test(html),"No actual SSR output "+path);
   assert.ok(!html.includes("veto-home-hero"),"Institutional landing leaked to consumer "+path);
  }
- console.log("PASS V151 Nitro SSR: consumer pages, public health, closed payments 503, no private Memory");
+ console.log("PASS V151 Nitro SSR: consumer pages, public health, merchant payments closed, membership UNVERIFIED not fake FREE, no private Memory");
 }catch(error){
  console.error("FAIL V151 Nitro boundary:",error instanceof Error?error.message.slice(0,250):"unknown");
  if(child.exitCode!==null)console.error("Nitro process exited:",child.exitCode);
