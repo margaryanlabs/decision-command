@@ -7,7 +7,9 @@ export type VetoMarket = {
   base: string;
   quote: string;
   kind: "perp" | "spot";
-  venue: "Hyperliquid";
+  venue: "Hyperliquid" | "Binance";
+  binanceMarket?: "spot" | "usdm";
+  binanceSymbol?: string;
   label: string;
   // For HIP-3 this is the deployer-owned perpetual DEX namespace, not a
   // traditional securities exchange. Undefined for native perps and spot.
@@ -205,9 +207,19 @@ export function resolveVerifiedSelectedMarket(
   markets: readonly VetoMarket[],
   perpOk: boolean,
   spotOk: boolean,
+  binanceSpotOk = false,
+  binanceUsdmOk = false,
 ): VetoMarket | null {
   if (!isChartMarketCoin(coin)) return null;
   const match = markets.find(m => m.coin === coin);
   if (!match) return null;
+  if (match.venue === "Binance") {
+    // Never treat the Hyperliquid metadata state as validation for Binance.
+    const expected = match.binanceMarket === "spot"
+      ? "BINANCE:SPOT:" : match.binanceMarket === "usdm" ? "BINANCE:USDM:" : null;
+    if (!expected || !match.binanceSymbol || match.coin !== expected + match.binanceSymbol)
+      return null;
+    return (match.binanceMarket === "spot" ? binanceSpotOk : binanceUsdmOk) ? match : null;
+  }
   return (match.kind === "perp" ? perpOk : spotOk) ? match : null;
 }

@@ -2,6 +2,9 @@ import {
   combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
   type VetoMarket,
 } from "../../domain/veto-market-catalog.ts";
+import {
+  fetchBinanceCatalog, fetchBinanceCandles,
+} from "./binance-markets.ts";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
 
@@ -77,17 +80,25 @@ async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
  * Each builder DEX is discovered from perpDexs, never hardcoded. */
 export async function fetchChartMarkets(
   signal?: AbortSignal,
+  options: { includeBinance?: boolean } = {},
 ): Promise<{
   markets: VetoMarket[];
   perpOk: boolean;
   spotOk: boolean;
+  binanceSpotOk: boolean;
+  binanceUsdmOk: boolean;
   coverageComplete: boolean;
   hip3Dexes: number;
 }> {
-  const [perps, spots, dexRegistry] = await Promise.allSettled([
+  // Binance integration is gated until VETO has approved commercial data-use
+  // rights, CORS/rate limits and an isolated consumer read-only production path.
+  const includeBinance = options.includeBinance === true;
+  const [perps, spots, dexRegistry, binance] = await Promise.allSettled([
     postInfo<unknown>({ type: "meta" }, signal),
     postInfo<unknown>({ type: "spotMeta" }, signal),
     postInfo<unknown>({ type: "perpDexs" }, signal),
+    includeBinance ? fetchBinanceCatalog(signal)
+      : Promise.resolve({ markets: [] as VetoMarket[], spotOk: false, usdmOk: false }),
   ]);
   if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
   const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
@@ -107,18 +118,23 @@ export async function fetchChartMarkets(
       ? parsePerpMarkets(result.value, dexNames[index]!)
       : [],
   );
-  if (!perpMarkets.length && !spotMarkets.length) {
-    if (!hip3Markets.length) throw new Error("MARKET_CATALOG_UNAVAILABLE");
-  }
+  const binanceMarkets = binance.status === "fulfilled" ? binance.value.markets : [];
+  const binanceSpotOk = includeBinance && binance.status === "fulfilled" && binance.value.spotOk;
+  const binanceUsdmOk = includeBinance && binance.status === "fulfilled" && binance.value.usdmOk;
+  if (!perpMarkets.length && !spotMarkets.length &&
+      !hip3Markets.length && !binanceMarkets.length)
+    throw new Error("MARKET_CATALOG_UNAVAILABLE");
   return {
-    markets: combineMarkets(perpMarkets, spotMarkets, hip3Markets),
+    markets: combineMarkets(perpMarkets, spotMarkets, hip3Markets, binanceMarkets),
     perpOk: perpMarkets.length > 0 || hip3Markets.length > 0,
     spotOk: spotMarkets.length > 0,
+    binanceSpotOk, binanceUsdmOk,
     // A bounded fan-out that truncated a larger registry is PARTIAL, never READY.
     coverageComplete: rawDexRegistry !== null && rawDexRegistry.length <= 25 &&
       perps.status === "fulfilled" && perpMarkets.length > 0 &&
       spots.status === "fulfilled" && spotMarkets.length > 0 &&
-      dexRegistryValid && dexResults.every(result => result.status === "fulfilled"),
+      dexRegistryValid && dexResults.every(result => result.status === "fulfilled") &&
+      (!includeBinance || (binanceSpotOk && binanceUsdmOk)),
     hip3Dexes: dexResults.filter(result => result.status === "fulfilled").length,
   };
 }
@@ -129,6 +145,8 @@ export async function fetchCandles(
   limit = 96,
   signal?: AbortSignal,
 ): Promise<Candle[]> {
+  if (symbol.startsWith("BINANCE:"))
+    return fetchBinanceCandles(symbol, interval, limit, signal);
   const intervals: Record<string, number> = {
     "1m": 60_000,
     "5m": 300_000,
@@ -217,6 +235,8 @@ export async function fetchCandles(
 }
 
 export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
+  // The existing Hyperliquid book adapter cannot be used as Binance evidence.
+  if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_BOOK_NOT_CONNECTED");
   const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
   const parse = (levels: RawBook["levels"][number]) =>
     levels.map((level) => ({
@@ -320,6 +340,7 @@ export async function loadMarketIntelligence(symbol: string, fundingRate: number
 export async function fetchChartMidQuote(
   symbol: string, signal?: AbortSignal,
 ): Promise<number> {
+  if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_MID_NOT_CONNECTED");
   if (typeof symbol !== "string" ||
       !/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(symbol))
     throw new Error("INVALID_MID_SYMBOL");

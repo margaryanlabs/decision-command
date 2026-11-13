@@ -13,6 +13,8 @@ export type ChartSourceReceiptInput = {
   fetchedAt: number;
   lastCloseTime: number | null;
   now: number;
+  // Provider-specific source identity; caller must supply exact validated route.
+  provider?: string;
 };
 export type ChartSourceReceiptState =
   | "replay" | "error" | "loading" | "stale" | "ready" | "insufficient";
@@ -48,7 +50,7 @@ export function buildChartSourceReceipt(input: ChartSourceReceiptInput) {
   return {
     state, fetchedAt, lastCloseTime, ageMs,
     // This is a source receipt, not an independent proof of exchange data.
-    provider: "Hyperliquid / candleSnapshot" as const,
+    provider: input.provider ?? "Hyperliquid / candleSnapshot",
   };
 }
 export function chartReceiptUtc(value: number | null): string | null {

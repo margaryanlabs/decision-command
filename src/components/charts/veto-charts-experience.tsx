@@ -241,6 +241,9 @@ export function VetoChartsExperience() {
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  // Enable only after commercial market-data display approval and browser QA.
+  const binanceDataApproved =
+    import.meta.env["VITE_VETO_BINANCE_MARKET_DATA_APPROVED"] === "true";
   // Production members must not disappear when developer-only review mode
   // is OFF. Release configuration opts into the same secured Charts features.
   const memberExperienceEnabled = standaloneReview ||
@@ -297,6 +300,14 @@ export function VetoChartsExperience() {
   const connectivityLostRef = useRef(false);
   const [perpOk, setPerpOk] = useState(false);
   const [spotOk, setSpotOk] = useState(false);
+  const [binanceSpotOk, setBinanceSpotOk] = useState(false);
+  const [binanceUsdmOk, setBinanceUsdmOk] = useState(false);
+  const selectedVerifiedMarket = resolveVerifiedSelectedMarket(
+    symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  );
+  const binanceSelected = symbol.startsWith("BINANCE:");
+  const researchOnlySelected = binanceSelected || symbol.includes(":");
+  const selectedIdentityReady = !!selectedVerifiedMarket;
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
   const [views, setViews] = useState<Record<string, View>>({});
   const [defaultCount, setDefaultCount] = useState(84);
@@ -317,15 +328,21 @@ export function VetoChartsExperience() {
     setCatalogStatus("loading");
     setPerpOk(false);
     setSpotOk(false);
+    setBinanceSpotOk(false);
+    setBinanceUsdmOk(false);
     const deadline = window.setTimeout(() => {
       controller.abort();
       if (mounted) setCatalogStatus("degraded");
     }, 15_000);
-    void fetchChartMarkets(controller.signal).then(result => {
+    void fetchChartMarkets(controller.signal, {
+      includeBinance: binanceDataApproved,
+    }).then(result => {
       if (!mounted || controller.signal.aborted) return;
       setMarkets(result.markets);
       setPerpOk(result.perpOk);
       setSpotOk(result.spotOk);
+      setBinanceSpotOk(result.binanceSpotOk);
+      setBinanceUsdmOk(result.binanceUsdmOk);
       setCatalogStatus(result.coverageComplete ? "ready" : "degraded");
     }).catch(() => {
       if (mounted) setCatalogStatus("degraded");
@@ -335,7 +352,7 @@ export function VetoChartsExperience() {
       window.clearTimeout(deadline);
       controller.abort();
     };
-  }, [catalogReload]);
+  }, [catalogReload, binanceDataApproved]);
   useEffect(() => {
     // A "ready" catalog is a bounded exchange observation, not a permanent
     // assertion of currently listed coins. Retry partial metadata more slowly;
@@ -754,6 +771,12 @@ export function VetoChartsExperience() {
         ? { ...old, pending: true, failed: false }
         : { ...EMPTY, key },
     );
+    // A saved Binance ticker is a preference, not verified until its own
+    // source catalog succeeds; avoid making an unsupported source request.
+    if (binanceSelected && !selectedIdentityReady) {
+      setSource({ ...EMPTY, key, pending: true, failed: false });
+      return;
+    }
     void run();
     const timer = window.setInterval(() => void run(), 60_000);
     return () => {
@@ -761,7 +784,7 @@ export function VetoChartsExperience() {
       controller?.abort();
       window.clearInterval(timer);
     };
-  }, [key, symbol, interval, reload]);
+  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady]);
   const current = source.key === key ? source : EMPTY;
   const closed = useMemo(
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
@@ -790,7 +813,8 @@ export function VetoChartsExperience() {
   // pipeline still works. Expire analysis after three missed refresh windows;
   // Replay deliberately uses its frozen historical receipt instead.
   const liveSourceUntrusted = !replay &&
-    (current.failed || current.pending || !isChartSourceFetchRecent(current.fetchedAt, clock));
+    (current.failed || current.pending || !isChartSourceFetchRecent(current.fetchedAt, clock) ||
+      (binanceSelected && !selectedIdentityReady));
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);
     return liveSourceUntrusted
@@ -844,16 +868,18 @@ export function VetoChartsExperience() {
       setHistoricalAskSeed(null);
     }
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
-  const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  const visible = researchOnlySelected
+    ? [] : visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
     (object) =>
       object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
   );
-  const scenario = resolveChartScenarioSelection(context, selectedScenario);
+  const scenario = researchOnlySelected ? null
+    : resolveChartScenarioSelection(context, selectedScenario);
   context.activeScenarioId = scenario?.id ?? null;
-  const quickScenarios = readyScenarioCandidates(context);
+  const quickScenarios = researchOnlySelected ? [] : readyScenarioCandidates(context);
   // Source-backed briefing stays visible above the mobile chart. It is a
   // projection of verified CLOSED candles, not an order or prediction.
   const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
@@ -940,6 +966,7 @@ export function VetoChartsExperience() {
     return () => window.removeEventListener("keydown", handler);
   }, [changeDrawingHistory, replaying, storageError, storageReady]);
   const openTab = (next: ContextTab) => {
+    if (researchOnlySelected) return;
     if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
@@ -1000,8 +1027,9 @@ export function VetoChartsExperience() {
   };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
     if (!isChartMarketCoin(s) ||
-        !resolveVerifiedSelectedMarket(s, markets, perpOk, spotOk) ||
-        !INTERVALS.includes(tf)) return;
+        !resolveVerifiedSelectedMarket(
+          s, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+        ) || !INTERVALS.includes(tf)) return;
     if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
@@ -1022,9 +1050,9 @@ export function VetoChartsExperience() {
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
-  // Persisted HIP-3 identity remains synthetic even during metadata reloads.
-  const hip3Selected = symbol.includes(":") ||
-    !!markets.find(m => m.coin === symbol)?.dex;
+  // New venues and builder derivatives are chart-only until their analysis
+  // and execution models are independently proven.
+  const hip3Selected = symbol.includes(":") && !binanceSelected;
   function inspect(id: string, recenter = true, openEvidence = true) {
     const object = objects.find((o) => o.id === id);
     if (!object) return;
@@ -1133,7 +1161,7 @@ export function VetoChartsExperience() {
     };
   }
   async function copyEvidence() {
-    if (!ready) return;
+    if (!ready || researchOnlySelected) return;
     try {
       await navigator.clipboard.writeText(JSON.stringify(evidencePayload(), null, 2));
       setCopyMessage(ru ? "Доказательства скопированы" : "Evidence copied");
@@ -1146,7 +1174,7 @@ export function VetoChartsExperience() {
     }
   }
   function exportEvidence() {
-    if (!ready) return;
+    if (!ready || researchOnlySelected) return;
     const data = evidencePayload();
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
@@ -1158,7 +1186,7 @@ export function VetoChartsExperience() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function exportEventComparison() {
-    if (!comparison || !eventStudy || !replay) return;
+    if (researchOnlySelected || !comparison || !eventStudy || !replay) return;
     // Separate, explicit retrospective export. The ordinary cursor-evidence
     // export stays strictly point-in-time and excludes these future columns.
     const payload = {
@@ -1293,6 +1321,7 @@ export function VetoChartsExperience() {
     setPanelOpen(false);
   };
   const chooseSpace = (next: ChartSpace) => {
+    if (researchOnlySelected) return;
     setSpace(next);
     setPanelOpen(true);
     setInspectorCollapsed(false);
@@ -1301,6 +1330,7 @@ export function VetoChartsExperience() {
     setTimelineOpen(false);
   };
   const navigateDock = (name: "chart" | "overview" | "scenarios" | "ask" | "memory" | "more") => {
+    if (researchOnlySelected && name !== "chart" && name !== "more") return;
     if (name === "chart") {
       // Return to candles without resetting Replay, viewport, or saved drawings.
       setPanelOpen(false);
@@ -1319,6 +1349,7 @@ export function VetoChartsExperience() {
     }
   };
   const selectV60Mode = (choice: V60VisualMode) => {
+    if (researchOnlySelected) return;
     // Presentation preference only: never modify OHLCV, market identity,
     // viewport, history, drawings or replay cursor.
     const currentChoice=v60VisualMode(view.mode);
@@ -1330,6 +1361,7 @@ export function VetoChartsExperience() {
     // Display mode is not a layout navigation action.
   };
   const switchMode = (mode: ChartMode) => {
+    if (researchOnlySelected) return;
     setView({ mode });
     setAnalysisFullscreen(false);
     setSpace("charts");
@@ -1433,7 +1465,7 @@ export function VetoChartsExperience() {
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !hip3Selected && <button type="button" className="v74-auto-trade-entry"
+        {memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
           aria-expanded={autoTradeOpen}
           aria-controls="v74-auto-trade-native"
@@ -1512,6 +1544,7 @@ export function VetoChartsExperience() {
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           onMarket={chooseMarket} markets={markets}
           catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+          binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
           onRetryCatalog={() => setCatalogReload(value => value + 1)}
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
@@ -1523,7 +1556,7 @@ export function VetoChartsExperience() {
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
         </div>}
-        <VetoTerminalTabs ru={ru}
+        <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
             panelOpen && tab === "scenarios" && space === "charts" ? "scenarios" :
             panelOpen && space === "charts" ? "analysis" : "chart"}
@@ -1544,7 +1577,9 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
-              mode={v60VisualMode(view.mode)}
+              researchOnly={researchOnlySelected}
+              sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
+              mode={researchOnlySelected ? "clean" : v60VisualMode(view.mode)}
               onMode={selectV60Mode}
               onTools={() => setToolsExpanded((old) => !old)}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
@@ -1573,6 +1608,7 @@ export function VetoChartsExperience() {
                 {(["clean", "smart", "pro"] as V60VisualMode[]).map((mode) => (
                   <button
                     type="button"
+                    disabled={researchOnlySelected}
                     key={mode}
                     data-v60-advanced-mode={mode}
                     aria-pressed={view.mode!=="scenarios"&&v60VisualMode(view.mode)===mode}
@@ -1586,6 +1622,7 @@ export function VetoChartsExperience() {
               <button
                 type="button"
                 className="v10-ask-shortcut"
+                disabled={researchOnlySelected}
                 aria-label="Ask VETO"
                 onClick={() => openTab("ask")}
               >
@@ -1900,11 +1937,16 @@ export function VetoChartsExperience() {
                 </button>
               </form>
             )}
-            {hip3Selected && <div className="v10-integrity-banner" role="status"
-              data-hip3-observation-only="true">
-              {ru
-                ? "HIP-3 PERPETUAL · не акция или ETF. График и техническая структура — исследовательские. VETO Decision и Paper Bot для этого контракта пока недоступны."
-                : "HIP-3 PERPETUAL · not a share or ETF. Chart and structure are observational. VETO Decision and Paper Bot are not available for this contract yet."}
+            {researchOnlySelected && <div className="v10-integrity-banner" role="status"
+              data-hip3-observation-only={hip3Selected ? "true" : undefined}
+              data-binance-observation-only={binanceSelected ? "true" : undefined}>
+              {binanceSelected
+                ? ru
+                  ? "BINANCE SPOT / USD-M · только проверенные закрытые свечи. VETO Decision, Paper Bot и Hyperliquid-потоки для этой пары не подключены."
+                  : "BINANCE SPOT / USD-M · verified closed candles only. VETO Decision, Paper Bot and Hyperliquid streams are not connected for this pair."
+                : ru
+                  ? "HIP-3 PERPETUAL · не акция или ETF. График и техническая структура — исследовательские. VETO Decision и Paper Bot для этого контракта пока недоступны."
+                  : "HIP-3 PERPETUAL · not a share or ETF. Chart and structure are observational. VETO Decision and Paper Bot are not available for this contract yet."}
             </div>}
             {(result.status !== "READY" || replay) && (
               <div
@@ -2027,8 +2069,8 @@ export function VetoChartsExperience() {
                 waiting={!replay && current.pending}
                 sourceFailed={!replay && current.failed}
                 replaying={!!replay}
-                scenario={view.mode === "clean" ? null : scenario}
-                scenarios={view.mode === "clean" ? [] : quickScenarios}
+                scenario={researchOnlySelected || view.mode === "clean" ? null : scenario}
+                scenarios={researchOnlySelected || view.mode === "clean" ? [] : quickScenarios}
                 scenarioEvidenceObject={scenario?.evidenceObjectId
                   ? objects.find((item) => item.id === scenario.evidenceObjectId) ?? null
                   : null}
@@ -2044,7 +2086,7 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
-              {view.mode!=="clean" && !hip3Selected && <VetoChartsV137DecisionHud context={context} ru={ru}
+              {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
                   if(!memberExperienceEnabled||receipt.symbol!==symbol||
@@ -2186,7 +2228,7 @@ export function VetoChartsExperience() {
                 })}
               />
             )}
-            {memberExperienceEnabled&&memberSignedIn&&!replaying&&!hip3Selected&&
+            {memberExperienceEnabled&&memberSignedIn&&!replaying&&!researchOnlySelected&&
               (view.viewport.endTime===null||result.lastCloseTime===null||
                 view.viewport.endTime>=result.lastCloseTime)&&
               <VetoChartsV129PaperDock symbol={symbol} ru={ru}
@@ -2196,7 +2238,7 @@ export function VetoChartsExperience() {
                   setAutoTradeOpen(true);
                 }}/>}
 
-            <details className="v137-secondary-research" data-v137-secondary-research>
+            {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
                 <ChevronDown size={14}/></summary>
@@ -2243,7 +2285,7 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
-            {view.mode!=="clean" && !hip3Selected && <VetoChartsV125DecisionSurface context={context} ru={ru}
+            {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface context={context} ru={ru}
               onScenario={showScenarioOnChart}
               onWatch={(candidate)=>{
                 if(replaying||!ready||candidate.state!=="CONDITIONAL"||
@@ -2260,8 +2302,8 @@ export function VetoChartsExperience() {
                 const candidate=quickScenarios.find(item=>item.id===id);
                 if(candidate)showScenarioOnChart(candidate);
               }}/>
-            </details>
-            {!focus && <VetoTerminalIntelligence
+            </details>}
+            {!focus && !researchOnlySelected && <VetoTerminalIntelligence
               ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
               observedBars={result.rows.length}
               evidenceCount={visible.length} scenarios={quickScenarios}
@@ -2284,7 +2326,7 @@ export function VetoChartsExperience() {
               }}
               onScenario={showScenarioOnChart}
             />}
-            {!focus && <VetoLiveMarketStrip key={symbol} symbol={symbol}
+            {!focus && !binanceSelected && <VetoLiveMarketStrip key={symbol} symbol={symbol}
               quote={markets.find(m => m.coin === symbol)?.quote ?? "UNKNOWN"}
               market={resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               chart={marketRead} candles={result.rows} interval={interval}
@@ -2740,7 +2782,7 @@ export function VetoChartsExperience() {
             </section>
             </div>
           </div>
-          {panelOpen && (
+          {panelOpen && !researchOnlySelected && (
             <button
               type="button"
               className="v10-panel-mask"
@@ -2748,7 +2790,7 @@ export function VetoChartsExperience() {
               onClick={() => setPanelOpen(false)}
             />
           )}
-          <VetoChartsContextPanel
+          {!researchOnlySelected && <VetoChartsContextPanel
             context={context}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
@@ -2778,8 +2820,8 @@ export function VetoChartsExperience() {
             watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
-          />
-          {watchNotice.length > 0 && (
+          />}
+          {!researchOnlySelected && watchNotice.length > 0 && (
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
               <div className="v29-watch-notice-head">
                 <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
@@ -2852,11 +2894,11 @@ export function VetoChartsExperience() {
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
-          <button type="button" disabled={!ready} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
+          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
             <Copy size={17} />
             {ru ? "Копировать доказательства" : "Copy evidence"}
           </button>
-          <button type="button" disabled={!ready} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
+          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
             <Download size={17} />
             {ru ? "Экспорт доказательств" : "Export evidence"}
           </button>
@@ -2917,6 +2959,7 @@ export function VetoChartsExperience() {
             key={name}
             ref={name === "more" ? moreTriggerRef : undefined}
             aria-current={mobileDockActive === name ? "page" : undefined}
+             disabled={researchOnlySelected && name !== "chart" && name !== "more"}
             aria-expanded={name === "more" ? moreOpen : undefined}
             aria-controls={name === "more" && moreOpen ? "v64-mobile-more" : undefined}
             onPointerDown={(event) => {
@@ -2956,7 +2999,7 @@ export function VetoChartsExperience() {
       </nav>
       {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
         sliceKey={activeChartSliceKey} ready={ready}/>}
-      {memberExperienceEnabled && autoTradeOpen && !hip3Selected && <div id="v74-auto-trade-native" data-v74-native-host>
+      {memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
              initialRunId={focusedPaperRunId} chartReview={paperReview}
