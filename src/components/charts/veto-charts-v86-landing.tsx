@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
-import {VetoChartsV156LandingShowcase} from "./veto-charts-v156-landing-showcase";
 import "./veto-charts-v88-brand.css";
 import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-cinematic.css";
@@ -218,7 +217,6 @@ export function VetoChartsLanding(){
         <span><Layers3 size={16}/>{t.layers}</span>
         <span><Clock3 size={16}/>{t.memory}</span>
       </div>
-      <VetoChartsV156LandingShowcase ru={ru}/>
       <section id="capabilities" className="vc86-section">
         <div className="vc86-section-head">
           <span>{t.sectionKicker}</span>
