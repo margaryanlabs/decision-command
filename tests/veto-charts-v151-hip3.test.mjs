@@ -62,6 +62,8 @@ test("Apple and familiar company searches only resolve exchange-listed contracts
     assert.deepEqual(searchMarkets(available,query).map(m=>m.coin),["xyz:AAPL"]);
   }
   assert.deepEqual(searchMarkets(available,"NVIDIA").map(m=>m.coin),["xyz:NVDA"]);
+  assert.deepEqual(searchMarkets(available,"Gold").map(m=>m.coin),["xyz:GOLD"]);
+  assert.deepEqual(searchMarkets(available,"золото").map(m=>m.coin),["xyz:GOLD"]);
   assert.deepEqual(searchMarkets(available,"TSLA"),[],"Unlisted contracts must not appear");
   assert.deepEqual(searchMarkets(available.filter(m=>m.coin!=="xyz:AAPL"),"Apple"),[],
     "An issuer alias must not create a nonexistent equity or quote");
