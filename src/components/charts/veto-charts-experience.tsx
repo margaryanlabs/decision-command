@@ -194,6 +194,7 @@ import "./veto-charts-v129-paper-dock.css";
 import "./veto-charts-academy-entry.css";
 import "./veto-autotrade.css";
 import "./veto-charts-v161-mobile-polish.css";
+import "./veto-charts-v166-mobile-scroll-sources.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
@@ -418,7 +419,6 @@ export function VetoChartsExperience() {
     [moreOpen, setMoreOpen] = useState(false),
     [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
-  const researchDockRef = useRef<HTMLElement>(null);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -1374,6 +1374,8 @@ export function VetoChartsExperience() {
       setPanelOpen(false);
       setMoreOpen(false);
       setTimelineOpen(false);
+      // Even re-tapping the active dock item must scroll to its section.
+      scrollToVenueResearch();
       return;
     }
     if (name === "chart") {
@@ -1502,12 +1504,19 @@ export function VetoChartsExperience() {
   const mobileDockActive = researchOnlySelected && researchDock
     ? researchDock
     : activeMobileChartDockTarget({panelOpen, timelineOpen, moreOpen, space, tab});
+  // The old parent ref was left unattached when the V165 research section was
+  // extracted into a child component. Resolve the real mounted target instead.
+  // Double RAF allows mobile layout, sticky header and fixed dock to settle.
+  const scrollToVenueResearch = () => {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      document.getElementById("vc164-readonly-study")?.scrollIntoView({
+        behavior: "smooth", block: "start",
+      });
+    }));
+  };
   useEffect(() => {
     if(!researchOnlySelected || !researchDock) return;
-    const frame=window.requestAnimationFrame(() => {
-      researchDockRef.current?.scrollIntoView({behavior:"smooth",block:"start"});
-    });
-    return () => window.cancelAnimationFrame(frame);
+    scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
   return (
     <div
@@ -1634,6 +1643,48 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
+          <summary>
+            <strong>{ru?"Источники рынка":"Market sources"}</strong>
+            <small>{ru?"Проверка подключения":"Connection verification"}</small>
+            <span>{catalogStatus==="loading"?(ru?"Загрузка":"Loading"):
+              catalogStatus==="ready"?(ru?"КАТАЛОГ ПОЛНЫЙ":"CATALOG READY"):
+              (ru?"ЧАСТИЧНЫЕ ДАННЫЕ":"PARTIAL COVERAGE")}</span>
+          </summary>
+          <div className="vc166-sources-grid">
+            {([
+              {id:"hl-perp",label:"Hyperliquid Perpetual",
+                ok:perpOk&&markets.some(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex),
+                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex).length},
+              {id:"hl-spot",label:"Hyperliquid Spot",
+                ok:spotOk,count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="spot").length},
+              {id:"hip3",label:"HIP-3 Perpetual",
+                ok:perpOk&&markets.some(m=>!!m.dex),
+                count:markets.filter(m=>!!m.dex).length},
+              {id:"bn-spot",label:"Binance Spot",
+                ok:binanceSpotOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="spot").length},
+              {id:"bn-usdm",label:"Binance USD-M",
+                ok:binanceUsdmOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="perp").length},
+            ] as const).map(feed=><div key={feed.id}
+              data-source-state={catalogStatus==="loading"?"loading":feed.ok?"verified":"missing"}>
+              <strong>{feed.label}</strong>
+              <span>{catalogStatus==="loading"?(ru?"Проверяем":"Checking"):
+                feed.ok?(ru?"Каталог получен":"Catalog received"):
+                (ru?"Не подтверждён":"Unverified")}</span>
+              {catalogStatus!=="loading"&&feed.ok&&
+                <span>{feed.count} {ru?"инструментов":"instruments"}</span>}
+            </div>)}
+          </div>
+          <div className="vc166-sources-foot">
+            <p>{ru?"Доступность каталога не подтверждает свежесть свечей. Выбранный рынок: ":
+              "Catalog availability does not verify candle freshness. Selected market: "}
+              <strong>{symbol} · {result.status}</strong>
+              {ru?" · HIP-3 — контракты, не реальные акции.":" · HIP-3 contracts are not shares."}</p>
+            <button type="button" onClick={()=>setCatalogReload(v=>v+1)}>
+              {ru?"Перепроверить источники":"Recheck sources"}
+            </button>
+          </div>
+        </details>
         {savedMarketLinkError && <div className="v74-market-link-note" role="status">
           <span>{ru
             ? "Сохранённый рынок по ссылке не подтверждён текущими данными биржи. Выберите доступный инструмент в каталоге."
