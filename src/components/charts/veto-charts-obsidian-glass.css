@@ -1,5 +1,5 @@
 /*
- * VETO Obsidian Glass / Charts product only.
+ * VETO Neutral Glass / Charts product only. Purple, blue-gray and burgundy tints removed.
  * Activated in the Charts SSR product and the isolated Render static review app.
  * Presentation only: never style candles, the plot/canvas, axes, P&L, risk
  * status, LIVE/STALE provenance, trade admission, or system alerts.
@@ -13,15 +13,15 @@ html[data-veto-charts-glass="true"] .vel-shell,
 html[data-veto-charts-glass="true"] .vcom-root,
 html[data-veto-charts-glass="true"] .veto-academy-theme-page,
 html[data-veto-charts-glass="true"] .vc-money {
-  --vog-ink: #e8eaf0;
-  --vog-muted: #adb6c4;
-  --vog-obsidian: #0b0e13;
-  --vog-graphite: #171b23;
-  --vog-wine: #75283f;
-  --vog-wine-bright: #a54761;
-  --vog-rose: #d1a0b1;
-  --vog-edge: rgba(214, 222, 233, .145);
-  --vog-edge-accent: rgba(184, 100, 131, .30);
+  --vog-ink: #f2f2f3;
+  --vog-muted: #b2b2b6;
+  --vog-obsidian: #050506;
+  --vog-graphite: #141415;
+  --vog-wine: #272727;
+  --vog-wine-bright: #e15b4c;
+  --vog-rose: #ef958a;
+  --vog-edge: rgba(255, 255, 255, .12);
+  --vog-edge-accent: rgba(227, 90, 73, .20);
   --vog-reflection: rgba(255, 255, 255, .052);
   --vog-shadow: 0 16px 44px rgba(0, 0, 0, .27);
 }
@@ -29,30 +29,30 @@ html[data-veto-charts-glass="true"] .vc-money {
 /* Chart: maintain untouched original renderer, crosshair, scale and overlays. */
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] {
   --v19-bg: var(--vog-obsidian);
-  --v19-header: #0d1016;
-  --v19-surface: #0f1319;
-  --v19-elevated: #171b23;
-  --v19-panel: #141821;
-  --v19-control: #191d26;
-  --v19-control-active: #28222e;
+  --v19-header: #050505;
+  --v19-surface: #0a0a0b;
+  --v19-elevated: #151516;
+  --v19-panel: #101011;
+  --v19-control: #161617;
+  --v19-control-active: #222224;
   --v19-line: rgba(220, 225, 235, .115);
   --v19-line-strong: rgba(220, 225, 235, .19);
-  --v19-rail: #10141c;
-  --v19-hover: #24232b;
+  --v19-rail: #0c0c0d;
+  --v19-hover: #202021;
   --v19-text: var(--vog-ink);
   --v19-muted: var(--vog-muted);
   --v19-subtle: #9099a7;
-  --v105-red: #c991a5;
-  --v105-pressed: var(--vog-wine);
-  --v105-faint: rgba(117, 40, 63, .065);
-  --v105-soft: rgba(165, 71, 97, .15);
+  --v105-red: #e15b4c;
+  --v105-pressed: #30201e;
+  --v105-faint: rgba(225,91,76, .065);
+  --v105-soft: rgba(225,91,76, .15);
   --v105-border: var(--vog-edge-accent);
   background: var(--vog-obsidian);
 }
 
 /* Only elevated chrome receives translucency. The candle canvas stays opaque. */
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v18-header, .v10-command-bar) {
-  background: rgba(13, 16, 22, .92);
+  background: rgba(9,9,10, .92);
   border-color: var(--vog-edge);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
@@ -65,7 +65,7 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
 ) {
   border-color: var(--vog-edge);
   border-radius: 15px;
-  background: linear-gradient(145deg, rgba(32, 35, 46, .93), rgba(16, 20, 28, .94));
+  background: linear-gradient(145deg, rgba(26,26,27, .93), rgba(11,11,12, .94));
   box-shadow: inset 0 1px var(--vog-reflection), var(--vog-shadow);
 }
 html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(.v125-decision-surface, .v129-paper-dock, .v140-paper-chain) {
@@ -78,7 +78,7 @@ html[data-veto-charts-glass="true"] .v10-workspace[data-theme="dark"] :is(
   .v140-chain-row,
   .v140-chain-identity
 ) {
-  background: rgba(24, 28, 37, .80);
+  background: rgba(21,21,22, .80);
   border-color: var(--vog-edge);
   border-radius: 11px;
   box-shadow: inset 0 1px rgba(255,255,255,.025);
@@ -126,14 +126,14 @@ html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] {
   --vc106-ruby: var(--vog-wine-bright);
   --vc106-ruby-deep: var(--vog-wine);
   --vc106-rose: var(--vog-rose);
-  --vc106-ruby-soft: rgba(117,40,63,.09);
+  --vc106-ruby-soft: rgba(225,91,76,.09);
   --vc106-ruby-border: var(--vog-edge-accent);
   --vc108-brand-deep: var(--vog-wine);
   background-color: var(--vog-obsidian);
   color: var(--vog-ink);
 }
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc86-header {
-  background: rgba(13, 16, 22, .90);
+  background: rgba(9,9,10, .90);
   border-bottom-color: var(--vog-edge);
   box-shadow: inset 0 -1px var(--vog-reflection);
 }
@@ -146,7 +146,7 @@ html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(
 ) {
   border: 1px solid var(--vog-edge);
   border-radius: 17px;
-  background: linear-gradient(145deg, rgba(35,39,50,.83), rgba(14,18,26,.89));
+  background: linear-gradient(145deg, rgba(28,28,29,.83), rgba(12,12,13,.89));
   box-shadow: inset 0 1px var(--vog-reflection), 0 16px 44px rgba(0,0,0,.16);
 }
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-card, .vc106-process-step):hover {
@@ -158,26 +158,26 @@ html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] .vc92-visua
   box-shadow: 0 27px 90px rgba(0,0,0,.40);
 }
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary) {
-  background: linear-gradient(135deg, #8c3c56, #69263c) !important;
-  border-color: rgba(202,142,162,.44) !important;
+  background: linear-gradient(135deg, #d95647, #bc4539) !important;
+  border-color: rgba(225,91,76,.44) !important;
   color: #fff !important;
   box-shadow: inset 0 1px rgba(255,255,255,.16), 0 10px 27px rgba(71,14,36,.23);
 }
 html[data-veto-charts-glass="true"] .vc86-landing[data-v106-landing] :is(.vc86-head-cta, .vc86-cta-primary):hover {
-  background: linear-gradient(135deg, #a44d69, #7b2b45) !important;
+  background: linear-gradient(135deg, #e26757, #c24d40) !important;
 }
 
 /* Auth and member portal: keep form fields opaque for readability. */
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth {
   background-color: var(--vog-obsidian);
-  background-image: radial-gradient(ellipse 60% 35% at 86% -9%, rgba(117,40,63,.095), transparent 75%);
+  background-image: radial-gradient(ellipse 60% 35% at 86% -9%, rgba(225,91,76,.095), transparent 75%);
 }
 /* The member shell currently has a legacy !important black background. */
 html[data-veto-charts-glass="true"] .vc73-auth.vc111-auth.vc110-auth {
   background-color: var(--vog-obsidian) !important;
 }
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-card {
-  background: linear-gradient(160deg, rgba(33,36,47,.94), rgba(14,17,24,.97));
+  background: linear-gradient(160deg, rgba(26,26,27,.94), rgba(14,17,24,.97));
   border: 1px solid var(--vog-edge);
   border-radius: 19px;
   box-shadow: inset 0 1px var(--vog-reflection), 0 28px 70px rgba(0,0,0,.38);
@@ -192,7 +192,7 @@ html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(
 ) {
   border-color: var(--vog-edge);
   border-radius: 14px;
-  background: linear-gradient(150deg, rgba(33,37,48,.88), rgba(17,20,28,.92));
+  background: linear-gradient(150deg, rgba(25,25,26,.88), rgba(12,12,13,.92));
   box-shadow: inset 0 1px var(--vog-reflection);
 }
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc111-sidebar, .vc111-mobile-nav) {
@@ -230,13 +230,13 @@ html[data-veto-charts-glass="true"] .vel-shell :is(.vel-world-caption, .veto-wor
 /* Community: styles activate when the independent Community branch is merged. */
 html[data-veto-charts-glass="true"] .vcom-root {
   --vc-bg: var(--vog-obsidian);
-  --vc-panel: #141821;
+  --vc-panel: #131314;
   --vc-elevated: var(--vog-graphite);
   --vc-line: var(--vog-edge);
   --vc-ink: var(--vog-ink);
   --vc-muted: var(--vog-muted);
-  --vc-brand: #c991a5;
-  --vc-brand-deep: var(--vog-wine);
+  --vc-brand: #e15b4c;
+  --vc-brand-deep: #b94336;
   background-color: var(--vog-obsidian);
 }
 html[data-veto-charts-glass="true"] .vcom-root .vcom-header {
@@ -254,14 +254,14 @@ html[data-veto-charts-glass="true"] .vcom-root :is(
   .vcom-modal
 ) {
   border-color: var(--vog-edge);
-  background: linear-gradient(145deg, rgba(32,36,47,.93), rgba(15,19,27,.95));
+  background: linear-gradient(145deg, rgba(32,36,47,.93), rgba(12,12,13,.95));
   box-shadow: inset 0 1px var(--vog-reflection);
 }
 html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-idea-card, .vcom-topic-card, .vcom-room):hover {
   border-color: var(--vog-edge-accent);
 }
 html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-search, .vcom-select, textarea, input) {
-  background-color: #11151d;
+  background-color: #111112;
 }
 
 /* Academy: reading remains opaque; only curriculum cards and nav get depth. */
@@ -270,7 +270,7 @@ html[data-veto-charts-glass="true"] .veto-academy-theme-page {
 }
 html[data-veto-charts-glass="true"] .veto-academy-theme-page #curriculum article {
   border-color: var(--vog-edge);
-  background: linear-gradient(145deg, rgba(31,35,46,.86), rgba(15,19,26,.93));
+  background: linear-gradient(145deg, rgba(25,25,26,.86), rgba(15,19,26,.93));
   box-shadow: inset 0 1px var(--vog-reflection), 0 16px 42px rgba(0,0,0,.16);
 }
 html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Academy lab navigation"] {
@@ -282,28 +282,28 @@ html[data-veto-charts-glass="true"] .veto-academy-theme-page nav[aria-label="Aca
 /* Consistent button hierarchy: authority accents are wine, not neon coral. */
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta) {
   color:#fff!important;
-  border-color:rgba(209,160,177,.45);
-  background:linear-gradient(125deg,#8c3d58,#69263c);
+  border-color:rgba(225,91,76,.45);
+  background:linear-gradient(125deg,#d95647,#bc4539);
   box-shadow:inset 0 1px rgba(255,255,255,.12),0 9px 22px rgba(49,13,30,.18);
 }
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(.vc73-primary,.vc111-resume-cta):hover {
-  background:linear-gradient(125deg,#a04a66,#7c2b46);
+  background:linear-gradient(125deg,#e26757,#c24d40);
 }
 html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc73-primary:disabled {
   opacity:.5;cursor:not-allowed;box-shadow:none;
 }
 html[data-veto-charts-glass="true"] .vcom-root .vcom-primary {
-  background:linear-gradient(125deg,#8c3d58,#69263c);
-  border-color:rgba(209,160,177,.43);
+  background:linear-gradient(125deg,#d95647,#bc4539);
+  border-color:rgba(225,91,76,.43);
   color:#fff;
 }
 html[data-veto-charts-glass="true"] .vcom-root .vcom-primary:hover {
-  background:linear-gradient(125deg,#a04a66,#7c2b46);
+  background:linear-gradient(125deg,#e26757,#c24d40);
 }
 
 /* Membership / Founder: shared palette only; entitlement states stay untouched. */
 html[data-veto-charts-glass="true"] .vc-money {
-  --vcm-bg:var(--vog-obsidian);--vcm-panel:#131721;--vcm-panel2:var(--vog-graphite);
+  --vcm-bg:var(--vog-obsidian);--vcm-panel:#141415;--vcm-panel2:var(--vog-graphite);
   --vcm-line:var(--vog-edge);--vcm-muted:var(--vog-muted);--vcm-text:var(--vog-ink);
   --vcm-accent:var(--vog-wine-bright);--vcm-ink:var(--vog-wine);--vcm-light:var(--vog-rose);
   background-color:var(--vog-obsidian);
@@ -313,32 +313,32 @@ html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-ticker,.vc-money-nav
 }
 html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-plan,.vc-money-founding,.vc-money-flow,.vc-money-values,.vc-money-table-wrap) {
   border-color:var(--vog-edge);
-  background:linear-gradient(145deg,rgba(30,34,44,.97),rgba(14,18,26,.98));
+  background:linear-gradient(145deg,rgba(25,25,26,.97),rgba(12,12,13,.98));
   box-shadow:inset 0 1px var(--vog-reflection);
 }
 html[data-veto-charts-glass="true"] .vc-money .vc-money-plan {border-radius:17px;transition:border-color .2s,box-shadow .2s,transform .2s}
 html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro {
   border-color:var(--vog-edge-accent);
-  background:radial-gradient(ellipse at 82% 0%,rgba(117,40,63,.24),transparent 74%),
-    linear-gradient(145deg,#23202b,#11151d 76%);
+  background:radial-gradient(ellipse at 82% 0%,rgba(225,91,76,.24),transparent 74%),
+    linear-gradient(145deg,#1a1a1b,#111112 76%);
   box-shadow:inset 0 1px rgba(224,184,200,.14),0 20px 52px rgba(35,10,21,.17);
 }
 html[data-veto-charts-glass="true"] .vc-money .vc-money-plan:hover {
-  border-color:rgba(209,160,177,.52);
+  border-color:rgba(225,91,76,.52);
   box-shadow:inset 0 1px var(--vog-reflection),0 18px 38px rgba(0,0,0,.22);
 }
 html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-pro .vc-money-plan-button) {
-  background:linear-gradient(125deg,#8c3d58,#69263c);color:#fff!important;
-  border-color:rgba(209,160,177,.45);box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 25px rgba(49,13,30,.20);
+  background:linear-gradient(125deg,#d95647,#bc4539);color:#fff!important;
+  border-color:rgba(225,91,76,.45);box-shadow:inset 0 1px rgba(255,255,255,.14),0 10px 25px rgba(49,13,30,.20);
 }
 html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-pro .vc-money-plan-button):hover {
-  background:linear-gradient(125deg,#a04a66,#7c2b46);
+  background:linear-gradient(125deg,#e26757,#c24d40);
 }
 html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-button):disabled {
   opacity:.55;cursor:not-allowed;box-shadow:none;
 }
 html[data-veto-charts-glass="true"] .vc-money .vc-money-terminal {
-  border-color:var(--vog-edge-accent);background:#11151e;box-shadow:0 26px 84px rgba(0,0,0,.39);
+  border-color:var(--vog-edge-accent);background:#111112;box-shadow:0 26px 84px rgba(0,0,0,.39);
 }
 html[data-veto-charts-glass="true"] .vc-money .vc-money-table-wrap {
   overflow-x:auto;overscroll-behavior-x:contain;
@@ -349,13 +349,13 @@ html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-chart,.vc-money-term
 }
 html[data-veto-charts-glass="true"] :is(.vc-founder,.vc-access-current,.vc-access-founders,.vc-commerce-paper-milestone) {
   border-color:var(--vog-edge-accent);border-radius:17px;
-  background:radial-gradient(ellipse at 100% 0%,rgba(117,40,63,.16),transparent 72%),
-    linear-gradient(145deg,rgba(32,35,46,.96),rgba(15,19,27,.98));
-  color:var(--vog-ink,#e8eaf0);
+  background:radial-gradient(ellipse at 100% 0%,rgba(225,91,76,.16),transparent 72%),
+    linear-gradient(145deg,rgba(26,26,27,.96),rgba(12,12,13,.98));
+  color:var(--vog-ink,#f2f2f3);
   box-shadow:inset 0 1px rgba(255,255,255,.052),0 16px 42px rgba(0,0,0,.18);
 }
 html[data-veto-charts-glass="true"] :is(.vc-founder,.vc-commerce-paper-milestone) :is(button,a):focus-visible {
-  outline:2px solid var(--vog-rose,#d1a0b1);outline-offset:3px;
+  outline:2px solid var(--vog-rose,#ef958a);outline-offset:3px;
 }
 /* Academy v146: glass for exercise containers, NEVER selected answers or score. */
 html[data-veto-charts-glass="true"] :is(
@@ -363,15 +363,15 @@ html[data-veto-charts-glass="true"] :is(
   .academy-learning-desk__feature,.academy-learning-desk__tile,.academy-learning-desk__chart
 ) {
   border-color:var(--vog-edge,rgba(214,222,233,.145));
-  background:linear-gradient(145deg,rgba(28,32,42,.96),rgba(14,18,26,.97));
+  background:linear-gradient(145deg,rgba(28,32,42,.96),rgba(12,12,13,.97));
   box-shadow:inset 0 1px rgba(255,255,255,.052);
-  color:var(--vog-ink,#e8eaf0);
+  color:var(--vog-ink,#f2f2f3);
 }
 html[data-veto-charts-glass="true"] :is(.academy-learning-desk,.academy-practice,.veto-academy-checkpoint) {
   border-radius:18px;min-width:0;overflow-wrap:anywhere;
 }
 html[data-veto-charts-glass="true"] :is(.academy-practice,.veto-academy-checkpoint) :is(a,button):focus-visible {
-  outline:2px solid var(--vog-rose,#d1a0b1);outline-offset:3px;
+  outline:2px solid var(--vog-rose,#ef958a);outline-offset:3px;
 }
 
 /* Glass only on small, selected navigation/decision layers on capable devices. */
