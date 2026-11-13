@@ -61,7 +61,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const m=snapshot.membership;
  const active=snapshot.active&&m;
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
- const renewalAvailable=!!active&&m?.status!=="legacy"&&days<=7&&!m?.cancelAtPeriodEnd;
+ const renewalAvailable=!!active&&m?.status!=="legacy"&&m?.tier!=="RESEARCH"&&days<=7&&!m?.cancelAtPeriodEnd;
  const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
@@ -78,6 +78,8 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
     body:JSON.stringify({action:"cancel_at_period_end"}),
    });
    if(!response.ok)throw Error("CANCELLATION_FAILED");
+   const cancelled=await response.json() as {ok?:boolean};
+   if(cancelled.ok!==true)throw Error("CANCELLATION_NOT_CONFIRMED");
    const next=await fetchMembership();
    if(next)setSnapshot(next);
   }catch{setError(true);}
