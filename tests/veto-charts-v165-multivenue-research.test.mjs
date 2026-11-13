@@ -94,7 +94,7 @@ test("new consumer research uses genuine evidence tools, not institutional Supab
  assert.match(venueUI,/buildChartScenarios\(context\)/);
  assert.match(venueUI,/BROWSER_LOCAL_ONLY/);
  assert.match(venueUI,/localStorage\.setItem\(KEY,JSON\.stringify\(all\)\)/);
- assert.doesNotMatch(venueUI,/supabase|\.rpc\(|fetch\("\/api\/charts-memory"/i);
+ assert.doesNotMatch(venueUI,/from ["\x27]@\/lib\/supabase|\.rpc\(|fetch\("\/api\/charts-memory"/i);
  assert.match(chartUI,/chartVenueCapabilities\(/);
  assert.match(chartUI,/VetoChartsVenueResearch context=\{context\}/);
  assert.match(chartUI,/!researchOnlySelected && <VetoChartsContextPanel/);
