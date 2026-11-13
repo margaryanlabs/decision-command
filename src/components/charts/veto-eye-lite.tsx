@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import {useI18n} from "@/lib/i18n";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
 import { VetoWorldEye } from "@/components/world/veto-world-eye";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
@@ -16,17 +17,13 @@ import "./veto-eye-carbon.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
-  const [ru,setRu]=useState(true);
+  const {locale,setLocale}=useI18n();
+  const ru=locale==="ru";
   const [selectedNewsId,setSelectedNewsId]=useState("");
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
-  useEffect(()=>{
-    try{const saved=window.localStorage.getItem("veto-eye-lite-language");
-      setRu(saved==="ru"?true:saved==="en"?false:navigator.language.toLowerCase().startsWith("ru"));
-    }catch{setRu(navigator.language.toLowerCase().startsWith("ru"));}
-  },[]);
-  const toggleLanguage=()=>{const next=!ru;setRu(next);try{window.localStorage.setItem("veto-eye-lite-language",next?"ru":"en");}catch{/* private browsing */}};
+  const toggleLanguage=()=>setLocale(ru?"en":"ru");
   const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
   return <div className="veto-client-shell vel-shell" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
