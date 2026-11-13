@@ -73,7 +73,7 @@ test("catalog includes native/spot/HIP-3 when all provider metadata responds", a
         return response({ universe: [{ name: "io:OTHER" }] });
       throw Error("Unexpected request " + JSON.stringify(body));
     };
-    const catalog = await fetchChartMarkets();
+    const catalog = await fetchChartMarkets(undefined, { includeBinance: false });
     assert.equal(catalog.perpOk, true);
     assert.equal(catalog.spotOk, true);
     assert.equal(catalog.coverageComplete, true);
@@ -101,7 +101,7 @@ test("partial HIP-3 outage shows partial coverage, never fabricates missing mark
           tokens: [{ index: 0, name: "USDC" }, { index: 1, name: "PURR" }] });
       throw Error("Unexpected request");
     };
-    const partial = await fetchChartMarkets();
+    const partial = await fetchChartMarkets(undefined, { includeBinance: false });
     assert.equal(partial.coverageComplete, false);
     assert.equal(partial.hip3Dexes, 1);
     assert.ok(partial.markets.some(m => m.coin === "xyz:SP500"));
