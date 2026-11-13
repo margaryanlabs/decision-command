@@ -137,3 +137,19 @@ test("Glass V2 checkout styling remains scoped, readable and accessible",()=>{
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.doesNotMatch(css,/html\s*\{|body\s*\{|:root\s*\{/);
 });
+
+test("gateway outages never revoke paid access or fabricate a FREE downgrade",()=>{
+ const membership=read("src/routes/api.vc-billing.membership.ts");
+ const dashboard=read("src/components/charts/veto-charts-billing-dashboard.tsx");
+ // Only new checkout, signed IPN and reconciliation depend on payment readiness.
+ assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"\}\)/);
+ assert.match(membership,/chartsAccountSnapshot\(owner\.id\)/);
+ assert.match(membership,/paymentsReady:chartsBillingEnabled\(\)/);
+ assert.doesNotMatch(membership,/if\(!chartsBillingEnabled\(\)\)return billingJSON\(\{ok:true,ready:false,tier:"FREE"/);
+ assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"\},503\)/);
+ assert.match(dashboard,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
+ assert.match(dashboard,/Membership verification is temporarily unavailable/);
+ assert.match(dashboard,/This does not mean your paid access was revoked/);
+ assert.match(dashboard,/A verified membership remains valid through its listed date/);
+ assert.match(dashboard,/cancel_at_period_end/);
+});
