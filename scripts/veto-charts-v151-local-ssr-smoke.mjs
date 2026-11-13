@@ -40,7 +40,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const request=(path,init={})=>fetch(origin+path,{
  method:init.method??"GET",redirect:"error",cache:"no-store",
  signal:AbortSignal.timeout(6000),
- headers:{"Accept":"application/json",...(init.method?{"Content-Type":"application/json"}:{})},
+ headers:{"Accept":init.accept??"application/json",...(init.method?{"Content-Type":"application/json"}:{})},
  ...(init.body?{body:init.body}:{})
 });
 async function json(path,method="GET",body){
@@ -96,7 +96,7 @@ try{
   assert.equal(result.body.code,"PAYMENTS_NOT_OPEN");
  }
  for(const path of ["/","/veto-charts/","/eye-lite/","/community/","/academy/","/pricing/","/billing/","/account/"]){
-  const res=await request(path);
+  const res=await request(path,{accept:"text/html"});
   assert.equal(res.status,200,"SSR route not available: "+path);
   assert.match(res.headers.get("content-type")??"",/text\/html/,path);
   const html=await res.text();
