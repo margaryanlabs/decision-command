@@ -10,6 +10,33 @@ const RECENT_KEY = "veto-chart-market-recent-v1";
 const MAX_FAVORITES = 30;
 const MAX_RECENT = 12;
 
+type MarketClassFilter = "all" | "crypto" | "equity" | "index" | "commodity" | "hip3";
+const marketClassFilters: readonly MarketClassFilter[] = [
+  "all", "crypto", "equity", "index", "commodity", "hip3",
+];
+function marketClass(market: VetoMarket): Exclude<MarketClassFilter, "all"> {
+  return market.assetClass ?? (market.dex ? "hip3" : "crypto");
+}
+function className(market: VetoMarket, ru: boolean): string {
+  const kind = marketClass(market);
+  return ({
+    crypto: ru ? "Крипто" : "Crypto",
+    equity: ru ? "Контракт на акцию" : "Equity-linked perp",
+    index: ru ? "Контракт на индекс/корзину" : "Index/basket perp",
+    commodity: ru ? "Контракт на сырьё" : "Commodity-linked perp",
+    hip3: "HIP-3",
+  } as const)[kind];
+}
+const classFilterLabel = (value: MarketClassFilter, ru: boolean) =>
+  ({
+    all: ru ? "Все активы" : "All assets",
+    crypto: ru ? "Крипто" : "Crypto",
+    equity: ru ? "Акции*" : "Stocks*",
+    index: ru ? "Индексы*" : "Indices*",
+    commodity: ru ? "Сырьё*" : "Commodities*",
+    hip3: "HIP-3",
+  } as const)[value];
+
 function safeStoredCoins(key: string, limit: number): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -35,6 +62,7 @@ export function VetoMarketPicker({
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
+  const [assetFilter, setAssetFilter] = useState<MarketClassFilter>("all");
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -44,15 +72,19 @@ export function VetoMarketPicker({
   const quote = current?.quote ?? null;
   const marketKind = current?.kind ?? null;
   const identity = current
-    ? `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
+    ? current.dex
+      ? `HIP-3 ${current.dex.toUpperCase()} · PERPETUAL`
+      : `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
     : status === "loading"
       ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
       : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
 
   const { results, total } = useMemo(() => {
-    const source = onlyFavorites ? available.filter(m => favorites.includes(m.coin)) : available;
+    const byClass = assetFilter === "all" ? available
+      : available.filter(m => marketClass(m) === assetFilter);
+    const source = onlyFavorites ? byClass.filter(m => favorites.includes(m.coin)) : byClass;
     return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
-  }, [available, query, kind, favorites, recent, onlyFavorites]);
+  }, [available, query, kind, assetFilter, favorites, recent, onlyFavorites]);
 
   useEffect(() => {
     const onOutside = (event: PointerEvent) => {
@@ -104,22 +136,25 @@ export function VetoMarketPicker({
           window.requestAnimationFrame(() => searchRef.current?.focus());
         }
       }}>
-      <summary aria-label={ru ? "Выбрать криптовалюту и рынок" : "Select cryptocurrency and market"}
+      <summary aria-label={ru ? "Выбрать инструмент и рынок" : "Select instrument and market"}
         data-market-verified={current ? "true" : "false"}>
         <span className={"v43-market-symbol" + (marketKind === "spot" ? " is-spot" : "")}
-          aria-hidden="true"><VetoCryptoLogo ticker={display}/></span>
+          aria-hidden="true">{current?.dex
+            ? <span className="v151-hip3-mark">{display.slice(0, 2).toUpperCase()}</span>
+            : <VetoCryptoLogo ticker={display}/>}</span>
         <span className="v43-selected-label">
-          <strong>{display} {quote && <em>/ {quote}</em>}</strong>
+          <strong>{display} {quote && !current?.dex && <em>/ {quote}</em>}</strong>
           <small>{identity}</small>
         </span>
         <ChevronDown size={15} aria-hidden="true"/>
       </summary>
       <div className="v43-market-popover" role="group"
-        aria-label={ru ? "Поиск криптовалюты" : "Find cryptocurrency"}>
+        aria-label={ru ? "Поиск торгового инструмента" : "Find instrument"}>
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder={ru ? "Монета, тикер, пара…" : "Token, ticker, market…"}
+            placeholder={ru ? "BTC, NVDA, SP500, GOLD…" : "BTC, NVDA, SP500, GOLD…"}
+            maxLength={80}
             aria-label={ru ? "Поиск по всем доступным рынкам" : "Search all available markets"}
             autoComplete="off" spellCheck={false}/>
           {query && <button type="button" aria-label={ru ? "Очистить" : "Clear"}
@@ -138,6 +173,15 @@ export function VetoMarketPicker({
             aria-label={ru ? "Показать только избранное" : "Show favorites only"}>
             <Star size={15} fill={onlyFavorites ? "currentColor" : "none"}/>
           </button>
+        </div>
+        <div className="v43-market-filters v151-market-class-filters"
+          role="group" aria-label={ru ? "Класс инструмента" : "Asset category"}>
+          {marketClassFilters.map(value => (
+            <button type="button" key={value} aria-pressed={assetFilter === value}
+              onClick={() => setAssetFilter(value)}>
+              {classFilterLabel(value, ru)}
+            </button>
+          ))}
         </div>
         <div className="v43-market-caption" role="status">
           <span>{status === "loading" ? (ru ? "Загрузка биржевого каталога…" : "Loading exchange markets…")
@@ -159,9 +203,14 @@ export function VetoMarketPicker({
             <div role="listitem" className="v43-market-row" key={market.coin}>
               <button type="button" className="v43-market-select" aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
-                <span className="v43-row-mark" aria-hidden="true"><VetoCryptoLogo ticker={market.base} compact/></span>
-                <span className="v43-row-copy"><strong>{market.base} <em>/ {market.quote}</em></strong>
-                  <small>{market.kind === "spot" ? "SPOT" : "PERP"} · {market.venue}</small>
+                <span className="v43-row-mark" aria-hidden="true">{market.dex
+                  ? <span className="v151-hip3-mark">{market.base.slice(0, 2).toUpperCase()}</span>
+                  : <VetoCryptoLogo ticker={market.base} compact/>}</span>
+                <span className="v43-row-copy">
+                  <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
+                  <small>{market.dex
+                    ? `${className(market, ru)} · HIP-3 ${market.dex} · PERP`
+                    : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
                 </span>
                 {market.coin === coin && <Check size={17} className="v43-selected-check" aria-label={ru ? "Выбран" : "Selected"}/>}
               </button>
@@ -183,9 +232,14 @@ export function VetoMarketPicker({
           {ru ? `Показаны первые ${results.length} из ${total}. Уточните поиск, чтобы найти остальные.`
               : `Showing first ${results.length} of ${total}. Refine search to find more.`}
         </p>}
+        {available.some(m => m.dex) && <p className="v151-hip3-disclaimer">
+          {ru
+            ? "* HIP-3 — бессрочные контракты, не акции/ETF в собственности. Наличие графика не означает доступность анализа VETO или Paper Bot."
+            : "* HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}
+        </p>}
         <div className="v43-market-footer">
           <span>{ru ? "Источник: Hyperliquid" : "Source: Hyperliquid"}</span>
-          <span>PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}</span>
+          <span>PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"} · HIP-3 {available.filter(m => m.dex).length}</span>
         </div>
       </div>
     </details>
