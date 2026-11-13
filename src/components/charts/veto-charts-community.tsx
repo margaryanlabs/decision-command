@@ -41,7 +41,7 @@ type Idea = {
   researchTags:CommunityResearchTag[];
 };
 
-const sampleIdeas: Idea[] = [
+const sampleIdeas: readonly [Idea, ...Idea[]] = [
   {
     id: "example-btc", author: "VETO Research", initials: "V", symbol: "BTC", timeframe: "4H",
     direction: "long",
