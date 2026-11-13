@@ -10,7 +10,7 @@
  background:#030303;color:#fff;
  background-image:radial-gradient(ellipse 31% 24% at 81% 5%,rgba(179,74,69,.065),transparent 85%);
 }
-.vc-money :is(a,button,summary):focus-visible{outline-color:#ff725d}
+.vc-money :is(a,button,summary):focus-visible{outline-color:#c46a62}
 .vc-money-ticker{background:#060606;border-bottom:1px solid var(--vcm-line);color:#8c8c91}
 .vc-money-ticker i,.vc-money-kicker i {background:#b34a45;box-shadow:0 0 12px rgba(179,74,69,.34)}
 .vc-money-ticker b {color:#b55a4f}
@@ -20,34 +20,34 @@
 .vc-money-logo small{color:#b34a45}
 .vc-money-lang,.vc-money-account {background:#0f0f11;border-color:var(--vcm-line);color:#f1f1f2!important}
 .vc-money-account:hover,.vc-money-lang:hover{border-color:rgba(179,74,69,.45)}
-.vc-money-kicker{color:#ff806e}
+.vc-money-kicker{color:#ce8179}
 .vc-money-hero h1 em{color:#b34a45}
 .vc-money-hero-copy>p{color:#b2b2b8}
-.vc-money-cta-primary {background:linear-gradient(115deg,#ff725f,#b34a45 56%,#e3422f);
- border-color:rgba(255,132,113,.55);color:#180805!important;
+.vc-money-cta-primary {background:linear-gradient(115deg,#c46a62,#b34a45 56%,#9b403b);
+ border-color:rgba(196,106,98,.55);color:#180805!important;
  box-shadow:0 14px 34px rgba(179,74,69,.14)}
-.vc-money-cta-primary:hover{background:#ff6b58}
+.vc-money-cta-primary:hover{background:#c66c64}
 .vc-money-cta-ghost {background:#0c0c0e;border-color:rgba(255,255,255,.16)}
 .vc-money-cta-ghost:hover{border-color:rgba(179,74,69,.39)}
-.vc-money-note svg{color:#ff7d6a}
+.vc-money-note svg{color:#ca7971}
 .vc-money-terminal,.vc-money-values article {
  background:linear-gradient(140deg,rgba(23,23,26,.82),rgba(7,7,9,.91));
  border-color:rgba(255,255,255,.17);
  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .vc-money-terminal:before{background:radial-gradient(ellipse,rgba(179,74,69,.073),transparent 72%)}
 .vc-money-terminal-top,.vc-money-terminal-bottom{border-color:var(--vcm-line)}
-.vc-money-terminal-eyebrow{color:#ff806e}
+.vc-money-terminal-eyebrow{color:#ce8179}
 .vc-money-terminal-top i{background:#b34a45}
 .vc-money-flow{background:#09090a;border-color:var(--vcm-line)}
 .vc-money-flow small{color:#d48074}
-.vc-money-terminal-bottom svg{color:#ff806e}
+.vc-money-terminal-bottom svg{color:#ce8179}
 .vc-money-pricing{border-color:var(--vcm-line)}
 .vc-money-pricing-title p{color:#aaaab0}
 .vc-money-cycle {background:#09090a;border-color:var(--vcm-line)}
 .vc-money-cycle button{color:#aaaab0}
 .vc-money-cycle button[aria-pressed=true]{background:rgba(179,74,69,.095);
  border-color:rgba(179,74,69,.40);color:#fff}
-.vc-money-cycle button small{color:#ff8e7b}
+.vc-money-cycle button small{color:#d28b82}
 .vc-money-plan{background:linear-gradient(155deg,rgba(24,24,26,.84),rgba(9,9,10,.94));
  border-color:var(--vcm-line);
  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -58,29 +58,57 @@
  box-shadow:0 28px 70px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.07)}
 .vc-money-plan-pro .vc-money-plan-top {background:rgba(179,74,69,.075);
  border-bottom-color:rgba(179,74,69,.18)}
-.vc-money-plan-top span,.vc-money-plan header>span{color:#ff927f}
+.vc-money-plan-top span,.vc-money-plan header>span{color:#cf8e85}
 .vc-money-plan>p,.vc-money-plan-note{color:#a7a7ae}
 .vc-money-plan-button {background:#19191b;border-color:rgba(255,255,255,.18);color:#eee!important}
 .vc-money-plan-button:hover{background:#272123;border-color:rgba(179,74,69,.34)}
-.vc-money-plan-pro .vc-money-plan-button {background:linear-gradient(115deg,#ff725f,#b34a45);
- color:#180805!important;border-color:rgba(255,132,113,.50)}
-.vc-money-plan-pro .vc-money-plan-button:hover{background:#ff755f}
+.vc-money-plan-pro .vc-money-plan-button {background:linear-gradient(115deg,#c46a62,#b34a45);
+ color:#180805!important;border-color:rgba(196,106,98,.50)}
+.vc-money-plan-pro .vc-money-plan-button:hover{background:#c86c62}
 .vc-money-founding {border-color:rgba(179,74,69,.27);
  background:linear-gradient(125deg,#111112,#0a0a0c)}
 .vc-money-founding-art{background:radial-gradient(ellipse at 49% 51%,rgba(179,74,69,.075),transparent 64%),#080808}
 .vc-money-founding-art:before{border-color:rgba(179,74,69,.24)}
 .vc-money-founding-art:after{border-color:rgba(255,255,255,.11)}
-.vc-money-founding-art span{color:#ff806e}
+.vc-money-founding-art span{color:#ce8179}
 .vc-money-founder {background:linear-gradient(120deg,#131315,#080809);
  border-color:var(--vcm-line)}
 .vc-money-founder-mark{background:radial-gradient(circle at 40% 28%,rgba(179,74,69,.16),#090909 74%);
  border-color:rgba(179,74,69,.33)}
-.vc-money-founder-mark strong{color:#ffb09f}
+.vc-money-founder-mark strong{color:#d5a6a0}
 .vc-money-faq-questions,.vc-money-faq details,.vc-money-footer {border-color:var(--vcm-line)}
-.vc-money-faq summary svg{color:#ff806e}
+.vc-money-faq summary svg{color:#ce8179}
 .vc-money-disclaimer {background:#0d0d0f;border-color:var(--vcm-line)}
-.vc-money-disclaimer>svg{color:#ff806e}
+.vc-money-disclaimer>svg{color:#ce8179}
 @supports not ((backdrop-filter:blur(5px)) or (-webkit-backdrop-filter:blur(5px))){
  .vc-money-terminal,.vc-money-plan,.vc-money-values article{background:#111113}
 }
 @media(prefers-reduced-motion:reduce){.vc-money *{transition:none!important;animation:none!important}}
+
+/* Override legacy wine-tinted Obsidian rules with neutral Carbon pricing.
+   This applies ONLY to the consumer Charts site. */
+html[data-veto-charts-glass="true"] .vc-money {
+ --vcm-bg:#030303;--vcm-panel:#0d0d0f;--vcm-panel2:#151518;
+ --vcm-line:rgba(255,255,255,.12);--vcm-text:#f8f8fa;
+ --vcm-accent:#b34a45;--vcm-ink:#943935;--vcm-light:#ce8179;
+ background-color:#030303!important;
+ background-image:radial-gradient(ellipse 32% 23% at 87% 0%,rgba(179,74,69,.045),transparent 80%)!important;
+}
+html[data-veto-charts-glass="true"] .vc-money :is(
+ .vc-money-ticker,.vc-money-nav){background:rgba(6,6,7,.96)!important;border-color:rgba(255,255,255,.1)}
+html[data-veto-charts-glass="true"] .vc-money :is(
+ .vc-money-plan,.vc-money-founding,.vc-money-flow,.vc-money-values,.vc-money-table-wrap){
+ background:linear-gradient(145deg,#161619,#09090a)!important;
+ border-color:rgba(255,255,255,.13);
+}
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro {
+ border-color:rgba(179,74,69,.43)!important;
+ background:radial-gradient(ellipse at 80% 0%,rgba(179,74,69,.095),transparent 70%),
+ linear-gradient(145deg,#19191b,#0c0c0e)!important;
+}
+html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-money-plan-pro .vc-money-plan-button) {
+ background:linear-gradient(115deg,#c46a62,#b34a45 60%,#923d39)!important;
+ border-color:rgba(196,106,98,.50)!important;
+ color:#fff!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.11),0 12px 27px rgba(130,40,37,.13);
+}
