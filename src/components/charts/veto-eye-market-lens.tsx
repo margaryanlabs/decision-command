@@ -1,10 +1,10 @@
-import {useEffect,useState} from "react";
-import {Activity,Globe2,ShieldCheck} from "lucide-react";
+import {useEffect,useMemo,useState} from "react";
+import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp} from "lucide-react";
 import {EYE_MARKETS,eyePrice,eyeUsdCompact,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
 
 const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"};
-export function useEyeLiteMarketReport(){
+export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
  const [report,setReport]=useState<EyeMarketReport>(empty);
  const [state,setState]=useState<"loading"|"ready"|"error">("loading");
  useEffect(()=>{
@@ -13,7 +13,7 @@ export function useEyeLiteMarketReport(){
    const load=async()=>{
      controller?.abort();controller=new AbortController();
      try{
-       const response=await fetch("/api/eye-lite-market",{signal:controller.signal,cache:"no-store"});
+       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:controller.signal,cache:"no-store"});
        if(!response.ok)throw Error("MARKET_API_"+response.status);
        const raw:unknown=await response.json();
        if(!raw||typeof raw!=="object"||!Array.isArray((raw as EyeMarketReport).markets))throw Error("MARKET_SCHEMA");
@@ -23,7 +23,7 @@ export function useEyeLiteMarketReport(){
    };
    void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},90000);
    return()=>{active=false;controller?.abort();window.clearInterval(timer);};
- },[]);
+ },[selected]);
  return {report,state};
 }
 const percent=(v:number|null,digits=2)=>{
@@ -34,31 +34,100 @@ const freshness=(t:number)=>Number.isFinite(t)&&t>0&&Date.now()-t<3*60_000;
 export function VetoEyeMarketBar({report,selected,onSelect,ru}:{
  report:EyeMarketReport;selected:EyeMarketSymbol;onSelect:(symbol:EyeMarketSymbol)=>void;ru:boolean;
 }){
- const loaded=report.markets.length>0;
- return <section className="vel-mkt-bar" aria-label={ru?"Рыночные наблюдения Hyperliquid":"Hyperliquid market observations"}>
+ const [expanded,setExpanded]=useState(false);
+ const [query,setQuery]=useState("");
+ const [view,setView]=useState<"volume"|"gainers"|"losers"|"favorites">("volume");
+ const [favorites,setFavorites]=useState<string[]>([]);
+ useEffect(()=>{try{
+   const raw=JSON.parse(window.localStorage.getItem("veto-eye-market-favorites")||"[]");
+   if(Array.isArray(raw))setFavorites(raw.filter(x=>typeof x==="string").slice(0,30));
+ }catch{/* no storage */}},[]);
+ const toggleFavorite=(symbol:string)=>{
+   setFavorites(previous=>{
+     const next=previous.includes(symbol)?previous.filter(x=>x!==symbol):[...previous,symbol].slice(0,30);
+     try{window.localStorage.setItem("veto-eye-market-favorites",JSON.stringify(next));}catch{/* private mode */}
+     return next;
+   });
+ };
+ const featured=EYE_MARKETS.filter(symbol=>report.markets.some(x=>x.symbol===symbol));
+ const visibleFeatured=featured.length?featured:EYE_MARKETS;
+ const markets=useMemo(()=>{
+   const q=query.trim().toLowerCase();
+   const chosen=report.markets.filter(x=>(!q||x.symbol.toLowerCase().includes(q))&&
+     (view!=="favorites"||favorites.includes(x.symbol)));
+   return [...chosen].sort((a,b)=>view==="gainers"?b.change24hPct-a.change24hPct:
+     view==="losers"?a.change24hPct-b.change24hPct:b.volume24hUsd-a.volume24hUsd);
+ },[report.markets,query,view,favorites]);
+ return <section className="vel-mkt-bar" id="eye-lite-markets"
+    aria-label={ru?"Рынки Hyperliquid":"Hyperliquid markets"}>
    <div className="vel-mkt-bar-head">
-     <span><Activity size={15}/>{ru?"РЫНОК / НАБЛЮДЕНИЯ":"MARKET / OBSERVATIONS"}</span>
-     <small>{ru?"Источник: Hyperliquid · обновление около 90 с":"Source: Hyperliquid · roughly 90s refresh"}</small>
+     <span><Activity size={15}/>{ru?"РЫНКИ / БЕССРОЧНЫЕ КОНТРАКТЫ":"MARKETS / PERPETUALS"}</span>
+     <small>{ru?"Hyperliquid · обновление ~90 с":"Hyperliquid · refresh ~90s"}</small>
    </div>
    <div className="vel-mkt-assets">
-     {EYE_MARKETS.map(symbol=>{
+     {visibleFeatured.map(symbol=>{
        const quote=report.markets.find(x=>x.symbol===symbol);
-       return <button type="button" key={symbol} data-active={selected===symbol} onClick={()=>onSelect(symbol)}>
+       return <button type="button" key={symbol} data-active={selected===symbol}
+         disabled={report.markets.length>0&&!quote} onClick={()=>onSelect(symbol)}>
          <span className="vel-mkt-symbol"><span className="vel-mkt-orb" data-coin={symbol}/><strong>{symbol}</strong>
-           <span className="vel-mkt-change" data-move={quote?.change24hPct!==undefined?(quote.change24hPct>=0?"up":"down"):"none"}>
+           <span className="vel-mkt-change" data-move={quote?(quote.change24hPct>=0?"up":"down"):"none"}>
              {quote?percent(quote.change24hPct):"—"}
            </span></span>
          <span className="vel-mkt-numbers">
            <b>{quote?"$"+eyePrice(quote.markPx,ru):"—"}</b>
-           <small>{ru?"Волатильность · 24 ч":"Volatility · 24h"} <strong>{quote?.realizedVol24hPct!==null&&quote?.realizedVol24hPct!==undefined?
+           <small>{ru?"Вол. 24 ч":"Vol. 24h"} <strong>{quote?.realizedVol24hPct!=null?
              quote.realizedVol24hPct.toFixed(2)+"%":"—"}</strong></small>
          </span>
        </button>;
      })}
    </div>
+   <div className="vel-market-browser-trigger">
+     <span><strong>{report.markets.length}</strong> {ru?"доступных контрактов в выборке":"listed contracts in sample"}</span>
+     <button type="button" aria-expanded={expanded} aria-controls="vel-market-browser"
+       onClick={()=>setExpanded(x=>!x)}>
+       {expanded?(ru?"Скрыть рынки":"Hide markets"):(ru?"Все рынки и поиск":"All markets & search")}
+       {expanded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
+     </button>
+   </div>
+   {expanded?<div className="vel-market-browser" id="vel-market-browser">
+      <div className="vel-market-filters">
+        <label><Search size={16}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+          placeholder={ru?"Поиск: BTC, HYPE, XRP…":"Search: BTC, HYPE, XRP…"} aria-label={ru?"Поиск актива":"Search asset"}/></label>
+        <select value={view} onChange={e=>setView(e.target.value as typeof view)}
+          aria-label={ru?"Сортировка рынков":"Sort markets"}>
+          <option value="volume">{ru?"Объём 24 ч":"24h volume"}</option>
+          <option value="gainers">{ru?"Лидеры роста":"Top gainers"}</option>
+          <option value="losers">{ru?"Лидеры падения":"Top losers"}</option>
+          <option value="favorites">{ru?"Избранное":"Favorites"}</option>
+        </select>
+      </div>
+      <div className="vel-market-directory-head">
+        <span>{ru?"Контракт":"Contract"}</span><span>{ru?"Цена":"Price"}</span>
+        <span>{ru?"24 ч":"24h"}</span><span>{ru?"Объём":"Volume"}</span>
+      </div>
+      <div className="vel-market-directory">
+        {markets.map(item=><div className="vel-market-directory-row" data-active={selected===item.symbol} key={item.symbol}>
+          <button type="button" className="vel-market-favorite" aria-label={(favorites.includes(item.symbol)?
+            (ru?"Убрать из избранного ":"Remove from favorites "):(ru?"В избранное ":"Add to favorites "))+item.symbol}
+            aria-pressed={favorites.includes(item.symbol)} onClick={()=>toggleFavorite(item.symbol)}>
+            <Star size={15} fill={favorites.includes(item.symbol)?"currentColor":"none"}/></button>
+          <button type="button" className="vel-market-select" onClick={()=>onSelect(item.symbol)}>
+            <strong>{item.symbol}</strong><span>{"$"+eyePrice(item.markPx,ru)}</span>
+            <span data-move={item.change24hPct>=0?"up":"down"}>{percent(item.change24hPct)}</span>
+            <span>{eyeUsdCompact(item.volume24hUsd,ru)}</span>
+          </button>
+        </div>)}
+      </div>
+      {markets.length===0?<div className="vel-market-empty">{ru?
+        "Совпадений нет. Попробуйте другое название или фильтр.":"No matches. Try another name or filter."}</div>:null}
+      <p className="vel-market-directory-note">{ru?
+        "До 60 реальных контрактов, отобранных по обороту. Это рынок бессрочных фьючерсов Hyperliquid, не все мировые активы.":
+        "Up to 60 real contracts selected by turnover. Hyperliquid perpetuals, not all global assets."}</p>
+    </div>:null}
    <div className="vel-mkt-bar-foot">
-     <span><ShieldCheck size={12}/>{loaded?(ru?"Фактические данные; волатильность по часовым свечам":"Observed data; volatility from hourly candles"):
-       (report.observedAt===0?(ru?"Загружаем рыночные данные…":"Loading market data…"):(ru?"Котировки недоступны — значения не подставляются":"Prices unavailable — no fabricated values"))}</span>
+     <span><ShieldCheck size={12}/>{report.markets.length?
+        (ru?"Реальные котировки; волатильность — по закрытым свечам при наличии":"Observed prices; volatility uses closed candles where available"):
+        (report.observedAt===0?(ru?"Загрузка котировок…":"Loading quotes…"):(ru?"Источник недоступен":"Source unavailable"))}</span>
      <span>{ru?"Не прогноз · не торговый сигнал":"Not a forecast · not a trading signal"}</span>
    </div>
  </section>;
