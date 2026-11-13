@@ -1,0 +1,118 @@
+/* V164: Binance/HIP-3 read-only research navigation; no false VETO Decisions.
+ * True black with neutral glass and restrained VETO red. Mobile scroll target. */
+.v10-workspace .vc164-market-study {
+  scroll-margin-top: 136px;
+  margin: 16px clamp(12px,2.5vw,34px) 28px;
+  padding: clamp(18px,3vw,30px);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  color: #f5f5f6;
+  background: linear-gradient(146deg,rgba(255,255,255,.047),rgba(255,255,255,.014) 65%),
+              #0b0b0d;
+  box-shadow: 0 14px 48px rgba(0,0,0,.22);
+  overflow: hidden;
+  min-width: 0;
+}
+.v10-workspace .vc164-market-study-head {
+  display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+  padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.12);
+}
+.v10-workspace .vc164-market-study-head>div{min-width:0}
+.v10-workspace .vc164-market-study-head small{
+  display:block;color:#d68c86;font:650 10px/1.6 ui-monospace,monospace;
+  letter-spacing:.12em;
+}
+.v10-workspace .vc164-market-study-head h2 {
+  font-size:clamp(23px,4vw,34px);line-height:1.16;letter-spacing:-.04em;
+  font-weight:800;margin:9px 0 8px;color:inherit;
+}
+.v10-workspace .vc164-market-study-head p{
+  color:#b1b2b6;line-height:1.6;font-size:12px;
+  overflow-wrap:anywhere;margin:0;
+}
+.v10-workspace .vc164-market-study-head>button {
+  flex:none;display:grid;place-items:center;width:40px;height:40px;
+  border-radius:11px;border:1px solid rgba(255,255,255,.17);
+  background:rgba(255,255,255,.035);color:inherit;
+}
+.v10-workspace .vc164-market-study-body{padding:18px 0 8px}
+.v10-workspace .vc164-market-study-body>p{
+  font-size:13px;color:#c6c6c9;line-height:1.8;max-width:760px;
+}
+.v10-workspace .vc164-market-study-facts{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  margin:17px 0;
+}
+.v10-workspace .vc164-market-study-facts>div{
+  min-width:0;border-radius:12px;padding:13px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.11);
+}
+.v10-workspace .vc164-market-study-facts small{
+  display:block;color:#9c9da2;font-size:11px;line-height:1.55;
+}
+.v10-workspace .vc164-market-study-facts strong{
+  display:block;margin-top:7px;color:inherit;font-size:14px;
+  overflow-wrap:anywhere;
+}
+.v10-workspace .vc164-market-study-action {
+  display:inline-flex;gap:8px;align-items:center;justify-content:center;
+  min-height:45px;margin-top:9px;border-radius:11px;padding:10px 17px;
+  border:1px solid rgba(213,91,80,.42);background:rgba(210,68,60,.085);
+  color:#f7f7f8;font-weight:700;font-size:12px;
+}
+.v10-workspace .vc164-market-study-action:hover{
+  border-color:rgba(225,99,89,.64);background:rgba(215,74,66,.15);
+}
+.v10-workspace .vc164-market-study-observations{
+  display:grid;gap:8px;margin-top:19px;
+}
+.v10-workspace .vc164-market-study-observations>button{
+  min-height:64px;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;text-align:left;padding:11px 14px;border-radius:12px;
+  background:rgba(255,255,255,.027);border:1px solid rgba(255,255,255,.11);
+  color:#f1f1f2;
+}
+.v10-workspace .vc164-market-study-observations>button:hover{
+  background:rgba(255,255,255,.055);border-color:rgba(210,88,80,.38);
+}
+.v10-workspace .vc164-market-study-observations>button span{min-width:0}
+.v10-workspace .vc164-market-study-observations>button strong{
+  display:block;font-size:13px;font-weight:750;
+}
+.v10-workspace .vc164-market-study-observations>button small{
+  display:block;margin-top:5px;font-size:10px;color:#a4a4aa;
+}
+.v10-workspace .vc164-market-study-observations>button span:last-child{
+  display:flex;align-items:center;gap:9px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;font-size:13px;
+}
+.v10-workspace .vc164-market-study>footer{
+  font-size:10px;letter-spacing:.04em;color:#929298;
+  border-top:1px solid rgba(255,255,255,.1);padding-top:16px;margin-top:15px;
+}
+.v10-workspace[data-theme="light"] .vc164-market-study{
+  background:linear-gradient(140deg,rgba(0,0,0,.015),rgba(0,0,0,0)),#fff;
+  color:#191919;border-color:rgba(0,0,0,.16);box-shadow:0 12px 35px rgba(0,0,0,.09);
+}
+.v10-workspace[data-theme="light"] .vc164-market-study :is(.vc164-market-study-head,
+ .vc164-market-study-observations>button,.vc164-market-study-facts>div,.vc164-market-study>footer) {
+  border-color:rgba(0,0,0,.13);
+}
+.v10-workspace[data-theme="light"] .vc164-market-study :is(.vc164-market-study-head p,
+ .vc164-market-study-body>p,.vc164-market-study-facts small,
+ .vc164-market-study-observations>button small,.vc164-market-study>footer){color:#525259}
+.v10-workspace[data-theme="light"] .vc164-market-study :is(.vc164-market-study-head>button,
+ .vc164-market-study-observations>button,.vc164-market-study-facts>div){
+  color:#171719;background:rgba(0,0,0,.032);
+}
+.v10-workspace[data-theme="light"] .vc164-market-study-action{color:#18181a}
+@media (max-width:680px) {
+  .v10-workspace .vc164-market-study{
+    scroll-margin-top:132px;
+    margin:14px 12px 108px;padding:17px 15px;border-radius:16px;
+  }
+  .v10-workspace .vc164-market-study-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v10-workspace .vc164-market-study-observations>button{
+    min-height:66px;padding:12px 11px;
+  }
+}
