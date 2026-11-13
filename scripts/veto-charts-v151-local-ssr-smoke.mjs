@@ -132,6 +132,15 @@ try{
  assert.match(appearance,/veto:appearance-change/);
  assert.match(chart,/veto:appearance-change/);
  assert.doesNotMatch(chart,/veto-terminal-v19-theme/,"Chart must not persist a conflicting theme");
+ const inspector=source("src/components/charts/veto-charts-context-panel.tsx");
+ const receiptCss=source("src/components/charts/veto-terminal-source-receipt.css");
+ const globalNavCss=source("src/components/charts/veto-charts-global-nav.css");
+ assert.match(inspector,/VETO <em>CHARTS<\/em>/,"Research panel must identify consumer Charts");
+ assert.doesNotMatch(inspector,/>V94<\/b>/,"No internal V94 badge in user-facing panel");
+ assert.match(receiptCss,/max-height:min\(36dvh,290px\)/,"Mobile source receipt must be bounded");
+ assert.match(globalNavCss,/\.v18-locale/);
+ assert.match(globalNavCss,/\.v18-signin/);
+
  const landingSource=source("src/components/charts/veto-charts-v86-landing.tsx");
  const communitySource=source("src/components/charts/veto-charts-community.tsx");
  const communitySkin=source("src/components/charts/veto-community-neutral-v158.css");
