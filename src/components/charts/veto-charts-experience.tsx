@@ -1022,7 +1022,9 @@ export function VetoChartsExperience() {
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
-  const hip3Selected = !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)?.dex;
+  // Persisted HIP-3 identity remains synthetic even during metadata reloads.
+  const hip3Selected = symbol.includes(":") ||
+    !!markets.find(m => m.coin === symbol)?.dex;
   function inspect(id: string, recenter = true, openEvidence = true) {
     const object = objects.find((o) => o.id === id);
     if (!object) return;
