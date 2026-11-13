@@ -1,0 +1,31 @@
+import {createFileRoute} from "@tanstack/react-router";
+import {chartsAccountSnapshot,chartsBillingEnabled,chartsServiceReady,cancelChartsRenewal,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
+import {billingJSON,billingFailure,permittedBillingWrite,readSmallBody} from "@/lib/veto-charts-billing-http.server";
+export const Route=createFileRoute("/api/vc-billing/membership")({
+ server:{handlers:{
+  GET:async({request})=>{
+   // Merchant acceptance can be disabled without revoking an already verified paid term.
+   // Do not manufacture FREE when owner-only billing storage remains available.
+   if(!chartsServiceReady())return billingJSON({ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"});
+   const owner=await verifyChartsOwner(request);
+   if(!owner)return billingJSON({ok:false,code:"AUTH_REQUIRED"},401);
+   try{return billingJSON({ok:true,ready:true,paymentsReady:chartsBillingEnabled(),...await chartsAccountSnapshot(owner.id)});}
+   catch(e){return billingFailure(e);}
+  },
+  POST:async({request})=>{
+   // Manual end-of-term preference is not a new payment; retain self-service
+   // even if the gateway is offline or payment acceptance has been disabled.
+   if(!chartsServiceReady())return billingJSON({ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"},503);
+   if(!permittedBillingWrite(request))return billingJSON({ok:false,code:"BAD_ORIGIN"},403);
+   const owner=await verifyChartsOwner(request);
+   if(!owner)return billingJSON({ok:false,code:"AUTH_REQUIRED"},401);
+   const body=await readSmallBody(request);
+   if(!body||body["action"]!=="cancel_at_period_end")
+    return billingJSON({ok:false,code:"UNKNOWN_ACTION"},400);
+   try{
+    const cancelled=await cancelChartsRenewal(owner.id);
+    return billingJSON({...cancelled,recurring:false});
+   }catch(e){return billingFailure(e);}
+  },
+ }},
+});

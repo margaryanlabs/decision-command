@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { verifySupabaseUser } from "@/lib/supabase-auth.server";
 import { getUserPaymentOrderStatus } from "@/lib/commerce.server";
+import {vetoPaymentsEnabled} from "@/lib/nowpayments.server";
 
 /** Read-only status scoped by the verified session on each poll. This route
  * cannot acknowledge funds or grant a subscription by itself. */
@@ -8,6 +9,9 @@ export const Route = createFileRoute("/api/payments/now/status")({
   server: {
     handlers: {
       GET: async ({request}) => {
+        if (!vetoPaymentsEnabled()) {
+          return Response.json({ok:false,code:"PAYMENTS_DISABLED"}, {status:503,headers:{"cache-control":"no-store"}});
+        }
         const user = await verifySupabaseUser(request);
         if (!user) return Response.json({ok:false,code:"AUTH_REQUIRED"},{status:401,headers:{"cache-control":"private, no-store"}});
         const orderId = new URL(request.url).searchParams.get("orderId") || "";

@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+/**
+ * V151 real Nitro boundary test. Starts the built SSR server locally with all
+ * merchant/private-memory credentials stripped. Does not send OTP or create orders.
+ * A static site alone cannot pass this test.
+ */
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {createServer} from "node:net";
+import {once} from "node:events";
+
+const port=await new Promise((resolve,reject)=>{
+ const server=createServer();
+ server.once("error",reject);
+ server.listen(0,"127.0.0.1",()=>{
+  const address=server.address();
+  if(!address||typeof address==="string")return reject(Error("QA_PORT_UNAVAILABLE"));
+  server.close(error=>error?reject(error):resolve(address.port));
+ });
+});
+const origin="http://127.0.0.1:"+port;
+const child=spawn(process.execPath,[".output/server/index.mjs"],{
+ env:{...process.env,PORT:String(port),NITRO_PORT:String(port),
+  HOST:"127.0.0.1",NITRO_HOST:"127.0.0.1",
+  VETO_CHARTS_PAYMENTS_ENABLED:"false",
+  VETO_CHARTS_NOWPAYMENTS_API_KEY:"",
+  VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:"",
+  VETO_CHARTS_SUPABASE_SECRET_KEY:"",
+  VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:"",
+  SUPABASE_SERVICE_ROLE_KEY:"",
+  VETO_CHART_MEMORY_WRITE_ENABLED:"false"},
+ stdio:["ignore","pipe","pipe"]
+});
+let launchError=null;
+let tail="";
+child.on("error",e=>{launchError=e;});
+for(const stream of [child.stdout,child.stderr])
+ stream.on("data",chunk=>{tail=(tail+String(chunk)).slice(-1000);});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const request=(path,init={})=>fetch(origin+path,{
+ method:init.method??"GET",redirect:init.accept==="text/html"?"follow":"error",cache:"no-store",
+ signal:AbortSignal.timeout(6000),
+ headers:{"Accept":init.accept??"application/json",...(init.method?{"Content-Type":"application/json"}:{})},
+ ...(init.body?{body:init.body}:{})
+});
+async function json(path,method="GET",body){
+ const res=await request(path,{method,body});
+ const contentType=res.headers.get("content-type")??"";
+ assert.match(contentType,/application\/json/i,path+" must be JSON, not HTML fallback");
+ assert.match(res.headers.get("cache-control")??"",/no-store/i,path+" must not cache");
+ const raw=await res.text();
+ assert.ok(raw.length<14_000,path+" response must be bounded");
+ const payload=JSON.parse(raw);
+ assert.equal(typeof payload,"object");
+ assert.ok(!Array.isArray(payload));
+ return {status:res.status,body:payload};
+}
+try{
+ assert.notEqual(process.env["VETO_CHARTS_PAYMENTS_ENABLED"],"true",
+  "QA refuses to run while payment activation is requested");
+ let ready=false;
+ for(let i=0;i<100;i++){
+  if(launchError||child.exitCode!==null)throw Error("NITRO_EXITED_BEFORE_READY");
+  try{
+   const r=await request("/api/charts-server-health");
+   if(r.status===200){ready=true;break;}
+  }catch{}
+  await pause(250);
+ }
+ assert.ok(ready,"V151 real SSR failed to launch with public Charts config");
+ const health=await json("/api/charts-server-health");
+ assert.equal(health.status,200);
+ assert.equal(health.body.chartsIdentity,"CHARTS_ONLY");
+ assert.equal(health.body.memoryStore,"NOT_CONFIGURED");
+ assert.equal(health.body.prospectiveWritesEnabled,false);
+ assert.equal(health.body.authorizesTrade,false);
+ const available=await json("/api/vc-billing/availability");
+ assert.equal(available.status,200);
+ assert.equal(available.body.ready,false);
+ assert.deepEqual(available.body.plans,[]);
+ assert.equal(available.body.recurring,false);
+ const membership=await json("/api/vc-billing/membership");
+ assert.equal(membership.status,200);
+ assert.equal(membership.body.ready,false);
+ assert.equal(membership.body.code,"MEMBERSHIP_NOT_CONFIGURED");
+ assert.equal(membership.body.tier,undefined,"Never label an unverifiable membership FREE");
+ assert.equal(membership.body.active,undefined,"Never invent inactive entitlement");
+ const denied=[
+  ["/api/vc-billing/status","GET"],
+  ["/api/vc-billing/checkout","POST"],
+  ["/api/vc-billing/reconcile","POST"],
+  ["/api/vc-billing/nowpayments/ipn","POST"],
+ ];
+ for(const [path,method] of denied){
+  const result=await json(path,method,method==="POST"?"{}":undefined);
+  assert.equal(result.status,503,method+" "+path+" must be closed");
+  assert.equal(result.body.code,"PAYMENTS_NOT_OPEN");
+ }
+ const cancelled=await json("/api/vc-billing/membership","POST",'{"action":"cancel_at_period_end"}');
+ assert.equal(cancelled.status,503);
+ assert.equal(cancelled.body.code,"MEMBERSHIP_NOT_CONFIGURED",
+  "Without storage credentials, cancellation must remain unavailable");
+ for(const path of ["/","/veto-charts/","/eye-lite/","/community/","/academy/","/pricing/","/billing/","/account/"]){
+  let res;
+  try{res=await request(path,{accept:"text/html"});}
+  catch(error){throw Error("SSR_HTML_FETCH_"+path+"_"+(error instanceof Error?error.message:"UNKNOWN"));}
+  assert.equal(res.status,200,"SSR route not available: "+path);
+  assert.match(res.headers.get("content-type")??"",/text\/html/,path);
+  const html=await res.text();
+  assert.ok(html.length>1000&&/VETO/i.test(html),"No actual SSR output "+path);
+  assert.ok(!html.includes("veto-home-hero"),"Institutional landing leaked to consumer "+path);
+ }
+ console.log("PASS V151 Nitro SSR: consumer pages, public health, merchant payments closed, membership UNVERIFIED not fake FREE, no private Memory");
+}catch(error){
+ console.error("FAIL V151 Nitro boundary:",error instanceof Error?error.message.slice(0,250):"unknown");
+ if(child.exitCode!==null)console.error("Nitro process exited:",child.exitCode);
+ process.exitCode=1;
+}finally{
+ if(child.exitCode===null){
+  const exited=once(child,"exit").catch(()=>{});
+  child.kill("SIGTERM");
+  await Promise.race([exited,pause(2000)]);
+  if(child.exitCode===null)child.kill("SIGKILL");
+ }
+}

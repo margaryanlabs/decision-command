@@ -12,13 +12,14 @@ import "./veto-eye-lite.css";
 import "./veto-eye-v5.css";
 import "./veto-eye-v6.css";
 import "./veto-eye-market-directory.css";
+import "./veto-eye-carbon.css";
 
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const [ru,setRu]=useState(true);
   const [selectedNewsId,setSelectedNewsId]=useState("");
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
-  const {report:marketReport}=useEyeLiteMarketReport(selectedMarket);
+  const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   useEffect(()=>{
     try{const saved=window.localStorage.getItem("veto-eye-lite-language");
@@ -57,7 +58,8 @@ export function VetoEyeLitePage() {
           <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
         </div>
       </div>
-      <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}/>
+      <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
+        marketState={marketState} onRetry={reloadMarket}/>
       <div className="vel-world-frame">
         <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode
           context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}

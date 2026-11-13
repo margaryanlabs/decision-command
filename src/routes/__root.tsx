@@ -23,6 +23,7 @@ import researchPremiumCss from "../research-premium-2026.css?url";
 import responsiveSafetyCss from "../responsive-safety.css?url";
 import researchVisualSystemCss from "../research-visual-system.css?url";
 import vetoLightAppearanceCss from "../veto-light-appearance.css?url";
+import vetoChartsObsidianGlassCss from "@/components/charts/veto-charts-obsidian-glass.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -123,6 +124,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // design-system + responsive CSS keep their established final positions.
       { rel: "stylesheet", href: vetoLightAppearanceCss },
       { rel: "stylesheet", href: vetoDesignSystemCss },
+      // Scoped product glass; institutional Decision Command never receives this sheet.
+      ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
       // Touch, safe-area and small-screen constraints must remain last.
       { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
@@ -137,7 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
