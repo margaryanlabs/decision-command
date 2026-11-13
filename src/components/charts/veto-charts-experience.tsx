@@ -139,6 +139,7 @@ import { VetoLiveMarketStrip } from "./veto-live-market-strip";
 import { VetoBinanceFuturesContext } from "./veto-binance-futures-context";
 import {chartVenueCapabilities} from "@/domain/chart-venue-capabilities";
 import {VetoChartsVenueResearch} from "./veto-charts-v165-venue-research";
+import {VetoChartsVenueOverview} from "./veto-charts-v167-market-overview";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
@@ -195,6 +196,7 @@ import "./veto-charts-academy-entry.css";
 import "./veto-autotrade.css";
 import "./veto-charts-v161-mobile-polish.css";
 import "./veto-charts-v166-mobile-scroll-sources.css";
+import "./veto-charts-v167-market-overview.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
@@ -1643,48 +1645,6 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
-        <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
-          <summary>
-            <strong>{ru?"Источники рынка":"Market sources"}</strong>
-            <small>{ru?"Проверка подключения":"Connection verification"}</small>
-            <span>{catalogStatus==="loading"?(ru?"Загрузка":"Loading"):
-              catalogStatus==="ready"?(ru?"КАТАЛОГ ПОЛНЫЙ":"CATALOG READY"):
-              (ru?"ЧАСТИЧНЫЕ ДАННЫЕ":"PARTIAL COVERAGE")}</span>
-          </summary>
-          <div className="vc166-sources-grid">
-            {([
-              {id:"hl-perp",label:"Hyperliquid Perpetual",
-                ok:perpOk&&markets.some(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex),
-                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex).length},
-              {id:"hl-spot",label:"Hyperliquid Spot",
-                ok:spotOk,count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="spot").length},
-              {id:"hip3",label:"HIP-3 Perpetual",
-                ok:perpOk&&markets.some(m=>!!m.dex),
-                count:markets.filter(m=>!!m.dex).length},
-              {id:"bn-spot",label:"Binance Spot",
-                ok:binanceSpotOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="spot").length},
-              {id:"bn-usdm",label:"Binance USD-M",
-                ok:binanceUsdmOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="perp").length},
-            ] as const).map(feed=><div key={feed.id}
-              data-source-state={catalogStatus==="loading"?"loading":feed.ok?"verified":"missing"}>
-              <strong>{feed.label}</strong>
-              <span>{catalogStatus==="loading"?(ru?"Проверяем":"Checking"):
-                feed.ok?(ru?"Каталог получен":"Catalog received"):
-                (ru?"Не подтверждён":"Unverified")}</span>
-              {catalogStatus!=="loading"&&feed.ok&&
-                <span>{feed.count} {ru?"инструментов":"instruments"}</span>}
-            </div>)}
-          </div>
-          <div className="vc166-sources-foot">
-            <p>{ru?"Доступность каталога не подтверждает свежесть свечей. Выбранный рынок: ":
-              "Catalog availability does not verify candle freshness. Selected market: "}
-              <strong>{symbol} · {result.status}</strong>
-              {ru?" · HIP-3 — контракты, не реальные акции.":" · HIP-3 contracts are not shares."}</p>
-            <button type="button" onClick={()=>setCatalogReload(v=>v+1)}>
-              {ru?"Перепроверить источники":"Recheck sources"}
-            </button>
-          </div>
-        </details>
         {savedMarketLinkError && <div className="v74-market-link-note" role="status">
           <span>{ru
             ? "Сохранённый рынок по ссылке не подтверждён текущими данными биржи. Выберите доступный инструмент в каталоге."
@@ -2073,17 +2033,6 @@ export function VetoChartsExperience() {
                 </button>
               </form>
             )}
-            {researchOnlySelected && <div className="v10-integrity-banner" role="status"
-              data-hip3-observation-only={hip3Selected ? "true" : undefined}
-              data-binance-observation-only={binanceSelected ? "true" : undefined}>
-              {binanceSelected
-                ? ru
-                  ? "BINANCE SPOT / USD-M · только проверенные закрытые свечи. VETO Decision, Paper Bot и Hyperliquid-потоки для этой пары не подключены."
-                  : "BINANCE SPOT / USD-M · verified closed candles only. VETO Decision, Paper Bot and Hyperliquid streams are not connected for this pair."
-                : ru
-                  ? "HIP-3 PERPETUAL · не акция или ETF. График и техническая структура — исследовательские. VETO Decision и Paper Bot для этого контракта пока недоступны."
-                  : "HIP-3 PERPETUAL · not a share or ETF. Chart and structure are observational. VETO Decision and Paper Bot are not available for this contract yet."}
-            </div>}
             {(result.status !== "READY" || replay) && (
               <div
                 className={"v10-integrity-banner " + (replay ? "historical" : "")}
@@ -2992,6 +2941,69 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
+        {!focus && researchOnlySelected && <VetoChartsVenueOverview
+          context={context} capabilities={marketCapabilities} ru={ru}
+          onOpen={(name)=>{
+            setResearchDock(name);setPanelOpen(false);setMoreOpen(false);setTimelineOpen(false);
+            scrollToVenueResearch();
+          }}
+          onTop={()=>{
+            document.querySelector(".v10-chart-column")?.scrollIntoView({
+              behavior:"smooth",block:"start",
+            });
+          }}
+          onInspect={(id)=>{
+            const object=objects.find(o=>o.id===id &&
+              o.symbol===symbol&&o.interval===interval&&
+              o.source===marketCapabilities.candleSource&&
+              result.lastCloseTime!==null&&o.confirmedAt<=result.lastCloseTime);
+            if(!object||!marketCapabilities.technical)return;
+            inspect(id,true,false);
+            window.requestAnimationFrame(()=>document.querySelector(".v10-chart-column")
+              ?.scrollIntoView({behavior:"smooth",block:"start"}));
+          }}/>}
+        <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
+          <summary>
+            <strong>{ru?"Источники рынка":"Market sources"}</strong>
+            <small>{ru?"Проверка подключения":"Connection verification"}</small>
+            <span>{catalogStatus==="loading"?(ru?"Загрузка":"Loading"):
+              catalogStatus==="ready"?(ru?"КАТАЛОГ ПОЛНЫЙ":"CATALOG READY"):
+              (ru?"ЧАСТИЧНЫЕ ДАННЫЕ":"PARTIAL COVERAGE")}</span>
+          </summary>
+          <div className="vc166-sources-grid">
+            {([
+              {id:"hl-perp",label:"Hyperliquid Perpetual",
+                ok:perpOk&&markets.some(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex),
+                count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="perp"&&!m.dex).length},
+              {id:"hl-spot",label:"Hyperliquid Spot",
+                ok:spotOk,count:markets.filter(m=>m.venue==="Hyperliquid"&&m.kind==="spot").length},
+              {id:"hip3",label:"HIP-3 Perpetual",
+                ok:perpOk&&markets.some(m=>!!m.dex),
+                count:markets.filter(m=>!!m.dex).length},
+              {id:"bn-spot",label:"Binance Spot",
+                ok:binanceSpotOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="spot").length},
+              {id:"bn-usdm",label:"Binance USD-M",
+                ok:binanceUsdmOk,count:markets.filter(m=>m.venue==="Binance"&&m.kind==="perp").length},
+            ] as const).map(feed=><div key={feed.id}
+              data-source-state={catalogStatus==="loading"?"loading":feed.ok?"verified":"missing"}>
+              <strong>{feed.label}</strong>
+              <span>{catalogStatus==="loading"?(ru?"Проверяем":"Checking"):
+                feed.ok?(ru?"Каталог получен":"Catalog received"):
+                (ru?"Не подтверждён":"Unverified")}</span>
+              {catalogStatus!=="loading"&&feed.ok&&
+                <span>{feed.count} {ru?"инструментов":"instruments"}</span>}
+            </div>)}
+          </div>
+          <div className="vc166-sources-foot">
+            <p>{ru?"Доступность каталога не подтверждает свежесть свечей. Выбранный рынок: ":
+              "Catalog availability does not verify candle freshness. Selected market: "}
+              <strong>{symbol} · {result.status}</strong>
+              {ru?" · HIP-3 — контракты, не реальные акции.":" · HIP-3 contracts are not shares."}</p>
+            <button type="button" onClick={()=>setCatalogReload(v=>v+1)}>
+              {ru?"Перепроверить источники":"Recheck sources"}
+            </button>
+          </div>
+        </details>
         {researchOnlySelected && researchDock &&
           <VetoChartsVenueResearch context={context} capabilities={marketCapabilities}
             tab={researchDock} ru={ru} onClose={()=>setResearchDock(null)}
