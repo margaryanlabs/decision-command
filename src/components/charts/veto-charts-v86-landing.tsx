@@ -177,7 +177,7 @@ export function VetoChartsLanding(){
           <div className="vc92-release-rail">
             <span className="vc92-beacon" aria-hidden="true"/>
             <span>VETO / MARKET INTELLIGENCE</span>
-            <b>V109 · RESEARCH CINEMA</b>
+            <b>RESEARCH · EVIDENCE FIRST</b>
           </div>
           <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
             VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
@@ -190,7 +190,7 @@ export function VetoChartsLanding(){
               {t.explore}<ArrowUpRight size={20}/>
             </Link>
             <Link to={memberLink(signedIn)} className="vc86-cta-secondary">
-              {signedIn?(ru?"Личный кабинет":"Dashboard"):t.create}<ArrowRight size={18}/>
+              {signedIn?(ru?"Личный кабинет":"Dashboard"):existingUserOnly?t.logIn:t.create}<ArrowRight size={18}/>
             </Link>
           </div>
           <div className="vc92-hero-evidence vc106-hero-evidence" aria-label={ru?"Этапы аналитики":"Research steps"}>
@@ -198,16 +198,16 @@ export function VetoChartsLanding(){
             <span><b>02</b>{ru?"ПРОВЕРЯЙ":"VERIFY"}</span>
             <span><b>03</b>{ru?"ОБЪЯСНЯЙ":"EXPLAIN"}</span>
           </div>
-          <div className="vc86-email-note"><LockKeyhole size={16}/><span>{t.authNote}</span></div>
+          <div className="vc86-email-note"><LockKeyhole size={16}/><span>{existingUserOnly?(ru?"Регистрация новых аккаунтов пока закрыта. Уже зарегистрированные пользователи могут войти по email-коду.":"New registrations are temporarily closed. Existing members can sign in with an email code."):t.authNote}</span></div>
         </div>
         <div className="vc92-visual-shell vc106-visual-shell">
           <div className="vc92-visual-topline">
             <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
-            <strong>V109 / INTERACTIVE EVIDENCE</strong>
+            <strong>CHARTS / INTERACTIVE EVIDENCE</strong>
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // V109 EVIDENCE CINEMA</span>
+            <span>VETO // RESEARCH PREVIEW</span>
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
