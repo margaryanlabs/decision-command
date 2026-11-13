@@ -46,3 +46,18 @@ Recorded 2026-11-13. **Candidate only; not production-certified.**
 ## Release decision
 **NO-GO for live / DNS / paid transactions today until those external gates pass.**
 Preview may remain visible as a clearly identified source-backed QA showcase, with no fake Auth/payment readiness claims. Safe feature-specific release can occur when individually verified.
+
+## 2026-11-13 V151 membership continuity and public RLS hardening
+
+The newer isolated SSR candidate fixes a commercial trust bug: when accepting new NOWPayments deposits is disabled or offline, an already paid owner's server-verified entitlement must not silently become "FREE".
+- Distinct gates: merchant readiness only opens new checkout and signed reconciliation/IPN; existing membership GET and manual renewal preference use the separate Charts-only server storage readiness and the authenticated owner.
+- If service-backed membership verification is unavailable, the response must say `ready:false / MEMBERSHIP_NOT_CONFIGURED`, without inventing a downgraded plan, order history, or active=false.
+- The account UI now displays a clear temporary verification state, not an empty section or misleading FREE badge; checkout links are hidden while gateway acceptance is off. Confirmed paid periods remain visible when private Charts server storage is configured.
+- Cancellation checks the server's `ok:true` result before reflecting state. Research owners are not routed into a Pro checkout as an implicit downgrade.
+- `scripts/veto-charts-v151-local-ssr-smoke.mjs` exercises no-secret payment-denied and membership-unverified behavior on a real local Nitro build.
+- `scripts/veto-charts-v152-public-rls-preflight.mjs` performs **anonymous, read-only live Data API tests** against 11 owner/private consumer Charts table families. It never prints private row contents or requires privileged secrets.
+- `scripts/veto-charts-v151-two-owner-rls-acceptance.mjs` is a **separate strict operator-only acceptance** that requires A and B confirmed real owner JWTs supplied in protected environment, asserts each owner sees its own actual profile and not the other's, and will mark other empty private table families INCONCLUSIVE rather than falsely PASS. Not run without real verified accounts and test fixtures; do not add JWTs or secrets to GitHub, static frontend build, or public QA service environment.
+- The 11 anonymous table checks passed at Render SSR QA deploy `dep-dbrcjqlg1s2s7383rer0` on source `6b869c36b77104162cb882995847fa1a8d41ced8`; the latest membership UI changes require another immutable SHA build and sign-off.
+- No new SQL or direct Supabase mutation occurred. Actual subscriptions with merchant disabled require a service-configured **private isolated** QA target and owner fixture; they cannot be proven on the public no-service-secret QA site.
+
+**Still NO-GO for full paid launch and new registration** without real A/B owner tests and genuine signed payment/refund flows. Read-only RLS inspection alone is not a substitute for user isolation.
