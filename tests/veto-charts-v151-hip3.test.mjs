@@ -143,7 +143,7 @@ test("picker and paper actions remain contract-specific and fail closed for HIP-
   assert.match(picker, /not owned shares\/ETFs/);
   assert.match(picker, /assetFilter/);
   assert.match(workspace, /setCatalogStatus\(result.coverageComplete \? "ready" : "degraded"\)/);
-  assert.match(workspace, /memberExperienceEnabled && !hip3Selected/);
-  assert.match(workspace, /!replaying&&!hip3Selected/);
-  assert.match(workspace, /autoTradeOpen && !hip3Selected/);
+  assert.match(workspace, /memberExperienceEnabled && !researchOnlySelected/);
+  assert.match(workspace, /!replaying&&!researchOnlySelected/);
+  assert.match(workspace, /autoTradeOpen && !researchOnlySelected/);
 });
