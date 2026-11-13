@@ -120,16 +120,36 @@ test("Founding access remains protected from overselling and is not automaticall
 });
 
 
-test("Glass V2 checkout styling remains scoped, readable and accessible",()=>{
+test("Checkout and pricing use VETO red/black design with local accessible glass only",()=>{
  const css=read("src/components/charts/veto-charts-billing-glass.css");
+ const priceCss=read("src/components/charts/veto-charts-membership-brand.css");
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ const pricing=read("src/components/charts/veto-charts-membership.tsx");
  assert.match(checkout,/import "\.\/veto-charts-billing-glass\.css"/);
+ assert.match(pricing,/import "\.\/veto-charts-membership-brand\.css"/);
+ assert.match(checkout,/className="vc-billing-logo"/);
+ assert.match(checkout,/src="\/veto-mark\.svg"/);
  assert.match(checkout,/className="vc-billing-progress"/);
  assert.match(checkout,/aria-current=\{index\+1===currentStep\?"step":undefined\}/);
- assert.match(css,/\.vc-billing-card\{/);
- assert.match(css,/backdrop-filter:blur\(30px\)/);
+ for(const token of [".vc-billing-card {",".vc-billing-locked {",
+  "backdrop-filter:blur(26px)","--vcb-red:#ff553d","background:#030303"]){
+  assert.ok(css.includes(token),token);
+ }
+ assert.match(priceCss,/\.vc-money \{/);
+ assert.match(priceCss,/#ff553d/);
+ assert.doesNotMatch(css,/#8eb9c7|#a9475e|#714b66|#265164/i);
  assert.match(css,/@supports not/);
- assert.match(css,/@media\(max-width:550px\)/);
+ assert.match(css,/@media\(max-width:560px\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
- assert.doesNotMatch(css,/html\s*\{|body\s*\{|:root\s*\{/);
+ assert.doesNotMatch(css,/(?:^|\n)\s*(?:html|body|:root)\s*\{/);
 });
+test("Disabled checkout offers honest price preview without creating a charge",()=>{
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(checkout,/!ready\?<div className="vc-billing-locked"/);
+ assert.match(checkout,/className="vc-billing-preview-price"/);
+ assert.match(checkout,/className="vc-billing-primary" disabled/);
+ assert.match(checkout,/onClick=\{\(\)=>setPlan\(p\)\}/);
+ assert.match(checkout,/onClick=\{\(\)=>setCycle\("annual"\)\}/);
+ assert.match(checkout,/!ready\|\|busy/);
+});
+
