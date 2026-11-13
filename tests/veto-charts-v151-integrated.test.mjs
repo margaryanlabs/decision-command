@@ -62,3 +62,16 @@ test("private billing and Community are present, but not switched on by a static
   assert.match(community,/supabase|Supabase/i);
   assert.doesNotMatch(read("review/charts/main.tsx"),/VETO_CHARTS_SUPABASE_SECRET_KEY|VETO_CHARTS_NOWPAYMENTS_API_KEY/);
 });
+
+test("Chart to Community preserves real observed evidence or explicitly opens without a capture",()=>{
+  const chart=read("src/components/charts/veto-charts-experience.tsx");
+  const snapshot=read("src/lib/veto-community-chart-snapshot.ts");
+  assert.match(chart,/captureVisibleVetoChart/);
+  assert.match(chart,/rememberChartDraft\(draft\)/);
+  assert.match(chart,/clearChartDraft\(\)/);
+  assert.match(chart,/capture_error=1/);
+  assert.match(chart,/result\.status,replay:!!replay/);
+  assert.match(snapshot,/args\.status!=="READY"\|\|args\.replay/);
+  assert.match(snapshot,/sessionStorage\.setItem/);
+  assert.doesNotMatch(chart,/Math\.random\(\).*captureVisibleVetoChart/);
+});
