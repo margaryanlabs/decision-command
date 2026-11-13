@@ -16,3 +16,13 @@ test("V134 launch preflight never accepts a synthetic signup production mode",()
  assert.match(s,/zomtqhwbkzvgbaxfzxvs.supabase.co/);
  assert.doesNotMatch(s,/process\.stdout\.write\(JSON\.stringify\(env\)\)/);
 });
+
+test("Charts landing stays release-neutral and honors existing-account-only gate",()=>{
+ const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+ for(const stale of ["V109 · RESEARCH CINEMA","V109 / INTERACTIVE EVIDENCE","VETO // V109 EVIDENCE CINEMA"])
+  assert.ok(!landing.includes(stale),"stale launch badge: "+stale);
+ assert.match(landing,/existingUserOnly\?t\.logIn:t\.create/);
+ assert.match(landing,/Регистрация новых аккаунтов пока закрыта/);
+ assert.match(landing,/New registrations are temporarily closed/);
+ assert.match(landing,/signedIn\?\(ru\?"Личный кабинет":"Dashboard"\):existingUserOnly\?t\.logIn:t\.create/);
+});
