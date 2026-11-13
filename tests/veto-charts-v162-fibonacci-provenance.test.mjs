@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
-import { buildChartIntelligence } from "../src/domain/chart-intelligence.ts";
+import { buildChartIntelligence, visibleChartObjects } from "../src/domain/chart-intelligence.ts";
 
 const SPAN=3_600_000;
 const BASE=1_780_000_000_000;
@@ -86,6 +86,19 @@ test("every observed object carries the actual price-source provenance; no venue
    "Technical geometry must not change merely because the provider label changes");
  assert.ok(bn.every(o=>o.symbol==="BINANCE:USDM:BTCUSDT"));
  assert.ok(bn.every(o=>o.confirmedAt<=asOf));
+ const pro=visibleChartObjects(bn,"forensic",
+   ["levels","structure","trendlines","fibonacci","pivots"],null);
+ assert.equal(pro.length,bn.length,
+   "Forensic must display all exchange-backed observed layers, even on Binance");
+ assert.ok(pro.some(o=>o.kind==="fibonacci"),
+   "Research-only Binance must not silently suppress actual Fibonacci observations");
+ const smart=visibleChartObjects(bn,"intelligence",
+   ["levels","structure","trendlines","fibonacci","pivots"],null);
+ assert.ok(smart.length>0,"Smart should show observed technical structures");
+ assert.deepEqual(visibleChartObjects(bn,"clean",
+   ["levels","structure","fibonacci"],null),[],
+   "Clean stays deliberately candle-only");
+
 });
 
 test("stale and insufficient candles never become verified Fibonacci objects",()=>{
