@@ -77,16 +77,16 @@ export function parseBinancePremium(payload: unknown, symbol: string, now: numbe
   BinanceContextPart<BinancePremium> {
   try {
     const r = obj(payload);
-    if (r.symbol !== symbol) throw Error("BINANCE_CONTEXT_WRONG_SYMBOL");
-    const at = timestamp(r.time, now);
-    const markPrice = decimal(r.markPrice, true);
-    const indexPrice = decimal(r.indexPrice, true);
-    const displayedFundingRate = signedRate(r.lastFundingRate);
-    if (typeof r.nextFundingTime !== "number" || !Number.isSafeInteger(r.nextFundingTime) ||
-        r.nextFundingTime <= at || r.nextFundingTime > at + 48 * 3_600_000)
+    if (r["symbol"] !== symbol) throw Error("BINANCE_CONTEXT_WRONG_SYMBOL");
+    const at = timestamp(r["time"], now);
+    const markPrice = decimal(r["markPrice"], true);
+    const indexPrice = decimal(r["indexPrice"], true);
+    const displayedFundingRate = signedRate(r["lastFundingRate"]);
+    if (typeof r["nextFundingTime"] !== "number" || !Number.isSafeInteger(r["nextFundingTime"]) ||
+        r["nextFundingTime"] <= at || r["nextFundingTime"] > at + 48 * 3_600_000)
       throw Error("BINANCE_CONTEXT_BAD_NEXT_FUNDING");
     return { state: "VERIFIED", observedAt: at,
-      data: { markPrice, indexPrice, displayedFundingRate, nextFundingTime: r.nextFundingTime } };
+      data: { markPrice, indexPrice, displayedFundingRate, nextFundingTime: r["nextFundingTime"] } };
   } catch { return noData(); }
 }
 
@@ -94,9 +94,9 @@ export function parseBinanceOpenInterest(payload: unknown, symbol: string, now: 
   BinanceContextPart<BinanceOpenInterest> {
   try {
     const r = obj(payload);
-    if (r.symbol !== symbol) throw Error("BINANCE_CONTEXT_WRONG_SYMBOL");
-    const at = timestamp(r.time, now);
-    const openInterestUnits = decimal(r.openInterest, false);
+    if (r["symbol"] !== symbol) throw Error("BINANCE_CONTEXT_WRONG_SYMBOL");
+    const at = timestamp(r["time"], now);
+    const openInterestUnits = decimal(r["openInterest"], false);
     return { state: "VERIFIED", observedAt: at, data: { openInterestUnits } };
   } catch { return noData(); }
 }
@@ -105,12 +105,12 @@ export function parseBinanceDepth(payload: unknown, now: number):
   BinanceContextPart<BinanceDepth> {
   try {
     const r = obj(payload);
-    const at = timestamp(r.T, now);
-    if (typeof r.lastUpdateId !== "number" || !Number.isSafeInteger(r.lastUpdateId) ||
-        r.lastUpdateId <= 0 || !Array.isArray(r.bids) || !Array.isArray(r.asks))
+    const at = timestamp(r["T"], now);
+    if (typeof r["lastUpdateId"] !== "number" || !Number.isSafeInteger(r["lastUpdateId"]) ||
+        r["lastUpdateId"] <= 0 || !Array.isArray(r["bids"]) || !Array.isArray(r["asks"]))
       throw Error("BINANCE_CONTEXT_BAD_BOOK");
-    if (r.bids.length === 0 || r.asks.length === 0 ||
-        r.bids.length > 20 || r.asks.length > 20)
+    if (r["bids"].length === 0 || r["asks"].length === 0 ||
+        r["bids"].length > 20 || r["asks"].length > 20)
       throw Error("BINANCE_CONTEXT_BAD_BOOK");
     const parseSide = (rows: unknown[], descending: boolean) => {
       let prior = descending ? Infinity : 0;
@@ -128,8 +128,8 @@ export function parseBinanceDepth(payload: unknown, now: number):
       if (!Number.isFinite(value)) throw Error("BINANCE_CONTEXT_BAD_BOOK");
       return { top, value };
     };
-    const bid = parseSide(r.bids, true);
-    const ask = parseSide(r.asks, false);
+    const bid = parseSide(r["bids"], true);
+    const ask = parseSide(r["asks"], false);
     if (bid.top >= ask.top) throw Error("BINANCE_CONTEXT_CROSSED_BOOK");
     const mid = (bid.top + ask.top) / 2;
     const total = bid.value + ask.value;
@@ -139,7 +139,7 @@ export function parseBinanceDepth(payload: unknown, now: number):
       spreadBps: (ask.top - bid.top) / mid * 10_000,
       bidDepthQuote: bid.value, askDepthQuote: ask.value,
       imbalance: (bid.value - ask.value) / total,
-      lastUpdateId: r.lastUpdateId,
+      lastUpdateId: r["lastUpdateId"],
     } };
   } catch { return noData(); }
 }
