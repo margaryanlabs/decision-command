@@ -46,7 +46,7 @@ const verify=async(token)=>{
  return r.data.id;
 };
 const owners=await Promise.all([verify(a),verify(b)]);
-assert.notEqual(owners[0],owners[1],"OWNER_A_AND_B_SAME_USER");
+assert.ok(owners[0]!==owners[1],"OWNER_A_AND_B_SAME_USER");
 const users=[{token:a,id:owners[0]},{token:b,id:owners[1]}];
 const select=async(table,col,owner,token)=>{
  const params=new URLSearchParams({select:col,[col]:"eq."+owner,limit:"1"});
@@ -57,7 +57,7 @@ for(const [i,user] of users.entries()){
  const profile=await select("vc_profiles","user_id",user.id,user.token);
  assert.equal(profile.status,200,"OWNER_PROFILE_READ_FAILED");
  assert.ok(Array.isArray(profile.data)&&profile.data.length===1,"NOT_CERTIFIED_OWNER_PROFILE_FIXTURE_"+i);
- assert.equal(profile.data[0].user_id,user.id,"WRONG_PROFILE_OWNER");
+ assert.ok(profile.data[0].user_id===user.id,"WRONG_PROFILE_OWNER");
  const foreign=await select("vc_profiles","user_id",user.id,users[1-i].token);
  assert.ok(foreign.status===403||(foreign.status===200&&Array.isArray(foreign.data)&&foreign.data.length===0),
   "CROSS_OWNER_PROFILE_EXPOSED");
@@ -87,7 +87,7 @@ for(const [table,col,tier] of privateTables){
   assert.ok(Array.isArray(own.data),"INVALID_OWNER_RESULT_"+table);
   if(own.data.length){
    found++;
-   assert.equal(own.data[0]?.[col],self.id,"WRONG_SELF_ROW_"+table);
+   assert.ok(own.data[0]?.[col]===self.id,"WRONG_SELF_ROW_"+table);
   }
   const foreign=await select(table,col,self.id,other.token);
   assert.ok(foreign.status===403||
@@ -110,7 +110,7 @@ const privateRuns=[];
 for(let i=0;i<dashboards.length;i++){
  const r=dashboards[i];
  assert.equal(r.status,200,"PAPER_DASHBOARD_OWNER_RPC_UNAVAILABLE");
- assert.equal(r.data?.mode,"FORWARD_PAPER");
+ assert.ok(r.data?.mode==="FORWARD_PAPER","INVALID_PAPER_MODE");
  assert.ok(Array.isArray(r.data.runs),"PAPER_OWNER_RUNS_NOT_ARRAY");
  const own=r.data.runs.filter(item=>item!==null&&item.public_observer===false);
  for(const run of own){
