@@ -165,8 +165,9 @@ export function VetoTerminalMarket({
 }
 
 export type TerminalSection = "chart" | "analysis" | "scenarios" | "history";
-export function VetoTerminalTabs({ru, active, onChange}:{
+export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
   ru:boolean;active:TerminalSection;onChange:(s:TerminalSection)=>void;
+  researchOnly?:boolean;
 }) {
   const tabs: Array<[TerminalSection, string]> = [
     ["chart", ru ? "График" : "Chart"],
@@ -177,6 +178,7 @@ export function VetoTerminalTabs({ru, active, onChange}:{
   return <nav className="v18-tabs" aria-label={ru ? "Рабочие разделы" : "Workspace sections"}
     data-v18-tabs>
     {tabs.map(([key,title]) => <button type="button" key={key}
+      disabled={researchOnly && (key === "analysis" || key === "scenarios")}
       aria-current={active === key ? "page" : undefined}
       onClick={() => onChange(key)}>
       {key === "history" ? <Clock3 size={14}/> : null}{title}
@@ -185,10 +187,11 @@ export function VetoTerminalTabs({ru, active, onChange}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV",
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
+  researchOnly?:boolean;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -211,7 +214,8 @@ export function VetoTerminalChartActions({
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button" data-v60-mode-trigger data-v60-active-mode={mode}
+        <button type="button" disabled={researchOnly}
+          data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
@@ -236,7 +240,8 @@ export function VetoTerminalChartActions({
       </div>
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
-      <button type="button" onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
+      <button type="button" disabled={researchOnly}
+        onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <Crosshair size={18}/>
       </button>
       <button type="button" onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
