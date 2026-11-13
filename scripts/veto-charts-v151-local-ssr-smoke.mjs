@@ -136,6 +136,21 @@ try{
  const nav=source("src/components/charts/veto-charts-global-nav.tsx");
  const appearance=source("src/components/system/veto-appearance-toggle.tsx");
  const chart=source("src/components/charts/veto-charts-experience.tsx");
+ const chartActions=source("src/components/charts/veto-terminal-v18.tsx");
+ const chartCanvas=source("src/components/charts/veto-charts-canvas.tsx");
+ assert.match(chart,/const visible = visibleChartObjects\(objects, view.mode, view.layers/,
+   "Verified Binance/HIP-3 technical overlays must not be hidden");
+ assert.doesNotMatch(chart,/const visible = researchOnlySelected[\s\S]{0,50}\? \[\]/,
+   "Cannot show selectable layer controls while zeroing observed objects");
+ assert.match(chart,/researchOnlySelected && mode === "scenarios"/,
+   "Read-only markets must keep VETO Decision/Scenarios blocked");
+ assert.match(chartActions,/data-v60-mode-trigger/,
+   "Read-only market display mode remains accessible");
+ assert.doesNotMatch(chartActions,/<button type="button" disabled=\{researchOnly\}[\s\S]{0,45}data-v60-mode-trigger/,
+   "Smart and Pro must never be disabled for observation-only charts");
+ assert.match(chartCanvas,/Level: one tap · Trend: two taps/,
+   "Manual drawing actions must describe their tap behavior");
+
  assert.match(palette,/data-veto-appearance="light"/);
  assert.match(palette,/--vc-carbon:#050506/);
  assert.match(palette,/background:#fff!important/);
