@@ -1,0 +1,165 @@
+
+/* Eye Lite V6 — dark mineral/oxblood editorial system, not gray-blue dashboard.
+   Scope all changes to /eye-lite to avoid Charts/Intelligence appearance drift. */
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"]{
+ --v6-ink:#060407;--v6-surface:#0f0a0e;--v6-surface-up:#181016;
+ --v6-stroke:#442a38;--v6-red:#b46c88;--v6-red-light:#f3b7cb;
+ --v6-white:#f8f0f3;--v6-sub:#b9a7b0;--v6-green:#a8d8ba;
+ background:var(--v6-ink);color:var(--v6-white);
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-main{background:var(--v6-ink)}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-world-frame,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-observatory,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-room,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-context-board,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-briefing-strip{background:#060407!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-toolbar,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-evidence-details summary,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-under{background:#100a0e!important;border-color:#402839!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-context-top>article,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-feed-panel,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-impact-panel,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-trader-news,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-trader-metrics{
+ background:linear-gradient(145deg,#151015,#090608 72%)!important;
+ border-color:#3e2734!important;
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-feed-entry,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-item,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-social-item,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-impact-selection>a,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-topic-list button,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-research-chain span,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-filter label,
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-mkt-assets>button{
+ background:#150e13!important;border-color:#49303d!important;color:var(--v6-white)!important;
+}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-mkt-assets>button[data-active=true],
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-news-item[data-selected=true]{
+ background:#28141f!important;border-color:#8d4867!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-market-lens{
+ border:1px solid #8d4d6c!important;background:rgba(17,6,12,.89)!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-label{
+ background:rgba(13,5,10,.94)!important;border-color:#8d506c!important;color:#f5eaf0!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-controls button{
+ background:rgba(34,11,24,.94)!important;border-color:#704058!important}
+.vel-shell[data-veto-eye-lite="market-intelligence-v6"] .vel-globe-controls button:hover{background:#513047!important}
+.vel-globe-source-ribbon{display:flex;align-items:center;gap:8px;padding:10px 15px;overflow-x:auto;
+ background:linear-gradient(90deg,#160c13,#090609);border-top:1px solid #4c2e40;border-bottom:1px solid #2f1d29;scrollbar-width:thin}
+.vel-globe-source-ribbon>span{display:flex;align-items:center;flex:none;gap:7px;color:#e3a3bc;
+ font:750 10px/1.4 ui-monospace,monospace;letter-spacing:.08em;padding-right:4px}
+.vel-globe-source-ribbon button{display:flex;align-items:center;gap:8px;flex:none;min-height:36px;max-width:260px;
+ padding:7px 11px;border:1px solid #593448;border-radius:8px;background:#20121c;color:#f7eaf0;cursor:pointer}
+.vel-globe-source-ribbon button:hover,.vel-globe-source-ribbon button:focus-visible{border-color:#db8fab;background:#351a2a;outline:none}
+.vel-globe-source-ribbon button>strong{font-size:11px;white-space:nowrap}
+.vel-globe-source-ribbon button>small{color:#c2aab7;font-size:10px;white-space:nowrap}
+.vel-globe-source-ribbon button>i{width:6px;height:6px;border-radius:50%;background:#e5a5be;box-shadow:0 0 10px #c75a85;flex:none}
+.vel-globe-source-ribbon>small{color:#a58b9a;font-size:10px;white-space:nowrap}
+.vel-globe-layer-buttons{display:flex;align-items:center;gap:5px;margin-left:auto}
+.vel-globe-layer-buttons button{min-height:30px;padding:6px 10px;border:1px solid #503143;border-radius:8px;
+ background:#180d15;color:#cbb9c5;font-size:10px;font-weight:700;cursor:pointer}
+.vel-globe-layer-buttons button[aria-pressed=true]{color:#f9edf3;background:#5b283f;border-color:#b26c88}
+.vel-trader-brief{display:grid;gap:14px;margin:20px 0 23px;scroll-margin-top:86px}
+.vel-trader-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;padding:3px 4px}
+.vel-trader-kicker{display:flex;align-items:center;gap:8px;color:#c588a3;font:750 10px ui-monospace,monospace;letter-spacing:.1em}
+.vel-trader-live-dot{width:7px;height:7px;border-radius:50%;background:#b77291;box-shadow:0 0 14px #af3e70}
+.vel-trader-heading h2{font-size:clamp(22px,2.7vw,34px);letter-spacing:-.04em;line-height:1.17;
+ margin:10px 0 8px;font-weight:740;color:#faedf3}
+.vel-trader-heading p{margin:0;color:#b09eaa;font-size:12px;line-height:1.55}
+.vel-trader-sample{display:inline-flex;align-items:center;gap:6px;max-width:270px;color:#ad98a6;font-size:10px;line-height:1.4}
+.vel-trader-sample svg{flex:none;color:#b27390}
+.vel-trader-grid{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(300px,.76fr);gap:11px;align-items:start}
+.vel-trader-news,.vel-trader-metrics{border:1px solid #3f2634;border-radius:14px;overflow:hidden;min-width:0}
+.vel-trader-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:16px 16px 12px;color:#e8d9e1;border-bottom:1px solid #352230}
+.vel-trader-sectionhead>span:first-child{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:730}
+.vel-trader-sectionhead svg{color:#c788a2}
+.vel-trader-sectionhead>span:last-child{font-size:10px;color:#bba0af}
+.vel-trader-filters{display:flex;gap:6px;flex-wrap:wrap;padding:11px 15px 13px;border-bottom:1px solid #32212c}
+.vel-trader-filters>button{display:flex;align-items:center;gap:9px;min-height:31px;padding:6px 10px;
+ border:1px solid #543648;background:#1c111a;border-radius:8px;color:#d3bac7;font-size:10px;font-weight:720;cursor:pointer}
+.vel-trader-filters>button span{font:700 10px ui-monospace,monospace;opacity:.8}
+.vel-trader-filters>button[aria-pressed=true]{background:#622e49;border-color:#b16c89;color:#fff0f6}
+.vel-trader-items{display:grid;gap:0}
+.vel-trader-story{padding:13px 16px 14px;border-bottom:1px solid #35212d;background:rgba(10,7,10,.55)}
+.vel-trader-story:last-child{border-bottom:0}
+.vel-trader-story:hover{background:#1c1019}
+.vel-trader-tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:9px}
+.vel-trader-tags span{padding:4px 7px;border-radius:5px;font-size:9px;font-weight:740;line-height:1.2}
+.vel-tier{background:#2a1824;border:1px solid #69344e;color:#df9cb9}
+.vel-tier[data-tier=FOCUS]{background:#5b263f;border-color:#af5d81;color:#ffdaeb}
+.vel-tier[data-tier=WATCH]{background:#37212d;color:#e5b9cc}
+.vel-tier[data-tier=CONTEXT]{background:#20191f;color:#aaa0a7}
+.vel-topic-tag{border:1px solid #45313d;color:#dfc8d4}
+.vel-official-tag{color:#b9dcba;background:#16241d;border:1px solid #3a5944}
+.vel-story-open{display:flex;align-items:start;justify-content:space-between;gap:12px;width:100%;
+ padding:0;color:#f6edf2;text-align:left;background:transparent;border:0;cursor:pointer}
+.vel-story-open strong{font-weight:690;font-size:13px;line-height:1.48;overflow-wrap:anywhere}
+.vel-story-open svg{flex:none;color:#d8a1ba;margin-top:3px}
+.vel-story-open:hover strong{text-decoration:underline;text-decoration-color:#99607a;text-underline-offset:3px}
+.vel-trader-meta{display:flex;flex-wrap:wrap;gap:8px 11px;margin-top:10px;font-size:10px;color:#b09cab}
+.vel-trader-meta time{color:#978491}
+.vel-trader-meta small{color:#e2b0c7;font-weight:720}
+.vel-trader-empty{display:grid;gap:9px;justify-items:start;padding:18px;color:#c8aebd;font-size:11px;line-height:1.55}
+.vel-trader-empty button{padding:6px 10px;color:#f3d9e5;background:#422238;border:1px solid #7f4964;border-radius:7px;cursor:pointer}
+.vel-trader-disclosure{padding:11px 15px;border-top:1px solid #382331;color:#9c8393;font-size:10px;line-height:1.5}
+.vel-trader-symbols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:13px 16px 3px}
+.vel-trader-symbols button{min-height:34px;background:#1a0e16;border:1px solid #4a2d3d;border-radius:7px;color:#bca7b4;font-size:11px;font-weight:750;cursor:pointer}
+.vel-trader-symbols button[aria-pressed=true]{background:#602b46;border-color:#c27a9b;color:#fff2f8}
+.vel-trader-quote{display:grid;gap:7px;padding:14px 16px 17px;border-bottom:1px solid #392535}
+.vel-trader-quote>span{font-size:11px;color:#b2a0ac}
+.vel-trader-quote>strong{font:760 clamp(20px,3vw,31px)/1.1 ui-monospace,monospace;color:#fff5f9;letter-spacing:-.025em}
+.vel-trader-quote>small{font-size:11px;color:#ab98a6}
+.vel-trader-quote>small b{margin-left:7px;font:740 12px ui-monospace,monospace;color:#d2b0c2}
+.vel-trader-quote>small b[data-trend=up]{color:#a2dabb}
+.vel-trader-quote>small b[data-trend=down]{color:#efa7ba}
+.vel-trader-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#372332;border-top:1px solid #372332}
+.vel-trader-metric-grid>div{display:grid;gap:6px;padding:15px;background:#110b10}
+.vel-trader-metric-grid>div>span{color:#a794a0;font-size:10px;line-height:1.35}
+.vel-trader-metric-grid>div>strong{font:740 clamp(14px,1.9vw,19px)/1.2 ui-monospace,monospace;color:#f4e5ee}
+.vel-trader-metric-grid>div>small{color:#896f7f;font-size:9px}
+.vel-trader-what{margin:13px 14px;padding:12px 13px;background:#1c1119;border:1px solid #503042;border-radius:10px}
+.vel-trader-what strong{display:flex;align-items:center;gap:8px;color:#e8c9d7;font-size:11px}
+.vel-trader-what p{font-size:10px;color:#b5a0ad;line-height:1.65;margin:8px 0 0}
+.vel-trader-topics{display:grid;gap:10px;padding:1px 15px 17px}
+.vel-trader-topics>span{display:flex;align-items:center;gap:7px;color:#ae9aaa;font-size:10px}
+.vel-trader-topics>div{display:flex;flex-wrap:wrap;gap:6px}
+.vel-trader-topics>div>span{display:flex;align-items:center;gap:7px;padding:6px 8px;background:#22131d;
+ border:1px solid #503347;border-radius:6px;color:#cbb5c3;font-size:9px}
+.vel-trader-topics b{font:750 10px ui-monospace,monospace;color:#f1c6d9}
+@media(max-width:900px){.vel-trader-grid{grid-template-columns:1fr}.vel-trader-sample{display:none}}
+@media(max-width:610px){
+ .vel-globe-source-ribbon{padding:8px 9px;gap:6px}
+ .vel-globe-source-ribbon>span{font-size:9px}
+ .vel-globe-source-ribbon button{min-height:32px;padding:6px 8px}
+ .vel-globe-layer-buttons button{padding:5px 7px;font-size:9px}
+ .vel-trader-brief{margin:13px 0 18px;gap:10px}
+ .vel-trader-heading{padding:2px 0}
+ .vel-trader-heading h2{font-size:23px}
+ .vel-trader-heading p{font-size:11px}
+ .vel-trader-grid{gap:7px}
+ .vel-trader-sectionhead{padding:13px 12px 10px}
+ .vel-trader-filters{padding:9px 11px}
+ .vel-trader-story{padding:11px 12px}
+ .vel-trader-quote{padding:12px}
+ .vel-trader-metric-grid>div{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){.vel-shell[data-veto-eye-lite="market-intelligence-v6"] *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Compact briefing ticker: tag stays readable without enlarging the globe overlay. */
+.vel-shell .vel-briefing-strip .vel-radar-peek-headline{grid-column:1;grid-row:1;display:flex;
+ align-items:center;gap:9px;min-width:0;overflow:hidden}
+.vel-shell .vel-briefing-strip .vel-radar-peek-headline>strong{font-size:12px;line-height:1.45;
+ display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eaf0;min-width:0}
+.vel-shell .vel-briefing-strip .vel-radar-priority{flex:none;display:inline-flex;align-items:center;
+ padding:4px 7px;border-radius:6px;background:#27131e;border:1px solid #6d3651;
+ color:#e5a2c0;font-size:9px;font-weight:750}
+.vel-shell .vel-briefing-strip .vel-radar-priority[data-tier=FOCUS]{
+ background:#5d2440;border-color:#bb658a;color:#ffe1ed}
+.vel-shell .vel-briefing-strip .vel-radar-priority[data-tier=CONTEXT]{
+ background:#1e171d;border-color:#493441;color:#ba9daa}
+@media(max-width:610px){
+ .vel-shell .vel-briefing-strip .vel-radar-peek-headline{gap:6px}
+ .vel-shell .vel-briefing-strip .vel-radar-peek-headline>strong{font-size:10px}
+ .vel-shell .vel-briefing-strip .vel-radar-priority{font-size:8px;padding:3px 5px}
+}

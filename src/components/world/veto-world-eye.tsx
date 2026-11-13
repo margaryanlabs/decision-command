@@ -10,6 +10,12 @@ import type { PolicyPublication } from "@/domain/world-policy-evidence";
 import { useWorldEvents, eventMarketResearchLens, type WorldEvent, type WorldEventCategory } from "./use-world-events";
 import { WorldEventsDesk, type EventCategoryFilter, EVENT_COLORS } from "./world-events-desk";
 import { EyeEventRadar } from "./eye-event-radar";
+import { VetoEyeLiteDesk } from "@/components/charts/veto-eye-lite-desk";
+import { VetoEyeGlobeBriefing } from "@/components/charts/veto-eye-globe-briefing";
+import type { EyeLiveContext } from "@/domain/eye-lite-context";
+import type { EyeMarketReport,EyeMarketSymbol } from "@/domain/eye-lite-market";
+import { VetoEyeMarketLens,VetoEyeHubLens } from "@/components/charts/veto-eye-market-lens";
+import "@/components/charts/veto-eye-globe-briefing.css";
 import { withinEyeWindow, eyeReplayWindow, type EyeReplaySelection } from "@/domain/eye-event-research";
 
 type Hub = {
@@ -26,6 +32,13 @@ const HUBS: readonly Hub[] = [
   { id:"fra", en:"Frankfurt", ru:"Франкфурт", lon:8.683, lat:50.111, roleEn:"European market hub", roleRu:"Европейский рыночный центр" },
   { id:"dxb", en:"Dubai", ru:"Дубай", lon:55.270, lat:25.205, roleEn:"Middle East financial hub", roleRu:"Финансовый центр Ближнего Востока" },
   { id:"sgp", en:"Singapore", ru:"Сингапур", lon:103.820, lat:1.352, roleEn:"Asia-Pacific financial hub", roleRu:"Финансовый центр Азиатско-Тихоокеанского региона" },
+  { id:"mum", en:"Mumbai", ru:"Мумбаи", lon:72.8777, lat:19.0760, roleEn:"India equity and financial services hub", roleRu:"Финансовый центр Индии" },
+  { id:"sha", en:"Shanghai", ru:"Шанхай", lon:121.4737, lat:31.2304, roleEn:"Chinese financial markets", roleRu:"Финансовый центр Китая" },
+  { id:"sel", en:"Seoul", ru:"Сеул", lon:126.9780, lat:37.5665, roleEn:"South Korean capital markets", roleRu:"Рынки капитала Южной Кореи" },
+  { id:"tor", en:"Toronto", ru:"Торонто", lon:-79.3832, lat:43.6532, roleEn:"Canadian financial center", roleRu:"Финансовый центр Канады" },
+  { id:"sao", en:"São Paulo", ru:"Сан-Паулу", lon:-46.6333, lat:-23.5505, roleEn:"Brazilian financial center", roleRu:"Финансовый центр Бразилии" },
+  { id:"jhb", en:"Johannesburg", ru:"Йоханнесбург", lon:28.0473, lat:-26.2041, roleEn:"South African financial center", roleRu:"Финансовый центр ЮАР" },
+  { id:"riy", en:"Riyadh", ru:"Эр-Рияд", lon:46.6753, lat:24.7136, roleEn:"Saudi financial market hub", roleRu:"Финансовый центр Саудовской Аравии" },
   { id:"hkg", en:"Hong Kong", ru:"Гонконг", lon:114.169, lat:22.320, roleEn:"Asia financial hub", roleRu:"Азиатский финансовый центр" },
   { id:"tyo", en:"Tokyo", ru:"Токио", lon:139.692, lat:35.690, roleEn:"Japan financial hub", roleRu:"Финансовый центр Японии" },
   { id:"syd", en:"Sydney", ru:"Сидней", lon:151.209, lat:-33.869, roleEn:"Pacific markets hub", roleRu:"Центр рынков Тихоокеанского региона" },
@@ -88,7 +101,7 @@ function project(lon:number,lat:number,view:View,cx:number,cy:number,r:number) {
 
 function drawSphere(
   ctx: CanvasRenderingContext2D,
-  x:number,y:number,r:number,view:View,mask:Mask,
+  x:number,y:number,r:number,view:View,mask:Mask,obsidian=false,
 ) {
   const n=Math.max(1,Math.round(r*2));
   const tile=document.createElement("canvas");
@@ -116,11 +129,16 @@ function drawSphere(
       const lit=clamp(.45 + Math.max(0,xx*-.32+yy*.40+z*.82)*.57,0,1.1);
       const ambient=clamp(.34+z*.7,0,1);
       const k=(row*n+col)*4;
-      if(land){
+      if(obsidian){
+        const tone=land?(coast?126:66):12;
+        out[k]=Math.round(tone*lit+(land?18:5));
+        out[k+1]=Math.round(tone*lit*.86+(land?14:5));
+        out[k+2]=Math.round(tone*lit*.99+(land?20:9));
+      }else if(land){
         out[k]=Math.round((coast?102:30)*lit+12);
         out[k+1]=Math.round((coast?181:102)*lit+11);
         out[k+2]=Math.round((coast?181:123)*lit+13);
-      } else {
+      }else{
         out[k]=Math.round(7*lit+8);
         out[k+1]=Math.round(48*lit+7);
         out[k+2]=Math.round(79*lit+12);
@@ -134,13 +152,13 @@ function drawSphere(
   }
   tc.putImageData(data,0,0);
   ctx.save();
-  ctx.shadowColor="rgba(48,163,204,.54)";
+  ctx.shadowColor=obsidian?"rgba(152,52,91,.40)":"rgba(48,163,204,.54)";
   ctx.shadowBlur=35;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);
-  ctx.fillStyle="#0c344b";ctx.fill();
+  ctx.fillStyle=obsidian?"#09060c":"#0c344b";ctx.fill();
   ctx.shadowBlur=0;
   ctx.drawImage(tile,x-r,y-r,r*2,r*2);
-  ctx.strokeStyle="rgba(144,207,226,.36)";
+  ctx.strokeStyle=obsidian?"rgba(180,90,121,.30)":"rgba(144,207,226,.36)";
   ctx.lineWidth=1.4;
   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.stroke();
   ctx.restore();
@@ -168,7 +186,7 @@ function drawGrid(ctx:CanvasRenderingContext2D,cx:number,cy:number,r:number,view
   ctx.restore();
 }
 
-function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean){
+function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,events:readonly WorldEvent[],selectedEventId:string|null,policyDocs:readonly PolicyPublication[],activePolicyId:string|null,imagery:EarthImagery,quality:number,webglActive:boolean,obsidian=false,ru=false){
   const dpr=Math.min(window.devicePixelRatio||1,2);
   const backingWidth=Math.max(1,Math.round(size.width*dpr));
   const backingHeight=Math.max(1,Math.round(size.height*dpr));
@@ -181,24 +199,24 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.clearRect(0,0,w,h);
   if(!webglActive){
   const bg=ctx.createLinearGradient(0,0,w,h);
-  bg.addColorStop(0,"#080e16");bg.addColorStop(.55,"#101c2a");bg.addColorStop(1,"#071018");
+  bg.addColorStop(0,obsidian?"#020103":"#080e16");bg.addColorStop(.55,obsidian?"#090407":"#101c2a");bg.addColorStop(1,obsidian?"#000000":"#071018");
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
   // Stable starfield, drawn procedurally; no false event markers.
   for(let i=0;i<88;i++){
     const sx=((i*127.13+19)%w),sy=((i*71.41+17)%h);
     const opacity=.11+((i*17)%33)/170;
-    ctx.fillStyle="rgba(178,216,231,"+opacity.toFixed(3)+")";
+    ctx.fillStyle=(obsidian?"rgba(195,148,175,":"rgba(178,216,231,")+opacity.toFixed(3)+")";
     ctx.beginPath();ctx.arc(sx,sy,i%9===0?1.1:.5,0,PI*2);ctx.fill();
   }
   ctx.save();
-  ctx.strokeStyle="rgba(126,190,213,.085)";ctx.lineWidth=1;
+  ctx.strokeStyle=obsidian?"rgba(150,77,105,.12)":"rgba(126,190,213,.085)";ctx.lineWidth=1;
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.28,radius*.43,-.24,0,PI*2);ctx.stroke();
   ctx.beginPath();ctx.ellipse(cx,cy,radius*1.21,radius*.54,.31,0,PI*2);ctx.stroke();
   ctx.restore();
-  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality);
+  const textured=renderTexturedEarth(ctx,cx,cy,radius,view,imagery,new Date(),quality,obsidian);
   if(!textured) {
     // Never leave the public Eye blank when satellite imagery is unavailable.
-    drawSphere(ctx,cx,cy,radius,view,landMask());
+    drawSphere(ctx,cx,cy,radius,view,landMask(),obsidian);
     drawGrid(ctx,cx,cy,radius,view);
   }
   } // GPU Earth supplies atmosphere, true depth and the entire background.
@@ -211,7 +229,7 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const color=EVENT_COLORS[observation.category];
     ctx.save();
     ctx.beginPath();ctx.arc(p.x,p.y,active?15:8.5,0,PI*2);
-    ctx.fillStyle="rgba(224,232,238,.09)";ctx.fill();
+    ctx.fillStyle=obsidian?"rgba(190,102,133,.11)":"rgba(224,232,238,.09)";ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?5.7:3.4,0,PI*2);
     ctx.fillStyle=color;ctx.fill();
     ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1.1;ctx.stroke();
@@ -231,31 +249,77 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
     const active=published.id===activePolicyId ||
       policyDocs.some(doc=>doc.id===activePolicyId&&doc.source===source);
     ctx.save();
-    ctx.fillStyle=active?"#ffe0af":"#f4c68d";ctx.strokeStyle="#f4c68d";
+    ctx.fillStyle=obsidian?(active?"#f4d8e3":"#bc607b"):(active?"#ffe0af":"#f4c68d");ctx.strokeStyle=obsidian?"#a4506b":"#f4c68d";
     ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(p.x,p.y,active?7:5,0,PI*2);ctx.fill();
     ctx.beginPath();ctx.arc(p.x,p.y,active?21:13,0,PI*2);ctx.stroke();
-    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?"FED · PUBLISHER":"EU · PUBLISHER",p.x+18,p.y-16);}
+    if(active){ctx.fillStyle="#fff3db";ctx.font="700 11px system-ui";ctx.fillText(source==="FED_MONETARY"?(ru?"ФРС · ПУБЛИКАЦИЯ":"FED · PUBLISHER"):(ru?"ЕС · ПУБЛИКАЦИЯ":"EU · PUBLISHER"),p.x+18,p.y-16);}
+    if(obsidian){
+      const n=policyDocs.filter(doc=>doc.source===source).length;
+      const label=source==="FED_MONETARY"?(ru?"ФРС":"FED"):(ru?"ЕС":"EU");
+      const badge=label+"  ·  "+n+"  "+(ru?"ДОК.":"DOCS");
+      ctx.font="750 10px ui-monospace,monospace";
+      const width=Math.min(132,ctx.measureText(badge).width+20);
+      const tx=Math.max(8,Math.min(w-width-8,p.x+12));
+      const ty=Math.max(73,Math.min(h-35,p.y+16));
+      ctx.fillStyle="rgba(22,6,13,.95)";
+      ctx.strokeStyle=active?"#ee9fbe":"#9e5a76";
+      ctx.lineWidth=active?1.5:1;
+      ctx.beginPath();ctx.roundRect(tx,ty,width,23,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=active?"#ffdae9":"#eeb1c9";
+      ctx.textBaseline="middle";ctx.fillText(badge,tx+10,ty+11.5);
+    }
     ctx.restore();
   }
-  for(const hub of HUBS) {
+  // Source-neutral geographical connections, never evidence of cash movement.
+  if(obsidian){
+    const origin=HUBS.find(h=>h.id===selected);
+    if(origin){
+      const a=project(origin.lon,origin.lat,view,cx,cy,radius);
+      let links=0;
+      for(const hub of HUBS){
+        if(hub.id===origin.id||links>=6)continue;
+        const b=project(hub.lon,hub.lat,view,cx,cy,radius);
+        if(a.depth<.16||b.depth<.25)continue;
+        const span=Math.hypot(b.x-a.x,b.y-a.y);
+        if(span<18)continue;
+        ctx.save();
+        ctx.beginPath();ctx.moveTo(a.x,a.y);
+        ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.min(36,span*.12),b.x,b.y);
+        ctx.strokeStyle="rgba(177,139,153,.25)";ctx.lineWidth=.9;
+        ctx.setLineDash([2,6]);ctx.stroke();
+        ctx.restore();links++;
+      }
+    }
+  }
+  const labels:{x:number;y:number}[]=[];
+  for(const hub of [...HUBS].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected))) {
     const p=project(hub.lon,hub.lat,view,cx,cy,radius);
-    if(p.depth<.025)continue;
+    if(p.depth<.035)continue;
     const active=hub.id===selected;
     ctx.save();
-    ctx.beginPath();ctx.arc(p.x,p.y,active?13:8,0,PI*2);
-    ctx.fillStyle=active?"rgba(245,155,124,.14)":"rgba(110,213,230,.10)";ctx.fill();
-    ctx.beginPath();ctx.arc(p.x,p.y,active?4.8:3.2,0,PI*2);
-    ctx.fillStyle=active?"#ffbba7":"#96d6de";ctx.fill();
-    ctx.strokeStyle=active?"#ffcbb9":"rgba(180,226,231,.7)";ctx.lineWidth=1.2;ctx.stroke();
-    if(active) {
-      ctx.strokeStyle="rgba(251,188,166,.72)";
-      ctx.beginPath();ctx.arc(p.x,p.y,17,0,PI*2);ctx.stroke();
+    if(obsidian){
+      ctx.beginPath();ctx.arc(p.x,p.y,active?17:11,0,PI*2);
+      ctx.fillStyle=active?"rgba(185,88,126,.21)":"rgba(187,155,169,.12)";ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,active?11:7.4,0,PI*2);
+      ctx.strokeStyle=active?"rgba(231,162,189,.85)":"rgba(211,196,204,.55)";
+      ctx.lineWidth=active?1.5:1;ctx.stroke();
     }
-    if(active || (w>640 && ["nyc","ldn","tyo","sgp"].includes(hub.id))){
-      ctx.font=(active?"700 11px":"600 10px")+" system-ui, sans-serif";
-      ctx.textBaseline="middle";ctx.fillStyle=active?"#f9d6c7":"#bfd8e1";
-      ctx.fillText(hub.en.toUpperCase(),p.x+11,p.y-11);
+    ctx.beginPath();ctx.arc(p.x,p.y,active?5.2:3.8,0,PI*2);
+    ctx.fillStyle=obsidian?(active?"#f4c4d7":"#d8cbd3"):(active?"#ffbba7":"#96d6de");ctx.fill();
+    ctx.strokeStyle=obsidian?"#4f3743":"rgba(180,226,231,.7)";ctx.lineWidth=1.1;ctx.stroke();
+    const topCities=["nyc","ldn","tyo","sgp","hkg","dxb","sha","mum","sao","fra"];
+    if(active||obsidian&&(p.depth>.38&&(compact?topCities.includes(hub.id):true))){
+      const name=(ru?hub.ru:hub.en).toUpperCase();
+      const xx=p.x+10,yy=p.y-14;
+      const textWidth=Math.max(38,name.length*(compact?5.2:5.7));
+      const spaced=!labels.some(other=>Math.abs(other.x-xx)<Math.max(64,textWidth*.8)&&Math.abs(other.y-yy)<20);
+      if((active||spaced)&&xx+textWidth<w-8&&yy>48&&yy<h-31){
+        ctx.font=(active?"750 11px":compact?"600 9px":"650 10px")+" system-ui, sans-serif";
+        ctx.textBaseline="middle";ctx.fillStyle=obsidian?(active?"#f7dee9":"#c4b7c0"):(active?"#f9d6c7":"#bfd8e1");
+        ctx.shadowColor="rgba(0,0,0,.95)";ctx.shadowBlur=6;
+        ctx.fillText(name,xx,yy);labels.push({x:xx,y:yy});
+      }
     }
     ctx.restore();
   }
@@ -267,14 +331,18 @@ function drawWorld(canvas:HTMLCanvasElement,view:View,size:Size,selected:string,
   ctx.moveTo(pad,h-pad-30);ctx.lineTo(pad,h-pad);ctx.lineTo(pad+30,h-pad);
   ctx.moveTo(w-pad-30,h-pad);ctx.lineTo(w-pad,h-pad);ctx.lineTo(w-pad,h-pad-30);ctx.stroke();
   ctx.font="600 10px ui-monospace, monospace";ctx.fillStyle="rgba(179,209,222,.67)";
-  ctx.fillText("VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
+  ctx.fillText(obsidian?(ru?"VETO / ГЛОБАЛЬНЫЙ ОБЗОР":"VETO / OBSIDIAN EARTH"):"VETO EYE · GEOSPATIAL VIEW",pad+12,pad+36);
+  if(obsidian){ctx.font="600 9px ui-monospace,monospace";ctx.fillStyle="rgba(220,198,211,.72)";
+    ctx.fillText(ru?"● ФИНЦЕНТРЫ   ◉ РЕГУЛЯТОРЫ":"● MARKET HUBS   ◉ PUBLISHERS",pad+12,pad+52);}
   ctx.restore();
 }
 
 export function VetoWorldEye({
-  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,
+  ru,symbol,decisionCurrent,decisionLabel,publicMode=false,liteMode=false,context,contextReady=false,onContextInspect,marketReport,selectedMarket="BTC",
 }:{
-  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;
+  ru:boolean;symbol:string;decisionCurrent:boolean;decisionLabel:string;publicMode?:boolean;liteMode?:boolean;
+  context?:EyeLiveContext;contextReady?:boolean;onContextInspect?:(id:string)=>void;
+  marketReport?:EyeMarketReport;selectedMarket?:EyeMarketSymbol;
 }){
   const canvas=useRef<HTMLCanvasElement|null>(null);
   const glCanvas=useRef<HTMLCanvasElement|null>(null);
@@ -282,10 +350,11 @@ export function VetoWorldEye({
   const currentPainter=useRef<()=>void>(()=>{});
   const pendingPaint=useRef<number|null>(null);
   const inertiaRaf=useRef<number|null>(null);
-  const frame=useRef<View>({lon:39,lat:20,zoom:1});
+  const frame=useRef<View>(liteMode?{lon:0,lat:26,zoom:1.04}:{lon:39,lat:20,zoom:1});
   const pointer=useRef<{x:number;y:number;distance:number;lastTime:number;vx:number;vy:number}|null>(null);
   const [size,setSize]=useState<Size>({width:860,height:510});
-  const [selected,setSelected]=useState("dxb");
+  const [selected,setSelected]=useState(liteMode?"ldn":"dxb");
+   const [liteLayer,setLiteLayer]=useState<"policy"|"world">("policy");
   const [spinning,setSpinning]=useState(false);
   const [zoom,setZoom]=useState(1);
   const [dragging,setDragging]=useState(false);
@@ -302,6 +371,10 @@ export function VetoWorldEye({
   const filteredEvents=visibleEvents.filter(e=>filter==="all" || e.category===filter);
   const chosenEvent=filteredEvents.find(e=>e.id===selectedEventId) ?? null;
   const chosenPolicy=visiblePolicyDocs.find(p=>p.id===activePolicyId) ?? null;
+  const policyPins=(["FED_MONETARY","EU_SANCTIONS_GUIDANCE"] as const).map(source=>{
+    const matching=visiblePolicyDocs.filter(d=>d.source===source).sort((a,b)=>b.publishedAt-a.publishedAt);
+    return {source,doc:matching[0]??null,count:matching.length};
+  }).filter(x=>x.doc!==null);
   const pending=feeds.every(f=>f.state==="loading");
   const allFailed=feeds.every(f=>f.state==="error");
   const partialFailure=feeds.some(f=>f.state==="error");
@@ -332,7 +405,7 @@ export function VetoWorldEye({
   useEffect(()=>{
     const node=canvas.current;if(!node)return;
     const parent=node.parentElement;if(!parent)return;
-    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=window.innerWidth<=740||width<610?415:640;setSize(old=>old.width===width&&old.height===height?old:{width,height});};
+    const measure=()=>{const width=Math.max(250,Math.round(parent.clientWidth));const height=liteMode?(width<610?Math.min(460,Math.max(355,width*1.03)):Math.min(640,Math.max(500,width*.72))):(window.innerWidth<=740||width<610?415:640);setSize(old=>old.width===width&&old.height===height?old:{width,height});};
     measure();const observer=new ResizeObserver(measure);observer.observe(parent);
     window.addEventListener("resize",measure,{passive:true});
     return()=>{observer.disconnect();window.removeEventListener("resize",measure);};
@@ -340,14 +413,14 @@ export function VetoWorldEye({
   useEffect(()=>{
     const element=glCanvas.current;
     if(!element)return;
-    const renderer=createEyeWebGlobe(element,imagery,landMask());
+    const renderer=createEyeWebGlobe(element,imagery,landMask(),liteMode);
     gpu.current=renderer;
     paint();
     return()=>{
       if(gpu.current===renderer)gpu.current=null;
       renderer?.destroy();
     };
-  },[imagery]);
+  },[imagery,liteMode]);
   useEffect(()=>{
     currentPainter.current=()=>{
       const layout=eyeGeometry(size,frame.current.zoom);
@@ -356,10 +429,10 @@ export function VetoWorldEye({
       if(renderer)renderer.draw(size,frame.current,layout,now);
       const crispQuality=(spinning || dragging)?1:Math.min(1.85,Math.max(1.55,(window.devicePixelRatio||1)*.9));
       if(canvas.current)drawWorld(canvas.current,frame.current,size,selected,
-        filteredEvents,selectedEventId,visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer);
+        liteMode&&liteLayer==="policy"?[]:filteredEvents,selectedEventId,liteMode&&liteLayer==="world"?[]:visiblePolicyDocs,activePolicyId,imagery,crispQuality,!!renderer,liteMode,ru);
     };
     paint();
-  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging]);
+  },[size,selected,events,filter,selectedEventId,policyDocs,activePolicyId,replaySelection,imagery,spinning,dragging,liteMode,liteLayer,ru]);
   useEffect(()=>{
     if(!spinning)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setSpinning(false);return;}
@@ -461,12 +534,26 @@ export function VetoWorldEye({
     }
     if(event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
-    if(!tapped || !filteredEvents.length)return;
+    if(!tapped)return;
     const bounds=event.currentTarget.getBoundingClientRect();
     const x=(event.clientX-bounds.left)/bounds.width*size.width;
     const y=(event.clientY-bounds.top)/bounds.height*size.height;
     const {cx,cy,radius}=eyeGeometry(size,frame.current.zoom);
-    const nearest=filteredEvents.map(e=>{
+    if(liteMode){
+      const source=visiblePolicyDocs.map(doc=>{
+        const p=project(doc.publisherLon,doc.publisherLat,frame.current,cx,cy,radius);
+        return {doc,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
+      }).filter(a=>a.depth>.025&&a.distance<25).sort((a,b)=>a.distance-b.distance)[0];
+      if(source){focusPolicy(source.doc);return;}
+      if(liteLayer==="policy"){
+        const hit=HUBS.map(hub=>{
+          const p=project(hub.lon,hub.lat,frame.current,cx,cy,radius);
+          return {hub,depth:p.depth,distance:Math.hypot(x-p.x,y-p.y)};
+        }).filter(a=>a.depth>.025&&a.distance<23).sort((a,b)=>a.distance-b.distance)[0];
+        if(hit){focus(hit.hub);return;}
+      }
+    }
+    const nearest=(liteMode&&liteLayer==="policy"?[]:filteredEvents).map(e=>{
       const p=project(e.longitude,e.latitude,frame.current,cx,cy,radius);
       return {event:e,distance:Math.hypot(x-p.x,y-p.y),depth:p.depth};
     }).filter(e=>e.depth>.025 && e.distance<19).sort((a,b)=>a.distance-b.distance)[0];
@@ -479,8 +566,81 @@ export function VetoWorldEye({
   };
   const reset=()=>{
     stopInertia();setDragging(false);
-    frame.current={lon:39,lat:20,zoom:1};setZoom(1);setSelected("dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
+    frame.current=liteMode?{lon:0,lat:26,zoom:1.04}:{lon:39,lat:20,zoom:1};setZoom(liteMode?1.04:1);setSelected(liteMode?"ldn":"dxb");setSelectedEventId(null);setActivePolicyId(null);setSpinning(false);paint();
   };
+  if(liteMode) return (
+    <section id="veto-eye-world" className="vel-observatory" aria-label={ru?"Финансовая обсерватория VETO Eye Lite":"VETO Eye Lite financial observatory"}>
+      <div className="vel-observatory-layout">
+        <div className="vel-globe-room">
+          <div className="vel-globe-toolbar">
+            <span><Globe2 size={15} aria-hidden="true"/> {ru?"ЗЕМЛЯ / ОБСИДИАН":"EARTH / OBSIDIAN"}</span>
+            <span>{ru?"ГЕОГРАФИЯ ИСТОЧНИКОВ":"SOURCE GEOGRAPHY"}</span>
+          </div>
+          <div className="vel-globe-source-ribbon" aria-label={ru?"Проверенные издатели и слои карты":"Verified publishers and map layers"}>
+            <span>{ru?"НА КАРТЕ":"ON GLOBE"}</span>
+            {policyPins.map(({source,doc,count})=>doc?<button key={source} type="button"
+              onClick={()=>{setLiteLayer("policy");focusPolicy(doc);}}
+              title={ru?"Показать официальные публикации на глобусе":"Locate official publications on the globe"}>
+              <i aria-hidden="true"/><strong>{source==="FED_MONETARY"?(ru?"ФРС":"FED"):(ru?"ЕС":"EU")}</strong>
+              <small>{count} {ru?"док.":"docs"}</small>
+            </button>:null)}
+            {!policyPins.length?<small>{ru?"Источники обновляются; города доступны на карте":"Sources refreshing; financial centers remain selectable"}</small>:null}
+            <div className="vel-globe-layer-buttons" role="group" aria-label={ru?"Показать слой":"Choose map layer"}>
+              <button type="button" aria-pressed={liteLayer==="policy"} onClick={()=>setLiteLayer("policy")}>
+                {ru?"Финансы":"Finance"}</button>
+              <button type="button" aria-pressed={liteLayer==="world"} onClick={()=>setLiteLayer("world")}>
+                {ru?"Природные события":"World events"}</button>
+            </div>
+          </div>
+          <div className="veto-world-eye__canvas-wrap vel-globe-canvas" style={{height:size.height}}>
+            <canvas ref={glCanvas} className="veto-world-eye__gpu-canvas" style={{height:size.height}} aria-hidden="true"/>
+            <canvas ref={canvas} className="veto-world-eye__canvas" style={{height:size.height}}
+              role="img" aria-label={ru?"Вращаемая Земля с финансовыми центрами и официальными публикациями":"Rotatable globe with financial centers and official publications"}
+              onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}/>
+            <div className="vel-globe-label"><span className="vel-pulse" aria-hidden="true"/>
+              {liteLayer==="policy"?(ru?"ФИНАНСОВЫЕ СОБЫТИЯ":"FINANCIAL EVENTS"):(ru?"СОБЫТИЯ МИРА":"WORLD OBSERVATIONS")}
+              <small>{ru?"Не торговые сигналы":"Not trading signals"}</small>
+            </div>
+            {marketReport?<VetoEyeMarketLens ru={ru} selected={selectedMarket} report={marketReport}/>:null}
+            <div className="veto-world-eye__controls vel-globe-controls">
+              <button type="button" aria-label={spinning?(ru?"Пауза":"Pause rotation"):(ru?"Вращать Землю":"Rotate Earth")} aria-pressed={spinning} onClick={()=>setSpinning(v=>!v)}>{spinning?<Pause size={16}/>:<Play size={16}/>}</button>
+              <button type="button" aria-label={ru?"Приблизить":"Zoom in"} onClick={()=>changeZoom(.1)} disabled={zoom>=1.23}><ZoomIn size={16}/></button>
+              <button type="button" aria-label={ru?"Отдалить":"Zoom out"} onClick={()=>changeZoom(-.1)} disabled={zoom<=.76}><ZoomOut size={16}/></button>
+              <button type="button" aria-label={ru?"Сбросить вид":"Reset view"} onClick={reset}><RotateCcw size={16}/></button>
+            </div>
+            <div className="vel-globe-coordinates"><Compass size={13} aria-hidden="true"/> {Math.abs(chosen.lat).toFixed(1)}° {chosen.lat>=0?"N":"S"} · {Math.abs(chosen.lon).toFixed(1)}° {chosen.lon>=0?"E":"W"}</div>
+          </div>
+          <VetoEyeHubLens ru={ru} name={ru?chosen.ru:chosen.en}
+            description={ru?chosen.roleRu:chosen.roleEn}
+            publisherCount={visiblePolicyDocs.filter(doc=>Math.abs(normLon(doc.publisherLon-chosen.lon))<=4&&Math.abs(doc.publisherLat-chosen.lat)<=4).length}/>
+          <div className="vel-briefing-strip">
+            {context?<VetoEyeGlobeBriefing ru={ru} context={context} ready={contextReady}
+              observations={visibleEvents} worldFeeds={feeds} policyCount={visiblePolicyDocs.length}
+              layer={liteLayer} onChangeLayer={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}
+              onSelectGeo={event=>{setLiteLayer("world");focusEvent(event);}}
+              onInspect={onContextInspect??(()=>{})}/>:null}
+          </div>
+          <div className="vel-globe-under"><span>{ru?"Двигайте и приближайте глобус · нажимайте на точки":"Drag to rotate · tap a point to inspect"}</span><span>{liteLayer==="policy"?(ru?"Точки издателей и финансовые центры":"Publishers and financial hubs"):"NASA EONET · USGS"}</span></div>
+        </div>
+      </div>
+      <details className="vel-evidence-details" id="veto-eye-stage">
+        <summary>
+          <ShieldCheck size={15} aria-hidden="true"/>
+          <span>{ru?"Официальные публикации и точки на карте":"Official publications and map observations"}</span>
+          <small>{ru?"Финансы":"Finance"} · {visiblePolicyDocs.length} &nbsp; {ru?"Мир":"World"} · {visibleEvents.length}</small>
+          <span className="vel-evidence-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <VetoEyeLiteDesk ru={ru} mode={liteLayer} publications={visiblePolicyDocs} events={visibleEvents} feeds={feeds}
+          selectedPolicy={chosenPolicy} selectedWorld={chosenEvent} selectedHub={selected}
+          onPolicy={focusPolicy} onWorld={focusEvent} onHub={id=>{const hub=HUBS.find(x=>x.id===id);if(hub)focus(hub);}}
+          onMode={mode=>{setLiteLayer(mode);setSelectedEventId(null);setActivePolicyId(null);}}/>
+      </details>
+      <div className="vel-policy-provider" aria-hidden="true">
+        <WorldPolicyDesk ru={ru} onSelect={focusPolicy} onPublications={setPolicyDocs}
+          replayWindow={replayWindow} selectedPolicyId={activePolicyId}/>
+      </div>
+    </section>
+  );
   return (
     <section id="veto-eye-world" className="veto-world-eye" aria-label={ru?"Интерактивная карта мира VETO Eye":"VETO Eye interactive world map"}>
       <header className="veto-world-eye__head">

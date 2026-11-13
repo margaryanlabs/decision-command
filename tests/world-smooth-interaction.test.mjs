@@ -25,9 +25,9 @@ test("GPU renderer has source-driven textures, real spherical geometry and fallb
   assert.match(gpu,/gl!\.drawArrays\(gl!\.TRIANGLES,0,3\)/);
   assert.match(gpu,/space\+=vec3\(\.34,\.54,\.68\)\*star/);
   assert.doesNotMatch(gpu,/fetch\(|Math\.random\(|mockEvent|createOrder|sendOrder/);
-  assert.match(scene,/createEyeWebGlobe\(element,imagery,landMask\(\)\)/);
+  assert.match(scene,/createEyeWebGlobe\(element,imagery,landMask\(\),liteMode\)/);
   assert.match(scene,/if\(!webglActive\)/);
-  assert.match(scene,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\)\)/);
+  assert.match(scene,/drawSphere\(ctx,cx,cy,radius,view,landMask\(\),obsidian\)/);
   assert.match(scene,/glCanvas=useRef/);
   assert.match(scene,/className="veto-world-eye__gpu-canvas"/);
   assert.match(scene,/<WorldEventsDesk/);
@@ -52,7 +52,7 @@ test("all positions share mobile-safe geometry and the UI retains verified depth
   const css=read("src/components/world/veto-world-eye.css");
   assert.match(scene,/const \{cx,cy,radius\}=eyeGeometry\(size,view\.zoom\)/);
   assert.match(scene,/const \{cx,cy,radius\}=eyeGeometry\(size,frame\.current\.zoom\)/);
-  assert.match(scene,/const height=window\.innerWidth<=740\|\|width<610\?415:640/);
+  assert.match(scene,/const height=liteMode\?.*window\.innerWidth<=740\|\|width<610\?415:640/);
   assert.match(scene,/className="veto-world-eye__source-depth"/);
   assert.match(scene,/events\.length/);
   assert.match(scene,/policyDocs\.length/);

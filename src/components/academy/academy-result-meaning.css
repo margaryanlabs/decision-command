@@ -1,0 +1,12 @@
+/* Lab-scoped explanation of calculated numbers, without trading advice. */
+.veto-academy-result-meaning{margin-top:18px;min-width:0;padding:17px 18px;border:1px solid rgba(185,100,131,.27);border-radius:14px;background:linear-gradient(145deg,rgba(155,59,90,.105),rgba(255,255,255,.018));color:#eee6e9}
+.veto-academy-result-meaning__header{display:flex;align-items:center;gap:10px}
+.veto-academy-result-meaning__header>svg{color:#c68da0;flex:none}
+.veto-academy-result-meaning__header>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;min-width:0}
+.veto-academy-result-meaning__header span{font-size:10px;font-weight:800;letter-spacing:.14em;color:#d7a9b7}
+.veto-academy-result-meaning__header small{font-size:10px;color:#9b949d;font-weight:500;line-height:1.5}
+.veto-academy-result-meaning>p{font-size:13px;line-height:1.75;color:#e5dbe0;margin:12px 0 0}
+.veto-academy-result-meaning>p strong{font-weight:800;color:#fff}
+.veto-academy-result-meaning__note{display:flex;align-items:flex-start;gap:7px;margin-top:13px;color:#b09da6;font-size:11px;line-height:1.6}
+.veto-academy-result-meaning__note svg{margin-top:2px;flex:none;color:#b77890}
+@media(max-width:680px){.veto-academy-result-meaning{padding:15px;border-radius:12px}.veto-academy-result-meaning>p{font-size:13px}}

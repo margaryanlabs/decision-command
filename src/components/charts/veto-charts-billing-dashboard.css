@@ -1,0 +1,30 @@
+.vc-paid{margin-top:14px;padding:23px;border:1px solid #6e495c;border-radius:17px;
+ background:radial-gradient(ellipse at 95% 0%,#713d5931,transparent 65%),linear-gradient(135deg,#1a171e,#111217);
+ color:#f3eaf0;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.vc-paid-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.vc-paid-top>span{display:inline-flex;gap:9px;align-items:center;font-size:10px;letter-spacing:.13em;font-weight:800;color:#cb9eaf}
+.vc-paid-top>strong{font-size:14px;color:#f1dae5;border:1px solid #865e74;padding:7px 10px;border-radius:9px}
+.vc-paid-period{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin:22px 0}
+.vc-paid-period>div{padding:14px;border:1px solid #453845;border-radius:11px;background:#101015}
+.vc-paid-period small{display:block;color:#a48b9c;font-size:10px;letter-spacing:.1em;margin-bottom:9px}
+.vc-paid-period strong{font-size:clamp(12px,1.3vw,16px);line-height:1.4;color:#f4e9f0;word-break:break-word}
+.vc-paid-welcome{display:flex;gap:10px;align-items:center;padding:14px;margin-top:19px;
+ border:1px solid #76536b;border-radius:11px;background:#482a4058;color:#ebcbdc;font-size:12px;line-height:1.65}
+.vc-paid-welcome svg{flex:none}
+.vc-paid-inactive{display:flex;align-items:center;gap:9px;margin:18px 0;color:#baa5b4;font-size:12px}
+.vc-paid-actions{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+.vc-paid-actions a,.vc-paid-actions button{display:inline-flex;gap:9px;align-items:center;min-height:43px;
+ padding:10px 13px;border-radius:9px;border:1px solid #8b5873;background:#513449;color:#f2e1ec!important;
+ font:750 11px Inter,ui-sans-serif,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.vc-paid-actions button{background:#252029;border-color:#554050}
+.vc-paid-actions button:disabled{opacity:.5}
+.vc-paid-history{margin-top:21px;padding-top:18px;border-top:1px solid #443342}
+.vc-paid-history h3{font-size:10px;letter-spacing:.15em;color:#bc98a8;margin:0 0 14px}
+.vc-paid-history>div{display:flex;justify-content:space-between;gap:13px;align-items:center;
+ padding:11px 0;border-bottom:1px solid #3d323d;font-size:12px;color:#e9dce5}
+.vc-paid-history>div span{flex:1;min-width:0}.vc-paid-history>div span small{display:block;margin-top:5px;color:#a1909e;font-size:10px}
+.vc-paid-history>div strong{flex:none;font-size:12px}
+.vc-paid-history-status{font-size:10px;color:#cba4b6}
+.vc-paid-history p,.vc-paid-message{color:#aa98a9;font-size:11px;line-height:1.8;margin:14px 0 0}
+@media(max-width:600px){.vc-paid{padding:18px}.vc-paid-period{grid-template-columns:1fr}
+.vc-paid-history>div{flex-wrap:wrap}}

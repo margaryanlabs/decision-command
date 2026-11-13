@@ -4,6 +4,10 @@ import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKey
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
+import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
+import {VetoChartsAccessJourney} from "./veto-charts-access-journey";
+import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
+import {chartsOAuthEnabled,verifiedChartsOAuthRedirect,type ChartsOAuthProvider} from "@/domain/veto-charts-oauth-guard";
 import {
   normalizeMarketSymbol,readTelegramInitData,vetoChartsPublishableKey,
   vetoChartsSupabase,vetoChartsTelegramEndpoint,
@@ -14,6 +18,7 @@ import "./veto-charts-v91-intelligence-brand.css";
 import "./veto-charts-v92-access.css";
 import "./veto-charts-v110-account.css";
 import "./veto-charts-command-center.css";
+import "./veto-charts-profile-locale.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -93,6 +98,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [otpRetryAt,setOtpRetryAt]=useState(0);
   const [otpClock,setOtpClock]=useState(()=>Date.now());
   const [busy,setBusy]=useState(false);
+  const [oauthBusy,setOauthBusy]=useState(false);
+  const [oauthOrigin,setOauthOrigin]=useState("");
+  useEffect(()=>{setOauthOrigin(window.location.origin);},[]);
   // Prevent two rapid Enter/touch events from launching overlapping OTP requests.
   const otpInFlight=useRef(false);
   // Monotonic generation: every auth change revokes outstanding profile reads.
@@ -153,10 +161,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
     if(upsertError)throw upsertError;
-    const [profile,watchlist,entitlement]=await Promise.all([
+    const [profile,watchlist,entitlement,billing]=await Promise.all([
       client.from("vc_profiles").select("display_name,locale").eq("user_id",user.id).single(),
       client.from("vc_watchlist").select("symbol").eq("user_id",user.id).order("created_at",{ascending:false}),
       client.from("vc_entitlements").select("tier,active_until").eq("user_id",user.id).maybeSingle(),
+      // Billing schema is optional until reviewed; missing tables never break
+      // the existing real Charts account. RLS still scopes to this user.
+      client.from("vc_billing_memberships")
+        .select("plan_code,status,active_until")
+        .eq("user_id",user.id).maybeSingle(),
     ]);
     if(profile.error)throw profile.error;
     if(watchlist.error)throw watchlist.error;
@@ -171,9 +184,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
-      plan:entitlement.data?.tier==="PRO"&&
-        !!entitlement.data?.active_until&&
-        Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
+      plan:billing.data&&billing.data.status!=="revoked"&&
+        Date.parse(billing.data.active_until)>Date.now()
+        ?billing.data.plan_code
+        :entitlement.data?.tier==="PRO"&&!!entitlement.data?.active_until&&
+          Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
     });
     setName(displayName);
   },[]);
@@ -218,6 +233,30 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   },[loadMember]);
 
   useEffect(()=>{
+    // Only a verified Charts session can request a single transactional
+    // welcome. The server's owner-bound unique mail ledger prevents repeats.
+    // No outbound email until sender + reply-to are independently verified.
+    if(!member?.user.id||!member.user.email_confirmed_at)return;
+    const joined=Date.parse(member.user.created_at);
+    if(!Number.isFinite(joined)||Date.now()-joined>21*86_400_000||joined>Date.now())return;
+    let active=true;
+    const trigger=async()=>{
+      try{
+        const {data,error:sessionError}=await client?.auth.getSession()??{data:{session:null},error:null};
+        if(sessionError||!active||data.session?.user.id!==member.user.id)return;
+        await fetch("/api/vc-communications/welcome",{
+          method:"POST",cache:"no-store",
+          headers:{Authorization:"Bearer "+data.session.access_token},
+        });
+      }catch{
+        // Welcome is noncritical: never block access or show raw mail errors.
+      }
+    };
+    void trigger();
+    return()=>{active=false;};
+  },[member?.user.id,member?.user.email_confirmed_at,member?.user.created_at]);
+
+  useEffect(()=>{
     const initData=readTelegramInitData();
     if(!initData)return;
     setTelegramReady(true);
@@ -243,6 +282,29 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }).catch(e=>{if(live){setTelegramReady(false);setError(message(e));}});
     return()=>{live=false;};
   },[]);
+
+  const oauthConfig={
+    productSite:import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true",
+    existingUserOnly,
+    googleConfigured:import.meta.env["VITE_VETO_CHARTS_GOOGLE_OAUTH_READY"]==="true",
+    appleConfigured:import.meta.env["VITE_VETO_CHARTS_APPLE_OAUTH_READY"]==="true",
+    origin:oauthOrigin,
+  };
+  const googleOauthReady=!!client&&chartsOAuthEnabled("google",oauthConfig);
+  const appleOauthReady=!!client&&chartsOAuthEnabled("apple",oauthConfig);
+  const startOAuth=async(provider:ChartsOAuthProvider)=>{
+    if(!client||!chartsOAuthEnabled(provider,oauthConfig)||oauthBusy||busy)return;
+    const redirectTo=verifiedChartsOAuthRedirect(oauthOrigin);
+    if(!redirectTo)return;
+    setOauthBusy(true);setError("");setNotice("");
+    try{
+      const {error:oauthError}=await client.auth.signInWithOAuth({
+        provider, options:{redirectTo},
+      });
+      if(oauthError)throw oauthError;
+    }catch(e){setError(message(e));}
+    finally{setOauthBusy(false);}
+  };
 
   const sendOtp=async()=>{
     if(!client||busy||otpInFlight.current)return;
@@ -303,6 +365,21 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     }catch(e){setError(message(e));}
     finally{setBusy(false);}
   };
+  const changeLocale=async(locale:"ru"|"en")=>{
+    if(!client||!member||busy||member.locale===locale)return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      // Only the verified Charts user can change their own profile under RLS.
+      const {error:e}=await client.from("vc_profiles").update({locale})
+        .eq("user_id",member.user.id);
+      if(e)throw e;
+      setMember(current=>current?.user.id===member.user.id?{...current,locale}:current);
+      try{window.localStorage.setItem("veto.charts.locale",locale);}catch{}
+      setNotice(locale==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
+    }catch(e){setError(message(e));}
+    finally{setBusy(false);}
+  };
+
   const mutateTelegramWatch=async(next:string,op:"add"|"remove")=>{
     if(!telegram)return;
     const endpoint=vetoChartsTelegramEndpoint();
@@ -468,6 +545,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
         </div>}
         {!authenticated?<div className="vc73-authflow">
+          {(googleOauthReady||appleOauthReady)&&<div className="mb-5 grid gap-2" role="group" aria-label="Social sign-in">
+            {googleOauthReady&&<button type="button" disabled={oauthBusy||busy}
+              onClick={()=>void startOAuth("google")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              <Globe2 size={17}/>{mode==="register"?"Создать аккаунт через Google":"Войти через Google"}
+            </button>}
+            {appleOauthReady&&<button type="button" disabled={oauthBusy||busy}
+              onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              <LockKeyhole size={17}/>{mode==="register"?"Создать аккаунт через Apple":"Войти через Apple"}
+            </button>}
+            <p className="text-center text-[11px] text-[#ae9baa]">или используйте одноразовый код из письма</p>
+          </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
@@ -583,6 +671,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <h3>{member?.displayName?"С возвращением, "+member.displayName:"VETO Command Center"}</h3>
                 <p>Ваш командный центр: наблюдения, Paper-боты, проверяемые решения и рынки в одном пространстве.</p>
               </div>
+              {member&&<VetoChartsFounderWelcome key={member.user.id} userId={member.user.id}
+                createdAt={member.user.created_at} locale={member.locale} displayName={member.displayName}
+                onOpenPaper={()=>setTab("bots")}/>}
               <section className="vc111-resume" aria-label="Продолжить работу">
                 <div className="vc111-resume-copy">
                   <span className="vc111-eyebrow">ПРОДОЛЖИТЬ ИССЛЕДОВАНИЕ</span>
@@ -641,10 +732,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-research-note"><Layers3 size={19}/>
                 <p><strong>Исследования остаются в терминале.</strong> VETO показывает проверяемые данные и сценарии. До завершения облачного журнала здесь не отображаются выдуманные сделки, доходности или сигналы.</p>
               </div>
-              <div className="vc110-plan">
-                <div><small>ВАШ ТАРИФ</small><strong>{member?.plan??"FREE"}</strong>
-                  <p>{member?.plan==="PRO"?"Расширенный доступ активен.":"Бесплатный доступ к аналитическому терминалу. Оплата Pro пока не открыта."}</p></div>
-                <ShieldCheck size={23}/></div>
+              {member?<VetoChartsAccessJourney plan={member.plan} locale={member.locale}/>: 
+                <div className="vc110-plan"><div><small>MEMBERSHIP</small><strong>FREE</strong><p>Для тарифов и личного доступа войдите через email.</p><Link to="/pricing">Тарифы VETO Charts <ArrowRight size={13}/></Link></div></div>}
+              {member?<VetoChartsBillingDashboard key={member.user.id} userId={member.user.id} locale={member.locale}/>:null}
               {member?.user.created_at&&<div className="vc110-created">
                 Пространство создано {new Date(member.user.created_at).toLocaleDateString("ru-RU")}
               </div>}
@@ -655,7 +745,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
-                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
+                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} membershipPlan={member.plan} embedded
                   initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
@@ -681,6 +771,18 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                     onChange={e=>setName(e.target.value)} placeholder="Ваше имя"/></div>
                 <button type="button" className="vc73-secondary" disabled={busy}
                   onClick={()=>void saveName()}>Сохранить профиль</button>
+                <div className="vc73-profile-language">
+                  <span>{member.locale==="en"?"LANGUAGE PREFERENCE":"ЯЗЫК ИНТЕРФЕЙСА"}</span>
+                  <div role="group" aria-label="VETO Charts / language">
+                    <button type="button" aria-pressed={member.locale==="ru"} disabled={busy}
+                      onClick={()=>void changeLocale("ru")}>Русский</button>
+                    <button type="button" aria-pressed={member.locale==="en"} disabled={busy}
+                      onClick={()=>void changeLocale("en")}>English</button>
+                  </div>
+                  <p>{member.locale==="en"
+                    ?"Language is saved to your Charts profile. Founder messages and membership content will use this preference."
+                    :"Язык сохраняется в профиле Charts и применяется к приветствию основателя и коммерческому разделу."}</p>
+                </div>
                 <p className="vc111-profile-note"><Cloud size={16}/>Перенос настроек графика доступен в отдельном разделе «Синхронизация».</p></>:<p>
                   {telegram?.displayName} · Telegram Mini App.
                   Платёжные права пока не активированы.</p>}

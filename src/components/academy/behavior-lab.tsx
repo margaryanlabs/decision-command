@@ -1,3 +1,5 @@
+import { AcademyBehaviorPractice } from "@/components/academy/academy-five-practice-cards";
+import { AcademyLabIntro, AcademyLabMore } from "@/components/academy/academy-lab-guide";
 import {useMemo,useState} from "react";
 import {ArrowLeftRight,BrainCircuit,BookOpen,RotateCcw,ShieldAlert} from "lucide-react";
 import type {AcademyLanguage} from "@/lib/academy-language";
@@ -67,7 +69,7 @@ function NumberField({label,value,setValue,min=0,max=1000,step=1}:{label:string;
    <span className="min-h-10 text-xs leading-5 text-white/55">{label}</span>
    <input aria-label={label} type="number" inputMode="decimal" min={min} max={max} step={step} value={value}
      onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v))setValue(Math.max(min,Math.min(max,v)));}}
-     className="min-w-0 w-full bg-transparent font-mono text-lg font-semibold text-white outline-none focus:text-[#ff553d]"/>
+     className="min-w-0 w-full bg-transparent font-mono text-lg font-semibold text-white outline-none focus:text-[#a95270]"/>
  </label>;
 }
 function Metric({label,value}:{label:string;value:string}){
@@ -89,29 +91,29 @@ export function AcademyBehaviorLab({language}:{language:AcademyLanguage}){
  const number=(v:number)=>fmt(v);
  const switchFrame=(value:Frame)=>{setFrame(value);setChoice(null);setShowEconomics(false);};
  return <section id="behavior-lab" className="mt-16 min-w-0 scroll-mt-32 border-t border-white/10 pt-14">
-   <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#ff553d]"><BrainCircuit className="size-4"/>{t.tag}</div>
+   <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#a95270]"><BrainCircuit className="size-4"/>{t.tag}</div>
    <h2 className="mt-4 max-w-5xl break-words text-3xl font-black tracking-[-.05em] sm:text-5xl">{t.title}</h2>
-   <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">{t.intro}</p>
+   <AcademyLabIntro lab="behavior" language={language} details={t.intro}/>
    <div role="group" aria-label="Behavioral education scenarios" className="mt-8 grid grid-cols-1 gap-2 min-[390px]:grid-cols-3">
     {(["framing","sunk","turnover"] as const).map(id=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}
-       className={`min-h-12 min-w-0 rounded-xl border px-3 py-3 text-center text-xs font-bold leading-5 transition ${mode===id?"border-[#ff553d]/60 bg-[#ff553d]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
+       className={`min-h-12 min-w-0 rounded-xl border px-3 py-3 text-center text-xs font-bold leading-5 transition ${mode===id?"border-[#a95270]/60 bg-[#a95270]/[.12] text-white":"border-white/10 text-white/60 hover:bg-white/5"}`}>{t[id]}</button>)}
    </div>
    <div className="mt-4 min-w-0 rounded-2xl border border-white/10 bg-white/[.025] p-3 min-[380px]:p-5 sm:p-7">
     {mode==="framing"&&<>
       <div role="group" aria-label="Framing scenario" className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
         {(["gain","loss"] as const).map(f=><button type="button" key={f} aria-pressed={frame===f} onClick={()=>switchFrame(f)}
-          className={`min-h-12 rounded-xl border px-3 py-3 text-xs font-semibold ${frame===f?"border-[#ff553d]/55 bg-[#ff553d]/10 text-white":"border-white/10 text-white/55"}`}>{t[f]}</button>)}
+          className={`min-h-12 rounded-xl border px-3 py-3 text-xs font-semibold ${frame===f?"border-[#a95270]/55 bg-[#a95270]/10 text-white":"border-white/10 text-white/55"}`}>{t[f]}</button>)}
       </div>
       <p className="mt-6 text-sm font-semibold">{t.youChoose}</p>
       <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
         {(["sure","lottery"] as const).map(item=><button key={item} type="button" aria-pressed={choice===item} onClick={()=>setChoice(item)}
-          className={`flex min-h-[115px] min-w-0 flex-col items-start justify-center gap-2 rounded-xl border px-4 py-4 text-left transition ${choice===item?"border-[#ff553d]/60 bg-[#ff553d]/[.11]":"border-white/10 bg-[#090a0d] hover:border-white/25"}`}>
-          <span className="text-[10px] font-bold tracking-[.1em] text-[#ff6652]">{t[item]}</span>
+          className={`flex min-h-[115px] min-w-0 flex-col items-start justify-center gap-2 rounded-xl border px-4 py-4 text-left transition ${choice===item?"border-[#a95270]/60 bg-[#a95270]/[.11]":"border-white/10 bg-[#090a0d] hover:border-white/25"}`}>
+          <span className="text-[10px] font-bold tracking-[.1em] text-[#d58fa5]">{t[item]}</span>
           <span className="break-words text-sm font-semibold leading-6">{frame==="gain"?t[item==="sure"?"gainSure":"gainLottery"]:t[item==="sure"?"lossSure":"lossLottery"]}</span>
         </button>)}
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" onClick={()=>setShowEconomics(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ff553d] px-4 py-3 text-xs font-bold text-[#190706] hover:bg-[#ff7764]"><ArrowLeftRight className="size-4"/>{t.show}</button>
+        <button type="button" onClick={()=>setShowEconomics(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#a95270] px-4 py-3 text-xs font-bold text-[#190706] hover:bg-[#e7adbd]"><ArrowLeftRight className="size-4"/>{t.show}</button>
         <button type="button" onClick={()=>{setChoice(null);setShowEconomics(false);}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 px-4 text-xs text-white/60"><RotateCcw className="size-4"/>{t.clear}</button>
       </div>
       {showEconomics&&<div className="mt-6">
@@ -147,7 +149,10 @@ export function AcademyBehaviorLab({language}:{language:AcademyLanguage}){
       </div><p className="mt-5 text-xs leading-6 text-white/55">{t.noteTurn}</p>
     </>}
    </div>
-   <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#ff553d]"/>{t.disclosure}</div>
-   <a href="/academy/book#chapter-25" className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#ff6652] hover:text-white"><BookOpen className="size-4"/>{t.read}</a>
+   {mode==="framing"&&<AcademyBehaviorPractice key={`${frame}:${dataFrame.sureFinalWealth}:${dataFrame.lotteryExpectedWealth}`}
+     language={language} sure={dataFrame.sureFinalWealth} lotteryExpected={dataFrame.lotteryExpectedWealth}
+     onExample={()=>switchFrame(frame==="gain"?"loss":"gain")} onReset={()=>switchFrame("gain")}/>}
+   <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.02] p-4 text-xs leading-6 text-white/55"><ShieldAlert className="mt-1 size-4 shrink-0 text-[#a95270]"/><AcademyLabMore language={language} text={t.disclosure}/></div>
+   <a href="/academy/book#chapter-25" className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#d58fa5] hover:text-white"><BookOpen className="size-4"/>{t.read}</a>
  </section>;
 }
