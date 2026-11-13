@@ -177,6 +177,7 @@ import "./veto-charts-v93-terminal-focus.css";
 import "./veto-charts-v94-inspector.css";
 import "./veto-charts-v95-rationale.css";
 import "./veto-charts-v96-scenario-proof.css";
+import "./veto-charts-v164-market-study.css";
 import "./veto-charts-v97-scenario-focus.css";
 import "./veto-charts-v98-scenario-switcher.css";
 import "./veto-charts-v99-scenario-distance.css";
@@ -412,7 +413,9 @@ export function VetoChartsExperience() {
     [space, setSpace] = useState<ChartSpace>("charts");
   const [panelOpen, setPanelOpen] = useState(false),
     [moreOpen, setMoreOpen] = useState(false),
+    [researchDock, setResearchDock] = useState<"ask"|"scenarios"|"memory"|null>(null),
     [focus, setFocus] = useState(false);
+  const researchDockRef = useRef<HTMLElement>(null);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -854,6 +857,15 @@ export function VetoChartsExperience() {
         : null,
     [eventStudy, frozenRows, frozenFetchedAt, symbol, interval],
   );
+  // Read-only venues expose provenance-backed technical observations,
+  // never synthetic VETO Decision cards or a fake LLM answer.
+  const researchObservations = objects
+    .filter(o => (o.kind === "support_zone" || o.kind === "resistance_zone" ||
+      o.kind === "fibonacci" || o.kind === "structure_event") &&
+      (o.state === "ACTIVE" || o.state === "CONFIRMED") &&
+      o.confirmedAt <= asOf)
+    .sort((a,b) => b.priority.score-a.priority.score || b.confirmedAt-a.confirmedAt)
+    .slice(0,6);
   const selected = objects.find((o) => o.id === view.selectedId) ?? null;
   const selectedExplanation = selected ? describeChartObject(selected, ru) : null;
   const displayedWindow = chartWindow(result.rows, view.viewport);
@@ -1349,14 +1361,27 @@ export function VetoChartsExperience() {
     setTimelineOpen(false);
   };
   const navigateDock = (name: "chart" | "overview" | "scenarios" | "ask" | "memory" | "more") => {
-    if (researchOnlySelected && name !== "chart" && name !== "more") return;
+    if (researchOnlySelected && (name === "ask" || name === "scenarios" || name === "memory")) {
+      setResearchDock(name);
+      setPanelOpen(false);
+      setMoreOpen(false);
+      setTimelineOpen(false);
+      return;
+    }
     if (name === "chart") {
       // Return to candles without resetting Replay, viewport, or saved drawings.
+      setResearchDock(null);
+      if (researchOnlySelected) window.requestAnimationFrame(() => {
+        document.querySelector(".v10-chart-column")?.scrollIntoView({
+          behavior:"smooth",block:"start",
+        });
+      });
       setPanelOpen(false);
       setTimelineOpen(false);
       setMoreOpen(false);
       setAnalysisFullscreen(false);
     } else if (name === "more") {
+      setResearchDock(null);
       // A single mobile surface: don't layer More over an open analysis sheet.
       setPanelOpen(false);
       setTimelineOpen(false);
@@ -1464,9 +1489,16 @@ export function VetoChartsExperience() {
       labelEn:"Focus chart",keywords:"fullscreen расширить maximize фокус",
       execute:()=>{if(!focus)void toggleFocus();}},
   ];
-  const mobileDockActive = activeMobileChartDockTarget({
-    panelOpen, timelineOpen, moreOpen, space, tab,
-  });
+  const mobileDockActive = researchOnlySelected && researchDock
+    ? researchDock
+    : activeMobileChartDockTarget({panelOpen, timelineOpen, moreOpen, space, tab});
+  useEffect(() => {
+    if(!researchOnlySelected || !researchDock) return;
+    const frame=window.requestAnimationFrame(() => {
+      researchDockRef.current?.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    return () => window.cancelAnimationFrame(frame);
+  },[researchDock,researchOnlySelected]);
   return (
     <div
       ref={workspaceRef}
@@ -2899,6 +2931,84 @@ export function VetoChartsExperience() {
             </aside>
           )}
         </section>
+        {researchOnlySelected && researchDock && <section id="vc164-readonly-study"
+          ref={researchDockRef} className="vc164-market-study"
+          data-v164-research-section={researchDock}
+          aria-label={ru?"Исследование выбранного рынка":"Selected market research"}>
+          <header className="vc164-market-study-head">
+            <div>
+              <small>{binanceSelected?"BINANCE / VERIFIED CLOSED CANDLES":"MARKET / VERIFIED CLOSED CANDLES"}</small>
+              <h2>{researchDock==="ask"?"Ask VETO":researchDock==="scenarios"
+                ?(ru?"Структура рынка":"Market structure"):(ru?"История наблюдений":"Observation history")}</h2>
+              <p>{symbol} · {interval.toUpperCase()} · {ru?"Источник": "Source"}: {candleSource}</p>
+            </div>
+            <button type="button" onClick={() => setResearchDock(null)}
+              aria-label={ru?"Закрыть исследование":"Close research"}><X size={18}/></button>
+          </header>
+          {researchDock==="ask" ? <div className="vc164-market-study-body">
+            <p>{ru
+              ?"Диалог Ask VETO для этого рынка ещё не подключён. Здесь доступны только проверенные наблюдения по закрытым свечам; мы не подменяем ответы гипотезами или данными Hyperliquid."
+              :"Ask VETO dialogue is not yet connected for this market. Only verified closed-candle observations are available; we do not invent answers or borrow Hyperliquid context."}</p>
+            <div className="vc164-market-study-facts">
+              <div><small>{ru?"Статус свечей":"Candle status"}</small><strong>{result.status}</strong></div>
+              <div><small>{ru?"Закрытых свечей":"Closed candles"}</small><strong>{result.rows.length}</strong></div>
+              <div><small>{ru?"Рыночных наблюдений":"Observed structures"}</small><strong>{researchObservations.length}</strong></div>
+            </div>
+            <button type="button" className="vc164-market-study-action"
+              onClick={() => setResearchDock("scenarios")}>
+              {ru?"Посмотреть подтверждённые уровни":"View verified chart levels"} <ArrowUpRight size={15}/>
+            </button>
+          </div> : researchDock==="scenarios" ? <div className="vc164-market-study-body">
+            <p>{ru
+              ?"Это подтверждённые технические структуры, не прогноз цены, не VETO Decision и не торговый сигнал. Нажмите наблюдение, чтобы найти его на графике."
+              :"These are confirmed technical structures, not forecasts, VETO Decisions or trade signals. Select an observation to locate it on the chart."}</p>
+            {result.status==="READY" && researchObservations.length>0
+              ? <div className="vc164-market-study-observations">
+                  {researchObservations.map(o=><button key={o.id} type="button"
+                    onClick={()=>{
+                      if(o.confirmedAt>asOf || result.status!=="READY")return;
+                      setView({
+                        mode:"forensic",
+                        layers:[...new Set([...view.layers,chartObjectLayer(o)])],
+                        selectedId:o.id,
+                        viewport:chartObjectFocusViewport(
+                          result.rows,view.viewport,o.anchors.map(anchor=>anchor.time),false,
+                        ),
+                      });
+                      setResearchDock(null);
+                      window.requestAnimationFrame(()=>document.querySelector(".v10-chart-column")
+                        ?.scrollIntoView({behavior:"smooth",block:"start"}));
+                    }}>
+                    <span><strong>{chartObjectLabel(o,ru)}</strong>
+                      <small>{o.kind.replaceAll("_"," ")} · {o.state}</small></span>
+                    <span>{fmt(o.price)} <ArrowUpRight size={14}/></span>
+                  </button>)}
+                </div>
+              : <p role="status">{ru
+                  ?"Нет подтверждённых структур на текущем срезе. Не создаём искусственные уровни."
+                  :"No confirmed structures in the current slice. No synthetic levels are generated."}</p>}
+          </div> : <div className="vc164-market-study-body">
+            <p>{ru
+              ?"История здесь означает временной срез закрытых свечей. Она не является подтверждённой долговременной Decision Memory или записью сделок."
+              :"This is a historical slice of closed candles, not verified long-term Decision Memory or a trade ledger."}</p>
+            <div className="vc164-market-study-facts">
+              <div><small>{ru?"Исторических свечей":"Historical candles"}</small><strong>{result.rows.length}</strong></div>
+              <div><small>{ru?"Последняя закрытая":"Last closed bar"}</small>
+                <strong>{result.lastCloseTime?date(result.lastCloseTime,ru):"—"}</strong></div>
+            </div>
+            <button type="button" className="vc164-market-study-action"
+              onClick={()=>{
+                setResearchDock(null);
+                setTimelineOpen(true);
+                setMoreOpen(false);
+                window.requestAnimationFrame(()=>document.querySelector(".v10-timeline")
+                  ?.scrollIntoView({behavior:"smooth",block:"start"}));
+              }}>{ru?"Открыть Time Machine":"Open Time Machine"} <Clock3 size={15}/></button>
+          </div>}
+          <footer>{ru
+            ?"Только закрытые OHLCV · Без прогнозов, сделок и обещаний доходности"
+            :"Closed OHLCV only · No forecast, execution or return promises"}</footer>
+        </section>}
         {perfProbe&&<VetoChartsV79PerfHud key={key} ru={ru} mode={rendererMode}
           onModeChange={changeDiagnosticRenderer}/>}
         <footer className="v10-statusbar">
@@ -3006,7 +3116,7 @@ export function VetoChartsExperience() {
             key={name}
             ref={name === "more" ? moreTriggerRef : undefined}
             aria-current={mobileDockActive === name ? "page" : undefined}
-             disabled={researchOnlySelected && name !== "chart" && name !== "more"}
+             aria-disabled={false}
             aria-expanded={name === "more" ? moreOpen : undefined}
             aria-controls={name === "more" && moreOpen ? "v64-mobile-more" : undefined}
             onPointerDown={(event) => {
