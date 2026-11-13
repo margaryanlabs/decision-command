@@ -151,9 +151,27 @@ export function combineMarkets(...groups: readonly VetoMarket[][]): VetoMarket[]
   return Array.from(selected.values());
 }
 
+/** Common issuer and instrument-name aliases. Matching is still restricted
+ * to exchange-confirmed listings; this never invents a security or price. */
+const MARKET_QUERY_ALIASES: Readonly<Record<string,string>> = {
+  apple:"aapl",appl:"aapl",appleinc:"aapl",эппл:"aapl",эпл:"aapl",аппл:"aapl",
+  microsoft:"msft",microsoftcorp:"msft",майкрософт:"msft",
+  nvidia:"nvda",нвидиа:"nvda",энвидиа:"nvda",
+  tesla:"tsla",тесла:"tsla",
+  amazon:"amzn",амазон:"amzn",
+  google:"googl",alphabet:"googl",гугл:"googl",
+  meta:"meta",facebook:"meta",фейсбук:"meta",
+  gold:"xau",золото:"xau",silver:"xag",серебро:"xag",
+};
+export function normalizeMarketSearchQuery(query:string):string {
+  const trimmed=query.trim().toLocaleLowerCase().slice(0,80);
+  const compact=trimmed.replace(/[\s.,_-]+/g,"");
+  return MARKET_QUERY_ALIASES[compact] ?? trimmed;
+}
+
 export function searchMarkets(markets: readonly VetoMarket[], query: string,
   kind: "all" | "perp" | "spot" = "all", max = 80): VetoMarket[] {
-  const needle = query.trim().toLocaleLowerCase().slice(0, 80);
+  const needle = normalizeMarketSearchQuery(query);
   const matched = markets.filter(m =>
     (kind === "all" || m.kind === kind) &&
     (!needle || [m.coin, m.base, m.quote, m.label, m.kind].some(value =>
