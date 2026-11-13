@@ -17,6 +17,7 @@ import "./veto-charts-community.css";
 import "./veto-community-obsidian.css";
 import "./veto-community-resonance.css";
 import "./veto-community-mobile-polish.css";
+import "./veto-community-neutral-v158.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";
@@ -204,10 +205,10 @@ function IdeaChart({ symbol, label, ru }: { symbol: string; label: string; ru:bo
   return <div className="vcom-chart" role="img" aria-label={label}>
     <div className="vcom-chart-top"><span>{symbol} / USD</span><span>VETO · {ru?"ПРИМЕР":"EXAMPLE"}</span></div>
     <svg viewBox="0 0 620 168" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="vcom-chart-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#B6576B" stopOpacity=".14"/><stop offset="1" stopColor="#B6576B" stopOpacity="0"/></linearGradient></defs>
-      {[22,58,94,130].map(y=><line key={y} x1="0" y1={y} x2="620" y2={y} stroke="#3B343A" strokeOpacity=".55" strokeDasharray="3 6"/>)}
+      <defs><linearGradient id="vcom-chart-area" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#d85c4d" stopOpacity=".14"/><stop offset="1" stopColor="#d85c4d" stopOpacity="0"/></linearGradient></defs>
+      {[22,58,94,130].map(y=><line key={y} x1="0" y1={y} x2="620" y2={y} stroke="#3c3c40" strokeOpacity=".55" strokeDasharray="3 6"/>)}
       <rect x="0" y="51" width="620" height="22" fill="#B6576B" opacity=".045"/>
-      <line x1="0" y1="51" x2="620" y2="51" stroke="#9A5267" strokeOpacity=".45" strokeDasharray="5 5"/>
+      <line x1="0" y1="51" x2="620" y2="51" stroke="#8e8e92" strokeOpacity=".45" strokeDasharray="5 5"/>
       {candles.map((v,i)=>{
         const y = v + Math.sin(i * 1.8) * 7 + wave + 16;
         const x = 16 + i * 29.5;
@@ -218,7 +219,7 @@ function IdeaChart({ symbol, label, ru }: { symbol: string; label: string; ru:bo
           <rect x={x-5} y={Math.min(y,close)} width="10" height={Math.max(3,Math.abs(close-y))} rx="1.2" fill={up?"#6DB9A3":"#C9788E"}/>
         </g>;
       })}
-      <path d={symbol==="SOL"?"M460 58 Q535 75 620 118":"M460 56 Q535 35 620 17"} fill="none" stroke="#C57B91" strokeDasharray="5 5" strokeWidth="1.6"/>
+      <path d={symbol==="SOL"?"M460 58 Q535 75 620 118":"M460 56 Q535 35 620 17"} fill="none" stroke="#d46456" strokeDasharray="5 5" strokeWidth="1.6"/>
     </svg>
     <div className="vcom-chart-bottom"><span>{ru?"ИССЛЕДОВАТЕЛЬСКАЯ СХЕМА":"RESEARCH VISUAL"}</span><span>{ru?"НЕ КОТИРОВКИ":"NOT LIVE DATA"}</span></div>
   </div>;
