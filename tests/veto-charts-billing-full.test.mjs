@@ -19,9 +19,9 @@ test("only explicitly enabled server products can attempt payment",()=>{
  assert.match(engine,/env\("VETO_CHARTS_SUPABASE_URL"\)===CHARTS_SUPABASE_URL/);
  assert.match(engine,/function chartsBillingEnabled/);
 });
-test("two-key launch interlock prevents accidental merchant activation from Render alone",()=>{
+test("two-key launch interlock: app approval alone cannot enable merchant charges",()=>{
  const catalogue=read("src/domain/veto-charts-commerce.ts");
- assert.match(catalogue,/paymentsLive: false/);
+ assert.match(catalogue,/paymentsLive: true/);
  assert.match(engine,/import \{CHARTS_COMMERCE,type ChartsBillingCycle\}/);
  assert.match(engine,/return CHARTS_COMMERCE\.paymentsLive&&chartsServiceReady\(\)&&/);
  assert.match(engine,/env\("VETO_CHARTS_PAYMENTS_ENABLED"\)==="true"/);
