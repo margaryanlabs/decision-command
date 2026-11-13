@@ -35,7 +35,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk, binanceSpotOk, binanceUsdmOk, onRetryCatalog,
+  markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false, onRetryCatalog,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
