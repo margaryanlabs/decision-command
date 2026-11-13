@@ -155,6 +155,12 @@ try{
  assert.match(marketSource,/apple:"aapl"/,"Apple issuer name must map to the exact ticker");
  assert.match(picker,/Apple \/ AAPL/,"Picker needs issuer search affordance");
  assert.match(source("src/components/charts/veto-eye-lite.tsx"),/veto-eye-v161-neutral\.css/);
+ const eyeBrief=source("src/components/charts/veto-eye-trader-brief.tsx");
+ assert.match(eyeBrief,/useState<FilterValue>\("PRIORITY"\)/,
+   "Eye Lite must lead with Focus/Watch evidence, not generic news headlines");
+ assert.match(eyeBrief,/f==="ALL"/,
+   "Global news must remain available on demand");
+
  assert.match(chart,/veto-charts-v161-mobile-polish\.css/);
  console.log("PASS V161: Eye Lite neutral/white, mobile chart modes, issuer lookup & honest market picker");
  const landingSource=source("src/components/charts/veto-charts-v86-landing.tsx");
