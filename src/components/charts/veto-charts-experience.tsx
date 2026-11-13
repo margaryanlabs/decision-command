@@ -134,6 +134,7 @@ import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
 import { v104ScenarioPlotVisibility, v104ReturnToLatestViewport } from "@/domain/veto-charts-v104-scenario-viewport";
 import { VetoLiveMarketStrip } from "./veto-live-market-strip";
+import { VetoBinanceFuturesContext } from "./veto-binance-futures-context";
 import { VetoChartsCommandPalette, type VetoPaletteAction } from "./veto-charts-command-palette";
 import { VetoChartsErrorBoundary } from "./veto-charts-error-boundary";
 import {
@@ -2332,6 +2333,10 @@ export function VetoChartsExperience() {
               chart={marketRead} candles={result.rows} interval={interval}
               enabled={!replay && !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
               ru={ru} onAsk={() => openTab("ask")}/>}
+            {!focus && binanceSelected && selectedVerifiedMarket?.binanceMarket === "usdm" &&
+              <VetoBinanceFuturesContext key={symbol} symbol={symbol}
+                quote={selectedVerifiedMarket.quote} ru={ru}
+                enabled={!replay && !!selectedVerifiedMarket}/>}
             <section className={"v10-timeline " + (timelineOpen ? "expanded" : "")} data-v16-history>
               <header>
                 <button
