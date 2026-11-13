@@ -886,8 +886,9 @@ export function VetoChartsExperience() {
       setHistoricalAskSeed(null);
     }
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
-  const visible = researchOnlySelected
-    ? [] : visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  // Display-only technical geometry is valid on verified closed candles across venues.
+  // Keep VETO Decision, trading actions and Paper Bot gated separately below.
+  const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
@@ -1367,7 +1368,7 @@ export function VetoChartsExperience() {
     }
   };
   const selectV60Mode = (choice: V60VisualMode) => {
-    if (researchOnlySelected) return;
+    // Research-only venues can view technical layers; this does not authorize decisions or trades.
     // Presentation preference only: never modify OHLCV, market identity,
     // viewport, history, drawings or replay cursor.
     const currentChoice=v60VisualMode(view.mode);
@@ -1379,7 +1380,7 @@ export function VetoChartsExperience() {
     // Display mode is not a layout navigation action.
   };
   const switchMode = (mode: ChartMode) => {
-    if (researchOnlySelected) return;
+    if (researchOnlySelected && mode === "scenarios") return;
     setView({ mode });
     setAnalysisFullscreen(false);
     setSpace("charts");
@@ -1621,7 +1622,7 @@ export function VetoChartsExperience() {
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
               researchOnly={researchOnlySelected}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
-              mode={researchOnlySelected ? "clean" : v60VisualMode(view.mode)}
+              mode={v60VisualMode(view.mode)}
               onMode={selectV60Mode}
               onTools={() => setToolsExpanded((old) => !old)}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
@@ -1650,7 +1651,6 @@ export function VetoChartsExperience() {
                 {(["clean", "smart", "pro"] as V60VisualMode[]).map((mode) => (
                   <button
                     type="button"
-                    disabled={researchOnlySelected}
                     key={mode}
                     data-v60-advanced-mode={mode}
                     aria-pressed={view.mode!=="scenarios"&&v60VisualMode(view.mode)===mode}
@@ -1822,6 +1822,7 @@ export function VetoChartsExperience() {
                         checked={view.layers.includes(l)}
                         onChange={() =>
                           setView({
+                            mode: view.mode === "clean" ? "intelligence" : view.mode,
                             selectedId:
                               !view.layers.includes(l) && l === "fibonacci"
                                 ? (objects.find((o) => o.kind === "fibonacci")?.id ?? null)
