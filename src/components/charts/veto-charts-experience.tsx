@@ -326,7 +326,7 @@ export function VetoChartsExperience() {
       setMarkets(result.markets);
       setPerpOk(result.perpOk);
       setSpotOk(result.spotOk);
-      setCatalogStatus(result.perpOk && result.spotOk ? "ready" : "degraded");
+      setCatalogStatus(result.coverageComplete ? "ready" : "degraded");
     }).catch(() => {
       if (mounted) setCatalogStatus("degraded");
     }).finally(() => window.clearTimeout(deadline));
@@ -1000,12 +1000,17 @@ export function VetoChartsExperience() {
   };
   const chooseMarket = (s: SymbolName, tf: AutoChartInterval = interval) => {
     if (!isChartMarketCoin(s) ||
-        !markets.some(m => m.coin === s) ||
+        !resolveVerifiedSelectedMarket(s, markets, perpOk, spotOk) ||
         !INTERVALS.includes(tf)) return;
     if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
     setReplay(null);
+    // A symbol switch invalidates every paper launch context. HIP-3 charts
+    // are currently observational; they cannot inherit a crypto paper run.
+    setAutoTradeOpen(false);
+    setPaperReview(null);
+    setFocusedPaperRunId(null);
     setEventStudy(null);
     setHistoricalAskSeed(null);
     setPlaying(false);
@@ -1017,6 +1022,9 @@ export function VetoChartsExperience() {
     setDrawingTool("cursor");
     if (drawingsMenuRef.current) drawingsMenuRef.current.open = false;
   };
+  // Persisted HIP-3 identity remains synthetic even during metadata reloads.
+  const hip3Selected = symbol.includes(":") ||
+    !!markets.find(m => m.coin === symbol)?.dex;
   function inspect(id: string, recenter = true, openEvidence = true) {
     const object = objects.find((o) => o.id === id);
     if (!object) return;
@@ -1425,7 +1433,7 @@ export function VetoChartsExperience() {
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"
+        {memberExperienceEnabled && !hip3Selected && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
           aria-expanded={autoTradeOpen}
           aria-controls="v74-auto-trade-native"
@@ -1892,6 +1900,12 @@ export function VetoChartsExperience() {
                 </button>
               </form>
             )}
+            {hip3Selected && <div className="v10-integrity-banner" role="status"
+              data-hip3-observation-only="true">
+              {ru
+                ? "HIP-3 PERPETUAL · не акция или ETF. График и техническая структура — исследовательские. VETO Decision и Paper Bot для этого контракта пока недоступны."
+                : "HIP-3 PERPETUAL · not a share or ETF. Chart and structure are observational. VETO Decision and Paper Bot are not available for this contract yet."}
+            </div>}
             {(result.status !== "READY" || replay) && (
               <div
                 className={"v10-integrity-banner " + (replay ? "historical" : "")}
@@ -2030,7 +2044,7 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
-              {view.mode!=="clean" && <VetoChartsV137DecisionHud context={context} ru={ru}
+              {view.mode!=="clean" && !hip3Selected && <VetoChartsV137DecisionHud context={context} ru={ru}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
                   if(!memberExperienceEnabled||receipt.symbol!==symbol||
@@ -2172,7 +2186,7 @@ export function VetoChartsExperience() {
                 })}
               />
             )}
-            {memberExperienceEnabled&&memberSignedIn&&!replaying&&
+            {memberExperienceEnabled&&memberSignedIn&&!replaying&&!hip3Selected&&
               (view.viewport.endTime===null||result.lastCloseTime===null||
                 view.viewport.endTime>=result.lastCloseTime)&&
               <VetoChartsV129PaperDock symbol={symbol} ru={ru}
@@ -2229,7 +2243,7 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
-            {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
+            {view.mode!=="clean" && !hip3Selected && <VetoChartsV125DecisionSurface context={context} ru={ru}
               onScenario={showScenarioOnChart}
               onWatch={(candidate)=>{
                 if(replaying||!ready||candidate.state!=="CONDITIONAL"||
@@ -2942,7 +2956,7 @@ export function VetoChartsExperience() {
       </nav>
       {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
         sliceKey={activeChartSliceKey} ready={ready}/>}
-      {memberExperienceEnabled && autoTradeOpen && <div id="v74-auto-trade-native" data-v74-native-host>
+      {memberExperienceEnabled && autoTradeOpen && !hip3Selected && <div id="v74-auto-trade-native" data-v74-native-host>
         <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
              initialRunId={focusedPaperRunId} chartReview={paperReview}

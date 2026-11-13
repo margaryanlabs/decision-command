@@ -1,5 +1,5 @@
 import {
-  combineMarkets, parsePerpMarkets, parseSpotMarkets,
+  combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
   type VetoMarket,
 } from "../../domain/veto-market-catalog.ts";
 
@@ -71,26 +71,55 @@ async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Fetches the actual listed Hyperliquid instruments, not a hardcoded
- * imitation of the global token universe. Both native perpetuals and
- * HyperCore spot pairs have candleSnapshot support; a newly listed market
- * can still legitimately return insufficient history for VETO analysis. */
+/** Actual exchange-listed Hyperliquid perps, spot and builder-deployed
+ * HIP-3 perps. A listed contract is NOT a share or proof of chart data,
+ * oracle reliability, a paper-executable market or a validated strategy.
+ * Each builder DEX is discovered from perpDexs, never hardcoded. */
 export async function fetchChartMarkets(
   signal?: AbortSignal,
-): Promise<{ markets: VetoMarket[]; perpOk: boolean; spotOk: boolean }> {
-  const [perps, spots] = await Promise.allSettled([
+): Promise<{
+  markets: VetoMarket[];
+  perpOk: boolean;
+  spotOk: boolean;
+  coverageComplete: boolean;
+  hip3Dexes: number;
+}> {
+  const [perps, spots, dexRegistry] = await Promise.allSettled([
     postInfo<unknown>({ type: "meta" }, signal),
     postInfo<unknown>({ type: "spotMeta" }, signal),
+    postInfo<unknown>({ type: "perpDexs" }, signal),
   ]);
   if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
   const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
   const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
-  if (!perpMarkets.length && !spotMarkets.length)
-    throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  const rawDexRegistry = dexRegistry.status === "fulfilled" && Array.isArray(dexRegistry.value)
+    ? dexRegistry.value : null;
+  const dexRegistryValid = rawDexRegistry !== null;
+  const dexNames = rawDexRegistry ? parsePerpDexNames(rawDexRegistry) : [];
+  // Bound the fan-out at the registry parser. Partial dex outages are reported
+  // through coverageComplete, not silently promoted to a complete catalog.
+  const dexResults = await Promise.allSettled(
+    dexNames.map(dex => postInfo<unknown>({ type: "meta", dex }, signal)),
+  );
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
+  const hip3Markets = dexResults.flatMap((result, index) =>
+    result.status === "fulfilled"
+      ? parsePerpMarkets(result.value, dexNames[index]!)
+      : [],
+  );
+  if (!perpMarkets.length && !spotMarkets.length) {
+    if (!hip3Markets.length) throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  }
   return {
-    markets: combineMarkets(perpMarkets, spotMarkets),
-    perpOk: perpMarkets.length > 0,
+    markets: combineMarkets(perpMarkets, spotMarkets, hip3Markets),
+    perpOk: perpMarkets.length > 0 || hip3Markets.length > 0,
     spotOk: spotMarkets.length > 0,
+    // A bounded fan-out that truncated a larger registry is PARTIAL, never READY.
+    coverageComplete: rawDexRegistry !== null && rawDexRegistry.length <= 25 &&
+      perps.status === "fulfilled" && perpMarkets.length > 0 &&
+      spots.status === "fulfilled" && spotMarkets.length > 0 &&
+      dexRegistryValid && dexResults.every(result => result.status === "fulfilled"),
+    hip3Dexes: dexResults.filter(result => result.status === "fulfilled").length,
   };
 }
 
@@ -294,7 +323,12 @@ export async function fetchChartMidQuote(
   if (typeof symbol !== "string" ||
       !/^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,8})$/.test(symbol))
     throw new Error("INVALID_MID_SYMBOL");
-  const response = await postInfo<unknown>({ type: "allMids" }, signal);
+  // HIP-3 mid prices live in the builder DEX namespace. The native allMids
+  // response must never be used to invent a quote for xyz:NVDA.
+  const dex = symbol.includes(":") ? symbol.slice(0, symbol.indexOf(":")) : "";
+  const response = await postInfo<unknown>(
+    dex ? { type: "allMids", dex } : { type: "allMids" }, signal,
+  );
   if (signal?.aborted) throw new Error("MID_REQUEST_ABORTED");
   if (!response || typeof response !== "object" || Array.isArray(response) ||
       !Object.prototype.hasOwnProperty.call(response, symbol))
