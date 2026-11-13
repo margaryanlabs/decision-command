@@ -20,7 +20,7 @@ export const Route=createFileRoute("/api/vc-billing/membership")({
     return billingJSON({ok:false,code:"UNKNOWN_ACTION"},400);
    try{
     const cancelled=await cancelChartsRenewal(owner.id);
-    return billingJSON({ok:cancelled.ok,...cancelled,recurring:false});
+    return billingJSON({...cancelled,recurring:false});
    }catch(e){return billingFailure(e);}
   },
  }},
