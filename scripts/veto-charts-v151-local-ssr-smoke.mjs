@@ -19,6 +19,7 @@ const mathematicalQA=spawnSync(process.execPath,[
  "tests/veto-charts-v165-multivenue-research.test.mjs",
  "tests/veto-charts-v164-mobile-research-dock.test.mjs",
  "tests/veto-charts-v166-mobile-scroll-sources.test.mjs",
+ "tests/veto-charts-v167-venue-overview.test.mjs",
 ],{stdio:"inherit",env:process.env,timeout:40000});
 if(mathematicalQA.error||mathematicalQA.status!==0){
  throw new Error("CHART_MATH_QA_FAILED: "+(mathematicalQA.error?.message??mathematicalQA.status));
