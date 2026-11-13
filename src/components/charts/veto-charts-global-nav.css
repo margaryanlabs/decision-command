@@ -131,7 +131,9 @@ html[data-veto-charts-glass="true"] .v10-workspace .v18-brand,
 html[data-veto-charts-glass="true"] .v10-workspace .v18-eye-lite-link,
 html[data-veto-charts-glass="true"] .v10-workspace .v18-academy-entry,
 html[data-veto-charts-glass="true"] .v10-workspace .v151-community-entry,
-html[data-veto-charts-glass="true"] .v10-workspace .v43-theme-toggle {
+html[data-veto-charts-glass="true"] .v10-workspace .v43-theme-toggle,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-locale,
+html[data-veto-charts-glass="true"] .v10-workspace .v18-signin {
   display:none!important;
 }
 html[data-veto-charts-glass="true"] .v10-workspace .v18-header {
