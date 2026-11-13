@@ -24,7 +24,7 @@ test("owner Paper access reuses existing RPC and has no exchange orders",()=>{
 });
 test("clean chart mode does not force decision overlay",()=>{
  const s=read("../src/components/charts/veto-charts-experience.tsx");
- assert.match(s,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+ assert.match(s,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
 });
 
 test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=>{
