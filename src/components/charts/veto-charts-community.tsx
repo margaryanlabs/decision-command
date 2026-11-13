@@ -709,7 +709,18 @@ export function VetoChartsCommunity() {
             <span><span className="vcom-rhythm-dot"/>{t.rhythm3}</span>
           </div>
         </div>
-        <div className="vcom-hero-art" aria-hidden="true"><div className="vcom-orbit a"/><div className="vcom-orbit b"/><div className="vcom-orbit c"/><div className="vcom-center-mark"><img src="/veto-mark.svg" alt=""/></div><div className="vcom-orbit-dot one"/><div className="vcom-orbit-dot two"/></div>
+        <div className="vcom-hero-guide" aria-label={ru?"Как исследовать идеи":"How to review research ideas"}>
+          <div className="vcom-hero-guide__top">
+            <span>VETO / RESEARCH FLOW</span>
+            <ShieldCheck size={17} aria-hidden="true"/>
+          </div>
+          <div className="vcom-hero-guide__steps">
+            <div><span>01</span><strong>{ru?"Гипотеза":"Hypothesis"}</strong><small>{ru?"Что ожидаем?":"What might happen?"}</small></div>
+            <div><span>02</span><strong>{ru?"Аргументы":"Evidence"}</strong><small>{ru?"Что известно?":"What is observed?"}</small></div>
+            <div><span>03</span><strong>{ru?"Проверка":"Challenge"}</strong><small>{ru?"Что отменит идею?":"What invalidates it?"}</small></div>
+          </div>
+          <p>{ru?"Идеи участников — не торговые сигналы. Проверяйте источник и условия отмены.":"Member ideas are not trade signals. Verify evidence and invalidation."}</p>
+        </div>
       </section>
 
       <details className="vcom-preview-alert">
