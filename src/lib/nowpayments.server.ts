@@ -35,8 +35,18 @@ export function nowPaymentsConfigured() {
 
 /** Explicit launch gate. Setting API credentials alone must never turn on
  * real customer charges before the merchant/IPN sandbox rehearsal succeeds. */
+export function institutionalPaymentsAllowed(): boolean {
+  // Charts has its own Supabase Auth, order ledger and future merchant.
+  // A misconfigured shared build must NEVER charge the institutional $99 plan.
+  const chartsBundle = typeof import.meta.env !== "undefined"
+    && import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true";
+  return !chartsBundle && process.env["VITE_VETO_CHARTS_PRODUCT_SITE"] !== "true"
+    && process.env["VETO_CHARTS_PRODUCT_SITE"] !== "true";
+}
+
 export function vetoPaymentsEnabled() {
-  return process.env["VETO_PAYMENTS_ENABLED"] === "true";
+  return institutionalPaymentsAllowed()
+    && process.env["VETO_PAYMENTS_ENABLED"] === "true";
 }
 
 export function nowPaymentsIpnConfigured() {
