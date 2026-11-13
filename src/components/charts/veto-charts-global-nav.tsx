@@ -11,10 +11,11 @@ export function VetoChartsGlobalNav() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
   const pathname = useRouterState({ select: s => s.location.pathname });
+  const paperView = useRouterState({ select: s => new URLSearchParams(s.location.searchStr).get("paper") === "1" });
   const routes = [
-    { to:"/veto-charts", name:ru?"Графики":"Charts", Icon:ChartCandlestick, active:pathname.startsWith("/veto-charts") },
+    { to:"/veto-charts", name:ru?"Графики":"Charts", Icon:ChartCandlestick, active:pathname.startsWith("/veto-charts")&&!paperView },
     { to:"/eye-lite", name:"Eye Lite", Icon:Globe2, active:pathname.startsWith("/eye-lite") },
-    { to:"/account?view=bots", name:"Paper Bot", Icon:Bot, active:false },
+    { to:"/veto-charts?market=BTC&interval=15m&paper=1", name:"Paper Bot", Icon:Bot, active:pathname.startsWith("/veto-charts")&&paperView },
     { to:"/academy", name:ru?"Академия":"Academy", Icon:BookOpen, active:pathname.startsWith("/academy") },
     { to:"/community", name:ru?"Сообщество":"Community", Icon:Users, active:pathname.startsWith("/community") },
     { to:"/pricing", name:ru?"Тарифы":"Pricing", Icon:CreditCard, active:pathname.startsWith("/pricing")||pathname.startsWith("/billing") },

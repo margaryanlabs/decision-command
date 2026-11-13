@@ -1,4 +1,5 @@
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
+import {fetchCandles} from "@/data/market/market-intelligence";
 import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
@@ -10,6 +11,57 @@ const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
 
+const reactionWindows = [5, 30, 60] as const;
+const fiveMinutes = 5 * 60_000;
+
+function EyeEventReaction({publishedAt,symbol,ru}:{
+ publishedAt:number;symbol:EyeMarketSymbol;ru:boolean;
+}){
+ const [reaction,setReaction]=useState<{
+   status:"loading"|"ready"|"unavailable";
+   changes:Array<number|null>;
+ }>({status:"loading",changes:[]});
+ useEffect(()=>{
+   const now=Date.now();
+   const base=Math.floor(publishedAt/fiveMinutes)*fiveMinutes-1;
+   const limit=Math.ceil((now-base)/fiveMinutes)+2;
+   if(!Number.isFinite(base)||base>=now||limit>500){
+     setReaction({status:"unavailable",changes:[]});
+     return;
+   }
+   const controller=new AbortController();
+   const timer=window.setTimeout(()=>controller.abort("timeout"),6500);
+   let active=true;
+   setReaction({status:"loading",changes:[]});
+   void fetchCandles(symbol,"5m",Math.max(2,limit),controller.signal).then(rows=>{
+     if(!active)return;
+     const closes=new Map(rows.filter(row=>row.closeTime<now).map(row=>[row.closeTime,row.close]));
+     const prior=closes.get(base);
+     const changes=reactionWindows.map(minutes=>{
+       if(!prior)return null;
+       const steps=minutes/5;
+       for(let step=1;step<=steps;step++)if(!closes.has(base+step*fiveMinutes))return null;
+       const later=closes.get(base+steps*fiveMinutes);
+       return later===undefined?null:(later/prior-1)*100;
+     });
+     setReaction({status:changes.some(value=>value!==null)?"ready":"unavailable",changes});
+   }).catch(()=>{if(active)setReaction({status:"unavailable",changes:[]});})
+     .finally(()=>window.clearTimeout(timer));
+   return()=>{active=false;window.clearTimeout(timer);controller.abort();};
+ },[publishedAt,symbol]);
+ return <div className="vel-event-reaction" role="status">
+   <strong>{symbol} · {ru?"движение цены рядом с публикацией":"price around publication"}</strong>
+   {reaction.status==="loading"?<p>{ru?"Проверяем закрытые свечи…":"Checking closed candles…"}</p>
+    :reaction.status==="unavailable"?<p>{ru?"Для этого времени нет полной последовательности закрытых свечей.":"No continuous closed-candle sample for this time."}</p>
+    :<dl>{reactionWindows.map((minutes,index)=>{
+      const value=reaction.changes[index];
+      return <div key={minutes}><dt>+{minutes}{ru?"м":"m"}</dt>
+        <dd>{value==null?"—":(value>0?"+":"")+value.toFixed(2)+"%"}</dd></div>;
+    })}</dl>}
+   <small>{ru?"Hyperliquid · 5м · от последнего закрытия перед публикацией. Причинная связь не установлена.":"Hyperliquid · 5m · from the last close before publication. Causality is unverified."}</small>
+ </div>;
+}
+
 export function VetoEyeTraderBrief({ru,data,market,newsState,selectedMarket,onSelectMarket,onInspect}:{
  ru:boolean;data:EyeLiveContext;market:EyeMarketReport;newsState:"loading"|"ready"|"error";
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
@@ -17,6 +69,7 @@ export function VetoEyeTraderBrief({ru,data,market,newsState,selectedMarket,onSe
 }){
  const [filter,setFilter]=useState<FilterValue>("ALL");
  const [showAll,setShowAll]=useState(false);
+ const [reactionId,setReactionId]=useState<string|null>(null);
  const articles=useMemo(()=>data.news.map(x=>classifyEyePriority(x,data.asOf||Date.now()))
    .sort((a,b)=>b.relevance-a.relevance||b.article.publishedAt-a.article.publishedAt),[data.news,data.asOf]);
  const filtered=articles.filter(x=>filter==="ALL"||x.level===filter);
@@ -73,6 +126,12 @@ export function VetoEyeTraderBrief({ru,data,market,newsState,selectedMarket,onSe
                  aria-label={ru?"Первоисточник новости":"Original article source"}>
                  {ru?"Источник":"Source"} <ExternalLink size={12}/></a>:null}
              </div>
+             <button type="button" className="vel-story-reaction-trigger"
+               aria-expanded={reactionId===article.id}
+               onClick={()=>setReactionId(previous=>previous===article.id?null:article.id)}>
+               {ru?"Проверить движение цены":"Check price movement"}
+             </button>
+             {reactionId===article.id&&<EyeEventReaction publishedAt={article.publishedAt} symbol={selectedMarket} ru={ru}/>}
            </article>)}
          {filtered.length>3?<button type="button" className="vel-trader-more"
            aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)}>
@@ -82,7 +141,7 @@ export function VetoEyeTraderBrief({ru,data,market,newsState,selectedMarket,onSe
          {!filtered.length?<div className="vel-trader-empty">
            {articles.length?(ru?"В этой категории событий нет.":"No events in this priority group."):
              newsState==="loading"?(ru?"Загружаем публикации…":"Loading publications…")
-             :newsState==="error"?(ru?"Новостные источники недоступны.":"News sources are unavailable.")
+             :newsState==="error"||data.sources.news==="UNAVAILABLE"?(ru?"Новостные источники недоступны.":"News sources are unavailable.")
              :(ru?"Свежих публикаций пока нет.":"No recent publications.")}
            {articles.length>0&&<button type="button" onClick={()=>setFilter("ALL")}>{ru?"Показать все":"Show all"}</button>}</div>:null}
        </div>

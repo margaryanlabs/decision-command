@@ -181,6 +181,11 @@ export function FoundationPath(){
             </div>
             {selectedAnswer!==null&&<div aria-live="polite" role="status" className={`mt-5 rounded-xl border p-4 text-sm leading-7 ${isCorrect?"border-emerald-400/25 bg-emerald-400/[.055] text-white/85":"border-[#ff604a]/25 bg-[#ff604a]/[.045] text-white/85"}`}>
               <strong className="block">{isCorrect?t.correct:t.incorrect}</strong>{localized.explanation}
+              {isCorrect&&<a href="/veto-charts?market=BTC&interval=15m"
+                className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+                {language==="ru"?"Применить на графике BTC":language==="hy"?"Կիրառել BTC գծապատկերում":"Apply on the BTC chart"}
+                <ArrowRight className="size-4" aria-hidden="true"/>
+              </a>}
             </div>}
           </section>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">

@@ -352,10 +352,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         window.location.assign("/community?compose=1&resume=1");
         return;
       }
-      if(view!=="bots"&&view!=="watch"){
-        setTab("overview");
-        await navigate({to:"/account"});
+      if(view==="bots"||view==="watch"){
+        if(window.location.pathname.startsWith("/account"))setTab(view);
+        else window.location.assign("/account?view="+view);
+        return;
       }
+      setTab("overview");
+      await navigate({to:"/account"});
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };

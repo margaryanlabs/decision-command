@@ -94,6 +94,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#07090b" },
+      ...(import.meta.env["VITE_VETO_CHARTS_AUDIT_PREVIEW"]==="true"
+        ? [{name:"robots",content:"noindex, nofollow"}] : []),
       { title: chartsProductSite?"VETO Charts — Market Research Terminal":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {
         name: "description",

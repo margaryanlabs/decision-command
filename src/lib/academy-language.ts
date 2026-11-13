@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "./i18n";
 
 export type AcademyLanguage = "ru" | "en" | "hy";
 const STORAGE_KEY = "veto-academy-language";
@@ -10,17 +11,22 @@ export const ACADEMY_LANGUAGES: readonly { code: AcademyLanguage; label: string 
 ];
 
 export function useAcademyLanguage() {
-  const [language, setLanguage] = useState<AcademyLanguage>("ru");
+  const { locale, setLocale } = useI18n();
+  const [armenian, setArmenian] = useState(false);
+  const language: AcademyLanguage = armenian ? "hy" : locale === "ru" ? "ru" : "en";
   useEffect(() => {
     try {
-      const value = window.localStorage.getItem(STORAGE_KEY);
-      if (value === "ru" || value === "en" || value === "hy") setLanguage(value);
+      setArmenian(window.localStorage.getItem(STORAGE_KEY) === "hy");
     } catch { /* Private browsing can block storage. */ }
   }, []);
 
   const changeLanguage = (next: AcademyLanguage) => {
-    setLanguage(next);
-    try { window.localStorage.setItem(STORAGE_KEY, next); } catch { /* Optional persistence. */ }
+    setArmenian(next === "hy");
+    if (next !== "hy") setLocale(next);
+    try {
+      if (next === "hy") window.localStorage.setItem(STORAGE_KEY, next);
+      else window.localStorage.removeItem(STORAGE_KEY);
+    } catch { /* Optional persistence. */ }
   };
   return { language, changeLanguage };
 }

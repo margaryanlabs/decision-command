@@ -18,6 +18,7 @@ export const Route=createFileRoute("/api/charts-server-health")({
    return Response.json({
      status:"ok",service:"veto-charts-api-v124",
      chartsIdentity:"CHARTS_ONLY",
+     revision:process.env["RENDER_GIT_COMMIT"]?.slice(0,12)??null,
      memoryStore:vetoChartsOwnerStorageConfig()?"CONFIGURED_UNVERIFIED":"NOT_CONFIGURED",
      prospectiveWritesEnabled:process.env["VETO_CHART_MEMORY_WRITE_ENABLED"]==="true",
      institutionalPrivateLink:"NOT_CONNECTED",

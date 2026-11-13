@@ -474,3 +474,14 @@ html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc86-email-beta-note 
 @media (prefers-reduced-motion:reduce) {
   .vel-audit-map *, .vcom-audit-heading * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.vel-story-reaction-trigger {
+  min-height: 44px; margin-top: 5px; padding: 4px 0;
+  color: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+}
+.vel-event-reaction {
+  display: grid; gap: 6px; padding: 11px; font-size: 12px;
+  border: 1px solid color-mix(in srgb,currentColor 18%,transparent); border-radius: 10px;
+}
+.vel-event-reaction dl { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; }
+.vel-event-reaction dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.vel-event-reaction small { opacity: .8; }

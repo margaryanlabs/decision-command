@@ -69,6 +69,7 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
     };
   }, [symbol, enabled]);
   const mid = enabled && quote?.symbol === symbol ? quote : null;
+  const displayTime = mid?.at ?? closedAt;
   const rising = mid?.change === "up";
   const falling = mid?.change === "down";
   const displayPrice = mid?.value ?? closedPrice;
@@ -94,9 +95,9 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
       {mid ? (ru ? "MID · Hyperliquid · ~8 с" : "MID · Hyperliquid · ~8s")
         : (ru ? "Закрытая свеча · не live" : "Closed bar · not live")}
     </small>
-    <small className="v25-quote-clock" title={closedAt != null ? new Date(closedAt).toISOString() : ""}>
-      {closedAt != null && Number.isFinite(closedAt)
-        ? new Date(closedAt).toISOString().slice(5, 16).replace("T", " · ") + " UTC"
+    <small className="v25-quote-clock">
+      {displayTime != null && Number.isFinite(displayTime)
+        ? new Date(displayTime).toISOString().slice(5, mid ? 19 : 16).replace("T", " · ") + " UTC"
         : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
     </small>
   </>;

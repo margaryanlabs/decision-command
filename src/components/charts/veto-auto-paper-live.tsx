@@ -349,7 +349,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
-     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":controlledAccountAccess?"/login/":"/register/"}>
+     {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":controlledAccountAccess?"/login?view=bots":"/register?view=bots"}>
        <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
      </a>}
      {!embedded&&<button type="button" className="v74-at-dismiss" onClick={onClose}><X size={17}/>{ru?"Закрыть":"Close"}</button>}
@@ -358,7 +358,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <div className="v74-at-scroll">
     <div className="v75-title-bar">
      <div><span>VETO CHARTS / FORWARD PAPER</span>
-      <h1 id="v75-title">AUTO TRADE <small> / LIVE PAPER</small></h1>
+      <h1 id="v75-title">Paper Bot <small> / FORWARD PAPER</small></h1>
       <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
      </div>
      <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
@@ -432,6 +432,22 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
        {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
     </div>
+    {publicRuns.length>0&&<section className="v75-ledger" aria-label={ru?"Публичные прогоны":"Public runs"}>
+      <div className="v75-panel-title">{ru?"Публичные прогоны · виртуальный капитал":"Public runs · virtual equity"}<Activity size={16}/></div>
+      <div className="v75-scroll-x"><table>
+        <thead><tr>
+          <th>{ru?"Стратегия":"Strategy"}</th><th>{ru?"Начало, UTC":"Started, UTC"}</th>
+          <th>{ru?"Капитал":"Equity"}</th><th>P&L</th><th>{ru?"Комиссии":"Fees"}</th>
+        </tr></thead>
+        <tbody>{publicRuns.map(item=><tr key={item.id}>
+          <td>{item.symbol} · {strategies[item.strategy]??item.strategy}</td>
+          <td>{clock(item.created_at,ru)}</td><td>{fmt(item.equity)}</td>
+          <td data-pnl={item.equity>=item.initial?"up":"down"}>{fmt(item.equity-item.initial)}</td>
+          <td>{fmt(item.fees)}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <p>{ru?"Начало прогонов различается. Для сравнения стратегий нужно общее окно наблюдений.":"Runs have different start times. Comparing strategies requires a shared observation window."}</p>
+    </section>}
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
     <div className="v75-live-command">
      <div className="v75-live-balance">

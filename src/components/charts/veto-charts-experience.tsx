@@ -245,11 +245,12 @@ export function VetoChartsExperience() {
   const [focusedPaperRunId,setFocusedPaperRunId]=useState<string|null>(null);
   const [paperReview,setPaperReview]=useState<ChartPaperReviewReceipt|null>(null);
   const standaloneReview = import.meta.env.VITE_CHARTS_REVIEW === "true";
+  const chartsProductSite = import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true";
   // Binance catalog is always available; source availability is independently checked.
   const binanceDataApproved = true;
   // Production members must not disappear when developer-only review mode
   // is OFF. Release configuration opts into the same secured Charts features.
-  const memberExperienceEnabled = standaloneReview ||
+  const memberExperienceEnabled = standaloneReview || chartsProductSite ||
     import.meta.env["VITE_VETO_CHARTS_MEMBER_EXPERIENCE"] === "true";
   const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
     import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
@@ -282,13 +283,18 @@ export function VetoChartsExperience() {
     url.searchParams.set("renderer",mode);
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[perfProbe]);
-  const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
-    standaloneReview && typeof window!=="undefined"
-      ? readRequestedChartMarket(window.location.search) : null);
-  // Timeframe only accompanies a separately verified market identity.
-  const [requestedSavedInterval]=useState<AutoChartInterval|null>(()=>
-    standaloneReview&&typeof window!=="undefined"
-      ?readRequestedChartInterval(window.location.search):null);
+  const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(null);
+  const [requestedSavedInterval,setRequestedSavedInterval]=useState<AutoChartInterval|null>(null);
+  useEffect(()=>{
+    if(!standaloneReview&&!chartsProductSite)return;
+    const search=window.location.search;
+    const requestedMarket=readRequestedChartMarket(search);
+    if(requestedMarket){
+      setRequestedSavedMarket(requestedMarket);
+      setRequestedSavedInterval(readRequestedChartInterval(search));
+    }
+    if(new URLSearchParams(search).get("paper")==="1")setAutoTradeOpen(true);
+  },[standaloneReview,chartsProductSite]);
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -1494,7 +1500,7 @@ export function VetoChartsExperience() {
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"
+        {memberExperienceEnabled && !researchOnlySelected && !chartsProductSite && <button type="button" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
           aria-expanded={autoTradeOpen}
           aria-controls="v74-auto-trade-native"
