@@ -286,3 +286,44 @@
     width:100%;font-size:12px;
   }
 }
+
+
+/* V151: HIP-3 extends the existing market picker without a new terminal or
+ * a global color redesign. Horizontal asset filters remain usable on phones. */
+.v10-workspace[data-theme] .v151-market-class-filters {
+  display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--v19-line-strong) transparent;
+  padding:1px 0 7px;margin-top:0;max-width:100%;
+}
+.v10-workspace[data-theme] .v151-market-class-filters button {
+  white-space:nowrap;flex:none;min-height:34px;
+}
+.v10-workspace[data-theme] .v151-hip3-mark {
+  display:grid;place-items:center;width:100%;height:100%;
+  font:760 11px/1 var(--v25-mono,ui-monospace,monospace);
+  letter-spacing:.025em;color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v43-market-symbol .v151-hip3-mark {
+  font-size:15px;color:var(--v19-text);
+}
+.v10-workspace[data-theme] .v151-hip3-disclaimer {
+  font:520 10px/1.5 var(--v25-sans,system-ui,sans-serif);
+  margin:9px 2px 3px;padding:9px 10px;
+  color:var(--v19-muted);background:var(--v19-control);
+  border-radius:9px;border:1px solid var(--v19-line);
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v151-market-class-filters {
+    margin-bottom:3px;max-width:100%;
+  }
+  .v10-workspace[data-theme] .v151-market-class-filters button {
+    min-height:38px;padding-inline:10px;
+  }
+}
+
+.v10-workspace[data-theme] .v43-market-select:disabled {
+  opacity:.50;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .v43-market-row:has(.v43-market-select:disabled) {
+  border-color:transparent;background:transparent;
+}
