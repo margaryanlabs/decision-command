@@ -141,7 +141,7 @@ export function VetoTerminalMarket({
               <dd data-v27-provider>{
                 selectedMarket?.venue === "Binance"
                   ? `Binance ${selectedMarket.binanceMarket === "spot" ? "Spot /api/v3/klines" : "USD-M /fapi/v1/klines"}`
-                  : receipt.provider
+                  : symbol.startsWith("BINANCE:") ? "Binance / unverified listing" : receipt.provider
               }</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
