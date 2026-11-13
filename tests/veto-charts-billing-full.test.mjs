@@ -153,5 +153,5 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  assert.match(dashboard,/A verified membership remains valid through its listed date/);
  assert.match(dashboard,/cancel_at_period_end/);
  assert.match(dashboard,/cancelled.ok!==true/);
- assert.match(dashboard,/m\\?.tier!=="RESEARCH"/);
+ assert.ok(dashboard.includes('m?.tier!=="RESEARCH"'));
 });
