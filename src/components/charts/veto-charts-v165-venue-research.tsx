@@ -1,7 +1,7 @@
 /** Venue-independent evidence workspace. Nothing here grants trade permissions,
  * calls institutional Supabase, or treats local notes as signed decision history. */
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowUpRight,BookMarked,Check,ChevronDown,Clock3,Download,Send,ShieldCheck,X} from "lucide-react";
+import {ArrowUpRight,BookMarked,Clock3,Download,Send,ShieldCheck,X} from "lucide-react";
 import {chartSliceKey,type ChartContext,type ChartCandleSource} from "@/domain/chart-intelligence";
 import {buildChartScenarios} from "@/domain/chart-scenarios";
 import {askChartEvidence,type EvidenceReply} from "@/domain/chart-analyst-tools";
