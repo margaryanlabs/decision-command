@@ -218,7 +218,7 @@ export function VetoTerminalChartActions({
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button" disabled={researchOnly}
+        <button type="button"
           data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
@@ -245,6 +245,10 @@ export function VetoTerminalChartActions({
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
       <button type="button" disabled={researchOnly}
+        title={researchOnly
+          ? (ru ? "Торговые решения VETO здесь ещё не подключены. Технические слои доступны."
+                : "VETO trading decisions are not connected here. Technical layers work.")
+          : (ru ? "Открыть доказательства" : "Open evidence")}
         onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <Crosshair size={18}/>
       </button>
