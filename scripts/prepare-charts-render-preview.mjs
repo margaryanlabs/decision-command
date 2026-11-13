@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // authenticated VETO app, alter its routes, or require a Nitro service.
 const output = new URL("../dist/charts-review/", import.meta.url);
 const index = new URL("index.html", output);
-const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "veto-charts", "pricing", "billing", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
+const publicPaths = ["academy", "academy/book", "academy/foundation", "academy/professional", "academy/quantitative", "veto-charts", "eye-lite", "community", "community/moderation", "pricing", "billing", "register", "login", "account", "terms", "privacy", "risk-disclosure", "support"];
 const html = await readFile(index, "utf8");
 assert.match(html, /<div id="root"><\/div>/);
 assert.match(html, /\/assets\/[^" ]+\.js/);
@@ -34,8 +34,8 @@ for (const path of publicPaths) {
   await mkdir(dir, { recursive: true });
   await copyFile(index, new URL("index.html", dir));
 }
-console.log("VETO Charts V91 Review-ready artifact:");
+console.log("VETO Charts V151 Integrated Review artifact (not production certified):");
 console.log("  publishPath: dist/charts-review");
 console.log("  root: /");
 for (const path of publicPaths) console.log("  route: /" + path + "/");
-console.log("  source: exact React charts plus bilingual legal routes; no mock market feed");
+console.log("  source: consumer Charts, Eye Lite, Community, Academy and disabled merchant preview; no fake live market feed");

@@ -1507,6 +1507,7 @@ export function VetoChartsCanvas({
           ref={svg}
           viewBox={`0 0 ${width} ${height}`}
           className="v10-chart"
+          data-v166-touch-mode={drawingTool==="cursor"?"page-scroll":"drawing"}
           data-v15-chart-ink="obsidian"
           data-v19-chart-theme={theme}
           role="group"
@@ -2360,7 +2361,8 @@ export function VetoChartsCanvas({
                 : "Tap a price for a manual level"
               : hovered
                 ? `${ru ? "Свеча" : "Candle"} · ${time(hovered.closeTime, ru)} UTC`
-                : ru ? "Нажми свечу · CANDLE X-RAY" : "Tap a candle · CANDLE X-RAY"}
+                : ru ? "Сдвиг: двигайте график · Уровень: 1 касание · Тренд: 2 касания"
+                     : "Pan: drag chart · Level: one tap · Trend: two taps"}
         </span>
         {g && drawingTool === "cursor" && (
           <span className="v25-chart-shortcuts" aria-hidden="true">

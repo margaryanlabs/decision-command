@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsFounderWelcome} from "./veto-charts-founder-welcome";
@@ -632,13 +632,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" data-active={tab==="exchange"} aria-pressed={tab==="exchange"} onClick={()=>setTab("exchange")}><Wallet size={18}/>Мои биржи</button>
                 <Link to="/veto-charts"><ChartCandlestick size={18}/>Терминал <ExternalLink size={13}/></Link>
                 <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite <ExternalLink size={13}/></Link>
+                <Link to="/academy"><BookOpen size={18}/>Академия <ExternalLink size={13}/></Link>
+                <Link to="/community"><Users size={18}/>Сообщество <ExternalLink size={13}/></Link>
+                <Link to="/pricing"><CreditCard size={18}/>Тарифы <ExternalLink size={13}/></Link>
                 <button type="button" data-active={tab==="cloud"} aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={18}/>Синхронизация</button>
                 <button type="button" data-active={tab==="profile"} aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={18}/>Аккаунт</button>
               </nav>
               <div className="vc111-side-foot">
                 <span className="vc111-plan-label">ТЕКУЩИЙ ПЛАН</span>
                 <strong>{member?.plan??"FREE"}</strong>
-                <p>{member?.plan==="PRO"?"Оплаченные функции активны":"Бесплатные исследовательские функции"}</p>
+                <p>{member&&member.plan!=="FREE"?"Оплаченный доступ подтверждён":"Бесплатные исследовательские функции"}</p>
               </div>
             </aside>
             <div className="vc111-content">
@@ -655,6 +658,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
               <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
               <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite</Link>
+               <Link to="/academy"><BookOpen size={18}/>Академия</Link>
+              <Link to="/community"><Users size={18}/>Сообщество</Link>
+              <Link to="/pricing"><CreditCard size={18}/>Тарифы</Link>
               <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
               <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Подключение биржи</button>
               <button type="button" onClick={()=>{setTab("cloud");setMobileMore(false);}}><Cloud size={18}/>Синхронизация</button>
@@ -664,7 +670,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
-            <div className="vc111-page-kicker">VETO INTELLIGENCE <span/> PERSONAL WORKSPACE</div>
+            <div className="vc111-page-kicker">VETO CHARTS <span/> PERSONAL WORKSPACE</div>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <div className="vc110-welcome">
                 <span>ПЕРСОНАЛЬНЫЙ ТЕРМИНАЛ / VETO CHARTS</span>
@@ -698,7 +704,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <div><ShieldCheck size={19}/><small>Статус аккаунта</small>
                   <strong>{member?"Verified":"Telegram"}</strong><span>Вход защищён</span></div>
                 <div><Star size={19}/><small>План доступа</small>
-                  <strong>{member?.plan??"FREE"}</strong><span>{member?.plan==="PRO"?"Активный доступ":"Базовый доступ"}</span></div>
+                  <strong>{member?.plan??"FREE"}</strong><span>{member&&member.plan!=="FREE"?"Активный оплаченный доступ":"Базовый доступ"}</span></div>
               </div>
               <div className="vc110-section-head"><strong>Быстрый доступ</strong><span>Ваши инструменты</span></div>
               <div className="vc110-shortcuts">
@@ -745,8 +751,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
-                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} membershipPlan={member.plan} embedded
-                  initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
+                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
+                  initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
               <VetoChartsWatchCenter/>

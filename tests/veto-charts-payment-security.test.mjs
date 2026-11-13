@@ -25,7 +25,7 @@ test("nested payload signatures are canonical regardless of object key order",()
   assert.equal(verifyChartsIpnSignature(nested,signature,secret),true);
 });
 
-test("explicit launch gate remains closed even with all sample credentials present",()=>{
+test("merchant launch needs both reviewed code and explicit Render flag plus exact Charts project credentials",()=>{
   const env={
     VETO_CHARTS_PAYMENTS_ENABLED:"true",
     VETO_CHARTS_SUPABASE_URL:"https://zomtqhwbkzvgbaxfzxvs.supabase.co",
@@ -33,8 +33,14 @@ test("explicit launch gate remains closed even with all sample credentials prese
     VETO_CHARTS_NOWPAYMENTS_API_KEY:"test-merchant-api-key",
     VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:secret,
   };
-  assert.equal(chartsPaymentsConfigured(env),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_PAYMENTS_ENABLED:"false"}),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_PAYMENTS_ENABLED:""}),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_NOWPAYMENTS_API_KEY:""}),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:""}),false);
+  assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_SUPABASE_SECRET_KEY:""}),false);
   assert.equal(chartsPaymentsConfigured({...env,VETO_CHARTS_SUPABASE_URL:"https://example.supabase.co"}),false);
+  // This is a pure configuration predicate. No real charge or provider API call.
+  assert.equal(chartsPaymentsConfigured(env),true);
 });
 
 test("signed callback URL never derives from attacker Host or preview domain",()=>{

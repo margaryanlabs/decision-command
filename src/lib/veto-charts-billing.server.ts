@@ -10,7 +10,7 @@
  */
 import {createHash,randomUUID} from "node:crypto";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
-import {type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {CHARTS_COMMERCE,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
 import {
  chartsFixedPriceCents,verifyChartsProviderReceipt,
  type PaidChartsPlan,type StoredChartsOrderIdentity,
@@ -49,7 +49,10 @@ export function chartsServiceReady():boolean{
   serviceSecret().length>=24;
 }
 export function chartsBillingEnabled():boolean{
- return chartsServiceReady()&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
+ // Two-key release interlock: a production-reviewed code release AND the
+ // operator's server-only Render flag must both authorize new charges.
+ return CHARTS_COMMERCE.paymentsLive&&chartsServiceReady()&&
+   env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
    env("VETO_CHARTS_NOWPAYMENTS_API_KEY").length>=12&&
    env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
 }

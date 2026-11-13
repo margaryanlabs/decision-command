@@ -24,7 +24,7 @@ test("owner Paper access reuses existing RPC and has no exchange orders",()=>{
 });
 test("clean chart mode does not force decision overlay",()=>{
  const s=read("../src/components/charts/veto-charts-experience.tsx");
- assert.match(s,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+ assert.match(s,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
 });
 
 test("Risk Lens is an opt-in user-input-only preview, with no execution API",()=>{
@@ -147,7 +147,7 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/if\(!memberExperienceEnabled\)return/);
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
- assert.match(chart,/memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"/);
  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
@@ -203,8 +203,8 @@ test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  const extraIndex=chart.indexOf('className="v52-market-read"');
  assert.ok(chartIndex>0&&researchIndex>chartIndex&&dockIndex>chartIndex&&extraIndex>chartIndex,
    "The chart must come before the expanded research, paper dock and market brief");
- assert.match(chart,/view.mode!=="clean" && <VetoChartsV137DecisionHud/);
- assert.match(chart,/view.mode!=="clean" && <VetoChartsV125DecisionSurface/);
+ assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud/);
+ assert.match(chart,/view.mode!=="clean" && !researchOnlySelected && <VetoChartsV125DecisionSurface/);
  assert.match(hud,/data-v137-chart-hud/);
  assert.match(hud,/WAIT/);
  assert.match(hud,/WHY NO TRADE/);

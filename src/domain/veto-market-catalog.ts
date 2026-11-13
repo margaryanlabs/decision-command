@@ -1,12 +1,22 @@
 /** Market discovery is not price validation. Only exchange-reported coins
  * enter the selectable chart catalog; unsupported global tokens stay out. */
 export type VetoMarket = {
+  // coin is the exact Hyperliquid candleSnapshot identity (e.g. BTC, @107,
+  // xyz:NVDA). Never collapse two venues or market types into one ticker.
   coin: string;
   base: string;
   quote: string;
   kind: "perp" | "spot";
-  venue: "Hyperliquid";
+  venue: "Hyperliquid" | "Binance";
+  binanceMarket?: "spot" | "usdm";
+  binanceSymbol?: string;
   label: string;
+  // For HIP-3 this is the deployer-owned perpetual DEX namespace, not a
+  // traditional securities exchange. Undefined for native perps and spot.
+  dex?: string;
+  // Research/discovery classification ONLY: not ownership of the underlying,
+  // not proof of oracle quality, and not eligibility for a paper strategy.
+  assetClass?: "crypto" | "equity" | "index" | "commodity" | "hip3";
 };
 
 const marketCoinPattern = /^(?:[A-Za-z0-9][A-Za-z0-9_.:-]{0,49}|@[0-9]{1,6}|PURR\/USDC)$/;
@@ -24,7 +34,51 @@ export const FALLBACK_MARKETS: VetoMarket[] = [
   { coin: "SOL", base: "SOL", quote: "USD", kind: "perp", venue: "Hyperliquid", label: "Solana" },
 ];
 
-export function parsePerpMarkets(payload: unknown): VetoMarket[] {
+
+const safeDexName = (value: unknown): value is string =>
+  typeof value === "string" && /^[A-Za-z][A-Za-z0-9_-]{0,24}$/.test(value);
+
+/** The official perpDexs feed contains null for the native DEX. Never infer
+ * HIP-3 DEX names from an asset search query or user-controlled URL. */
+export function parsePerpDexNames(payload: unknown): string[] {
+  if (!Array.isArray(payload)) return [];
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const row of payload) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    const name = (row as { name?: unknown }).name;
+    if (!safeDexName(name) || seen.has(name)) continue;
+    seen.add(name);
+    names.push(name);
+    // Avoid an uncontrolled request fan-out if the remote catalog grows.
+    if (names.length >= 24) break;
+  }
+  return names;
+}
+
+const equityLinked = new Set([
+  "AAPL", "NVDA", "AMD", "MSFT", "GOOGL", "GOOG", "META", "AMZN",
+  "TSLA", "COIN", "MSTR", "HOOD", "PLTR", "MU", "SNDK", "TSM",
+  "NFLX", "UBER", "SHOP", "SOXL", "QQQ", "SPY",
+]);
+const indexLinked = new Set([
+  "SP500", "US500", "US30", "NAS100", "NDX", "DAX", "NIKKEI", "JP225", "XYZ100",
+]);
+const commodityLinked = new Set([
+  "GOLD", "SILVER", "BRENTOIL", "CL", "WTI", "XAU", "XAG", "COPPER", "NATGAS",
+]);
+
+function classifyHip3(base: string): NonNullable<VetoMarket["assetClass"]> {
+  const ticker = base.toUpperCase();
+  if (equityLinked.has(ticker)) return "equity";
+  if (indexLinked.has(ticker)) return "index";
+  if (commodityLinked.has(ticker)) return "commodity";
+  // A generic builder asset MUST NOT be guessed to be an equity.
+  return "hip3";
+}
+
+export function parsePerpMarkets(payload: unknown, dex = ""): VetoMarket[] {
+  if (dex && !safeDexName(dex)) return [];
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
   const universe = (payload as { universe?: unknown }).universe;
   if (!Array.isArray(universe)) return [];
@@ -33,12 +87,25 @@ export function parsePerpMarkets(payload: unknown): VetoMarket[] {
   for (const raw of universe) {
     if (!raw || typeof raw !== "object") continue;
     const row = raw as { name?: unknown; isDelisted?: unknown };
-    if (!isChartMarketCoin(row.name) || row.isDelisted === true || seen.has(row.name)) continue;
-    seen.add(row.name);
+    if (typeof row.name !== "string" || row.isDelisted === true) continue;
+    const prefix = dex ? dex + ":" : "";
+    // HIP-3 metadata may already return prefixed names; never double-prefix
+    // or accept a coin belonging to a different builder DEX.
+    if (dex && row.name.includes(":") && !row.name.startsWith(prefix)) continue;
+    const base = dex && row.name.startsWith(prefix)
+      ? row.name.slice(prefix.length) : row.name;
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/.test(base) ||
+        base.includes("..") || !isChartMarketCoin(prefix + base)) continue;
+    const coin = prefix + base;
+    if (seen.has(coin)) continue;
+    seen.add(coin);
     markets.push({
-      coin: row.name, base: row.name, quote: "USD",
+      coin, base, quote: "USD",
       kind: "perp", venue: "Hyperliquid",
-      label: ({ BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana" } as Record<string, string>)[row.name] ?? row.name,
+      ...(dex ? { dex, assetClass: classifyHip3(base) } as const : { assetClass: "crypto" } as const),
+      label: dex
+        ? base + " · HIP-3 " + dex
+        : ({ BTC: "Bitcoin", ETH: "Ethereum", SOL: "Solana" } as Record<string, string>)[base] ?? base,
     });
   }
   return markets;
@@ -84,13 +151,34 @@ export function combineMarkets(...groups: readonly VetoMarket[][]): VetoMarket[]
   return Array.from(selected.values());
 }
 
+/** Common issuer and instrument-name aliases. Matching is still restricted
+ * to exchange-confirmed listings; this never invents a security or price. */
+const MARKET_QUERY_ALIASES: Readonly<Record<string,string>> = {
+  apple:"aapl",appl:"aapl",appleinc:"aapl",эппл:"aapl",эпл:"aapl",аппл:"aapl",
+  microsoft:"msft",microsoftcorp:"msft",майкрософт:"msft",
+  nvidia:"nvda",нвидиа:"nvda",энвидиа:"nvda",
+  tesla:"tsla",тесла:"tsla",
+  amazon:"amzn",амазон:"amzn",
+  google:"googl",alphabet:"googl",гугл:"googl",
+  meta:"meta",facebook:"meta",фейсбук:"meta",
+  // Do not redirect GOLD/SILVER to XAU/XAG: exchange-listed names may differ.
+  золото:"gold",серебро:"silver",
+};
+export function normalizeMarketSearchQuery(query:string):string {
+  const trimmed=query.trim().toLocaleLowerCase().slice(0,80);
+  const compact=trimmed.replace(/[\s.,_-]+/g,"");
+  return MARKET_QUERY_ALIASES[compact] ?? trimmed;
+}
+
 export function searchMarkets(markets: readonly VetoMarket[], query: string,
   kind: "all" | "perp" | "spot" = "all", max = 80): VetoMarket[] {
-  const needle = query.trim().toLocaleLowerCase().slice(0, 80);
+  const needle = normalizeMarketSearchQuery(query);
   const matched = markets.filter(m =>
     (kind === "all" || m.kind === kind) &&
     (!needle || [m.coin, m.base, m.quote, m.label, m.kind].some(value =>
-      value.toLocaleLowerCase().includes(needle))));
+      value.toLocaleLowerCase().includes(needle)) ||
+      (m.dex?.toLocaleLowerCase().includes(needle) ?? false) ||
+      (m.assetClass?.toLocaleLowerCase().includes(needle) ?? false)));
   if (!needle) return matched.slice(0, max);
   // Exact ticker first, then ticker prefix, then name/substrings.
   return matched.sort((a, b) => {
@@ -138,9 +226,19 @@ export function resolveVerifiedSelectedMarket(
   markets: readonly VetoMarket[],
   perpOk: boolean,
   spotOk: boolean,
+  binanceSpotOk = false,
+  binanceUsdmOk = false,
 ): VetoMarket | null {
   if (!isChartMarketCoin(coin)) return null;
   const match = markets.find(m => m.coin === coin);
   if (!match) return null;
+  if (match.venue === "Binance") {
+    // Never treat the Hyperliquid metadata state as validation for Binance.
+    const expected = match.binanceMarket === "spot"
+      ? "BINANCE:SPOT:" : match.binanceMarket === "usdm" ? "BINANCE:USDM:" : null;
+    if (!expected || !match.binanceSymbol || match.coin !== expected + match.binanceSymbol)
+      return null;
+    return (match.binanceMarket === "spot" ? binanceSpotOk : binanceUsdmOk) ? match : null;
+  }
   return (match.kind === "perp" ? perpOk : spotOk) ? match : null;
 }

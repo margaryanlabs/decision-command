@@ -1,4 +1,5 @@
 import { chartSliceKey, type ChartContext } from "./chart-intelligence.ts";
+import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 
 export type ChartScenario = {
   id: string;
@@ -42,6 +43,12 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
     opposingEvidenceObjectId: null,
   };
   if (context.result.status !== "READY") return [uncertain];
+  const expectedSource=chartCandleSourceForSymbol(context.symbol);
+  // A Binance candle may not inherit Hyperliquid evidence or vice versa.
+  // Mixed-source object registries fail closed, not silently filtered.
+  if(context.objects.some(o => o.source!==expectedSource ||
+     o.symbol!==context.symbol || o.interval!==context.interval))
+    return [uncertain];
   const candleTimes = new Set(context.result.rows.map((bar) => bar.closeTime));
   // A caller cannot make a future-confirmed or foreign registry entry available
   // just by supplying a READY result. Scenario provenance is checked here too.
@@ -49,7 +56,7 @@ export function buildChartScenarios(context: ChartContext): ChartScenario[] {
     (o) =>
       o.symbol === context.symbol &&
       o.interval === context.interval &&
-      o.source === "Hyperliquid/candleSnapshot" &&
+      o.source === expectedSource &&
       (o.state === "ACTIVE" || o.state === "CONFIRMED") &&
       Number.isFinite(o.price) &&
       o.price > 0 &&

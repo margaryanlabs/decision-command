@@ -2,10 +2,10 @@ import {useMemo,useState} from "react";
 import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
-import {eyeUsdCompact} from "@/domain/eye-lite-market";
-import {classifyEyePriority,priorityName,priorityTagName,type EyePriority} from "@/domain/eye-lite-priority";
+import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
+import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 
-type FilterValue="ALL"|"FOCUS"|"WATCH";
+type FilterValue="PRIORITY"|"ALL"|EyePriority;
 const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"en-GB",
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
@@ -15,12 +15,14 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
  onInspect:(id:string)=>void;
 }){
- const [filter,setFilter]=useState<FilterValue>("ALL");
+ const [filter,setFilter]=useState<FilterValue>("PRIORITY");
+ const [showAll,setShowAll]=useState(false);
  const articles=useMemo(()=>data.news.map(x=>classifyEyePriority(x,data.asOf||Date.now()))
    .sort((a,b)=>b.relevance-a.relevance||b.article.publishedAt-a.article.publishedAt),[data.news,data.asOf]);
- const filtered=articles.filter(x=>filter==="ALL"||x.level===filter);
+ const filtered=articles.filter(x=>filter==="PRIORITY"
+   ? (x.level==="FOCUS"||x.level==="WATCH") : filter==="ALL"||x.level===filter);
  const current=market.markets.find(x=>x.symbol===selectedMarket);
- const availableSymbols=Array.from(new Set([selectedMarket,...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8);
+ const availableSymbols=market.markets.length?Array.from(new Set([...(current?[selectedMarket]:[]),...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8):[];
  const highlighted=articles.filter(x=>x.level==="FOCUS").length;
  const topicCounts=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES"].map(topic=>({
    topic,count:articles.filter(x=>x.article.topic===topic).length
@@ -41,18 +43,20 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <span>{ru?"Публикаций":"Publications"}: {articles.length}</span>
        </div>
        <div className="vel-trader-filters" role="group" aria-label={ru?"Фильтр важности":"Priority filter"}>
-         {(["ALL","FOCUS","WATCH"] as FilterValue[]).map(f=><button type="button" key={f}
-           aria-pressed={filter===f} onClick={()=>setFilter(f)}>
-           {f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
-           <span>{f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
+         {(["PRIORITY","ALL","FOCUS","WATCH","CONTEXT"] as FilterValue[]).map(f=><button type="button" key={f}
+           aria-pressed={filter===f} onClick={()=>{setFilter(f);setShowAll(false);}}>
+           {f==="PRIORITY"?(ru?"Приоритет":"Priority"):
+             f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
+           <span>{f==="PRIORITY"?articles.filter(x=>x.level!=="CONTEXT").length:
+             f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
          </button>)}
        </div>
        <div className="vel-trader-items">
-         {filtered.slice(0,5).map(({article,level,tag,official})=>
-           <article className="vel-trader-story" key={article.id}>
+         {filtered.slice(0,showAll?filtered.length:5).map(({article,level,tag,official,reasons})=>
+           <article className="vel-trader-story" data-level={level} key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
-               <span className="vel-topic-tag">{priorityTagName(tag,ru)}</span>
+               <span className="vel-topic-tag" data-topic={tag}>{priorityTagName(tag,ru)}</span>
                {official?<span className="vel-official-tag">{ru?"Официальный":"Official"}</span>:null}
              </div>
              <button type="button" className="vel-story-open" onClick={()=>onInspect(article.id)}
@@ -60,13 +64,29 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
                <strong lang={article.language==="Russian"?"ru":"en"}>{article.title}</strong>
                <ArrowUpRight size={15}/>
              </button>
+             <div className="vel-trader-explain" aria-label={ru?"Основания редакционного отбора":"Editorial selection reasons"}>
+               <span>{ru?"Основания":"Why shown"}:</span>
+               {reasons.filter(reason=>reason!=="PUBLISHER_HEADLINE").slice(0,3).map(reason=>
+                 <small key={reason}>{eyePriorityReason(reason,ru)}</small>)}
+             </div>
              <div className="vel-trader-meta"><span>{article.source}</span>
                <time dateTime={new Date(article.publishedAt).toISOString()}>{clock(article.publishedAt,ru)}</time>
                {article.assets.length?<small>{article.assets.join(" · ")}</small>:null}
+               {article.url.startsWith("https://")?<a href={article.url} target="_blank" rel="noopener noreferrer"
+                 aria-label={ru?"Первоисточник новости":"Original article source"}>
+                 {ru?"Источник":"Source"} <ExternalLink size={12}/></a>:null}
              </div>
            </article>)}
+         {filtered.length>5?<button type="button" className="vel-trader-more"
+           aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)}>
+           {showAll?(ru?"Свернуть список":"Show fewer"):
+             (ru?"Показать ещё "+(filtered.length-5)+" событий":"Show "+(filtered.length-5)+" more events")}
+         </button>:null}
          {!filtered.length?<div className="vel-trader-empty">
-           {articles.length?(ru?"В этой категории событий нет.":"No events in this priority group."):
+           {articles.length?(filter==="PRIORITY"
+             ? (ru?"Важных тем для проверки пока нет. Другие публикации доступны через «Все»."
+               :"No priority topics to verify now. Other headlines remain under All.")
+             : (ru?"В этой категории событий нет.":"No events in this priority group.")):
              (ru?"Ожидаем проверенные новости от источников.":"Waiting for verified source headlines.")}
            <button type="button" onClick={()=>setFilter("ALL")}>{ru?"Показать все":"Show all"}</button></div>:null}
        </div>
@@ -80,12 +100,15 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <span>Hyperliquid</span>
        </div>
        <div className="vel-trader-symbols" role="group" aria-label={ru?"Выбранный актив":"Selected asset"}>
+         {!availableSymbols.length?<div className="vel-trader-unavailable" role="status">
+           {ru?"Реальные котировки временно недоступны.":"Observed market quotes are unavailable."}
+         </div>:null}
          {availableSymbols.map(symbol=><button key={symbol}
             type="button" aria-pressed={symbol===selectedMarket} onClick={()=>onSelectMarket(symbol)}>{symbol}</button>)}
        </div>
        <div className="vel-trader-quote">
          <span>{selectedMarket} · {ru?"Наблюдаемые показатели":"Observed metrics"}</span>
-         <strong>{current?"$"+new Intl.NumberFormat(ru?"ru-RU":"en-US",{maximumFractionDigits:0}).format(current.markPx):"—"}</strong>
+         <strong>{current?"$"+eyePrice(current.markPx,ru):"—"}</strong>
          <small>{ru?"Изменение за 24 ч":"24h change"}:
            <b data-trend={current?(current.change24hPct>=0?"up":"down"):"none"}>{current?(current.change24hPct>=0?"+":"")+current.change24hPct.toFixed(2)+"%":"—"}</b>
          </small>
@@ -108,7 +131,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-topics">
          <span><CalendarClock size={13}/>{ru?"Темы в полученной выборке":"Topics in retrieved sample"}</span>
-         <div>{topicCounts.map(x=><span key={x.topic}>{x.topic} <b>{x.count}</b></span>)}</div>
+         <div>{topicCounts.map(x=><span key={x.topic} data-topic={x.topic}>{x.topic} <b>{x.count}</b></span>)}</div>
        </div>
      </div>
    </div>

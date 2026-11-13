@@ -19,6 +19,21 @@ test("only explicitly enabled server products can attempt payment",()=>{
  assert.match(engine,/env\("VETO_CHARTS_SUPABASE_URL"\)===CHARTS_SUPABASE_URL/);
  assert.match(engine,/function chartsBillingEnabled/);
 });
+test("two-key launch interlock: app approval alone cannot enable merchant charges",()=>{
+ const catalogue=read("src/domain/veto-charts-commerce.ts");
+ assert.match(catalogue,/paymentsLive: true/);
+ assert.match(engine,/import \{CHARTS_COMMERCE,type ChartsBillingCycle\}/);
+ assert.match(engine,/return CHARTS_COMMERCE\.paymentsLive&&chartsServiceReady\(\)&&/);
+ assert.match(engine,/env\("VETO_CHARTS_PAYMENTS_ENABLED"\)==="true"/);
+});
+
+test("PLUS membership displays as paid in the Charts account, not misleading FREE",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/member&&member\.plan!=="FREE"\?"Оплаченный доступ подтверждён"/);
+ assert.match(account,/member&&member\.plan!=="FREE"\?"Активный оплаченный доступ"/);
+ assert.match(account,/VETO CHARTS <span\/> PERSONAL WORKSPACE/);
+});
+
 test("browser-supplied amounts, IPN urls, wallets and user ID are not used at checkout",()=>{
  const route=read("src/routes/api.vc-billing.checkout.ts");
  assert.match(route,/verifyChartsOwner\(request\)/);
@@ -99,8 +114,12 @@ test("live SSR and Vite Charts routers both include billing while legacy institu
  assert.match(read("src/routes/billing.tsx"),/VITE_VETO_CHARTS_PRODUCT_SITE/);
  const standalone=read("review/charts/main.tsx");
  assert.match(standalone,/path:"\/billing"/);
- assert.match(standalone,/root.addChildren\(\[index, charts, pricing, billing,/);
- assert.match(read("scripts/prepare-charts-render-preview.mjs"),/"veto-charts", "pricing", "billing", "register"/);
+ assert.match(standalone,/root.addChildren\(\[index, charts,/);
+ assert.match(standalone,/path:\s*"\/pricing"/);
+ assert.match(standalone,/path:\s*"\/billing"/);
+ const preview=read("scripts/prepare-charts-render-preview.mjs");
+ for(const route of ["veto-charts","pricing","billing","register","community","eye-lite"])
+   assert.ok(preview.includes('"'+route+'"'),"Missing preview route "+route);
 });
 test("membership UI reconciles paid state from Charts server and never localStorage pricing",()=>{
  const frontend=read("src/components/charts/veto-charts-billing-dashboard.tsx");
@@ -132,11 +151,11 @@ test("Checkout and pricing use VETO red/black design with local accessible glass
  assert.match(checkout,/className="vc-billing-progress"/);
  assert.match(checkout,/aria-current=\{index\+1===currentStep\?"step":undefined\}/);
  for(const token of [".vc-billing-card {",".vc-billing-locked {",
-  "backdrop-filter:blur(26px)","--vcb-red:#ff553d","background:#030303"]){
+  "backdrop-filter:blur(26px)","--vcb-red:#b34a45","background:#030303"]){
   assert.ok(css.includes(token),token);
  }
  assert.match(priceCss,/\.vc-money \{/);
- assert.match(priceCss,/#ff553d/);
+ assert.match(priceCss,/#b34a45/);
  assert.doesNotMatch(css,/#8eb9c7|#a9475e|#714b66|#265164/i);
  assert.match(css,/@supports not/);
  assert.match(css,/@media\(max-width:560px\)/);
@@ -153,3 +172,20 @@ test("Disabled checkout offers honest price preview without creating a charge",(
  assert.match(checkout,/!ready\|\|busy/);
 });
 
+test("gateway outages never revoke paid access or fabricate a FREE downgrade",()=>{
+ const membership=read("src/routes/api.vc-billing.membership.ts");
+ const dashboard=read("src/components/charts/veto-charts-billing-dashboard.tsx");
+ // Only new checkout, signed IPN and reconciliation depend on payment readiness.
+ assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"\}\)/);
+ assert.match(membership,/chartsAccountSnapshot\(owner\.id\)/);
+ assert.match(membership,/paymentsReady:chartsBillingEnabled\(\)/);
+ assert.doesNotMatch(membership,/if\(!chartsBillingEnabled\(\)\)return billingJSON\(\{ok:true,ready:false,tier:"FREE"/);
+ assert.match(membership,/if\(!chartsServiceReady\(\)\)return billingJSON\(\{ok:false,code:"MEMBERSHIP_NOT_CONFIGURED"\},503\)/);
+ assert.match(dashboard,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
+ assert.match(dashboard,/Membership verification is temporarily unavailable/);
+ assert.match(dashboard,/This does not mean your paid access was revoked/);
+ assert.match(dashboard,/A verified membership remains valid through its listed date/);
+ assert.match(dashboard,/cancel_at_period_end/);
+ assert.match(dashboard,/cancelled.ok!==true/);
+ assert.ok(dashboard.includes('m?.tier!=="RESEARCH"'));
+});

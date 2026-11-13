@@ -8,7 +8,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-billing-dashboard.css";
 type OwnerProps={userId:string;locale:"ru"|"en"};
 type Snapshot={
- ok:boolean;ready:boolean;tier:string;active:boolean;recurring:boolean;
+ ok:boolean;ready:boolean;paymentsReady?:boolean;tier:string;active:boolean;recurring:boolean;
  membership:null|{tier:string;cycle:string;status:string;activeFrom:string;
   activeUntil:string;cancelAtPeriodEnd:boolean};
  orders:ReadonlyArray<{order_id:string;plan_code:string;billing_cycle:string;
@@ -25,29 +25,43 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
  const [error,setError]=useState(false);
  const [busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(true);
  const ru=locale==="ru";
  const fetchMembership=useCallback(async()=>{
-  const client=vetoChartsSupabase();if(!client)return;
+  const client=vetoChartsSupabase();if(!client)throw Error("AUTH_NOT_CONFIGURED");
   const {data}=await client.auth.getSession();
-  if(!data.session||data.session.user.id!==userId)return;
+  if(!data.session||data.session.user.id!==userId)throw Error("SESSION_CHANGED");
   const response=await fetch("/api/vc-billing/membership",{cache:"no-store",
    headers:{Authorization:"Bearer "+data.session.access_token}});
   if(!response.ok)throw Error("MEMBERSHIP_SERVER_UNAVAILABLE");
   const body=await response.json() as Snapshot;
-  if(body.ok!==true)return;
+  if(body.ok!==true)throw Error("MEMBERSHIP_UNVERIFIED");
   return body;
  },[userId]);
  useEffect(()=>{
-  let alive=true;setSnapshot(null);setError(false);
+  let alive=true;setSnapshot(null);setError(false);setLoading(true);
   void fetchMembership().then(x=>{if(alive&&x)setSnapshot(x);})
-   .catch(()=>{if(alive)setError(true);});
+   .catch(()=>{if(alive)setError(true);})
+   .finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
  },[fetchMembership]);
- if(!snapshot?.ready)return null;
+ if(!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
+  <div className="vc-paid-top">
+   <span><ShieldCheck size={16}/> VETO / MEMBERSHIP</span>
+   <strong>{loading?(ru?"ПРОВЕРКА":"CHECKING"):(ru?"НЕ ПОДТВЕРЖДЕНО":"UNVERIFIED")}</strong>
+  </div>
+  <p className="vc-paid-message" role="status">{loading
+   ?(ru?"Получаем подтверждённый статус подписки…":"Checking your verified membership status…")
+   :(ru?"Сервер не может подтвердить статус подписки. Это не означает потерю оплаченного доступа."
+       :"Membership verification is temporarily unavailable. This does not mean your paid access was revoked.")}</p>
+  {error?<p className="vc-paid-message" role="alert">
+   {ru?"Попробуйте войти снова или обновить страницу.":"Please sign in again or refresh the page."}
+  </p>:null}
+ </section>;
  const m=snapshot.membership;
  const active=snapshot.active&&m;
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
- const renewalAvailable=!!active&&m?.status!=="legacy"&&days<=7&&!m?.cancelAtPeriodEnd;
+ const renewalAvailable=!!active&&m?.status!=="legacy"&&m?.tier!=="RESEARCH"&&days<=7&&!m?.cancelAtPeriodEnd;
  const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
@@ -64,6 +78,8 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
     body:JSON.stringify({action:"cancel_at_period_end"}),
    });
    if(!response.ok)throw Error("CANCELLATION_FAILED");
+   const cancelled=await response.json() as {ok?:boolean};
+   if(cancelled.ok!==true)throw Error("CANCELLATION_NOT_CONFIRMED");
    const next=await fetchMembership();
    if(next)setSnapshot(next);
   }catch{setError(true);}
@@ -91,12 +107,16 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
     "Renewal preference cancelled. Access remains until the end of your paid period."}
   </p>:null}
   <div className="vc-paid-actions">
-   {(!active||renewalAvailable)?<a href={"/billing?plan="+(m?.tier==="PLUS"?"PLUS":"PRO")+"&cycle="+(m?.cycle??"monthly")}>
+   {snapshot.paymentsReady&&(!active||renewalAvailable)?<a href={"/billing?plan="+(m?.tier==="PLUS"?"PLUS":"PRO")+"&cycle="+(m?.cycle??"monthly")}>
      <CalendarClock size={15}/>{active?(ru?"Продлить подписку":"Renew membership"):(ru?"Выбрать подписку":"Choose membership")}<ArrowRight size={15}/>
    </a>:null}
    {active&&m!.status!=="legacy"&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
     {ru?"Закончить доступ по окончании срока":"End at paid period expiration"}</button>:null}
   </div>
+  {!snapshot.paymentsReady?<p role="status" className="vc-paid-message">
+   {ru?"Новые платежи временно недоступны. Подтверждённая подписка действует до указанной даты."
+      :"New payments are currently unavailable. A verified membership remains valid through its listed date."}
+  </p>:null}
   {snapshot.notifications.length>0?<div className="vc-paid-history" aria-label={ru?"Уведомления по оплате":"Billing notices"}>
    <h3>{ru?"СОБЫТИЯ ПОДПИСКИ":"MEMBERSHIP EVENTS"}</h3>
    {snapshot.notifications.slice(0,3).map(event=><div key={event.id}>

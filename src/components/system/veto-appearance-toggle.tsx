@@ -19,7 +19,17 @@ export function applyVetoAppearance(value: VetoAppearance) {
   document.documentElement.dataset["vetoAppearance"] = value;
   document.documentElement.style.colorScheme = value;
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  themeColor?.setAttribute("content", value === "light" ? "#f5f7fb" : "#07090b");
+  themeColor?.setAttribute("content", value === "light" ? "#ffffff" : "#050505");
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent<VetoAppearance>("veto:appearance-change", {detail:value}));
+}
+
+/** One source of truth for Chart, Academy, Community, billing and account themes. */
+export function setVetoAppearancePreference(value: VetoAppearance) {
+  applyVetoAppearance(value);
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(VETO_APPEARANCE_STORAGE_KEY,value); }
+  catch { /* Still apply the theme in private browsing. */ }
 }
 
 export function VetoAppearanceToggle() {
@@ -37,19 +47,21 @@ export function VetoAppearanceToggle() {
         applyVetoAppearance(next);
       }
     };
+    const onAppearance = (event: Event) => {
+      setTheme((event as CustomEvent<VetoAppearance>).detail === "light" ? "light" : "dark");
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("veto:appearance-change", onAppearance);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("veto:appearance-change", onAppearance);
+    };
   }, []);
 
   const toggle = () => {
     const next: VetoAppearance = theme === "dark" ? "light" : "dark";
     setTheme(next);
-    applyVetoAppearance(next);
-    try {
-      window.localStorage.setItem(VETO_APPEARANCE_STORAGE_KEY, next);
-    } catch {
-      // Private browsing may disable storage; theme still works for this visit.
-    }
+    setVetoAppearancePreference(next);
   };
 
   const label = theme === "dark"

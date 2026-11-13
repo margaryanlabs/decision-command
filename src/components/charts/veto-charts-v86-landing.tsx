@@ -1,9 +1,10 @@
 import {useEffect,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
-  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,
+  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,BookOpen,Bot,Users,CreditCard,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
@@ -25,7 +26,7 @@ const content={
     lead:"РЫНОК НЕ ОБЯЗАН БЫТЬ ПОНЯТНЫМ.",
     leadAccent:"АНАЛИЗ ОБЯЗАН.",
     intro:"VETO соединяет график, структуру рынка, доказательства и проверяемые сценарии. Не угадывай следующее движение — исследуй то, что известно.",
-    explore:"Исследовать графики",create:"Создать аккаунт",
+    explore:"Открыть графики",create:"Создать аккаунт",
     authNote:"Вход по email с одноразовым кодом. После подтверждения откроется ваш личный кабинет.",
     observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
     visual:"Схематичное изображение, не актуальные котировки.",
@@ -52,7 +53,7 @@ const content={
     lead:"THE MARKET OWES NO CLARITY.",
     leadAccent:"YOUR ANALYSIS DOES.",
     intro:"One research workspace for candles, market structure, evidence and conditional scenarios. Do not guess the next move. Verify what is known.",
-    explore:"Explore charts",create:"Create account",
+    explore:"Open charts",create:"Create account",
     authNote:"Sign in using a one-time email code. Your personal dashboard opens after verification.",
     observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
     visual:"Schematic visual, not a live price feed.",
@@ -77,8 +78,8 @@ export function VetoChartsLanding(){
  const existingUserOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
  const memberLink=(signedIn:boolean)=>signedIn?"/account":existingUserOnly?"/login":"/register";
-  const [ru,setRu]=useState(()=>typeof navigator==="undefined"||
-    navigator.language.toLowerCase().startsWith("ru"));
+  const {locale,setLocale}=useI18n();
+  const ru=locale==="ru";
   const [showAllFeatures,setShowAllFeatures]=useState(false);
   const [activeMethod,setActiveMethod]=useState(0);
   const [signedIn,setSignedIn]=useState(false);
@@ -139,20 +140,30 @@ export function VetoChartsLanding(){
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
         <span><strong>VETO</strong><small>CHARTS</small></span>
       </Link>
-      <nav className="vc86-nav" aria-label={ru?"Основная навигация":"Main navigation"}>
-        <a href="#capabilities">{t.navOverview}</a>
-        <a href="#workflow">{t.navMethod}</a>
-        <Link to="/academy">{ru?"Академия":"Academy"}</Link>
-        <Link to="/pricing">{ru?"Тарифы":"Membership"}</Link>
+      <nav className="vc86-nav" aria-label={ru?"Основная навигация VETO Charts":"VETO Charts main navigation"}>
+        <Link to="/veto-charts"><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
+        <Link to="/eye-lite"><Globe2 size={15}/>Eye Lite</Link>
+        <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
+        <Link to="/academy"><BookOpen size={15}/>{ru?"Академия":"Academy"}</Link>
+        <Link to="/community"><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
+        <Link to="/pricing"><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
       </nav>
       <div className="vc86-head-actions">
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
-        <button type="button" className="vc86-lang" onClick={()=>setRu(v=>!v)}
+        <button type="button" className="vc86-lang" onClick={()=>setLocale(ru?"en":"ru")}
           aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={15}/>{ru?"RU":"EN"}</button>
         <Link to={signedIn?"/account":"/login"} className="vc86-signin">{signedIn?(ru?"Кабинет":"Dashboard"):t.logIn}</Link>
         <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
       </div>
     </header>
+    <nav className="vc156-mobile-nav" aria-label={ru?"Разделы VETO Charts":"VETO Charts sections"}>
+      <Link to="/veto-charts"><ChartCandlestick size={14}/>{ru?"Графики":"Charts"}</Link>
+      <Link to="/eye-lite"><Globe2 size={14}/>Eye Lite</Link>
+      <a href="/account?view=bots"><Bot size={14}/>Paper Bot</a>
+      <Link to="/academy"><BookOpen size={14}/>{ru?"Академия":"Academy"}</Link>
+      <Link to="/community"><Users size={14}/>{ru?"Сообщество":"Community"}</Link>
+      <Link to="/pricing"><CreditCard size={14}/>{ru?"Тарифы":"Pricing"}</Link>
+    </nav>
     <main>
       <section className="vc86-hero vc92-hero" aria-labelledby="vc86-main-heading">
         <div className="vc92-scene" aria-hidden="true">

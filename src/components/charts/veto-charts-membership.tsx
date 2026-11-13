@@ -4,6 +4,7 @@ import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
  Globe2,LockKeyhole,ShieldCheck,Sparkles,Users} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
 
@@ -132,15 +133,9 @@ const C:Record<"ru"|"en",Copy>={
  }
 };
 const STAGES=["OBSERVE","CHALLENGE","DECIDE","PAPER","MEASURE"] as const;
-function preferredLocale():"ru"|"en" {
- if(typeof window!=="undefined"){try{
-  const v=window.localStorage.getItem("veto.charts.locale");
-  if(v==="ru"||v==="en")return v;
- }catch{}}
- return typeof navigator==="undefined"||navigator.language.toLowerCase().startsWith("ru")?"ru":"en";
-}
 export function VetoChartsMembership(){
- const [locale,setLocale]=useState<"ru"|"en">(preferredLocale);
+ const {locale:preferred,setLocale}=useI18n();
+ const locale:"ru"|"en"=preferred==="ru"?"ru":"en";
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
@@ -173,12 +168,18 @@ export function VetoChartsMembership(){
   <div className="vc-money-ticker"><span><i aria-hidden="true"/> VETO CHARTS / MARGARYAN LABS</span><span>EXPLAIN <b>·</b> CHALLENGE <b>·</b> DECIDE</span></div>
   <header className="vc-money-nav">
    <a className="vc-money-logo" href="/" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
-   <nav aria-label={ru?"Навигация":"Navigation"}><a href="/veto-charts">{t.home}</a><a href="/academy">{t.academy}</a><a href="#vc-money-plans">{t.nav}</a></nav>
+   <nav aria-label={ru?"Навигация VETO Charts":"VETO Charts navigation"}><a href="/veto-charts">{t.home}</a><a href="/eye-lite">Eye Lite</a><a href="/account?view=bots">Paper Bot</a><a href="/academy">{t.academy}</a><a href="/community">{ru?"Сообщество":"Community"}</a><a href="#vc-money-plans">{t.nav}</a></nav>
    <div className="vc-money-nav-actions">
     <button type="button" onClick={switchLocale} className="vc-money-lang" aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={16}/>{locale.toUpperCase()}</button>
     <a className="vc-money-account" href={accountPath}>{signedIn?(ru?"Кабинет":"Account"):t.enter}<ArrowUpRight size={15}/></a>
    </div>
   </header>
+  <nav className="vc156-pricing-mobile-nav" aria-label={ru?"Другие разделы VETO Charts":"Other VETO Charts sections"}>
+    <a href="/veto-charts">{t.home}</a><a href="/eye-lite">Eye Lite</a>
+    <a href="/account?view=bots">Paper Bot</a><a href="/academy">{t.academy}</a>
+    <a href="/community">{ru?"Сообщество":"Community"}</a>
+    <a href="#vc-money-plans">{t.nav}</a>
+  </nav>
   <main>
    <section className="vc-money-hero">
     <div className="vc-money-hero-copy">
