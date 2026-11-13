@@ -1898,6 +1898,12 @@ export function VetoChartsExperience() {
                 </button>
               </form>
             )}
+            {hip3Selected && <div className="v10-integrity-banner" role="status"
+              data-hip3-observation-only="true">
+              {ru
+                ? "HIP-3 PERPETUAL · не акция или ETF. График и техническая структура — исследовательские. VETO Decision и Paper Bot для этого контракта пока недоступны."
+                : "HIP-3 PERPETUAL · not a share or ETF. Chart and structure are observational. VETO Decision and Paper Bot are not available for this contract yet."}
+            </div>}
             {(result.status !== "READY" || replay) && (
               <div
                 className={"v10-integrity-banner " + (replay ? "historical" : "")}
@@ -2036,7 +2042,7 @@ export function VetoChartsExperience() {
                 onScenarioEvidence={(id) => inspect(id, false, false)}
               />
             </VetoChartsErrorBoundary>
-              {view.mode!=="clean" && <VetoChartsV137DecisionHud context={context} ru={ru}
+              {view.mode!=="clean" && !hip3Selected && <VetoChartsV137DecisionHud context={context} ru={ru}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
                   if(!memberExperienceEnabled||receipt.symbol!==symbol||
@@ -2235,7 +2241,7 @@ export function VetoChartsExperience() {
                 {ru ? "Объяснить" : "Explain"} <ArrowUpRight size={14} aria-hidden="true"/>
               </button>
             </section>
-            {view.mode!=="clean" && <VetoChartsV125DecisionSurface context={context} ru={ru}
+            {view.mode!=="clean" && !hip3Selected && <VetoChartsV125DecisionSurface context={context} ru={ru}
               onScenario={showScenarioOnChart}
               onWatch={(candidate)=>{
                 if(replaying||!ready||candidate.state!=="CONDITIONAL"||
