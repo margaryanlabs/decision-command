@@ -320,3 +320,10 @@
     min-height:38px;padding-inline:10px;
   }
 }
+
+.v10-workspace[data-theme] .v43-market-select:disabled {
+  opacity:.50;cursor:not-allowed;
+}
+.v10-workspace[data-theme] .v43-market-row:has(.v43-market-select:disabled) {
+  border-color:transparent;background:transparent;
+}
