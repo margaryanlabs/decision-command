@@ -6,10 +6,21 @@
  */
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
 
+// Independent calculations must pass in the exact deployed preview build.
+const mathematicalQA=spawnSync(process.execPath,[
+ "--experimental-strip-types","--test",
+ "tests/auto-chart-analysis.test.mjs",
+ "tests/veto-charts-structure.test.mjs",
+ "tests/veto-charts-v162-fibonacci-provenance.test.mjs",
+],{stdio:"inherit",env:process.env,timeout:40000});
+if(mathematicalQA.error||mathematicalQA.status!==0){
+ throw new Error("CHART_MATH_QA_FAILED: "+(mathematicalQA.error?.message??mathematicalQA.status));
+}
+console.log("PASS V162: independent Fibonacci/structure/venue source mathematical QA");
 const port=await new Promise((resolve,reject)=>{
  const server=createServer();
  server.once("error",reject);
