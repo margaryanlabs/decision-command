@@ -125,6 +125,7 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
@@ -147,6 +148,7 @@ import {
 } from "./veto-terminal-v18";
 import "./veto-charts-v10.css";
 import "./veto-charts-v11.css";
+import "./veto-charts-community-bridge.css";
 import "./veto-lens.css";
 import "./veto-terminal-v18.css";
 import "./veto-terminal-v19.css";
@@ -1420,6 +1422,10 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
+        <Link to="/community" className="v151-community-entry"
+          aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}>
+          <MessageSquare size={16}/><span>{ru?"Сообщество":"Community"}</span>
+        </Link>
         <Link to="/academy" className="v18-academy-entry"
           aria-label={ru ? "Открыть VETO Academy" : "Open VETO Academy"}
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
@@ -1461,6 +1467,26 @@ export function VetoChartsExperience() {
         <details className="v18-research-menu">
           <summary aria-label={ru ? "Исследовательские инструменты" : "Research tools"}><BookOpen size={17}/></summary>
           <div>
+            <a className="vcom-chart-share-idea"
+              href={`/community?compose=1&symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(interval)}`}
+              onClick={async event=>{
+                event.preventDefault();
+                const url=event.currentTarget.href;
+                try{
+                  const draft=await captureVisibleVetoChart({
+                    symbol,timeframe:interval,observedCloseTime:result.lastCloseTime,
+                    status:result.status,replay:!!replay,
+                  });
+                  rememberChartDraft(draft);
+                  window.location.assign(url);
+                }catch{
+                  // Do not reuse unrelated or stale evidence when the chart is not ready.
+                  clearChartDraft();
+                  window.location.assign(url+"&capture_error=1");
+                }
+              }}>
+              <MessageSquare size={15}/>{ru?"Идея со снимком графика":"Share chart research idea"}<ArrowUpRight size={13}/>
+            </a>
             {([
               ["radar", "Market Radar"], ["memory", "Market Memory"],
               ["research", "Research Lab"],
