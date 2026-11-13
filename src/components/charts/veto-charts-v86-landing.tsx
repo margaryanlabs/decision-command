@@ -3,7 +3,7 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
-  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,
+  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,BookOpen,Bot,Users,CreditCard,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
@@ -139,12 +139,13 @@ export function VetoChartsLanding(){
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
         <span><strong>VETO</strong><small>CHARTS</small></span>
       </Link>
-      <nav className="vc86-nav" aria-label={ru?"Основная навигация":"Main navigation"}>
-        <a href="#capabilities">{t.navOverview}</a>
-        <a href="#workflow">{t.navMethod}</a>
-        <Link to="/academy">{ru?"Академия":"Academy"}</Link>
-        <Link to="/community">{ru?"Сообщество":"Community"}</Link>
-        <Link to="/pricing">{ru?"Тарифы":"Pricing"}</Link>
+      <nav className="vc86-nav" aria-label={ru?"Основная навигация VETO Charts":"VETO Charts main navigation"}>
+        <Link to="/veto-charts"><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
+        <Link to="/eye-lite"><Globe2 size={15}/>Eye Lite</Link>
+        <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
+        <Link to="/academy"><BookOpen size={15}/>{ru?"Академия":"Academy"}</Link>
+        <Link to="/community"><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
+        <Link to="/pricing"><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
       </nav>
       <div className="vc86-head-actions">
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
@@ -154,6 +155,14 @@ export function VetoChartsLanding(){
         <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
       </div>
     </header>
+    <nav className="vc156-mobile-nav" aria-label={ru?"Разделы VETO Charts":"VETO Charts sections"}>
+      <Link to="/veto-charts"><ChartCandlestick size={14}/>{ru?"Графики":"Charts"}</Link>
+      <Link to="/eye-lite"><Globe2 size={14}/>Eye Lite</Link>
+      <a href="/account?view=bots"><Bot size={14}/>Paper Bot</a>
+      <Link to="/academy"><BookOpen size={14}/>{ru?"Академия":"Academy"}</Link>
+      <Link to="/community"><Users size={14}/>{ru?"Сообщество":"Community"}</Link>
+      <Link to="/pricing"><CreditCard size={14}/>{ru?"Тарифы":"Pricing"}</Link>
+    </nav>
     <main>
       <section className="vc86-hero vc92-hero" aria-labelledby="vc86-main-heading">
         <div className="vc92-scene" aria-hidden="true">
