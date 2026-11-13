@@ -48,9 +48,15 @@ export function VetoBinanceFuturesContext({
     if (!enabled || !open || !symbol.startsWith("BINANCE:USDM:")) return;
     let active = true;
     let busy = false;
+    let lastAttemptAt = 0;
     let inFlight: AbortController | null = null;
     const fetchOnce = async () => {
       if (!active || busy || document.visibilityState === "hidden" || !navigator.onLine) return;
+      // Focus, online and visibility events often arrive together on Android.
+      // A manual Refresh changes revision and starts a fresh lifecycle.
+      const now = Date.now();
+      if (now - lastAttemptAt < 30_000) return;
+      lastAttemptAt = now;
       busy = true;
       setRequesting(true);
       const request = new AbortController();
