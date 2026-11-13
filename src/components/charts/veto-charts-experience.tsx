@@ -1161,7 +1161,7 @@ export function VetoChartsExperience() {
     };
   }
   async function copyEvidence() {
-    if (!ready) return;
+    if (!ready || researchOnlySelected) return;
     try {
       await navigator.clipboard.writeText(JSON.stringify(evidencePayload(), null, 2));
       setCopyMessage(ru ? "Доказательства скопированы" : "Evidence copied");
@@ -1174,7 +1174,7 @@ export function VetoChartsExperience() {
     }
   }
   function exportEvidence() {
-    if (!ready) return;
+    if (!ready || researchOnlySelected) return;
     const data = evidencePayload();
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
@@ -1186,7 +1186,7 @@ export function VetoChartsExperience() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function exportEventComparison() {
-    if (!comparison || !eventStudy || !replay) return;
+    if (researchOnlySelected || !comparison || !eventStudy || !replay) return;
     // Separate, explicit retrospective export. The ordinary cursor-evidence
     // export stays strictly point-in-time and excludes these future columns.
     const payload = {
@@ -1608,6 +1608,7 @@ export function VetoChartsExperience() {
                 {(["clean", "smart", "pro"] as V60VisualMode[]).map((mode) => (
                   <button
                     type="button"
+                    disabled={researchOnlySelected}
                     key={mode}
                     data-v60-advanced-mode={mode}
                     aria-pressed={view.mode!=="scenarios"&&v60VisualMode(view.mode)===mode}
@@ -1621,6 +1622,7 @@ export function VetoChartsExperience() {
               <button
                 type="button"
                 className="v10-ask-shortcut"
+                disabled={researchOnlySelected}
                 aria-label="Ask VETO"
                 onClick={() => openTab("ask")}
               >
@@ -2236,7 +2238,7 @@ export function VetoChartsExperience() {
                   setAutoTradeOpen(true);
                 }}/>}
 
-            <details className="v137-secondary-research" data-v137-secondary-research>
+            {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
                 <ChevronDown size={14}/></summary>
@@ -2300,7 +2302,7 @@ export function VetoChartsExperience() {
                 const candidate=quickScenarios.find(item=>item.id===id);
                 if(candidate)showScenarioOnChart(candidate);
               }}/>
-            </details>
+            </details>}
             {!focus && !researchOnlySelected && <VetoTerminalIntelligence
               ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
               observedBars={result.rows.length}
@@ -2892,11 +2894,11 @@ export function VetoChartsExperience() {
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
-          <button type="button" disabled={!ready} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
+          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
             <Copy size={17} />
             {ru ? "Копировать доказательства" : "Copy evidence"}
           </button>
-          <button type="button" disabled={!ready} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
+          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
             <Download size={17} />
             {ru ? "Экспорт доказательств" : "Export evidence"}
           </button>
