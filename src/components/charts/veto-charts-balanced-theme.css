@@ -251,3 +251,123 @@ html[data-veto-charts-glass="true"] :is(
   .vc86-landing,.vcom-root,.vel-shell,.vc-money,.v10-workspace
  ) :is(button,a){transition:none!important;animation:none!important}
 }
+
+
+/* Community/Academy: restore hierarchy, reduce vertical clutter, avoid pink glow. */
+html[data-veto-charts-glass="true"] .vcom-root .vcom-hero{
+ background:linear-gradient(138deg,#171718 0%,#0b0b0c 77%)!important;
+ border-color:rgba(255,255,255,.12)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.055),0 16px 34px rgba(0,0,0,.12)!important;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-hero::before{
+ background:linear-gradient(125deg,transparent 55%,rgba(255,255,255,.025) 56%,transparent 56.4%)!important
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-hero::after{
+ opacity:.35;filter:grayscale(1)
+}
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-avatar,.vcom-practice-panel,.vcom-practice-task,.vcom-preview-alert){
+ background:#171718!important;
+ border-color:rgba(255,255,255,.12)!important;
+}
+html[data-veto-charts-glass="true"] .vcom-root .vcom-research-rhythm{
+ border-color:rgba(255,255,255,.1)
+}
+html[data-veto-charts-glass="true"] .vcom-root :is(.vcom-shell,.vcom-hero-inner,.vcom-feed){
+ min-width:0
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth :is(
+ .vc125-pulse,.vc125-pulse-stats>div,.vc125-bots-head>span
+){
+ background:#171718!important;border-color:rgba(255,255,255,.12)!important;color:#f1f1f2
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc125-bots .v75-embedded{
+ --v19-bg:#0d0d0e;--v19-header:#151516;--v19-panel:#141415;
+ --v19-line:#333335;--v19-line-strong:#48484b;--v19-text:#f4f4f5;
+ --v19-muted:#b1b1b6;--v19-control:#1e1e1f;
+ --v19-control-active:#29292b;--v19-elevated:#202022;
+ --v19-accent:#ededee;--v19-accent-on:#101011
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc125-pulse header button{
+ background:#272729!important;border-color:rgba(255,255,255,.16)!important;color:#fff!important
+}
+html[data-veto-charts-glass="true"] .vc73-auth.vc110-auth .vc125-pulse header button:hover{
+ background:#333336!important;border-color:rgba(255,255,255,.25)!important
+}
+html[data-veto-charts-glass="true"] :is(.vel-shell,.vcom-root,.vc73-auth,.vc-money,.vc-billing) img[src="/veto-mark.svg"]{
+ filter:none!important;
+}
+html[data-veto-charts-glass="true"] .veto-academy-theme-page :is(
+ .academy-learning-desk,.academy-practice,.veto-academy-checkpoint
+){max-width:100%}
+/* Eye Lite: context is readable and navigation is inherited, globe image intact. */
+html[data-veto-charts-glass="true"] .vel-shell[data-veto-eye-lite]{
+ --v6-red:#e25b4b;--v6-surface:#111112;--v6-surface-up:#1b1b1d;
+ --v6-stroke:#333335;--v6-white:#f3f3f4;--v6-sub:#b1b1b5;
+}
+html[data-veto-charts-glass="true"] .vel-shell :is(
+ .vel-intro-rail>a,.vel-research-footer>a,
+ .vel-globe-toolbar,.vel-globe-under,.vel-evidence-details summary,
+ .vel-context-board,.vel-trader-brief,.vel-market-bar
+){border-color:rgba(255,255,255,.12)!important}
+html[data-veto-charts-glass="true"]:not([data-veto-appearance="light"]) .vel-shell :is(
+ .vel-intro-rail>a,.vel-research-footer>a,
+ .vel-globe-toolbar,.vel-globe-under,.vel-evidence-details summary
+){background:#151516!important;color:#e7e7e9!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vcom-root .vcom-hero{
+ background:linear-gradient(145deg,#fff,#f4f4f5)!important;
+ border-color:rgba(0,0,0,.1)!important;box-shadow:0 14px 32px rgba(0,0,0,.04)!important
+}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vcom-root .vcom-hero::after{opacity:.12}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vcom-root :is(
+ .vcom-avatar,.vcom-practice-panel,.vcom-practice-task,.vcom-preview-alert
+){background:#f8f8f9!important;border-color:rgba(0,0,0,.12)!important;color:#252527}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc73-auth.vc110-auth :is(
+ .vc125-pulse,.vc125-pulse-stats>div,.vc125-bots-head>span
+){background:#f8f8f9!important;border-color:rgba(0,0,0,.13)!important;color:#28282a}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc73-auth.vc110-auth .vc125-bots .v75-embedded{
+ --v19-bg:#fff;--v19-header:#f6f6f7;--v19-panel:#fff;
+ --v19-line:#dcdcdf;--v19-line-strong:#b6b6ba;--v19-text:#1f1f22;
+ --v19-muted:#656569;--v19-control:#f3f3f4;
+ --v19-control-active:#e8e8e9;--v19-elevated:#f7f7f8;
+ --v19-accent:#29292b;--v19-accent-on:#fff
+}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite]{
+ color-scheme:light!important;--v6-white:#242427;--v6-sub:#5e5e64;
+ --v6-surface:#fafafa;--v6-surface-up:#f4f4f5;--v6-stroke:#d5d5d8;
+}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite] :is(
+ .vel-main,.vel-observatory,.vel-globe-room,.vel-context-board,.vel-briefing-strip,
+ .vel-market-bar,.vel-trader-brief,.vel-market-directory,.vel-intro,
+ .vel-globe-toolbar,.vel-globe-under,.vel-evidence-details summary
+){background:#fff!important;color:#202023!important;border-color:rgba(0,0,0,.13)!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite] :is(
+ .vel-intro-rail>a,.vel-research-footer>a,
+ .vel-method,.vel-step,.vel-topic-tag,.vel-tier
+){background:#f5f5f6!important;color:#343437!important;border-color:rgba(0,0,0,.13)!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite] :is(
+ .vel-intro p,.vel-kicker,.vel-section-kicker,.vel-focus-kicker,.vel-desk-super
+){color:#5e5e64!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite] .vel-world-frame{
+ background:#f2f2f4!important;border-color:rgba(0,0,0,.14)!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.075)!important
+}
+/* Keep the geographic visualization itself dark, unfiltered, for contrast. */
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vel-shell[data-veto-eye-lite] :is(
+ .vel-globe-canvas,.veto-world-eye__canvas-wrap.vel-globe-canvas
+){background:#0b0d10!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc86-landing[data-v106-landing] .vc92-scene{
+ opacity:.10;filter:grayscale(1)
+}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc86-landing[data-v106-landing] .vc92-visual-shell{
+ border-color:rgba(0,0,0,.13)!important;box-shadow:0 14px 40px rgba(0,0,0,.09)!important
+}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc86-landing[data-v106-landing] .vc86-cta-secondary{
+ background:#f6f6f7!important;color:#222224!important;border-color:rgba(0,0,0,.14)!important
+}
+/* Product tour and Academy text remain on clean backgrounds, not glowing glass. */
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .veto-academy-theme-page :is(
+ .academy-learning-desk,.academy-practice,.veto-academy-checkpoint
+){color:#212124!important;background:#f8f8f9!important;border-color:rgba(0,0,0,.13)!important}
+html[data-veto-charts-glass="true"][data-veto-appearance="light"] .vc73-auth.vc110-auth .vc73-input-wrap{
+ background:#fff!important;border-color:rgba(0,0,0,.2)!important
+}
