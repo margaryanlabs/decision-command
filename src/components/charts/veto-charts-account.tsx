@@ -745,8 +745,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
-                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
-                  membershipPlan={member.plan} initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
+                <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} membershipPlan={member.plan} embedded
+                  initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
               <VetoChartsWatchCenter/>
