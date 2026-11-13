@@ -181,8 +181,11 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
           </button>
         </div>)}
       </div>
-      {markets.length===0?<div className="vel-market-empty">{ru?
-        "Совпадений нет. Попробуйте другое название или фильтр.":"No matches. Try another name or filter."}</div>:null}
+      {markets.length===0?<div className="vel-market-empty" role="status">
+        {marketState==="loading"?(ru?"Загружаем список рынков…":"Loading the market list…")
+          :report.markets.length===0?(ru?"Каталог котировок сейчас недоступен.":"The quote catalog is currently unavailable.")
+          :(ru?"Совпадений нет. Попробуйте другое название или фильтр.":"No matches. Try another name or filter.")}
+      </div>:null}
       <p className="vel-market-directory-note">{ru?
         "До 60 реальных контрактов, отобранных по обороту. Это рынок бессрочных фьючерсов Hyperliquid, не все мировые активы.":
         "Up to 60 real contracts selected by turnover. Hyperliquid perpetuals, not all global assets."}</p>

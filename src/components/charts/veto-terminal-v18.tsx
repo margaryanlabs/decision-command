@@ -93,11 +93,7 @@ export function VetoTerminalMarket({
     }) + " UTC" : "—";
   // The visible badge must agree with the receipt's freshness verdict.
   // READY analysis alone cannot certify an old or invalid local fetch.
-  const state = ({
-    replay: "REPLAY", error: "SOURCE ERROR", loading: "LOADING",
-    stale: "STALE DATA", ready: "CLOSED BARS VERIFIED",
-    insufficient: "INSUFFICIENT",
-  } as const)[receipt.state];
+  const state = receiptState;
   return <section className="v18-market" data-v18-market>
     <div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
@@ -111,11 +107,12 @@ export function VetoTerminalMarket({
             !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
-          {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
+          <small>{ru ? "Закрытие " : "Close "}{interval.toUpperCase()} · </small>
+          {number(result.latestPrice)}
+          {change != null && <small> · {(change >= 0 ? "+" : "") + change.toFixed(2) + "%"}</small>}
         </span>
       </div>
-      <div className="v18-bar-stats">
+      <div className="v18-bar-stats" aria-label={ru ? "Последняя закрытая свеча" : "Last closed candle"}>
         <div><span>{ru ? "МАКС." : "HIGH"}</span><b>{number(last?.high)}</b></div>
         <div><span>{ru ? "МИН." : "LOW"}</span><b>{number(last?.low)}</b></div>
         <div><span>{ru ? "ОБЪЁМ" : "VOLUME"}</span><b>{number(last?.volume)}</b></div>
@@ -258,10 +255,13 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  replaying, sliceKey, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
+  replaying, sliceKey, marketLabel, onLevelEvidence, onReturnToCurrent, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
 }: {
   ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
+  marketLabel: string;
+  onLevelEvidence: (objectId: string) => void;
+  onReturnToCurrent: () => void;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
   onWatch:()=>void;
   onScenario:(s:ChartScenario)=>void;
@@ -313,8 +313,8 @@ export function VetoTerminalIntelligence({
     <div className="v30-now" data-v30-now data-now-state={now.state}
       aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
       <div className="v30-now-head">
-        <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
-        <span>{now.state === "LIVE" ? (ru ? "ТЕКУЩИЙ СРЕЗ" : "CURRENT SNAPSHOT")
+        <strong><Activity size={14} aria-hidden="true"/> {marketLabel}</strong>
+        <span>{now.state === "LIVE" ? (ru ? "ЖДЁМ ПОДТВЕРЖДЕНИЯ" : "WAITING FOR CONFIRMATION")
           : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
           : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
       </div>
@@ -332,8 +332,11 @@ export function VetoTerminalIntelligence({
         <div className="v30-now-cell">
           <small>{ru ? "БЛИЖАЙШЕЕ УСЛОВИЕ" : "NEAREST CONDITION"}</small>
           {nearest ? <>
-            <strong>{nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
-              (ru ? "Ниже " : "Below ")}{number(nearest.trigger)}</strong>
+            <button type="button" className="v30-evidence-trigger" onClick={() => onLevelEvidence(nearest.sourceObjectId)}>
+              {nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
+                (ru ? "Ниже " : "Below ")}{number(nearest.trigger)} <ArrowUpRight size={14} aria-hidden="true"/>
+            </button>
+            <span>{ru ? "Условие: два последовательных закрытия" : "Condition: two consecutive closes"}</span>
             <span>{nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
               ? (ru ? "Граница уже пройдена; нужны будущие подтверждения" :
                 "Boundary already passed; future confirmation required")
@@ -348,8 +351,15 @@ export function VetoTerminalIntelligence({
         </div>
       </div>
       <div className="v30-now-bottom">
-        <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
-          "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        <button type="button" onClick={() => nearest ? onLevelEvidence(nearest.sourceObjectId) : onAnalyze()}>
+          {ru ? "Почему ждём" : "Why wait?"}
+        </button>
+        {replaying && <button type="button" onClick={onReturnToCurrent}>
+          {ru ? "К текущим данным" : "Return to current data"}
+        </button>}
+        {now.state === "LIVE" && followable && <small>{ru
+          ? "Условие сохраняется на этом устройстве."
+          : "The condition is saved on this device."}</small>}
         {nearest && !nearest.watchable && now.state === "LIVE" && (
           <small role="status" data-v40-watch-target>
             {followingAlternative && followable ? (

@@ -1092,6 +1092,15 @@ export function VetoChartsExperience() {
     }
     if (openEvidence || window.matchMedia("(min-width:901px)").matches) openTab("evidence");
   }
+  function returnToCurrentChart() {
+    setReplay(null);
+    setEventStudy(null);
+    setHistoricalAskSeed(null);
+    setSelectedScenario(null);
+    setPlaying(false);
+    setTimelineOpen(window.matchMedia("(min-width:901px)").matches);
+    setView({ selectedId: null, viewport: { ...view.viewport, endTime: null } });
+  }
   function startReplay(time?: number, keepStudy = false) {
     if (!canReplay) return;
     const rows = replay?.rows ?? closed;
@@ -2278,6 +2287,32 @@ export function VetoChartsExperience() {
                   setAutoTradeOpen(true);
                 }}/>}
 
+            {!focus && !researchOnlySelected && <VetoTerminalIntelligence
+              ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
+              observedBars={result.rows.length}
+              marketLabel={(markets.find(m => m.coin === symbol)?.base ?? symbol) + " · " + interval.toUpperCase()}
+              onLevelEvidence={(id) => inspect(id, true, false)}
+              onReturnToCurrent={returnToCurrentChart}
+              evidenceCount={visible.length} scenarios={quickScenarios}
+              selectedScenarioId={scenario?.id ?? null}
+              selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
+              onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
+              onAnalyze={() => openTab("overview")}
+              onAsk={() => openTab("ask")}
+              onScenarios={() => openTab("scenarios")}
+              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
+              onFollowScenario={(candidate) => {
+                if (replaying || !ready || candidate.state !== "CONDITIONAL" ||
+                    candidate.contextKey !== chartSliceKey(context)) return;
+                setWatchFollowRequest(previous => ({
+                  nonce: (previous?.nonce ?? 0) + 1,
+                  scenario: candidate,
+                }));
+                openTab("scenarios");
+                setWatchFocusNonce(n => n + 1);
+              }}
+              onScenario={showScenarioOnChart}
+            />}
             {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
@@ -2343,29 +2378,6 @@ export function VetoChartsExperience() {
                 if(candidate)showScenarioOnChart(candidate);
               }}/>
             </details>}
-            {!focus && !researchOnlySelected && <VetoTerminalIntelligence
-              ru={ru} result={result} replaying={replaying} sliceKey={activeChartSliceKey}
-              observedBars={result.rows.length}
-              evidenceCount={visible.length} scenarios={quickScenarios}
-              selectedScenarioId={scenario?.id ?? null}
-              selectedObjectLabel={selected ? chartObjectLabel(selected,ru) : null}
-              onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
-              onAnalyze={() => openTab("overview")}
-              onAsk={() => openTab("ask")}
-              onScenarios={() => openTab("scenarios")}
-              onWatch={() => { openTab("scenarios"); setWatchFocusNonce(n => n + 1); }}
-              onFollowScenario={(candidate) => {
-                if (replaying || !ready || candidate.state !== "CONDITIONAL" ||
-                    candidate.contextKey !== chartSliceKey(context)) return;
-                setWatchFollowRequest(previous => ({
-                  nonce: (previous?.nonce ?? 0) + 1,
-                  scenario: candidate,
-                }));
-                openTab("scenarios");
-                setWatchFocusNonce(n => n + 1);
-              }}
-              onScenario={showScenarioOnChart}
-            />}
             {!focus && !binanceSelected && <VetoLiveMarketStrip key={symbol} symbol={symbol}
               quote={markets.find(m => m.coin === symbol)?.quote ?? "UNKNOWN"}
               market={resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
@@ -2398,18 +2410,7 @@ export function VetoChartsExperience() {
                   disabled={!canReplay}
                   onClick={() =>
                     replay
-                      ? (setReplay(null),
-                        setEventStudy(null),
-                        setHistoricalAskSeed(null),
-                        setSelectedScenario(null),
-                        setPlaying(false),
-                        // Returning to live candles dismisses the mobile
-                        // temporal sheet so chart evidence is tappable again.
-                        setTimelineOpen(window.matchMedia("(min-width:901px)").matches),
-                        setView({
-                          selectedId: null,
-                          viewport: { ...view.viewport, endTime: null },
-                        }))
+                      ? returnToCurrentChart()
                       : startReplay()
                   }
                 >

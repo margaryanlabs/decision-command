@@ -315,12 +315,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(!emailValue)throw Error("Укажите корректный email.");
       if(otpRetrySeconds(otpRetryAt,Date.now())>0)
         throw Error("Повторная отправка пока недоступна. Дождитесь окончания таймера.");
+      const params=new URLSearchParams(window.location.search);
+      const view=params.get("view");
+      const destination=view==="idea"?"/community?compose=1&resume=1":
+        view==="bots"||view==="watch"?"/account?view="+view:"/account";
       const {error:authError}=await client.auth.signInWithOtp({
         email:emailValue,options:{
           shouldCreateUser:!existingUserOnly&&mode==="register",
-          // The default Supabase SITE_URL can still point at localhost.
-          // Return to the exact HTTPS origin that initiated this login.
-          emailRedirectTo:new URL("/account",window.location.origin).toString(),
+          emailRedirectTo:new URL(destination,window.location.origin).toString(),
         },
       });
       if(authError)throw authError;
@@ -343,10 +345,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(authError)throw authError;
       if(!data.user)throw Error("Не удалось подтвердить пользователя.");
       await loadMember(data.user);
-      setTab("overview");
-      setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
-      await navigate({to:"/account"});
+      const view=new URLSearchParams(window.location.search).get("view");
       setCode("");
+      setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
+      if(view==="idea"){
+        window.location.assign("/community?compose=1&resume=1");
+        return;
+      }
+      if(view!=="bots"&&view!=="watch"){
+        setTab("overview");
+        await navigate({to:"/account"});
+      }
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -605,14 +614,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           </>}
           {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
             <LockKeyhole size={17}/>
-            <span><strong>Email-доступ проходит финальную проверку.</strong>
-            {" "}Письма отправляются через настроенный SMTP; доставку и вход для новых адресов ещё проверяем.
-            {" "}Графики открываются без входа.</span>
+            <span>{codeSent
+              ?"Если письма нет, проверьте папку «Спам» и запросите новый код после таймера."
+              :"Вход по одноразовому коду. Графики доступны сразу."}</span>
             <Link to="/veto-charts">Смотреть графики <ArrowRight size={13}/></Link>
           </div>}
-          <p className="vc73-auth-trust"><LockKeyhole size={13}/>
-            {emailPublicReady?"Подтверждение email: одноразовый код, без пароля.":
-              "Доставка email-кодов проверяется. Если письма нет, проверьте папку «Спам»."}</p>
+          {emailPublicReady&&<p className="vc73-auth-trust"><LockKeyhole size={13}/>
+            Подтверждение email по одноразовому коду.</p>}
           <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
         </div>:<>
           <div className="vc73-member vc111-shell" data-v111-member-shell>

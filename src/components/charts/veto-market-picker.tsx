@@ -71,6 +71,10 @@ export function VetoMarketPicker({
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const available = markets.length ? markets : FALLBACK_MARKETS;
+  const marketSources = [
+    ["Hyperliquid Perp", perpOk], ["Hyperliquid Spot", spotOk],
+    ["Binance Spot", binanceSpotOk], ["Binance USD-M", binanceUsdmOk],
+  ] as const;
   const verified = (marketCoin: string) => resolveVerifiedSelectedMarket(
     marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
@@ -105,6 +109,7 @@ export function VetoMarketPicker({
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && root.current?.open) {
         root.current.open = false;
+        root.current.querySelector("summary")?.focus();
         event.stopPropagation();
       }
     };
@@ -194,7 +199,7 @@ export function VetoMarketPicker({
             </button>
           ))}
         </div>
-        {available.some(m => m.venue === "Binance") && (
+        {binanceSpotOk !== undefined && (
           <div className="v43-market-filters v151-market-class-filters"
             role="group" aria-label={ru ? "Биржа" : "Exchange"}>
             {(["all", "Hyperliquid", "Binance"] as const).map(venue => (
@@ -209,7 +214,7 @@ export function VetoMarketPicker({
           <span>{status === "loading" ? (ru ? "Загрузка биржевого каталога…" : "Loading exchange markets…")
             : status === "degraded" ? (ru ? "Каталог частично недоступен" : "Some market listings unavailable")
             : (ru ? "Доступные рынки биржи" : "Exchange-listed markets")}</span>
-          <strong>{results.length} / {total}</strong>
+          {status !== "loading" && <strong>{results.length} / {total}</strong>}
         </div>
         {status === "degraded" && <div className="v43-market-warning">
           <WifiOff size={14} aria-hidden="true"/>
@@ -235,6 +240,9 @@ export function VetoMarketPicker({
                   <small>{market.dex
                     ? `${className(market, ru)} · HIP-3 ${market.dex} · PERP`
                     : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
+                  {(market.venue === "Binance" || market.dex) && <small className="v43-market-capability">
+                    {ru ? "График" : "Chart"}
+                  </small>}
                 </span>
                 {market.coin === coin && <Check size={17} className="v43-selected-check" aria-label={ru ? "Выбран" : "Selected"}/>}
               </button>
@@ -248,8 +256,12 @@ export function VetoMarketPicker({
               </button>
             </div>
           ))}
-          {!results.length && <p className="v43-no-market">
-            {ru ? "Нет доступного инструмента по запросу." : "No available market matches your search."}
+          {!results.length && <p className="v43-no-market" role="status">
+            {status === "loading"
+              ? (ru ? "Проверяем рынки бирж…" : "Checking exchange listings…")
+              : status === "degraded"
+                ? (ru ? "В доступной части каталога совпадений пока нет." : "No match in the available part of the catalog.")
+                : (ru ? "Нет доступного инструмента по запросу." : "No available market matches your search.")}
           </p>}
         </div>
         {total > results.length && <p className="v43-market-limit" role="status">
@@ -262,14 +274,15 @@ export function VetoMarketPicker({
             : "* HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}
         </p>}
         <div className="v43-market-footer">
-          <span>{ru ? "Источники: Hyperliquid" : "Sources: Hyperliquid"}
-            {available.some(m => m.venue === "Binance") ? " · Binance" : ""}
-          </span>
-          <span>HL PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}
-            {" · HIP-3 " + available.filter(m => m.dex).length}
-            {available.some(m => m.venue === "Binance") ?
-              ` · BN SPOT ${binanceSpotOk ? "✓" : "—"} · USD-M ${binanceUsdmOk ? "✓" : "—"}` : ""}
-          </span>
+          <ul className="v43-market-sources" aria-label={ru ? "Статус источников каталога" : "Catalog source status"}>
+            {marketSources.filter(([, available]) => available !== undefined).map(([source, available]) => (
+              <li key={source} data-available={available === true}>
+                {source} · {available ? (ru ? "получен" : "loaded")
+                  : status === "loading" ? (ru ? "проверка" : "checking")
+                  : (ru ? "недоступен" : "unavailable")}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </details>

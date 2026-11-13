@@ -253,17 +253,17 @@ export function QuantitativeResearch(){
         <Link to="/academy" className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-white/65 hover:text-white"><ArrowLeft className="size-4"/>{t.back}</Link>
         <div className="flex gap-1 rounded-xl border border-white/10 bg-white/[.03] p-1" role="group" aria-label="Academy language">
           {ACADEMY_LANGUAGES.map(l=><button key={l.code} type="button" onClick={()=>changeLanguage(l.code)} aria-pressed={language===l.code}
-            className={`min-h-11 rounded-lg px-3 text-xs font-bold ${language===l.code?"bg-[#ff604a] text-[#180604]":"text-white/65 hover:bg-white/10"}`}>{l.code.toUpperCase()}</button>)}
+            className={`min-h-11 rounded-lg px-3 text-xs font-bold ${language===l.code?"bg-[#C54F49] text-white":"text-white/65 hover:bg-white/10"}`}>{l.code.toUpperCase()}</button>)}
         </div>
       </div>
       <header className="mt-10 max-w-[1120px] border-b border-white/10 pb-10 sm:mt-14 sm:pb-14">
         <div className="text-[10px] font-bold uppercase tracking-[.17em] text-[#ff806d]">{t.tag}</div>
         <h1 className="mt-5 break-words text-[clamp(2.1rem,6vw,5.8rem)] font-black leading-[1.01] tracking-[-.065em]">{t.title}</h1>
         <p className="mt-6 max-w-[840px] text-sm leading-8 text-white/65 sm:text-base">{t.intro}</p>
-        <p className="mt-5 max-w-[840px] border-l-2 border-[#ff604a] pl-4 text-xs leading-7 text-white/50">{t.note}</p>
+        <p className="mt-5 max-w-[840px] border-l-2 border-[#C54F49] pl-4 text-xs leading-7 text-white/50">{t.note}</p>
         <div className="mt-7 flex flex-wrap gap-2">
           <a href="/academy/book#chapter-29" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/15 px-4 text-xs font-semibold hover:bg-white/5"><BookOpen className="size-4 text-[#ff806d]"/>{t.read} · 28–30</a>
-          <a href="/academy#research-lab" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#ff604a]/35 bg-[#ff604a]/[.07] px-4 text-xs font-semibold hover:bg-[#ff604a]/15"><FlaskConical className="size-4 text-[#ff806d]"/>{t.lab}<ArrowRight className="size-4"/></a>
+          <a href="/academy#research-lab" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#C54F49]/35 bg-[#C54F49]/[.07] px-4 text-xs font-semibold hover:bg-[#C54F49]/15"><FlaskConical className="size-4 text-[#ff806d]"/>{t.lab}<ArrowRight className="size-4"/></a>
         </div>
       </header>
       <div className="mt-10 grid min-w-0 items-start gap-7 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-10">
@@ -274,7 +274,7 @@ export function QuantitativeResearch(){
               <p className="break-words text-xs font-bold leading-6 text-white">{series.kind==="synthetic"?t.labelSynthetic:series.kind==="venue"?t.labelVenue:t.labelUploaded}</p>
               <p className="mt-2 text-[11px] text-white/55">{nfmt(series.rows.length,language)} · {series.label}</p>
             </div>
-            <label className="mt-5 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ff604a]/40 bg-[#ff604a]/10 px-4 text-center text-sm font-semibold text-white hover:bg-[#ff604a]/15">
+            <label className="mt-5 inline-flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#C54F49]/40 bg-[#C54F49]/10 px-4 text-center text-sm font-semibold text-white hover:bg-[#C54F49]/15">
               <UploadCloud className="size-4 text-[#ff806d]"/>{t.upload}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={e=>{const file=e.target.files?.[0];void loadFile(file);e.target.value="";}}/>
             </label>
@@ -282,25 +282,25 @@ export function QuantitativeResearch(){
             <p className="mt-4 break-words text-[11px] leading-6 text-white/45">{t.format}</p>
             <p className="mt-2 break-words text-[11px] leading-6 text-[#ff9685]">{t.privacy}</p>
           </section>
-          <section className="min-w-0 rounded-2xl border border-[#ff604a]/20 bg-[#ff604a]/[.025] p-5 sm:p-6">
+          <section className="min-w-0 rounded-2xl border border-[#C54F49]/20 bg-[#C54F49]/[.025] p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.13em] text-[#ff806d]"><Database className="size-4"/>{t.venueTitle}</h2>
             <div role="group" aria-label={t.venueChoice} className="mt-5 grid grid-cols-2 gap-2">
               {(["hyperliquid","binance"] as const).map(value=><button key={value} type="button" disabled={loadingVenue} aria-pressed={venue===value}
                 onClick={()=>{cancelPending();setVenue(value);setVenueError("");}}
-                className={`min-h-12 min-w-0 break-words rounded-lg border p-2 text-xs font-bold ${venue===value?"border-[#ff604a] bg-[#ff604a]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>
+                className={`min-h-12 min-w-0 break-words rounded-lg border p-2 text-xs font-bold ${venue===value?"border-[#C54F49] bg-[#C54F49]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>
                 {value==="hyperliquid"?"Hyperliquid":"Binance USDⓈ-M"}
               </button>)}
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Public perpetual symbol">
               {EDUCATION_VENUE_COINS.map(item=><button key={item} type="button" disabled={loadingVenue} aria-pressed={coin===item}
                 onClick={()=>{cancelPending();setCoin(item);setVenueError("");}}
-                className={`min-h-11 rounded-lg border px-2 text-xs font-bold ${coin===item?"border-[#ff604a] bg-[#ff604a]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>{item}</button>)}
+                className={`min-h-11 rounded-lg border px-2 text-xs font-bold ${coin===item?"border-[#C54F49] bg-[#C54F49]/10 text-white":"border-white/15 text-white/65 hover:bg-white/5"}`}>{item}</button>)}
             </div>
-            <button type="button" disabled={loadingVenue} onClick={()=>void loadVenue()} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#ff604a] px-3 text-center text-xs font-black text-[#210805] hover:bg-[#ff806e] disabled:opacity-55">
+            <button type="button" disabled={loadingVenue} onClick={()=>void loadVenue()} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#C54F49] px-3 text-center text-xs font-black text-white hover:bg-[#D66660] disabled:opacity-55">
               <Database className="size-4"/>{loadingVenue?t.venueFetching:t.venueFetch}
             </button>
             {series.kind==="venue"&&<p className="mt-3 break-words font-mono text-[11px] leading-6 text-white/70">{t.venueLoaded}: {series.label} · {series.rows.length}</p>}
-            {venueError&&<p role="alert" className="mt-3 rounded-lg border border-[#ff604a]/40 p-3 text-xs leading-6 text-[#ff9685]">{venueError}</p>}
+            {venueError&&<p role="alert" className="mt-3 rounded-lg border border-[#C54F49]/40 p-3 text-xs leading-6 text-[#ff9685]">{venueError}</p>}
             <p className="mt-4 text-[11px] leading-6 text-white/45">{t.venueDisc}</p>
           </section>
           <section className="min-w-0 rounded-2xl border border-white/10 bg-white/[.03] p-5 sm:p-6">
@@ -308,30 +308,35 @@ export function QuantitativeResearch(){
             <div className="mt-5 grid gap-2">
               <label htmlFor="quant-lookback" className="text-sm font-semibold text-white/75">{t.lookback}</label>
               <select id="quant-lookback" value={lookback} onChange={e=>{setLookback(Number(e.target.value) as QuantLookback);setResult(null);}}
-                className="min-h-12 w-full rounded-xl border border-white/15 bg-[#090b0e] px-4 text-sm font-bold text-white outline-none focus:border-[#ff604a]">
+                className="min-h-12 w-full rounded-xl border border-white/15 bg-[#090b0e] px-4 text-sm font-bold text-white outline-none focus:border-[#C54F49]">
                 <option value="10">10</option><option value="20">20</option><option value="40">40</option>
               </select>
             </div>
             <div className="mt-6 flex overflow-hidden rounded-lg text-[10px] font-bold tracking-[.04em]" aria-label="Train/test chronological split">
               <div className="w-[60%] bg-white/10 px-2 py-3 text-center text-white/70">60%</div>
-              <div className="w-[40%] bg-[#ff604a]/20 px-2 py-3 text-center text-[#ff806d]">40%</div>
+              <div className="w-[40%] bg-[#C54F49]/20 px-2 py-3 text-center text-[#ff806d]">40%</div>
             </div>
             <div className="mt-3 flex justify-between gap-2 text-[10px] leading-5 text-white/45"><span>{t.fit}</span><span className="text-right">{t.holdout}</span></div>
-            <button type="button" onClick={run} className="mt-7 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-[#ff604a] px-4 py-3 text-center text-sm font-black text-[#1b0805] hover:bg-[#ff806e]">
+            <p className="mt-4 break-words text-xs leading-6 text-white/70">
+              {series.label} · {nfmt(series.rows.length,language)}
+              {series.rows.length>0&&<> · {new Date(series.rows[0]!.time).toISOString().slice(0,10)}
+                {" – "}{new Date(series.rows.at(-1)!.time).toISOString().slice(0,10)}</>}
+            </p>
+            <button type="button" onClick={run} className="mt-4 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-[#C54F49] px-4 py-3 text-center text-sm font-black text-white hover:bg-[#D66660]">
               {hasExamined?t.rerun:t.run}<ArrowRight className="size-4"/>
             </button>
             {hasExamined&&<p className="mt-4 text-[11px] leading-6 text-[#ff998b]">{t.again}</p>}
           </section>
         </aside>
         <article className="min-w-0 space-y-5">
-          <section className="min-w-0 rounded-2xl border border-[#ff604a]/20 bg-[radial-gradient(circle_at_90%_0%,rgba(255,96,74,.08),transparent_50%),#0b0c0e] p-5 sm:p-8" aria-live="polite">
+          <section className="min-w-0 rounded-2xl border border-[#C54F49]/20 bg-[radial-gradient(circle_at_90%_0%,rgba(255,96,74,.08),transparent_50%),#0b0c0e] p-5 sm:p-8" aria-live="polite">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xs font-black uppercase tracking-[.13em] text-white">{t.result}</h2>
-              <span className="rounded-full border border-[#ff604a]/35 px-3 py-1.5 text-[10px] font-black tracking-[.07em] text-[#ff8a78]">{t.status}</span>
+              <span className="rounded-full border border-[#C54F49]/35 px-3 py-1.5 text-[10px] font-black tracking-[.07em] text-[#ff8a78]">{t.status}</span>
             </div>
-            {error&&<p role="alert" className="mt-5 break-words rounded-xl border border-[#ff604a]/30 bg-[#ff604a]/10 p-4 text-sm text-[#ffa096]">{t.invalid}: {error}</p>}
+            {error&&<p role="alert" className="mt-5 break-words rounded-xl border border-[#C54F49]/30 bg-[#C54F49]/10 p-4 text-sm text-[#ffa096]">{t.invalid}: {error}</p>}
             {!result&&!error&&<p className="mt-7 text-sm leading-8 text-white/50">{t.none}</p>}
-            {holdoutReused&&result&&<p role="status" className="mt-5 rounded-xl border border-[#ff604a]/40 bg-[#ff604a]/10 p-4 text-xs font-bold text-[#ff9d90]">{t.reuse}</p>}
+            {holdoutReused&&result&&<p role="status" className="mt-5 rounded-xl border border-[#C54F49]/40 bg-[#C54F49]/10 p-4 text-xs font-bold text-[#ff9d90]">{t.reuse}</p>}
             {result&&<>
               <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {([
@@ -355,7 +360,7 @@ export function QuantitativeResearch(){
                 <figure className="mt-5 min-w-0">
                   <svg role="img" aria-label={t.chartDesc} viewBox="0 0 1000 166" preserveAspectRatio="none" className="block h-32 w-full overflow-visible" >
                     <line x1="0" y1={154-(result.trainingThresholdPercent/maximum)*135} x2="1000" y2={154-(result.trainingThresholdPercent/maximum)*135} stroke="#ff937a" strokeWidth="1" strokeDasharray="9 7" opacity=".7"/>
-                    {latest.map((sample,i)=><rect key={sample.featureTime} x={i*(1000/latest.length)+1} y={154-sample.trailingVolPercent/maximum*135} width={Math.max(1,1000/latest.length-2)} height={Math.max(0.4,sample.trailingVolPercent/maximum*135)} fill={sample.regime==="HIGH"?"#ff604a":"#9da2ae"} opacity={sample.regime==="HIGH"?.84:.4}/>)}
+                    {latest.map((sample,i)=><rect key={sample.featureTime} x={i*(1000/latest.length)+1} y={154-sample.trailingVolPercent/maximum*135} width={Math.max(1,1000/latest.length-2)} height={Math.max(0.4,sample.trailingVolPercent/maximum*135)} fill={sample.regime==="HIGH"?"#C54F49":"#9da2ae"} opacity={sample.regime==="HIGH"?.84:.4}/>)}
                     <line x1="0" y1="155" x2="1000" y2="155" stroke="#777" opacity=".35"/>
                   </svg>
                   <figcaption className="mt-4 text-[11px] leading-6 text-white/45">{t.chartDesc}</figcaption>
@@ -370,12 +375,12 @@ export function QuantitativeResearch(){
               </div>
             </>}
           </section>
-          <section className="min-w-0 rounded-2xl border border-[#ff604a]/30 bg-[#ff604a]/[.035] p-5 sm:p-8">
+          <section className="min-w-0 rounded-2xl border border-[#C54F49]/30 bg-[#C54F49]/[.035] p-5 sm:p-8">
             <h2 className="text-xs font-black uppercase tracking-[.13em] text-[#ff806d]">{t.handoffTitle}</h2>
             <p className="mt-4 text-xs leading-7 text-white/65">{t.handoffDesc}</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={()=>void exportHandoff()} disabled={!result}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#ff604a]/45 bg-[#ff604a]/10 px-4 text-xs font-bold text-white hover:bg-[#ff604a]/20 disabled:cursor-not-allowed disabled:opacity-35">
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#C54F49]/45 bg-[#C54F49]/10 px-4 text-xs font-bold text-white hover:bg-[#C54F49]/20 disabled:cursor-not-allowed disabled:opacity-35">
                 <Download className="size-4 text-[#ff806d]"/>{t.handoffExport}
               </button>
               <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/[.03] px-4 text-xs font-bold text-white/80 hover:bg-white/10">
@@ -383,7 +388,7 @@ export function QuantitativeResearch(){
                 <input type="file" accept=".json,application/json" className="sr-only" onChange={e=>{const f=e.target.files?.[0];e.target.value="";void importHandoff(f);}}/>
               </label>
             </div>
-            {importedReview&&<p role="status" className="mt-4 rounded-xl border border-[#ff604a]/35 bg-[#ff604a]/10 px-4 py-3 text-xs font-bold leading-6 text-[#ff9889]">{t.handoffReview}</p>}
+            {importedReview&&<p role="status" className="mt-4 rounded-xl border border-[#C54F49]/35 bg-[#C54F49]/10 px-4 py-3 text-xs font-bold leading-6 text-[#ff9889]">{t.handoffReview}</p>}
             {packetError&&<p role="alert" className="mt-4 break-words text-xs leading-6 text-[#ff8d7c]">{t.handoffError}: {packetError}</p>}
             {packetStatus&&<p role="status" className="mt-4 text-xs leading-6 text-white/65">{packetStatus}</p>}
             <a href="/frontier" className="mt-5 inline-flex min-h-11 items-center gap-2 break-words text-xs font-semibold leading-6 text-[#ff9889] underline underline-offset-4 hover:text-white">
@@ -394,13 +399,13 @@ export function QuantitativeResearch(){
             <h2 className="text-xs font-bold uppercase tracking-[.14em] text-[#ff806d]">{t.memo}</h2>
             <label className="mt-5 block text-sm leading-7 text-white/65">{t.notes}
               <textarea rows={4} maxLength={2000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder={t.placeholder}
-                className="mt-3 block min-h-32 w-full resize-y rounded-xl border border-white/15 bg-[#090b0d] p-4 text-sm leading-7 text-white outline-none placeholder:text-white/30 focus:border-[#ff604a]"/>
+                className="mt-3 block min-h-32 w-full resize-y rounded-xl border border-white/15 bg-[#090b0d] p-4 text-sm leading-7 text-white outline-none placeholder:text-white/30 focus:border-[#C54F49]"/>
             </label>
-            <button disabled={!result} type="button" onClick={exportMemo} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#ff604a]/40 bg-[#ff604a]/10 px-5 text-xs font-bold text-white hover:bg-[#ff604a]/20 disabled:cursor-not-allowed disabled:opacity-35">
+            <button disabled={!result} type="button" onClick={exportMemo} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#C54F49]/40 bg-[#C54F49]/10 px-5 text-xs font-bold text-white hover:bg-[#C54F49]/20 disabled:cursor-not-allowed disabled:opacity-35">
               <Download className="size-4 text-[#ff806d]"/>{t.export}
             </button>
           </section>
-          <Link to="/academy/discovery" className="flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border border-[#ff604a]/30 bg-[#ff604a]/[.065] px-5 py-4 text-sm font-semibold text-white hover:bg-[#ff604a]/15">
+          <Link to="/academy/discovery" className="flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border border-[#C54F49]/30 bg-[#C54F49]/[.065] px-5 py-4 text-sm font-semibold text-white hover:bg-[#C54F49]/15">
             <span className="min-w-0 break-words">{language==="ru"?"Следующее исследование: Discovery Bench 011":language==="hy"?"Հաջորդ հետազոտությունը՝ Discovery Bench 011":"Next research study: Discovery Bench 011"}</span>
             <ArrowRight className="size-5 shrink-0 text-[#ff8a76]"/>
           </Link>

@@ -49,9 +49,9 @@ const C:Record<"ru"|"en",Copy>={
    {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","Серверный Paper Bot / результаты"],status:"ПЛАНИРУЕТСЯ"},
    {id:"RESEARCH",name:"Research",description:"Исследовательский контур",features:["Всё из Pro","Расширенная аналитика и лимиты","Глубокое исследование данных","API — отдельным релизом"],status:"В БУДУЩЕМ"},
   ],
-  foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"Первые 100. Не зрители — соавторы.",
+  foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"Программа первых 100 участников",
   foundingBody:"Мы готовим специальную программу для первых 100 платящих участников. Предложение Pro по особой цене на первые 12 месяцев, доступ к обратной связи и статус Founding Member. Без вымышленных очередей и пожизненных скидок.",
-  foundingPeriod:"/ мес. · первые 12 месяцев",foundingStatus:"Набор ещё не открыт. Места не зарезервированы.",
+  foundingPeriod:"/ мес. · первые 12 месяцев",foundingStatus:"Набор закрыт. Период оплаты и условия продления будут указаны до открытия.",
   foundingBenefits:["Pro по стартовой цене первые 12 месяцев","Значок Founding Member после оплаты","Ранний доступ к проверенным функциям","Обратная связь напрямую команде"],
   foundingCta:"Начать бесплатно",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Понятно, за что платишь.",
@@ -102,9 +102,9 @@ const C:Record<"ru"|"en",Copy>={
    {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","Server Paper Bot / outcome review"],status:"PLANNED"},
    {id:"RESEARCH",name:"Research",description:"Systematic research",features:["Everything in Pro","Extended analytics and limits","Deeper research evidence","API as a separate future release"],status:"FUTURE"},
   ],
-  foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"The first 100. Not spectators — co-builders.",
+  foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"The first 100 members",
   foundingBody:"We are designing an early member program for the first 100 paying members: a special Pro price for the first 12 months, a feedback channel and Founding Member status. No fake waitlists or lifetime discount claims.",
-  foundingPeriod:"/ month · first 12 months",foundingStatus:"Enrollment isn't open. No seats are reserved.",
+  foundingPeriod:"/ month · first 12 months",foundingStatus:"Enrollment is closed. Billing period and renewal terms will be published before opening.",
   foundingBenefits:["Introductory Pro pricing for year one","Founding badge after confirmed payment","Early access to verified capabilities","Direct feedback to the product team"],
   foundingCta:"Start free",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Know what you're paying for.",
@@ -241,7 +241,7 @@ export function VetoChartsMembership(){
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-      <a className="vc-money-plan-button" href={free?"/veto-charts":next}>
+      <a className="vc-money-plan-button" href={free||!canCheckout?"/veto-charts":next}>
        {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):t.paidCta}
        <ArrowRight size={16}/></a>
       <div className="vc-money-plan-note"><LockKeyhole size={13}/>
@@ -256,7 +256,7 @@ export function VetoChartsMembership(){
      <h2 id="vc-money-founding-title">{t.foundingTitle}</h2><p>{t.foundingBody}</p>
      <div className="vc-money-founding-price"><strong>$29</strong><span>{t.foundingPeriod}</span></div>
      <ul>{t.foundingBenefits.map(x=><li key={x}><Check size={14}/>{x}</li>)}</ul>
-     <div className="vc-money-founding-action"><a href={accountPath} className="vc-money-cta vc-money-cta-primary">{t.foundingCta}<ArrowUpRight size={16}/></a><small><LockKeyhole size={13}/>{t.foundingStatus}</small></div>
+     <div className="vc-money-founding-action"><a href="/veto-charts" className="vc-money-cta vc-money-cta-ghost">{t.freeCta}<ArrowUpRight size={16}/></a><small><LockKeyhole size={13}/>{t.foundingStatus}</small></div>
     </div>
    </section>
 

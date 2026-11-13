@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
-import { VetoWorldEye } from "@/components/world/veto-world-eye";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
@@ -15,11 +14,15 @@ import "./veto-eye-v6.css";
 import "./veto-eye-market-directory.css";
 import "./veto-eye-carbon.css";
 
+const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye")
+  .then(module => ({ default: module.VetoWorldEye })));
+
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const {locale,setLocale}=useI18n();
   const ru=locale==="ru";
   const [selectedNewsId,setSelectedNewsId]=useState("");
+  const [mapOpen,setMapOpen]=useState(false);
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
@@ -57,13 +60,16 @@ export function VetoEyeLitePage() {
       </div>
       <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
         marketState={marketState} onRetry={reloadMarket}/>
-      <div className="vel-world-frame">
-        <VetoWorldEye ru={ru} symbol="BTC" decisionCurrent={false} decisionLabel="" publicMode liteMode
-          context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
-          marketReport={marketReport} selectedMarket={selectedMarket}/>
-      </div>
-      <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport}
+      <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} newsState={liveState}
         selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews}/>
+      <details className="vel-world-frame vel-audit-map" onToggle={event => setMapOpen(event.currentTarget.open)}>
+        <summary><Globe2 size={18} aria-hidden="true"/>{ru?"Карта первоисточников":"Source map"}</summary>
+        {mapOpen && <Suspense fallback={<p role="status">{ru?"Загружаем карту…":"Loading map…"}</p>}>
+          <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
+            context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
+            marketReport={marketReport} selectedMarket={selectedMarket}/>
+        </Suspense>}
+      </details>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <div className="vel-research-footer">

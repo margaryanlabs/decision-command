@@ -10,8 +10,8 @@ const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
 
-export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket,onInspect}:{
- ru:boolean;data:EyeLiveContext;market:EyeMarketReport;
+export function VetoEyeTraderBrief({ru,data,market,newsState,selectedMarket,onSelectMarket,onInspect}:{
+ ru:boolean;data:EyeLiveContext;market:EyeMarketReport;newsState:"loading"|"ready"|"error";
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
  onInspect:(id:string)=>void;
 }){
@@ -49,7 +49,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          </button>)}
        </div>
        <div className="vel-trader-items">
-         {filtered.slice(0,showAll?filtered.length:5).map(({article,level,tag,official,reasons})=>
+         {filtered.slice(0,showAll?filtered.length:3).map(({article,level,tag,official,reasons})=>
            <article className="vel-trader-story" data-level={level} key={article.id}>
              <div className="vel-trader-tags">
                <span className="vel-tier" data-tier={level}>{priorityName(level,ru)}</span>
@@ -74,15 +74,17 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
                  {ru?"Источник":"Source"} <ExternalLink size={12}/></a>:null}
              </div>
            </article>)}
-         {filtered.length>5?<button type="button" className="vel-trader-more"
+         {filtered.length>3?<button type="button" className="vel-trader-more"
            aria-expanded={showAll} onClick={()=>setShowAll(value=>!value)}>
            {showAll?(ru?"Свернуть список":"Show fewer"):
-             (ru?"Показать ещё "+(filtered.length-5)+" событий":"Show "+(filtered.length-5)+" more events")}
+             (ru?"Показать ещё "+(filtered.length-3)+" событий":"Show "+(filtered.length-3)+" more events")}
          </button>:null}
          {!filtered.length?<div className="vel-trader-empty">
            {articles.length?(ru?"В этой категории событий нет.":"No events in this priority group."):
-             (ru?"Ожидаем проверенные новости от источников.":"Waiting for verified source headlines.")}
-           <button type="button" onClick={()=>setFilter("ALL")}>{ru?"Показать все":"Show all"}</button></div>:null}
+             newsState==="loading"?(ru?"Загружаем публикации…":"Loading publications…")
+             :newsState==="error"?(ru?"Новостные источники недоступны.":"News sources are unavailable.")
+             :(ru?"Свежих публикаций пока нет.":"No recent publications.")}
+           {articles.length>0&&<button type="button" onClick={()=>setFilter("ALL")}>{ru?"Показать все":"Show all"}</button>}</div>:null}
        </div>
        <footer className="vel-trader-disclosure">{ru?
          "Теги отражают тему заголовка и тип источника, а не степень доказанного влияния на цену.":

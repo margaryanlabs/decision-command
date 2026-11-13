@@ -177,7 +177,7 @@ export function VetoChartsLanding(){
           <div className="vc92-release-rail">
             <span className="vc92-beacon" aria-hidden="true"/>
             <span>VETO / MARKET INTELLIGENCE</span>
-            <b>V109 · RESEARCH CINEMA</b>
+
           </div>
           <div className="vc88-brand-symbol vc92-wordmark" aria-label="VETO">
             VET<span>O</span><small>CHARTS <i/> ANALYTICAL TERMINAL</small>
@@ -186,9 +186,9 @@ export function VetoChartsLanding(){
           <h1 id="vc86-main-heading"><span>{t.lead}</span><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
           <div className="vc86-actions vc92-actions">
-            <Link to="/veto-charts" className="vc86-cta-primary">
-              {t.explore}<ArrowUpRight size={20}/>
-            </Link>
+            <a href="/veto-charts?market=BTC&interval=15m" className="vc86-cta-primary">
+              {ru?"Открыть BTC · 15м":"Open BTC · 15m"}<ArrowUpRight size={20}/>
+            </a>
             <Link to={memberLink(signedIn)} className="vc86-cta-secondary">
               {signedIn?(ru?"Личный кабинет":"Dashboard"):t.create}<ArrowRight size={18}/>
             </Link>
@@ -203,11 +203,11 @@ export function VetoChartsLanding(){
         <div className="vc92-visual-shell vc106-visual-shell">
           <div className="vc92-visual-topline">
             <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
-            <strong>V109 / INTERACTIVE EVIDENCE</strong>
+            <strong>{ru?"Как подтверждается уровень":"How a level is confirmed"}</strong>
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // V109 EVIDENCE CINEMA</span>
+
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
