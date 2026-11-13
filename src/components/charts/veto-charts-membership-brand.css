@@ -1,0 +1,86 @@
+/* V156: Brand Glass V3 adapted to muted VETO red, carbon black. */
+/* VETO Charts pricing: finish the checkout journey in the same V91 product language.
+ * All rules are local to .vc-money; no change to institutional VETO or chart UI.
+ * Source: V91 canvas #000, type white, accent #b34a45.
+ */
+.vc-money {
+ --vcm-bg:#030303;--vcm-panel:#0c0c0e;--vcm-panel2:#151518;
+ --vcm-line:rgba(255,255,255,.12);--vcm-muted:#aaaab0;--vcm-text:#fff;
+ --vcm-accent:#b34a45;--vcm-ink:#943935;--vcm-light:#ce8179;
+ background:#030303;color:#fff;
+ background-image:radial-gradient(ellipse 31% 24% at 81% 5%,rgba(179,74,69,.065),transparent 85%);
+}
+.vc-money :is(a,button,summary):focus-visible{outline-color:#ff725d}
+.vc-money-ticker{background:#060606;border-bottom:1px solid var(--vcm-line);color:#8c8c91}
+.vc-money-ticker i,.vc-money-kicker i {background:#b34a45;box-shadow:0 0 12px rgba(179,74,69,.34)}
+.vc-money-ticker b {color:#b55a4f}
+.vc-money-nav{background:rgba(7,7,8,.74);border-color:var(--vcm-line);
+ -webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px)}
+.vc-money-logo img{filter:drop-shadow(0 0 14px rgba(179,74,69,.24))}
+.vc-money-logo small{color:#b34a45}
+.vc-money-lang,.vc-money-account {background:#0f0f11;border-color:var(--vcm-line);color:#f1f1f2!important}
+.vc-money-account:hover,.vc-money-lang:hover{border-color:rgba(179,74,69,.45)}
+.vc-money-kicker{color:#ff806e}
+.vc-money-hero h1 em{color:#b34a45}
+.vc-money-hero-copy>p{color:#b2b2b8}
+.vc-money-cta-primary {background:linear-gradient(115deg,#ff725f,#b34a45 56%,#e3422f);
+ border-color:rgba(255,132,113,.55);color:#180805!important;
+ box-shadow:0 14px 34px rgba(179,74,69,.14)}
+.vc-money-cta-primary:hover{background:#ff6b58}
+.vc-money-cta-ghost {background:#0c0c0e;border-color:rgba(255,255,255,.16)}
+.vc-money-cta-ghost:hover{border-color:rgba(179,74,69,.39)}
+.vc-money-note svg{color:#ff7d6a}
+.vc-money-terminal,.vc-money-values article {
+ background:linear-gradient(140deg,rgba(23,23,26,.82),rgba(7,7,9,.91));
+ border-color:rgba(255,255,255,.17);
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.vc-money-terminal:before{background:radial-gradient(ellipse,rgba(179,74,69,.073),transparent 72%)}
+.vc-money-terminal-top,.vc-money-terminal-bottom{border-color:var(--vcm-line)}
+.vc-money-terminal-eyebrow{color:#ff806e}
+.vc-money-terminal-top i{background:#b34a45}
+.vc-money-flow{background:#09090a;border-color:var(--vcm-line)}
+.vc-money-flow small{color:#d48074}
+.vc-money-terminal-bottom svg{color:#ff806e}
+.vc-money-pricing{border-color:var(--vcm-line)}
+.vc-money-pricing-title p{color:#aaaab0}
+.vc-money-cycle {background:#09090a;border-color:var(--vcm-line)}
+.vc-money-cycle button{color:#aaaab0}
+.vc-money-cycle button[aria-pressed=true]{background:rgba(179,74,69,.095);
+ border-color:rgba(179,74,69,.40);color:#fff}
+.vc-money-cycle button small{color:#ff8e7b}
+.vc-money-plan{background:linear-gradient(155deg,rgba(24,24,26,.84),rgba(9,9,10,.94));
+ border-color:var(--vcm-line);
+ -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.vc-money-plan:hover{border-color:rgba(179,74,69,.35)}
+.vc-money-plan-pro{border-color:rgba(179,74,69,.55);
+ background:radial-gradient(ellipse at 56% 0%,rgba(179,74,69,.085),transparent 58%),
+  linear-gradient(153deg,rgba(23,23,25,.88),rgba(8,8,10,.93));
+ box-shadow:0 28px 70px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.07)}
+.vc-money-plan-pro .vc-money-plan-top {background:rgba(179,74,69,.075);
+ border-bottom-color:rgba(179,74,69,.18)}
+.vc-money-plan-top span,.vc-money-plan header>span{color:#ff927f}
+.vc-money-plan>p,.vc-money-plan-note{color:#a7a7ae}
+.vc-money-plan-button {background:#19191b;border-color:rgba(255,255,255,.18);color:#eee!important}
+.vc-money-plan-button:hover{background:#272123;border-color:rgba(179,74,69,.34)}
+.vc-money-plan-pro .vc-money-plan-button {background:linear-gradient(115deg,#ff725f,#b34a45);
+ color:#180805!important;border-color:rgba(255,132,113,.50)}
+.vc-money-plan-pro .vc-money-plan-button:hover{background:#ff755f}
+.vc-money-founding {border-color:rgba(179,74,69,.27);
+ background:linear-gradient(125deg,#111112,#0a0a0c)}
+.vc-money-founding-art{background:radial-gradient(ellipse at 49% 51%,rgba(179,74,69,.075),transparent 64%),#080808}
+.vc-money-founding-art:before{border-color:rgba(179,74,69,.24)}
+.vc-money-founding-art:after{border-color:rgba(255,255,255,.11)}
+.vc-money-founding-art span{color:#ff806e}
+.vc-money-founder {background:linear-gradient(120deg,#131315,#080809);
+ border-color:var(--vcm-line)}
+.vc-money-founder-mark{background:radial-gradient(circle at 40% 28%,rgba(179,74,69,.16),#090909 74%);
+ border-color:rgba(179,74,69,.33)}
+.vc-money-founder-mark strong{color:#ffb09f}
+.vc-money-faq-questions,.vc-money-faq details,.vc-money-footer {border-color:var(--vcm-line)}
+.vc-money-faq summary svg{color:#ff806e}
+.vc-money-disclaimer {background:#0d0d0f;border-color:var(--vcm-line)}
+.vc-money-disclaimer>svg{color:#ff806e}
+@supports not ((backdrop-filter:blur(5px)) or (-webkit-backdrop-filter:blur(5px))){
+ .vc-money-terminal,.vc-money-plan,.vc-money-values article{background:#111113}
+}
+@media(prefers-reduced-motion:reduce){.vc-money *{transition:none!important;animation:none!important}}
