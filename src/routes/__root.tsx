@@ -140,7 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr" data-veto-charts-glass={chartsProductSite?"true":undefined} suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-veto-charts-glass={chartsProductSite ? "true" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `try { document.documentElement.dataset.vetoAppearance = localStorage.getItem("veto-intelligence-appearance") === "light" ? "light" : "dark"; } catch { document.documentElement.dataset.vetoAppearance = "dark"; }` }} />
         <HeadContent />
