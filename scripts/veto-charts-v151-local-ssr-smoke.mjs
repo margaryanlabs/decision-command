@@ -10,6 +10,28 @@ import {spawn,spawnSync} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
 
+/* V170_FULL_PRODUCTION_QA: staging must pass the exact historical V134
+ * production pipeline before its branch can replace the live service.
+ * This gate is opt-in ONLY on staging, because production already runs
+ * qa:charts-v134-candidate as its build command. Merchant acceptance OFF. */
+if(process.env.VETO_CHARTS_FULL_RELEASE_QA==="true"){
+ const qa=spawnSync("npm",["run","qa:charts-v134-candidate"],{
+  stdio:"inherit",timeout:360_000,env:{
+   ...process.env,
+   VETO_CHARTS_PRODUCTION_CANDIDATE:"false",
+   VETO_CHARTS_PAYMENTS_ENABLED:"false",
+   VETO_CHARTS_SUPABASE_SECRET_KEY:"",
+   VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:"",
+   VETO_CHARTS_NOWPAYMENTS_API_KEY:"",
+   VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:"",
+  }
+ });
+ if(qa.error||qa.status!==0)
+  throw Error("V170_FULL_PRODUCTION_QA_FAILED: "+(qa.error?.message??qa.status));
+ console.log("PASS V170: merged V134 production QA + V155 multi-market/SSR/payments offline");
+}
+
+
 // Independent calculations must pass in the exact deployed preview build.
 const mathematicalQA=spawnSync(process.execPath,[
  "--experimental-strip-types","--test",
