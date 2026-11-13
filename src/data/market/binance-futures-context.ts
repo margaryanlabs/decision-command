@@ -24,7 +24,7 @@ export type BinancePremium = {
   // Binance calls this 'lastFundingRate'; NOT evidence of a settled payment.
 };
 export type BinanceOpenInterest = {
-  contractsBaseUnits: number;
+  openInterestUnits: number;
 };
 export type BinanceDepth = {
   bestBid: number;
@@ -65,7 +65,7 @@ function signedRate(v: unknown): number {
   return n;
 }
 function timestamp(v: unknown, now: number): number {
-  if (!Number.isSafeInteger(v) || typeof v !== "number" || v <= 0 ||
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v <= 0 ||
       v > now + 5_000 || now - v > BINANCE_CONTEXT_MAX_AGE_MS)
     throw Error("BINANCE_CONTEXT_STALE");
   return v;
@@ -82,7 +82,7 @@ export function parseBinancePremium(payload: unknown, symbol: string, now: numbe
     const markPrice = decimal(r.markPrice, true);
     const indexPrice = decimal(r.indexPrice, true);
     const displayedFundingRate = signedRate(r.lastFundingRate);
-    if (!Number.isSafeInteger(r.nextFundingTime) || typeof r.nextFundingTime !== "number" ||
+    if (typeof r.nextFundingTime !== "number" || !Number.isSafeInteger(r.nextFundingTime) ||
         r.nextFundingTime <= at || r.nextFundingTime > at + 48 * 3_600_000)
       throw Error("BINANCE_CONTEXT_BAD_NEXT_FUNDING");
     return { state: "VERIFIED", observedAt: at,
@@ -96,8 +96,8 @@ export function parseBinanceOpenInterest(payload: unknown, symbol: string, now: 
     const r = obj(payload);
     if (r.symbol !== symbol) throw Error("BINANCE_CONTEXT_WRONG_SYMBOL");
     const at = timestamp(r.time, now);
-    const contractsBaseUnits = decimal(r.openInterest, false);
-    return { state: "VERIFIED", observedAt: at, data: { contractsBaseUnits } };
+    const openInterestUnits = decimal(r.openInterest, false);
+    return { state: "VERIFIED", observedAt: at, data: { openInterestUnits } };
   } catch { return noData(); }
 }
 
@@ -106,7 +106,7 @@ export function parseBinanceDepth(payload: unknown, now: number):
   try {
     const r = obj(payload);
     const at = timestamp(r.T, now);
-    if (!Number.isSafeInteger(r.lastUpdateId) || typeof r.lastUpdateId !== "number" ||
+    if (typeof r.lastUpdateId !== "number" || !Number.isSafeInteger(r.lastUpdateId) ||
         r.lastUpdateId <= 0 || !Array.isArray(r.bids) || !Array.isArray(r.asks))
       throw Error("BINANCE_CONTEXT_BAD_BOOK");
     if (r.bids.length === 0 || r.asks.length === 0 ||
@@ -166,8 +166,10 @@ export async function fetchBinanceFuturesContext(
   const settled = await Promise.allSettled(queries.map(url => read(url, signal)));
   if (signal?.aborted) throw Error("BINANCE_CONTEXT_ABORTED");
   const now = Date.now();
-  const value = (index: number) => settled[index]?.status === "fulfilled"
-    ? settled[index].value : null;
+  const value = (index: number): unknown => {
+    const item = settled[index];
+    return item?.status === "fulfilled" ? item.value : null;
+  };
   return {
     instrumentId, symbol: id.symbol, checkedAt: now,
     premium: parseBinancePremium(value(0), id.symbol, now),
