@@ -112,7 +112,9 @@ export async function fetchChartMarkets(
     markets: combineMarkets(perpMarkets, spotMarkets, hip3Markets),
     perpOk: perpMarkets.length > 0 || hip3Markets.length > 0,
     spotOk: spotMarkets.length > 0,
-    coverageComplete: perps.status === "fulfilled" && perpMarkets.length > 0 &&
+    // A bounded fan-out that truncated a larger registry is PARTIAL, never READY.
+    coverageComplete: dexRegistryValid && dexRegistry.value.length <= 25 &&
+      perps.status === "fulfilled" && perpMarkets.length > 0 &&
       spots.status === "fulfilled" && spotMarkets.length > 0 &&
       dexRegistryValid && dexResults.every(result => result.status === "fulfilled"),
     hip3Dexes: dexResults.filter(result => result.status === "fulfilled").length,
