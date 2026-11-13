@@ -746,7 +746,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </header>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
-                  initialRunId={selectedBotRunId} membershipPlan={member.plan} onClose={()=>setTab("overview")}/>
+                  membershipPlan={member.plan} initialRunId={selectedBotRunId} onClose={()=>setTab("overview")}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
               <VetoChartsWatchCenter/>
