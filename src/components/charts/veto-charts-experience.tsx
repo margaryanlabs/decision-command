@@ -840,9 +840,10 @@ export function VetoChartsExperience() {
   }, [historical, interval, liveSourceUntrusted]);
   const structure = useMemo(() => analyzeChartStructure(result), [result]);
   const asOf = result.lastCloseTime == null ? historical.asOf : result.lastCloseTime + 1;
+  const candleSource = binanceSelected ? "Binance/klines" as const : "Hyperliquid/candleSnapshot" as const;
   const objects = useMemo(
-    () => buildChartIntelligence(result, structure, symbol, interval, asOf),
-    [result, structure, symbol, interval, asOf],
+    () => buildChartIntelligence(result, structure, symbol, interval, asOf, candleSource),
+    [result, structure, symbol, interval, asOf, candleSource],
   );
   // The comparison is explicitly retrospective: each fixed checkpoint is
   // analyzed from its own candle prefix, independent of the active cursor.
@@ -1152,7 +1153,7 @@ export function VetoChartsExperience() {
         : "CURRENT_SNAPSHOT";
     return {
       schema: "veto-charts/10.1",
-      source: "Hyperliquid/candleSnapshot",
+      source: candleSource,
       symbol,
       interval,
       priceType: "LAST_CLOSED_CANDLE",
@@ -1210,7 +1211,7 @@ export function VetoChartsExperience() {
       schema: "veto-charts/event-study-comparison/1",
       symbol,
       interval,
-      source: "Hyperliquid/candleSnapshot",
+      source: candleSource,
       objectId: eventStudy.objectId,
       structureKind: eventStudy.kind,
       direction: eventStudy.direction,
