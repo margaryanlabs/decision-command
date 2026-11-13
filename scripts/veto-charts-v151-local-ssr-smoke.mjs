@@ -21,6 +21,27 @@ if(mathematicalQA.error||mathematicalQA.status!==0){
  throw new Error("CHART_MATH_QA_FAILED: "+(mathematicalQA.error?.message??mathematicalQA.status));
 }
 console.log("PASS V162: independent Fibonacci/structure/venue source mathematical QA");
+
+/* Release gate for one-time Charts payments: protocol, signature/HMAC,
+ * owner isolation, atomic SQL intent, refund and UX invariants. No network
+ * calls to merchant, no OTP, and no live charge in this deterministic QA. */
+const paymentsQA=spawnSync(process.execPath,[
+ "--experimental-strip-types","--test",
+ "tests/veto-charts-payment-protocol.test.mjs",
+ "tests/veto-charts-payment-security.test.mjs",
+ "tests/veto-charts-billing-full.test.mjs",
+ "tests/veto-charts-v124-owner-boundary.test.mjs",
+],{stdio:"inherit",env:{
+ ...process.env,VETO_CHARTS_PAYMENTS_ENABLED:"false",
+ VETO_CHARTS_SUPABASE_SECRET_KEY:"",
+ VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:"",
+ VETO_CHARTS_NOWPAYMENTS_API_KEY:"",
+ VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:"",
+},timeout:50000});
+if(paymentsQA.error||paymentsQA.status!==0)
+ throw Error("CHARTS_PAYMENT_QA_FAILED: "+(paymentsQA.error?.message??paymentsQA.status));
+console.log("PASS V163: Charts billing, webhook signature, refund and owner-boundary release gate (offline)");
+
 const port=await new Promise((resolve,reject)=>{
  const server=createServer();
  server.once("error",reject);
