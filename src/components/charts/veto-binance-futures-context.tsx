@@ -46,21 +46,24 @@ export function VetoBinanceFuturesContext({
 
   useEffect(() => {
     if (!enabled || !open || !symbol.startsWith("BINANCE:USDM:")) return;
-    const abort = new AbortController();
     let active = true;
     let busy = false;
+    let inFlight: AbortController | null = null;
     const fetchOnce = async () => {
       if (!active || busy || document.visibilityState === "hidden" || !navigator.onLine) return;
       busy = true;
       setRequesting(true);
-      const deadline = window.setTimeout(() => abort.abort(), 10_000);
+      const request = new AbortController();
+      inFlight = request;
+      const deadline = window.setTimeout(() => request.abort(), 10_000);
       try {
-        const snapshot = await fetchBinanceFuturesContext(symbol, abort.signal);
-        if (active && !abort.signal.aborted) setData(snapshot);
+        const snapshot = await fetchBinanceFuturesContext(symbol, request.signal);
+        if (active && !request.signal.aborted) setData(snapshot);
       } catch {
         if (active) setData(null);
       } finally {
         window.clearTimeout(deadline);
+        if (inFlight === request) inFlight = null;
         if (active) setRequesting(false);
         busy = false;
       }
@@ -72,7 +75,7 @@ export function VetoBinanceFuturesContext({
     window.addEventListener("online", onResume);
     return () => {
       active = false;
-      abort.abort();
+      inFlight?.abort();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("online", onResume);
@@ -132,8 +135,8 @@ export function VetoBinanceFuturesContext({
         </div>
         <div className="v153-context-metric" data-source={oi ? "verified" : "unavailable"}>
           <small>OPEN INTEREST</small>
-          <strong>{oi ? compact(oi.contractsBaseUnits, 3) : "—"}</strong>
-          <span>{ru ? "Контрактные единицы; не USD" : "Contract units, not USD"}</span>
+          <strong>{oi ? compact(oi.openInterestUnits, 3) : "—"}</strong>
+          <span>{ru ? "Единицы OI по бирже; не USD" : "Exchange-reported OI units, not USD"}</span>
         </div>
         <div className="v153-context-metric" data-source={depth ? "verified" : "unavailable"}>
           <small>{ru ? "СПРЕД СТАКАНА" : "BOOK SPREAD"}</small>
@@ -161,8 +164,8 @@ export function VetoBinanceFuturesContext({
         </button>
       </div>
       <small className="v153-context-disclaimer">{ru
-        ? "Funding — показанный биржей параметр, не подтверждённая выплата. OI — единицы контрактов. Объём стакана — ограниченный снимок, не гарантия исполнения."
-        : "Funding is an exchange-displayed rate, not a settled payment. OI is in contract units. Depth is a limited snapshot, not a fill guarantee."}</small>
+        ? "Funding — показанный биржей параметр, не подтверждённая выплата. OI — единицы по бирже. Объём стакана — ограниченный снимок, не гарантия исполнения."
+        : "Funding is an exchange-displayed rate, not a settled payment. OI uses exchange-reported units. Depth is a limited snapshot, not a fill guarantee."}</small>
     </div>}
   </section>;
 }
