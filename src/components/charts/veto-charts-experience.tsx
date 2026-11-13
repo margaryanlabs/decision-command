@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {readVetoAppearance,setVetoAppearancePreference,VETO_APPEARANCE_STORAGE_KEY} from "@/components/system/veto-appearance-toggle";
 import {VetoChartsV79PerfHud} from "./veto-charts-v79-perf-hud";
 import {v81RequestedRenderer,type V81RendererMode} from "@/domain/veto-charts-v81-renderer-comparison";
 import {v84NextVisibleDrawingId} from "@/domain/veto-charts-v84-gesture-drawings";
@@ -431,17 +432,30 @@ export function VetoChartsExperience() {
   }, []);
   // A visual preference only. Never coupled to the saved chart workspace,
   // drawings or replay state, so corrupt storage cannot reset user analysis.
-  const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">(() => {
-    if (typeof window === "undefined") return "dark";
-    try {
-      return window.localStorage.getItem("veto-terminal-v19-theme") === "light"
-        ? "light" : "dark";
-    } catch { return "dark"; }
-  });
+  const [terminalTheme, setTerminalTheme] = useState<"dark" | "light">("dark");
   useEffect(() => {
-    try { window.localStorage.setItem("veto-terminal-v19-theme", terminalTheme); }
-    catch { /* Visual preference must not disable drawing storage. */ }
-  }, [terminalTheme]);
+    // The product-wide theme switch and the chart renderer must use the same
+    // persisted preference. Never store a second contradictory theme.
+    setTerminalTheme(readVetoAppearance());
+    const onAppearance = (event: Event) => {
+      const value = (event as CustomEvent<"dark"|"light">).detail;
+      setTerminalTheme(value === "light" ? "light" : "dark");
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === VETO_APPEARANCE_STORAGE_KEY || event.key === null)
+        setTerminalTheme(readVetoAppearance());
+    };
+    window.addEventListener("veto:appearance-change",onAppearance);
+    window.addEventListener("storage",onStorage);
+    return () => {
+      window.removeEventListener("veto:appearance-change",onAppearance);
+      window.removeEventListener("storage",onStorage);
+    };
+  }, []);
+  const chooseTerminalTheme = (value:"dark"|"light") => {
+    setTerminalTheme(value);
+    setVetoAppearancePreference(value);
+  };
   useEffect(() => {
     // Match browser/system toolbar to the chosen surface on Android/WebView.
     // Restore prior document settings when this route is unmounted.
@@ -1436,10 +1450,10 @@ export function VetoChartsExperience() {
       execute:()=>chooseSpace("research")},
     {id:"appearance-black",group:"appearance",labelRu:"Чёрная тема",
       labelEn:"True Black theme",keywords:"dark noir black цвет фон тёмная",
-      active:terminalTheme==="dark",execute:()=>setTerminalTheme("dark")},
+      active:terminalTheme==="dark",execute:()=>chooseTerminalTheme("dark")},
     {id:"appearance-white",group:"appearance",labelRu:"Белая тема",
       labelEn:"White theme",keywords:"light белый светлая фон цвет",
-      active:terminalTheme==="light",execute:()=>setTerminalTheme("light")},
+      active:terminalTheme==="light",execute:()=>chooseTerminalTheme("light")},
     {id:"workspace-tools",group:"workspace",labelRu:"Инструменты графика",
       labelEn:"Chart tools",keywords:"drawings рисование индикаторы layers",
       execute:()=>{setToolsExpanded(true);setPanelOpen(false);}},
@@ -1498,7 +1512,7 @@ export function VetoChartsExperience() {
           title={terminalTheme === "dark"
             ? (ru ? "Светлая тема" : "Light theme")
             : (ru ? "Тёмная тема" : "Dark theme")}
-          onClick={() => setTerminalTheme(previous => previous === "dark" ? "light" : "dark")}>
+          onClick={() => chooseTerminalTheme(terminalTheme === "dark" ? "light" : "dark")}>
           <span className="v43-theme-orb" aria-hidden="true">
             <Sun className="v43-theme-sun" size={18}/>
             <Moon className="v43-theme-moon" size={18}/>
