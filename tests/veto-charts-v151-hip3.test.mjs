@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import {
   combineMarkets, parsePerpDexNames, parsePerpMarkets, parseSpotMarkets,
-  resolveVerifiedSelectedMarket, searchMarkets,
+  resolveVerifiedSelectedMarket, searchMarkets, normalizeMarketSearchQuery,
 } from "../src/domain/veto-market-catalog.ts";
 import {
   fetchCandles, fetchChartMarkets, fetchChartMidQuote,
@@ -50,6 +50,23 @@ test("unknown HIP-3 instruments are classified as HIP-3, not represented as shar
   assert.deepEqual(searchMarkets(multi, "NVDA").map(m => m.coin), ["xyz:NVDA", "io:NVDA"]);
   assert.equal(resolveVerifiedSelectedMarket("xyz:NVDA", multi, true, false)?.dex, "xyz");
   assert.equal(resolveVerifiedSelectedMarket("xyz:NVDA", multi, false, false), null);
+});
+
+test("Apple and familiar company searches only resolve exchange-listed contracts", () => {
+  const available = combineMarkets(
+    parsePerpMarkets({universe:[{name:"BTC"},{name:"ETH"}]}),
+    parsePerpMarkets({universe:[{name:"xyz:AAPL"},{name:"xyz:NVDA"},{name:"xyz:GOLD"}]},"xyz"),
+  );
+  for(const query of ["Apple","Appl","APPLE INC","AAPL","эппл"]){
+    assert.equal(normalizeMarketSearchQuery(query),"aapl");
+    assert.deepEqual(searchMarkets(available,query).map(m=>m.coin),["xyz:AAPL"]);
+  }
+  assert.deepEqual(searchMarkets(available,"NVIDIA").map(m=>m.coin),["xyz:NVDA"]);
+  assert.deepEqual(searchMarkets(available,"TSLA"),[],"Unlisted contracts must not appear");
+  assert.deepEqual(searchMarkets(available.filter(m=>m.coin!=="xyz:AAPL"),"Apple"),[],
+    "An issuer alias must not create a nonexistent equity or quote");
+  assert.equal(searchMarkets(available,"Apple","spot").length,0,
+    "HIP-3 Apple perpetual cannot appear as a spot share");
 });
 
 test("catalog includes native/spot/HIP-3 when all provider metadata responds", async () => {
