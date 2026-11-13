@@ -1,6 +1,7 @@
 import { answerChartQuestion, classifyChartQuestion } from "./veto-charts-assistant.ts";
 import { computeDecisionDelta } from "./veto-charts-decision-delta.ts";
 import { buildChartScenarios } from "./chart-scenarios.ts";
+import {chartCandleSourceForSymbol} from "./chart-venue-capabilities.ts";
 import {
   chartContextKey,
   type ChartContext,
@@ -96,6 +97,10 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
   if (!safe) return { status: "UNAVAILABLE", data: "INVALID_TOOL_REQUEST", evidenceIds: [] };
   if (context.result.status !== "READY")
     return { status: "UNAVAILABLE", data: context.result.status, evidenceIds: [] };
+  const expectedSource=chartCandleSourceForSymbol(context.symbol);
+  if(context.objects.some(o=>o.source!==expectedSource ||
+     o.symbol!==context.symbol || o.interval!==context.interval))
+    return {status:"UNAVAILABLE",data:"MIXED_SOURCE_EVIDENCE",evidenceIds:[]};
   const selected = context.objects.find(
     (o) => o.id === (safe.objectId ?? context.selectedObjectId),
   );
@@ -110,7 +115,7 @@ export function runChartTool(request: ChartToolRequest, context: ChartContext): 
           priceType: "LAST_CLOSED_CANDLE",
           price: context.result.latestPrice,
           bars: context.result.rows.length,
-          source: "Hyperliquid/candleSnapshot",
+          source: expectedSource,
           reconstructed: context.replaying,
           visibleWindow: context.visibleWindow ?? null,
           analysisScope: context.replaying ? "POINT_IN_TIME_PREFIX" : "FULL_CLOSED_SLICE",
