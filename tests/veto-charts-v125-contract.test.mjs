@@ -147,7 +147,7 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/if\(!memberExperienceEnabled\)return/);
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
- assert.match(chart,/memberExperienceEnabled && <button type="button" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"/);
  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
