@@ -161,7 +161,8 @@ const MARKET_QUERY_ALIASES: Readonly<Record<string,string>> = {
   amazon:"amzn",амазон:"amzn",
   google:"googl",alphabet:"googl",гугл:"googl",
   meta:"meta",facebook:"meta",фейсбук:"meta",
-  gold:"xau",золото:"xau",silver:"xag",серебро:"xag",
+  // Do not redirect GOLD/SILVER to XAU/XAG: exchange-listed names may differ.
+  золото:"gold",серебро:"silver",
 };
 export function normalizeMarketSearchQuery(query:string):string {
   const trimmed=query.trim().toLocaleLowerCase().slice(0,80);
