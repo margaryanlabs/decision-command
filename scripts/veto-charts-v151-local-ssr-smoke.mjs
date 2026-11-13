@@ -141,6 +141,22 @@ try{
  assert.match(globalNavCss,/\.v18-locale/);
  assert.match(globalNavCss,/\.v18-signin/);
 
+ const v161Eye=source("src/components/charts/veto-eye-v161-neutral.css");
+ const v161Chart=source("src/components/charts/veto-charts-v161-mobile-polish.css");
+ const marketSource=source("src/domain/veto-market-catalog.ts");
+ const picker=source("src/components/charts/veto-market-picker.tsx");
+ assert.match(v161Eye,/data-veto-appearance="light"/,"Eye Lite must support white theme");
+ assert.match(v161Eye,/--v6-surface:#101011/,"Eye Lite must use neutral graphite");
+ assert.match(v161Eye,/--v6-red:#df594c/,"Eye Lite must use restrained brand red");
+ assert.match(v161Chart,/\.v60-mode-menu>button>small/,"Mode descriptions must be measured as text");
+ assert.match(v161Chart,/height:auto!important/,"Mobile mode popover must not inherit 32px button height");
+ assert.match(v161Chart,/\.v43-market-filters/,"Market filters must be mobile-scrollable");
+ assert.match(marketSource,/normalizeMarketSearchQuery/,"Issuer aliases must exist");
+ assert.match(marketSource,/apple:"aapl"/,"Apple issuer name must map to the exact ticker");
+ assert.match(picker,/Apple \/ AAPL/,"Picker needs issuer search affordance");
+ assert.match(source("src/components/charts/veto-eye-lite.tsx"),/veto-eye-v161-neutral\.css/);
+ assert.match(chart,/veto-charts-v161-mobile-polish\.css/);
+ console.log("PASS V161: Eye Lite neutral/white, mobile chart modes, issuer lookup & honest market picker");
  const landingSource=source("src/components/charts/veto-charts-v86-landing.tsx");
  const communitySource=source("src/components/charts/veto-charts-community.tsx");
  const communitySkin=source("src/components/charts/veto-community-neutral-v158.css");
