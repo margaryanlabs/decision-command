@@ -116,6 +116,10 @@ try{
     assert.ok(html.includes('href="'+destination),path+" missing product link "+destination);
   }
  }
+ const communityPage=await request("/community/",{accept:"text/html"}).then(r=>r.text());
+ assert.ok(communityPage.includes('vcom-hero-guide'),"Community meaningful research hero must be present, not removed");
+ assert.ok(communityPage.includes('vcom-hero-actions'),"Community publish/discover actions must remain");
+ assert.ok(!communityPage.includes('vcom-orbit a'),"Decorative community orbit must be removed");
  const source=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const palette=source("src/components/charts/veto-charts-balanced-theme.css");
  const nav=source("src/components/charts/veto-charts-global-nav.tsx");
@@ -128,6 +132,18 @@ try{
  assert.match(appearance,/veto:appearance-change/);
  assert.match(chart,/veto:appearance-change/);
  assert.doesNotMatch(chart,/veto-terminal-v19-theme/,"Chart must not persist a conflicting theme");
+ const landingSource=source("src/components/charts/veto-charts-v86-landing.tsx");
+ const communitySource=source("src/components/charts/veto-charts-community.tsx");
+ const communitySkin=source("src/components/charts/veto-community-neutral-v158.css");
+ assert.match(landingSource,/explore:"Открыть графики"/);
+ assert.doesNotMatch(landingSource,/Открыть BTC[^"]*15/i,"No hardcoded trading pair/timeframe in main CTA");
+ assert.match(communitySource,/vcom-hero-guide/);
+ assert.match(communitySource,/veto-community-neutral-v158\.css/);
+ assert.match(communitySkin,/vcom-hero-guide/);
+ assert.match(communitySkin,/data-veto-appearance="light"/);
+ assert.match(communitySkin,/data-tag="liquidity"/);
+ assert.doesNotMatch(communitySkin,/#(?:[0-9a-f]{2})?8736[a-f0-9]{2}/i);
+ console.log("PASS V158 Community editorial header, no orbit, neutral material + meaningful tags; Charts CTA generic");
  console.log("PASS V157 balanced theme, product nav, unified chart appearance and routes");
  console.log("PASS V151 Nitro SSR: consumer pages, public health, merchant payments closed, membership UNVERIFIED not fake FREE, no private Memory");
 }catch(error){
