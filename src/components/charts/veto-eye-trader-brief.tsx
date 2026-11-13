@@ -5,7 +5,7 @@ import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
 
-type FilterValue="ALL"|EyePriority;
+type FilterValue="PRIORITY"|"ALL"|EyePriority;
 const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"en-GB",
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
@@ -15,11 +15,12 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
  onInspect:(id:string)=>void;
 }){
- const [filter,setFilter]=useState<FilterValue>("ALL");
+ const [filter,setFilter]=useState<FilterValue>("PRIORITY");
  const [showAll,setShowAll]=useState(false);
  const articles=useMemo(()=>data.news.map(x=>classifyEyePriority(x,data.asOf||Date.now()))
    .sort((a,b)=>b.relevance-a.relevance||b.article.publishedAt-a.article.publishedAt),[data.news,data.asOf]);
- const filtered=articles.filter(x=>filter==="ALL"||x.level===filter);
+ const filtered=articles.filter(x=>filter==="PRIORITY"
+   ? (x.level==="FOCUS"||x.level==="WATCH") : filter==="ALL"||x.level===filter);
  const current=market.markets.find(x=>x.symbol===selectedMarket);
  const availableSymbols=market.markets.length?Array.from(new Set([...(current?[selectedMarket]:[]),...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8):[];
  const highlighted=articles.filter(x=>x.level==="FOCUS").length;
@@ -42,10 +43,12 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <span>{ru?"Публикаций":"Publications"}: {articles.length}</span>
        </div>
        <div className="vel-trader-filters" role="group" aria-label={ru?"Фильтр важности":"Priority filter"}>
-         {(["ALL","FOCUS","WATCH","CONTEXT"] as FilterValue[]).map(f=><button type="button" key={f}
+         {(["PRIORITY","ALL","FOCUS","WATCH","CONTEXT"] as FilterValue[]).map(f=><button type="button" key={f}
            aria-pressed={filter===f} onClick={()=>{setFilter(f);setShowAll(false);}}>
-           {f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
-           <span>{f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
+           {f==="PRIORITY"?(ru?"Приоритет":"Priority"):
+             f==="ALL"?(ru?"Все":"All"):priorityName(f,ru)}
+           <span>{f==="PRIORITY"?articles.filter(x=>x.level!=="CONTEXT").length:
+             f==="ALL"?articles.length:articles.filter(x=>x.level===f).length}</span>
          </button>)}
        </div>
        <div className="vel-trader-items">
@@ -80,7 +83,10 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
              (ru?"Показать ещё "+(filtered.length-5)+" событий":"Show "+(filtered.length-5)+" more events")}
          </button>:null}
          {!filtered.length?<div className="vel-trader-empty">
-           {articles.length?(ru?"В этой категории событий нет.":"No events in this priority group."):
+           {articles.length?(filter==="PRIORITY"
+             ? (ru?"Важных тем для проверки пока нет. Другие публикации доступны через «Все»."
+               :"No priority topics to verify now. Other headlines remain under All.")
+             : (ru?"В этой категории событий нет.":"No events in this priority group.")):
              (ru?"Ожидаем проверенные новости от источников.":"Waiting for verified source headlines.")}
            <button type="button" onClick={()=>setFilter("ALL")}>{ru?"Показать все":"Show all"}</button></div>:null}
        </div>
