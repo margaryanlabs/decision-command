@@ -38,7 +38,7 @@ for(const stream of [child.stdout,child.stderr])
  stream.on("data",chunk=>{tail=(tail+String(chunk)).slice(-1000);});
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const request=(path,init={})=>fetch(origin+path,{
- method:init.method??"GET",redirect:"error",cache:"no-store",
+ method:init.method??"GET",redirect:init.accept==="text/html"?"follow":"error",cache:"no-store",
  signal:AbortSignal.timeout(6000),
  headers:{"Accept":init.accept??"application/json",...(init.method?{"Content-Type":"application/json"}:{})},
  ...(init.body?{body:init.body}:{})
@@ -96,7 +96,9 @@ try{
   assert.equal(result.body.code,"PAYMENTS_NOT_OPEN");
  }
  for(const path of ["/","/veto-charts/","/eye-lite/","/community/","/academy/","/pricing/","/billing/","/account/"]){
-  const res=await request(path,{accept:"text/html"});
+  let res;
+  try{res=await request(path,{accept:"text/html"});}
+  catch(error){throw Error("SSR_HTML_FETCH_"+path+"_"+(error instanceof Error?error.message:"UNKNOWN"));}
   assert.equal(res.status,200,"SSR route not available: "+path);
   assert.match(res.headers.get("content-type")??"",/text\/html/,path);
   const html=await res.text();
