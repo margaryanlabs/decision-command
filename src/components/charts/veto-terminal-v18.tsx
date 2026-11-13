@@ -35,7 +35,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk, onRetryCatalog,
+  markets, catalogStatus, perpOk, spotOk, binanceSpotOk, binanceUsdmOk, onRetryCatalog,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -44,9 +44,13 @@ export function VetoTerminalMarket({
   markets: readonly VetoMarket[];
   catalogStatus: "loading" | "ready" | "degraded";
   perpOk: boolean; spotOk: boolean;
+  binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
+  const selectedMarket = resolveVerifiedSelectedMarket(
+    symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  );
   const last = result.rows.at(-1);
   const change = result.lastChangePct;
   const receipt = buildChartSourceReceipt({
@@ -90,12 +94,13 @@ export function VetoTerminalMarket({
     <div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <VetoLiveMidQuote symbol={symbol}
           enabled={!replaying && receipt.state === "ready" &&
-            !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
+            !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
@@ -133,7 +138,11 @@ export function VetoTerminalMarket({
           <small>{receiptState}</small>
           <dl>
             <div><dt>{ru ? "Источник" : "Provider"}</dt>
-              <dd data-v27-provider>{receipt.provider}</dd></div>
+              <dd data-v27-provider>{
+                selectedMarket?.venue === "Binance"
+                  ? `Binance ${selectedMarket.binanceMarket === "spot" ? "Spot /api/v3/klines" : "USD-M /fapi/v1/klines"}`
+                  : receipt.provider
+              }</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
             <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
@@ -176,9 +185,10 @@ export function VetoTerminalTabs({ru, active, onChange}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, onTools, onMode, onEvidence, onHistory, onFocus,
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV",
+  onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;mode:V60VisualMode;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -197,7 +207,7 @@ export function VetoTerminalChartActions({
   },[menuOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
     <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
-      <small>HYPERLIQUID / OHLCV</small>
+      <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
