@@ -22,7 +22,7 @@ test("responsive safety CSS remains the last stylesheet on SSR",()=>{
   const skin=root.indexOf('href: vetoChartsObsidianGlassCss');
   const responsive=root.indexOf('href: responsiveSafetyCss');
   assert.ok(skin>0 && responsive>skin,"responsive constraints must override the optional skin");
-  assert.doesNotMatch(root.slice(responsive),/href: [a-zA-Z]+Css/);
+  assert.doesNotMatch(root.slice(responsive+'href: responsiveSafetyCss'.length),/href: [a-zA-Z]+Css/);
 });
 
 test("all design surfaces require the Charts-only root marker",()=>{
