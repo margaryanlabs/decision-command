@@ -99,8 +99,12 @@ test("live SSR and Vite Charts routers both include billing while legacy institu
  assert.match(read("src/routes/billing.tsx"),/VITE_VETO_CHARTS_PRODUCT_SITE/);
  const standalone=read("review/charts/main.tsx");
  assert.match(standalone,/path:"\/billing"/);
- assert.match(standalone,/root.addChildren\(\[index, charts, pricing, billing,/);
- assert.match(read("scripts/prepare-charts-render-preview.mjs"),/"veto-charts", "pricing", "billing", "register"/);
+ assert.match(standalone,/root.addChildren\(\[index, charts,/);
+ assert.match(standalone,/path:\s*"\/pricing"/);
+ assert.match(standalone,/path:\s*"\/billing"/);
+ const preview=read("scripts/prepare-charts-render-preview.mjs");
+ for(const route of ["veto-charts","pricing","billing","register","community","eye-lite"])
+   assert.ok(preview.includes('"'+route+'"'),"Missing preview route "+route);
 });
 test("membership UI reconciles paid state from Charts server and never localStorage pricing",()=>{
  const frontend=read("src/components/charts/veto-charts-billing-dashboard.tsx");
