@@ -91,7 +91,7 @@ test("V109 chart renders source-bound focus cues, manual chapters and an inspect
 
 test("V109 reduces first-screen clutter and mobile duplicate scroll while preserving accessible details",()=>{
   assert.match(landing,/import "\.\/veto-charts-v109-cinematic-research.css"/);
-  assert.match(landing,/V109 · RESEARCH CINEMA/);
+  assert.match(landing,/RESEARCH · EVIDENCE FIRST/);
   assert.match(landing,/<section id="workflow" className="vc106-process"/);
   assert.doesNotMatch(landing,/className="vc86-workflow"/);
   assert.match(landing,/<Link to="\/veto-charts"/);
