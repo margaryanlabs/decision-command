@@ -65,6 +65,12 @@ test("standalone Render charts router exposes membership and static pricing fall
  const prep=readFileSync(new URL("../scripts/prepare-charts-render-preview.mjs",import.meta.url),"utf8");
  assert.match(router,/const VetoChartsMembership = lazy/);
  assert.match(router,/path:"\/pricing",component:VetoChartsMembership/);
- assert.match(router,/root\.addChildren\(\[index, charts, pricing,/);
- assert.match(prep,/"veto-charts", "pricing", "billing", "register"/);
+ assert.match(router,/root\.addChildren\(\[index, charts,/);
+ assert.match(router,/path:"\/pricing",component:VetoChartsMembership/);
+ assert.match(router,/path:"\/billing",component:VetoChartsBillingCheckout/);
+ assert.match(router,/path:"\/community"/);
+ assert.match(router,/path:"\/eye-lite"/);
+ for(const route of ["veto-charts","pricing","billing","register","community","eye-lite"]){
+  assert.ok(prep.includes('"'+route+'"'),"Missing consumer preview route: "+route);
+ }
 });
