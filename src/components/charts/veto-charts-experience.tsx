@@ -868,16 +868,18 @@ export function VetoChartsExperience() {
       setHistoricalAskSeed(null);
     }
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
-  const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
+  const visible = researchOnlySelected
+    ? [] : visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
   const discoveryObject = visible.find(
     (object) =>
       object.state !== "CANDIDATE" && object.state !== "BROKEN" && object.kind !== "swing",
   );
-  const scenario = resolveChartScenarioSelection(context, selectedScenario);
+  const scenario = researchOnlySelected ? null
+    : resolveChartScenarioSelection(context, selectedScenario);
   context.activeScenarioId = scenario?.id ?? null;
-  const quickScenarios = readyScenarioCandidates(context);
+  const quickScenarios = researchOnlySelected ? [] : readyScenarioCandidates(context);
   // Source-backed briefing stays visible above the mobile chart. It is a
   // projection of verified CLOSED candles, not an order or prediction.
   const marketRead = buildVetoNow(result, quickScenarios, !!replay, activeChartSliceKey);
@@ -964,6 +966,7 @@ export function VetoChartsExperience() {
     return () => window.removeEventListener("keydown", handler);
   }, [changeDrawingHistory, replaying, storageError, storageReady]);
   const openTab = (next: ContextTab) => {
+    if (researchOnlySelected) return;
     if (next === "scenarios") setView({ mode: "scenarios" });
     setSpace("charts");
     setTab(next);
@@ -1318,6 +1321,7 @@ export function VetoChartsExperience() {
     setPanelOpen(false);
   };
   const chooseSpace = (next: ChartSpace) => {
+    if (researchOnlySelected) return;
     setSpace(next);
     setPanelOpen(true);
     setInspectorCollapsed(false);
@@ -1326,6 +1330,7 @@ export function VetoChartsExperience() {
     setTimelineOpen(false);
   };
   const navigateDock = (name: "chart" | "overview" | "scenarios" | "ask" | "memory" | "more") => {
+    if (researchOnlySelected && name !== "chart" && name !== "more") return;
     if (name === "chart") {
       // Return to candles without resetting Replay, viewport, or saved drawings.
       setPanelOpen(false);
@@ -1344,6 +1349,7 @@ export function VetoChartsExperience() {
     }
   };
   const selectV60Mode = (choice: V60VisualMode) => {
+    if (researchOnlySelected) return;
     // Presentation preference only: never modify OHLCV, market identity,
     // viewport, history, drawings or replay cursor.
     const currentChoice=v60VisualMode(view.mode);
@@ -1355,6 +1361,7 @@ export function VetoChartsExperience() {
     // Display mode is not a layout navigation action.
   };
   const switchMode = (mode: ChartMode) => {
+    if (researchOnlySelected) return;
     setView({ mode });
     setAnalysisFullscreen(false);
     setSpace("charts");
@@ -1549,7 +1556,7 @@ export function VetoChartsExperience() {
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
         </div>}
-        <VetoTerminalTabs ru={ru}
+        <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
             panelOpen && tab === "scenarios" && space === "charts" ? "scenarios" :
             panelOpen && space === "charts" ? "analysis" : "chart"}
@@ -1570,8 +1577,9 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
+              researchOnly={researchOnlySelected}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
-              mode={v60VisualMode(view.mode)}
+              mode={researchOnlySelected ? "clean" : v60VisualMode(view.mode)}
               onMode={selectV60Mode}
               onTools={() => setToolsExpanded((old) => !old)}
               onEvidence={() => discoveryObject ? inspect(discoveryObject.id,false,true) : openTab("evidence")}
@@ -2059,8 +2067,8 @@ export function VetoChartsExperience() {
                 waiting={!replay && current.pending}
                 sourceFailed={!replay && current.failed}
                 replaying={!!replay}
-                scenario={view.mode === "clean" ? null : scenario}
-                scenarios={view.mode === "clean" ? [] : quickScenarios}
+                scenario={researchOnlySelected || view.mode === "clean" ? null : scenario}
+                scenarios={researchOnlySelected || view.mode === "clean" ? [] : quickScenarios}
                 scenarioEvidenceObject={scenario?.evidenceObjectId
                   ? objects.find((item) => item.id === scenario.evidenceObjectId) ?? null
                   : null}
@@ -2772,7 +2780,7 @@ export function VetoChartsExperience() {
             </section>
             </div>
           </div>
-          {panelOpen && (
+          {panelOpen && !researchOnlySelected && (
             <button
               type="button"
               className="v10-panel-mask"
@@ -2780,7 +2788,7 @@ export function VetoChartsExperience() {
               onClick={() => setPanelOpen(false)}
             />
           )}
-          <VetoChartsContextPanel
+          {!researchOnlySelected && <VetoChartsContextPanel
             context={context}
             tradeNow={marketRead}
             historicalAskSeed={historicalAskSeed}
@@ -2810,8 +2818,8 @@ export function VetoChartsExperience() {
             watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
-          />
-          {watchNotice.length > 0 && (
+          />}
+          {!researchOnlySelected && watchNotice.length > 0 && (
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
               <div className="v29-watch-notice-head">
                 <strong><BellRing size={16} aria-hidden="true"/> VETO WATCH</strong>
@@ -2949,6 +2957,7 @@ export function VetoChartsExperience() {
             key={name}
             ref={name === "more" ? moreTriggerRef : undefined}
             aria-current={mobileDockActive === name ? "page" : undefined}
+             disabled={researchOnlySelected && name !== "chart" && name !== "more"}
             aria-expanded={name === "more" ? moreOpen : undefined}
             aria-controls={name === "more" && moreOpen ? "v64-mobile-more" : undefined}
             onPointerDown={(event) => {
