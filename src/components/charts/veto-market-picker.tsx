@@ -66,6 +66,7 @@ export function VetoMarketPicker({
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "perp" | "spot">("all");
   const [assetFilter, setAssetFilter] = useState<MarketClassFilter>("all");
+  const [venueFilter, setVenueFilter] = useState<"all" | "Hyperliquid" | "Binance">("all");
   const [favorites, setFavorites] = useState<string[]>(() => safeStoredCoins(FAV_KEY, MAX_FAVORITES));
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -90,9 +91,11 @@ export function VetoMarketPicker({
   const { results, total } = useMemo(() => {
     const byClass = assetFilter === "all" ? available
       : available.filter(m => marketClass(m) === assetFilter);
-    const source = onlyFavorites ? byClass.filter(m => favorites.includes(m.coin)) : byClass;
+    const byVenue = venueFilter === "all" ? byClass
+      : byClass.filter(m => m.venue === venueFilter);
+    const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : byVenue;
     return selectMarketPickerResults(source, query, kind, favorites, recent, 100);
-  }, [available, query, kind, assetFilter, favorites, recent, onlyFavorites]);
+  }, [available, query, kind, assetFilter, venueFilter, favorites, recent, onlyFavorites]);
 
   useEffect(() => {
     const onOutside = (event: PointerEvent) => {
@@ -191,6 +194,17 @@ export function VetoMarketPicker({
             </button>
           ))}
         </div>
+        {available.some(m => m.venue === "Binance") && (
+          <div className="v43-market-filters v151-market-class-filters"
+            role="group" aria-label={ru ? "Биржа" : "Exchange"}>
+            {(["all", "Hyperliquid", "Binance"] as const).map(venue => (
+              <button type="button" key={venue} aria-pressed={venueFilter === venue}
+                onClick={() => setVenueFilter(venue)}>
+                {venue === "all" ? (ru ? "Все биржи" : "All venues") : venue}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="v43-market-caption" role="status">
           <span>{status === "loading" ? (ru ? "Загрузка биржевого каталога…" : "Loading exchange markets…")
             : status === "degraded" ? (ru ? "Каталог частично недоступен" : "Some market listings unavailable")
