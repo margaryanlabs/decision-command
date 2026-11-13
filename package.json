@@ -146,7 +146,8 @@
     "qa:charts-v151-candidate": "npm run test:charts-v151-integrated && npm run qa:charts-v134-candidate",
     "qa:charts-v151-ssr": "npm run qa:charts-v151-candidate && npm run test:charts-commerce && node scripts/veto-charts-v151-local-ssr-smoke.mjs && npm run test:charts-v152-public-rls",
     "test:charts-v152-public-rls": "node scripts/veto-charts-v152-public-rls-preflight.mjs",
-    "qa:charts-v151-two-owner": "node scripts/veto-charts-v151-two-owner-rls-acceptance.mjs"
+    "qa:charts-v151-two-owner": "node scripts/veto-charts-v151-two-owner-rls-acceptance.mjs",
+    "test:charts-v151-browser": "node tests/veto-charts-v151-unified-browser.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
