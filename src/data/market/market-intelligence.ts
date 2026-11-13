@@ -92,8 +92,10 @@ export async function fetchChartMarkets(
   if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
   const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
   const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
-  const dexRegistryValid = dexRegistry.status === "fulfilled" && Array.isArray(dexRegistry.value);
-  const dexNames = dexRegistryValid ? parsePerpDexNames(dexRegistry.value) : [];
+  const rawDexRegistry = dexRegistry.status === "fulfilled" && Array.isArray(dexRegistry.value)
+    ? dexRegistry.value : null;
+  const dexRegistryValid = rawDexRegistry !== null;
+  const dexNames = rawDexRegistry ? parsePerpDexNames(rawDexRegistry) : [];
   // Bound the fan-out at the registry parser. Partial dex outages are reported
   // through coverageComplete, not silently promoted to a complete catalog.
   const dexResults = await Promise.allSettled(
@@ -113,7 +115,7 @@ export async function fetchChartMarkets(
     perpOk: perpMarkets.length > 0 || hip3Markets.length > 0,
     spotOk: spotMarkets.length > 0,
     // A bounded fan-out that truncated a larger registry is PARTIAL, never READY.
-    coverageComplete: dexRegistryValid && dexRegistry.value.length <= 25 &&
+    coverageComplete: rawDexRegistry !== null && rawDexRegistry.length <= 25 &&
       perps.status === "fulfilled" && perpMarkets.length > 0 &&
       spots.status === "fulfilled" && spotMarkets.length > 0 &&
       dexRegistryValid && dexResults.every(result => result.status === "fulfilled"),
