@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,CheckCircle2,Copy,ExternalLink,LockKeyhole,
  RefreshCw,ShieldCheck,Wallet,AlertCircle} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {useI18n} from "@/lib/i18n";
 import "./veto-charts-billing.css";
 import "./veto-charts-billing-glass.css";
 type Plan="PLUS"|"PRO";
@@ -43,11 +44,8 @@ function message(code:string,ru:boolean){
  return messages[code]?.[ru?0:1]??(ru?"Операция временно недоступна. Не переводите средства повторно.":"Temporarily unavailable. Do not resend funds.");
 }
 export function VetoChartsBillingCheckout(){
- const [ru,setRu]=useState(()=>{
-  if(typeof navigator==="undefined")return true;
-  try{const v=localStorage.getItem("veto.charts.locale");if(v==="ru"||v==="en")return v==="ru";}catch{}
-  return navigator.language.toLowerCase().startsWith("ru");
- });
+ const {locale,setLocale}=useI18n();
+ const ru=locale==="ru";
  const [plan,setPlan]=useState<Plan>(startPlan);
  const [cycle,setCycle]=useState<ChartsBillingCycle>(startCycle);
  const [coin,setCoin]=useState<Coin>("usdttrc20");
@@ -167,7 +165,7 @@ export function VetoChartsBillingCheckout(){
   <header className="vc-billing-header">
    <a href="/pricing"><ArrowLeft size={15}/>{ru?"Тарифы":"Membership"}</a>
    <a href="/" className="vc-billing-logo" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
-   <button onClick={()=>setRu(v=>!v)} type="button">{ru?"RU / EN":"EN / RU"}</button>
+   <button onClick={()=>setLocale(ru?"en":"ru")} type="button">{ru?"RU / EN":"EN / RU"}</button>
   </header>
   <nav className="vc-billing-progress" aria-label={ru?"Этапы оформления подписки":"Membership checkout steps"}>
    <ol>
