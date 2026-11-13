@@ -166,7 +166,7 @@ export function VetoChartsBillingCheckout(){
  return <main className="vc-billing" lang={ru?"ru":"en"}>
   <header className="vc-billing-header">
    <a href="/pricing"><ArrowLeft size={15}/>{ru?"Тарифы":"Membership"}</a>
-   <strong>VETO <span>CHARTS</span></strong>
+   <a href="/" className="vc-billing-logo" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
    <button onClick={()=>setRu(v=>!v)} type="button">{ru?"RU / EN":"EN / RU"}</button>
   </header>
   <nav className="vc-billing-progress" aria-label={ru?"Этапы оформления подписки":"Membership checkout steps"}>
@@ -200,11 +200,31 @@ export function VetoChartsBillingCheckout(){
     <div className="vc-billing-kicker">VETO / {order?"PAYMENT STATUS":"PLAN SELECTION"}</div>
     {checking?<p role="status">{ru?"Проверяем платежный сервис…":"Checking payment availability…"}</p>:
      !ready?<div className="vc-billing-locked" role="status">
-      <LockKeyhole size={27}/>
+      <div className="vc-billing-gate"><LockKeyhole size={13}/>{ru?"ОПЛАТА В ПОДГОТОВКЕ":"CHECKOUT NOT LIVE"}</div>
       <h2>{ru?"Оплата ещё не открыта":"Payments aren't live yet"}</h2>
-      <p>{ru?"Подключаем NOWPayments. Пока система выключена, не нужно отправлять криптовалюту.":
-       "NOWPayments is being connected. Never send crypto before the checkout is enabled."}</p>
-      <a href="/pricing">{ru?"Вернуться к тарифам":"Back to plans"}<ArrowRight size={14}/></a>
+      <p className="vc-billing-preview-lead">{ru
+       ?"Но тарифы уже можно посмотреть. Создание заказа и перевод средств закрыты до завершения проверки NOWPayments."
+       :"You can explore the plans below. Creating an order or sending funds remains disabled until NOWPayments verification is complete."}</p>
+      <div className="vc-billing-segments" role="group" aria-label={ru?"Тариф для просмотра":"Preview plan"}>
+       {(["PLUS","PRO"] as const).map(p=><button type="button" key={p}
+        aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
+      </div>
+      <div className="vc-billing-segments" role="group" aria-label={ru?"Период для просмотра":"Preview period"}>
+       <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
+       <button type="button" aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+      </div>
+      <div className="vc-billing-preview-price">
+       <small>{ru?"СТОИМОСТЬ ТАРИФА":"PLAN PRICE"} / {plan}</small>
+       <strong>{"$"+amount}<span>{cycle==="monthly"?(ru?"/ мес.":"/ month"):(ru?"/ год":"/ year")}</span></strong>
+      </div>
+      <button type="button" className="vc-billing-primary" disabled>
+       <LockKeyhole size={15}/>{ru?"Приём оплаты пока выключен":"Checkout currently disabled"}
+      </button>
+      <div className="vc-billing-preview-actions">
+       <a href="/pricing">{ru?"Сравнить возможности":"Compare features"}<ArrowRight size={14}/></a>
+      </div>
+      <p>{ru?"Это просмотр тарифов, а не платёжный адрес. Не отправляйте криптовалюту до активации checkout."
+       :"This is a pricing preview, not a payment address. Do not send crypto before checkout is active."}</p>
      </div>:
      !order?<>
       <h2>{ru?"Ваш тариф":"Your membership"}</h2>
