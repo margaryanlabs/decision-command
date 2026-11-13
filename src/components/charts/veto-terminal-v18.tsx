@@ -53,9 +53,17 @@ export function VetoTerminalMarket({
   );
   const last = result.rows.at(-1);
   const change = result.lastChangePct;
+  const receiptProvider = selectedMarket?.venue === "Binance"
+    ? selectedMarket.binanceMarket === "spot"
+      ? "Binance Spot /api/v3/klines"
+      : "Binance USD-M /fapi/v1/klines"
+    : symbol.startsWith("BINANCE:")
+      ? "Binance / unverified listing"
+      : "Hyperliquid / candleSnapshot";
   const receipt = buildChartSourceReceipt({
     status: result.status, replaying, loading, failed,
     fetchedAt, lastCloseTime: result.lastCloseTime, now,
+    provider: receiptProvider,
   });
   const receiptState = ({
     replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
@@ -138,11 +146,7 @@ export function VetoTerminalMarket({
           <small>{receiptState}</small>
           <dl>
             <div><dt>{ru ? "Источник" : "Provider"}</dt>
-              <dd data-v27-provider>{
-                selectedMarket?.venue === "Binance"
-                  ? `Binance ${selectedMarket.binanceMarket === "spot" ? "Spot /api/v3/klines" : "USD-M /fapi/v1/klines"}`
-                  : symbol.startsWith("BINANCE:") ? "Binance / unverified listing" : receipt.provider
-              }</dd></div>
+              <dd data-v27-provider>{receipt.provider}</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
             <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
