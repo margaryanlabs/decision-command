@@ -47,8 +47,15 @@ export function VetoAppearanceToggle() {
         applyVetoAppearance(next);
       }
     };
+    const onAppearance = (event: Event) => {
+      setTheme((event as CustomEvent<VetoAppearance>).detail === "light" ? "light" : "dark");
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("veto:appearance-change", onAppearance);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("veto:appearance-change", onAppearance);
+    };
   }, []);
 
   const toggle = () => {
