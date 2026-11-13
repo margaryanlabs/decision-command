@@ -35,7 +35,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk, onRetryCatalog,
+  markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false, onRetryCatalog,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -44,14 +44,26 @@ export function VetoTerminalMarket({
   markets: readonly VetoMarket[];
   catalogStatus: "loading" | "ready" | "degraded";
   perpOk: boolean; spotOk: boolean;
+  binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
+  const selectedMarket = resolveVerifiedSelectedMarket(
+    symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  );
   const last = result.rows.at(-1);
   const change = result.lastChangePct;
+  const receiptProvider = selectedMarket?.venue === "Binance"
+    ? selectedMarket.binanceMarket === "spot"
+      ? "Binance Spot /api/v3/klines"
+      : "Binance USD-M /fapi/v1/klines"
+    : symbol.startsWith("BINANCE:")
+      ? "Binance / unverified listing"
+      : "Hyperliquid / candleSnapshot";
   const receipt = buildChartSourceReceipt({
     status: result.status, replaying, loading, failed,
     fetchedAt, lastCloseTime: result.lastCloseTime, now,
+    provider: receiptProvider,
   });
   const receiptState = ({
     replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
@@ -90,12 +102,13 @@ export function VetoTerminalMarket({
     <div className="v18-market-hero">
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
+        binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
         <VetoLiveMidQuote symbol={symbol}
           enabled={!replaying && receipt.state === "ready" &&
-            !!resolveVerifiedSelectedMarket(symbol, markets, perpOk, spotOk)}
+            !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
@@ -156,8 +169,9 @@ export function VetoTerminalMarket({
 }
 
 export type TerminalSection = "chart" | "analysis" | "scenarios" | "history";
-export function VetoTerminalTabs({ru, active, onChange}:{
+export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
   ru:boolean;active:TerminalSection;onChange:(s:TerminalSection)=>void;
+  researchOnly?:boolean;
 }) {
   const tabs: Array<[TerminalSection, string]> = [
     ["chart", ru ? "График" : "Chart"],
@@ -168,6 +182,7 @@ export function VetoTerminalTabs({ru, active, onChange}:{
   return <nav className="v18-tabs" aria-label={ru ? "Рабочие разделы" : "Workspace sections"}
     data-v18-tabs>
     {tabs.map(([key,title]) => <button type="button" key={key}
+      disabled={researchOnly && (key === "analysis" || key === "scenarios")}
       aria-current={active === key ? "page" : undefined}
       onClick={() => onChange(key)}>
       {key === "history" ? <Clock3 size={14}/> : null}{title}
@@ -176,9 +191,11 @@ export function VetoTerminalTabs({ru, active, onChange}:{
 }
 
 export function VetoTerminalChartActions({
-  ru, expanded, mode, onTools, onMode, onEvidence, onHistory, onFocus,
+  ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
+  onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
-  ru:boolean;expanded:boolean;mode:V60VisualMode;
+  ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
+  researchOnly?:boolean;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
@@ -197,11 +214,12 @@ export function VetoTerminalChartActions({
   },[menuOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
     <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
-      <small>HYPERLIQUID / OHLCV</small>
+      <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button" data-v60-mode-trigger data-v60-active-mode={mode}
+        <button type="button" disabled={researchOnly}
+          data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
@@ -226,7 +244,8 @@ export function VetoTerminalChartActions({
       </div>
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
-      <button type="button" onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
+      <button type="button" disabled={researchOnly}
+        onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <Crosshair size={18}/>
       </button>
       <button type="button" onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
