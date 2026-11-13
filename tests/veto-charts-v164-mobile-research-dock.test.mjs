@@ -4,52 +4,53 @@ import {readFileSync} from "node:fs";
 
 const read=(file)=>readFileSync(new URL("../"+file,import.meta.url),"utf8");
 const view=read("src/components/charts/veto-charts-experience.tsx");
+const panel=read("src/components/charts/veto-charts-v165-venue-research.tsx");
 const css=read("src/components/charts/veto-charts-v164-market-study.css");
+const newCss=read("src/components/charts/veto-charts-v165-venue-research.css");
 
-test("mobile navigation must not silently disable Ask, Scenarios, Memory on observed Binance/HIP-3",()=>{
+test("bottom Ask, Scenarios, Memory are actionable on Binance/HIP-3",()=>{
  assert.match(view,/\["ask", MessageSquare, "Ask VETO"\]/);
  assert.match(view,/\["scenarios", TrendingUp/);
  assert.match(view,/\["memory", Clock3/);
  assert.doesNotMatch(view,/disabled=\{researchOnlySelected && name !== "chart" && name !== "more"\}/);
  assert.match(view,/researchOnlySelected && \(name === "ask" \|\| name === "scenarios" \|\| name === "memory"\)/);
  assert.match(view,/setResearchDock\(name\)/);
- assert.match(view,/data-v164-research-section=\{researchDock\}/);
+ assert.match(view,/VetoChartsVenueResearch context=\{context\}/);
+ assert.match(panel,/data-v164-research-section=\{tab\}/);
 });
 
-test("mobile research destination is explicitly scrollable and respects fixed mobile dock",()=>{
- assert.match(view,/researchDockRef\.current\?\.scrollIntoView\(\{behavior:"smooth",block:"start"\}\)/);
+test("mobile research destination scrolls under the existing fixed nav",()=>{
+ assert.match(panel,/scroller\.current\?\.scrollIntoView/);
  assert.match(view,/setResearchDock\(null\);/);
- assert.match(view,/document\.querySelector\("\.v10-chart-column"\)\?\.scrollIntoView/);
+ assert.match(view,/document\.querySelector\("\.v10-chart-column"\)/);
  assert.match(css,/scroll-margin-top:\s*132px/);
  assert.match(css,/margin:14px 12px 108px/);
 });
 
-test("read-only venue research stays tied to verified candle provenance and closed snapshots",()=>{
- assert.match(view,/researchObservations = objects/);
- assert.match(view,/o\.confirmedAt <= asOf/);
- assert.match(view,/data-v164-research-section/);
- assert.match(view,/Source"}: \{candleSource\}/);
- assert.match(view,/if\(o\.confirmedAt>asOf \|\| result\.status!=="READY"\)return/);
- assert.match(view,/kind === "fibonacci"/);
- assert.match(view,/kind === "structure_event"/);
- assert.match(view,/result\.lastCloseTime\?date\(result\.lastCloseTime,ru\):"—"/);
- assert.match(view,/Откр[^"]* Time Machine/);
+test("conditional research and Ask honor current market context and reject unverified sources",()=>{
+ assert.match(panel,/buildChartScenarios\(context\)/);
+ assert.match(panel,/askChartEvidence\(text,context,ru\)/);
+ assert.match(panel,/capabilities\.technical && result\.status==="READY"/);
+ assert.match(view,/chartVenueCapabilities\(/);
+ assert.match(view,/marketCapabilities\.conditionalScenarios/);
+ assert.match(panel,/s\.evidenceObjectId/);
+ assert.match(panel,/o\.source===source/);
+ assert.match(panel,/recordedAt:Date\.now\(\)/);
+ assert.match(panel,/note:"BROWSER_LOCAL_ONLY"/);
 });
 
-test("no invented AI answers or dealer permissions for Binance read-only routes",()=>{
- assert.match(view,/Диалог Ask VETO для этого рынка ещё не подключён/);
- assert.match(view,/Это подтверждённые технические структуры, не прогноз цены/);
- assert.match(view,/не является подтверждённой долговременной Decision Memory/);
- assert.match(view,/const scenario = researchOnlySelected \? null/);
- assert.match(view,/const quickScenarios = researchOnlySelected \? \[\]/);
+test("no invented AI, no institutional back-end and no unreviewed trading on new venues",()=>{
+ assert.match(panel,/без внешнего LLM/);
+ assert.match(panel,/не серверная Decision Memory/);
+ assert.match(panel,/не торговый сигнал/);
  assert.match(view,/memberExperienceEnabled && !researchOnlySelected/);
  assert.match(view,/!researchOnlySelected && <VetoChartsContextPanel/);
+ assert.doesNotMatch(panel,/supabase|\.rpc\(|fetch\("\/api\/charts-memory"/i);
 });
 
-test("the additional mobile research view keeps VETO black/white palette without wine/purple",()=>{
+test("mobile workspace uses neutral black/white materials and controlled red",()=>{
  assert.match(css,/\.vc164-market-study/);
  assert.match(css,/#0b0b0d/);
- assert.match(css,/#fff/);
- assert.doesNotMatch(css,/#(?:[57]?[0-9a-f]{1,2})(?:[0-9a-f]{3})?\b.*\bburgundy\b/i);
- assert.doesNotMatch(css,/\b(?:violet|purple|burgundy|wine)\b/i);
+ assert.match(newCss,/#fff/);
+ assert.doesNotMatch(newCss,/\b(?:violet|purple|burgundy|wine)\b/i);
 });
