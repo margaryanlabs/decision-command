@@ -24,6 +24,7 @@ import responsiveSafetyCss from "../responsive-safety.css?url";
 import researchVisualSystemCss from "../research-visual-system.css?url";
 import vetoLightAppearanceCss from "../veto-light-appearance.css?url";
 import vetoChartsObsidianGlassCss from "@/components/charts/veto-charts-obsidian-glass.css?url";
+import vetoChartsBalancedThemeCss from "@/components/charts/veto-charts-balanced-theme.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { CloudMemoryHydrator } from "@/components/system/cloud-memory-hydrator";
@@ -127,6 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: vetoDesignSystemCss },
       // Scoped product glass; institutional Decision Command never receives this sheet.
       ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsObsidianGlassCss }] : []),
+      ...(chartsProductSite ? [{ rel: "stylesheet", href: vetoChartsBalancedThemeCss }] : []),
       // Touch, safe-area and small-screen constraints must remain last.
       { rel: "stylesheet", href: responsiveSafetyCss },
       { rel: "icon", href: "/veto-mark.svg", type: "image/svg+xml" },
