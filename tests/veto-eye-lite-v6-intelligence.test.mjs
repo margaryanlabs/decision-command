@@ -35,7 +35,7 @@ test("private or fake signal mechanics never touch the new Trader Brief",()=>{
  assert.match(code,/eyePrice\(current\.markPx,ru\)/);
  assert.match(code,/onInspect\(article\.id\)/);
  assert.match(code,/eyePriorityReason\(reason,ru\)/);
- assert.match(code,/\["ALL","FOCUS","WATCH","CONTEXT"\]/);
+ assert.match(code,/\["PRIORITY","ALL","FOCUS","WATCH","CONTEXT"\]/);\n assert.match(code,/useState<FilterValue>\("PRIORITY"\)/);\n assert.match(code,/x\.level==="FOCUS"\|\|x\.level==="WATCH"/);
  assert.match(code,/rel="noopener noreferrer"/);
  assert.match(domain,/not an AI confidence score/);
  assert.doesNotMatch(code+domain,/Math\.random|guaranteed profit|placeOrder|service_role|SUPABASE_SERVICE_ROLE/i);
