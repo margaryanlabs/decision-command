@@ -163,3 +163,61 @@
  .vc-billing-header{background:#10141a}
 }
 @media(prefers-reduced-motion:reduce){.vc-billing *{transition:none!important;animation:none!important}}
+
+/* VETO CARBON BILLING / V156 — final product palette.
+   Deliberately scoped to checkout. No payment states, totals or API logic change. */
+.vc-billing {
+  --vcb-bg:#07090b;
+  --vcb-ice:#b5b9c1;
+  --vcb-ruby:#954058;
+  --vcb-ruby-soft:#ba7587;
+  --vcb-line:rgba(219,225,233,.12);
+  background:#07090b;
+  background-image:linear-gradient(180deg,#07090b 0%,#0b0e12 54%,#07090b 100%);
+}
+.vc-billing:before{
+  background:radial-gradient(ellipse,rgba(123,37,59,.35),rgba(43,22,32,.15) 35%,transparent 71%);
+  opacity:.30;filter:blur(60px)
+}
+.vc-billing:after{background:none;opacity:0}
+.vc-billing :is(button,select,a):focus-visible{outline-color:#bb7183}
+.vc-billing-intro>small{color:#c18b99}
+.vc-billing-intro h1 span{
+  background:linear-gradient(105deg,#f8f8f9 10%,#e0d9dd 53%,#bd8596 98%);
+  -webkit-background-clip:text;background-clip:text;color:transparent
+}
+.vc-billing-intro li:first-child svg{color:#b5c6bf;background:rgba(140,160,152,.065)}
+.vc-billing-aside-foot:before{background:#985168}
+.vc-billing-card{
+  border-color:rgba(224,230,238,.16);
+  background:linear-gradient(151deg,rgba(25,28,34,.97),rgba(10,12,16,.99));
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 28px 84px rgba(0,0,0,.4)
+}
+.vc-billing-card:after{
+  background:radial-gradient(ellipse,rgba(113,36,57,.18),transparent 70%);
+}
+.vc-billing-progress li[aria-current=step] b{
+  background:linear-gradient(140deg,#81354d,#532434);
+  border-color:rgba(185,105,127,.56);
+  box-shadow:0 0 16px rgba(142,48,73,.16)
+}
+.vc-billing-segments button[aria-pressed=true]{
+  color:#f4f1f3;
+  background:linear-gradient(135deg,rgba(110,45,64,.3),rgba(37,29,37,.55));
+  border-color:rgba(173,86,107,.37)
+}
+.vc-billing-primary{
+  background:linear-gradient(115deg,#923b55,#682a3f 64%,#4e2331);
+  border-color:rgba(197,119,140,.48);
+  color:#fff;
+  box-shadow:inset 0 1px rgba(255,255,255,.13),0 10px 28px rgba(50,13,29,.25)
+}
+.vc-billing-primary:hover:not(:disabled){background:linear-gradient(115deg,#a34864,#783048 70%,#5c2739)}
+.vc-billing-card select:focus-visible{border-color:rgba(180,96,119,.7)}
+.vc-billing-card select option{background:#12151a;color:#f0f1f2}
+.vc-billing-return{color:#d1a7b5!important}
+.vc-billing-check:hover:not(:disabled){border-color:rgba(185,104,125,.3)}
+@media(max-width:720px){
+  .vc-billing-card{border-radius:17px}
+  .vc-billing:before{opacity:.16}
+}
