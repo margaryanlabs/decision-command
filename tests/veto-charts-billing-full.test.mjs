@@ -19,6 +19,21 @@ test("only explicitly enabled server products can attempt payment",()=>{
  assert.match(engine,/env\("VETO_CHARTS_SUPABASE_URL"\)===CHARTS_SUPABASE_URL/);
  assert.match(engine,/function chartsBillingEnabled/);
 });
+test("two-key launch interlock prevents accidental merchant activation from Render alone",()=>{
+ const catalogue=read("src/domain/veto-charts-commerce.ts");
+ assert.match(catalogue,/paymentsLive: false/);
+ assert.match(engine,/import \{CHARTS_COMMERCE,type ChartsBillingCycle\}/);
+ assert.match(engine,/return CHARTS_COMMERCE\.paymentsLive&&chartsServiceReady\(\)&&/);
+ assert.match(engine,/env\("VETO_CHARTS_PAYMENTS_ENABLED"\)==="true"/);
+});
+
+test("PLUS membership displays as paid in the Charts account, not misleading FREE",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/member&&member\.plan!=="FREE"\?"Оплаченный доступ подтверждён"/);
+ assert.match(account,/member&&member\.plan!=="FREE"\?"Активный оплаченный доступ"/);
+ assert.match(account,/VETO CHARTS <span\/> PERSONAL WORKSPACE/);
+});
+
 test("browser-supplied amounts, IPN urls, wallets and user ID are not used at checkout",()=>{
  const route=read("src/routes/api.vc-billing.checkout.ts");
  assert.match(route,/verifyChartsOwner\(request\)/);
