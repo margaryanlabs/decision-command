@@ -53,7 +53,6 @@ const select=async(table,col,owner,token)=>{
  return api("/rest/v1/"+table+"?"+params,token);
 };
 const rpc=async(name,token,args={})=>api("/rest/v1/rpc/"+name,token,args);
-const ownRows={};
 for(const [i,user] of users.entries()){
  const profile=await select("vc_profiles","user_id",user.id,user.token);
  assert.equal(profile.status,200,"OWNER_PROFILE_READ_FAILED");
@@ -71,8 +70,12 @@ const privateTables=[
  ["vc_watchlist","user_id","optional"],
  ["vc_community_bookmarks","user_id","community"],
  ["vc_community_reports","reporter_id","optional"],
+ ["vc_community_comment_reports","reporter_id","optional"],
+ ["vc_community_follows","follower_id","optional"],
+ ["vc_community_reactions","user_id","optional"],
  ["vc_billing_orders","user_id","paid"],
  ["vc_billing_memberships","user_id","paid"],
+ ["vc_billing_notifications","user_id","paid"],
 ];
 let communityFixture=false;
 for(const [table,col,tier] of privateTables){
