@@ -32,6 +32,7 @@ import { PublicNav } from "@/components/public/public-nav";
 import { I18nProvider } from "@/lib/i18n";
 import { ActiveAssetProvider } from "@/lib/active-asset-context";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
+import { VetoChartsGlobalNav } from "@/components/charts/veto-charts-global-nav";
 import { installLightContrastGuard } from "@/lib/light-contrast-guard";
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 
@@ -168,8 +169,9 @@ function RootComponent() {
             <PublicNav />
           </div>
         ) : null}
+        {chartsProductSite?<VetoChartsGlobalNav/>:null}
         <Outlet />
-        <div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>
+        {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>
       </I18nProvider>
