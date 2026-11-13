@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts && npm run test:charts-memory",
+    "prebuild": "node scripts/generate-route-tree.mjs && npm run typecheck && npm run test:research-forward && npm run test:firewall && npm run test:decision-experience && npm run test:paper-session && npm run test:server-paper && npm run test:server-paper-activity && npm run test:paper-automation-trace && npm run test:institutional && npm run test:academy && npm run test:design-system && npm run test:worker-syntax && npm run test:worker-ingestion && npm run test:auto-charts && npm run test:charts-memory && npm run test:charts-commerce",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
@@ -140,7 +140,10 @@
     "build:charts-v130-render-qa": "npm run build:charts-render && npm run test:charts-integration-v130 && npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs",
     "qa:charts-paper-owner-v130": "node scripts/veto-charts-v130-paper-owner-qa.mjs",
     "test:charts-owner-v133": "node --experimental-strip-types --test tests/veto-charts-v133-owner-guard.test.mjs tests/veto-charts-v75-account-guard.test.mjs tests/veto-charts-v125-contract.test.mjs",
-    "qa:charts-v134-candidate": "npm run test:academy && npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs && npm run test:charts-integration-v130"
+    "qa:charts-v134-candidate": "npm run test:academy && npm run build:charts-server-v124 && node scripts/veto-charts-v131-local-ssr-smoke.mjs && npm run test:charts-integration-v130",
+    "test:charts-commerce": "node --experimental-strip-types --test tests/veto-charts-commerce.test.mjs tests/veto-charts-payment-protocol.test.mjs tests/veto-charts-payment-security.test.mjs tests/veto-charts-commercial-ux.test.mjs tests/veto-charts-billing-full.test.mjs tests/veto-charts-welcome-lifecycle.test.mjs",
+    "test:charts-v151-integrated": "node --experimental-strip-types --test tests/veto-eye-lite-v6-intelligence.test.mjs tests/veto-eye-lite-carbon-design.test.mjs tests/veto-charts-community-preview.test.mjs tests/veto-community-trust-safety.test.mjs tests/veto-community-chart-snapshot.test.mjs tests/veto-community-threaded-replies.test.mjs tests/veto-community-resonance.test.mjs tests/veto-community-mobile-polish.test.mjs tests/veto-charts-commerce.test.mjs tests/veto-charts-billing-full.test.mjs tests/veto-charts-payment-security.test.mjs tests/veto-charts-obsidian-glass.test.mjs tests/veto-charts-v151-integrated.test.mjs",
+    "qa:charts-v151-candidate": "npm run test:charts-v151-integrated && npm run qa:charts-v134-candidate"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
