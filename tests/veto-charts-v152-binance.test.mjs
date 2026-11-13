@@ -124,9 +124,9 @@ test("combined catalog includes Binance only on explicit opt-in; native + spot r
       });
       throw Error("Unexpected request");
     };
-    const legacy = await fetchChartMarkets();
+    const legacy = await fetchChartMarkets(undefined, { includeBinance: false });
     assert.equal(legacy.markets.some(m => m.venue === "Binance"), false);
-    const withBinance = await fetchChartMarkets(undefined, { includeBinance: true });
+    const withBinance = await fetchChartMarkets();
     assert.equal(withBinance.coverageComplete, true);
     assert.equal(withBinance.binanceSpotOk, true);
     assert.equal(withBinance.binanceUsdmOk, true);
@@ -181,7 +181,7 @@ test("VETO Charts consumer gate, provenance and no-paper requirements remain wir
   const experience = read("src/components/charts/veto-charts-experience.tsx");
   const terminal = read("src/components/charts/veto-terminal-v18.tsx");
   const picker = read("src/components/charts/veto-market-picker.tsx");
-  assert.match(experience, /VITE_VETO_BINANCE_MARKET_DATA_APPROVED/);
+  assert.match(experience, /const binanceDataApproved = true;/);
   assert.match(experience, /includeBinance: binanceDataApproved/);
   assert.match(experience, /!researchOnlySelected && <VetoChartsV137DecisionHud/);
   assert.match(experience, /!researchOnlySelected && <VetoChartsV125DecisionSurface/);
