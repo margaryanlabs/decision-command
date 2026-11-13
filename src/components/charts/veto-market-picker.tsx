@@ -47,7 +47,8 @@ function safeStoredCoins(key: string, limit: number): string[] {
 }
 
 export function VetoMarketPicker({
-  ru, coin, markets, status, perpOk, spotOk, onSelect, onRetry,
+  ru, coin, markets, status, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  onSelect, onRetry,
 }: {
   ru: boolean;
   coin: string;
@@ -55,6 +56,8 @@ export function VetoMarketPicker({
   status: "loading" | "ready" | "degraded";
   perpOk: boolean;
   spotOk: boolean;
+  binanceSpotOk?: boolean;
+  binanceUsdmOk?: boolean;
   onSelect: (coin: string) => void;
   onRetry?: () => void;
 }) {
@@ -67,14 +70,19 @@ export function VetoMarketPicker({
   const [recent, setRecent] = useState<string[]>(() => safeStoredCoins(RECENT_KEY, MAX_RECENT));
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const available = markets.length ? markets : FALLBACK_MARKETS;
-  const current = resolveVerifiedSelectedMarket(coin, markets, perpOk, spotOk);
+  const verified = (marketCoin: string) => resolveVerifiedSelectedMarket(
+    marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  );
+  const current = verified(coin);
   const display = current?.base ?? coin;
   const quote = current?.quote ?? null;
   const marketKind = current?.kind ?? null;
   const identity = current
-    ? current.dex
-      ? `HIP-3 ${current.dex.toUpperCase()} · PERPETUAL`
-      : `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
+    ? current.venue === "Binance"
+      ? `BINANCE · ${marketKind === "spot" ? "SPOT" : "USDT-M PERPETUAL"}`
+      : current.dex
+        ? `HIP-3 ${current.dex.toUpperCase()} · PERPETUAL`
+        : `HYPERLIQUID · ${marketKind === "spot" ? "SPOT" : "PERPETUAL"}`
     : status === "loading"
       ? (ru ? "ПРОВЕРКА ИНСТРУМЕНТА…" : "VERIFYING MARKET…")
       : (ru ? "ИНСТРУМЕНТ НЕ ПОДТВЕРЖДЁН" : "MARKET UNVERIFIED");
@@ -119,7 +127,7 @@ export function VetoMarketPicker({
     });
   };
   const choose = (marketCoin: string) => {
-    if (!resolveVerifiedSelectedMarket(marketCoin, markets, perpOk, spotOk)) return;
+    if (!verified(marketCoin)) return;
     setRecent(previous => {
       const values = [marketCoin, ...previous.filter(x => x !== marketCoin)].slice(0, MAX_RECENT);
       persist(RECENT_KEY, values);
@@ -153,7 +161,7 @@ export function VetoMarketPicker({
         <div className="v43-market-search">
           <Search size={16} aria-hidden="true"/>
           <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder={ru ? "BTC, NVDA, SP500, GOLD…" : "BTC, NVDA, SP500, GOLD…"}
+            placeholder={ru ? "BTCUSDT, ETHBTC, NVDA…" : "BTCUSDT, ETHBTC, NVDA…"}
             maxLength={80}
             aria-label={ru ? "Поиск по всем доступным рынкам" : "Search all available markets"}
             autoComplete="off" spellCheck={false}/>
@@ -202,7 +210,7 @@ export function VetoMarketPicker({
           {results.map(market => (
             <div role="listitem" className="v43-market-row" key={market.coin}>
               <button type="button" className="v43-market-select"
-                disabled={!resolveVerifiedSelectedMarket(market.coin, markets, perpOk, spotOk)}
+                disabled={!verified(market.coin)}
                 aria-current={market.coin === coin ? "true" : undefined}
                 onClick={() => choose(market.coin)}>
                 <span className="v43-row-mark" aria-hidden="true">{market.dex
@@ -240,8 +248,14 @@ export function VetoMarketPicker({
             : "* HIP-3 markets are perpetual contracts, not owned shares/ETFs. Chart access does not imply VETO analysis or Paper Bot eligibility."}
         </p>}
         <div className="v43-market-footer">
-          <span>{ru ? "Источник: Hyperliquid" : "Source: Hyperliquid"}</span>
-          <span>PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"} · HIP-3 {available.filter(m => m.dex).length}</span>
+          <span>{ru ? "Источники: Hyperliquid" : "Sources: Hyperliquid"}
+            {available.some(m => m.venue === "Binance") ? " · Binance" : ""}
+          </span>
+          <span>HL PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}
+            {" · HIP-3 " + available.filter(m => m.dex).length}
+            {available.some(m => m.venue === "Binance") ?
+              ` · BN SPOT ${binanceSpotOk ? "✓" : "—"} · USD-M ${binanceUsdmOk ? "✓" : "—"}` : ""}
+          </span>
         </div>
       </div>
     </details>
