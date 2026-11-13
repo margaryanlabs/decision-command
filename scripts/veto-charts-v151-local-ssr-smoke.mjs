@@ -5,6 +5,7 @@
  * A static site alone cannot pass this test.
  */
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {spawn} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
@@ -109,7 +110,25 @@ try{
   const html=await res.text();
   assert.ok(html.length>1000&&/VETO/i.test(html),"No actual SSR output "+path);
   assert.ok(!html.includes("veto-home-hero"),"Institutional landing leaked to consumer "+path);
+  assert.ok(html.includes('data-vc-global-nav="true"'),"Unified Charts nav missing: "+path);
+  assert.ok(html.includes('veto-appearance-toggle'),"Global theme control missing: "+path);
+  for(const destination of ["/veto-charts","/eye-lite","/academy","/community","/pricing","/account"]){
+    assert.ok(html.includes('href="'+destination),path+" missing product link "+destination);
+  }
  }
+ const source=(path)=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const palette=source("src/components/charts/veto-charts-balanced-theme.css");
+ const nav=source("src/components/charts/veto-charts-global-nav.tsx");
+ const appearance=source("src/components/system/veto-appearance-toggle.tsx");
+ const chart=source("src/components/charts/veto-charts-experience.tsx");
+ assert.match(palette,/data-veto-appearance="light"/);
+ assert.match(palette,/--vc-carbon:#050506/);
+ assert.match(palette,/background:#fff!important/);
+ assert.match(nav,/VetoAppearanceToggle/);
+ assert.match(appearance,/veto:appearance-change/);
+ assert.match(chart,/veto:appearance-change/);
+ assert.doesNotMatch(chart,/veto-terminal-v19-theme/,"Chart must not persist a conflicting theme");
+ console.log("PASS V157 balanced theme, product nav, unified chart appearance and routes");
  console.log("PASS V151 Nitro SSR: consumer pages, public health, merchant payments closed, membership UNVERIFIED not fake FREE, no private Memory");
 }catch(error){
  console.error("FAIL V151 Nitro boundary:",error instanceof Error?error.message.slice(0,250):"unknown");
