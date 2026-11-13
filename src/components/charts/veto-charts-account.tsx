@@ -632,6 +632,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" data-active={tab==="exchange"} aria-pressed={tab==="exchange"} onClick={()=>setTab("exchange")}><Wallet size={18}/>Мои биржи</button>
                 <Link to="/veto-charts"><ChartCandlestick size={18}/>Терминал <ExternalLink size={13}/></Link>
                 <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite <ExternalLink size={13}/></Link>
+                <Link to="/academy"><BookOpen size={18}/>Академия <ExternalLink size={13}/></Link>
                 <Link to="/community"><Users size={18}/>Сообщество <ExternalLink size={13}/></Link>
                 <Link to="/pricing"><CreditCard size={18}/>Тарифы <ExternalLink size={13}/></Link>
                 <button type="button" data-active={tab==="cloud"} aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={18}/>Синхронизация</button>
@@ -657,6 +658,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
               <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
               <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite</Link>
+               <Link to="/academy"><BookOpen size={18}/>Академия</Link>
               <Link to="/community"><Users size={18}/>Сообщество</Link>
               <Link to="/pricing"><CreditCard size={18}/>Тарифы</Link>
               <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
