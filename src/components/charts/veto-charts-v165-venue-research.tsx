@@ -22,18 +22,18 @@ export function isVenueObservation(value:unknown):value is VenueLocalObservation
  const o=value as Record<string,unknown>;
  return Object.keys(o).every(k=>["id","symbol","interval","source","recordedAt",
    "closedAt","lastPrice","direction","evidenceIds","note"].includes(k))&&
-   typeof o.id==="string"&&o.id.length>0&&o.id.length<=300&&
-   typeof o.symbol==="string"&&o.symbol.length>0&&o.symbol.length<=80&&
-   ["5m","15m","1h","4h","1d"].includes(String(o.interval))&&
-   ["Hyperliquid/candleSnapshot","Binance/klines"].includes(String(o.source))&&
-   Number.isSafeInteger(o.recordedAt)&&Number.isSafeInteger(o.closedAt)&&
-   (o.recordedAt as number)>=(o.closedAt as number)&&
-   (o.closedAt as number)>0&&
-   typeof o.lastPrice==="number"&&Number.isFinite(o.lastPrice)&&o.lastPrice>0&&
-   ["UP","DOWN","RANGE",null].includes(o.direction as never)&&
-   Array.isArray(o.evidenceIds)&&o.evidenceIds.length<=12&&
-   o.evidenceIds.every(x=>typeof x==="string"&&x.length<=250)&&
-   o.note==="BROWSER_LOCAL_ONLY";
+   typeof o["id"]==="string"&&o["id"].length>0&&o["id"].length<=300&&
+   typeof o["symbol"]==="string"&&o["symbol"].length>0&&o["symbol"].length<=80&&
+   ["5m","15m","1h","4h","1d"].includes(String(o["interval"]))&&
+   ["Hyperliquid/candleSnapshot","Binance/klines"].includes(String(o["source"]))&&
+   Number.isSafeInteger(o["recordedAt"])&&Number.isSafeInteger(o["closedAt"])&&
+   (o["recordedAt"] as number)>=(o["closedAt"] as number)&&
+   (o["closedAt"] as number)>0&&
+   typeof o["lastPrice"]==="number"&&Number.isFinite(o["lastPrice"])&&o["lastPrice"]>0&&
+   ["UP","DOWN","RANGE",null].includes(o["direction"] as never)&&
+   Array.isArray(o["evidenceIds"])&&o["evidenceIds"].length<=12&&
+   o["evidenceIds"].every(x=>typeof x==="string"&&x.length<=250)&&
+   o["note"]==="BROWSER_LOCAL_ONLY";
 }
 export function isVenueObservationArchive(value:unknown):value is VenueLocalObservation[]{
  return Array.isArray(value)&&value.length<=LIMIT&&
