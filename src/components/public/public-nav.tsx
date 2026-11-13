@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Globe2, Menu, Radio, BookOpen, ChartCandlestick, GraduationCap } from "lucide-react";
+import { ArrowRight, Globe2, Menu, Radio, BookOpen, ChartCandlestick, GraduationCap, Bot, Users, CreditCard, UserRound } from "lucide-react";
 import "./public-nav-v2.css";
 import "./charts-academy-nav.css";
 import { Wordmark } from "@/components/shared/logo";
@@ -35,18 +35,30 @@ export function PublicNav() {
   // education manuscripts and public pages.
   if ((import.meta.env.VITE_CHARTS_REVIEW === "true" ||
       import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true")) {
-    return <header className="veto-charts-academy-nav">
+    return <header className="veto-charts-academy-nav" data-vc-product-nav="true">
       <div className="veto-charts-academy-nav__inner">
-        <Link to="/academy" className="veto-charts-academy-nav__brand">
-          <img src="/veto-mark.svg" width={22} height={22} alt="" aria-hidden="true"/>VETO<i>.</i><small> ACADEMY</small>
+        <Link to="/" className="veto-charts-academy-nav__brand" aria-label="VETO Charts">
+          <img src="/veto-mark.svg" width={28} height={28} alt="" aria-hidden="true"/>
+          <span>VETO<i>.</i><small>CHARTS</small></span>
         </Link>
-        <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO" : "VETO sections"}>
-          <Link to="/academy" activeProps={{"aria-current":"page"}}><GraduationCap size={14}/>{ru?"Академия":"Academy"}</Link>
-          <Link to="/academy/book" activeProps={{"aria-current":"page"}}><BookOpen size={14}/>{ru?"Книга":"Book"}</Link>
-          <Link to="/academy/foundation" activeProps={{"aria-current":"page"}}>{ru?"Обучение":"Courses"}</Link>
-          <Link to="/veto-charts" className="veto-charts-academy-nav__chart"><ChartCandlestick size={14}/>{ru?"График":"Chart"}</Link>
+        <nav className="veto-charts-academy-nav__links" aria-label={ru ? "Разделы VETO Charts" : "VETO Charts sections"}>
+          <Link to="/veto-charts" activeProps={{"aria-current":"page"}}><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
+          <Link to="/eye-lite" activeProps={{"aria-current":"page"}}><Globe2 size={15}/>Eye Lite</Link>
+          <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
+          <Link to="/academy" activeOptions={{exact:true}} activeProps={{"aria-current":"page"}}><GraduationCap size={15}/>{ru?"Академия":"Academy"}</Link>
+          <Link to="/community" activeProps={{"aria-current":"page"}}><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
+          <Link to="/pricing" activeProps={{"aria-current":"page"}}><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
         </nav>
+        <Link to="/account" className="veto-charts-academy-nav__account"><UserRound size={15}/><span>{ru?"Кабинет":"Account"}</span></Link>
       </div>
+      <nav className="veto-charts-academy-nav__subnav" aria-label={ru?"Обучение и книга":"Academy and book"}>
+        <span className="veto-charts-academy-nav__section">VETO / {ru?"ОБУЧЕНИЕ":"LEARNING"}</span>
+        <Link to="/academy" activeOptions={{exact:true}} activeProps={{"aria-current":"page"}}>{ru?"Обзор":"Overview"}</Link>
+        <Link to="/academy/book" activeProps={{"aria-current":"page"}}><BookOpen size={14}/>{ru?"Книга":"Book"}</Link>
+        <Link to="/academy/foundation" activeProps={{"aria-current":"page"}}>{ru?"Основы":"Foundation"}</Link>
+        <Link to="/academy/professional" activeProps={{"aria-current":"page"}}>{ru?"Практика":"Professional"}</Link>
+        <Link to="/academy/quantitative" activeProps={{"aria-current":"page"}}>{ru?"Квант":"Quantitative"}</Link>
+      </nav>
     </header>;
   }
   const primary = [
