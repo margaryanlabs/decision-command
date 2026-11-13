@@ -1,6 +1,6 @@
 /** Verified cross-venue technical summary beneath the candle chart.
  * It never borrows a Hyperliquid Decision/Paper state for Binance or HIP-3. */
-import {Activity,ArrowDownRight,ArrowRight,ArrowUpRight,BookOpen,Clock3,Compass,Layers3,ShieldCheck} from "lucide-react";
+import {Activity,ArrowRight,ArrowUpRight,BookOpen,Clock3,Compass,Layers3,ShieldCheck} from "lucide-react";
 import {chartObjectLabel,type ChartContext} from "@/domain/chart-intelligence";
 import type {ChartVenueCapabilities} from "@/domain/chart-venue-capabilities";
 import {formatVetoPrice} from "@/domain/veto-price-format";
