@@ -7,10 +7,11 @@
 -- https://zomtqhwbkzvgbaxfzxvs.supabase.co
 -- NEVER the institutional Decision Command project or its credentials.
 --
--- THREE APPEND-ONLY TABLES:
+-- THREE APPEND-ONLY EVIDENCE TABLES + ONE MUTABLE SSR LEASE TABLE:
 --   server-issued, owner-bound V175 original research anchor (incl NO_TRADE)
 --   independently server-fetched subsequent CLOSED price marks (1,6,24 × 4h)
 --   independent source-attempt queue fairness/retry journal
+--   service-only 3-minute atomic distributed job reservations (NOT evidence)
 -- No client SELECT/INSERT/UPDATE/DELETE (matches existing Charts prospective
 -- memory tables); verified Charts SSR owns all bounded reads and writes.
 -- No Paper joins or fabricated PnL.
@@ -129,6 +130,25 @@ CREATE INDEX veto_chart_memory_attempts_v176_fairness
  ON public.veto_chart_memory_attempts_v176(
   owner_user_id,anchor_id,attempted_at DESC);
 
+-- NOT evidence: this tiny MUTABLE, service-only operational lease table
+-- prevents two SSR replicas claiming the same owner decision at once.
+-- Claims expire after 3 minutes; immutable source/PnL records never update.
+CREATE TABLE public.veto_chart_memory_leases_v176(
+  owner_user_id uuid NOT NULL,
+  anchor_id text NOT NULL,
+  lease_token uuid NOT NULL,
+  leased_at timestamptz NOT NULL,
+  lease_expires_at timestamptz NOT NULL,
+  PRIMARY KEY(owner_user_id,anchor_id),
+  FOREIGN KEY(owner_user_id,anchor_id)
+    REFERENCES public.veto_chart_memory_decisions_v176(owner_user_id,anchor_id)
+    ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CHECK(lease_expires_at>leased_at),
+  CHECK(lease_expires_at<=leased_at+INTERVAL '3 minutes')
+);
+CREATE INDEX veto_chart_memory_leases_v176_expiry
+ ON public.veto_chart_memory_leases_v176(lease_expires_at);
+
 -- Independent database consistency gate for future candle marks.
 -- The Charts SSR validates the HMAC/source first; this trigger prevents a
 -- server programming error from assigning a false 4h horizon, owner,
@@ -201,6 +221,7 @@ REVOKE ALL ON FUNCTION public.veto_chart_memory_v176_immutable()
 ALTER TABLE public.veto_chart_memory_decisions_v176 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.veto_chart_memory_marks_v176 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.veto_chart_memory_attempts_v176 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.veto_chart_memory_leases_v176 ENABLE ROW LEVEL SECURITY;
 
 -- NO browser RLS policies: default-deny direct client access exactly like
 -- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR
@@ -212,12 +233,18 @@ REVOKE ALL ON TABLE public.veto_chart_memory_marks_v176
  FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON TABLE public.veto_chart_memory_attempts_v176
  FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON TABLE public.veto_chart_memory_leases_v176
+ FROM PUBLIC,anon,authenticated;
 -- Only an isolated Charts SSR service-role client may record evidence.
 GRANT SELECT,INSERT ON TABLE public.veto_chart_memory_decisions_v176
  TO service_role;
 GRANT SELECT,INSERT ON TABLE public.veto_chart_memory_marks_v176
  TO service_role;
 GRANT SELECT,INSERT ON TABLE public.veto_chart_memory_attempts_v176
+ TO service_role;
+-- Operational leases alone may be renewed by the privileged service.
+-- Service_role never acquires UPDATE on immutable decisions/marks/attempts.
+GRANT SELECT,INSERT,UPDATE ON TABLE public.veto_chart_memory_leases_v176
  TO service_role;
 
 -- Explicit internal-only queue, invoked by server-side scheduler.
@@ -257,12 +284,80 @@ REVOKE ALL ON FUNCTION public.veto_chart_memory_due_v176(integer)
 GRANT EXECUTE ON FUNCTION public.veto_chart_memory_due_v176(integer)
  TO service_role;
 
+-- Exclusive durable 3-minute claim of due anchors across SSR replicas.
+-- An atomic INSERT/ON CONFLICT UPDATE is the serialization boundary;
+-- an unexpired claim cannot be returned to a second worker.
+-- The old veto_chart_memory_due_v176 remains private read-only QA utility,
+-- but automated sweeps MUST call this claiming RPC instead.
+CREATE FUNCTION public.veto_chart_memory_claim_due_v176(p_limit integer DEFAULT 6)
+RETURNS TABLE(
+ owner_user_id uuid,signed_anchor jsonb,
+ lease_token uuid,lease_expires_at_ms bigint
+)
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+AS $v176_claim$
+ WITH eligible AS MATERIALIZED (
+  SELECT d.owner_user_id,d.anchor_id,d.signed_anchor,d.recorded_at
+  FROM public.veto_chart_memory_decisions_v176 AS d
+  WHERE p_limit BETWEEN 1 AND 6
+    AND d.expires_at_ms > (extract(epoch FROM now())*1000)::bigint
+    AND d.recorded_at > now()-INTERVAL '14 days'
+    AND EXISTS(
+      SELECT 1 FROM (VALUES (1),(6),(24)) AS h(n)
+      WHERE d.reference_closed_at_ms+h.n*14400000
+            <= (extract(epoch FROM now()-INTERVAL '5 minutes')*1000)::bigint
+        AND NOT EXISTS(
+          SELECT 1 FROM public.veto_chart_memory_marks_v176 AS m
+          WHERE m.owner_user_id=d.owner_user_id AND m.anchor_id=d.anchor_id
+            AND m.subsequent_closed_bars=h.n
+        )
+    )
+    AND NOT EXISTS(
+      SELECT 1 FROM public.veto_chart_memory_attempts_v176 AS a
+      WHERE a.owner_user_id=d.owner_user_id AND a.anchor_id=d.anchor_id
+        AND a.attempted_at > now()-INTERVAL '60 minutes'
+    )
+    AND NOT EXISTS(
+      SELECT 1 FROM public.veto_chart_memory_leases_v176 AS l
+      WHERE l.owner_user_id=d.owner_user_id AND l.anchor_id=d.anchor_id
+        AND l.lease_expires_at>now()
+    )
+  ORDER BY d.recorded_at ASC
+  LIMIT LEAST(p_limit,6)
+ ), claimed AS (
+  INSERT INTO public.veto_chart_memory_leases_v176
+   (owner_user_id,anchor_id,lease_token,leased_at,lease_expires_at)
+  SELECT e.owner_user_id,e.anchor_id,gen_random_uuid(),
+         now(),now()+INTERVAL '3 minutes'
+  FROM eligible AS e
+  WHERE true
+  ORDER BY e.recorded_at
+  ON CONFLICT(owner_user_id,anchor_id)
+  DO UPDATE SET lease_token=EXCLUDED.lease_token,
+                leased_at=EXCLUDED.leased_at,
+                lease_expires_at=EXCLUDED.lease_expires_at
+  WHERE public.veto_chart_memory_leases_v176.lease_expires_at<=now()
+  RETURNING owner_user_id,anchor_id,lease_token,lease_expires_at
+ )
+ SELECT c.owner_user_id,e.signed_anchor,c.lease_token,
+        (extract(epoch FROM c.lease_expires_at)*1000)::bigint
+ FROM claimed AS c JOIN eligible AS e
+   ON e.owner_user_id=c.owner_user_id AND e.anchor_id=c.anchor_id
+$v176_claim$;
+REVOKE ALL ON FUNCTION public.veto_chart_memory_claim_due_v176(integer)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.veto_chart_memory_claim_due_v176(integer)
+ TO service_role;
+
+
 COMMENT ON TABLE public.veto_chart_memory_decisions_v176 IS
  'VETO CHARTS ONLY: server-created prospective research decisions, NO TRADE authority, NOT exchange-signed and NO Paper attribution.';
 COMMENT ON TABLE public.veto_chart_memory_marks_v176 IS
  'VETO CHARTS ONLY: subsequent CLOSED server-fetched price marks; NOT trade fills or realized PnL.';
 COMMENT ON TABLE public.veto_chart_memory_attempts_v176 IS
  'VETO CHARTS ONLY: bounded automatic source recheck attempts; NOT strategy performance, fills or PnL.';
+COMMENT ON TABLE public.veto_chart_memory_leases_v176 IS
+ 'VETO CHARTS ONLY: mutable operational 3-minute SSR claim, not evidence or a trade.';
 COMMIT;
 
 -- Required POST-REVIEW A/B test before enabling any code write flag:
