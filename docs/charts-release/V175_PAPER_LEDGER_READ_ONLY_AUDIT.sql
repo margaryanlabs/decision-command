@@ -18,6 +18,19 @@ with f as (
  select run_id,count(*) as ticks,
   count(*) filter(where observed_at>recorded_at+interval '2 seconds' or observed_at>now()) as future_ticks
  from public.veto_chart_paper_ticks group by run_id
+), j as (
+ -- A modeled execution must be represented by the SAME slot/action in the
+ -- decision tick. Historic BUY-on-HALT must be surfaced, not silently erased.
+ select f.run_id,
+  count(*) filter(where t.run_id is null) as fills_without_tick,
+  count(*) filter(where t.run_id is not null
+    and t.decision is distinct from f.action) as execution_tick_mismatch,
+  count(*) filter(where f.action='BUY'
+    and t.decision='HALT') as halt_after_buy_mismatch
+ from public.veto_chart_paper_fills f
+ left join public.veto_chart_paper_ticks t
+   on t.run_id=f.run_id and t.slot=f.slot
+ group by f.run_id
 ), c as (
  select run_id,
   count(*) filter(where event_type='TICK') as hashed_ticks,
@@ -32,6 +45,9 @@ select a.strategy,a.status,a.public_observer,
    (a.initial_usd+a.realized_usd+
      case when a.qty>0 then a.qty*(coalesce(a.last_price,0)-a.basis_usd)
      else 0 end))::numeric,6) as equity_identity_delta,
+ coalesce(j.execution_tick_mismatch,0) as execution_tick_mismatch,
+ coalesce(j.halt_after_buy_mismatch,0) as halt_after_buy_mismatch,
+ coalesce(j.fills_without_tick,0) as fills_without_tick,
  coalesce(f.invalid_fill_values,0) as invalid_fill_values,
  coalesce(f.future_fill_records,0) as future_fill_records,
  coalesce(t.future_ticks,0) as future_tick_records,
@@ -51,6 +67,7 @@ select a.strategy,a.status,a.public_observer,
 from public.veto_chart_paper_agents a
 left join f on f.run_id=a.id
 left join t on t.run_id=a.id
+left join j on j.run_id=a.id
 left join c on c.run_id=a.id
 where a.public_observer is true
 order by a.strategy;
