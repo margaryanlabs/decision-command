@@ -60,6 +60,21 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
  const request=useRef(0);
  const activeController=useRef<AbortController|null>(null);
  useEffect(()=>()=>{request.current++;activeController.current?.abort();},[]);
+ useEffect(()=>{
+   const client=vetoChartsSupabase();
+   if(!client)return;
+   const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
+     request.current++;
+     activeController.current?.abort();
+     setState(empty);
+   });
+   return ()=>subscription.unsubscribe();
+ },[]);
+ useEffect(()=>{
+   request.current++;
+   activeController.current?.abort();
+   setState(empty);
+ },[instrumentId]);
  // A short-lived proof must disappear at its real expiry, including after
  // Android background/foreground transitions or throttled tab timers.
  useEffect(()=>{
