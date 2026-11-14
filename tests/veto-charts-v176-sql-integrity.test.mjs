@@ -126,13 +126,13 @@ test("signed source and outcomes carry explicit not-trade invariants",()=>{
 });
 
 test("Postgres independently verifies every closed 4h mark against its original owner decision",()=>{
- assert.match(normalized,/CREATE FUNCTION public\\.veto_chart_memory_v176_validate_mark\\(\\)/);
- assert.match(normalized,/BEFORE INSERT ON public\\.veto_chart_memory_marks_v176/);
- assert.match(normalized,/WHERE d\\.owner_user_id=NEW\\.owner_user_id/);
- assert.match(normalized,/d\\.anchor_id=NEW\\.anchor_id/);
- assert.match(normalized,/origin_closed_ms\\+NEW\\.subsequent_closed_bars\\*14400000/);
- assert.match(normalized,/NEW\\.source_closed_at_ms<=origin_issued_ms/);
- assert.match(normalized,/abs\\(NEW\\.price_move_pct-expected_move\\)>0\\.000001/);
- assert.match(normalized,/REVOKE ALL ON FUNCTION public\\.veto_chart_memory_v176_validate_mark\\(\\)/);
- assert.doesNotMatch(normalized,/CREATE FUNCTION public\\.veto_chart_memory_v176_validate_mark\\(\\)[\\s\\S]*?SECURITY DEFINER/i);
+ assert.match(normalized,/CREATE FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)/);
+ assert.match(normalized,/BEFORE INSERT ON public\.veto_chart_memory_marks_v176/);
+ assert.match(normalized,/WHERE d\.owner_user_id=NEW\.owner_user_id/);
+ assert.match(normalized,/d\.anchor_id=NEW\.anchor_id/);
+ assert.match(normalized,/origin_closed_ms\+NEW\.subsequent_closed_bars\*14400000/);
+ assert.match(normalized,/NEW\.source_closed_at_ms<=origin_issued_ms/);
+ assert.match(normalized,/abs\(NEW\.price_move_pct-expected_move\)>0\.000001/);
+ assert.match(normalized,/REVOKE ALL ON FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)/);
+ assert.doesNotMatch(normalized,/CREATE FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)[\s\S]*?SECURITY DEFINER/i);
 });
