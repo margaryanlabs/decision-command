@@ -25,6 +25,8 @@ on:
       - "scripts/veto-charts-*.mjs"
       - "src/lib/veto-charts-*.ts"
       - "src/routes/api.charts-*"
+      - "src/routes/api.vc-billing.*"
+      - "src/routes/api.payments.now.*"
       - "supabase/migrations/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
