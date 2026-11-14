@@ -31,3 +31,9 @@
 @media (max-width: 600px) {
   .v74-at-overlay .v175-paper-valuation-notice { padding: .75rem; }
 }
+
+/* Legacy provenance contradiction. Signal the issue without altering trades. */
+.v74-at-overlay .v175-paper-valuation-notice[data-v175-ledger-mismatch="true"] {
+  border-left-color: #c67270;
+  border-color: rgba(198, 114, 112, .42);
+}
