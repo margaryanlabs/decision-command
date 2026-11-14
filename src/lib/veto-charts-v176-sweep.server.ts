@@ -62,7 +62,7 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
       AbortSignal.timeout(12_000));
     const observedAt=Date.now();
     const result=evaluateV175ServerPricePath(
-      item.signed_anchor,rows,observedAt);
+      item.signed_anchor,rows,observedAt,"SCHEDULED_SERVER_SWEEP");
     fetched++;
     if(result.status==="WITHHELD"){
       withheld++;
