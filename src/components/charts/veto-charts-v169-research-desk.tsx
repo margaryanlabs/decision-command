@@ -44,6 +44,18 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
   historicalViewport:boolean;
 }){
   const [expanded,setExpanded]=useState(false);
+  // Research Workspace deep-link opens the existing verified analysis, not a second tool.
+  useEffect(()=>{
+    if(typeof window==="undefined"||
+      new URLSearchParams(window.location.search).get("research")!=="proof")return;
+    setExpanded(true);
+    const parent=document.querySelector<HTMLDetailsElement>('[data-v137-secondary-research]');
+    if(parent)parent.open=true;
+    const frame=window.requestAnimationFrame(()=>
+      document.querySelector<HTMLElement>('[data-v169-research-desk]')
+        ?.scrollIntoView({behavior:"smooth",block:"start"}));
+    return ()=>window.cancelAnimationFrame(frame);
+  },[]);
   const [refreshKey,setRefreshKey]=useState(0);
   const [clock,setClock]=useState(0);
   const [state,setState]=useState<LoadState>(initial);
