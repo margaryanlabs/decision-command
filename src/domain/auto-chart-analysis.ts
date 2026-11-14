@@ -37,6 +37,13 @@ export type AutoChartResult = {
   rows: Candle[];
   lastCloseTime: number | null;
   latestPrice: number | null;
+  /** Open → close of the last fully settled candle; never a live quote. */
+  closeToOpenPct: number | null;
+  /** Previous settled close → latest settled close (can include gaps). */
+  closeToPrevClosePct: number | null;
+  /** Twenty closed bars, NOT the last bar's return; used by regime engine. */
+  regimeReturn20BarsPct: number | null;
+  /** @deprecated Legacy twenty-bar return. Do not label as one candle. */
   lastChangePct: number | null;
   direction: AutoChartDirection | null;
   atr14: number | null;
@@ -252,6 +259,9 @@ export function analyzeAutoChart(
     rows,
     lastCloseTime: last?.closeTime ?? null,
     latestPrice: last?.close ?? null,
+    closeToOpenPct: null,
+    closeToPrevClosePct: null,
+    regimeReturn20BarsPct: null,
     lastChangePct: null,
     direction: null,
     atr14: null,
@@ -270,8 +280,18 @@ export function analyzeAutoChart(
     ema50 = movingEma(rows, 50);
   const atr14 = averageTrueRange(rows);
   const rsi14 = rsiWilder(rows);
-  const ref = rows[Math.max(0, rows.length - 21)]!.close;
-  const delta = ((last.close - ref) / ref) * 100;
+  const ref = rows[rows.length - 21]!.close;
+  const previousClose = rows[rows.length - 2]!.close;
+  // These THREE returns describe different intervals. The regime engine uses
+  // the twenty-bar change; the terminal labels the last bar's open → close.
+  const boundedReturn = (from: number, to: number): number | null => {
+    const change = (to / from - 1) * 100;
+    return Number.isFinite(change) ? change : null;
+  };
+  const closeToOpenPct = boundedReturn(last.open, last.close);
+  const closeToPrevClosePct = boundedReturn(previousClose, last.close);
+  const regimeReturn20BarsPct = boundedReturn(ref, last.close);
+  const delta = regimeReturn20BarsPct ?? 0;
   const fast = ema20.at(-1)!,
     slow = ema50.at(-1)!;
   const floor = Math.max(0.2, ((atr14 ?? 0) / last.close) * 100 * 0.4);
@@ -319,7 +339,10 @@ export function analyzeAutoChart(
     rows,
     lastCloseTime: last.closeTime,
     latestPrice: last.close,
-    lastChangePct: delta,
+    closeToOpenPct,
+    closeToPrevClosePct,
+    regimeReturn20BarsPct,
+    lastChangePct: regimeReturn20BarsPct,
     direction,
     atr14,
     rsi14,
