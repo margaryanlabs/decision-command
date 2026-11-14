@@ -147,3 +147,40 @@ test("research plan does not serialize an order, probability or fabricated PNL",
  assert.ok(!serialized.includes('"executionPrice":'));
  assert.match(result.warning,/not a trade signal or profit forecast/);
 });
+
+test("research evidence key distinguishes same-candle source revisions and risk remains illustrative",()=>{
+ const c=candidate();
+ const first=reviewVetoResearchPlan(c,NOW,longInputs);
+ const revised=reviewVetoResearchPlan({...c,evidence:{
+   ...c.evidence,sourceFetchedAt:c.evidence.sourceFetchedAt-500,
+ }},NOW,longInputs);
+ const altered=reviewVetoResearchPlan({...c,evidence:{
+   ...c.evidence,recentHigh:c.evidence.recentHigh+0.2,
+ }},NOW,longInputs);
+ assert.equal(first.state,"PLAN_REVIEW");
+ assert.equal(revised.state,"PLAN_REVIEW");
+ assert.equal(altered.state,"PLAN_REVIEW");
+ assert.notEqual(first.evidenceKey,revised.evidenceKey);
+ assert.notEqual(first.evidenceKey,altered.evidenceKey);
+ assert.ok(first.evidenceKey.includes("VETO_SCAN_EVIDENCE_V1"));
+ assert.equal(first.authorizesTrade,false);
+ assert.equal(first.paperExecutionEnabled,false);
+});
+
+test("runtime-forged states and directional mismatches fail closed before risk math",()=>{
+ const c=candidate();
+ for(const broken of [
+   {...c,state:"BUY"},
+   {...c,direction:"SELL"},
+   {...c,direction:0},
+   {...c,state:"WAIT",direction:"LONG_RESEARCH"},
+   {...c,state:"UNAVAILABLE",direction:"SHORT_RESEARCH"},
+ ]){
+   const result=reviewVetoResearchPlan(broken,NOW,longInputs);
+   assert.equal(result.state,"BLOCKED_SOURCE");
+   assert.equal(result.evidenceKey,null);
+   assert.equal(result.direction,null);
+   assert.equal(result.risk,null);
+   assert.equal(result.authorizesTrade,false);
+ }
+});
