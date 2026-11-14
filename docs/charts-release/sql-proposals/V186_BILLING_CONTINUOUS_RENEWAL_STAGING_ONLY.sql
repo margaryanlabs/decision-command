@@ -36,6 +36,11 @@ begin
     raise exception 'PAYMENT_STATE_REGRESSION';
   end if;
 
+  -- Distinct orders for the same owner must serialize even before their
+  -- first membership exists. Use the same owner lock as Paper execution
+  -- so a committed refund cannot race its entitlement check.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(o.user_id::text));
+
   insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
     values(o.order_id,p_payment_id,p_state,p_digest) on conflict do nothing;
 

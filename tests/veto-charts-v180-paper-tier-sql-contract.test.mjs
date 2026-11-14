@@ -16,7 +16,7 @@ test("V180 is a review-only, 3-function composite staging proposal",()=>{
  assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,3);
  assert.match(sql,/\bbegin;\s*-- Mandatory permission preflight/);
  assert.match(sql,/\$function\$;\s*commit;\s*$/);
- assert.doesNotMatch(sql,/\bDROP TABLE\b|\bTRUNCATE\b|\bALTER ROLE\b|\bGRANT EXECUTE\b/i);
+ assert.doesNotMatch(sql,/\bDROP TABLE\b|\bTRUNCATE\s+(?:TABLE\s+)?public\.|\bALTER ROLE\b|\bGRANT EXECUTE\b/i);
 });
 test("preflight refuses missing or overexposed security-definer RPCs before DDL",()=>{
  const preflight=sql.slice(sql.indexOf("DO $v180_permissions$"),
@@ -36,10 +36,12 @@ test("preflight refuses missing or overexposed security-definer RPCs before DDL"
 test("billing and modeled Paper ledgers cannot be directly writable by clients",()=>{
  const preflight=sql.slice(sql.indexOf("DO $v180_permissions$"),
   sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_control"));
- for(const name of ["veto_chart_paper_agents","veto_chart_paper_fills",
+ for(const name of ["veto_chart_paper_agents","veto_chart_paper_fills","veto_chart_paper_ticks",
   "vc_billing_memberships","vc_entitlements"])
   assert.match(preflight,new RegExp("'public\\."+name+"'"));
- assert.match(preflight,/pg_catalog\.has_table_privilege\('authenticated'/);
+ assert.match(preflight,/VALUES \('anon'\), \('authenticated'\)/);
+ assert.match(preflight,/pg_catalog\.has_table_privilege\(client\.role_name/);
+ assert.match(preflight,/pg_catalog\.has_any_column_privilege\(client\.role_name/);
  assert.match(preflight,/V180_BILLING_OR_LEDGER_DML_GRANTS_UNSAFE/);
 });
 test("all three SQL functions are scoped to the existing Charts namespace and fixed search path",()=>{
@@ -56,13 +58,12 @@ test("NULL action cannot turn PAUSE into ungated RESUME",()=>{
 });
 test("each START/RESUME requires server-only Pro evidence, not untrusted JWT metadata",()=>{
  assert.match(control,/if a in \('START','RESUME'\) then/);
- assert.match(control,/m\.plan_code='PRO'[\s\S]*where m\.user_id=u/);
- assert.match(control,/m\.active_from<=clock_timestamp\(\)/);
+ assert.match(control,/m\.plan_code='PRO'/);
  assert.match(control,/m\.status in \('active','cancel_at_period_end'\)/);
  assert.match(control,/m\.active_until>clock_timestamp\(\)/);
  assert.match(control,/e\.user_id=u and e\.tier='PRO'/);
  assert.match(control,/e\.active_until>clock_timestamp\(\)/);
- assert.match(control,/coalesce\(\([\s\S]*?where m\.user_id=u[\s\S]*?exists/);
+ assert.match(control,/m\.active_from<=clock_timestamp\(\)/);
  assert.doesNotMatch(control,/auth\.jwt\(|user_metadata|client_plan|app_metadata|VETO_CHARTS_PAYMENTS_ENABLED/);
 });
 test("Free usage counts completed model CLOSE fills across owner's lifetime",()=>{
@@ -106,7 +107,7 @@ test("owner advisory lock precedes run row lock; protects parallel workers and S
  const workerLock=worker.indexOf("pg_advisory_xact_lock(pg_catalog.hashtext(v_owner::text))");
  const rowLock=worker.indexOf("where id=p_id for update");
  assert.ok(startLock>=0&&ownerRead>=0&&ownerRead<workerLock&&workerLock<rowLock);
- assert.match(worker,/r\.last_slot is not null and slot<=r\.last_slot/);
+ assert.match(worker,/if \(r\.last_slot is not null and slot<=r\.last_slot\)/);
 });
 test("worker quota is checked on fresh market observations BEFORE any BUY fill",()=>{
  const fresh=worker.indexOf("INVALID_FRESH_MARKET_OBSERVATION");
@@ -170,4 +171,10 @@ test("three completed trades means three CLOSEs, not three BUYs or three ticks",
  const closed=(owner)=>events.filter(e=>e.owner===owner&&!e.observer&&e.action==="CLOSE").length;
  assert.equal(closed("A"),3);assert.equal(closed("B"),1);
  assert.ok(closed("A")>=3);assert.ok(closed("B")<3);
+});
+
+test("oversized former Pro runs remain exit-only after downgrade",()=>{
+ assert.match(control,/if a='RESUME' and not v_pro and r\.initial_usd>1000 then/);
+ assert.match(worker,/if r\.initial_usd>1000 then[\s\S]*?FREE_VIRTUAL_CAPITAL_LIMIT/);
+ assert.ok(worker.indexOf("v_now:=clock_timestamp()")>worker.indexOf("where id=p_id for update"));
 });

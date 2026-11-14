@@ -41,15 +41,17 @@ BEGIN
  THEN
   RAISE EXCEPTION 'V180_EXISTING_RPC_GRANTS_UNSAFE';
  END IF;
- IF pg_catalog.has_table_privilege('authenticated',
-    'public.veto_chart_paper_agents','INSERT')
-  OR pg_catalog.has_table_privilege('authenticated',
-    'public.veto_chart_paper_fills','INSERT')
-  OR pg_catalog.has_table_privilege('authenticated',
-    'public.vc_billing_memberships','UPDATE')
-  OR pg_catalog.has_table_privilege('authenticated',
-    'public.vc_entitlements','UPDATE')
- THEN
+ IF EXISTS (
+  SELECT 1
+  FROM (VALUES ('anon'), ('authenticated')) AS client(role_name)
+  CROSS JOIN (VALUES ('public.veto_chart_paper_agents'),
+    ('public.veto_chart_paper_fills'), ('public.veto_chart_paper_ticks'),
+    ('public.vc_billing_memberships'), ('public.vc_entitlements')) AS ledger(table_name)
+  WHERE pg_catalog.has_table_privilege(client.role_name, ledger.table_name,
+    'INSERT, UPDATE, DELETE, TRUNCATE')
+    OR pg_catalog.has_any_column_privilege(client.role_name, ledger.table_name,
+      'INSERT, UPDATE')
+ ) THEN
   RAISE EXCEPTION 'V180_BILLING_OR_LEDGER_DML_GRANTS_UNSAFE';
  END IF;
 END $v180_permissions$;
@@ -187,7 +189,7 @@ declare
  v_status text;
 begin
  if p_id is null or p_price is null or p_price<=0 or p_price>10000000000
-  or p_at is null or p_at>v_now
+  or p_at is null or not pg_catalog.isfinite(p_at) or p_at>v_now
   or p_at<v_now-interval '40 seconds'
   or p_signal is null or v_signal not in ('BUY','SELL','WAIT')
   or p_reason is null or char_length(p_reason)>300
@@ -207,7 +209,7 @@ begin
   then return pg_catalog.jsonb_build_object('state','DUPLICATE'); end if;
  -- Recheck age after lock acquisition. A blocked request can age out.
  v_now:=clock_timestamp();
- if p_at<v_now-interval '40 seconds' then
+ if p_at>v_now or p_at<v_now-interval '40 seconds' then
    raise exception 'INVALID_FRESH_MARKET_OBSERVATION';
  end if;
  -- Only prices observed after START can create fills; no backdated execution.
