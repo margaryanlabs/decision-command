@@ -1,10 +1,12 @@
 /** Verified, read-only Paper decision chain. Client cannot create or link events. */
-import {useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {ChevronDown,GitCommitHorizontal,RefreshCw,ShieldCheck,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {parseV140PaperDecisionChain,type PaperDecisionChain} from "@/domain/veto-charts-v140-paper-chain";
 import "./veto-charts-v140-paper-chain.css";
 
+const VetoV171LocalLinkAudit=lazy(()=>
+  import("./veto-charts-v171-paper-evidence-compare").then(m=>({default:m.VetoChartsV171PaperEvidenceCompare})));
 const client=vetoChartsSupabase();
 type ChainState={kind:"idle"|"loading"|"ready"|"error";value:PaperDecisionChain|null};
 const initial:ChainState={kind:"idle",value:null};
@@ -80,6 +82,11 @@ export function VetoChartsV140PaperDecisionChain({ru,runId,publicObserver,ownerI
         <div className="v140-chain-identity"><b>RUN ID</b>
           <code title={state.value.paper_run_id}>{state.value.paper_run_id}</code>
           <span>{state.value.symbol} · {state.value.strategy}</span></div>
+        {!publicObserver&&ownerId&&<Suspense fallback={null}>
+          <VetoV171LocalLinkAudit
+            key={runId+":"+ownerId+":"+authRevision}
+            ru={ru} chain={state.value} runId={runId} ownerId={ownerId}/>
+        </Suspense>}
         {state.value.records.length?<div className="v140-chain-entries">
           {state.value.records.map(item=><article key={item.decision_id} className="v140-chain-row"
             data-v140-record-state={item.state}>
