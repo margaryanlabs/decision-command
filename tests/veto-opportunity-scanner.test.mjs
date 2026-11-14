@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {analyzeAutoChart} from "../src/domain/auto-chart-analysis.ts";
 import {
-  evaluateVetoOpportunity, scanVetoOpportunities,
+  evaluateVetoOpportunity, scanVetoOpportunities, isScannerMarketIdentity,
 } from "../src/domain/veto-opportunity-scanner.ts";
 import {explainVetoOpportunity} from "../src/domain/veto-opportunity-explanation.ts";
 
@@ -225,4 +225,35 @@ test("scanner trader copy explains every refusal in RU and EN, without raw codes
   assert.equal(wait.state,"WAIT");
   assert.ok(wait.reasons.some(text=>text.includes("Объём")));
   assert.equal(wait.nextStep.includes("сигнал"),false);
+});
+
+test("scanner rejects fabricated Binance kind and prevents cross-venue identity reuse",()=>{
+  const valid=[
+    ["BINANCE:SPOT:BTCUSDT","Binance"],
+    ["BINANCE:USDM:BTCUSDT","Binance"],
+    ["BTC","Hyperliquid"],
+    ["@107","Hyperliquid"],
+    ["PURR/USDC","Hyperliquid"],
+    ["xyz:NVDA","Hyperliquid"],
+  ];
+  for(const [instrumentId,venue] of valid)
+    assert.equal(isScannerMarketIdentity(instrumentId,venue),true,
+      instrumentId+" is a source-scoped catalog identity");
+  const invalid=[
+    ["BTCUSDT","Binance"],
+    ["BINANCE:FAKE:BTCUSDT","Binance"],
+    ["BINANCE:SPOT:btcusdt","Binance"],
+    ["BINANCE:USDM:BTCUSDT","Hyperliquid"],
+    ["xyz::NVDA","Hyperliquid"],
+    ["BTC..USD","Hyperliquid"],
+    ["@9999999","Hyperliquid"],
+    ["PURR/USDC","Binance"],
+  ];
+  for(const [instrumentId,venue] of invalid){
+    assert.equal(isScannerMarketIdentity(instrumentId,venue),false,instrumentId);
+    const response=evaluateVetoOpportunity(observe({instrumentId,venue}));
+    assert.equal(response.state,"UNAVAILABLE",instrumentId);
+    assert.ok(response.reasons.includes("INVALID_MARKET_ID"),instrumentId);
+    assert.equal(response.direction,null);
+  }
 });
