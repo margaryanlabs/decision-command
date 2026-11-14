@@ -70,7 +70,8 @@ const http=async(path,init={})=>{
    ...init,
   });
  }catch(error){
-  const code=error?.cause?.code??error?.name??"UNKNOWN_NETWORK_ERROR";
+  const code=error?.cause?.code??error?.cause?.message??
+    error?.name??"UNKNOWN_NETWORK_ERROR";
   throw Error("SSR_REQUEST_FAILED "+path+" "+String(code).slice(0,80));
  }
  const raw=await response.text();
@@ -128,7 +129,11 @@ try{
  console.log("PASS V176 Nitro scheduled source collector is inaccessible");
 
  for(const path of ["/veto-charts/","/account/"]){
-  const {response,raw}=await http(path);
+  // HTML route normalization may issue a safe trailing-slash redirect.
+  // API calls above retain redirect:"error" to prevent auth cross-origin.
+  const {response,raw}=await http(path,{redirect:"follow"});
+  assert.equal(new URL(response.url).origin,origin,
+    "Charts HTML must never redirect to an external origin");
   assert.equal(response.status,200,"Real Charts SSR route "+path);
   assert.match(response.headers.get("content-type")??"",/text\/html/);
   assert.ok(raw.length>1000&&/VETO/i.test(raw),
