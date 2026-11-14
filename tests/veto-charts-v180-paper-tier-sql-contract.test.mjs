@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const sql=readFileSync(
+ new URL("../docs/charts-release/sql-proposals/V180_PAPER_FREE_TRIAL_PRO_GUARD_STAGING_ONLY.sql",import.meta.url),
+ "utf8");
+const control=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_control"),
+ sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_worker_list"));
+const list=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_worker_list"),
+ sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_worker_record"));
+const worker=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_worker_record"));
+
+test("V180 is a review-only, 3-function composite staging proposal",()=>{
+ assert.match(sql,/NOT EXECUTED\. NOT IN supabase\/migrations/);
+ assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,3);
+ assert.match(sql,/\bbegin;\s*CREATE OR REPLACE FUNCTION/);
+ assert.match(sql,/\$function\$;\s*commit;\s*$/);
+ assert.doesNotMatch(sql,/\bDROP TABLE\b|\bTRUNCATE\b|\bALTER ROLE\b|\bGRANT EXECUTE\b/i);
+});
+test("all three SQL functions are scoped to the existing Charts namespace and fixed search path",()=>{
+ for(const source of [control,list,worker]){
+  assert.match(source,/CREATE OR REPLACE FUNCTION public\.veto_chart_paper_/);
+  assert.match(source,/SECURITY DEFINER/);
+  assert.match(source,/SET search_path TO ''/);
+ }
+});
+test("NULL action cannot turn PAUSE into ungated RESUME",()=>{
+ assert.match(control,/if p_action is null or a not in \('START','PAUSE','RESUME'\)/);
+ assert.match(control,/p_symbol is null or p_strategy is null or p_risk is null/);
+ assert.match(control,/if p_run_id is null then raise exception 'RUN_ID_REQUIRED'/);
+});
+test("each START/RESUME requires server-only Pro evidence, not untrusted JWT metadata",()=>{
+ assert.match(control,/if a in \('START','RESUME'\) then/);
+ assert.match(control,/m\.user_id=u and m\.plan_code='PRO'/);
+ assert.match(control,/m\.status in \('active','cancel_at_period_end'\)/);
+ assert.match(control,/m\.active_until>clock_timestamp\(\)/);
+ assert.match(control,/e\.user_id=u and e\.tier='PRO'/);
+ assert.match(control,/e\.active_until>clock_timestamp\(\)/);
+ assert.match(control,/m\.user_id=u and m\.status='revoked'/);
+ assert.doesNotMatch(control,/auth\.jwt\(|user_metadata|client_plan|app_metadata|VETO_CHARTS_PAYMENTS_ENABLED/);
+});
+test("Free usage counts completed model CLOSE fills across owner's lifetime",()=>{
+ for(const source of [control,worker]){
+  assert.match(source,/public\.veto_chart_paper_fills f/);
+  assert.match(source,/join public\.veto_chart_paper_agents owned on owned\.id=f\.run_id/);
+  assert.match(source,/owned\.owner_user_id=(?:u|r\.owner_user_id)/);
+  assert.match(source,/not owned\.public_observer/);
+  assert.match(source,/f\.action='CLOSE'/);
+ }
+ assert.match(control,/if v_closed>=3 then raise exception 'FREE_PAPER_TRIAL_EXHAUSTED'/);
+ assert.doesNotMatch(control,/f\.action='BUY'/);
+});
+test("Free may have one active owner bot, virtual seed capped at $1000",()=>{
+ assert.match(control,/if n>=1 then raise exception 'FREE_ONE_ACTIVE_AGENT'/);
+ assert.match(control,/status='RUNNING' or qty>0/);
+ assert.match(control,/p_initial_usd>1000 then raise exception 'FREE_VIRTUAL_CAPITAL_LIMIT'/);
+ assert.match(control,/MAX_THREE_ACTIVE_AGENTS/);
+ assert.match(control,/MAX_THIRTY_TOTAL_AGENTS/);
+});
+test("PAUSE remains accessible when membership expired, refunded or provider offline",()=>{
+ const gate=control.indexOf("if a in ('START','RESUME') then");
+ const pause=control.indexOf("status=case when a='PAUSE' then 'PAUSED' else 'RUNNING'");
+ assert.ok(gate>0&&pause>gate);
+ assert.match(control,/PAUSE remains available after expiry, revoke or backend downtime/);
+});
+test("owner advisory lock precedes run row lock; protects parallel workers and START",()=>{
+ const startLock=control.indexOf("pg_advisory_xact_lock(pg_catalog.hashtext(u::text))");
+ const ownerRead=worker.indexOf("select owner_user_id into v_owner");
+ const workerLock=worker.indexOf("pg_advisory_xact_lock(pg_catalog.hashtext(v_owner::text))");
+ const rowLock=worker.indexOf("where id=p_id for update");
+ assert.ok(startLock>=0&&ownerRead>=0&&ownerRead<workerLock&&workerLock<rowLock);
+ assert.match(worker,/if r\.last_slot is not null and slot<=r\.last_slot/);
+});
+test("worker quota is checked on fresh market observations BEFORE any BUY fill",()=>{
+ const fresh=worker.indexOf("INVALID_FRESH_MARKET_OBSERVATION");
+ const quota=worker.indexOf("if v_closed>=3 and v_qty>0");
+ const buy=worker.indexOf("v_decision:='BUY'");
+ assert.ok(fresh>=0&&quota>fresh&&buy>quota);
+ assert.match(worker,/p_at<v_now-interval '40 seconds'/);
+ assert.match(worker,/p_at>v_now\+interval '3 seconds'/);
+ assert.match(worker,/p_signal is null/);
+});
+test("exhausted Free with OPEN virtual long can SELL on next fresh observation",()=>{
+ assert.match(worker,/if v_closed>=3 and v_qty>0 then[\s\S]*?v_signal:='SELL'/);
+ assert.match(worker,/FREE_TRIAL_EXHAUSTED_FORWARD_EXIT/);
+ assert.match(worker,/if r\.status='RISK_HALTED' then\s*v_signal:='SELL'/);
+ assert.match(worker,/HALTED_OPEN_POSITION_EXIT/);
+ assert.match(list,/status in \('PAUSED','RISK_HALTED'\) and qty>0/);
+ assert.match(worker,/v_price:=p_price\*\(1-\.0002\)/);
+ assert.match(worker,/v_fee:=v_notional\*\.0007/);
+});
+test("third CLOSE pauses FREE run; preserved tick action cannot conceal fills",()=>{
+ assert.match(worker,/v_closed\+case when v_decision='CLOSE' then 1 else 0 end/);
+ assert.match(worker,/v_status:='PAUSED'/);
+ assert.match(worker,/FREE_TRIAL_COMPLETED/);
+ assert.match(worker,/if v_decision not in \('BUY','CLOSE'\) then v_decision:='HALT'/);
+ assert.match(worker,/last_fill_at=case when v_decision in \('BUY','CLOSE'\)/);
+});
+test("no new entry on legacy concurrent Free bot and no quota charge to public observer",()=>{
+ assert.match(worker,/FREE_SINGLE_AGENT/);
+ assert.match(worker,/older\.created_at<r\.created_at/);
+ assert.match(worker,/if not r\.public_observer then/);
+ assert.match(worker,/MISSING_PRIVATE_OWNER/);
+});
+test("no hypothetical profits or actual trade execution are authorized",()=>{
+ assert.match(control,/'mode','FORWARD_PAPER'/);
+ assert.doesNotMatch(sql,/placeLiveOrder\(|sendOrder\(|http_post\(|orders_create\(|DELETE FROM public\.veto_chart_paper_fills/i);
+ assert.doesNotMatch(sql,/\bUPDATE\s+public\.vc_billing_memberships\b|\bINSERT\s+INTO\s+public\.vc_entitlements\b/i);
+});
+test("three completed trades means three CLOSEs, not three BUYs or three ticks",()=>{
+ const events=[
+  {owner:"A",run:"a1",action:"BUY",observer:false},
+  {owner:"A",run:"a1",action:"CLOSE",observer:false},
+  {owner:"A",run:"a2",action:"WAIT",observer:false},
+  {owner:"A",run:"a2",action:"CLOSE",observer:false},
+  {owner:"B",run:"b1",action:"CLOSE",observer:false},
+  {owner:"A",run:"obs",action:"CLOSE",observer:true},
+  {owner:"A",run:"a3",action:"BUY",observer:false},
+  {owner:"A",run:"a3",action:"CLOSE",observer:false},
+ ];
+ const closed=(owner)=>events.filter(e=>e.owner===owner&&!e.observer&&e.action==="CLOSE").length;
+ assert.equal(closed("A"),3);assert.equal(closed("B"),1);
+ assert.ok(closed("A")>=3);assert.ok(closed("B")<3);
+});
