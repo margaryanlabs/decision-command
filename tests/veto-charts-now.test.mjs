@@ -13,7 +13,8 @@ const bars = Array.from({ length: 60 }, (_, index) => ({
 function market(patch = {}) {
   return {
     status: "READY", rows: bars, lastCloseTime: LAST,
-    latestPrice: 100, lastChangePct: 1.25, direction: "RANGE",
+    latestPrice: 100, closeToOpenPct: 1.25, closeToPrevClosePct: 0.8,
+    regimeReturn20BarsPct: 6.5, lastChangePct: 6.5, direction: "RANGE",
     atr14: 2, rsi14: 49, ema20: [], ema50: [],
     supports: [], resistances: [], fibonacci: [],
     confirmedHighs: [], confirmedLows: [], swing: null,
@@ -245,4 +246,17 @@ test("a forged or future-confirmed alternative cannot enable VETO NOW Follow", (
   ], false, "test");
   assert.equal(now.nearest?.trigger, 102);
   assert.equal(now.followable, null);
+});
+
+
+test("VETO NOW does not mislabel the 20-bar regime as the latest candle",()=>{
+  const result=buildVetoNow(market({closeToOpenPct:0.6134,
+    regimeReturn20BarsPct:8.99,lastChangePct:8.99}),[],false,"test");
+  assert.equal(result.state,"LIVE");
+  assert.equal(result.changePct,0.6134);
+  assert.notEqual(result.changePct,8.99);
+  const unknown=buildVetoNow(market({closeToOpenPct:null,
+    regimeReturn20BarsPct:8.99,lastChangePct:8.99}),[],false,"test");
+  assert.equal(unknown.changePct,null,
+    "A missing current-bar return must never fall back to a different interval");
 });
