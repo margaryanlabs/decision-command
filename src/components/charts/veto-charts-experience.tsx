@@ -206,6 +206,9 @@ import "./veto-charts-v167-market-overview.css";
 // Lazy loading keeps the main chart bundle and first fold unchanged.
 const VetoPrivateAutoTrade = lazy(() =>
   import("./veto-auto-paper-live").then(m => ({default:m.VetoAutoPaperLive})));
+// V169: opt-in source-scoped research, no trading permissions.
+const VetoV169ResearchDesk = lazy(() =>
+  import("./veto-charts-v169-research-desk").then(m => ({default:m.VetoChartsV169ResearchDesk})));
 
 const CORE_SYMBOLS = ["BTC", "ETH", "SOL"] as const;
 type SymbolName = string;
@@ -2410,6 +2413,14 @@ export function VetoChartsExperience() {
                 openTab("scenarios");
                 setWatchFocusNonce(n=>n+1);
               }}/>} 
+            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
+              <Suspense fallback={null}>
+                <VetoV169ResearchDesk key={symbol} symbol={symbol}
+                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
+                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                    result.lastCloseTime!=null &&
+                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+              </Suspense>}
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{
@@ -2991,6 +3002,16 @@ export function VetoChartsExperience() {
             window.requestAnimationFrame(()=>document.querySelector(".v10-chart-column")
               ?.scrollIntoView({behavior:"smooth",block:"start"}));
           }}/>}
+        {!focus && researchOnlySelected && !replaying &&
+          selectedVerifiedMarket?.venue==="Binance" &&
+          (selectedVerifiedMarket.base==="BTC"||selectedVerifiedMarket.base==="ETH") &&
+          <Suspense fallback={null}>
+            <VetoV169ResearchDesk key={symbol} symbol={symbol}
+              market={selectedVerifiedMarket} ru={ru} replaying={replaying}
+              historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                result.lastCloseTime!=null &&
+                context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+          </Suspense>}
         <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
           <summary>
             <strong>{ru?"Источники рынка":"Market sources"}</strong>

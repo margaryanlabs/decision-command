@@ -1,6 +1,18 @@
 # VETO Charts — PR #805 × PR #806 integration gate
 **2026-11-14. Design/development checkpoint only. NO MERGE OR PRODUCTION DEPLOY.**
 
+## Integration snapshot staged — 14 Nov 2026
+- Review-only integration branch: `integration/charts-audit-research-v174-review-20261114`.
+- Parent: PR #805 HEAD `0229b5821c9aa63a89f2421773bcd28e64bbbb49`.
+- Parallel research source: PR #806 HEAD **frozen at** `0da86eb8c781fb2a81b2525a5dce000cf8b2f5c5`. PR #806 may continue evolving elsewhere; do not silently import later commits.
+- Added 33 previously absent V168–V174 research / SSR / HMAC / test / documentation files by content SHA from that exact source commit. No shared file overwritten in the staging step.
+- Manually reconciled ONLY `veto-charts-experience.tsx` (lazy V169 desk in two scoped contexts, retaining source/candle fixes) and `veto-charts-v140-paper-chain.tsx` (owner-only local evidence comparison). Do not use automatic branch merge for these files.
+- Added `tests/veto-charts-v174-unified-integration.test.mjs`, `npm run test:charts-decision-research` and one complete gate `npm run qa:charts-integration-v174`. The gate comprises prior Work P0 tests, 14 decision-research/contract files, and full application typecheck.
+- All checked relative/alias imports of 18 focus components and research modules resolved against the new integration tree. Four focused integration source contract callbacks passed in isolated V8. **No npm install, TypeScript build, SSR/browser QA, real two-owner auth test or signed merchant test has completed.**
+- Both PR #805 and #806 remain drafts, production unchanged. The server research flag stays OFF unless the user later authorizes a dedicated staged QA environment. This branch is **NOT** ready for merge to production.
+
+
+
 ## Source of truth and current topology
 - Canonical live service: Render Labs `veto-charts-live` / `vetointelligence.com`. Do not add a second production service or reconfigure DNS.
 - Current production candidate: `release/veto-charts-v134-production-candidate-20261111` at `1ea4a2627e9bb4b348eb5c40fc65479031a37d4f`.
