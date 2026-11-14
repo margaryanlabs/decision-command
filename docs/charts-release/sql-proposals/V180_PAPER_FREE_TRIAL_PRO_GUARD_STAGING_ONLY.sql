@@ -14,6 +14,46 @@
 
 begin;
 
+-- Mandatory permission preflight BEFORE replacing any SECURITY DEFINER RPC.
+-- A fresh function created without restricted grants would receive PostgreSQL
+-- default PUBLIC EXECUTE; therefore this proposal refuses that environment.
+-- Existing CREATE OR REPLACE preserves grants, it must never silently widen.
+DO $v180_permissions$
+DECLARE
+ v_control oid:=pg_catalog.to_regprocedure(
+  'public.veto_chart_paper_control(text,uuid,text,text,text,numeric)');
+ v_list oid:=pg_catalog.to_regprocedure(
+  'public.veto_chart_paper_worker_list()');
+ v_record oid:=pg_catalog.to_regprocedure(
+  'public.veto_chart_paper_worker_record(uuid,numeric,timestamp with time zone,text,text)');
+BEGIN
+ IF v_control IS NULL OR v_list IS NULL OR v_record IS NULL THEN
+  RAISE EXCEPTION 'V180_REQUIRED_EXISTING_RPC_MISSING';
+ END IF;
+ IF pg_catalog.has_function_privilege('anon',v_control,'EXECUTE')
+  OR pg_catalog.has_function_privilege('anon',v_list,'EXECUTE')
+  OR pg_catalog.has_function_privilege('anon',v_record,'EXECUTE')
+  OR pg_catalog.has_function_privilege('authenticated',v_list,'EXECUTE')
+  OR pg_catalog.has_function_privilege('authenticated',v_record,'EXECUTE')
+  OR NOT pg_catalog.has_function_privilege('authenticated',v_control,'EXECUTE')
+  OR NOT pg_catalog.has_function_privilege('service_role',v_list,'EXECUTE')
+  OR NOT pg_catalog.has_function_privilege('service_role',v_record,'EXECUTE')
+ THEN
+  RAISE EXCEPTION 'V180_EXISTING_RPC_GRANTS_UNSAFE';
+ END IF;
+ IF pg_catalog.has_table_privilege('authenticated',
+    'public.veto_chart_paper_agents','INSERT')
+  OR pg_catalog.has_table_privilege('authenticated',
+    'public.veto_chart_paper_fills','INSERT')
+  OR pg_catalog.has_table_privilege('authenticated',
+    'public.vc_billing_memberships','UPDATE')
+  OR pg_catalog.has_table_privilege('authenticated',
+    'public.vc_entitlements','UPDATE')
+ THEN
+  RAISE EXCEPTION 'V180_BILLING_OR_LEDGER_DML_GRANTS_UNSAFE';
+ END IF;
+END $v180_permissions$;
+
 CREATE OR REPLACE FUNCTION public.veto_chart_paper_control(p_action text, p_run_id uuid DEFAULT NULL::uuid, p_symbol text DEFAULT 'BTC'::text, p_strategy text DEFAULT 'MOMENTUM'::text, p_risk text DEFAULT 'balanced'::text, p_initial_usd numeric DEFAULT 1000)
  RETURNS jsonb
  LANGUAGE plpgsql
