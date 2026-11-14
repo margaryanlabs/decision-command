@@ -107,3 +107,16 @@ test("missing or non-exact baseline must fail closed",t=>{
   assert.equal(r.value,null);
   assert.match(r.stderr,/INVALID_ARGUMENTS/);
 });
+
+test("rename in one branch conflicts with edits to the original filename",t=>{
+  const {cwd,base}=fixture(t);
+  git(cwd,"switch","-qc","rename-a");
+  git(cwd,"mv","docs/base.md","docs/renamed.md");commit(cwd,"rename");
+  git(cwd,"switch","-q","main");
+  git(cwd,"switch","-qc","edit-b");
+  change(cwd,"docs/base.md","modified original\n");commit(cwd,"edit");
+  const r=run(cwd,base,"rename-a","edit-b");
+  assert.equal(r.status,1);
+  assert.ok(r.value.blockers.includes("INDEPENDENT_BRANCH_FILE_COLLISION"));
+  assert.ok(r.value.independentFileCollisions[0].paths.includes("docs/base.md"));
+});
