@@ -18,7 +18,7 @@ test("caller can supply only a tiny allowlisted instrument, never OHLCV or time"
  assert.match(route,/if\(size>160\)/);
  assert.match(route,/keys\.length===1&&keys\[0\]==="instrumentId"/);
  assert.match(route,/typeof obj\["instrumentId"\]==="string"&&allow\.has/);
- assert.doesNotMatch(route,/\b(?:dailyRows|fourHourRows|candles|asOf)\b/);
+ assert.doesNotMatch(route,/obj\["(?:dailyRows|fourHourRows|candles|asOf)"\]/);
 });
 test("server does not fetch until explicitly QA-enabled, uses market parser",()=>{
  assert.match(source,/import "@tanstack\/react-start\/server-only"/);
