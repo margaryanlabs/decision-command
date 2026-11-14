@@ -106,6 +106,10 @@ const sourceCopy=(input:V168ResearchInput):V168ResearchInput=>({
   source:{
     instrumentId:input.source.instrumentId,
     observedAt:input.source.observedAt,
+    ...(input.source.dailyFetchedAt!==undefined?
+      {dailyFetchedAt:input.source.dailyFetchedAt}:{}),
+    ...(input.source.fourHourFetchedAt!==undefined?
+      {fourHourFetchedAt:input.source.fourHourFetchedAt}:{}),
     verifiedClosedBars:input.source.verifiedClosedBars,
   },
   asOf:input.asOf,
