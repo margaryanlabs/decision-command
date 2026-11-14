@@ -15,7 +15,7 @@ import {evaluateV168Strategy,type V168ResearchInput} from "../domain/veto-charts
 import type {V172ServerResearchView} from "../domain/veto-charts-v172-server-research.ts";
 import {
  V175_ANCHOR_KIND,V175_ANCHOR_VERSION,V175_ANCHOR_LIFETIME_MS,
- V175_FOUR_HOURS,type V175ServerAnchor,type V175Instrument,
+ V175_FOUR_HOURS,type V175ServerAnchor,type V175Instrument,type V175ResearchStatus,
 } from "../domain/veto-charts-v175-server-price-path.ts";
 
 const digest=(data:string)=>createHash("sha256").update(data,"utf8").digest("hex");
@@ -33,6 +33,10 @@ const positive=(x:unknown):x is number=>
  typeof x==="number"&&Number.isFinite(x)&&x>0;
 const hexDigest=(x:unknown):x is string=>
  typeof x==="string"&&/^[0-9a-f]{64}$/.test(x);
+const researchStatus=(s:unknown):s is V175ResearchStatus=>
+ s==="NO_TRADE"||s==="RESEARCH_CANDIDATE";
+const signedReason=(s:unknown):s is string=>
+ typeof s==="string"&&s.length>=3&&s.length<=80&&/^[A-Z_]+$/.test(s);
 const supported=(s:unknown):s is V175Instrument=>
  s==="HYPERLIQUID:PERP:BTC"||s==="HYPERLIQUID:PERP:ETH";
 
@@ -47,11 +51,15 @@ function payloadForSignature(body:AnchorBody):string{
  const {anchorId,kind,version,keyId,issuedAtMs,expiresAtMs,ownerTag,
    instrumentId,decisionAsOfMs,referenceClosedAtMs,referenceClose,
    dailyFetchedAtMs,fourHourFetchedAtMs,sourceSha256,protocolsSha256,
+   adaptiveTrendStatus,adaptiveTrendReason,
+   confirmedBreakoutStatus,confirmedBreakoutReason,
    provenance,storedInOwnerLedger,hasPaperLink,paperRunId,realizedPnlUsd,
    authorizesPaperOrder,authorizesLiveOrder}=body;
  return JSON.stringify({kind,version,keyId,issuedAtMs,expiresAtMs,ownerTag,
    instrumentId,decisionAsOfMs,referenceClosedAtMs,referenceClose,
    dailyFetchedAtMs,fourHourFetchedAtMs,sourceSha256,protocolsSha256,
+   adaptiveTrendStatus,adaptiveTrendReason,
+   confirmedBreakoutStatus,confirmedBreakoutReason,
    provenance,storedInOwnerLedger,hasPaperLink,paperRunId,realizedPnlUsd,
    authorizesPaperOrder,authorizesLiveOrder,anchorId});
 }
@@ -60,6 +68,8 @@ const FIELDS=Object.freeze([
  "kind","version","keyId","issuedAtMs","expiresAtMs","ownerTag",
  "instrumentId","decisionAsOfMs","referenceClosedAtMs","referenceClose",
  "dailyFetchedAtMs","fourHourFetchedAtMs","sourceSha256","protocolsSha256",
+ "adaptiveTrendStatus","adaptiveTrendReason",
+ "confirmedBreakoutStatus","confirmedBreakoutReason",
  "provenance","storedInOwnerLedger","hasPaperLink","paperRunId",
  "realizedPnlUsd","authorizesPaperOrder","authorizesLiveOrder",
  "anchorId","signature",
@@ -136,6 +146,11 @@ export function issueV175OwnerProspectiveAnchor(
   }));
   if(JSON.stringify(projections)!==JSON.stringify(view.protocols))
     return null;
+  const trend=projections[0];
+  const breakout=projections[1];
+  if(!trend||!breakout||!researchStatus(trend.status)||
+     !researchStatus(breakout.status)||
+     !signedReason(trend.reason)||!signedReason(breakout.reason))return null;
   const body=anchoredBody({
    kind:V175_ANCHOR_KIND,version:V175_ANCHOR_VERSION,
    keyId:"V175_QA_1",issuedAtMs:nowMs,
@@ -148,6 +163,9 @@ export function issueV175OwnerProspectiveAnchor(
    fourHourFetchedAtMs:input.source.fourHourFetchedAt,
    sourceSha256:digest(JSON.stringify(input)),
    protocolsSha256:digest(JSON.stringify(view.protocols)),
+   adaptiveTrendStatus:trend.status,adaptiveTrendReason:trend.reason,
+   confirmedBreakoutStatus:breakout.status,
+   confirmedBreakoutReason:breakout.reason,
    provenance:"CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED",
    storedInOwnerLedger:false,hasPaperLink:false,paperRunId:null,
    realizedPnlUsd:null,authorizesPaperOrder:false,authorizesLiveOrder:false,
@@ -187,6 +205,10 @@ export function verifyV175OwnerProspectiveAnchor(
      p["dailyFetchedAtMs"]>p["decisionAsOfMs"]||
      p["fourHourFetchedAtMs"]>p["decisionAsOfMs"]||
      !hexDigest(p["sourceSha256"])||!hexDigest(p["protocolsSha256"])||
+     !researchStatus(p["adaptiveTrendStatus"])||
+     !researchStatus(p["confirmedBreakoutStatus"])||
+     !signedReason(p["adaptiveTrendReason"])||
+     !signedReason(p["confirmedBreakoutReason"])||
      !hexDigest(p["ownerTag"])||
      p["provenance"]!=="CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED"||
      p["storedInOwnerLedger"]!==false||p["hasPaperLink"]!==false||
@@ -208,6 +230,10 @@ export function verifyV175OwnerProspectiveAnchor(
    fourHourFetchedAtMs:p["fourHourFetchedAtMs"] as number,
    sourceSha256:p["sourceSha256"] as string,
    protocolsSha256:p["protocolsSha256"] as string,
+   adaptiveTrendStatus:p["adaptiveTrendStatus"] as V175ResearchStatus,
+   adaptiveTrendReason:p["adaptiveTrendReason"] as string,
+   confirmedBreakoutStatus:p["confirmedBreakoutStatus"] as V175ResearchStatus,
+   confirmedBreakoutReason:p["confirmedBreakoutReason"] as string,
    provenance:"CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED",
    storedInOwnerLedger:false,hasPaperLink:false,paperRunId:null,
    realizedPnlUsd:null,authorizesPaperOrder:false,authorizesLiveOrder:false,
