@@ -103,6 +103,41 @@ test("bar, previous close and 20-bar returns fail closed on insufficient history
     assert.equal(result[key],null,key);
 });
 
+
+test("bar return, previous close and 20-bar regime stay distinct across all timeframes",()=>{
+  const intervals={ "5m":300_000, "15m":900_000, "1h":3_600_000,
+    "4h":14_400_000, "1d":86_400_000 };
+  for(const [tf,span] of Object.entries(intervals)){
+    const start=Math.floor(1_790_000_000_000/span)*span;
+    const rows=Array.from({length:90},(_,index)=>{
+      const open=100+index*.04;
+      return {
+        openTime:start+index*span,closeTime:start+(index+1)*span-1,
+        open,high:open+.8,low:open-.6,close:open+.2,
+        volume:100+index,trades:30,
+      };
+    });
+    const last=rows[89];
+    rows[89]={...last,open:104.0,high:106,low:103.4,close:105.0};
+    const now=start+90*span+3_000;
+    const result=analyzeAutoChart(rows,tf,now);
+    assert.equal(result.status,"READY",tf);
+    assert.ok(Math.abs(result.closeToOpenPct-(105/104-1)*100)<1e-9,
+      tf+" last candle open→close");
+    assert.ok(Math.abs(result.closeToPrevClosePct-
+      (105/rows[88].close-1)*100)<1e-9,tf+" previous close→close");
+    assert.ok(Math.abs(result.regimeReturn20BarsPct-
+      (105/rows[69].close-1)*100)<1e-9,tf+" 20 bars");
+    const forming={openTime:now-3000,closeTime:now-3000+span-1,
+      open:1,high:2,low:1,close:2,volume:100,trades:3};
+    const still=result.rows.at(-1);
+    const withoutOpen=analyzeAutoChart([...rows,forming],tf,now);
+    assert.equal(withoutOpen.lastCloseTime,still.closeTime,
+      tf+" must exclude forming candle");
+    assert.equal(withoutOpen.closeToOpenPct,result.closeToOpenPct,tf);
+  }
+});
+
 test("chart percentages are labelled with explicit time windows",()=>{
 
   const terminal=readFileSync(new URL("../src/components/charts/veto-terminal-v18.tsx",import.meta.url),"utf8");
