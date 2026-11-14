@@ -82,6 +82,18 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    setState(EMPTY);
  },[instrumentId]);
  useEffect(()=>()=>{request.current++;ctrl.current?.abort();},[]);
+ useEffect(()=>{
+   const client=vetoChartsSupabase();
+   if(!client)return;
+   // Owner evidence may outlive the HTTP call: clear immediately on ANY
+   // auth transition, not only when a new request/market is selected.
+   const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
+     request.current++;
+     ctrl.current?.abort();
+     setState(EMPTY);
+   });
+   return ()=>subscription.unsubscribe();
+ },[]);
  const load=async()=>{
   const generation=++request.current;
   ctrl.current?.abort();
