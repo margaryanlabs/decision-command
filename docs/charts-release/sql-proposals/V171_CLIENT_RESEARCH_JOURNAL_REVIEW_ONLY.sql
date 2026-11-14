@@ -67,22 +67,22 @@ BEGIN
  IF v_payload_bytes<100 OR v_payload_bytes>150000
  THEN RAISE EXCEPTION 'RECEIPT_SIZE_LIMIT' USING ERRCODE='22023'; END IF;
  -- Client-only claims must NEVER imply exchange authentication or order authority.
- IF p_receipt->>'kind'<>'VETO_CHARTS_LOCAL_RESEARCH_EVIDENCE_V170'
-    OR p_receipt->>'registryVersion'<>'VETO_CHARTS_RESEARCH_REGISTRY_V170'
-    OR p_receipt->>'stage'<>'RESEARCH_ONLY'
-    OR p_receipt->>'implementation'<>'V168_RESEARCH_1'
-    OR p_receipt->'sourceBound'<>'true'::jsonb
-    OR p_receipt->'localSnapshotOnly'<>'true'::jsonb
-    OR p_receipt->'persistedToOwnerLedger'<>'false'::jsonb
-    OR p_receipt->'independentExchangeAttestation'<>'false'::jsonb
-    OR p_receipt->'prospectiveServerRegistration'<>'false'::jsonb
-    OR p_receipt->'independentlyValidated'<>'false'::jsonb
-    OR p_receipt->'authorizesLiveOrder'<>'false'::jsonb
-    OR p_receipt->'authorizesPaperOrder'<>'false'::jsonb
-    OR p_receipt->'paperRunId'<>'null'::jsonb
-    OR p_receipt->'executionId'<>'null'::jsonb
-    OR p_receipt->'outcomeId'<>'null'::jsonb
-    OR p_receipt->'realizedPnlUsd'<>'null'::jsonb
+ IF p_receipt->>'kind' IS DISTINCT FROM 'VETO_CHARTS_LOCAL_RESEARCH_EVIDENCE_V170'
+    OR p_receipt->>'registryVersion' IS DISTINCT FROM 'VETO_CHARTS_RESEARCH_REGISTRY_V170'
+    OR p_receipt->>'stage' IS DISTINCT FROM 'RESEARCH_ONLY'
+    OR p_receipt->>'implementation' IS DISTINCT FROM 'V168_RESEARCH_1'
+    OR p_receipt->'sourceBound' IS DISTINCT FROM 'true'::jsonb
+    OR p_receipt->'localSnapshotOnly' IS DISTINCT FROM 'true'::jsonb
+    OR p_receipt->'persistedToOwnerLedger' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'independentExchangeAttestation' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'prospectiveServerRegistration' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'independentlyValidated' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'authorizesLiveOrder' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'authorizesPaperOrder' IS DISTINCT FROM 'false'::jsonb
+    OR p_receipt->'paperRunId' IS DISTINCT FROM 'null'::jsonb
+    OR p_receipt->'executionId' IS DISTINCT FROM 'null'::jsonb
+    OR p_receipt->'outcomeId' IS DISTINCT FROM 'null'::jsonb
+    OR p_receipt->'realizedPnlUsd' IS DISTINCT FROM 'null'::jsonb
  THEN RAISE EXCEPTION 'FORBIDDEN_RESEARCH_CLAIM' USING ERRCODE='22023'; END IF;
  IF NOT(p_receipt ?& ARRAY['sha256','rulesSha256','sourceSha256',
      'decisionId','input','evaluation','paperRunId','executionId',
@@ -107,7 +107,82 @@ BEGIN
     OR v_status IS NULL OR v_status NOT IN ('NO_TRADE','RESEARCH_CANDIDATE')
     OR p_receipt->'evaluation'->>'instrumentId' IS DISTINCT FROM v_instrument
  THEN RAISE EXCEPTION 'INVALID_RESEARCH_IDENTITY' USING ERRCODE='22023'; END IF;
- IF p_receipt->'input'->>'asOf' !~ '^[0-9]{12,14}$'
+ IF (p_receipt->'input'->>'asOf' ~ '^[0-9]{12,14}
+ THEN RAISE EXCEPTION 'INVALID_RESEARCH_CLOCK' USING ERRCODE='22023'; END IF;
+ v_asof_ms:=(p_receipt->'input'->>'asOf')::bigint;
+ -- Prospective *receipt time* only. The client MAY have fabricated the input.
+ IF pg_catalog.to_timestamp(v_asof_ms / 1000.0) > v_now + INTERVAL '10 seconds'
+    OR pg_catalog.to_timestamp(v_asof_ms / 1000.0) < v_now - INTERVAL '10 minutes'
+ THEN RAISE EXCEPTION 'STALE_OR_FUTURE_CLIENT_CLAIM' USING ERRCODE='22023'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_uid::text,171));
+ SELECT COUNT(*) INTO v_rows
+ FROM public.veto_chart_research_observations_v171
+ WHERE owner_user_id=v_uid AND received_at>=v_now-INTERVAL '24 hours';
+ IF v_rows>=100
+ THEN RAISE EXCEPTION 'DAILY_RESEARCH_RECEIPT_QUOTA' USING ERRCODE='54000'; END IF;
+ -- Distinct server-side submission digest. It is NOT the local WebCrypto hash.
+ INSERT INTO public.veto_chart_research_observations_v171
+ (owner_user_id,local_decision_id,local_sha256,local_rules_sha256,
+  local_source_sha256,instrument_id,protocol,research_status,claimed_as_of_ms,
+  server_submission_sha256)
+ VALUES(v_uid,'v170-local-'||v_sha,v_sha,v_rules,v_source,
+   v_instrument,v_protocol,v_status,v_asof_ms,
+   pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_receipt::text,'UTF8')),'hex'))
+ ON CONFLICT(owner_user_id,local_decision_id) DO NOTHING
+ RETURNING id INTO v_id;
+ IF v_id IS NULL THEN
+   SELECT id INTO v_id FROM public.veto_chart_research_observations_v171
+   WHERE owner_user_id=v_uid AND local_decision_id='v170-local-'||v_sha;
+ END IF;
+ RETURN pg_catalog.jsonb_build_object(
+  'kind','VETO_CHARTS_CLIENT_RESEARCH_SUBMISSION_V171',
+  'id',v_id,'provenance','CLIENT_SUBMITTED_UNVERIFIED',
+  'researchDecisionId','v170-local-'||v_sha,
+  'paperRunId',NULL,'outcomeId',NULL,'attributablePaperPnlUsd',NULL,
+  'independentSourceVerified',false,'hasDecisionPaperLink',false,
+  'authorizesOrder',false);
+END
+$v171_capture$;
+REVOKE ALL ON FUNCTION public.veto_chart_research_capture_v171(jsonb)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.veto_chart_research_capture_v171(jsonb)
+ TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.veto_chart_research_my_receipts_v171(p_limit integer DEFAULT 20)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path='' SET "TimeZone" TO 'UTC'
+AS $v171_list$
+DECLARE
+ v_uid uuid := (SELECT auth.uid());
+ v_results jsonb;
+BEGIN
+ IF v_uid IS NULL THEN RAISE EXCEPTION 'SIGN_IN_REQUIRED' USING ERRCODE='42501'; END IF;
+ IF p_limit IS NULL OR p_limit<1 OR p_limit>50
+ THEN RAISE EXCEPTION 'INVALID_LIMIT' USING ERRCODE='22023'; END IF;
+ SELECT COALESCE(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+   'id',r.id,'receivedAt',r.received_at,'researchDecisionId',r.local_decision_id,
+   'instrumentId',r.instrument_id,'protocol',r.protocol,
+   'researchStatus',r.research_status,'provenance',r.provenance,
+   'paperRunId',NULL,'outcomeId',NULL,'attributablePaperPnlUsd',NULL,
+   'hasDecisionPaperLink',false,'authorizesOrder',false
+ ) ORDER BY r.received_at DESC),'[]'::jsonb)
+ INTO v_results FROM (
+   SELECT * FROM public.veto_chart_research_observations_v171
+   WHERE owner_user_id=v_uid ORDER BY received_at DESC LIMIT p_limit
+ ) r;
+ RETURN pg_catalog.jsonb_build_object(
+   'kind','VETO_CHARTS_CLIENT_RESEARCH_HISTORY_V171',
+   'ownerScoped',true,'verifiedExchangeSource',false,
+   'independentlyAttested',false,'records',v_results);
+END
+$v171_list$;
+REVOKE ALL ON FUNCTION public.veto_chart_research_my_receipts_v171(integer)
+ FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.veto_chart_research_my_receipts_v171(integer)
+ TO authenticated;
+COMMENT ON TABLE public.veto_chart_research_observations_v171
+ IS 'Consumer Charts only: prospective server timestamp of CLIENT-SUBMITTED research claims, NOT independently verified exchange evidence, no Paper/Live link.';
+) IS DISTINCT FROM true
     OR p_receipt->'evaluation'->>'asOf' IS DISTINCT FROM p_receipt->'input'->>'asOf'
  THEN RAISE EXCEPTION 'INVALID_RESEARCH_CLOCK' USING ERRCODE='22023'; END IF;
  v_asof_ms:=(p_receipt->'input'->>'asOf')::bigint;
