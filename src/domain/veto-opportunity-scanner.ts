@@ -4,6 +4,7 @@ import {
   type AutoChartInterval,
   type AutoChartResult,
 } from "./auto-chart-analysis.ts";
+import {isChartMarketCoin} from "./veto-market-catalog.ts";
 
 /**
  * VETO Opportunity Scanner / deterministic candidate filter (research only).
@@ -65,6 +66,23 @@ const finite = (n: number | null | undefined): n is number =>
   typeof n === "number" && Number.isFinite(n);
 const bounded = (n: number): number | null => Number.isFinite(n) ? n : null;
 
+/**
+ * Align scanner IDs with the exact exchange-listed catalog adapters.
+ * A plain ticker is NOT a Binance market; BINANCE: identifiers are never
+ * Hyperliquid/HIP-3 candleSnapshot instruments.
+ */
+export function isScannerMarketIdentity(
+  instrumentId: unknown,
+  venue: VetoScanObservation["venue"],
+): instrumentId is string {
+  if (typeof instrumentId !== "string") return false;
+  if (venue === "Binance")
+    return /^BINANCE:(SPOT|USDM):[A-Z0-9]{3,32}$/.test(instrumentId);
+  if (venue === "Hyperliquid")
+    return isChartMarketCoin(instrumentId) && !instrumentId.startsWith("BINANCE:");
+  return false;
+}
+
 /** Pure scan over source-verified research snapshots. Not a trade signal. */
 export function evaluateVetoOpportunity(
   observation: VetoScanObservation,
@@ -93,8 +111,7 @@ export function evaluateVetoOpportunity(
     instrumentId, venue, timeframe, state,
     direction: state === "CANDIDATE" ? qualifiedSide : null, reasons, evidence,
   });
-  if (!/^[A-Za-z0-9:_@.\-]{2,100}$/.test(instrumentId) ||
-      (instrumentId.startsWith("BINANCE:") !== (venue === "Binance")))
+  if (!isScannerMarketIdentity(instrumentId,venue))
     return result("UNAVAILABLE", ["INVALID_MARKET_ID"]);
   if (replaying) return result("UNAVAILABLE", ["REPLAY_NOT_LIVE"]);
   if (!observation.sourceVerified || !finite(span))
