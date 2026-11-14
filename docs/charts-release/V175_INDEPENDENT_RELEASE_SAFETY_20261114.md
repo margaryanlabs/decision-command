@@ -16,7 +16,8 @@ This branch:
 2. Includes server routes, consumer server libraries, migrations and VETO script edits in path triggers.
 3. Runs optional-but-required Scanner and V168–V174 suites when their modules are present in an integration candidate; source presence with no matching research tests causes failure.
 4. Adds regression tests for the workflow trigger and safety behavior.
-5. Adds an independent, **read-only** merge-compatibility gate that rejects divergent bases, overlapping independent changes, or high-risk source edits without human QA.
+5. Adds an independent, **read-only** merge-compatibility gate that rejects divergent bases, overlapping independent changes (including rename-vs-edit), or high-risk source edits without human QA.
+6. Replaces the former unbounded `request.text()` billing/webhook body reader with a strict streaming byte limit and malformed UTF-8/Content-Length rejection, without changing route signatures or enabling payments.
 
 The branch-comparison gate DOES NOT approve a production release even when it returns exit code 0. A clean comparison means only that no *automated structural* blocker was found. Owner A/B, SSR, source-integrity, browser, financial/strategy and payment QA still apply.
 
@@ -27,6 +28,7 @@ git fetch origin qa/veto-charts-audit-fixes-20261114
 git fetch origin feature/charts-v168-decision-protocol-20261114
 
 node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
+node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
 
 node scripts/veto-charts-branch-integration-gate.mjs \
   --base 1ea4a2627e9bb4b348eb5c40fc65479031a37d4f \
