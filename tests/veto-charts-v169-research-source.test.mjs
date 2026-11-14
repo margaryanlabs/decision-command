@@ -24,7 +24,7 @@ function fixture(market=hl){
  const dailyRows=makeBars(DAY,230,align(NOW,DAY)-229*DAY);
  const fourHourRows=makeBars(H4,90,align(NOW,H4)-89*H4);
  return {selectedCoin,verifiedMarket:market,dailyRows,fourHourRows,
-   dailyFetchedAt:NOW-1000,fourHourFetchedAt:NOW-500,asOf:NOW};
+   dailyFetchedAt:NOW+500,fourHourFetchedAt:NOW+1000,asOf:NOW+2000};
 }
 test("read-only source adapter accepts exact native BTC market identity and closed bars",()=>{
  const r=makeV169ResearchInput(fixture());
@@ -33,7 +33,7 @@ test("read-only source adapter accepts exact native BTC market identity and clos
  assert.equal(r.instrumentId,"HYPERLIQUID:PERP:BTC");
  assert.equal(r.dailyCount,229);
  assert.equal(r.fourHourCount,89);
- assert.equal(r.input.daily.at(-1).openTime+DAY<=NOW,true);
+ assert.equal(r.input.daily.at(-1).openTime+DAY<=r.input.source.observedAt,true);
  assert.equal(r.input.authorizesPaperOrder,undefined);
  const evalResult=evaluateV168Strategy(r.input,"CONFIRMED_BREAKOUT");
  assert.notEqual(evalResult.status,"WITHHELD");
@@ -116,4 +116,14 @@ test("source clock is bounded and missing provider success is not treated as pro
 test("source adapter does not infer credentials or turn other tokens into BTC",()=>{
  assert.equal(researchV169Identity("BTC",null),null);
  assert.equal(researchV169Identity("SOL",{...hl,base:"SOL",coin:"SOL"}),null);
+});
+
+test("crossing the bar close during fetch never upgrades an unclosed source row",()=>{
+ const x=fixture();
+ // The 4h response arrived just BEFORE 12:00, even though evaluation is after.
+ x.fourHourFetchedAt=NOW-50;
+ const r=makeV169ResearchInput(x);
+ assert.equal(r.status,"READY");
+ assert.equal(r.fourHourCount,88);
+ assert.ok(r.input.fourHour.at(-1).openTime+H4<=x.fourHourFetchedAt);
 });
