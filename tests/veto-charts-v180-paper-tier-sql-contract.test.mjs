@@ -64,6 +64,17 @@ test("PAUSE remains accessible when membership expired, refunded or provider off
  assert.ok(gate>0&&pause>gate);
  assert.match(control,/PAUSE remains available after expiry, revoke or backend downtime/);
 });
+test("PAUSE on risk-halted agent does not erase mandatory next-fresh protective exit",()=>{
+ const first=control.indexOf("if r.status='RISK_HALTED' then");
+ const noResume=control.indexOf("if a='RESUME' then raise exception 'RISK_HALT_REQUIRES_REVIEW'",first);
+ const returnHalt=control.indexOf("'status','RISK_HALTED'",first);
+ const update=control.indexOf("update public.veto_chart_paper_agents set",first);
+ assert.ok(first>=0&&noResume>first&&returnHalt>noResume&&update>returnHalt);
+ // PAUSE is idempotent: no status update occurs in the risk-halt branch.
+ assert.match(control,/if r\.status='RISK_HALTED' then[\s\S]*?if a='RESUME' then raise exception 'RISK_HALT_REQUIRES_REVIEW'; end if;[\s\S]*?return pg_catalog\.jsonb_build_object\(/);
+ assert.match(worker,/if r\.status='RISK_HALTED' then\s*v_signal:='SELL'/);
+ assert.match(list,/status in \('PAUSED','RISK_HALTED'\) and qty>0/);
+});
 test("owner advisory lock precedes run row lock; protects parallel workers and START",()=>{
  const startLock=control.indexOf("pg_advisory_xact_lock(pg_catalog.hashtext(u::text))");
  const ownerRead=worker.indexOf("select owner_user_id into v_owner");
