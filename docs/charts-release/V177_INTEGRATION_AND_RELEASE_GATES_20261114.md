@@ -63,3 +63,29 @@ npm run qa:charts-v177-integrated
 - Нельзя считать GitHub Actions startup_failure доказательством прохождения тестов.
 
 **Итог: исходный код теперь собран в одном Draft PR; эксплуатационная релизная готовность не подтверждена.**
+
+
+## 6. V178 — план «сколько контекста показывать», не изменение платежей
+
+Добавлена отдельная продуктовая спецификация
+`docs/charts-release/V178_FREE_PLUS_PRO_RESEARCH_CONTEXT_PACKAGING_20261114.md`.
+
+- **Free:** происхождение и качество котировок, короткий рыночный режим,
+  причины WAIT/NO_TRADE, базовая инвалидация и безопасность риска.
+- **Plus $19:** полная Decision Card, MTF, сохраняемые риск-сценарии,
+  персональный журнал и базовые уведомления.
+- **Pro $49:** Challenge Engine, Scanner, модельные forward Paper,
+  Strategy Lab и проверка исходов при существовании серверной связи.
+- **Research $199:** только roadmap, никаких заказов; репродуцируемые
+  когорты и исследования, API — только после отдельного запуска.
+- **Нельзя скрывать по подписке:** источник, market type, observation UTC,
+  stale/unknown, причины WAIT, риски/fees и отличие Paper от real.
+- Новый `src/domain/veto-charts-context-tiers.ts`: девять двуязычных
+  контекстных категорий, только публичная модель упаковки — НЕ grants.
+- `src/components/charts/veto-charts-membership.tsx` показывает
+  компактный переключатель тарифного контекста с пометкой PROPOSAL,
+  строгой RU/EN честностью и адаптивной тёмной стилистикой.
+- `tests/veto-charts-v178-context-tiers.test.mjs` добавлен в
+  `npm run qa:charts-v177-integrated` и в mandatory release workflow.
+- **NOT DONE:** серверные фиче-гейты, лимиты, настоящая подписка,
+  реальный двухпользовательский RLS/merchant E2E.
