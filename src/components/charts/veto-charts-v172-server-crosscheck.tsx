@@ -11,9 +11,12 @@ import {
  type V172ServerResearchView,
 } from "@/domain/veto-charts-v172-server-research";
 import type {V175ServerAnchor} from "@/domain/veto-charts-v175-server-price-path";
+import type {V176MemoryAck} from "@/domain/veto-charts-v176-memory-contract";
 import "./veto-charts-v172-server-crosscheck.css";
 const VetoV175ServerFollowup=lazy(()=>
  import("./veto-charts-v175-server-followup").then(m=>({default:m.VetoChartsV175ServerFollowup})));
+const VetoV176DecisionMemory=lazy(()=>
+ import("./veto-charts-v176-decision-memory").then(m=>({default:m.VetoChartsV176DecisionMemory})));
 
 
 type UiServerStamp={
@@ -37,8 +40,9 @@ type State={
  view:V172ServerResearchView|null;
  stamp:UiServerStamp|null;
  anchor:V175ServerAnchor|null;
+ memory:V176MemoryAck|null;
 };
-const empty:State={status:"IDLE",code:"",view:null,stamp:null,anchor:null};
+const empty:State={status:"IDLE",code:"",view:null,stamp:null,anchor:null,memory:null};
 const labels:Record<string,{ru:string;en:string}>={
  AUTH_REQUIRED:{ru:"Войдите в аккаунт Charts для серверной проверки.",en:"Sign in to Charts for a server-side check."},
  RESEARCH_NOT_ENABLED:{ru:"Серверная проверка пока не включена на этом стенде.",en:"Server-side verification is not enabled on this host."},
@@ -91,7 +95,7 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
   activeController.current?.abort();
   const controller=new AbortController();
   activeController.current=controller;
-  setState({status:"CHECKING",code:"",view:null,stamp:null,anchor:null});
+  setState({status:"CHECKING",code:"",view:null,stamp:null,anchor:null,memory:null});
   const timeout=window.setTimeout(()=>controller.abort(),14_000);
   try{
    if(!isV172SupportedInstrument(instrumentId))
@@ -173,19 +177,28 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       rawAnchor.expiresAtMs-rawAnchor.issuedAtMs===14*86_400_000&&
       rawAnchor.expiresAtMs>Date.now()
       ?rawAnchor as V175ServerAnchor:null;
-    setState({status:"READ_ONLY",code:"",view,stamp,anchor});
+    const m=payload["memoryRegistration"] as Partial<V176MemoryAck>|null|undefined;
+    const memory=m?.kind==="VETO_CHARTS_SERVER_DECISION_MEMORY_V176"&&
+      m.version==="V176_APPEND_ONLY_RESEARCH_1"&&
+      m.anchorId===anchor?.anchorId&&
+      (m.status==="RECORDED"||m.status==="ALREADY_RECORDED")&&
+      m.persistedDecision===true&&
+      m.authorizesOrder===false&&m.paperRunId===null&&
+      m.realizedPnlUsd===null
+      ?m as V176MemoryAck:null;
+    setState({status:"READ_ONLY",code:"",view,stamp,anchor,memory});
    }else if(payload["code"]==="RESEARCH_WITHHELD"){
-    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null,stamp:null,anchor:null});
+    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null,stamp:null,anchor:null,memory:null});
    }else{
     const code=typeof payload["code"]==="string"&&
       Object.hasOwn(labels,payload["code"])?payload["code"]:"SERVER_UNAVAILABLE";
-    setState({status:"ERROR",code,view:null,stamp:null,anchor:null});
+    setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
    }
   }catch(error){
    if(sequence!==request.current||controller.signal.aborted)return;
    const code=error instanceof Error&&Object.hasOwn(labels,error.message)
     ?error.message:"SERVER_UNAVAILABLE";
-   setState({status:"ERROR",code,view:null,stamp:null,anchor:null});
+   setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
   }finally{
    window.clearTimeout(timeout);
    if(activeController.current===controller)activeController.current=null;
@@ -223,6 +236,10 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       {" "}{new Date(state.stamp.expiresAtMs).toISOString().slice(11,19)} UTC
     </small>
    </div>}
+   {state.memory&&<small className="v176-memory-registered" role="status">
+     {ru?"DECISION MEMORY · сервер подтвердил запись":
+       "DECISION MEMORY · server record confirmed"}
+   </small>}
    {state.anchor&&<div className="v175-server-anchor" data-v175-server-anchor>
      <strong>{ru?"СЕРВЕРНЫЙ ЯКОРЬ РЕШЕНИЯ":"SERVER DECISION ANCHOR"}</strong>
      <code>{state.anchor.anchorId}</code>
@@ -237,6 +254,9 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
   </div>}
   <Suspense fallback={null}>
     <VetoV175ServerFollowup instrumentId={instrumentId} ru={ru}/>
+  </Suspense>
+  <Suspense fallback={null}>
+    <VetoV176DecisionMemory instrumentId={instrumentId} ru={ru}/>
   </Suspense>
   {(state.status==="ERROR"||state.status==="WITHHELD")&&<p className="v172-source-unavailable" role="status">
    <ShieldAlert size={14} aria-hidden="true"/>{labels[state.code]?.[ru?"ru":"en"]??"—"}
