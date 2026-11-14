@@ -89,7 +89,11 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
       });
     }).finally(()=>window.clearTimeout(timeout));
     return ()=>{active=false;controller.abort();window.clearTimeout(timeout);};
-  },[expanded,refreshKey,symbol,market,replaying,historicalViewport]);
+  // Key on stable verified market identity, not a newly allocated catalog
+  // object; re-renders/cached catalog refreshes must never auto-poll.
+  },[expanded,refreshKey,symbol,market?.coin,market?.venue,market?.kind,
+    market?.base,market?.quote,market?.binanceSymbol,market?.binanceMarket,
+    market?.dex,market?.assetClass,replaying,historicalViewport]);
   const stale=state.fetchedAt!==null &&
     (clock-state.fetchedAt>MAX_VISIBLE_AGE||clock<state.fetchedAt);
   const results=useMemo(()=>{
