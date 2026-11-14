@@ -65,7 +65,8 @@ export function buildVetoNow(
     lastCloseTime: ready ? time : null,
     latestClose: ready ? close : null,
     direction: ready ? result.direction : null,
-    changePct: ready && valid(result.lastChangePct) ? result.lastChangePct : null,
+    // Consumers display this next to the last settled close: use that candle's open → close only.
+    changePct: ready && valid(result.closeToOpenPct) ? result.closeToOpenPct : null,
     observedBars: ready ? result.rows.length : 0,
   };
   if (!ready || close == null || time == null) {
