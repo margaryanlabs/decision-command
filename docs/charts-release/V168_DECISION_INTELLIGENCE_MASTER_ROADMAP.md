@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V170)
+# VETO Charts — Decision Intelligence build plan (V168–V171)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -107,6 +107,34 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   signed/verified source provenance, independent OOS/forward results, and an
   authenticated Decision→Paper Run→Execution→Outcome link. A local checksum
   is explicitly NOT a persisted decision or a signature.
+
+## V171 — owner-scoped Paper evidence compatibility audit (feature branch only)
+- `src/domain/veto-charts-v171-research-paper-audit.ts` compares a verified
+  V170 local receipt with the existing read-only, owner-scoped V140 Paper chain.
+  No cross-product identity is inferred from coinciding BTC/ETH ticker, strategy
+  name, timestamp, or similar price. `UNLINKED_RESEARCH_AND_PAPER` is the
+  correct result even when the venue/market is compatible.
+- Research on Binance Spot/USD-M is never attributed to existing Hyperliquid
+  Paper. Different symbol, altered local SHA-256 receipt, fake server run UUID,
+  fake V140 chart-link field or fabricated outcome all fail closed.
+- `src/components/charts/veto-charts-v171-paper-evidence-compare.tsx` is lazy
+  inside the existing V140 owner-only Paper chain. The owner may explicitly
+  import a locally exported V170 JSON (250 KB hard limit); both owner checks
+  surround the async comparison. No file is uploaded or stored, no Supabase
+  mutation or browser-local persistence. The screen clearly says **NOT LINKED**
+  and never shows an attributed Paper PnL.
+- `docs/charts-release/sql-proposals/V171_CLIENT_RESEARCH_JOURNAL_REVIEW_ONLY.sql`
+  is a **nonexecuted proposal under docs**, intentionally NOT in
+  `supabase/migrations/`. It describes an owner-only, rate-limited research
+  submission journal in the separate consumer Charts Supabase, with no direct
+  grants, no update/delete API, no Paper joins, server receipt clock and a
+  collision guard. All content remains **CLIENT_SUBMITTED_UNVERIFIED**.
+- Even if separately reviewed and eventually deployed, such a journal would
+  establish *submission time* only, not independent exchange authenticity.
+  A genuine Decision→Paper→Outcome link requires a separate **server-origin**
+  prospective decision capture, independently validated source adapters,
+  versioned strategy admission and transactional binding to a new Paper Run.
+- No SQL applied, no auth/storage modified, no Paper run or real trade created.
 
 ## Program phases and release gates
 
@@ -226,3 +254,17 @@ production deploy, or verified live execution.**
 - Parallel Work PR #805 has overlapping Charts code from another base;
   PR #806 must stay **DRAFT** and must not be merged or deployed without
   resolving those changes and obtaining the release manager's QA signoff.
+
+## Verification checkpoint — V171 (2026-11-14)
+- 11/11 owner/venue/market/outcome firewall scenarios replayed against the
+  exact GitHub source with a **mock deterministic digest**. The real WebCrypto
+  digest, TypeScript compiler, Node 22 runner and browser/Supabase interaction
+  remain unverified because GitHub Actions has `startup_failure` before jobs.
+- 23/23 targeted static UI/data-scope/SQL contract assertions passed in the
+  restricted V8 source inspection, not PostgreSQL execution or an RLS A/B test.
+- Release gate: run actual `node --experimental-strip-types --test ...`, TS
+  build and owner A/B Supabase preflight; audit error/permission paths, mobile
+  file input and memory use; review SQL on the isolated Charts project only.
+- Existing V140 Paper activity and V170 local research are distinct ID spaces.
+  No profits attributable to V170 are recognized. Do not ship a false LINKED
+  banner or silently migrate client claims into execution authority.
