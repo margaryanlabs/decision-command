@@ -12,7 +12,7 @@ test("fresh running Paper quote may be labeled recent, not a real-money balance"
  const v=assessVetoPaperValuation(run(),now);
  assert.equal(v.state,"FRESH_RUNNING");
  assert.equal(v.isCurrent,true);
- assert.equal(v.hasVerifiedSnapshot,true);
+ assert.equal(v.hasRecordedMark,true);
  assert.equal(v.openVirtualPosition,true);
  assert.equal(v.ageMs,60_000);
 });
@@ -22,7 +22,7 @@ test("a running server with stopped updates is stale at exact threshold",()=>{
  }),now);
  assert.equal(v.state,"STALE_RUNNING");
  assert.equal(v.isCurrent,false);
- assert.equal(v.hasVerifiedSnapshot,true);
+ assert.equal(v.hasRecordedMark,true);
 });
 test("risk-halted bot with open position cannot claim current mark or protected exit",()=>{
  const v=assessVetoPaperValuation(run({
@@ -32,7 +32,7 @@ test("risk-halted bot with open position cannot claim current mark or protected 
  assert.equal(v.state,"RISK_HALTED_OPEN");
  assert.equal(v.isCurrent,false);
  assert.equal(v.openVirtualPosition,true);
- assert.equal(v.hasVerifiedSnapshot,true);
+ assert.equal(v.hasRecordedMark,true);
 });
 test("risk-halted FLAT portfolio remains historical, not current",()=>{
  const v=assessVetoPaperValuation(run({status:"RISK_HALTED",qty:0,last_price:null}),now);
@@ -55,15 +55,15 @@ test("future and missing exchange observation clock fail closed",()=>{
   last_observed_at:new Date(now+1).toISOString(),
  }),now).state,"UNVERIFIED_SNAPSHOT");
  assert.equal(assessVetoPaperValuation(run({last_observed_at:null}),now)
- .hasVerifiedSnapshot,false);
+ .hasRecordedMark,false);
 });
 test("bad equity/negative position/invalid last mark cannot be shown as valid",()=>{
  assert.equal(assessVetoPaperValuation(run({equity:NaN}),now)
- .hasVerifiedSnapshot,false);
+ .hasRecordedMark,false);
  assert.equal(assessVetoPaperValuation(run({qty:-1}),now)
- .hasVerifiedSnapshot,false);
+ .hasRecordedMark,false);
  assert.equal(assessVetoPaperValuation(run({last_price:null}),now)
- .hasVerifiedSnapshot,false);
+ .hasRecordedMark,false);
 });
 test("running at less than threshold is fresh, then must expire without poll",()=>{
  const at=new Date(now-10).toISOString();
