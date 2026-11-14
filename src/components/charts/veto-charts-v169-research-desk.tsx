@@ -25,6 +25,10 @@ const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null,re
 const VetoV172ServerCrosscheck=lazy(()=>
   import("./veto-charts-v172-server-crosscheck").then(m=>({default:m.VetoChartsV172ServerCrosscheck})));
 
+// V174 stays behind the existing collapsed research disclosure.
+const VetoV174OutcomeDesk=lazy(()=>
+  import("./veto-charts-v174-outcome-desk").then(m=>({default:m.VetoChartsV174OutcomeDesk})));
+
 const MAX_VISIBLE_AGE=120_000;
 const showStatus=(state:LoadState,stale:boolean,ru:boolean)=>{
   if(stale)return ru?"Срез устарел. Обновите вручную.":"Snapshot expired. Refresh manually.";
@@ -154,6 +158,10 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           {" "}{ru?"Сверка":"Readout"}:
           {" "}{new Date(state.fetchedAt!).toISOString().slice(0,19).replace("T"," ")} UTC.
         </p>}
+        <Suspense fallback={null}>
+          <VetoV174OutcomeDesk key={symbol} symbol={symbol}
+            market={market} ru={ru}/>
+        </Suspense>
       </>}
     </div>}
   </section>;
