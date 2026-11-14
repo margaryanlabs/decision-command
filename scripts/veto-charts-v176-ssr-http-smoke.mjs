@@ -7,7 +7,7 @@
  * This checks runtime routing rather than regex assertions on TS source.
  */
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
 
@@ -159,5 +159,28 @@ try{
   child.kill("SIGTERM");
   await Promise.race([stopped,pause(1500)]);
   if(child.exitCode===null)child.kill("SIGKILL");
+ }
+}
+
+if(process.exitCode!==1&&
+   process.env["VETO_CHARTS_V176_PG_WASM_QA"]==="true"){
+ // Opt-in disposable Postgres QA: install exact version into ephemeral
+ // Render build node_modules ONLY. No package.json/lockfile mutations,
+ // no Supabase/Render PG connection and no private credentials.
+ const install=spawnSync("npm",[
+  "install","--no-save","--no-package-lock","--ignore-scripts",
+  "--no-audit","--no-fund","@electric-sql/pglite@0.5.16",
+ ],{stdio:"inherit",timeout:90_000});
+ if(install.error||install.status!==0){
+  console.error("FAIL V176 disposable PG-WASM dependency installation");
+  process.exitCode=1;
+ }else{
+  const qa=spawnSync(process.execPath,[
+   "scripts/veto-charts-v176-pglite-postgres-qa.mjs",
+  ],{stdio:"inherit",timeout:45_000});
+  if(qa.error||qa.status!==0){
+   console.error("FAIL V176 disposable PG-WASM review SQL execution");
+   process.exitCode=1;
+  }
  }
 }
