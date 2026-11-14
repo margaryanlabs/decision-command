@@ -67,7 +67,8 @@ export const Route=createFileRoute("/api/charts-research")({
    if(response.status==="WITHHELD")
     return reply({ok:false,code:"RESEARCH_WITHHELD",view:response.view},422);
    return reply({ok:true,view:response.view,
-    note:"Server-fetched source check; NOT a registered decision, proven strategy, Paper fill, or trade instruction."},200);
+    sourceProof:response.sourceProof,
+    note:"Server-fetched source check; optional Charts-server HMAC is NOT an exchange signature, stored decision, proven strategy, Paper fill, or trade instruction."},200);
   },
  }},
 });
