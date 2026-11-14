@@ -11,12 +11,10 @@ import {spawn} from "node:child_process";
 import {createServer} from "node:net";
 import {once} from "node:events";
 
-const configured=process.env["VETO_CHARTS_SUPABASE_URL"];
-const publicKey=process.env["VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
-assert.equal(configured,"https://zomtqhwbkzvgbaxfzxvs.supabase.co",
- "QA may connect ONLY to consumer Charts Auth, never institutional Auth");
-assert.match(publicKey??"",/^sb_publishable_[A-Za-z0-9_-]{12,}$/,
- "Only a public Charts publishable key is permitted");
+// A synthetic browser-safe key is sufficient to boot the SSR health path.
+// Unauthenticated route tests never call Supabase or send bearer credentials.
+const PUBLIC_QA_KEY="sb_publishable_V176SmokeSyntheticOnly000000000";
+const CHARTS_ORIGIN="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
 for(const name of [
  "VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY",
  "VETO_CHARTS_NOWPAYMENTS_API_KEY","VETO_CHARTS_NOWPAYMENTS_IPN_SECRET",
@@ -37,6 +35,10 @@ const origin="http://127.0.0.1:"+port;
 const env={
  ...process.env,PORT:String(port),NITRO_PORT:String(port),
  HOST:"127.0.0.1",NITRO_HOST:"127.0.0.1",
+ VETO_CHARTS_SUPABASE_URL:CHARTS_ORIGIN,
+ VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY:PUBLIC_QA_KEY,
+ VITE_VETO_CHARTS_SUPABASE_URL:CHARTS_ORIGIN,
+ VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY:PUBLIC_QA_KEY,
  VETO_CHART_MEMORY_WRITE_ENABLED:"false",
  VETO_CHARTS_PAYMENTS_ENABLED:"false",
  VETO_CHARTS_V172_RESEARCH_READ_ENABLED:"false",
