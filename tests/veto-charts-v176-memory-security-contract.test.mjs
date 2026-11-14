@@ -67,6 +67,10 @@ test("Automatic source sweep is separate, off, bounded and fair under exchange o
  assert.doesNotMatch(cron,/\bGET\s*:/);
  assert.doesNotMatch(cron,/client\.from|request\.json\(|paper_control|sendOrder|placeOrder/);
  assert.match(sweep,/loadV176DueOwnerAnchors\(6\)/);
+ assert.match(sweep,/createV176SourceBatch\(async\(coin:V176NativeCoin\)=>/);
+ assert.match(sweep,/sharedSource\.get\(coin\)/);
+ assert.match(sweep,/providerRequests:sharedSource\.requests\(\)/);
+ assert.equal((sweep.match(/fetchCandles\(coin,"4h",200/g)||[]).length,1);
  assert.match(sweep,/appendV176SweepAttempt\(/);
  assert.match(sweep,/SCHEDULED_SERVER_SWEEP/);
  assert.match(sweep,/10\*60_000/);
@@ -100,4 +104,12 @@ test("V176 source calculations always say price marks, NEVER profit or trade per
  assert.match(server,/sameAnchor\(ownerId,existing\.data\.signed_anchor,anchor\)/);
  assert.match(server,/if\(!existing\.data\)return makeV176Ack\("NOT_REGISTERED"\)/);
  assert.doesNotMatch(server,/client\.from\([^)]*\)\.\s*(?:update|delete|upsert)\(/);
+});
+
+test("prospective owner decisions cannot be backfilled with a still-valid old signed anchor",()=>{
+ assert.match(server,/const issueSkewMs=Math\.abs\(Date\.now\(\)-anchor\.issuedAtMs\)/);
+ assert.match(server,/issueSkewMs>120_000/);
+ assert.match(sql,/recorded_at BETWEEN/);
+ assert.match(sql,/to_timestamp\(issuer_at_ms\/1000\.0\)-INTERVAL '2 minutes'/);
+ assert.match(sql,/to_timestamp\(issuer_at_ms\/1000\.0\)\+INTERVAL '2 minutes'/);
 });

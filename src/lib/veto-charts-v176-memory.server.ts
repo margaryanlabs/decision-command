@@ -22,6 +22,8 @@ import {
 } from "../domain/veto-charts-v176-memory-contract.ts";
 import type {V175FollowupReadout,V175ServerAnchor} from
  "../domain/veto-charts-v175-server-price-path.ts";
+import {validateV176LeasedDue} from
+ "../domain/veto-charts-v176-lease-protocol.ts";
 
 const DECISIONS="veto_chart_memory_decisions_v176";
 const MARKS="veto_chart_memory_marks_v176";
@@ -83,6 +85,12 @@ export async function registerV176ServerDecision(
  if(!verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId))
    return makeV176Ack("INVALID_SOURCE");
  const anchor=rawAnchor as V175ServerAnchor;
+ // Prospective means first recorded at decision time. The unexpired V175
+ // HMAC can be used later to fetch observations, but MUST NOT become a
+ // retroactively selected newly recorded decision 14 days after issuance.
+ const issueSkewMs=Math.abs(Date.now()-anchor.issuedAtMs);
+ if(!Number.isFinite(issueSkewMs)||issueSkewMs>120_000)
+   return makeV176Ack("INVALID_SOURCE");
  const row=projectV176DecisionInsert(ownerId,anchor);
  if(!row)return makeV176Ack("INVALID_SOURCE");
  const client=chartsDb();
@@ -112,7 +120,8 @@ export async function registerV176ServerDecision(
  * The exact same result on a re-fetch is idempotent; a disagreement never
  * rewrites older evidence. */
 const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
- mark:V175FollowupReadout["marks"][number]):V176MarkInsert=>{
+ mark:V175FollowupReadout["marks"][number],
+ leaseToken:string|null):V176MarkInsert=>{
  const record={
    owner_user_id:ownerId,
    anchor_id:anchor.anchorId,
@@ -123,6 +132,7 @@ const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
    source_fetched_at_ms:view.observedAtMs,
    source_provenance:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED" as const,
    collection_mode:view.collectionMode,
+   lease_token:leaseToken,
  };
  // Arrival time may differ between confirmations. The observation fingerprint
  // is therefore based on the immutable price/time/source identity only.
@@ -137,6 +147,7 @@ const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
 
 export async function appendV176ServerMarks(
  ownerId:string,rawAnchor:unknown,view:V175FollowupReadout,
+ leaseToken?:string,
 ):Promise<V176MemoryAck>{
  if(!v176MemoryWriteEnabled())return makeV176Ack("DISABLED");
  if(!verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId))
@@ -144,6 +155,12 @@ export async function appendV176ServerMarks(
  const anchor=rawAnchor as V175ServerAnchor;
  const marks=projectV176ClosedMarks(anchor,view);
  if(!marks)return makeV176Ack("INVALID_SOURCE");
+ const scheduled=view.collectionMode==="SCHEDULED_SERVER_SWEEP";
+ if((scheduled&&(!leaseToken||!uuid.test(leaseToken)))||
+    (!scheduled&&leaseToken!==undefined))
+   return makeV176Ack("INVALID_SOURCE");
+ // The DB BEFORE INSERT trigger independently verifies that a scheduled
+ // token matches the current UNEXPIRED owner/anchor operational lease.
  const client=chartsDb();
  if(!client)return makeV176Ack("UNAVAILABLE");
  try{
@@ -157,7 +174,8 @@ export async function appendV176ServerMarks(
   // Preflight ALL available horizons before writing any. In particular,
   // a conflicting 6h mark must not cause an earlier 1h mark to be committed
   // as a misleading partial success.
-  const wanted=marks.map(item=>markRow(ownerId,anchor,view,item.mark));
+  const wanted=marks.map(item=>
+   markRow(ownerId,anchor,view,item.mark,leaseToken??null));
   if(wanted.length===0)
    return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
   const readMarks=async()=>{
@@ -202,9 +220,11 @@ export type V176AttemptStatus=
  * encounter the same due item until storage recovers. */
 export async function appendV176SweepAttempt(
  ownerId:string,rawAnchor:unknown,status:V176AttemptStatus,reason:string,
+ leaseToken:string,
 ):Promise<boolean>{
  if(!v176MemoryWriteEnabled()||
     !verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId)||
+    !uuid.test(leaseToken)||
     !/^[A-Z_]{3,80}$/.test(reason))return false;
  const anchor=rawAnchor as V175ServerAnchor;
  const client=chartsDb();
@@ -215,6 +235,7 @@ export async function appendV176SweepAttempt(
      !sameAnchor(ownerId,previous.data.signed_anchor,anchor))return false;
   const result=await client.from("veto_chart_memory_attempts_v176").insert({
     owner_user_id:ownerId,anchor_id:anchor.anchorId,status,reason,
+    lease_token:leaseToken,
   });
   return !result.error;
  }catch{return false;}
@@ -261,7 +282,12 @@ export async function listV176OwnerMemory(
  }catch{return null;}
 }
 
-export type V176DueOwnerRecord={owner_user_id:string;signed_anchor:V175ServerAnchor};
+export type V176DueOwnerRecord={
+ owner_user_id:string;
+ signed_anchor:V175ServerAnchor;
+ lease_token:string;
+ lease_expires_at_ms:number;
+};
 /** Only service_role may call the queue RPC after isolated QA schema review. */
 export async function loadV176DueOwnerAnchors(limit=6):
  Promise<V176DueOwnerRecord[]|null>{
@@ -269,19 +295,24 @@ export async function loadV176DueOwnerAnchors(limit=6):
  const client=chartsDb();if(!client)return null;
  const cap=Math.min(6,Math.max(1,Math.floor(limit)));
  try{
-  const {data,error}=await client.rpc("veto_chart_memory_due_v176",{
+  const {data,error}=await client.rpc("veto_chart_memory_claim_due_v176",{
    p_limit:cap,
   });
   if(error||!Array.isArray(data))return null;
   const result:V176DueOwnerRecord[]=[];
   for(const row of data){
-   if(!row||typeof row!=="object"||typeof row.owner_user_id!=="string"||
-     !uuid.test(row.owner_user_id)||
+   // Reject malformed, unleased, expired and non-HMAC owner source rows.
+   // The atomic claim is issued exclusively from the Charts service-role
+   // RPC, not client-supplied JSON or an arbitrary source URL.
+   const claimed=validateV176LeasedDue(row,Date.now());
+   if(!claimed||
      !verifyV175OwnerProspectiveAnchor(
-       row.signed_anchor,row.owner_user_id))continue;
+       claimed.signed_anchor,claimed.owner_user_id))continue;
    result.push({
-     owner_user_id:row.owner_user_id,
-     signed_anchor:row.signed_anchor as V175ServerAnchor,
+     owner_user_id:claimed.owner_user_id,
+     signed_anchor:claimed.signed_anchor as V175ServerAnchor,
+     lease_token:claimed.lease_token,
+     lease_expires_at_ms:claimed.lease_expires_at_ms,
    });
   }
   return result.slice(0,cap);

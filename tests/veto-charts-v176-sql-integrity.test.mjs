@@ -73,6 +73,10 @@ test("all SQL remains syntactically bounded at the source level",()=>{
  assert.ok(statements.length>=20,statements.length);
  assert.equal(statements[0],"BEGIN");
  assert.equal(statements.at(-1),"COMMIT");
+ // A previous SQL draft had TWO valid transactions with a duplicated
+ // tail after the first COMMIT. Never treat that as a passing migration.
+ assert.equal(statements.filter(x=>x==="BEGIN").length,1);
+ assert.equal(statements.filter(x=>x==="COMMIT").length,1);
  assert.doesNotMatch(sql,/\\n--/); // literal escaped newlines corrupt reviews
  assert.doesNotMatch(normalized,/CHECK\s*\(\s*reason\s*~[^;]*CREATE\s+FUNCTION/i);
 });
@@ -123,4 +127,65 @@ test("signed source and outcomes carry explicit not-trade invariants",()=>{
  assert.match(normalized,/collection_mode text NOT NULL CHECK/);
  assert.match(normalized,/SCHEDULED_SERVER_SWEEP/);
  assert.match(normalized,/CHECK\(source_closed_at_ms % 14400000=0\)/);
+});
+
+test("Postgres independently verifies every closed 4h mark against its original owner decision",()=>{
+ assert.match(normalized,/CREATE FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)/);
+ assert.match(normalized,/BEFORE INSERT ON public\.veto_chart_memory_marks_v176/);
+ assert.match(normalized,/WHERE d\.owner_user_id=NEW\.owner_user_id/);
+ assert.match(normalized,/d\.anchor_id=NEW\.anchor_id/);
+ assert.match(normalized,/origin_closed_ms\+NEW\.subsequent_closed_bars\*14400000/);
+ assert.match(normalized,/NEW\.source_closed_at_ms<=origin_issued_ms/);
+ assert.match(normalized,/abs\(NEW\.price_move_pct-expected_move\)>0\.000001/);
+ assert.match(normalized,/REVOKE ALL ON FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)/);
+ assert.doesNotMatch(normalized,/CREATE FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)[\s\S]*?SECURITY DEFINER/i);
+});
+
+test("distributed leasing is operational only and cannot mutate evidence",()=>{
+ const leases=statements.filter(x=>
+  /^CREATE TABLE public\.veto_chart_memory_leases_v176\s*\(/.test(x));
+ assert.equal(leases.length,1);
+ assert.match(leases[0],/PRIMARY KEY\(owner_user_id,anchor_id\)/);
+ assert.match(leases[0],/lease_token uuid NOT NULL/);
+ assert.match(leases[0],/CHECK\(lease_expires_at<=leased_at\+INTERVAL '3 minutes'\)/);
+ assert.match(normalized,/ALTER TABLE public\.veto_chart_memory_leases_v176 ENABLE ROW LEVEL SECURITY/);
+ assert.match(normalized,/REVOKE ALL ON TABLE public\.veto_chart_memory_leases_v176/);
+ assert.match(normalized,/GRANT SELECT,INSERT,UPDATE ON TABLE public\.veto_chart_memory_leases_v176\s+TO service_role/);
+ assert.doesNotMatch(normalized,/GRANT SELECT,INSERT,UPDATE ON TABLE public\.veto_chart_memory_(?:decisions|marks|attempts)_v176/);
+});
+
+test("atomic claim RPC blocks simultaneous SSR replicas and returns bounded leases",()=>{
+ const claims=statements.filter(x=>/^CREATE FUNCTION public\.veto_chart_memory_claim_due_v176\(/.test(x));
+ assert.equal(claims.length,1);
+ const s=claims[0];
+ assert.match(s,/LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''/);
+ assert.match(s,/p_limit BETWEEN 1 AND 6/);
+ assert.match(s,/LIMIT LEAST\(p_limit,6\)/);
+ assert.match(s,/ON CONFLICT\(owner_user_id,anchor_id\)/);
+ assert.match(s,/DO UPDATE SET lease_token=EXCLUDED\.lease_token/);
+ assert.match(s,/lease_expires_at<=now\(\)/);
+ assert.match(s,/gen_random_uuid\(\)/);
+ assert.match(s,/now\(\)\+INTERVAL '3 minutes'/);
+ assert.match(s,/lease_expires_at_ms bigint/);
+ assert.match(normalized,/REVOKE ALL ON FUNCTION public\.veto_chart_memory_claim_due_v176\(integer\)/);
+ assert.match(normalized,/GRANT EXECUTE ON FUNCTION public\.veto_chart_memory_claim_due_v176\(integer\)\s+TO service_role/);
+});
+
+test("stale lease cannot insert future marks or 60-minute retry evidence",()=>{
+ const mark=statements.find(x=>
+  /^CREATE FUNCTION public\.veto_chart_memory_v176_validate_mark\(\)/.test(x));
+ const attempt=statements.find(x=>
+  /^CREATE FUNCTION public\.veto_chart_memory_v176_validate_attempt\(\)/.test(x));
+ assert.ok(mark);
+ assert.ok(attempt);
+ assert.match(mark,/active_lease IS DISTINCT FROM NEW\.lease_token/);
+ assert.match(mark,/V176_STALE_SOURCE_LEASE/);
+ assert.match(mark,/FOR SHARE/);
+ assert.match(attempt,/l\.lease_token=NEW\.lease_token/);
+ assert.match(attempt,/V176_STALE_ATTEMPT_LEASE/);
+ assert.match(attempt,/FOR SHARE/);
+ assert.match(normalized,/BEFORE INSERT ON public\.veto_chart_memory_attempts_v176/);
+ assert.match(normalized,/BEFORE INSERT ON public\.veto_chart_memory_marks_v176/);
+ assert.match(normalized,/collection_mode='SCHEDULED_SERVER_SWEEP' AND lease_token IS NOT NULL/);
+ assert.match(normalized,/collection_mode='USER_REQUESTED_NOT_CONTINUOUS' AND lease_token IS NULL/);
 });

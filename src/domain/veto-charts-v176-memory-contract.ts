@@ -64,6 +64,9 @@ export type V176MarkInsert={
  source_fetched_at_ms:number;
  source_provenance:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED";
  collection_mode:"USER_REQUESTED_NOT_CONTINUOUS"|"SCHEDULED_SERVER_SWEEP";
+ // Scheduled mark must carry its current Postgres job-claim token;
+ // manually requested observations have no cron lease.
+ lease_token:string|null;
  mark_sha256:string;
 };
 

@@ -140,3 +140,185 @@ The original research decisions still begin from an authenticated user
 request. Automatic future observation operates only after an approved
 cron scheduler is installed. It is NOT yet independent alpha or
 commercial Paper PnL proof.
+
+## V176 SQL and atomic-write audit checkpoint (2026-11-14)
+The **initial V176 SQL proposal was NOT safe to apply**. Source review
+found an accidentally truncated `attempts_v176.reason` constraint and
+duplicated SQL appended after the first `COMMIT;`. Both defects have
+been repaired in the *review-only file*, before any application.
+`tests/veto-charts-v176-sql-integrity.test.mjs` now scans all
+top-level statements, string/dollar quoting, parentheses, three
+`CREATE TABLE` blocks, key constraints, private table grants, app
+immutability triggers and due queue. The exact test bodies passed
+**6/6 in isolated V8 source review** — **NOT PostgreSQL DDL execution**.
+
+`appendV176ServerMarks()` now preflights all three horizons through
+`planV176MarkAppend()`. An old conflicting 24th-bar observation cannot
+cause earlier new marks to be saved before the conflict is detected.
+Missing horizons are written as **one transactional PostgreSQL INSERT**
+instead of individually. After a concurrent primary-key race, it
+rechecks stored digests without UPDATE or UPSERT. The four added pure
+planner scenarios passed **4/4** isolated V8 replay. Existing six
+SSR/schema/owner source contracts rechecked **6/6**.
+
+Four consumer V172/V174/V175/V176 async source/memory panels were fixed
+so network-timeout AbortErrors show a recoverable error instead of
+leaving the interface indefinitely in CHECKING/LOADING. Old-account
+and old-market sequence guards still prevent stale evidence rendering.
+Added **3/3** source-level timeout safety checks.
+
+**Real Node/TypeScript, PostgreSQL parser/migration, protected A/B
+Supabase roles, browser/mobile, production schedules and market
+network remain UNVERIFIED.** These repairs do not authorize deploying
+the feature, configuring secrets, or applying the SQL draft.
+
+## Session isolation + live LABS2 read-only checkpoint (2026-11-14)
+
+Read-only LABS2 SQL checked that the *existing*
+`veto_chart_prospective_receipts` and
+`veto_chart_prospective_outcomes` both have RLS **enabled**,
+`authenticated` / `anon` **without direct SELECT privilege**, and
+`service_role` **with SELECT privilege**. All three proposed
+`veto_chart_memory_*_v176` tables are **absent**. Thus this PR has
+NOT applied the V176 schema. Existing RLS-enabled/no-policy alerts
+for these two old server-only tables are consistent with the current
+service-only access model; do NOT grant direct browser access merely
+to silence the advisory.
+
+**New UI isolation bug caught and repaired:** source review identified
+that an already displayed server-owned V172 receipt, V175 saved owner
+anchor, or V176 Decision Memory could remain visible after Charts Auth
+sign-out or switching accounts without another request. All three
+components now subscribe to the same Charts client
+`auth.onAuthStateChange` and immediately abort in-flight fetches,
+invalidate generation counters and clear previously shown owner
+evidence. They unsubscribe on unmount. V172 additionally resets on
+instrument changes. Five targeted source-contract bodies passed
+(5/5 isolated V8), added to the scoped workflow. Real two-owner
+browser QA (A→B→A, sign-out, initial session, token refresh and
+same-instrument switch) remains mandatory.
+
+**CI investigation:** GitHub Actions run
+`43613950393` (`startup_failure`, zero jobs) and independent main
+run `43585751439` also fail before allocation. The connector
+cannot inspect Actions permissions/billing/runner policy; do NOT
+attribute the cause to source compilation or pretend CI is green.
+This evidence was appended to existing GitHub issue #507:
+`https://github.com/margaryanlabs/decision-command/issues/507`.
+Fix organization/repository Actions settings and runner billing policy,
+then obtain actual Node22/TypeScript/browser/Postgres results.
+
+**Real runtime limitation:** this execution environment has Node
+v22.16 and TypeScript installed but does NOT have network access to
+clone the private GitHub repository. The existing isolated V8
+source-checks are NOT a substitute for a complete authenticated
+checkout, real Node test runner or full TypeScript build.
+
+## V176 additional prospective evidence barriers — Nov 14 final audit
+- The proposed SQL now adds `veto_chart_memory_v176_validate_mark()`
+  as an ordinary **invoker-privilege BEFORE INSERT trigger** on all
+  source outcome marks. It independently looks up the exact
+  `(owner_user_id,anchor_id)` prospective decision row, requires
+  `source_closed_at_ms=reference_closed_at_ms+
+  subsequent_closed_bars*14400000`, rejects candle closes before original
+  issuance, requires the source-fetch clock not to precede the close or
+  exceed server DB time by more than 5 minutes, and independently checks
+  the reported price **change** (NOT PnL) against signed reference close
+  to within 0.000001 percentage points. No browser grants and no
+  SECURITY DEFINER privileges are involved.
+- `registerV176ServerDecision()` now refuses HMAC-valid but
+  **old** anchors (absolute server issue-clock skew over 120 seconds).
+  The SQL decision table also enforces that first `recorded_at`
+  is within ±2 minutes of original `issuer_at_ms`. A locally
+  retained V175 file can still be used later to review price movement,
+  but cannot become a retroactively selected *prospective* decision.
+- **7/7** exact SQL source-integrity contract bodies and **7/7**
+  owner/SSR/storage source-boundary contract bodies passed in isolated
+  V8 replay. Actual Postgres DDL, real Node crypto, full TypeScript
+  and two-owner SSR/browser checks remain **NOT RUN**.
+- GitHub Actions run `43616522852` on updated branch failed again
+  with `startup_failure` before allocation. Its fix remains
+  GitHub issue #507, outside this PR's source-code control.
+
+## 2026-11-14 native Node QA: bounded market-source sharing
+- New pure `src/domain/veto-charts-v176-batch-source.ts` caches the
+  exact provider promise **only within one scheduled sweep**. Six signed
+  decisions for BTC now reuse the same snapshot and independently attach
+  their own anchor, owner and future-mark checks. BTC and ETH have
+  distinct source promises; a provider failure is cached only within
+  that sweep so it cannot trigger six repeated failing source calls.
+  The next batch fetches afresh; no process-wide candle cache.
+- `veto-charts-v176-sweep.server.ts` now reports **providerRequests**
+  (0–2 per max-6-owner sweep). The legacy **fetched** counter counts
+  owner-level source evaluations, not network calls. Every processed
+  owner still produces an individual append-only retry journal entry.
+  The configured rate limit, 12-second provider timeout, source rights,
+  signed owner identity, and no-trade/PnL prohibition remain unchanged.
+- **Actual Node v22.16.0 executed:** `node --experimental-strip-types
+  --test tests/veto-charts-v176-batch-source.test.mjs` — **6 passed,
+  0 failed**, covering six-owner deduplication, independent BTC/ETH
+  snapshots, failed-provider coalescing, per-market failure isolation,
+  next-batch source freshness and rejecting unsupported instruments.
+- Git blob SHA-1 from both local test files exactly matched current
+  GitHub source: implementation
+  `cb07af6fd6428af2718a0707494d57e1d014df2b`, test
+  `599e86348a6736a888e2ab4c03b9e009967ba1e5`.
+  Standalone global `tsc 5.8.3 --noEmit` for this new pure module also
+  passed. This is *genuine Node and scoped TypeScript verification*,
+  **NOT** a full monorepo dependency install, SSR build, end-to-end
+  owner test or React browser QA. Repository-wide GitHub Actions
+  still fails `startup_failure` before running its test jobs.
+
+## Cross-replica distributed lease and stale-writer fence (2026-11-14)
+- Root cause: the earlier `running` and `lastAttemptAt` flags prevented
+  duplicate sweeps only **within one SSR Node process**; a second Render
+  replica could independently query and process the same owner decision.
+  Local in-process anti-abuse gates are retained, but never advertised
+  as multi-server safety.
+- `src/domain/veto-charts-v176-lease-protocol.ts`: strict typed claim
+  record guard, verified owner UUID/claim UUID and 3-minute expiry.
+  **Actual Node 22 native tests 7/7**, combined with prior market-source
+  dedupe 6/6 = **13/13** (exact file Git SHA matched); isolated TypeScript
+  check passed. These pure tests do not simulate PostgreSQL.
+- **Review-only** fourth table `veto_chart_memory_leases_v176` is an
+  operational **mutable** lease, unlike the THREE immutable research
+  evidence tables. It has service-role-only SELECT/INSERT/UPDATE; no
+  direct browser grants or RLS policies. An exclusive, volatile,
+  SECURITY INVOKER `veto_chart_memory_claim_due_v176` RPC atomically
+  INSERTs new leases or rotates only **expired** leases, uses a fresh
+  Postgres UUID token and returns 3-minute expiration. A second replica
+  cannot claim an unexpired owner+anchor. Previous read-only
+  `veto_chart_memory_due_v176` remains internal but automated workers
+  **MUST NOT** use it.
+- The server `loadV176DueOwnerAnchors` calls only the new claim RPC;
+  it separately verifies each HMAC owner anchor and exact bounded lease.
+  The sweep passes the claim token into scheduled mark and retry inserts,
+  skips expired work, and still records no orders/fills/PnL.
+- The review-only SQL schema's BEFORE INSERT triggers check the
+  **current matching non-expired owner/anchor lease token** for BOTH
+  scheduled source marks and automatic attempt history. A row-level
+  `FOR SHARE` lock holds the lease stable until the evidence INSERT
+  transaction commits; an old replica cannot alter a later worker's
+  retry cooldown. A manual owner-triggered follow-up retains its
+  separate authenticated HMAC path, without a cron token.
+- **Regression that was caught and fixed:** while assembling this SQL
+  review draft, a string replacement containing the literal SQL regex
+  ending `$'` was interpreted as JavaScript's special replacement
+  sequence, truncating an attempts CHECK and duplicating SQL after
+  `COMMIT`. Repaired using explicit string slicing and mandatory
+  single BEGIN/COMMIT checks. The current **10/10** SQL source-boundary
+  checks and **6/6** integrated lease/server/SQL source-contract checks
+  passed in V8; not an executed PostgreSQL migration or an SSR test.
+- **Mandatory before schema approval:** on isolated throwaway Charts-only
+  PostgreSQL, execute the whole reviewed SQL in a rolled-back transaction,
+  test `anon`/`authenticated` role denial, service-role grant scope,
+  two independent SQL sessions racing `claim_due_v176` for the same
+  owner+anchor, expired-lease reclaim, old-token mark/attempt rejection,
+  `FOR SHARE` blocking across concurrent transaction boundaries,
+  manual mark with NULL lease, 1/6/24 exact close constraints, and
+  evidence append-only UPDATE/DELETE rejection.
+- Operational monitoring still required: lease expiration/timeout ratio,
+  per-market source requests, due-queue fairness, source rights, database
+  storage growth, central job dispatch, retries, stale-write errors and
+  owner revocation. **No scheduler deployed, no schema applied to LABS2,
+  no keys set, no production credentials changed.**
