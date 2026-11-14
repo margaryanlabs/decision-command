@@ -19,6 +19,7 @@ import "./veto-charts-v92-access.css";
 import "./veto-charts-v110-account.css";
 import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
+import "./veto-charts-v171-rooms.css";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";

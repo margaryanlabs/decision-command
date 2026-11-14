@@ -16,6 +16,7 @@ import "./veto-charts-v106-landing-rebuild.css";
 import "./veto-charts-v107-research-motion.css";
 import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
+import "./veto-charts-v171-ecosystem.css";
 
 const content={
   ru:{
@@ -217,6 +218,75 @@ export function VetoChartsLanding(){
         <span><Layers3 size={16}/>{t.layers}</span>
         <span><Clock3 size={16}/>{t.memory}</span>
       </div>
+
+      <section id="ecosystem" className="vc171-ecosystem" aria-labelledby="vc171-ecosystem-heading" data-vc171-ecosystem="true">
+        <div className="vc171-ecosystem-heading">
+          <div className="vc171-eyebrow"><span aria-hidden="true" className="vc171-orbit-dot"/> VETO / CONNECTED RESEARCH WORKSPACE <span className="vc171-heading-index">02 / 06</span></div>
+          <div className="vc171-heading-row">
+            <div>
+              <h2 id="vc171-ecosystem-heading">{ru?"Не пять отдельных страниц.":"Not five separate pages."}<em>{ru?"Одна система.":"One workflow."}</em></h2>
+              <p>{ru?"От наблюдения рынка до проверки гипотезы, виртуальной сделки и собственного вывода. Откройте нужный инструмент — каждый раздел работает самостоятельно.":"From market observation to challenging a hypothesis, forward paper and your own review. Open the tool you need — each product room stands on its own."}</p>
+            </div>
+            <Link to="/account" className="vc171-my-veto">{ru?"Моё пространство":"My workspace"}<ArrowUpRight size={17} aria-hidden="true"/></Link>
+          </div>
+        </div>
+
+        <div className="vc171-ecosystem-grid">
+          <Link to="/veto-charts" className="vc171-room vc171-room--terminal" aria-label={ru?"Открыть VETO Charts":"Open VETO Charts"}>
+            <span className="vc171-room-top"><span className="vc171-room-id">01 / MARKET DESK</span><span className="vc171-room-icon"><ChartCandlestick size={19}/></span></span>
+            <div className="vc171-room-copy"><span className="vc171-room-kicker">CHARTS / MARKET STRUCTURE</span><h3>VETO Charts</h3>
+              <p>{ru?"Рыночный контекст, структура, сценарии, качество данных и риск — внутри одного терминала.":"Market context, structure, scenarios, source quality and risk — in one terminal."}</p></div>
+            <div className="vc171-terminal-diagram" aria-hidden="true">
+              <div className="vc171-diagram-header"><span className="vc171-diagram-light"/><span>DECISION SYSTEM</span><i>RESEARCH MODE</i></div>
+              <div className="vc171-diagram-steps"><span><b>01</b>OBSERVE</span><i/><span><b>02</b>CHALLENGE</span><i/><span><b>03</b>DECIDE</span></div>
+              <div className="vc171-diagram-trace"><span/><span/><span/><span/><span/></div>
+              <div className="vc171-diagram-footer"><span>PROOF / NOT PREDICTION</span><ShieldCheck size={16}/></div>
+            </div>
+            <span className="vc171-room-bottom"><span>{ru?"Открыть терминал":"Explore terminal"}</span><ArrowUpRight size={18}/></span>
+          </Link>
+
+          <a href="/account?view=bots" className="vc171-room vc171-room--paper" aria-label={ru?"Открыть Paper Bot":"Open Paper Bot"}>
+            <span className="vc171-room-top"><span className="vc171-room-id">02 / FORWARD LAB</span><span className="vc171-room-icon"><Bot size={19}/></span></span>
+            <div className="vc171-room-copy"><span className="vc171-room-kicker">PAPER / NEVER LIVE ORDERS</span><h3>Paper Bot</h3>
+              <p>{ru?"Серверные виртуальные наблюдения, стратегии, риск-контроль и журнал решений.":"Server-recorded virtual observations, strategies, risk controls and a decision ledger."}</p></div>
+            <div className="vc171-paper-flow" aria-hidden="true">
+              <span><ShieldCheck size={15}/> RISK GATE</span><span className="vc171-flow-connector"/><span><Bot size={15}/> PAPER</span><span className="vc171-flow-connector"/><span><BookOpen size={15}/> REVIEW</span>
+            </div>
+            <span className="vc171-room-bottom"><span>{ru?"К Paper-лаборатории":"Explore Paper Lab"}</span><ArrowUpRight size={18}/></span>
+          </a>
+
+          <Link to="/eye-lite" className="vc171-room vc171-room--eye" aria-label="Open VETO Eye Lite">
+            <span className="vc171-room-top"><span className="vc171-room-id">03 / WORLD CONTEXT</span><span className="vc171-room-icon"><Globe2 size={19}/></span></span>
+            <div className="vc171-room-copy"><span className="vc171-room-kicker">OFFICIAL SOURCES</span><h3>Eye Lite</h3>
+              <p>{ru?"События мира, ссылки на первоисточники и аккуратный рыночный контекст.":"Global events, source references and carefully qualified market context."}</p></div>
+            <div className="vc171-eye-orbit" aria-hidden="true"><span/><span/><Globe2 size={46}/><i/><i/></div>
+            <span className="vc171-room-bottom"><span>{ru?"Исследовать события":"Explore context"}</span><ArrowUpRight size={18}/></span>
+          </Link>
+
+          <Link to="/academy" className="vc171-room vc171-room--academy" aria-label={ru?"Открыть Академию":"Open Academy"}>
+            <span className="vc171-room-top"><span className="vc171-room-id">04 / LEARNING DESK</span><span className="vc171-room-icon"><BookOpen size={19}/></span></span>
+            <div className="vc171-room-copy"><span className="vc171-room-kicker">UNDERSTAND BEFORE ACTING</span><h3>Academy</h3>
+              <p>{ru?"Книга, уроки и практические лаборатории финансовой грамотности и риска.":"A book, structured lessons and hands-on finance and risk labs."}</p></div>
+            <div className="vc171-academy-steps" aria-hidden="true"><span>01 / READ</span><span>02 / LEARN</span><span>03 / TEST</span></div>
+            <span className="vc171-room-bottom"><span>{ru?"Открыть Академию":"Enter Academy"}</span><ArrowUpRight size={18}/></span>
+          </Link>
+
+          <Link to="/community" className="vc171-room vc171-room--community" aria-label={ru?"Открыть Сообщество":"Open Community"}>
+            <span className="vc171-room-top"><span className="vc171-room-id">05 / IDEA NETWORK</span><span className="vc171-room-icon"><Users size={19}/></span></span>
+            <div className="vc171-room-copy"><span className="vc171-room-kicker">IDEAS UNDER REVIEW</span><h3>Community</h3>
+              <p>{ru?"Гипотезы участников, аргументы, проверка и дискуссии без обещаний прибыли.":"Member hypotheses, evidence, challenges and discussion without profit promises."}</p></div>
+            <div className="vc171-community-network" aria-hidden="true"><span>HYPOTHESIS</span><span>EVIDENCE</span><span>CHALLENGE</span></div>
+            <span className="vc171-room-bottom"><span>{ru?"В сообщество":"Explore community"}</span><ArrowUpRight size={18}/></span>
+          </Link>
+        </div>
+
+        <div className="vc171-ecosystem-trust">
+          <span><ShieldCheck size={16} aria-hidden="true"/>{ru?"Проверяемые источники":"Verifiable sources"}</span>
+          <span><LockKeyhole size={16} aria-hidden="true"/>{ru?"Данные аккаунта отдельно":"Separate account data"}</span>
+          <span><BookOpen size={16} aria-hidden="true"/>{ru?"Виртуальная торговля ≠ реальная":"Paper trades ≠ real orders"}</span>
+          <Link to="/pricing">{ru?"Сравнить тарифы":"Compare plans"}<ArrowRight size={15}/></Link>
+        </div>
+      </section>
       <section id="capabilities" className="vc86-section">
         <div className="vc86-section-head">
           <span>{t.sectionKicker}</span>

@@ -26,3 +26,20 @@ test("Charts landing stays release-neutral and honors existing-account-only gate
  assert.match(landing,/New registrations are temporarily closed/);
  assert.match(landing,/signedIn\?\(ru\?"Личный кабинет":"Dashboard"\):existingUserOnly\?t\.logIn:t\.create/);
 });
+
+test("V171 ecosystem has five real product routes and never modifies terminal charts",()=>{
+ const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+ const css=read("src/components/charts/veto-charts-v171-ecosystem.css");
+ const rooms=read("src/components/charts/veto-charts-v171-rooms.css");
+ assert.match(landing,/id="ecosystem"/);
+ for(const route of ['/veto-charts','/account?view=bots','/eye-lite','/academy','/community'])
+  assert.ok(landing.includes(route),route);
+ for(const mark of ['VETO Charts','Paper Bot','Eye Lite','Academy','Community','data-vc171-ecosystem'])
+  assert.ok(landing.includes(mark),mark);
+ assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/max-width:570px/);
+ assert.ok(!rooms.includes('.v10-workspace')&&!rooms.includes('.veto-terminal'));
+ for(const path of ['src/routes/academy.tsx','src/components/charts/veto-charts-community.tsx','src/components/charts/veto-eye-lite.tsx','src/components/charts/veto-charts-account.tsx'])
+  assert.match(read(path),/veto-charts-v171-rooms\.css/);
+});
