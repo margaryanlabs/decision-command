@@ -1,0 +1,132 @@
+/**
+ * Optional, demand-fetched read-only research desk for consumer Charts.
+ * Never auto-polls external providers, starts Paper, creates orders, or
+ * interprets a READ-ONLY research candidate as evidence of profitability.
+ */
+import {useEffect,useMemo,useState} from "react";
+import {ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
+import {fetchCandles} from "@/data/market/market-intelligence";
+import type {VetoMarket} from "@/domain/veto-market-catalog";
+import {makeV169ResearchInput,researchV169Identity,type V169InputReceipt} from "@/domain/veto-charts-v169-research-source";
+import {evaluateV168Strategy} from "@/domain/veto-charts-v168-strategy-research";
+import {VetoChartsV168StrategyResearch} from "./veto-charts-v168-strategy-research";
+import "./veto-charts-v169-research-desk.css";
+
+type LoadState={
+  status:"IDLE"|"LOADING"|"READY"|"WITHHELD"|"ERROR";
+  receipt:V169InputReceipt|null;
+  error:string|null;
+  fetchedAt:number|null;
+};
+const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null};
+const MAX_VISIBLE_AGE=120_000;
+const showStatus=(state:LoadState,stale:boolean,ru:boolean)=>{
+  if(stale)return ru?"Срез устарел. Обновите вручную.":"Snapshot expired. Refresh manually.";
+  if(state.status==="ERROR")return ru?"Источник недоступен. Сигналы скрыты.":"Source unavailable. Signals withheld.";
+  if(state.status==="LOADING")return ru?"Проверяем реальные закрытые свечи…":"Checking source closed bars…";
+  if(state.status==="WITHHELD")return ru?
+    "Недостаточно подтверждённых данных двух таймфреймов.":"Not enough verified multi-timeframe observations.";
+  return ru?"Загрузка только по запросу. Никаких ордеров.":"On-demand only. No order execution.";
+};
+
+export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
+  symbol:string;market:VetoMarket|null;ru:boolean;replaying:boolean;
+}){
+  const [expanded,setExpanded]=useState(false);
+  const [refreshKey,setRefreshKey]=useState(0);
+  const [clock,setClock]=useState(0);
+  const [state,setState]=useState<LoadState>(initial);
+  const eligible=!replaying&&!!researchV169Identity(symbol,market);
+  useEffect(()=>{
+    if(!expanded)return;
+    const timer=window.setInterval(()=>setClock(Date.now()),30_000);
+    return ()=>window.clearInterval(timer);
+  },[expanded]);
+  useEffect(()=>{
+    if(!expanded || replaying || !market || !researchV169Identity(symbol,market)){
+      setState(initial);
+      return;
+    }
+    const controller=new AbortController();
+    let active=true;
+    const timeout=window.setTimeout(()=>controller.abort(),12_000);
+    setState({status:"LOADING",receipt:null,error:null,fetchedAt:null});
+    const fetchOne=async(interval:"1d"|"4h",limit:number)=>{
+      const rows=await fetchCandles(symbol,interval,limit,controller.signal);
+      return {rows,fetchedAt:Date.now()};
+    };
+    void Promise.all([fetchOne("1d",240),fetchOne("4h",96)]).then(([daily,fourHour])=>{
+      if(!active||controller.signal.aborted)return;
+      const asOf=Date.now();
+      const receipt=makeV169ResearchInput({
+        selectedCoin:symbol,verifiedMarket:market,
+        dailyRows:daily.rows,fourHourRows:fourHour.rows,
+        dailyFetchedAt:daily.fetchedAt,fourHourFetchedAt:fourHour.fetchedAt,asOf,
+      });
+      setState({status:receipt.status,receipt,error:null,fetchedAt:asOf});
+      setClock(asOf);
+    }).catch(error=>{
+      if(!active)return;
+      setState({
+        status:"ERROR",receipt:null,
+        error:controller.signal.aborted?"TIMEOUT_OR_ABORT":
+          error instanceof Error?error.message:"SOURCE_ERROR",
+        fetchedAt:null,
+      });
+    }).finally(()=>window.clearTimeout(timeout));
+    return ()=>{active=false;controller.abort();window.clearTimeout(timeout);};
+  },[expanded,refreshKey,symbol,market?.coin,market?.venue,market?.kind,
+    market?.binanceMarket,market?.binanceSymbol,market?.quote,market?.base,replaying]);
+  const stale=state.fetchedAt!==null &&
+    (clock-state.fetchedAt>MAX_VISIBLE_AGE||clock<state.fetchedAt);
+  const results=useMemo(()=>{
+    if(!eligible||stale||state.status!=="READY"||!state.receipt?.input)return [];
+    const input=state.receipt.input;
+    return [evaluateV168Strategy(input,"ADAPTIVE_TREND"),
+      evaluateV168Strategy(input,"CONFIRMED_BREAKOUT")];
+  },[eligible,stale,state]);
+  return <section className="v169-research-desk" data-v169-research-desk>
+    <button type="button" className="v169-research-toggle"
+      aria-expanded={expanded} aria-controls="v169-research-panel"
+      onClick={()=>setExpanded(value=>!value)}>
+      <span className="v169-research-mark">VETO <i>/</i> STRATEGY PROOF</span>
+      <span className="v169-toggle-right">
+        <span>{ru?"Исследование 1D + 4H":"Research 1D + 4H"}</span>
+        <ChevronDown size={15} aria-hidden="true"/>
+      </span>
+    </button>
+    {expanded&&<div className="v169-research-body" id="v169-research-panel">
+      <p className="v169-research-explainer">
+        {ru?"Два исследовательских протокола. Закрытые свечи из выбранного источника, без доступа к Paper и Live. Не прогноз прибыли.":
+          "Two research-only protocols from selected source closed bars. No Paper or Live authority; no profit forecast."}
+      </p>
+      {!eligible?<p role="status" className="v169-blocked"><ShieldAlert size={15}/>
+        {replaying?(ru?"Replay: текущие исследовательские сигналы скрыты.":"Replay: current research signals withheld."):
+          (ru?"Поддерживаются только проверенные native BTC/ETH perpetual и Binance BTC/ETH USDT spot/perpetual.":"Only verified native BTC/ETH perpetual and Binance BTC/ETH USDT spot/perpetual supported.")}
+      </p>:<>
+        <div className="v169-actions">
+          <span className="v169-source-identity">{researchV169Identity(symbol,market)?.instrumentId}</span>
+          <button type="button" disabled={state.status==="LOADING"}
+            onClick={()=>setRefreshKey(key=>key+1)}>
+            <RefreshCw size={14} aria-hidden="true"/>
+            {ru?"Обновить с источника":"Refresh from source"}
+          </button>
+        </div>
+        {state.status!=="READY"||stale?
+          <p role="status" className="v169-blocked"><ShieldAlert size={15}/>
+            {showStatus(state,stale,ru)}
+            {state.receipt&&<span> · {state.receipt.reason}</span>}
+            {state.error&&<span> · {state.error}</span>}
+          </p>:
+          <VetoChartsV168StrategyResearch results={results} ru={ru}/>}
+        {state.receipt?.status==="READY"&&!stale&&<p className="v169-source-footnote">
+          {ru?"Структурно проверенный срез; не независимая биржевая аттестация. Закрытых свечей":
+            "Structurally validated; not independent exchange attestation. Closed bars"}:
+          {" "}1D {state.receipt.dailyCount} / 4H {state.receipt.fourHourCount}.
+          {" "}{ru?"Сверка":"Readout"}:
+          {" "}{new Date(state.fetchedAt!).toISOString().slice(0,19).replace("T"," ")} UTC.
+        </p>}
+      </>}
+    </div>}
+  </section>;
+}
