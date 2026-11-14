@@ -84,7 +84,15 @@ begin
   select * into r from public.veto_chart_paper_agents
    where id=p_run_id and owner_user_id=u and not public_observer for update;
   if not found then raise exception 'AGENT_NOT_FOUND'; end if;
-  if r.status='RISK_HALTED' then raise exception 'RISK_HALT_REQUIRES_REVIEW'; end if;
+  if r.status='RISK_HALTED' then
+   -- PAUSE must not change RISK_HALTED into PAUSED: that would remove
+   -- the forced next-fresh protective CLOSE path from worker_record.
+   -- Acknowledging PAUSE is safe, while RESUME remains forbidden.
+   if a='RESUME' then raise exception 'RISK_HALT_REQUIRES_REVIEW'; end if;
+   return pg_catalog.jsonb_build_object(
+    'id',r.id,'status','RISK_HALTED','symbol',r.symbol,
+    'strategy',r.strategy,'risk_mode',r.risk_mode,'mode','FORWARD_PAPER');
+  end if;
   if a='RESUME' and r.status<>'RUNNING' then
     select count(*) into n from public.veto_chart_paper_agents
      where owner_user_id=u and status='RUNNING';
