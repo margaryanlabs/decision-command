@@ -116,6 +116,8 @@ jobs:
           node --test tests/veto-charts-v176-paper-risk-economics.test.mjs
       - name: Verify V140 consumer Paper chain and legacy mismatch parser
         run: node --experimental-strip-types --test tests/veto-charts-v140-paper-chain.test.mjs
+      - name: Verify transparent Free Plus Pro Research context contract
+        run: npm run test:charts-v178-context
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
