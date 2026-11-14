@@ -30,14 +30,14 @@ export type VetoScanState = "CANDIDATE" | "WAIT" | "UNAVAILABLE";
 export type VetoScanReason =
   | "UNVERIFIED_SOURCE" | "INVALID_MARKET_ID" | "REPLAY_NOT_LIVE"
   | "SOURCE_STALE" | "CANDLE_STALE" | "MISSING_HISTORY" | "BAR_GAPS"
-  | "INVALID_METRIC" | "BREAKOUT_NOT_CONFIRMED" | "TREND_NOT_ALIGNED"
+  | "INVALID_METRIC" | "BREAKOUT_NOT_CONFIRMED" | "BREAKDOWN_NOT_CONFIRMED" | "TREND_NOT_ALIGNED"
   | "VOLUME_NOT_CONFIRMED" | "VOLATILITY_OUT_OF_RANGE";
 export type VetoScanCandidate = {
   instrumentId: string;
   venue: VetoScanObservation["venue"];
   timeframe: AutoChartInterval;
   state: VetoScanState;
-  direction: "LONG_RESEARCH" | null;
+  direction: "LONG_RESEARCH" | "SHORT_RESEARCH" | null;
   reasons: VetoScanReason[];
   evidence: {
     lastCloseTime: number | null;
@@ -45,13 +45,17 @@ export type VetoScanCandidate = {
     sourceFetchedAt: number;
     bars: number;
     recentHigh: number | null;
+    recentLow: number | null;
     lastClose: number | null;
     breakoutPct: number | null;
+    breakdownPct: number | null;
     relativeVolume: number | null;
     atrPct: number | null;
   };
 };
 export type VetoScanConfig = {
+  /** Only research candidates for the requested side; BOTH enables long and short. */
+  side?: "LONG" | "SHORT" | "BOTH";
   lookbackBars?: number;
   minimumVolumeMultiple?: number;
   minAtrPct?: number;
@@ -66,6 +70,7 @@ export function evaluateVetoOpportunity(
   observation: VetoScanObservation,
   config: VetoScanConfig = {},
 ): VetoScanCandidate {
+  const side = config.side ?? "BOTH";
   const lookback = config.lookbackBars ?? 20;
   const minVolume = config.minimumVolumeMultiple ?? 1.2;
   const minAtr = config.minAtrPct ?? 0.15;
@@ -77,12 +82,16 @@ export function evaluateVetoOpportunity(
   const evidence: VetoScanCandidate["evidence"] = {
     lastCloseTime: last?.closeTime ?? null,
     asOf, sourceFetchedAt: fetchedAt, bars: rows.length,
-    recentHigh: null, lastClose: last?.close ?? null,
-    breakoutPct: null, relativeVolume: null, atrPct: null,
+    recentHigh: null, recentLow: null, lastClose: last?.close ?? null,
+    breakoutPct: null, breakdownPct: null, relativeVolume: null, atrPct: null,
   };
-  const result = (state: VetoScanState, reasons: VetoScanReason[]): VetoScanCandidate => ({
+  const result = (
+    state: VetoScanState,
+    reasons: VetoScanReason[],
+    qualifiedSide: "LONG_RESEARCH" | "SHORT_RESEARCH" | null = null,
+  ): VetoScanCandidate => ({
     instrumentId, venue, timeframe, state,
-    direction: state === "CANDIDATE" ? "LONG_RESEARCH" : null, reasons, evidence,
+    direction: state === "CANDIDATE" ? qualifiedSide : null, reasons, evidence,
   });
   if (!/^[A-Za-z0-9:_@.\-]{2,100}$/.test(instrumentId) ||
       (instrumentId.startsWith("BINANCE:") !== (venue === "Binance")))
@@ -100,7 +109,8 @@ export function evaluateVetoOpportunity(
       last.close !== analysis.latestPrice ||
       asOf - last.closeTime > 2 * span + 90_000)
     return result("UNAVAILABLE", ["CANDLE_STALE"]);
-  if (!Number.isInteger(lookback) || lookback < 5 || lookback > 100 ||
+  if (!["LONG", "SHORT", "BOTH"].includes(side) ||
+      !Number.isInteger(lookback) || lookback < 5 || lookback > 100 ||
       !finite(minVolume) || minVolume <= 0 ||
       !finite(minAtr) || !finite(maxAtr) || minAtr < 0 || maxAtr <= minAtr)
     return result("UNAVAILABLE", ["INVALID_METRIC"]);
@@ -122,29 +132,47 @@ export function evaluateVetoOpportunity(
   }
   const previous = rows.slice(-lookback - 1, -1);
   const recentHigh = Math.max(...previous.map(c => c.high));
+  const recentLow = Math.min(...previous.map(c => c.low));
   const baselineVolume = previous.reduce((sum, c) => sum + c.volume, 0) / lookback;
   const ema20 = analysis.ema20.at(-1);
   const ema50 = analysis.ema50.at(-1);
   if (!finite(recentHigh) || recentHigh <= 0 ||
+      !finite(recentLow) || recentLow <= 0 ||
       !finite(last.close) || last.close <= 0 ||
       !finite(baselineVolume) || baselineVolume <= 0 ||
       !finite(ema20) || !finite(ema50) ||
       !finite(analysis.atr14) || analysis.atr14 <= 0)
     return result("UNAVAILABLE", ["INVALID_METRIC"]);
   evidence.recentHigh = recentHigh;
+  evidence.recentLow = recentLow;
   evidence.breakoutPct = bounded((last.close / recentHigh - 1) * 100);
+  // Positive value means last close is BELOW the preceding low (short-side).
+  evidence.breakdownPct = bounded((1 - last.close / recentLow) * 100);
   evidence.relativeVolume = bounded(last.volume / baselineVolume);
   evidence.atrPct = bounded(analysis.atr14 / last.close * 100);
-  if (!finite(evidence.breakoutPct) || !finite(evidence.relativeVolume) ||
-      !finite(evidence.atrPct))
+  if (!finite(evidence.breakoutPct) || !finite(evidence.breakdownPct) ||
+      !finite(evidence.relativeVolume) || !finite(evidence.atrPct))
     return result("UNAVAILABLE", ["INVALID_METRIC"]);
-  const reasons: VetoScanReason[] = [];
-  if (last.close <= recentHigh) reasons.push("BREAKOUT_NOT_CONFIRMED");
-  if (!(last.close > ema20 && ema20 > ema50)) reasons.push("TREND_NOT_ALIGNED");
-  if (evidence.relativeVolume < minVolume) reasons.push("VOLUME_NOT_CONFIRMED");
+  const commonReasons: VetoScanReason[] = [];
+  if (evidence.relativeVolume < minVolume) commonReasons.push("VOLUME_NOT_CONFIRMED");
   if (evidence.atrPct < minAtr || evidence.atrPct > maxAtr)
-    reasons.push("VOLATILITY_OUT_OF_RANGE");
-  return result(reasons.length ? "WAIT" : "CANDIDATE", reasons);
+    commonReasons.push("VOLATILITY_OUT_OF_RANGE");
+  const longReasons = [...commonReasons];
+  if (last.close <= recentHigh) longReasons.push("BREAKOUT_NOT_CONFIRMED");
+  if (!(last.close > ema20 && ema20 > ema50)) longReasons.push("TREND_NOT_ALIGNED");
+  const shortReasons = [...commonReasons];
+  if (last.close >= recentLow) shortReasons.push("BREAKDOWN_NOT_CONFIRMED");
+  if (!(last.close < ema20 && ema20 < ema50)) shortReasons.push("TREND_NOT_ALIGNED");
+  if (side !== "SHORT" && longReasons.length === 0)
+    return result("CANDIDATE", [], "LONG_RESEARCH");
+  if (side !== "LONG" && shortReasons.length === 0)
+    return result("CANDIDATE", [], "SHORT_RESEARCH");
+  // BOTH: explain the closer of the two observed research conditions,
+  // but never fabricate a trade direction on a WAIT.
+  const reasons = side === "SHORT" ? shortReasons
+    : side === "LONG" || longReasons.length <= shortReasons.length
+      ? longReasons : shortReasons;
+  return result("WAIT", reasons);
 }
 
 /** Bounded, deterministic ranking. Distinct venues are NEVER coalesced. */
@@ -159,8 +187,10 @@ export function scanVetoOpportunities(
   };
   return observations.map(obs => evaluateVetoOpportunity(obs, config))
     .sort((a, b) => stateOrder[a.state] - stateOrder[b.state] ||
-      (b.evidence.breakoutPct ?? Number.NEGATIVE_INFINITY) -
-        (a.evidence.breakoutPct ?? Number.NEGATIVE_INFINITY) ||
+      (Math.max(b.evidence.breakoutPct ?? Number.NEGATIVE_INFINITY,
+        b.evidence.breakdownPct ?? Number.NEGATIVE_INFINITY)) -
+        (Math.max(a.evidence.breakoutPct ?? Number.NEGATIVE_INFINITY,
+        a.evidence.breakdownPct ?? Number.NEGATIVE_INFINITY)) ||
       a.venue.localeCompare(b.venue) ||
       a.instrumentId.localeCompare(b.instrumentId) ||
       a.timeframe.localeCompare(b.timeframe));
