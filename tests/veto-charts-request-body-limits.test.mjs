@@ -7,9 +7,9 @@ const url="https://vetointelligence.com/api/vc-billing/nowpayments/ipn";
 function request(bytes,headers={}){
  return new Request(url,{method:"POST",body:bytes,headers});
 }
-function streamRequest(chunks,onCancel=()=>{}){
+function streamRequest(chunks,onCancel=()=>{},close=true){
  const stream=new ReadableStream({
-  start(controller){for(const chunk of chunks)controller.enqueue(chunk);controller.close();},
+  start(controller){for(const chunk of chunks)controller.enqueue(chunk);if(close)controller.close();},
   cancel(){onCancel();},
  });
  return new Request(url,{method:"POST",body:stream,duplex:"half"});
@@ -25,7 +25,7 @@ test("rejects oversized advertised Content-Length before reading",async()=>{
 });
 test("rejects unadvertised oversized chunked streams and cancels them",async()=>{
  let canceled=false;
- const req=streamRequest([new Uint8Array(48),new Uint8Array(48)],()=>{canceled=true;});
+ const req=streamRequest([new Uint8Array(48),new Uint8Array(48)],()=>{canceled=true;},false);
  assert.equal(await readSmallBody(req,64),null);
  assert.equal(canceled,true);
 });
