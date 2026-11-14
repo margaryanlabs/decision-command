@@ -1,0 +1,28 @@
+/* V172 scoped Obsidian / VETO graphite. Never changes chart canvas or base shell. */
+.v172-source-check{display:grid;gap:10px;min-width:0;background:#0b0d0e;
+ border:1px solid rgba(239,241,244,.14);border-radius:11px;padding:13px;color:#ecedef}
+.v172-source-head{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.v172-source-head strong{display:inline-flex;align-items:center;gap:7px;
+ font:760 10px/1.4 ui-monospace,monospace;letter-spacing:.03em}
+.v172-source-head strong svg{color:#d4776c}
+.v172-source-head small{font:580 10px/1.4 system-ui;color:#b6bdc2}
+.v172-source-check>p{font:520 11px/1.55 system-ui;color:#aeb5bb;margin:0}
+.v172-source-check>button{width:max-content;max-width:100%;min-height:44px;
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid rgba(217,108,96,.38);border-radius:8px;background:#271b1a;
+ color:#e8b2aa;font:720 11px/1.4 system-ui;padding:10px 13px;cursor:pointer}
+.v172-source-check>button:not(:disabled):hover{background:#34221f}
+.v172-source-check>button:disabled{opacity:.55;cursor:wait}
+.v172-source-check>button:focus-visible{outline:2px solid #eaa098;outline-offset:2px}
+.v172-source-result{display:grid;gap:9px;border:1px solid rgba(122,165,151,.25);
+ background:#111716;border-radius:9px;padding:11px}
+.v172-source-result>span{font:790 10px/1.45 ui-monospace,monospace;color:#9ccbb8}
+.v172-source-result>small{font:560 10px/1.55 system-ui;color:#b6c1bf}
+.v172-source-line{display:flex;justify-content:space-between;align-items:center;gap:9px;
+ flex-wrap:wrap;border-top:1px solid rgba(237,242,240,.12);padding-top:9px}
+.v172-source-line strong{font:680 11px/1.45 system-ui}
+.v172-source-line span{color:#ecc38e;font:680 10px/1.4 ui-monospace,monospace}
+.v172-source-unavailable{display:flex;gap:8px;align-items:flex-start;color:#ddb58d!important}
+.v172-source-unavailable svg{flex:none}
+@media(max-width:500px){.v172-source-check{padding:12px}.v172-source-check>button{width:100%}}
+@media(prefers-reduced-motion:reduce){.v172-source-check *{animation:none!important;transition:none!important}}
