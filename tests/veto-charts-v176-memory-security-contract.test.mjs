@@ -93,6 +93,10 @@ test("V176 source calculations always say price marks, NEVER profit or trade per
   "sourceTrust","projectV176DecisionInsert","projectV176ClosedMarks",
  ])assert.ok(domain.includes(text),text);
  assert.match(server,/mark_sha256/);
+ assert.match(server,/planV176MarkAppend\(wanted,prior\.data\)/);
+ assert.match(server,/planV176MarkAppend\(wanted,raced\.data\)/);
+ assert.match(server,/const write=await client\.from\(MARKS\)\.insert\(missing\)/);
+ assert.doesNotMatch(server,/for\(const item of marks\)\s*\{[\s\S]*\.insert\(/);
  assert.match(server,/sameAnchor\(ownerId,existing\.data\.signed_anchor,anchor\)/);
  assert.match(server,/if\(!existing\.data\)return makeV176Ack\("NOT_REGISTERED"\)/);
  assert.doesNotMatch(server,/client\.from\([^)]*\)\.\s*(?:update|delete|upsert)\(/);
