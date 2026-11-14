@@ -22,6 +22,8 @@ import {
 } from "../domain/veto-charts-v176-memory-contract.ts";
 import type {V175FollowupReadout,V175ServerAnchor} from
  "../domain/veto-charts-v175-server-price-path.ts";
+import {validateV176LeasedDue} from
+ "../domain/veto-charts-v176-lease-protocol.ts";
 
 const DECISIONS="veto_chart_memory_decisions_v176";
 const MARKS="veto_chart_memory_marks_v176";
@@ -267,7 +269,12 @@ export async function listV176OwnerMemory(
  }catch{return null;}
 }
 
-export type V176DueOwnerRecord={owner_user_id:string;signed_anchor:V175ServerAnchor};
+export type V176DueOwnerRecord={
+ owner_user_id:string;
+ signed_anchor:V175ServerAnchor;
+ lease_token:string;
+ lease_expires_at_ms:number;
+};
 /** Only service_role may call the queue RPC after isolated QA schema review. */
 export async function loadV176DueOwnerAnchors(limit=6):
  Promise<V176DueOwnerRecord[]|null>{
@@ -275,19 +282,24 @@ export async function loadV176DueOwnerAnchors(limit=6):
  const client=chartsDb();if(!client)return null;
  const cap=Math.min(6,Math.max(1,Math.floor(limit)));
  try{
-  const {data,error}=await client.rpc("veto_chart_memory_due_v176",{
+  const {data,error}=await client.rpc("veto_chart_memory_claim_due_v176",{
    p_limit:cap,
   });
   if(error||!Array.isArray(data))return null;
   const result:V176DueOwnerRecord[]=[];
   for(const row of data){
-   if(!row||typeof row!=="object"||typeof row.owner_user_id!=="string"||
-     !uuid.test(row.owner_user_id)||
+   // Reject malformed, unleased, expired and non-HMAC owner source rows.
+   // The atomic claim is issued exclusively from the Charts service-role
+   // RPC, not client-supplied JSON or an arbitrary source URL.
+   const claimed=validateV176LeasedDue(row,Date.now());
+   if(!claimed||
      !verifyV175OwnerProspectiveAnchor(
-       row.signed_anchor,row.owner_user_id))continue;
+       claimed.signed_anchor,claimed.owner_user_id))continue;
    result.push({
-     owner_user_id:row.owner_user_id,
-     signed_anchor:row.signed_anchor as V175ServerAnchor,
+     owner_user_id:claimed.owner_user_id,
+     signed_anchor:claimed.signed_anchor as V175ServerAnchor,
+     lease_token:claimed.lease_token,
+     lease_expires_at_ms:claimed.lease_expires_at_ms,
    });
   }
   return result.slice(0,cap);
