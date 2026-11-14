@@ -55,7 +55,6 @@ function payloadForSignature(body:AnchorBody):string{
    provenance,storedInOwnerLedger,hasPaperLink,paperRunId,realizedPnlUsd,
    authorizesPaperOrder,authorizesLiveOrder,anchorId});
 }
-const bodyDigest=(body:AnchorBody)=>digest(payloadForSignature(body));
 // 22 signed payload fields + the detached signature; strict against extras.
 const FIELDS=Object.freeze([
  "kind","version","keyId","issuedAtMs","expiresAtMs","ownerTag",
@@ -101,8 +100,8 @@ export function issueV175OwnerProspectiveAnchor(
   return null;
  try{
   const last=input.fourHour.at(-1);
-  const referenceClosedAtMs=last?.openTime===undefined?0:
-    last.openTime+V175_FOUR_HOURS;
+  if(!last)return null;
+  const referenceClosedAtMs=last.openTime+V175_FOUR_HOURS;
   if(!ms(referenceClosedAtMs)||
      referenceClosedAtMs%V175_FOUR_HOURS!==0||
      referenceClosedAtMs>input.asOf||
