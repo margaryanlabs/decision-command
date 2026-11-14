@@ -120,6 +120,7 @@ const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
    price_move_pct:mark.priceMovePct,
    source_fetched_at_ms:view.observedAtMs,
    source_provenance:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED" as const,
+   collection_mode:view.collectionMode,
  };
  // Arrival time may differ between confirmations. The observation fingerprint
  // is therefore based on the immutable price/time/source identity only.
