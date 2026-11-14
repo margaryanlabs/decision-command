@@ -150,7 +150,7 @@ export function VetoChartsV174OutcomeDesk({symbol,market,ru}:{
        receipt:packet,report:study,error:null,
      });
    }catch(e){
-     if(id!==sequence.current||abort.signal.aborted)return;
+     if(id!==sequence.current)return;
      const message=e instanceof Error?e.message:"SOURCE_UNAVAILABLE";
      const error=message==="OUT_OF_RETENTION"?"OUT_OF_RETENTION":
        message==="NOT_YET"?"NOT_YET":"SOURCE_UNAVAILABLE";
