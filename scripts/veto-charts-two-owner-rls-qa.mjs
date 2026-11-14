@@ -53,7 +53,6 @@ const targets=[
   "vc_profiles","vc_watchlist","vc_chart_presets",
   "vc_billing_orders","vc_billing_memberships",
   "vc_billing_notifications","vc_entitlements",
-  "vc_billing_events",
 ];
 const escapeFilter=id=>encodeURIComponent("eq."+id);
 async function rows(table,token,otherId){
@@ -84,5 +83,18 @@ for(const table of targets){
   console.log("PASS cross-owner/guest boundary: "+table+
     " (A:"+resultA+", B:"+resultB+")");
 }
+// Service-only events have no user_id: direct access must reveal zero rows
+// to both signed-in users and guests (read-only, no entitlement writes).
+for(const [label,token] of [["OWNER_A",jwtA],["OWNER_B",jwtB],["GUEST",null]]){
+  const {status,json}=await request("/rest/v1/vc_billing_events?select=id&limit=1",token);
+  if(status===200){
+    assert.ok(Array.isArray(json) && json.length===0,
+      "SERVICE_ONLY_BILLING_EVENT_VISIBLE_TO_"+label);
+  } else {
+    assert.ok([401,403,404].includes(status),
+      "Unexpected billing event access for "+label);
+  }
+}
+console.log("PASS service-only billing events: guest and both owners have no direct access");
 console.log("PASS S01: two confirmed independent Charts owners, own-profile positive control, "+
-  targets.length+" protected tables; private RPC and storage NOT certified");
+  targets.length+" owner-scoped tables plus service-only events; private RPC and storage NOT certified");
