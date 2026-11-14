@@ -28,6 +28,14 @@ test("owner dashboard calls stale valuations historical and shows timestamp",()=
  assert.match(account,/data-v175-paper-snapshot="historical"/);
  assert.match(account,/timeZone:"UTC"/);
 });
+test("a recent exact-slot BUY/HALT contradiction must be shown as unverified",()=>{
+ assert.match(auto,/recentPaperLedgerMismatch/);
+ assert.match(auto,/const tick=run\.ticks\.find\(t=>t\.slot===f\.slot\)/);
+ assert.match(auto,/tick\.decision!==f\.action/);
+ assert.match(auto,/data-v175-ledger-mismatch="true"/);
+ assert.match(auto,/Paper ledger inconsistency/);
+ assert.match(auto,/not a verified Decision/);
+});
 test("notice styles are narrowly scoped to the real Paper overlay",()=>{
  assert.match(css,/\.v74-at-overlay \.v175-paper-valuation-notice/);
  assert.doesNotMatch(css,/\.v75-at-overlay/);
