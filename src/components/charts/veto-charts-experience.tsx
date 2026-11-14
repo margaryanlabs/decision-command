@@ -2387,7 +2387,10 @@ export function VetoChartsExperience() {
 {view.mode!=="clean" && !researchOnlySelected && !replaying &&
               <Suspense fallback={null}>
                 <VetoV169ResearchDesk key={symbol} symbol={symbol}
-                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}/>
+                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
+                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                    result.lastCloseTime!=null &&
+                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
               </Suspense>}
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
