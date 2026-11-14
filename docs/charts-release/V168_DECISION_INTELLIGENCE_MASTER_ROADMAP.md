@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V169)
+# VETO Charts — Decision Intelligence build plan (V168–V170)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -80,6 +80,33 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
 - EMA/SMA/ATR/Donchian numbers are preregisterable hypotheses, **not tested edge**.
 - No persistent Strategy Registry, backtest, forward PnL or live signal in this PR.
 
+## V170 — research registry and local decision evidence (feature branch only)
+- `src/domain/veto-charts-v168-strategy-research.ts` now exports
+  `V168_RESEARCH_RULES`: actual frozen numeric parameters reused by the runtime,
+  not a second hand-maintained rules table. Any change requires a new protocol
+  version and independent evidence cohort.
+- `src/domain/veto-charts-v170-research-evidence.ts`:
+  two versioned, **RESEARCH_ONLY** registry records; asynchronous browser-native
+  SHA-256 hashing of canonical rule metadata, full point-in-time source bars
+  and readout; source-bound `v170-local-` Decision ID.
+- The portable JSON includes **both** separate 1D and 4H fetch clocks, actual
+  closed candle observations, complete calculations and NO_TRADE reasons.
+  Failing source validation never creates a local decision receipt.
+- `verifyV170ResearchReceipt` re-evaluates the original snapshot and digest
+  before accepting a downloaded JSON record. It detects modifications to
+  the exported evidence, but **cannot authenticate the issuer** or prevent a
+  dishonest party from editing data and recalculating hashes.
+- `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
+  local JSON export. It never writes to Supabase or a server Paper Run.
+- `tests/veto-charts-v170-research-evidence.test.mjs` covers deterministic
+  IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
+  malformed input and lack of execution authority. UI contract tests extend
+  the existing V169 test file.
+- **Still missing:** an append-only, owner-scoped prospective server registry,
+  signed/verified source provenance, independent OOS/forward results, and an
+  authenticated Decision→Paper Run→Execution→Outcome link. A local checksum
+  is explicitly NOT a persisted decision or a signature.
+
 ## Program phases and release gates
 
 ### P0 — Inventory & verified foundation (ship gate, release manager)
@@ -94,11 +121,13 @@ all critical tests pass on the *same candidate SHA*. No access leakage across ow
 
 ### P1 — Decision intelligence core (this branch's first slice)
 - **First slice implemented in V169 on isolated branch:** source-bound, read-only multi-TF adapter using existing provider APIs. Exact canonical market IDs; never use Binance metrics on HIP-3 or vice versa. Live multi-device browser tests and commercial rights still pending.
-- Introduce versioned Strategy Registry and switch between Research,
-  Historical Backtest, OOS, Forward Paper, Independently Validated,
-  and *separately* Live Eligible.
-- Freeze per-candidate `decision_id`, strategy digest, input timestamps,
-  parameters, fees, source receipt and all rejected hypotheses before outcomes.
+- **First slice implemented in V170:** frozen client-side Registry and local
+  SHA-256 research receipts for two protocols. A server-approved registry and
+  independent stage transitions remain future work; do not call this
+  OOS, Forward Paper, Independently Validated, or Live Eligible.
+- **Local V170 only:** SHA-256 Decision ID, strategy digest, separate source
+  clocks, full source candles and NO_TRADE reasons for downloadable audit.
+  **Not a durable prospective server registration:** no owner ledger exists yet.
 - Attach existing V125/137 on-chart Decision Surface and V138 Risk Lens only
   after reconciling their scenario definitions with the new strategy receipts.
 **Acceptance:** stable replay of identical closed input yields identical result;
@@ -156,7 +185,7 @@ product launch and Live execution remain separately approved.
 - Preserve existing V155 layout. No global landing/chart redesign.
 
 ## Operational handoff
-1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs`
+1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs tests/veto-charts-v170-research-evidence.test.mjs`
    and `npm run typecheck:charts && npm run typecheck` after checking out this branch.
 2. V169 panel is mounted in **this feature branch only**. Verify frontend renders with source-backed **real** 1D+4H payloads in isolated QA, including API failures and mobile viewport. Do not deploy or expose to production until accepted.
 3. Compare with other Work branches; merge only approved disjoint slices.
@@ -180,3 +209,17 @@ production deploy, or verified live execution.**
 - No source receipt is a signed exchange attestation; no V169 Strategy Desk
   result should enter an owner Paper Run or Strategy Arena without independent
   source verification and forward research evidence.
+
+## Verification checkpoint — V170 (2026-11-14)
+- A controlled V8 functional replay against the exact repository sources
+  passed **25/25 V169+V170 domain test scenarios**. To accommodate the
+  restricted replay environment this used a **mock deterministic digest**:
+  those 25 checks do *not* validate actual browser WebCrypto SHA-256.
+- Actual cryptographic `crypto.subtle.digest("SHA-256", ...)` is used in source,
+  and the Node 22 test file exercises real hashing once CI can start.
+- No successful real Node/npm runner, TypeScript typecheck, React render,
+  provider connectivity, or mobile browser QA is claimed. GitHub Actions
+  still fails at startup before spawning jobs.
+- Parallel Work PR #805 has overlapping Charts code from another base;
+  PR #806 must stay **DRAFT** and must not be merged or deployed without
+  resolving those changes and obtaining the release manager's QA signoff.
