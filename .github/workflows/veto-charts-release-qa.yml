@@ -96,6 +96,10 @@ jobs:
           fi
       - name: Verify bounded Charts billing and webhook body parser
         run: node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
+      - name: Certify Paper Bot mark freshness and UX history disclosures
+        run: |
+          node --experimental-strip-types --test tests/veto-charts-paper-valuation-freshness.test.mjs
+          node --test tests/veto-charts-v175-paper-ui-contract.test.mjs
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
