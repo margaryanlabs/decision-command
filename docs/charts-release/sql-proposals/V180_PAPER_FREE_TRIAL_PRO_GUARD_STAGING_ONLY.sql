@@ -31,7 +31,8 @@ declare u uuid := (select auth.uid());
  v_closed bigint:=0;
 begin
  if u is null then raise exception 'SIGN_IN_REQUIRED'; end if;
- if a not in ('START','PAUSE','RESUME') then raise exception 'INVALID_ACTION'; end if;
+ if p_action is null or a not in ('START','PAUSE','RESUME')
+  then raise exception 'INVALID_ACTION'; end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(u::text));
  -- Run access is owner-serialized and never trusts client plan claims.
  -- PAUSE remains available after expiry, revoke or backend downtime.
@@ -57,7 +58,8 @@ begin
   end if;
  end if;
  if a='START' then
-  if s not in ('BTC','ETH','SOL') or st not in ('VETO_GUARDED','MOMENTUM','MEAN_REVERSION','BREAKOUT')
+  if p_symbol is null or p_strategy is null or p_risk is null
+   or s not in ('BTC','ETH','SOL') or st not in ('VETO_GUARDED','MOMENTUM','MEAN_REVERSION','BREAKOUT')
     or risk not in ('conservative','balanced','aggressive')
     then raise exception 'INVALID_CONFIGURATION'; end if;
   if p_initial_usd is null or p_initial_usd<1 or p_initial_usd>1000000000000
