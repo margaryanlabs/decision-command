@@ -120,7 +120,8 @@ export async function registerV176ServerDecision(
  * The exact same result on a re-fetch is idempotent; a disagreement never
  * rewrites older evidence. */
 const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
- mark:V175FollowupReadout["marks"][number]):V176MarkInsert=>{
+ mark:V175FollowupReadout["marks"][number],
+ leaseToken:string|null):V176MarkInsert=>{
  const record={
    owner_user_id:ownerId,
    anchor_id:anchor.anchorId,
@@ -131,6 +132,7 @@ const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
    source_fetched_at_ms:view.observedAtMs,
    source_provenance:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED" as const,
    collection_mode:view.collectionMode,
+   lease_token:leaseToken,
  };
  // Arrival time may differ between confirmations. The observation fingerprint
  // is therefore based on the immutable price/time/source identity only.
@@ -145,6 +147,7 @@ const markRow=(ownerId:string,anchor:V175ServerAnchor,view:V175FollowupReadout,
 
 export async function appendV176ServerMarks(
  ownerId:string,rawAnchor:unknown,view:V175FollowupReadout,
+ leaseToken?:string,
 ):Promise<V176MemoryAck>{
  if(!v176MemoryWriteEnabled())return makeV176Ack("DISABLED");
  if(!verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId))
@@ -152,6 +155,12 @@ export async function appendV176ServerMarks(
  const anchor=rawAnchor as V175ServerAnchor;
  const marks=projectV176ClosedMarks(anchor,view);
  if(!marks)return makeV176Ack("INVALID_SOURCE");
+ const scheduled=view.collectionMode==="SCHEDULED_SERVER_SWEEP";
+ if((scheduled&&(!leaseToken||!uuid.test(leaseToken)))||
+    (!scheduled&&leaseToken!==undefined))
+   return makeV176Ack("INVALID_SOURCE");
+ // The DB BEFORE INSERT trigger independently verifies that a scheduled
+ // token matches the current UNEXPIRED owner/anchor operational lease.
  const client=chartsDb();
  if(!client)return makeV176Ack("UNAVAILABLE");
  try{
@@ -165,7 +174,8 @@ export async function appendV176ServerMarks(
   // Preflight ALL available horizons before writing any. In particular,
   // a conflicting 6h mark must not cause an earlier 1h mark to be committed
   // as a misleading partial success.
-  const wanted=marks.map(item=>markRow(ownerId,anchor,view,item.mark));
+  const wanted=marks.map(item=>
+   markRow(ownerId,anchor,view,item.mark,leaseToken??null));
   if(wanted.length===0)
    return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
   const readMarks=async()=>{
@@ -210,9 +220,11 @@ export type V176AttemptStatus=
  * encounter the same due item until storage recovers. */
 export async function appendV176SweepAttempt(
  ownerId:string,rawAnchor:unknown,status:V176AttemptStatus,reason:string,
+ leaseToken:string,
 ):Promise<boolean>{
  if(!v176MemoryWriteEnabled()||
     !verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId)||
+    !uuid.test(leaseToken)||
     !/^[A-Z_]{3,80}$/.test(reason))return false;
  const anchor=rawAnchor as V175ServerAnchor;
  const client=chartsDb();
@@ -223,6 +235,7 @@ export async function appendV176SweepAttempt(
      !sameAnchor(ownerId,previous.data.signed_anchor,anchor))return false;
   const result=await client.from("veto_chart_memory_attempts_v176").insert({
     owner_user_id:ownerId,anchor_id:anchor.anchorId,status,reason,
+    lease_token:leaseToken,
   });
   return !result.error;
  }catch{return false;}
