@@ -29,14 +29,15 @@ const showStatus=(state:LoadState,stale:boolean,ru:boolean)=>{
   return ru?"Загрузка только по запросу. Никаких ордеров.":"On-demand only. No order execution.";
 };
 
-export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
+export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historicalViewport}:{
   symbol:string;market:VetoMarket|null;ru:boolean;replaying:boolean;
+  historicalViewport:boolean;
 }){
   const [expanded,setExpanded]=useState(false);
   const [refreshKey,setRefreshKey]=useState(0);
   const [clock,setClock]=useState(0);
   const [state,setState]=useState<LoadState>(initial);
-  const eligible=!replaying&&!!researchV169Identity(symbol,market);
+  const eligible=!replaying&&!historicalViewport&&!!researchV169Identity(symbol,market);
   useEffect(()=>{
     if(!expanded)return;
     const tick=()=>setClock(Date.now());
@@ -48,7 +49,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
       window.removeEventListener("focus",tick);};
   },[expanded]);
   useEffect(()=>{
-    if(!expanded || replaying || !market || !researchV169Identity(symbol,market)){
+    if(!expanded || replaying || historicalViewport || !market || !researchV169Identity(symbol,market)){
       setState(initial);
       return;
     }
@@ -79,9 +80,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
       });
     }).finally(()=>window.clearTimeout(timeout));
     return ()=>{active=false;controller.abort();window.clearTimeout(timeout);};
-  },[expanded,refreshKey,symbol,market?.coin,market?.venue,market?.kind,
-    market?.binanceMarket,market?.binanceSymbol,market?.quote,market?.base,
-    market?.dex,market?.assetClass,replaying]);
+  },[expanded,refreshKey,symbol,market,replaying,historicalViewport]);
   const stale=state.fetchedAt!==null &&
     (clock-state.fetchedAt>MAX_VISIBLE_AGE||clock<state.fetchedAt);
   const results=useMemo(()=>{
@@ -107,6 +106,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
       </p>
       {!eligible?<p role="status" className="v169-blocked"><ShieldAlert size={15}/>
         {replaying?(ru?"Replay: текущие исследовательские сигналы скрыты.":"Replay: current research signals withheld."):
+          historicalViewport?(ru?"Просмотр исторического участка: текущий исследовательский срез скрыт. Вернитесь к последним свечам.":"Historical viewport: current research withheld. Return to latest bars."):
           (ru?"Поддерживаются только проверенные native BTC/ETH perpetual и Binance BTC/ETH USDT spot/perpetual.":"Only verified native BTC/ETH perpetual and Binance BTC/ETH USDT spot/perpetual supported.")}
       </p>:<>
         <div className="v169-actions">
