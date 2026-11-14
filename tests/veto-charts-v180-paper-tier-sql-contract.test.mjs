@@ -14,9 +14,33 @@ const worker=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart
 test("V180 is a review-only, 3-function composite staging proposal",()=>{
  assert.match(sql,/NOT EXECUTED\. NOT IN supabase\/migrations/);
  assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,3);
- assert.match(sql,/\bbegin;\s*CREATE OR REPLACE FUNCTION/);
+ assert.match(sql,/\bbegin;\s*-- Mandatory permission preflight/);
  assert.match(sql,/\$function\$;\s*commit;\s*$/);
  assert.doesNotMatch(sql,/\bDROP TABLE\b|\bTRUNCATE\b|\bALTER ROLE\b|\bGRANT EXECUTE\b/i);
+});
+test("preflight refuses missing or overexposed security-definer RPCs before DDL",()=>{
+ const preflight=sql.slice(sql.indexOf("DO $v180_permissions$"),
+  sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_control"));
+ assert.ok(preflight.length>500);
+ for(const rpc of ["veto_chart_paper_control","veto_chart_paper_worker_list",
+  "veto_chart_paper_worker_record"])
+  assert.match(preflight,new RegExp("public\\."+rpc+"\\("));
+ assert.match(preflight,/pg_catalog\.to_regprocedure/);
+ assert.match(preflight,/pg_catalog\.has_function_privilege\('anon'/);
+ assert.match(preflight,/pg_catalog\.has_function_privilege\('authenticated',v_record/);
+ assert.match(preflight,/pg_catalog\.has_function_privilege\('service_role',v_record/);
+ assert.match(preflight,/V180_REQUIRED_EXISTING_RPC_MISSING/);
+ assert.match(preflight,/V180_EXISTING_RPC_GRANTS_UNSAFE/);
+ assert.doesNotMatch(preflight,/\bGRANT\b|\bREVOKE\b/);
+});
+test("billing and modeled Paper ledgers cannot be directly writable by clients",()=>{
+ const preflight=sql.slice(sql.indexOf("DO $v180_permissions$"),
+  sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_control"));
+ for(const name of ["veto_chart_paper_agents","veto_chart_paper_fills",
+  "vc_billing_memberships","vc_entitlements"])
+  assert.match(preflight,new RegExp("'public\\."+name+"'"));
+ assert.match(preflight,/pg_catalog\.has_table_privilege\('authenticated'/);
+ assert.match(preflight,/V180_BILLING_OR_LEDGER_DML_GRANTS_UNSAFE/);
 });
 test("all three SQL functions are scoped to the existing Charts namespace and fixed search path",()=>{
  for(const source of [control,list,worker]){
