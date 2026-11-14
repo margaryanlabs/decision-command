@@ -118,3 +118,33 @@ npm run qa:charts-v177-integrated
   **не имеет платного tier gate и фактического Free 3-trade лимита**.
   До staging DB/RPC/worker migration и RLS A/B тестов нельзя объявлять
   Paper Bot ограниченным Pro или Free demo в 3 сделки.
+
+
+## 8. V180 — direct Supabase Paper RPC Free/Pro staging gate
+
+Подробная приёмка:
+`docs/charts-release/V180_PAPER_FREE_TRIAL_PRO_STAGING_ACCEPTANCE_20261114.md`.
+Объединённый, **не выполненный** SQL proposal:
+`docs/charts-release/sql-proposals/V180_PAPER_FREE_TRIAL_PRO_GUARD_STAGING_ONLY.sql`.
+
+- Control START/RESUME: Pro только по существующей действующей consumer
+  membership или legacy entitlement; revoked deny. Free: один active,
+  не более 1000 USD virtual seed и **3 lifetime CLOSED virtual trades**.
+- Worker: owner advisory lock до run row lock, fresh-only price, полный
+  owner CLOSE quota across runs; уже открытые virtual longs при истечении
+  trial/Pro не зависают, а моделируются CLOSED на **следующей свежей цене**.
+  Сохраняется V175 risk-halt emergency exit и provenance BUY/CLOSE.
+- PAUSE разрешён и без платежей. NULL action/config явно отклоняются
+  для защиты от обхода прямого RPC (`NULL NOT IN` в PostgreSQL не TRUE).
+- Убедились read-only проверкой: у `veto_chart_paper_control` только
+  authenticated/service EXECUTE; у worker функций — только service.
+  Все таблицы Paper и memberships защищены RLS и запретом authenticated
+  INSERT/UPDATE/DELETE. Реальных приватных Paper владельцев сейчас **0**.
+- **14/14 выполненных в V8 контрактных тестов** на точных GitHub SQL
+  blobs PASS; `npm run test:charts-v180-paper` внесён в CI/QA.
+  Нет подтверждения PostgreSQL compilation, disposable staging, реальных
+  owner A/B и фактической доставки fresh ticks.
+- Этот composite SQL proposal **заменяет старый V175 worker proposal** при
+  staged QA, нельзя применять оба поверх друг друга.
+- **Production после этого кода не менялся. Для релиза Paper trial
+  НЕ считается внедрённым до серверной миграции и полной проверки.**
