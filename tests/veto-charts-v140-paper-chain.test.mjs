@@ -88,3 +88,38 @@ test("V140 UI reads only through Charts RPC and revokes stale owner records",()=
  assert.match(paper,/key=\{run\.id\+"\:"\+authRevision/);
  assert.doesNotMatch(src,/veto_chart_paper_control|\.from\(|localStorage|submitOrder|placeOrder/);
 });
+
+
+test("V176 shows historical HALT/BUY contradictory fill as a mismatch, never as an open outcome",()=>{
+ const bad={...rec("OPEN_NO_REALIZED_OUTCOME"),
+  decision:"HALT",state:"JOIN_MISSING_OR_MISMATCH"};
+ const parsed=parseV140PaperDecisionChain(envelope(bad),RUN,true);
+ assert.ok(parsed);
+ assert.equal(parsed.records[0].decision,"HALT");
+ assert.equal(parsed.records[0].execution,"BUY");
+ assert.equal(parsed.records[0].state,"JOIN_MISSING_OR_MISMATCH");
+ assert.equal(parsed.records[0].realized_pnl_usd,null);
+ assert.equal(parsed.records[0].outcome_id,null);
+});
+test("V176 never converts HALT discrepancy into verified open/close trade",()=>{
+ const bad={...rec("OPEN_NO_REALIZED_OUTCOME"),
+  decision:"HALT",state:"JOIN_MISSING_OR_MISMATCH"};
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,state:"OPEN_NO_REALIZED_OUTCOME"}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,state:"CLOSED_MODELED_OUTCOME"}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,execution_id:null}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,execution:null}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,realized_pnl_usd:12}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,outcome_id:EXEC}),RUN,true),null);
+ assert.equal(parseV140PaperDecisionChain(envelope({...bad,decision:"WAIT"}),RUN,true),null);
+});
+test("V176 SQL proposal restores visibility without relaxing owner scope or writing to ledger",()=>{
+ const sql=read("../docs/charts-release/sql-proposals/V176_V140_HALT_FILL_VISIBILITY_STAGING_ONLY.sql");
+ assert.match(sql,/NOT EXECUTED, NOT A MIGRATION/);
+ assert.match(sql,/t\.decision='HALT' AND f\.id IS NOT NULL/);
+ assert.match(sql,/a\.owner_user_id=v_uid/);
+ assert.match(sql,/a\.public_observer IS TRUE/);
+ assert.match(sql,/p_limit>40/);
+ assert.match(sql,/WHEN r\.fill_id IS NULL OR r\.decision IS DISTINCT FROM r\.fill_action/);
+ assert.match(sql,/'authorizes_real_trade',false/);
+ assert.doesNotMatch(sql,/\bINSERT INTO\b|\bDELETE FROM\b|\bUPDATE public\./i);
+});

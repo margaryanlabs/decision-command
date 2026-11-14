@@ -10,13 +10,25 @@ on:
       # Stacked V58+ PRs target their preceding feature branch rather than
       # main, and must not silently skip the Chromium release gate.
       - "feature/veto-charts-*"
+      # Active consumer release candidates, not only historical feature stacks.
+      - "release/veto-charts-*"
+      - "release-candidate/veto-charts-*"
+      - "qa/veto-charts-*"
     paths:
       - ".github/workflows/veto-charts-release-qa.yml"
+      - ".github/workflows/veto-charts-*.yml"
       - "src/components/charts/**"
       - "src/domain/**"
       - "src/data/market/**"
       - "review/charts/**"
       - "scripts/charts-*.mjs"
+      - "scripts/veto-charts-*.mjs"
+      - "src/lib/veto-charts-*.ts"
+      - "src/routes/api.charts-*"
+      - "src/routes/api.vc-billing.*"
+      - "src/routes/api.payments.now.*"
+      - "supabase/migrations/**"
+      - "docs/charts-release/sql-proposals/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
       - "tests/veto-watch-archive.test.mjs"
@@ -53,6 +65,48 @@ jobs:
           cache: npm
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Integration-guard fixture tests (fail closed)
+        run: node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
+      - name: Run proposed Scanner QA when Scanner is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-opportunity-scanner.ts ]]; then
+            npm run test:charts-opportunity-scanner
+          else
+            echo "Scanner not present in this source revision"
+          fi
+      - name: Run V168-V174 research QA when research is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-charts-v168-strategy-research.ts ]]; then
+            shopt -s nullglob
+            suites=(tests/veto-charts-v168-*.test.mjs
+                    tests/veto-charts-v169-*.test.mjs
+                    tests/veto-charts-v170-*.test.mjs
+                    tests/veto-charts-v171-*.test.mjs
+                    tests/veto-charts-v172-*.test.mjs
+                    tests/veto-charts-v173-*.test.mjs
+                    tests/veto-charts-v174-*.test.mjs)
+            if (( ${#suites[@]} == 0 )); then
+              echo "V168 research module exists without tests" >&2
+              exit 1
+            fi
+            node --experimental-strip-types --test "${suites[@]}"
+          else
+            echo "V168 research not present in this source revision"
+          fi
+      - name: Verify bounded Charts billing and webhook body parser
+        run: node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
+      - name: Certify Paper Bot mark freshness and UX history disclosures
+        run: |
+          node --experimental-strip-types --test tests/veto-charts-paper-valuation-freshness.test.mjs
+          node --test tests/veto-charts-v175-paper-ui-contract.test.mjs
+      - name: Certify Paper risk gate economics, provenance and SQL proposal (no SQL execution)
+        run: |
+          node --test tests/veto-charts-v175-risk-halt-sql-contract.test.mjs
+          node --test tests/veto-charts-v176-paper-risk-economics.test.mjs
+      - name: Verify V140 consumer Paper chain and legacy mismatch parser
+        run: node --experimental-strip-types --test tests/veto-charts-v140-paper-chain.test.mjs
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.

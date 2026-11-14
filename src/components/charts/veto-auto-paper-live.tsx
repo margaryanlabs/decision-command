@@ -11,9 +11,11 @@ import {fetchCandles,type Candle} from "@/data/market/market-intelligence";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
+import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
+import "./veto-charts-v175-paper-valuation.css";
 import "./veto-charts-commerce-milestone.css";
 
 // Isolated consumer auth: never reuse institutional Decision Command sessions.
@@ -26,7 +28,7 @@ const controlledAccountAccess=
 
 type Tick={slot:string;observed_at:string;market_price:number;equity_usd:number;
  decision:string;reason:string;recorded_at:string;source:string};
-type Fill={id:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
+type Fill={id:string;slot?:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
  modeled_price:number;market_price:number;notional_usd:number;fee_usd:number;
  pnl_usd:number;reason:string;source:string};
 type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
@@ -182,6 +184,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const [error,setError]=useState("");
  const [picked,setPicked]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
+ const [valuationNow,setValuationNow]=useState(()=>Date.now());
  const [authRevision,setAuthRevision]=useState(0);
  const generation=useRef(0);
  const formerOwner=useRef<string|null>(null);
@@ -253,6 +256,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
  },[refresh]);
  useEffect(()=>{void refresh();},[refresh,authRevision]);
+ // Quote freshness must expire on screen, even when provider requests hang.
+ useEffect(()=>{
+  const timer=window.setInterval(()=>setValuationNow(Date.now()),10_000);
+  return()=>window.clearInterval(timer);
+ },[]);
  const totalVerifiedClosedTrades=owner?verifiedChartsForwardClosedTrades(owner,runs):0;
  const membershipMilestone=Boolean(membershipPlan==="FREE" && owner && totalVerifiedClosedTrades>=3);
  const run=selected==="observer"?observer:
@@ -294,8 +302,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const rate=closed.length?100*wins/closed.length:null;
  const dd=run&&num(run.high_water)>0?
   Math.max(0,100*(num(run.high_water)-num(run.equity))/num(run.high_water)):0;
- const alive=Boolean(run?.status==="RUNNING"&&run.last_observed_at&&
-  Date.now()-Date.parse(run.last_observed_at)<160000&&Date.now()>=Date.parse(run.last_observed_at));
+ const valuation=assessVetoPaperValuation(run,valuationNow);
+ const alive=valuation.isCurrent;
+ // Only compare exact persisted slots that are present in both bounded RPC
+ // lists. Older/missing ticks are not proof of a mismatch.
+ const recentPaperLedgerMismatch=Boolean(run?.fills.some(f=>{
+  if(typeof f.slot!=="string")return false;
+  const tick=run.ticks.find(t=>t.slot===f.slot);
+  return tick!==undefined&&tick.decision!==f.action;
+ }));
  const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
  const amount=Number(capital);
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
@@ -434,14 +449,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     </div>
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
     <div className="v75-live-command">
-     <div className="v75-live-balance">
+     <div className="v75-live-balance" data-paper-valuation={valuation.state}>
       <div className="v75-live-chip"><i data-live={alive}/><span>
        {run?.public_observer?"VETO PUBLIC PAPER AGENT":"VETO PERSONAL PAPER AGENT"}</span>
        <b>{loading&&!run?"CONNECTING":run?.status??"OFFLINE"}</b>
       </div>
-      <small>{ru?"Виртуальный капитал":"Virtual equity"}</small>
-      <div><strong>{run?fmt(run.equity):"—"}</strong>
-       <span data-pnl={pnl>=0?"up":"down"}>{run?(pnl>=0?"+":"")+fmt(pnl):"—"}</span></div>
+      <small>{alive?(ru?"Виртуальный капитал · свежая оценка":"Virtual equity · fresh mark"):
+        (ru?"Виртуальный капитал · исторический снимок":"Virtual equity · historical snapshot")}</small>
+      <div><strong>{run&&valuation.hasRecordedMark?fmt(run.equity):"—"}</strong>
+       <span data-pnl={pnl>=0?"up":"down"}>
+        {run&&valuation.hasRecordedMark?(pnl>=0?"+":"")+fmt(pnl):"—"}
+       </span></div>
       <footer><span>{run?.symbol??"BTC"} / USD</span>
        <span>{run?"START "+fmt(run.initial):"—"}</span>
        <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
@@ -461,6 +479,32 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
      </div>
     </div>
+    {run&&!valuation.isCurrent&&<div className="v175-paper-valuation-notice"
+      data-v175-valuation-state={valuation.state} role="status">
+      <strong>{valuation.state==="RISK_HALTED_OPEN"?
+        (ru?"РИСК-СТОП · виртуальная позиция всё ещё открыта":
+         "RISK HALT · virtual position remains open"):
+        valuation.state==="UNVERIFIED_SNAPSHOT"?
+        (ru?"Оценка Paper Bot не подтверждена":"Paper valuation unavailable"):
+        (ru?"Нет актуальной оценки Paper Bot":"No current Paper valuation")}</strong>
+      <span>{valuation.state==="RISK_HALTED_OPEN"?
+       (ru?"После остановки бот не переоценивает открытую позицию. Последний PnL не является текущим, защитное закрытие не подтверждено.":
+        "This risk-halted bot no longer marks its open position. The last PnL is historical; no protective close is confirmed."):
+       (ru?"Показаны последние записанные значения, а не текущая рыночная стоимость.":
+        "Values are the last recorded server snapshot, not current market equity.")}</span>
+      {valuation.hasRecordedMark&&<time dateTime={run.last_observed_at??undefined}>
+       {ru?"Последняя оценка":"Last mark"}: {clock(run.last_observed_at,ru)} UTC
+      </time>}
+    </div>}
+    {run&&recentPaperLedgerMismatch&&
+     <div className="v175-paper-valuation-notice" data-v175-ledger-mismatch="true"
+      role="alert">
+      <strong>{ru?"Несоответствие Paper-журнала":"Paper ledger inconsistency"}</strong>
+      <span>{ru?
+       "Есть исполнение BUY/CLOSE, которому соответствует другое решение на том же серверном слоте. Этот участок истории нельзя считать подтверждённой цепочкой Decision → Paper → Outcome.":
+       "A modeled BUY/CLOSE fill disagrees with the decision on the exact same server slot. This part of the ledger is not a verified Decision → Paper → Outcome chain."}
+      </span>
+     </div>}
     <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
       <div className="v75-engine-title">
        <div><small>VETO / PAPER ENGINE 01</small>
@@ -497,7 +541,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     <section className="v75-market-panel">
      <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
       <h2>{run?.symbol??"BTC"} <span>/ USD</span> <small>5M</small></h2></div>
-      <div><strong>{fmt(run?.last_price)}</strong><small>{alive?"PUBLIC MID · FORWARD PAPER":"SERVER QUOTE PENDING"}</small></div>
+      <div><strong>{valuation.hasRecordedMark?fmt(run?.last_price):"—"}</strong>
+        <small>{alive?"SERVER PAPER MARK · RECENT":"LAST PAPER MARK · NOT LIVE"}</small></div>
      </div>
      {run?<MarketPlot run={run} bars={bars} onSelect={setPicked} selected={fill?.id??null} ru={ru}/>:
        <div className="v75-no-market">{ru?"Нет подтверждённых серверных данных":"No confirmed server data"}</div>}

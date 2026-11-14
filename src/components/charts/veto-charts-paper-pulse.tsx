@@ -90,7 +90,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
    <div><small>БОТОВ</small><strong>{state.runs.length}</strong></div>
    <div><small>СВЕЖИЙ HEARTBEAT</small><strong>{active}</strong></div>
    <div><small>ОЖИДАЮТ СЕРВЕР</small><strong>{stale}</strong></div>
-   <div><small>ПОСЛЕДНИЙ БОТ · EQUITY</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
+   <div><small>ПОСЛЕДНИЙ БОТ · EQUITY SNAPSHOT</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
   <div className="vc128-bot-list" aria-label="Личные Paper-боты">
     {ordered.slice(0,3).map(r=>{
@@ -105,14 +105,27 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
           <span className="vc128-bot-decision">{r.last_decision}</span>
         </div>
         <div className="vc128-bot-values">
-          <div><small>SERVER PAPER EQUITY</small><strong>{currency(r.equity)}</strong></div>
-          <div><small>Δ EQUITY / VIRTUAL</small>
+          <div><small>{isLive?"SERVER PAPER EQUITY · RECENT":"LAST RECORDED PAPER EQUITY"}</small><strong>{currency(r.equity)}</strong></div>
+          <div><small>{isLive?"Δ EQUITY / VIRTUAL":"HISTORICAL Δ / PAPER ONLY"}</small>
             <strong data-v128-delta={delta<0?"negative":delta>0?"positive":"flat"}>
              {delta>0?"+":""}{currency(delta)}</strong></div>
         </div>
+        {!isLive&&<p className="vc125-pulse-msg" data-v175-paper-snapshot="historical">
+          <Clock3 size={13}/>
+          {r.status==="RISK_HALTED"?
+           "Paper Bot остановлен по риску. Показана последняя сохранённая оценка, а не текущий баланс.":
+           "Оценка Paper Bot не обновляется. Не считайте этот PnL текущим."}
+          {r.last_observed_at&&<time dateTime={r.last_observed_at}>
+           {" · "+new Date(r.last_observed_at).toLocaleString("ru-RU",{
+             timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
+           })+" UTC"}
+          </time>}
+        </p>}
         <div className="vc128-bot-footer">
           <span><Clock3 size={12}/>{r.last_observed_at?
-            (isLive?"Сервер наблюдает":"Нет свежего heartbeat"):"Нет наблюдения"}</span>
+            (isLive?"Сервер наблюдает":r.status==="RISK_HALTED"?
+              "RISK HALTED · последняя оценка, не live":
+              "Нет свежего heartbeat · историческая оценка"):"Нет наблюдения"}</span>
           <button type="button" onClick={()=>{
             if(onOpenBot)onOpenBot(r.id);else onOpenBots();
           }}>Открыть бота <ArrowUpRight size={14}/></button>

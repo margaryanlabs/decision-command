@@ -1,7 +1,7 @@
 /** Parse the exact read-only server projection; never synthesize a fill or outcome. */
 export type PaperChainRecord={
   decision_id:string;paper_run_id:string;slot:string;
-  decision:"BUY"|"CLOSE";market_price:number;observed_at:string;recorded_at:string;
+  decision:"BUY"|"CLOSE"|"HALT";market_price:number;observed_at:string;recorded_at:string;
   execution_id:string|null;execution:"BUY"|"CLOSE"|null;
   execution_recorded_at:string|null;modeled_price:number|null;fee_usd:number|null;
   outcome_id:string|null;realized_pnl_usd:number|null;
@@ -38,7 +38,7 @@ export function parseV140PaperDecisionChain(raw:unknown,expectedId:string,
       !uuid(item["paper_run_id"])||typeof item["decision_id"]!=="string"||
       !item["decision_id"].startsWith(expectedId+"/")||
       !time(item["slot"])||!time(item["observed_at"])||!time(item["recorded_at"])||
-      (item["decision"]!=="BUY"&&item["decision"]!=="CLOSE")||
+      (item["decision"]!=="BUY"&&item["decision"]!=="CLOSE"&&item["decision"]!=="HALT")||
       typeof item["market_price"]!=="number"||!Number.isFinite(item["market_price"])||item["market_price"]<=0||
       (item["execution_id"]!==null&&!uuid(item["execution_id"]))||
       (item["execution"]!==null&&item["execution"]!=="BUY"&&item["execution"]!=="CLOSE")||
@@ -54,6 +54,11 @@ export function parseV140PaperDecisionChain(raw:unknown,expectedId:string,
         item["state"] as string))return null;
     if(item["audit_record_status"]==="V117_AUDIT_RECORDS_PRESENT"&&
       (item["decision_audit_hash"]===null||item["execution_audit_hash"]===null))return null;
+    // The only permitted HALT event is an explicitly flagged historic
+    // execution/tick contradiction, not a synthetic BUY or realized outcome.
+    if(item["decision"]==="HALT"&&
+      (item["state"]!=="JOIN_MISSING_OR_MISMATCH"||
+       item["execution_id"]===null||item["execution"]===null))return null;
     if(item["state"]==="OPEN_NO_REALIZED_OUTCOME"&&
       (item["decision"]!=="BUY"||item["execution"]!=="BUY"||item["execution_id"]===null||
       item["outcome_id"]!==null||item["realized_pnl_usd"]!==null))return null;
