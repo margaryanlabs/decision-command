@@ -63,6 +63,7 @@ on:
       - 'src/domain/veto-charts-v176-lease-protocol.ts'
       - 'tests/veto-charts-v176-lease-protocol.test.mjs'
       - 'tests/veto-charts-v176-lease-storage-contract.test.mjs'
+      - 'scripts/veto-charts-v176-ssr-http-smoke.mjs'
       - 'docs/charts-release/sql-proposals/V171_CLIENT_RESEARCH_JOURNAL_REVIEW_ONLY.sql'
       - 'tests/veto-charts-v168-strategy-research.test.mjs'
       - '.github/workflows/veto-charts-v168-research.yml'
@@ -90,3 +91,9 @@ jobs:
         run: npm run typecheck:charts
       - name: App typecheck
         run: npm run typecheck
+      - name: Build Charts SSR
+        run: |
+          node scripts/generate-route-tree.mjs
+          npx vite build
+      - name: Run actual unauthenticated Nitro HTTP boundary checks
+        run: node scripts/veto-charts-v176-ssr-http-smoke.mjs
