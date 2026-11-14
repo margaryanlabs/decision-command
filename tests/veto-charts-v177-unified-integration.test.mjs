@@ -83,10 +83,11 @@ test("no Paper risk-halt or owner-memory SQL proposal is installed as a migratio
  "docs/charts-release/sql-proposals/V175_RISK_HALTED_FORWARD_EXIT_STAGING_ONLY.sql",
  "docs/charts-release/sql-proposals/V176_V140_HALT_FILL_VISIBILITY_STAGING_ONLY.sql",
  "docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql",
+ "docs/charts-release/sql-proposals/V180_PAPER_FREE_TRIAL_PRO_GUARD_STAGING_ONLY.sql",
  ];
  for(const p of proposals)assert.ok(existsSync(join(root,p)),p);
  const migrations=readdirSync(join(root,"supabase/migrations"));
- assert.ok(!migrations.some(p=>/v175_risk_halted|v176_v140_halt|v176_owner_decision_memory/i.test(p)));
+ assert.ok(!migrations.some(p=>/v175_risk_halted|v176_v140_halt|v176_owner_decision_memory|v180_paper_free_trial/i.test(p)));
 });
 
 test("all V177 QA scripts cover research, Paper, production and remain fail-closed",()=>{
@@ -95,6 +96,7 @@ test("all V177 QA scripts cover research, Paper, production and remain fail-clos
  assert.match(qa,/npm run qa:charts-integration-v174/);
  assert.match(qa,/npm run test:charts-v177-research-forward/);
  assert.match(qa,/npm run test:charts-v177-safety/);
+ assert.match(qa,/npm run test:charts-v180-paper/);
  assert.match(qa,/npm run qa:charts:production/);
  for(const name of ["test:charts-v177-research-forward","test:charts-v177-safety"]){
   const cmd=pkg.scripts[name];
@@ -107,5 +109,6 @@ test("all V177 QA scripts cover research, Paper, production and remain fail-clos
  const workflow=read(".github/workflows/veto-charts-release-qa.yml");
  assert.match(workflow,/qa:charts:production/);
  assert.match(workflow,/test:charts-v177-research-forward/);
+ assert.match(workflow,/npm run test:charts-v180-paper/);
  assert.match(workflow,/tests\/veto-charts-v177-unified-integration\.test\.mjs/);
 });
