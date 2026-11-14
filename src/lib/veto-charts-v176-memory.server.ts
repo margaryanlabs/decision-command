@@ -18,7 +18,7 @@ import {verifyV175OwnerProspectiveAnchor} from
  "./veto-charts-v175-anchor.server.ts";
 import {
  makeV176Ack,projectV176DecisionInsert,projectV176ClosedMarks,
- type V176MemoryAck,type V176MarkInsert,
+ planV176MarkAppend,type V176MemoryAck,type V176MarkInsert,
 } from "../domain/veto-charts-v176-memory-contract.ts";
 import type {V175FollowupReadout,V175ServerAnchor} from
  "../domain/veto-charts-v175-server-price-path.ts";
@@ -168,40 +168,26 @@ export async function appendV176ServerMarks(
   const prior=await readMarks();
   if(prior.error||!Array.isArray(prior.data))
    return makeV176Ack("UNAVAILABLE");
-  const seen=new Map<number,string>();
-  for(const item of prior.data){
-   if(seen.has(item.subsequent_closed_bars))
-    return makeV176Ack("CONFLICT");
-   seen.set(item.subsequent_closed_bars,item.mark_sha256);
-  }
-  for(const item of wanted){
-   const previous=seen.get(item.subsequent_closed_bars);
-   if(previous!==undefined&&previous!==item.mark_sha256)
-    return makeV176Ack("CONFLICT");
-  }
-  const missing=wanted.filter(item=>!seen.has(item.subsequent_closed_bars));
-  if(missing.length===0)
+  const firstPlan=planV176MarkAppend(wanted,prior.data);
+  if(firstPlan.state==="CONFLICT")
+   return makeV176Ack("CONFLICT");
+  if(firstPlan.state==="ALREADY_RECORDED")
    return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
-  // Single SQL INSERT statement for all missing horizons. If another
-  // server wins the PK race, Postgres rolls back this entire statement.
-  // Never use upsert/UPDATE to change the original observed price.
+  const missing=wanted.filter(item=>
+   firstPlan.missingHorizons.includes(item.subsequent_closed_bars));
+  // One transactional SQL INSERT for ALL missing horizons; a concurrent
+  // primary-key conflict aborts the whole statement rather than silently
+  // persisting a partial new outcome. Never mutate an older observation.
   const write=await client.from(MARKS).insert(missing);
   if(!write.error)
    return makeV176Ack("RECORDED",anchor.anchorId,missing.length,true);
   const raced=await readMarks();
   if(raced.error||!Array.isArray(raced.data))
    return makeV176Ack("UNAVAILABLE");
-  const after=new Map<number,string>();
-  for(const item of raced.data){
-   if(after.has(item.subsequent_closed_bars))
-    return makeV176Ack("CONFLICT");
-   after.set(item.subsequent_closed_bars,item.mark_sha256);
-  }
-  if(wanted.some(item=>after.has(item.subsequent_closed_bars)&&
-      after.get(item.subsequent_closed_bars)!==item.mark_sha256))
+  const secondPlan=planV176MarkAppend(wanted,raced.data);
+  if(secondPlan.state==="CONFLICT")
    return makeV176Ack("CONFLICT");
-  if(wanted.every(item=>after.get(item.subsequent_closed_bars)===
-      item.mark_sha256))
+  if(secondPlan.state==="ALREADY_RECORDED")
    return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
   return makeV176Ack("UNAVAILABLE");
  }catch{return makeV176Ack("UNAVAILABLE");}
