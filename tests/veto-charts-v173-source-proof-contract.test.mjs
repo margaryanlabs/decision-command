@@ -48,3 +48,12 @@ test("verify function checks owner and expires, rejects extended authority paylo
  assert.match(issuer,/authorizesPaperOrder:false/);
  assert.match(issuer,/attributablePaperPnlUsd:null/);
 });
+
+test("Charts owner identity is rechecked after asynchronous server response",()=>{
+ assert.match(ui,/const ownerBefore=await client\.auth\.getUser\(\)/);
+ assert.match(ui,/const ownerAfter=await client\.auth\.getUser\(\)/);
+ assert.match(ui,/ownerAfter\.data\.user\?\.id!==ownerBefore\.data\.user\.id/);
+ assert.match(ui,/request\.current/);
+ assert.match(ui,/Date\.now\(\)>=stamp\.expiresAtMs/);
+ assert.match(ui,/document\.addEventListener\("visibilitychange",expire\)/);
+});
