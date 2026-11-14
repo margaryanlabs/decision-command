@@ -140,3 +140,34 @@ The original research decisions still begin from an authenticated user
 request. Automatic future observation operates only after an approved
 cron scheduler is installed. It is NOT yet independent alpha or
 commercial Paper PnL proof.
+
+## V176 SQL and atomic-write audit checkpoint (2026-11-14)
+The **initial V176 SQL proposal was NOT safe to apply**. Source review
+found an accidentally truncated `attempts_v176.reason` constraint and
+duplicated SQL appended after the first `COMMIT;`. Both defects have
+been repaired in the *review-only file*, before any application.
+`tests/veto-charts-v176-sql-integrity.test.mjs` now scans all
+top-level statements, string/dollar quoting, parentheses, three
+`CREATE TABLE` blocks, key constraints, private table grants, app
+immutability triggers and due queue. The exact test bodies passed
+**6/6 in isolated V8 source review** — **NOT PostgreSQL DDL execution**.
+
+`appendV176ServerMarks()` now preflights all three horizons through
+`planV176MarkAppend()`. An old conflicting 24th-bar observation cannot
+cause earlier new marks to be saved before the conflict is detected.
+Missing horizons are written as **one transactional PostgreSQL INSERT**
+instead of individually. After a concurrent primary-key race, it
+rechecks stored digests without UPDATE or UPSERT. The four added pure
+planner scenarios passed **4/4** isolated V8 replay. Existing six
+SSR/schema/owner source contracts rechecked **6/6**.
+
+Four consumer V172/V174/V175/V176 async source/memory panels were fixed
+so network-timeout AbortErrors show a recoverable error instead of
+leaving the interface indefinitely in CHECKING/LOADING. Old-account
+and old-market sequence guards still prevent stale evidence rendering.
+Added **3/3** source-level timeout safety checks.
+
+**Real Node/TypeScript, PostgreSQL parser/migration, protected A/B
+Supabase roles, browser/mobile, production schedules and market
+network remain UNVERIFIED.** These repairs do not authorize deploying
+the feature, configuring secrets, or applying the SQL draft.
