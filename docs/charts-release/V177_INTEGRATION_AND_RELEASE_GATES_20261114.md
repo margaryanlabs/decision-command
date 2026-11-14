@@ -211,3 +211,42 @@ Source-contract V180 **18/18 PASS** (V8 replay exact GitHub blobs),
 `veto-charts` production project, поэтому запрещено выполнять
 proposed CREATE OR REPLACE в нём ради тестов.
 Подробнее: `docs/charts-release/V180_PAPER_FREE_TRIAL_PRO_STAGING_ACCEPTANCE_20261114.md`.
+
+
+## 11. V183 — Альтернативный настоящий QA runner в Render; final Research SSR merge
+
+**Подтверждено независимой проверкой Render Labs**, а не лишь из сообщения
+другого чата: создан отдельный auto-deploy-OFF сервис
+`veto-charts-v176-decision-memory-qa`, Render
+`srv-dbsacvl6e07s739a0sog`, URL
+`https://veto-charts-v176-decision-memory-qa.onrender.com`.
+Сервис строит **Research ветку** `feature/charts-v168-decision-protocol-20261114`
+через `npm ci`, Node tests V168–V176, Charts/full TypeScript
+и `npx vite build`. Проверены `list_deploys` и actual build logs:
+deploy `dep-dbsahblg1s2s73ela5m0`, SHA
+`443b8d030da7ab3c615aabee2945af1b40c0129f`, status live.
+Build logs содержат `tests 198`, `pass 198` и
+`Build successful`. Не путать с **полным QA PR #809**:
+этот сервис НЕ собирал наш combined Paper/V179/V182 snapshot.
+
+Из новейшего Research PR #806 head
+`33b350bffa79c7ad4eb7591f87a63ba9dd49e639`
+относительно ранее перенесённого `a16300b1...`:
+- 2 non-overlap blob SHA внесены точным Git tree port:
+  `src/domain/veto-charts-v176-lease-protocol.ts` (строгая TS4111
+  индексная форма) и отчёт о действительно исполненном Render QA.
+- 2 совпавших маршрута `api.charts-research.ts` и
+  `api.charts-followup.ts` обработаны вручную: добавлены строгие
+  проверки структуры ответа и `obj["anchor"]` без потери
+  серверной `checkChartsPaidCapability(user.id, ...)` **до запроса
+  к провайдеру**. После этого новые 2/2 GitHub-blob source contract
+  checks пройдены; соответствующие тесты включены в уже существующий
+  `test:charts-v179-access`.
+- Остальные PR #809 и production untouched. CI GitHub по-прежнему
+  имеет `startup_failure` и не может заверить combined SHA.
+
+**Рекомендуемое дальше:** не менять существующий тестовый Render,
+поскольку он принадлежит параллельной ветке. Для полной QA необходимо
+отдельно собрать **точно замороженный PR #809 SHA** без merchant
+и service_role secrets в изолированном runner, прогнать все suites,
+затем провести disposable Charts-only PostgreSQL и Owner A/B UI.
