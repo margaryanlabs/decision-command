@@ -118,3 +118,38 @@ test("invalid user rules and missing volume produce explicit UNAVAILABLE states"
   assert.equal(noVolume.state,"UNAVAILABLE");
   assert.ok(noVolume.reasons.includes("INVALID_METRIC"));
 });
+
+test("bearish source-confirmed breakdown produces a SHORT research candidate, not an order",()=>{
+ const bears=Array.from({length:90},(_,i)=>{
+   const open=150-i*.2;
+   return {openTime:BASE+i*SPAN,closeTime:BASE+(i+1)*SPAN-1,
+     open,high:open+.3,low:open-.45,close:open-.15,volume:100,trades:30};
+ });
+ bears[89]={...bears[89],open:131,high:131.5,low:126.8,close:127.2,volume:650};
+ const verified=observe({},bears);
+ const short=evaluateVetoOpportunity(verified);
+ assert.equal(short.state,"CANDIDATE");
+ assert.equal(short.direction,"SHORT_RESEARCH");
+ assert.deepEqual(short.reasons,[]);
+ assert.ok(short.evidence.breakdownPct>0);
+ assert.ok(short.evidence.recentLow>short.evidence.lastClose);
+ assert.equal(Object.hasOwn(short,"order"),false);
+ const shortOnly=evaluateVetoOpportunity(verified,{side:"SHORT"});
+ assert.equal(shortOnly.state,"CANDIDATE");
+ assert.equal(shortOnly.direction,"SHORT_RESEARCH");
+ const longOnly=evaluateVetoOpportunity(verified,{side:"LONG"});
+ assert.equal(longOnly.state,"WAIT");
+ assert.equal(longOnly.direction,null);
+ assert.ok(longOnly.reasons.includes("BREAKOUT_NOT_CONFIRMED"));
+ const blocked=evaluateVetoOpportunity({...verified,sourceVerified:false},{side:"SHORT"});
+ assert.equal(blocked.state,"UNAVAILABLE");
+ assert.equal(blocked.direction,null);
+});
+
+test("scanner rejects invalid direction rule rather than approving any candle",()=>{
+ const bad=evaluateVetoOpportunity(observe(),{side:"BULLISH"});
+ assert.equal(bad.state,"UNAVAILABLE");
+ assert.ok(bad.reasons.includes("INVALID_METRIC"));
+ assert.equal(bad.direction,null);
+});
+
