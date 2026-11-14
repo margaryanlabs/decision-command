@@ -159,7 +159,10 @@ test("V134 controlled public access never creates accounts in browser",()=>{
  assert.match(account,/existingUserOnly\?"login":initialMode/);
  assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
  assert.match(account,/\{!existingUserOnly&&<button type="button"/);
- assert.match(account,/data-v134-controlled-access/);
+ // V172 replaces the obsolete public-access badge with a focused sign-in state.
+ assert.match(account,/!authenticated&&existingUserOnly&&/);
+ assert.match(account,/Вход доступен для существующих аккаунтов/);
+ assert.doesNotMatch(account,/data-v134-controlled-access/);
 });
 
 test("V134 Paper overlay cannot bypass controlled-launch no-signup access",()=>{
