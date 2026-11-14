@@ -162,6 +162,10 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       rawAnchor.storedInOwnerLedger===false&&rawAnchor.hasPaperLink===false&&
       rawAnchor.paperRunId===null&&rawAnchor.realizedPnlUsd===null&&
       rawAnchor.authorizesPaperOrder===false&&rawAnchor.authorizesLiveOrder===false&&
+      ["NO_TRADE","RESEARCH_CANDIDATE"].includes(rawAnchor.adaptiveTrendStatus??"")&&
+      ["NO_TRADE","RESEARCH_CANDIDATE"].includes(rawAnchor.confirmedBreakoutStatus??"")&&
+      typeof rawAnchor.adaptiveTrendReason==="string"&&
+      typeof rawAnchor.confirmedBreakoutReason==="string"&&
       typeof rawAnchor.signature==="string"&&/^[0-9a-f]{64}$/.test(rawAnchor.signature)&&
       typeof rawAnchor.anchorId==="string"&&/^v175-[0-9a-f]{64}$/.test(rawAnchor.anchorId)&&
       typeof rawAnchor.issuedAtMs==="number"&&Number.isSafeInteger(rawAnchor.issuedAtMs)&&
