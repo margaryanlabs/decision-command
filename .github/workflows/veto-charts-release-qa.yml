@@ -92,6 +92,8 @@ jobs:
           else
             echo "V168 research not present in this source revision"
           fi
+      - name: Verify bounded Charts billing and webhook body parser
+        run: node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
