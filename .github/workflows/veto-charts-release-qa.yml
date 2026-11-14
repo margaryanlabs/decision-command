@@ -10,6 +10,10 @@ on:
       # Stacked V58+ PRs target their preceding feature branch rather than
       # main, and must not silently skip the Chromium release gate.
       - "feature/veto-charts-*"
+      # Active consumer release candidates, not only historical feature stacks.
+      - "release/veto-charts-*"
+      - "release-candidate/veto-charts-*"
+      - "qa/veto-charts-*"
     paths:
       - ".github/workflows/veto-charts-release-qa.yml"
       - "src/components/charts/**"
@@ -17,6 +21,9 @@ on:
       - "src/data/market/**"
       - "review/charts/**"
       - "scripts/charts-*.mjs"
+      - "scripts/veto-charts-*.mjs"
+      - "src/lib/veto-charts-*.ts"
+      - "src/routes/api.charts-*"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
       - "tests/veto-watch-archive.test.mjs"
@@ -53,6 +60,8 @@ jobs:
           cache: npm
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Integration-guard fixture tests (fail closed)
+        run: node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
