@@ -122,6 +122,8 @@ test("crossing the bar close during fetch never upgrades an unclosed source row"
  const x=fixture();
  // The 4h response arrived just BEFORE 12:00, even though evaluation is after.
  x.fourHourFetchedAt=NOW-50;
+ // The source fetched before 12:00 cannot contain the 12:00 opening row.
+ x.fourHourRows=x.fourHourRows.slice(0,-1);
  const r=makeV169ResearchInput(x);
  assert.equal(r.status,"READY");
  assert.equal(r.fourHourCount,88);
