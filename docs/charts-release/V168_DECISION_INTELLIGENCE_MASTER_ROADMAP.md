@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V174)
+# VETO Charts — Decision Intelligence build plan (V168–V176)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs tests/veto-charts-v174-outcome-ui-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -215,6 +215,18 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   the next sequential bar closes at **1, 6, and 24 × 4h**. Each mark
   reports the actual bar-close timestamp; these are **bar-count horizons**,
   not a promise that the decision was placed at the bar boundary.
+- `src/components/charts/veto-charts-v174-outcome-desk.tsx` + scoped CSS:
+  **lazily mounted in the existing Strategy Proof Desk on this feature branch
+  only**. User can import their own previously exported V170 JSON (strict
+  250 KB cap), verify it locally, then manually fetch the selected venue's
+  last 200 closed/future-forming 4h rows. The client rejects mixed markets,
+  skipped/out-of-order/duplicate source history and never sends the JSON to
+  a server or Supabase. The Follow-Up panel displays 1/6/24 subsequent
+  closed-bar marks with exact UTC timestamps, withheld unavailable horizons,
+  local unverified-source warning and **never a fake PnL**.
+- No UI-triggered forward collection, no automatic source polling, no
+  portfolio mutation, no Paper execution and no Decision Memory write.
+  Historical coverage is limited by the existing venue candle window.
 - The observational study treats both `RESEARCH_CANDIDATE` and
   `NO_TRADE` fairly. It never turns a missed move into a lost trade,
   a candidate into an executed order, or any close-to-close move into
@@ -234,13 +246,122 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   expiry and overflow scenarios. `tests/veto-charts-v174-observation-contract.test.mjs`
   enforces the no-execution/no-PnL API. The scenario logic was replayed
   in V8 with a controlled mock V170 receipt checker (**14/14**) and
-  source contract bodies executed (**3/3**). **Not a full Node/WebCrypto/
-  TypeScript/browser verification**, and not connected to a live UI.
+  source contract bodies executed (**3/3**). Five additional V174
+  UI/import/source-only contract tests passed in V8 (**5/5**).
+  **Not a full Node/WebCrypto/TypeScript/browser verification**. The UI is
+  connected on the isolated feature branch only, not live or QA-deployed.
 - Next scientific step: a **server-origin future-candle collector** with
   exact source rights, timestamped append-only observations and
   owner-scoped result hashes. Only after data quality + proper
   out-of-sample, prospective forward-paper and cost stress may a
   registry stage advance from RESEARCH_ONLY. No claim of profitable alpha.
+
+## V175 — owner-bound prospective server anchor and later source follow-up
+- `src/domain/veto-charts-v175-server-price-path.ts` is a pure closed-bar
+  price-path analyzer for *subsequent* 1, 6 and 24 native Hyperliquid 4h
+  candles. It rejects gaps, reordered/duplicate candles, invalid OHLCV,
+  forming/future bars, missing lookback and numeric overflow. Return values
+  are PRICE MARKS, not fills, trading returns or PnL. AWAITING/PARTIAL/
+  COMPLETE are distinct; never fabricate a missing horizon.
+- `src/lib/veto-charts-v175-anchor.server.ts` issues a **14-day HMAC-SHA256
+  owner-bound prospective anchor** from fresh independently server-fetched
+  V172 1D+4H evidence, only when two V168 strategies successfully re-evaluate
+  against the exact source. Signed fields include independent fetch clocks,
+  reference bar closing time and price, source SHA-256, both protocol result
+  hashes, per-strategy candidate/NO_TRADE statuses and explicit reasons.
+  The anonymized owner HMAC is NOT a public owner identifier. No Paper link,
+  PnL, order or exchange signature can be attached. Altered owner, source,
+  price, strategy status/reason, time, TTL or extra fields fail verification.
+- Separate server-only `VETO_CHARTS_V175_ANCHOR_KEY_HEX` (exact 32 random
+  bytes as 64 hex characters) is required on approved Charts **SSR QA only**,
+  never a Vite env, not the V173 short-lived stamp key, not any Supabase or
+  institutional secret. Key rotation invalidates older locally retained
+  anchors. No key generated/committed/installed in this PR.
+- `src/lib/veto-charts-v175-followup.server.ts` and
+  `src/routes/api.charts-followup.ts` are **same existing Charts SSR**
+  authenticated POST endpoint: user supplies only the small signed anchor,
+  owner verified on server **before** fetching a fresh 200-row 4h Hyperliquid
+  history for native BTC/ETH. No user-supplied price, execution, candles,
+  custom exchange URL or timestamps. In-process per-owner 60s cooldown,
+  max 256 keys and 12s source timeout (not a distributed production quota).
+  Gate `VETO_CHARTS_V175_FOLLOWUP_ENABLED=true` defaults OFF; the V172
+  route issues anchors only with this server flag and a valid signing key.
+- User-facing scoped black/graphite V175 UI: V172 server research panel
+  allows explicit export of owner-bound JSON; lazy Follow-Up below it lets
+  the same owner import that small JSON and explicitly request later server
+  candles, with new auth checks before/after request and mismatch rejection.
+  It displays original Adaptive Trend/Confirmed Breakout statuses and
+  reasons, subsequent source-mark price changes and missing horizons.
+  Input is transmitted solely as signed anchor (not raw OHLCV/source data)
+  to the existing SSR endpoint; no user data written to Supabase.
+- **Material limitation:** this is a cryptographically bound SERVER-ORIGIN
+  RESEARCH OBSERVATION, but **NOT** append-only Decision Memory, an
+  automatically scheduled future collector, a durable audit log, exchange-
+  signed observations, an independent backtest or proof of profitable alpha.
+  The locally saved anchor can be omitted/deleted by the user, producing
+  selection bias. No results accumulate on a server automatically.
+- New V175 test files cover actual Node HMAC owner expiry/tamper/key rotation,
+  12 closed-source path scenarios and 6 source-level SSR/auth/UI contracts.
+  Source-level V8 checks passed with MOCK crypto; actual Node crypto,
+  TypeScript, source connectivity, browser and owner A/B integration remain
+  blocked/unverified pending functional CI/SSR QA.
+- Next scientific step: owner-scoped append-only **server-created** Decision
+  and Observation tables in the separate Charts Supabase, source-verified
+  scheduled forward capture, immutable retention policy, two-owner RLS,
+  deterministic strategy version migration and genuine Paper Run foreign
+  keys with cost-aware outcome statistics. Do NOT put client local claims
+  into a trusted owner ledger by retroactive backfill.
+
+## V176 — unified prospective Decision Memory; implementation OFF pending SQL/QA
+- **Existing discovery:** Charts LABS2 already has
+  `veto_chart_prospective_receipts`, `veto_chart_prospective_outcomes`,
+  `src/lib/chart-prospective-memory.server.ts`, and
+  `GET/POST /api/charts-memory`. The tables have RLS enabled and
+  direct authenticated table SELECT disabled. V176 **reuses this
+  authenticated endpoint and adds optional namespaced `v176Research`**;
+  it does NOT replace existing V120 prospective hypotheses/decision
+  review or claim their results under the newer strategy model.
+- `docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql`:
+  NOT APPLIED. Three new complementary, Charts-only app-append-only
+  prospective tables: signed owner decision, 1/6/24 future closed-mark
+  evidence, and retry/attempt fairness. No client direct table permissions,
+  no customer-accessible SECURITY DEFINER RPC; verified Charts SSR uses
+  exact owner filter and service-role, RLS default deny. Existing Paper
+  and V120 tables unchanged.
+- `src/lib/veto-charts-v176-memory.server.ts` supports bounded,
+  exact-owner HMAC verified ORIGINAL decision insertion only at V172
+  source-check issuance time, idempotent future mark inserts only after
+  that prospective row exists, explicit FAILED/NOT_REGISTERED responses,
+  and immutable server-source SHA-256 mark digest; never creates fake
+  Paper execution links, fills, PnL or retroactive local backfills.
+- A separate QA-secret-gated `POST /api/charts-memory-sweep` and
+  `veto-charts-v176-sweep.server.ts` can run a restricted forward-collection
+  batch (6 due anchors / invocation, 12s source fetch timeout, 200 native
+  4h bars) only after owner-signed source+schema+flags QA. DB attempts
+  provide 60-minute source-outage fairness; 10-minute process anti-abuse
+  cooldown. A **real external scheduler is not yet configured**, so
+  automatic capture does not run in any deployment. Original decisions
+  remain user-initiated, future source check may later run scheduled.
+- Source mode is explicit: `USER_REQUESTED_NOT_CONTINUOUS` vs
+  `SCHEDULED_SERVER_SWEEP`. Same prospective HMAC/closed-bar safeguards.
+  Full after-trade PnL and independent alpha proof remain unavailable.
+- `src/components/charts/veto-charts-v176-decision-memory.tsx` is a
+  collapsed RU/EN, black/graphite VETO memory extension under the
+  existing Strategy Proof Desk. It queries only existing Charts owner
+  memory route, filters exact market, and displays original V168 strategy
+  statuses/reasons plus missing/present 1/6/24 closed price marks.
+  No purple/global chart rewrite, direct client DB writes or order CTAs.
+- Restricted source V8 replays passed **10/10 V176 domain scenarios**
+  and **6/6 V176 SSR/schema/UI security contracts**. These are not
+  Node/TypeScript/PostgreSQL or browser tests.
+- **Mandatory gate:** real Node22/npm and tsc build, approved Charts-only
+  RLS/schema plan + backup, two-owner A/B tested on isolated SSR QA,
+  source rights, production-grade central scheduler/quotas, sample
+  coverage/censoring and adverse-market source failure tests. No migration,
+  keys, env switches, Render deploy, cron schedule, payments or Paper
+  transaction is applied by PR #806.
+- Full QA handoff and flags:
+  `docs/charts-release/V176_MEMORY_QA_RELEASE_GATE.md`.
 
 ## Program phases and release gates
 

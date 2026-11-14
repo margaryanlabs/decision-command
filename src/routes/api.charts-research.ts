@@ -68,6 +68,8 @@ export const Route=createFileRoute("/api/charts-research")({
     return reply({ok:false,code:"RESEARCH_WITHHELD",view:response.view},422);
    return reply({ok:true,view:response.view,
     sourceProof:response.sourceProof,
+    prospectiveAnchor:response.prospectiveAnchor,
+    memoryRegistration:response.memoryRegistration,
     note:"Server-fetched source check; optional Charts-server HMAC is NOT an exchange signature, stored decision, proven strategy, Paper fill, or trade instruction."},200);
   },
  }},

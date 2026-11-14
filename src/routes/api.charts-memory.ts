@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
 import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
+import {listV176OwnerMemory,v176MemoryReadEnabled} from "@/lib/veto-charts-v176-memory.server";
 import {
   issueProspectiveChartReceipt,
   listProspectiveChartReceipts,
@@ -9,6 +10,7 @@ import {
 
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
+  "Vary": "Authorization",
   "X-Content-Type-Options": "nosniff",
 };
 const reply = (payload: object, status = 200) =>
@@ -77,6 +79,12 @@ export const Route = createFileRoute("/api/charts-memory")({
           const review=reviewProspectiveDecisionMemory(result.receipts);
           if(review.state==="WITHHELD")
             return reply({ok:false,code:"MEMORY_REVIEW_INTEGRITY_FAILED",reason:review.reason},503);
+          // Existing V120 prospective-memory payload remains unchanged.
+          // V176 is an OPTIONAL owner-scoped research extension, never
+          // a replacement or a backfill of older chart hypotheses.
+          const v176Enabled=v176MemoryReadEnabled();
+          const v176Research=v176Enabled
+            ?await listV176OwnerMemory(user.id):null;
           return reply({
             ok: true,
             receipts: result.receipts,
@@ -84,6 +92,9 @@ export const Route = createFileRoute("/api/charts-memory")({
             scope: "PROSPECTIVE_RECEIPTS_ONLY",
             calibration: null,
             writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
+            v176Research:v176Research,
+            v176State:v176Enabled?
+              (v176Research?"READY":"UNAVAILABLE"):"DISABLED",
           });
         } catch {
           return reply({ ok: false, code: "STORE_UNAVAILABLE" }, 503);

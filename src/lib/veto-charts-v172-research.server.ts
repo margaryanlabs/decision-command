@@ -7,6 +7,10 @@ import {
 } from "../domain/veto-charts-v172-server-research.ts";
 import type {VetoMarket} from "../domain/veto-market-catalog.ts";
 import {issueV173ServerSourceProof,type V173ServerSourceProof} from "./veto-charts-v173-proof.server.ts";
+import {issueV175OwnerProspectiveAnchor} from "./veto-charts-v175-anchor.server.ts";
+import type {V175ServerAnchor} from "../domain/veto-charts-v175-server-price-path.ts";
+import {registerV176ServerDecision} from "./veto-charts-v176-memory.server.ts";
+import type {V176MemoryAck} from "../domain/veto-charts-v176-memory-contract.ts";
 
 /**
  * The existing Charts SSR process is the ONLY boundary.
@@ -22,7 +26,9 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type V172ResearchServerResponse=
  |{status:"DISABLED"|"INVALID_REQUEST"|"RATE_LIMITED"|"SOURCE_UNAVAILABLE"}
  |{status:"READ_ONLY"|"WITHHELD";view:V172ServerResearchView;
-   sourceProof:V173ServerSourceProof|null};
+   sourceProof:V173ServerSourceProof|null;
+   prospectiveAnchor:V175ServerAnchor|null;
+   memoryRegistration:V176MemoryAck|null};
 
 const marketFor=(id:V172SupportedInstrument):VetoMarket=>{
  const symbol=id.endsWith(":BTC")?"BTC":"ETH";
@@ -73,7 +79,20 @@ export async function readV172OwnerServerResearch(
   const sourceProof=view.status==="READ_ONLY"&&receipt.input
     ?issueV173ServerSourceProof(ownerId,receipt.input,view,Date.now())
     :null;
-  return {status:view.status,view,sourceProof};
+  // Independent 14-day owner-bound prospective reference can be retained
+  // locally and checked against LATER server-fetched candles. Neither HMAC
+  // creates a Paper/Live action or an append-only decision database record.
+  const prospectiveAnchor=process.env["VETO_CHARTS_V175_FOLLOWUP_ENABLED"]==="true"&&
+    view.status==="READ_ONLY"&&receipt.input
+    ?issueV175OwnerProspectiveAnchor(ownerId,receipt.input,view,Date.now())
+    :null;
+  // V176 records only prospectively issued server anchors and only after
+  // a successful Charts-only DB insert. Unverified local V170 JSON never
+  // becomes durable authority. Missing QA flags => no write.
+  const memoryRegistration=prospectiveAnchor
+    ?await registerV176ServerDecision(ownerId,prospectiveAnchor)
+    :null;
+  return {status:view.status,view,sourceProof,prospectiveAnchor,memoryRegistration};
  }catch{
   return {status:"SOURCE_UNAVAILABLE"};
  }

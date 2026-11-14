@@ -3,14 +3,21 @@
  * Sends ONLY canonical instrumentId + an existing Charts bearer token.
  * Never uploads chart candles, a local V170 JSON, equity or private portfolio.
  */
-import {useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {RefreshCw,ShieldAlert,ShieldCheck} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {
  isV172SupportedInstrument,
  type V172ServerResearchView,
 } from "@/domain/veto-charts-v172-server-research";
+import type {V175ServerAnchor} from "@/domain/veto-charts-v175-server-price-path";
+import type {V176MemoryAck} from "@/domain/veto-charts-v176-memory-contract";
 import "./veto-charts-v172-server-crosscheck.css";
+const VetoV175ServerFollowup=lazy(()=>
+ import("./veto-charts-v175-server-followup").then(m=>({default:m.VetoChartsV175ServerFollowup})));
+const VetoV176DecisionMemory=lazy(()=>
+ import("./veto-charts-v176-decision-memory").then(m=>({default:m.VetoChartsV176DecisionMemory})));
+
 
 type UiServerStamp={
  kind:"VETO_CHARTS_OWNER_SERVER_SOURCE_STAMP_V173";
@@ -32,8 +39,10 @@ type State={
  code:string;
  view:V172ServerResearchView|null;
  stamp:UiServerStamp|null;
+ anchor:V175ServerAnchor|null;
+ memory:V176MemoryAck|null;
 };
-const empty:State={status:"IDLE",code:"",view:null,stamp:null};
+const empty:State={status:"IDLE",code:"",view:null,stamp:null,anchor:null,memory:null};
 const labels:Record<string,{ru:string;en:string}>={
  AUTH_REQUIRED:{ru:"Войдите в аккаунт Charts для серверной проверки.",en:"Sign in to Charts for a server-side check."},
  RESEARCH_NOT_ENABLED:{ru:"Серверная проверка пока не включена на этом стенде.",en:"Server-side verification is not enabled on this host."},
@@ -71,12 +80,22 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
    document.removeEventListener("visibilitychange",expire);
   };
  },[state.stamp]);
+ const exportAnchor=(anchor:V175ServerAnchor)=>{
+  const blob=new Blob([JSON.stringify(anchor,null,2)],{type:"application/json"});
+  const href=URL.createObjectURL(blob);
+  const element=document.createElement("a");
+  element.href=href;
+  element.download="veto-server-anchor-"+anchor.instrumentId.replaceAll(":","-").toLowerCase()+
+    "-"+anchor.issuedAtMs+".json";
+  document.body.appendChild(element);element.click();element.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(href),1500);
+ };
  const check=async()=>{
   const sequence=++request.current;
   activeController.current?.abort();
   const controller=new AbortController();
   activeController.current=controller;
-  setState({status:"CHECKING",code:"",view:null,stamp:null});
+  setState({status:"CHECKING",code:"",view:null,stamp:null,anchor:null,memory:null});
   const timeout=window.setTimeout(()=>controller.abort(),14_000);
   try{
    if(!isV172SupportedInstrument(instrumentId))
@@ -137,19 +156,49 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       typeof p.expiresAtMs==="number"&&p.expiresAtMs===p.issuedAtMs+90_000&&
       p.issuedAtMs<=Date.now()+5_000&&p.expiresAtMs>Date.now()
       ?p as UiServerStamp:null;
-    setState({status:"READ_ONLY",code:"",view,stamp});
+    const rawAnchor=payload["prospectiveAnchor"] as Partial<V175ServerAnchor>|null|undefined;
+    // Presentation check only; actual HMAC and owner binding are verified
+    // by the V175 SSR follow-up route before any source fetch.
+    const anchor=rawAnchor?.kind==="VETO_CHARTS_SERVER_PROSPECTIVE_ANCHOR_V175"&&
+      rawAnchor.version==="V175_ANCHOR_1"&&
+      rawAnchor.keyId==="V175_QA_1"&&rawAnchor.instrumentId===instrumentId&&
+      rawAnchor.provenance==="CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED"&&
+      rawAnchor.storedInOwnerLedger===false&&rawAnchor.hasPaperLink===false&&
+      rawAnchor.paperRunId===null&&rawAnchor.realizedPnlUsd===null&&
+      rawAnchor.authorizesPaperOrder===false&&rawAnchor.authorizesLiveOrder===false&&
+      ["NO_TRADE","RESEARCH_CANDIDATE"].includes(rawAnchor.adaptiveTrendStatus??"")&&
+      ["NO_TRADE","RESEARCH_CANDIDATE"].includes(rawAnchor.confirmedBreakoutStatus??"")&&
+      typeof rawAnchor.adaptiveTrendReason==="string"&&
+      typeof rawAnchor.confirmedBreakoutReason==="string"&&
+      typeof rawAnchor.signature==="string"&&/^[0-9a-f]{64}$/.test(rawAnchor.signature)&&
+      typeof rawAnchor.anchorId==="string"&&/^v175-[0-9a-f]{64}$/.test(rawAnchor.anchorId)&&
+      typeof rawAnchor.issuedAtMs==="number"&&Number.isSafeInteger(rawAnchor.issuedAtMs)&&
+      typeof rawAnchor.expiresAtMs==="number"&&Number.isSafeInteger(rawAnchor.expiresAtMs)&&
+      rawAnchor.expiresAtMs-rawAnchor.issuedAtMs===14*86_400_000&&
+      rawAnchor.expiresAtMs>Date.now()
+      ?rawAnchor as V175ServerAnchor:null;
+    const m=payload["memoryRegistration"] as Partial<V176MemoryAck>|null|undefined;
+    const memory=m?.kind==="VETO_CHARTS_SERVER_DECISION_MEMORY_V176"&&
+      m.version==="V176_APPEND_ONLY_RESEARCH_1"&&
+      m.anchorId===anchor?.anchorId&&
+      (m.status==="RECORDED"||m.status==="ALREADY_RECORDED")&&
+      m.persistedDecision===true&&
+      m.authorizesOrder===false&&m.paperRunId===null&&
+      m.realizedPnlUsd===null
+      ?m as V176MemoryAck:null;
+    setState({status:"READ_ONLY",code:"",view,stamp,anchor,memory});
    }else if(payload["code"]==="RESEARCH_WITHHELD"){
-    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null,stamp:null});
+    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null,stamp:null,anchor:null,memory:null});
    }else{
     const code=typeof payload["code"]==="string"&&
       Object.hasOwn(labels,payload["code"])?payload["code"]:"SERVER_UNAVAILABLE";
-    setState({status:"ERROR",code,view:null,stamp:null});
+    setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
    }
   }catch(error){
-   if(sequence!==request.current||controller.signal.aborted)return;
+   if(sequence!==request.current)return;
    const code=error instanceof Error&&Object.hasOwn(labels,error.message)
     ?error.message:"SERVER_UNAVAILABLE";
-   setState({status:"ERROR",code,view:null});
+   setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
   }finally{
    window.clearTimeout(timeout);
    if(activeController.current===controller)activeController.current=null;
@@ -187,9 +236,28 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       {" "}{new Date(state.stamp.expiresAtMs).toISOString().slice(11,19)} UTC
     </small>
    </div>}
+   {state.memory&&<small className="v176-memory-registered" role="status">
+     {ru?"DECISION MEMORY · сервер подтвердил запись":
+       "DECISION MEMORY · server record confirmed"}
+   </small>}
+   {state.anchor&&<div className="v175-server-anchor" data-v175-server-anchor>
+     <strong>{ru?"СЕРВЕРНЫЙ ЯКОРЬ РЕШЕНИЯ":"SERVER DECISION ANCHOR"}</strong>
+     <code>{state.anchor.anchorId}</code>
+     <small>{ru?"Привязан к аккаунту · действует 14 дней · не записан в базу":
+       "Owner-bound · 14-day validity · not saved to a database"}</small>
+     <button type="button" onClick={()=>exportAnchor(state.anchor!)}>
+       {ru?"Сохранить якорь JSON":"Save anchor JSON"}
+     </button>
+   </div>}
    <small>{ru?"Не подписано биржей · не сохранено в Decision Ledger · PnL отсутствует.":
     "Not exchange-signed · not a persisted decision · no attributable PnL."}</small>
   </div>}
+  <Suspense fallback={null}>
+    <VetoV175ServerFollowup instrumentId={instrumentId} ru={ru}/>
+  </Suspense>
+  <Suspense fallback={null}>
+    <VetoV176DecisionMemory instrumentId={instrumentId} ru={ru}/>
+  </Suspense>
   {(state.status==="ERROR"||state.status==="WITHHELD")&&<p className="v172-source-unavailable" role="status">
    <ShieldAlert size={14} aria-hidden="true"/>{labels[state.code]?.[ru?"ru":"en"]??"—"}
   </p>}
