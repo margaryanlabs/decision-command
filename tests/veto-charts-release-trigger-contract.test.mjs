@@ -18,6 +18,8 @@ test("consumer release and staging PR bases run the release gate",()=>{
 test("security-sensitive changes trigger Charts QA",()=>{
  for(const pattern of [
   '"src/routes/api.charts-*"',
+  '"src/routes/api.vc-billing.*"',
+  '"src/routes/api.payments.now.*"',
   '"src/lib/veto-charts-*.ts"',
   '"scripts/veto-charts-*.mjs"',
   '"tests/veto-charts-*.mjs"',
