@@ -21,16 +21,16 @@ export function validateV176LeasedDue(
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
    !Number.isSafeInteger(nowMs)||nowMs<=0)return null;
  const r=raw as Record<string,unknown>;
- if(!uuid(r.owner_user_id)||!uuid(r.lease_token)||
-    !Number.isSafeInteger(r.lease_expires_at_ms)||
-    (r.lease_expires_at_ms as number)<=nowMs||
-    (r.lease_expires_at_ms as number)>nowMs+V176_CLAIM_TTL_MS+5_000||
-    !r.signed_anchor||typeof r.signed_anchor!=="object"||
-    Array.isArray(r.signed_anchor))return null;
+ if(!uuid(r["owner_user_id"])||!uuid(r["lease_token"])||
+    !Number.isSafeInteger(r["lease_expires_at_ms"])||
+    (r["lease_expires_at_ms"] as number)<=nowMs||
+    (r["lease_expires_at_ms"] as number)>nowMs+V176_CLAIM_TTL_MS+5_000||
+    !r["signed_anchor"]||typeof r["signed_anchor"]!=="object"||
+    Array.isArray(r["signed_anchor"]))return null;
  return {
-  owner_user_id:r.owner_user_id,
-  signed_anchor:r.signed_anchor,
-  lease_token:r.lease_token,
-  lease_expires_at_ms:r.lease_expires_at_ms as number,
+  owner_user_id:r["owner_user_id"],
+  signed_anchor:r["signed_anchor"],
+  lease_token:r["lease_token"],
+  lease_expires_at_ms:r["lease_expires_at_ms"] as number,
  };
 }
