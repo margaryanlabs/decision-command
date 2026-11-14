@@ -12,6 +12,7 @@ export const V175_FOLLOWUP_KIND="VETO_CHARTS_SERVER_PRICE_PATH_V175" as const;
 export const V175_FOUR_HOURS=14_400_000;
 export const V175_ANCHOR_LIFETIME_MS=14*86_400_000;
 export type V175Instrument="HYPERLIQUID:PERP:BTC"|"HYPERLIQUID:PERP:ETH";
+export type V175ResearchStatus="NO_TRADE"|"RESEARCH_CANDIDATE";
 export type V175ServerAnchor={
   kind:typeof V175_ANCHOR_KIND;
   version:typeof V175_ANCHOR_VERSION;
@@ -28,6 +29,10 @@ export type V175ServerAnchor={
   fourHourFetchedAtMs:number;
   sourceSha256:string;
   protocolsSha256:string;
+  adaptiveTrendStatus:V175ResearchStatus;
+  adaptiveTrendReason:string;
+  confirmedBreakoutStatus:V175ResearchStatus;
+  confirmedBreakoutReason:string;
   provenance:"CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED";
   storedInOwnerLedger:false;
   hasPaperLink:false;
