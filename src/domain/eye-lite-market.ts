@@ -10,6 +10,8 @@ export type EyeMarketSnapshot={
 };
 export type EyeMarketReport={
  source:"Hyperliquid";observedAt:number;status:"READY"|"PARTIAL"|"UNAVAILABLE";
+ /** Optional: distinguish a current upstream tape from time-limited last-good recovery. */
+ upstreamStatus?:"CURRENT"|"LAST_GOOD_UPSTREAM_UNAVAILABLE";
  markets:EyeMarketSnapshot[];
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive";
 };
