@@ -35,7 +35,7 @@ test("crosscheck fails closed on forged server decisions or PnL",()=>{
    "view.linkedPaperRunId===null","view.attributablePaperPnlUsd===null"]){
   assert.ok(check.includes(s),s);
  }
- assert.match(check,/No attributable PnL/);
+ assert.match(check,/no attributable PnL/i);
  assert.match(check,/not a persisted decision/);
 });
 
