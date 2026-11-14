@@ -2973,6 +2973,16 @@ export function VetoChartsExperience() {
             window.requestAnimationFrame(()=>document.querySelector(".v10-chart-column")
               ?.scrollIntoView({behavior:"smooth",block:"start"}));
           }}/>}
+        {!focus && researchOnlySelected && !replaying &&
+          selectedVerifiedMarket?.venue==="Binance" &&
+          (selectedVerifiedMarket.base==="BTC"||selectedVerifiedMarket.base==="ETH") &&
+          <Suspense fallback={null}>
+            <VetoV169ResearchDesk key={symbol} symbol={symbol}
+              market={selectedVerifiedMarket} ru={ru} replaying={replaying}
+              historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                result.lastCloseTime!=null &&
+                context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+          </Suspense>}
         <details className="vc166-sources" data-v166-sources="true" data-catalog={catalogStatus}>
           <summary>
             <strong>{ru?"Источники рынка":"Market sources"}</strong>
