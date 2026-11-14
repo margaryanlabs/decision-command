@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,Layers3,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
