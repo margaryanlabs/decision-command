@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V173)
+# VETO Charts — Decision Intelligence build plan (V168–V174)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -206,6 +206,41 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
 - A valid HMAC proves a Charts-server-produced readout under the held key,
   not independent validation of exchange truth or persistent registration.
   This is NOT the final owner-scoped append-only Decision Ledger.
+
+## V174 — future-only post-decision price-path measurements (research, not PnL)
+- `src/domain/veto-charts-v174-post-decision-path.ts` adds a *pure*
+  evaluator for actual **subsequently closed** 4h bar marks using a
+  V170 local research receipt as reference. It requires the full V170
+  integrity check and exact venue/instrument identity, and then scores
+  the next sequential bar closes at **1, 6, and 24 × 4h**. Each mark
+  reports the actual bar-close timestamp; these are **bar-count horizons**,
+  not a promise that the decision was placed at the bar boundary.
+- The observational study treats both `RESEARCH_CANDIDATE` and
+  `NO_TRADE` fairly. It never turns a missed move into a lost trade,
+  a candidate into an executed order, or any close-to-close move into
+  fee-adjusted or realized PnL.
+- Rejects tampered prior receipts, mismatched Binance/Hyperliquid venues,
+  noncontiguous or skipped continuation candles, partial/future candles,
+  results already known at the decision timestamp, malformed OHLCV,
+  sparse arrays, extreme numeric overflow, impossible capture clock,
+  and data beyond the 24-bar research horizon. No silent interpolation,
+  backfill, cherry-picked favorable observations or false 96h evidence.
+- `sourceTrust="UNVERIFIED_CLIENT_SUPPLIED_CONTINUATION"` is always
+  present. This pure evaluator does not authenticate future candle
+  provenance or save a result; it cannot be commercialized as exchange
+  proof or a successful independent backtest.
+- `tests/veto-charts-v174-post-decision-path.test.mjs` covers 14 future
+  chronology, no-lookahead, no-trade, integrity, market, gap, unclosed,
+  expiry and overflow scenarios. `tests/veto-charts-v174-observation-contract.test.mjs`
+  enforces the no-execution/no-PnL API. The scenario logic was replayed
+  in V8 with a controlled mock V170 receipt checker (**14/14**) and
+  source contract bodies executed (**3/3**). **Not a full Node/WebCrypto/
+  TypeScript/browser verification**, and not connected to a live UI.
+- Next scientific step: a **server-origin future-candle collector** with
+  exact source rights, timestamped append-only observations and
+  owner-scoped result hashes. Only after data quality + proper
+  out-of-sample, prospective forward-paper and cost stress may a
+  registry stage advance from RESEARCH_ONLY. No claim of profitable alpha.
 
 ## Program phases and release gates
 
