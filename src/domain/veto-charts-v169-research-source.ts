@@ -67,7 +67,7 @@ export function researchV169Identity(coin:string,market:VetoMarket|null):{
 function parseSource(
   source:readonly Candle[],
   period:number,
-  asOf:number,
+  fetchedAt:number,
 ): {rows:V168Candle[];reason:"OK"|"MALFORMED"|"GAPPED"|"INSUFFICIENT"}{
   if(!Array.isArray(source) || source.length>500 || source.length===0)
     return {rows:[],reason:"MALFORMED"};
@@ -88,7 +88,7 @@ function parseSource(
     previous=c.openTime;
     // The newest exchange row may be forming. It cannot enter the research
     // dataset even if its OHLCV currently looks valid.
-    if(c.openTime+period>asOf) continue;
+    if(c.openTime+period>fetchedAt) continue;
     closed.push({openTime:c.openTime,open:c.open,high:c.high,
       low:c.low,close:c.close,volume:c.volume});
   }
@@ -117,8 +117,10 @@ export function makeV169ResearchInput(req:V169MultiTimeframeInput):V169InputRece
     return rejected("SOURCE_FETCH_STALE");
   if(Math.abs(req.dailyFetchedAt-req.fourHourFetchedAt)>MAX_TIME_SKEW)
     return rejected("SOURCE_SNAPSHOT_MISMATCH");
-  const daily=parseSource(req.dailyRows,DAY,req.asOf);
-  const fourHour=parseSource(req.fourHourRows,H4,req.asOf);
+  // An exchange response before bar close cannot be promoted to a closed bar
+  // merely because the local clock advanced while other requests finished.
+  const daily=parseSource(req.dailyRows,DAY,req.dailyFetchedAt);
+  const fourHour=parseSource(req.fourHourRows,H4,req.fourHourFetchedAt);
   if(daily.reason!=="OK")
     return rejected(daily.reason==="MALFORMED"?"MALFORMED_DAILY":
       daily.reason==="GAPPED"?"GAPPED_DAILY":"INSUFFICIENT_CLOSED_DAILY");
