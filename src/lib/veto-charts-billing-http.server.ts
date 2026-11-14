@@ -22,14 +22,5 @@ export function permittedBillingWrite(request:Request):boolean{
  return safeChartsOrigin(request)&&
    !["http:","file:"].includes(new URL(request.url).protocol);
 }
-export async function readSmallBody(request:Request,maxBytes=2300){
- const len=Number(request.headers.get("content-length")??0);
- if(len>maxBytes)return null;
- const text=await request.text();
- if(text.length>maxBytes)return null;
- try{
-  const body=JSON.parse(text) as unknown;
-  if(!body||typeof body!=="object"||Array.isArray(body))return null;
-  return body as Record<string,unknown>;
- }catch{return null;}
-}
+// Share the strict byte-bounded body reader across checkout and webhook routes.
+export {readSmallBody} from "./veto-charts-request-body.ts";
