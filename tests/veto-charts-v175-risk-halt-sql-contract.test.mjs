@@ -30,7 +30,7 @@ test("halted worker never re-opens a long and uses fresh source exit",()=>{
  assert.match(sql,/v_status:=r\.status/);
 });
 test("risk-halted modeled CLOSE keeps matching tick and audit event",()=>{
- assert.match(sql,/if v_decision<>'CLOSE' then v_decision:='HALT'; end if/);
+ assert.match(sql,/if v_decision not in \('BUY','CLOSE'\) then v_decision:='HALT'; end if/);
  assert.match(sql,/v_decision in \('BUY','CLOSE'\)/);
  assert.match(sql,/values\(r\.id,slot,p_at,p_price,v_decision/);
 });
@@ -38,4 +38,19 @@ test("proposal changes are included in review QA without applying SQL",()=>{
  assert.match(workflow,/"docs\/charts-release\/sql-proposals\/\*\*"/);
  assert.match(workflow,/tests\/veto-charts-v175-risk-halt-sql-contract\.test\.mjs/);
  assert.doesNotMatch(workflow,/psql.*V175_RISK_HALTED_FORWARD_EXIT/);
+});
+
+test("a modeled BUY may trigger risk halt without erasing the BUY decision",()=>{
+ assert.match(sql,/if v_decision not in \('BUY','CLOSE'\) then v_decision:='HALT'; end if/);
+ assert.match(sql,/v_status:='RISK_HALTED'/);
+ assert.match(sql,/last_fill_at=case when v_decision in \('BUY','CLOSE'\)/);
+ assert.match(sql,/v_decision not in \('BUY','CLOSE'\)/);
+});
+test("new position is vetoed before modeled cost would cross drawdown floor",()=>{
+ assert.match(sql,/v_cash-v_cash\*v_exposure\*\(\.0007\+\.0002\/\(1\+\.0002\)\)/);
+ assert.match(sql,/ENTRY_VETO_DRAWDOWN_COST_FLOOR/);
+ assert.match(sql,/v_signal:='WAIT'/);
+});
+test("invalid missing signal cannot become a forced liquidation",()=>{
+ assert.match(sql,/p_signal is null or v_signal not in \('BUY','SELL','WAIT'\)/);
 });
