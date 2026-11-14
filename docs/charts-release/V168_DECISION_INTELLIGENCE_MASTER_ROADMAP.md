@@ -43,7 +43,8 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
    - Shows timestamps, instrument, reason, regime, observation and assumptions;
      never orders, profit claims or scores.
    - **Mounted ONLY on this isolated feature branch** via lazy, collapsed, opt-in
-     panel below the existing chart Decision Surface. It does not auto-fetch,
+     panel below the existing native Hyperliquid Decision Surface **and** in
+     Binance BTC/ETH research overview (not HIP-3). It does not auto-fetch,
      modify the candle plot or connect to Paper/Live. Commercial rights and QA
      remain release blockers; it is NOT visible in production.
 3. `src/domain/veto-charts-v169-research-source.ts`:
@@ -64,6 +65,9 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
    - 24 controlled test scenarios in total (9 V168, 15 V169), including
      crossing the bar-close boundary during a fetch, wrong venue, gaps,
      future bars, incomplete history and no proof of performance.
+6. `tests/veto-charts-v169-integration-contract.test.mjs`:
+   - Three additive source-level contract cases for lazy dual-venue placement,
+     user-initiated loading and CSS scope. Not substitute for browser QA.
 
 ### Known research limitations
 - `source.verifiedClosedBars` is an **upstream assertion**, not cryptographic proof:
@@ -152,7 +156,7 @@ product launch and Live execution remain separately approved.
 - Preserve existing V155 layout. No global landing/chart redesign.
 
 ## Operational handoff
-1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs`
+1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs`
    and `npm run typecheck:charts && npm run typecheck` after checking out this branch.
 2. V169 panel is mounted in **this feature branch only**. Verify frontend renders with source-backed **real** 1D+4H payloads in isolated QA, including API failures and mobile viewport. Do not deploy or expose to production until accepted.
 3. Compare with other Work branches; merge only approved disjoint slices.
