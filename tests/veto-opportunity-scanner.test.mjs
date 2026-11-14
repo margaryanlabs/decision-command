@@ -85,6 +85,19 @@ test("scanner rejects missing history, bar gaps and stale candle state",()=>{
   assert.ok(stale.reasons.includes("CANDLE_STALE"));
 });
 
+
+test("scanner rejects forged last bars newer than the accepted provider receipt",()=>{
+  const original=observe();
+  const latest=original.analysis.lastCloseTime;
+  const tooEarly=evaluateVetoOpportunity({...original,fetchedAt:latest-1});
+  assert.equal(tooEarly.state,"UNAVAILABLE");
+  assert.ok(tooEarly.reasons.includes("CANDLE_STALE"));
+  const dishonestClose=evaluateVetoOpportunity({...original,
+    analysis:{...original.analysis,latestPrice:original.analysis.latestPrice+1}});
+  assert.equal(dishonestClose.state,"UNAVAILABLE");
+  assert.ok(dishonestClose.reasons.includes("CANDLE_STALE"));
+});
+
 test("scanner preserves venue identity, deterministic ordering, and bounded batch",()=>{
   const hl=observe({instrumentId:"BTC"});
   const bn=observe({instrumentId:"BINANCE:SPOT:BTCUSDT",venue:"Binance"});
