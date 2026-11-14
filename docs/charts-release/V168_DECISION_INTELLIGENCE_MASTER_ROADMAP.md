@@ -91,6 +91,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   and readout; source-bound `v170-local-` Decision ID.
 - The portable JSON includes **both** separate 1D and 4H fetch clocks, actual
   closed candle observations, complete calculations and NO_TRADE reasons.
+  Sparse OHLCV arrays and non-finite assumed costs are rejected before hashing.
   Failing source validation never creates a local decision receipt.
 - `verifyV170ResearchReceipt` re-evaluates the original snapshot and digest
   before accepting a downloaded JSON record. It detects modifications to
@@ -212,9 +213,11 @@ production deploy, or verified live execution.**
 
 ## Verification checkpoint — V170 (2026-11-14)
 - A controlled V8 functional replay against the exact repository sources
-  passed **25/25 V169+V170 domain test scenarios**. To accommodate the
+  passed **36/36 V168+V169+V170 domain test scenarios**. To accommodate the
   restricted replay environment this used a **mock deterministic digest**:
-  those 25 checks do *not* validate actual browser WebCrypto SHA-256.
+  those checks do *not* validate actual browser WebCrypto SHA-256.
+- Eight additional V170 integration/source assertions passed in an isolated
+  source-text replay; these are not real DOM/browser smoke tests.
 - Actual cryptographic `crypto.subtle.digest("SHA-256", ...)` is used in source,
   and the Node 22 test file exercises real hashing once CI can start.
 - No successful real Node/npm runner, TypeScript typecheck, React render,
