@@ -175,6 +175,7 @@ AS $function$
 declare
  r public.veto_chart_paper_agents%rowtype;
  v_owner uuid;v_pro boolean:=true;v_closed bigint:=0;
+ v_free_overlap boolean:=false;
  slot timestamptz;
  v_now timestamptz:=clock_timestamp();
  v_price numeric;v_qty numeric;v_notional numeric;v_fee numeric;v_cash numeric;
@@ -253,16 +254,25 @@ begin
     elsif v_closed>=3 and v_qty=0 then
      v_signal:='WAIT';v_status:='PAUSED';
      v_reason:='FREE_TRIAL_THREE_CLOSED | '||v_reason;
-    elsif v_qty=0 and exists(
+    elsif exists(
       select 1 from public.veto_chart_paper_agents older
        where older.owner_user_id=r.owner_user_id and older.id<>r.id
         and (older.status='RUNNING' or older.qty>0)
         and (older.created_at<r.created_at
            or (older.created_at=r.created_at and older.id<r.id))
     ) then
-     -- Stop legacy parallel Free bots opening new positions.
-     v_signal:='WAIT';v_status:='PAUSED';
-     v_reason:='FREE_SINGLE_AGENT | '||v_reason;
+     v_free_overlap:=true;
+     if v_qty>0 then
+      -- A former Pro may still have several open virtual longs.
+      -- Under Free retain the oldest run; liquidate a newer overlap
+      -- ONLY at the next observed fresh quote with existing costs.
+      v_signal:='SELL';
+      v_reason:='FREE_DOWNGRADE_OVERLAP_EXIT | '||v_reason;
+     else
+      -- Stop legacy parallel Free bots opening new positions.
+      v_signal:='WAIT';v_status:='PAUSED';
+      v_reason:='FREE_SINGLE_AGENT | '||v_reason;
+     end if;
     end if;
    end if;
   end if;
@@ -337,6 +347,13 @@ begin
    -- Preserve both BUY and CLOSE, since modeled fills already exist.
    -- HALT is only a stand-alone tick when there was no modeled execution.
    if v_decision not in ('BUY','CLOSE') then v_decision:='HALT'; end if;
+ end if;
+ -- Downgrade from Pro may leave several previously open longs.
+ -- After modeled CLOSE of a newer overlapping run, keep it paused.
+ if not v_pro and not r.public_observer and v_free_overlap
+  and v_qty=0 and v_status='RUNNING' then
+   v_status:='PAUSED';
+   v_reason:='FREE_OVERLAP_CLOSED | '||v_reason;
  end if;
  -- After the third completed virtual CLOSE, pause the now-flat Free run.
  -- Protect open positions regardless of paid status or trial exhaustion.
