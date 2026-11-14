@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync} from "node:fs";
-import {dirname,resolve,extname} from "node:path";
+import {dirname,resolve} from "node:path";
 
 const load=p=>readFileSync(p,"utf8");
 const terminal=load("src/components/charts/veto-charts-experience.tsx");
@@ -82,10 +82,12 @@ test("all imported private research code resolves inside this integration tree",
    const target=specifier.startsWith("@/")
      ?resolve("src",specifier.slice(2))
      :resolve(dirname(path),specifier);
-   const candidates=extname(target)
+   // A .server suffix is part of the name, not a built file extension.
+   // Node path.extname("auth.server") would incorrectly skip auth.server.ts.
+   const candidates=/\.(?:ts|tsx|css|mjs|js|json)$/.test(target)
      ?[target]
      :[target,target+".ts",target+".tsx",target+".css",
-       target+".mjs",resolve(target,"index.ts"),resolve(target,"index.tsx")];
+       target+".mjs",target+".js",resolve(target,"index.ts"),resolve(target,"index.tsx")];
    imports++;
    assert.ok(candidates.some(existsSync),path+" unresolved import "+specifier);
   }
