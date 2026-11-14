@@ -375,3 +375,69 @@ licensing, or an active prospective scheduler. The V176 SQL proposal is
 still **NOT APPLIED** and the automatic memory pipeline is intentionally
 disabled. This build must not be merged or switched to the consumer
 production domain without central release-manager reconciliation.
+
+## 2026-11-14 real Nitro HTTP and disposable PG-WASM acceptance
+
+The separate FREE Render service `veto-charts-v176-http-boundary-qa`,
+ID `srv-dbsb1iafngtc73c7u2sg`, runs a strict build command directly
+against the GitHub branch (autoDeploy OFF). It contains only the Charts
+**public** publishable Auth key, no server-role/merchant/HMAC secrets,
+and has ALL source, memory, payment and Cron write/automation flags OFF.
+
+`scripts/veto-charts-v176-ssr-http-smoke.mjs` starts the **actual built
+Nitro SSR** in a localhost child process with a synthetic Auth public
+key, NO real bearer or secret. **7/7 real HTTP route checks passed**:
+Charts-only no-trade health 200, anonymous GET memory 401, unauthenticated
+POST research 401, unauthenticated POST follow-up 401, internal Cron
+POST 404 while OFF, real chart HTML 200, real account HTML 200.
+API responses must be JSON, bounded, no-store and must NOT redirect;
+only public HTML can follow same-origin canonical redirects. Early
+test failures were TEST-HARNESS issues (HTML redirect disabled and the
+50KB JSON size limit erroneously applied to full HTML), both fixed.
+No account was created or traded; an unauthenticated HTTP pass does NOT
+prove logged-in session or account A/B isolation.
+
+**First real disposable PostgreSQL execution of the REVIEW-ONLY SQL**
+was run with `@electric-sql/pglite@0.5.16` (PostgreSQL compiled to
+WebAssembly), `scripts/veto-charts-v176-pglite-postgres-qa.mjs`.
+Opted-in ONLY on the isolated Render QA build by
+`VETO_CHARTS_V176_PG_WASM_QA=true`. The package is installed in
+transient build node_modules with `--no-save --no-package-lock`;
+it is NOT a runtime/product dependency. Real PostgreSQL DDL + DML
+**15/15 checks passed** on synthetic records:
+- All four expected tables created with RLS on; real role grants deny
+  `anon` and `authenticated` direct SELECT and restrict service_role
+  marks INSERT and operational lease UPDATE.
+- Two private queue SQL functions compile and empty queue claims nothing.
+- One synthetic owner+anchor becomes due; a first claim receives a DB
+  UUID lease, a second claim returns **no duplicate while active**.
+- Wrong lease token is rejected by the actual BEFORE INSERT trigger;
+  correct token and 1-closed-4h price observation persist.
+- False 6th-horizon timestamp is refused, app-immutable price UPDATE/
+  DELETE are refused, and changing role to `anon` denies owner SELECT.
+- All QA rows and roles exist solely in disposable WASM memory and are
+  discarded; no LABS2, external Postgres, account, exchange, payment
+  or scheduler is contacted.
+
+The first synthetic SQL fixture reused a prepared parameter in both
+BIGINT and floating timestamp contexts, producing a test-only type
+inference error; the fixture was corrected and retested. **This test
+does not certify true 2-PG-session concurrency, transaction-lock
+interleavings, actual Supabase service_role/RLS, database migrations,
+commercial forward statistics or a real Cron scheduler.** It validates
+PostgreSQL parsing and deterministic DDL/DML for this schema far beyond
+source regex tests.
+
+Build check on Render uses **Node 24.22.1**, as reported by the
+environment; previous local standalone Node22 checks are separate.
+Real main service QA previously passed **198/198 Node tests, Charts and
+full TS typecheck, and complete Vite/Nitro build**. CI remains
+unavailable due to repository-wide pre-job startup_failure, but it
+is no longer the only route to inspectable QA evidence.
+
+**Release permission remains NO** pending native Supabase isolated
+A/B session and true multi-session PostgreSQL concurrency acceptance,
+a centrally managed production scheduler, source licensing and
+coordinated merge with parallel PR #805. No live Render or LABS2 data
+have been modified; these two dedicated QA Render web services use
+the FREE plan and autoDeploy OFF.
