@@ -362,3 +362,46 @@
     padding-bottom:8px;
   }
 }
+
+
+/* Neutralize remaining private settings / subscription accents without touching auth or chart logic. */
+.vc73-auth.vc111-auth .vc73-profile-language,
+.vc73-auth.vc111-auth .vc111-cloud-page,
+.vc73-auth.vc111-auth .vc111-cloud-steps>div,
+.vc73-auth.vc111-auth .vc111-panel-heading>span{
+  background:#121316;
+  border-color:#33353a;
+  color:#e6e7ea;
+}
+.vc73-auth.vc111-auth .vc73-profile-language>span,
+.vc73-auth.vc111-auth .vc111-panel-heading small{color:#bc7971}
+.vc73-auth.vc111-auth .vc73-profile-language>div{
+  background:#0e0f12;
+  border-color:#33353a;
+}
+.vc73-auth.vc111-auth .vc73-profile-language button{color:#c0c0c5}
+.vc73-auth.vc111-auth .vc73-profile-language button[aria-pressed="true"]{
+  background:#28201f;
+  color:#f5f4f3;
+  border-color:#81554d;
+}
+.vc73-auth.vc111-auth .vc73-profile-language p{color:#a5a7af}
+.vc73-auth.vc111-auth .vc111-profile-note{border-color:#303136}
+.vc73-auth.vc111-auth .vc125-bots .vc125-bots-head>span{
+  background:#1c1d20;
+  border-color:#34353a;
+  color:#c9cbd1;
+}
+.vc73-auth.vc111-auth .vc125-bots-head small{color:#c27e74}
+.vc73-auth.vc111-auth .vc127-watch-metrics>div,
+.vc73-auth.vc111-auth .vc127-watch-empty,
+.vc73-auth.vc111-auth .vc127-watch-rows article{
+  background:#151619;
+  border-color:#33353a;
+}
+.vc73-auth.vc111-auth .vc127-open-chart,
+.vc73-auth.vc111-auth .vc127-watch-empty a{
+  background:#222326;
+  border-color:#494b52;
+  color:#f1f2f3;
+}
