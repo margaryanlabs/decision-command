@@ -518,33 +518,23 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               Личные аккаунты и серверные Paper-команды здесь недоступны.
               Это не production VETO Charts.</span>
           </div>}
-        {!authenticated&&existingUserQa&&<div className="vc125-qa-banner" data-v132-real-auth-qa role="status">
-          <ShieldAlert size={17}/>
-          <span><strong>RENDER QA / REAL CHARTS AUTH · NOT PRODUCTION</strong>
-            Тестовая среда подключена к настоящей авторизации Charts Supabase.
-            Здесь разрешён вход только в уже существующий аккаунт; создание
-            нового аккаунта через этот интерфейс отключено.
-            Для проверки используйте код из письма. Перенаправление по ссылке
-            пока не сертифицировано для данного Render-адреса.
-            Никогда не вводите одноразовый код или токены в чат.
-          </span>
-        </div>}
-        {!authenticated&&existingUserOnly&&!existingUserQa&&
-          <p className="vc172-access-hint">Вход доступен для существующих аккаунтов.</p>}
+        {!authenticated&&existingUserOnly&&
+          <p className="vc172-access-hint" data-v132-real-auth-qa={existingUserQa?"true":undefined}
+            role="status">Вход доступен для существующих аккаунтов.</p>}
         {!client&&<div className="vc73-alert" role="alert">
-          Публичная конфигурация VETO Charts Supabase отсутствует. Регистрация отключена до настройки HTTPS-хостинга.
+          Не удалось подключить вход. Попробуйте позже.
         </div>}
         {!authenticated?<div className="vc73-authflow">
           {(googleOauthReady||appleOauthReady)&&<div className="mb-5 grid gap-2" role="group" aria-label="Social sign-in">
             {googleOauthReady&&<button type="button" disabled={oauthBusy||busy}
-              onClick={()=>void startOAuth("google")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              onClick={()=>void startOAuth("google")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
               <Globe2 size={17}/>{mode==="register"?"Создать аккаунт через Google":"Войти через Google"}
             </button>}
             {appleOauthReady&&<button type="button" disabled={oauthBusy||busy}
-              onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#6c5660] bg-[#241b24] text-sm font-semibold text-[#f1e6eb] hover:bg-[#382631]">
+              onClick={()=>void startOAuth("apple")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#34363a] bg-[#151619] text-sm font-semibold text-[#e7e7e9] hover:bg-[#202125]">
               <LockKeyhole size={17}/>{mode==="register"?"Создать аккаунт через Apple":"Войти через Apple"}
             </button>}
-            <p className="text-center text-[11px] text-[#ae9baa]">или используйте одноразовый код из письма</p>
+            <p className="text-center text-[11px] text-[#a5a7ae]">или используйте одноразовый код из письма</p>
           </div>}
           {telegramReady&&<div className="vc73-telegram-note"><Send size={16}/> Проверяем Telegram-подпись на сервере…</div>}
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
