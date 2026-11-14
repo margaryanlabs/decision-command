@@ -239,3 +239,32 @@ checkout, real Node test runner or full TypeScript build.
 - GitHub Actions run `43616522852` on updated branch failed again
   with `startup_failure` before allocation. Its fix remains
   GitHub issue #507, outside this PR's source-code control.
+
+## 2026-11-14 native Node QA: bounded market-source sharing
+- New pure `src/domain/veto-charts-v176-batch-source.ts` caches the
+  exact provider promise **only within one scheduled sweep**. Six signed
+  decisions for BTC now reuse the same snapshot and independently attach
+  their own anchor, owner and future-mark checks. BTC and ETH have
+  distinct source promises; a provider failure is cached only within
+  that sweep so it cannot trigger six repeated failing source calls.
+  The next batch fetches afresh; no process-wide candle cache.
+- `veto-charts-v176-sweep.server.ts` now reports **providerRequests**
+  (0–2 per max-6-owner sweep). The legacy **fetched** counter counts
+  owner-level source evaluations, not network calls. Every processed
+  owner still produces an individual append-only retry journal entry.
+  The configured rate limit, 12-second provider timeout, source rights,
+  signed owner identity, and no-trade/PnL prohibition remain unchanged.
+- **Actual Node v22.16.0 executed:** `node --experimental-strip-types
+  --test tests/veto-charts-v176-batch-source.test.mjs` — **6 passed,
+  0 failed**, covering six-owner deduplication, independent BTC/ETH
+  snapshots, failed-provider coalescing, per-market failure isolation,
+  next-batch source freshness and rejecting unsupported instruments.
+- Git blob SHA-1 from both local test files exactly matched current
+  GitHub source: implementation
+  `cb07af6fd6428af2718a0707494d57e1d014df2b`, test
+  `599e86348a6736a888e2ab4c03b9e009967ba1e5`.
+  Standalone global `tsc 5.8.3 --noEmit` for this new pure module also
+  passed. This is *genuine Node and scoped TypeScript verification*,
+  **NOT** a full monorepo dependency install, SSR build, end-to-end
+  owner test or React browser QA. Repository-wide GitHub Actions
+  still fails `startup_failure` before running its test jobs.
