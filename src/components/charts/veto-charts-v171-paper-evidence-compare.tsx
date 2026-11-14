@@ -3,7 +3,7 @@
  * with the already owner-scoped V140 server Paper chain.
  * NEVER sends an uploaded file to Supabase or persists it anywhere.
  */
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {FileCheck2,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import type {PaperDecisionChain} from "@/domain/veto-charts-v140-paper-chain";
@@ -46,6 +46,7 @@ export function VetoChartsV171PaperEvidenceCompare({ru,chain,runId,ownerId}:{
 }){
   const generation=useRef(0);
   const [state,setState]=useState<CompareState>({kind:"idle",audit:null});
+  useEffect(()=>()=>{generation.current++;},[]);
   const onFile=async(file:File|undefined)=>{
     const request=++generation.current;
     setState({kind:"checking",audit:null});
