@@ -86,6 +86,35 @@ test("scanner rejects missing history, bar gaps and stale candle state",()=>{
 });
 
 
+test("scanner rejects a forged gap in historical EMA evidence, even outside breakout lookback",()=>{
+  const base=observe();
+  const forged=base.analysis.rows.map(c=>({...c}));
+  // Bar 10 is far outside the 20-bar breakout window but still affects EMA50.
+  forged[10].openTime+=SPAN;
+  forged[10].closeTime+=SPAN;
+  const result=evaluateVetoOpportunity({...base,analysis:{...base.analysis,rows:forged}});
+  assert.equal(result.state,"UNAVAILABLE");
+  assert.ok(result.reasons.includes("BAR_GAPS"));
+  assert.equal(result.direction,null);
+});
+
+test("scanner rejects oversized or historically corrupt sources without research candidates",()=>{
+  const base=observe();
+  const more=Array.from({length:241},(_,i)=>({
+    ...base.analysis.rows[0],
+    openTime:BASE+(i-151)*SPAN,
+    closeTime:BASE+(i-150)*SPAN-1,
+  }));
+  const tooMany=evaluateVetoOpportunity({...base,analysis:{...base.analysis,rows:more}});
+  assert.equal(tooMany.state,"UNAVAILABLE");
+  assert.ok(tooMany.reasons.includes("BAR_GAPS")||tooMany.reasons.includes("CANDLE_STALE"));
+  const malformed=base.analysis.rows.map(c=>({...c}));
+  malformed[7].high=malformed[7].low-1;
+  const bad=evaluateVetoOpportunity({...base,analysis:{...base.analysis,rows:malformed}});
+  assert.equal(bad.state,"UNAVAILABLE");
+  assert.ok(bad.reasons.includes("BAR_GAPS"));
+});
+
 test("scanner rejects forged last bars newer than the accepted provider receipt",()=>{
   const original=observe();
   const latest=original.analysis.lastCloseTime;
