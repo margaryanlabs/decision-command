@@ -176,3 +176,32 @@ test("uncertified input always emits an explicit unverified research-only proven
  assert.equal(report.netTradingReturnPct,null);
  assert.equal(report.realizedPnlUsd,null);
 });
+
+test("a genuinely late decision must not count a bar already closed at observation",async()=>{
+ const input=history();
+ input.asOf+=H4;
+ input.source.observedAt=input.asOf;
+ input.source.dailyFetchedAt=input.asOf;
+ input.source.fourHourFetchedAt=input.asOf;
+ const receipt=await createV170ResearchReceipt(input,"CONFIRMED_BREAKOUT");
+ assert.ok(receipt);
+ const obs=future(1);
+ const study=await evaluateV174PostDecisionPath(receipt,obs,obs.fetchedAtMs);
+ assert.equal(study.status,"WITHHELD");
+ assert.equal(study.reason,"OUTCOME_KNOWN_AT_DECISION_TIME");
+ assert.equal(study.marks.length,0);
+});
+
+test("extreme but finite prices cannot produce an infinite percentage",async()=>{
+ const input=history(1e-300);
+ input.fourHour=input.fourHour.map(x=>({
+  ...x,open:1e-300,high:2e-300,low:1e-301,close:1e-300,
+ }));
+ const receipt=await createV170ResearchReceipt(input,"CONFIRMED_BREAKOUT");
+ assert.ok(receipt);
+ const obs=future(1);
+ obs.bars[0]={...obs.bars[0],open:1e300,high:1e300,low:1e300,close:1e300};
+ const study=await evaluateV174PostDecisionPath(receipt,obs,obs.fetchedAtMs);
+ assert.equal(study.status,"WITHHELD");
+ assert.equal(study.reason,"MISSING_OR_INVALID_FUTURE_BARS");
+});
