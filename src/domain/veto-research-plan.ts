@@ -78,6 +78,7 @@ export function reviewVetoResearchPlan(
   const freshnessOk=Number.isSafeInteger(now)&&
     Number.isSafeInteger(evidence.asOf)&&
     Number.isSafeInteger(evidence.sourceFetchedAt)&&
+    typeof evidence.lastCloseTime==="number"&&
     Number.isSafeInteger(evidence.lastCloseTime)&&
     evidence.asOf<=now&&
     evidence.sourceFetchedAt<=evidence.asOf&&
@@ -119,7 +120,7 @@ export function reviewVetoResearchPlan(
       "Check the hypothetical entry, invalidation and risk budget.",language)};
   if(preview.costsIncluded!==true)
     return {...base,risk:preview,state:"NEEDS_COST_ASSUMPTION",
-      nextStep:copy("Укажите предполагаемые издержки: без них размер позиции занижен не будет.",
+      nextStep:copy("Укажите предполагаемые издержки: без них размер позиции может быть завышен.",
         "Provide a round-trip cost assumption; otherwise size may be overstated.",language)};
   return {...base,risk:preview,state:"PLAN_REVIEW",
     nextStep:copy("Проверьте свежую исполнимую цену, комиссии, проскальзывание и ограничения перед Paper.",
