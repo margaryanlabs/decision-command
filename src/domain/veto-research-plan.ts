@@ -2,6 +2,7 @@ import {
   isScannerMarketIdentity,
   type VetoScanCandidate,
 } from "./veto-opportunity-scanner.ts";
+import {AUTO_CHART_INTERVALS} from "./auto-chart-analysis.ts";
 import {
   explainVetoOpportunity,
   type VetoScanLanguage,
@@ -75,7 +76,9 @@ export function reviewVetoResearchPlan(
   };
   // This is a redundant read-side gate; the scanner's own adapters must
   // independently verify the source and protect public API ingress.
+  const intervalMs=AUTO_CHART_INTERVALS[candidate.timeframe];
   const freshnessOk=Number.isSafeInteger(now)&&
+    Number.isFinite(intervalMs)&&
     Number.isSafeInteger(evidence.asOf)&&
     Number.isSafeInteger(evidence.sourceFetchedAt)&&
     typeof evidence.lastCloseTime==="number"&&
@@ -83,6 +86,7 @@ export function reviewVetoResearchPlan(
     evidence.asOf<=now&&
     evidence.sourceFetchedAt<=evidence.asOf&&
     evidence.lastCloseTime<=evidence.sourceFetchedAt&&
+    now-evidence.lastCloseTime<=2*intervalMs+90_000&&
     now-evidence.sourceFetchedAt<=120_000&&
     evidence.sourceFetchedAt>=1_600_000_000_000&&
     numeric(evidence.lastClose)&&evidence.lastClose>0&&
