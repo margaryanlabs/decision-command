@@ -101,3 +101,11 @@ test("V176 source calculations always say price marks, NEVER profit or trade per
  assert.match(server,/if\(!existing\.data\)return makeV176Ack\("NOT_REGISTERED"\)/);
  assert.doesNotMatch(server,/client\.from\([^)]*\)\.\s*(?:update|delete|upsert)\(/);
 });
+
+test("prospective owner decisions cannot be backfilled with a still-valid old signed anchor",()=>{
+ assert.match(server,/const issueSkewMs=Math\.abs\(Date\.now\(\)-anchor\.issuedAtMs\)/);
+ assert.match(server,/issueSkewMs>120_000/);
+ assert.match(sql,/recorded_at BETWEEN/);
+ assert.match(sql,/to_timestamp\(issuer_at_ms\/1000\.0\)-INTERVAL '2 minutes'/);
+ assert.match(sql,/to_timestamp\(issuer_at_ms\/1000\.0\)\+INTERVAL '2 minutes'/);
+});
