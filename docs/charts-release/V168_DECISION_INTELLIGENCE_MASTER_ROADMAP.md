@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V175)
+# VETO Charts — Decision Intelligence build plan (V168–V176)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -311,6 +311,57 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   deterministic strategy version migration and genuine Paper Run foreign
   keys with cost-aware outcome statistics. Do NOT put client local claims
   into a trusted owner ledger by retroactive backfill.
+
+## V176 — unified prospective Decision Memory; implementation OFF pending SQL/QA
+- **Existing discovery:** Charts LABS2 already has
+  `veto_chart_prospective_receipts`, `veto_chart_prospective_outcomes`,
+  `src/lib/chart-prospective-memory.server.ts`, and
+  `GET/POST /api/charts-memory`. The tables have RLS enabled and
+  direct authenticated table SELECT disabled. V176 **reuses this
+  authenticated endpoint and adds optional namespaced `v176Research`**;
+  it does NOT replace existing V120 prospective hypotheses/decision
+  review or claim their results under the newer strategy model.
+- `docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql`:
+  NOT APPLIED. Three new complementary, Charts-only app-append-only
+  prospective tables: signed owner decision, 1/6/24 future closed-mark
+  evidence, and retry/attempt fairness. No client direct table permissions,
+  no customer-accessible SECURITY DEFINER RPC; verified Charts SSR uses
+  exact owner filter and service-role, RLS default deny. Existing Paper
+  and V120 tables unchanged.
+- `src/lib/veto-charts-v176-memory.server.ts` supports bounded,
+  exact-owner HMAC verified ORIGINAL decision insertion only at V172
+  source-check issuance time, idempotent future mark inserts only after
+  that prospective row exists, explicit FAILED/NOT_REGISTERED responses,
+  and immutable server-source SHA-256 mark digest; never creates fake
+  Paper execution links, fills, PnL or retroactive local backfills.
+- A separate QA-secret-gated `POST /api/charts-memory-sweep` and
+  `veto-charts-v176-sweep.server.ts` can run a restricted forward-collection
+  batch (6 due anchors / invocation, 12s source fetch timeout, 200 native
+  4h bars) only after owner-signed source+schema+flags QA. DB attempts
+  provide 60-minute source-outage fairness; 10-minute process anti-abuse
+  cooldown. A **real external scheduler is not yet configured**, so
+  automatic capture does not run in any deployment. Original decisions
+  remain user-initiated, future source check may later run scheduled.
+- Source mode is explicit: `USER_REQUESTED_NOT_CONTINUOUS` vs
+  `SCHEDULED_SERVER_SWEEP`. Same prospective HMAC/closed-bar safeguards.
+  Full after-trade PnL and independent alpha proof remain unavailable.
+- `src/components/charts/veto-charts-v176-decision-memory.tsx` is a
+  collapsed RU/EN, black/graphite VETO memory extension under the
+  existing Strategy Proof Desk. It queries only existing Charts owner
+  memory route, filters exact market, and displays original V168 strategy
+  statuses/reasons plus missing/present 1/6/24 closed price marks.
+  No purple/global chart rewrite, direct client DB writes or order CTAs.
+- Restricted source V8 replays passed **10/10 V176 domain scenarios**
+  and **6/6 V176 SSR/schema/UI security contracts**. These are not
+  Node/TypeScript/PostgreSQL or browser tests.
+- **Mandatory gate:** real Node22/npm and tsc build, approved Charts-only
+  RLS/schema plan + backup, two-owner A/B tested on isolated SSR QA,
+  source rights, production-grade central scheduler/quotas, sample
+  coverage/censoring and adverse-market source failure tests. No migration,
+  keys, env switches, Render deploy, cron schedule, payments or Paper
+  transaction is applied by PR #806.
+- Full QA handoff and flags:
+  `docs/charts-release/V176_MEMORY_QA_RELEASE_GATE.md`.
 
 ## Program phases and release gates
 
