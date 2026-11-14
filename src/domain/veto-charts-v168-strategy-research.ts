@@ -123,6 +123,8 @@ const validInstrument = (id: string, symbol: string): boolean =>
 function validBars(bars: readonly V168Candle[], period: number, asOf: number): boolean {
   if (bars.length < (period === DAY ? BAR_HISTORY_DAILY : BAR_HISTORY_4H) ||
       bars.length > 30_000) return false;
+  // Array.every skips sparse holes: a missing observation must fail closed.
+  for (let i = 0; i < bars.length; i++) if (!(i in bars)) return false;
   return bars.every((bar, i) =>
     bar !== null && typeof bar === "object" &&
     [bar.openTime, bar.open, bar.high, bar.low, bar.close, bar.volume].every(v) &&
