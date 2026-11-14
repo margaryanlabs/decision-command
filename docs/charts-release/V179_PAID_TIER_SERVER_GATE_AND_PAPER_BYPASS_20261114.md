@@ -23,7 +23,24 @@ No DB writes or migration application.
 | `public.vc_billing_memberships` | `user_id uuid`, `plan_code text`, `status text`, `active_until timestamptz` | ON | `anon SELECT` denied; `authenticated`/service role SELECT allowed subject to RLS |
 | `public.vc_entitlements` | `user_id uuid`, `tier text`, `active_until timestamptz nullable` | ON | Same access pattern |
 
+Read-only policy inspection additionally confirmed **both** tables deny
+`authenticated` INSERT, UPDATE and DELETE; service role retains write
+privileges; both authenticated SELECT policies filter
+`(SELECT auth.uid()) = user_id`. These are strong static owner boundaries,
+but not a substitute for logged-in owner A/B requests.
+
 These metadata/grant checks **do not prove actual multi-owner isolation**; require A/B authenticated tests and RLS policy inspection.
+
+## Research checkout fails closed until catalogue availability is approved
+
+`src/lib/veto-charts-billing.server.ts` has an additional **server-side**
+guard: new `RESEARCH` checkout requires **both**
+`CHARTS_PLANS.RESEARCH.available===true` **and** the dedicated
+`VETO_CHARTS_RESEARCH_ENABLED=true` operational flag. The catalogue
+currently has `available:false`, so flipping a Render environment variable
+alone can no longer sell this future tier. Historical receipt verification
+and already recorded orders were intentionally left unchanged.
+The V179 regression suite explicitly checks this interlock.
 
 ## Critical P0: Paper Bot is not yet a paid-boundary
 
