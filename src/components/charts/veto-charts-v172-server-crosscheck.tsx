@@ -83,6 +83,11 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
     throw new Error("SOURCE_UNAVAILABLE");
    const client=vetoChartsSupabase();
    if(!client)throw new Error("AUTH_REQUIRED");
+   // This client check protects UI state across account switches; the SSR
+   // route independently verifies the bearer against Charts Auth.
+   const ownerBefore=await client.auth.getUser();
+   if(ownerBefore.error||!ownerBefore.data.user)
+    throw new Error("AUTH_REQUIRED");
    const {data,error}=await client.auth.getSession();
    if(error||!data.session?.access_token)
     throw new Error("AUTH_REQUIRED");
@@ -103,6 +108,9 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
    if(!dataRaw||typeof dataRaw!=="object"||Array.isArray(dataRaw))
     throw new Error("SERVER_UNAVAILABLE");
    const payload=dataRaw as Record<string,unknown>;
+   const ownerAfter=await client.auth.getUser();
+   if(ownerAfter.error||ownerAfter.data.user?.id!==ownerBefore.data.user.id)
+    throw new Error("AUTH_REQUIRED");
    if(sequence!==request.current||controller.signal.aborted)return;
    const view=payload["view"] as V172ServerResearchView|undefined;
    if(payload["ok"]===true&&response.ok&&view?.kind==="VETO_CHARTS_SERVER_RESEARCH_READOUT_V172"&&
