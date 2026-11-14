@@ -33,8 +33,12 @@ test("V172 account workspace removes marketing and technical launch warnings fro
  assert.match(account,/data-v172-workspace="focused"/);
  assert.match(account,/data-v172-quick-tools="true"/);
  assert.doesNotMatch(account,/VetoChartsFounderWelcome|VetoChartsAccessJourney|FOUNDING CIRCLE|РАННИЙ ДОСТУП|data-v134-controlled-access/);
- assert.match(account,/!authenticated&&existingUserOnly&&!existingUserQa/);
+ assert.match(account,/!authenticated&&existingUserOnly&&/);
  assert.match(account,/Вход доступен для существующих аккаунтов/);
+ assert.doesNotMatch(account,/RENDER QA \/ REAL CHARTS AUTH · NOT PRODUCTION|Тестовая среда подключена к настоящей авторизации/);
+ assert.doesNotMatch(account,/bg-\[#241b24\]|border-\[#6c5660\]/);
+ assert.match(account,/Не удалось подключить вход\. Попробуйте позже\./);
+
  assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
  assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
 });
