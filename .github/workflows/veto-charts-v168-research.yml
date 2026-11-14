@@ -10,6 +10,7 @@ on:
       - 'src/components/charts/veto-charts-v169-research-desk.css'
       - 'src/components/charts/veto-charts-experience.tsx'
       - 'tests/veto-charts-v169-research-source.test.mjs'
+      - 'tests/veto-charts-v169-integration-contract.test.mjs'
       - 'tests/veto-charts-v168-strategy-research.test.mjs'
       - '.github/workflows/veto-charts-v168-research.yml'
   push:
@@ -31,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Point-in-time and risk invariants
-        run: node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs
+        run: node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs
       - name: Charts typecheck
         run: npm run typecheck:charts
       - name: App typecheck
