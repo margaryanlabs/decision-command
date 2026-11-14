@@ -154,33 +154,56 @@ export async function appendV176ServerMarks(
   if(!existing.data)return makeV176Ack("NOT_REGISTERED");
   if(!sameAnchor(ownerId,existing.data.signed_anchor,anchor))
    return makeV176Ack("CONFLICT");
-  let inserted=0;
-  for(const item of marks){
-   const row=markRow(ownerId,anchor,view,item.mark);
-   const previous=await client.from(MARKS)
-     .select("mark_sha256")
-     .eq("owner_user_id",ownerId)
-     .eq("anchor_id",anchor.anchorId)
-     .eq("subsequent_closed_bars",row.subsequent_closed_bars)
-     .maybeSingle();
-   if(previous.error)return makeV176Ack("UNAVAILABLE");
-   if(previous.data){
-    if(previous.data.mark_sha256!==row.mark_sha256)
-     return makeV176Ack("CONFLICT");
-    continue;
-   }
-   const result=await client.from(MARKS).insert(row);
-   if(result.error){
-    const race=await client.from(MARKS).select("mark_sha256")
-      .eq("owner_user_id",ownerId).eq("anchor_id",anchor.anchorId)
-      .eq("subsequent_closed_bars",row.subsequent_closed_bars).maybeSingle();
-    if(race.error||!race.data)return makeV176Ack("UNAVAILABLE");
-    if(race.data.mark_sha256!==row.mark_sha256)
-     return makeV176Ack("CONFLICT");
-   }else inserted++;
+  // Preflight ALL available horizons before writing any. In particular,
+  // a conflicting 6h mark must not cause an earlier 1h mark to be committed
+  // as a misleading partial success.
+  const wanted=marks.map(item=>markRow(ownerId,anchor,view,item.mark));
+  if(wanted.length===0)
+   return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
+  const readMarks=async()=>{
+   return client.from(MARKS).select("subsequent_closed_bars,mark_sha256")
+    .eq("owner_user_id",ownerId).eq("anchor_id",anchor.anchorId)
+    .in("subsequent_closed_bars",wanted.map(r=>r.subsequent_closed_bars));
+  };
+  const prior=await readMarks();
+  if(prior.error||!Array.isArray(prior.data))
+   return makeV176Ack("UNAVAILABLE");
+  const seen=new Map<number,string>();
+  for(const item of prior.data){
+   if(seen.has(item.subsequent_closed_bars))
+    return makeV176Ack("CONFLICT");
+   seen.set(item.subsequent_closed_bars,item.mark_sha256);
   }
-  return makeV176Ack(inserted>0?"RECORDED":"ALREADY_RECORDED",
-   anchor.anchorId,inserted,true);
+  for(const item of wanted){
+   const previous=seen.get(item.subsequent_closed_bars);
+   if(previous!==undefined&&previous!==item.mark_sha256)
+    return makeV176Ack("CONFLICT");
+  }
+  const missing=wanted.filter(item=>!seen.has(item.subsequent_closed_bars));
+  if(missing.length===0)
+   return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
+  // Single SQL INSERT statement for all missing horizons. If another
+  // server wins the PK race, Postgres rolls back this entire statement.
+  // Never use upsert/UPDATE to change the original observed price.
+  const write=await client.from(MARKS).insert(missing);
+  if(!write.error)
+   return makeV176Ack("RECORDED",anchor.anchorId,missing.length,true);
+  const raced=await readMarks();
+  if(raced.error||!Array.isArray(raced.data))
+   return makeV176Ack("UNAVAILABLE");
+  const after=new Map<number,string>();
+  for(const item of raced.data){
+   if(after.has(item.subsequent_closed_bars))
+    return makeV176Ack("CONFLICT");
+   after.set(item.subsequent_closed_bars,item.mark_sha256);
+  }
+  if(wanted.some(item=>after.has(item.subsequent_closed_bars)&&
+      after.get(item.subsequent_closed_bars)!==item.mark_sha256))
+   return makeV176Ack("CONFLICT");
+  if(wanted.every(item=>after.get(item.subsequent_closed_bars)===
+      item.mark_sha256))
+   return makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true);
+  return makeV176Ack("UNAVAILABLE");
  }catch{return makeV176Ack("UNAVAILABLE");}
 }
 
