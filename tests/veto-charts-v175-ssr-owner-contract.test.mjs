@@ -20,6 +20,9 @@ test("V175 anchor is issued ONLY from already fresh V172 SSR source, behind QA g
  assert.match(issuer,/evaluateV168Strategy\(input,"ADAPTIVE_TREND"\)/);
  assert.match(issuer,/evaluateV168Strategy\(input,"CONFIRMED_BREAKOUT"\)/);
  assert.match(issuer,/JSON\.stringify\(projections\)!==JSON\.stringify\(view\.protocols\)/);
+ assert.match(issuer,/adaptiveTrendStatus:trend\.status/);
+ assert.match(issuer,/confirmedBreakoutStatus:breakout\.status/);
+ assert.match(issuer,/adaptiveTrendReason:trend\.reason/);
 });
 test("V175 signing key cannot leak to client or reuse Charts auth payment keys",()=>{
  assert.match(issuer,/import "@tanstack\/react-start\/server-only"/);
@@ -60,6 +63,8 @@ test("browser sends ONLY anchor, verifies owner again and never submits prices",
  assert.doesNotMatch(ui,/client\.rpc\(|client\.from\(|sendBeacon|localStorage|sessionStorage/);
  assert.match(parent,/element\.download="veto-server-anchor-"/);
  assert.match(parent,/VetoV175ServerFollowup=lazy/);
+ assert.match(ui,/state\.anchor\.adaptiveTrendStatus/);
+ assert.match(ui,/state\.anchor\.confirmedBreakoutStatus/);
 });
 test("results are source marks, not orders, Paper linked profits or stored memory",()=>{
  for(const token of [
