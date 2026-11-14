@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {analyzeAutoChart} from "../src/domain/auto-chart-analysis.ts";
+import {
+  evaluateVetoOpportunity, scanVetoOpportunities,
+} from "../src/domain/veto-opportunity-scanner.ts";
+
+const SPAN=900_000;
+const BASE=1_790_000_000_000;
+const AS_OF=BASE+90*SPAN+2000;
+function candles(count=90){
+  return Array.from({length:count},(_,i)=>{
+    const open=100+i*.02;
+    return {openTime:BASE+i*SPAN,closeTime:BASE+(i+1)*SPAN-1,
+      open,high:open+.6,low:open-.5,close:open+.15,
+      volume:100,trades:30};
+  }).map((bar,i)=>
+    i===count-1?{...bar,open:102.1,high:105,low:101.9,close:104.5,volume:600}:bar);
+}
+function observe(overrides={},barList=candles()){
+  return {
+    instrumentId:"BTC",venue:"Hyperliquid",timeframe:"15m",
+    sourceVerified:true,asOf:AS_OF,fetchedAt:AS_OF-1000,
+    replaying:false,analysis:analyzeAutoChart(barList,"15m",AS_OF),
+    ...overrides,
+  };
+}
+test("scanner recognizes verified closed-candle breakout only as a research candidate",()=>{
+  const match=evaluateVetoOpportunity(observe());
+  assert.equal(match.state,"CANDIDATE");
+  assert.equal(match.direction,"LONG_RESEARCH");
+  assert.deepEqual(match.reasons,[]);
+  assert.equal(match.evidence.bars,90);
+  assert.ok(match.evidence.breakoutPct>0);
+  assert.ok(match.evidence.relativeVolume>=6);
+  assert.ok(match.evidence.atrPct>0);
+  assert.ok(match.evidence.lastCloseTime<match.evidence.asOf);
+  assert.equal(Object.hasOwn(match,"winProbability"),false);
+  assert.equal(Object.hasOwn(match,"order"),false);
+});
+
+test("scanner waits for volume, structure and aligned trend instead of fabricating BUY",()=>{
+  const lowVolume=candles();
+  lowVolume[89]={...lowVolume[89],volume:50};
+  const wait=evaluateVetoOpportunity(observe({},lowVolume));
+  assert.equal(wait.state,"WAIT");
+  assert.ok(wait.reasons.includes("VOLUME_NOT_CONFIRMED"));
+  assert.equal(wait.direction,null);
+  const noBreak=candles();
+  noBreak[89]={...noBreak[89],open:101.75,high:102.1,low:101.6,close:101.9};
+  const no=evaluateVetoOpportunity(observe({},noBreak));
+  assert.equal(no.state,"WAIT");
+  assert.ok(no.reasons.includes("BREAKOUT_NOT_CONFIRMED"));
+});
+
+test("scanner fails closed on replay, missing venue confirmation and stale receipts",()=>{
+  const base=observe();
+  for(const [patch,reason] of [
+    [{replaying:true},"REPLAY_NOT_LIVE"],
+    [{sourceVerified:false},"UNVERIFIED_SOURCE"],
+    [{fetchedAt:AS_OF-121000},"SOURCE_STALE"],
+    [{instrumentId:"BINANCE:SPOT:BTCUSDT"},"INVALID_MARKET_ID"],
+    [{asOf:base.analysis.lastCloseTime},"SOURCE_STALE"],
+  ]){
+    const result=evaluateVetoOpportunity({...base,...patch});
+    assert.equal(result.state,"UNAVAILABLE",reason);
+    assert.ok(result.reasons.includes(reason)||reason==="SOURCE_STALE");
+    assert.equal(result.direction,null);
+  }
+});
+
+test("scanner rejects missing history, bar gaps and stale candle state",()=>{
+  const shortage=evaluateVetoOpportunity(observe({},candles(65)));
+  assert.equal(shortage.state,"UNAVAILABLE");
+  assert.ok(shortage.reasons.includes("MISSING_HISTORY")||shortage.reasons.includes("CANDLE_STALE"));
+  const base=observe();
+  const forgedRows=base.analysis.rows.map(x=>({...x}));
+  forgedRows[80].openTime+=SPAN;
+  forgedRows[80].closeTime+=SPAN;
+  const gaps=evaluateVetoOpportunity({...base,analysis:{...base.analysis,rows:forgedRows}});
+  assert.equal(gaps.state,"UNAVAILABLE");
+  assert.ok(gaps.reasons.includes("BAR_GAPS"));
+  const stale=evaluateVetoOpportunity({...base,analysis:{...base.analysis,status:"STALE"}});
+  assert.equal(stale.state,"UNAVAILABLE");
+  assert.ok(stale.reasons.includes("CANDLE_STALE"));
+});
+
+test("scanner preserves venue identity, deterministic ordering, and bounded batch",()=>{
+  const hl=observe({instrumentId:"BTC"});
+  const bn=observe({instrumentId:"BINANCE:SPOT:BTCUSDT",venue:"Binance"});
+  const out=scanVetoOpportunities([hl,bn]);
+  assert.equal(out.length,2);
+  assert.deepEqual(new Set(out.map(o=>o.venue)),new Set(["Hyperliquid","Binance"]));
+  assert.deepEqual(out,scanVetoOpportunities([bn,hl]));
+  assert.throws(()=>scanVetoOpportunities(Array(251).fill(hl)),RangeError);
+});
+
+test("invalid user rules and missing volume produce explicit UNAVAILABLE states",()=>{
+  const base=observe();
+  const bad=evaluateVetoOpportunity(base,{lookbackBars:1});
+  assert.equal(bad.state,"UNAVAILABLE");
+  assert.ok(bad.reasons.includes("INVALID_METRIC"));
+  const emptyVolume=candles().map(x=>({...x,volume:0}));
+  const noVolume=evaluateVetoOpportunity(observe({},emptyVolume));
+  assert.equal(noVolume.state,"UNAVAILABLE");
+  assert.ok(noVolume.reasons.includes("INVALID_METRIC"));
+});
