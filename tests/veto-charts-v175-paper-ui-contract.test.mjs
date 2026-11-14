@@ -18,7 +18,7 @@ test("halted virtual exposure cannot be marketed as current equity",()=>{
  assert.match(auto,/valuation\.state==="RISK_HALTED_OPEN"/);
  assert.match(auto,/virtual position remains open/);
  assert.match(auto,/no protective close is confirmed/);
- assert.match(auto,/valuation\.hasVerifiedSnapshot\?fmt\(run\.equity\)/);
+ assert.match(auto,/valuation\.hasRecordedMark\?fmt\(run\.equity\)/);
  assert.match(auto,/LAST PAPER MARK · NOT LIVE/);
  assert.match(auto,/Last mark/);
 });
