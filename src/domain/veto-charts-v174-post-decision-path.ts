@@ -69,7 +69,7 @@ export type V174PostDecisionStudy={
 const H4=14_400_000;
 const finite=(x:unknown):x is number=>typeof x==="number"&&
   Number.isFinite(x);
-const safeMs=(x:unknown)=>finite(x)&&Number.isSafeInteger(x)&&x>0;
+const safeMs=(x:unknown):x is number=>finite(x)&&Number.isSafeInteger(x)&&x>0;
 const roundPct=(v:number)=>Math.round(v*1_000_000)/1_000_000;
 
 const make=(reason:V174PathReason,params?:{
@@ -158,6 +158,10 @@ export async function evaluateV174PostDecisionPath(
     };
     const marks=([1,6,24] as const).map(mark)
       .filter((x):x is V174Mark=>x!==null);
+    // Mathematical overflow from extreme but finite prices is not a
+    // meaningful price outcome. Reject, do not emit Infinity or NaN.
+    if(marks.some(x=>!finite(x.movePct)))
+      return make("MISSING_OR_INVALID_FUTURE_BARS",{receipt});
     return make(clean.length>=24?"FULL_OBSERVATIONS":"PARTIAL_OBSERVATIONS",{
       receipt,count:clean.length,marks,
       status:clean.length>=24?"COMPLETE":"PARTIAL",
