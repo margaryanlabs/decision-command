@@ -67,10 +67,10 @@ test("Automatic source sweep is separate, off, bounded and fair under exchange o
  assert.doesNotMatch(cron,/\bGET\s*:/);
  assert.doesNotMatch(cron,/client\.from|request\.json\(|paper_control|sendOrder|placeOrder/);
  assert.match(sweep,/loadV176DueOwnerAnchors\(6\)/);
- assert.match(sweep,/createV176SourceBatch\\(async\\(coin:V176NativeCoin\\)=>/);
- assert.match(sweep,/sharedSource\\.get\\(coin\\)/);
- assert.match(sweep,/providerRequests:sharedSource\\.requests\\(\\)/);
- assert.equal((sweep.match(/fetchCandles\\(coin,"4h",200/g)||[]).length,1);
+ assert.match(sweep,/createV176SourceBatch\(async\(coin:V176NativeCoin\)=>/);
+ assert.match(sweep,/sharedSource\.get\(coin\)/);
+ assert.match(sweep,/providerRequests:sharedSource\.requests\(\)/);
+ assert.equal((sweep.match(/fetchCandles\(coin,"4h",200/g)||[]).length,1);
  assert.match(sweep,/appendV176SweepAttempt\(/);
  assert.match(sweep,/SCHEDULED_SERVER_SWEEP/);
  assert.match(sweep,/10\*60_000/);
