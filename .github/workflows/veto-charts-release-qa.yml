@@ -95,6 +95,15 @@ jobs:
           else
             echo "V168 research not present in this source revision"
           fi
+      - name: Verify merged V177 module wiring and dormant server-only protocols
+        shell: bash
+        run: |
+          if [[ -f src/lib/veto-charts-v176-memory.server.ts ]]; then
+            node --test tests/veto-charts-v177-unified-integration.test.mjs
+            npm run test:charts-v177-research-forward
+          else
+            echo "V176 owner-memory modules not present in this source revision"
+          fi
       - name: Verify bounded Charts billing and webhook body parser
         run: node --experimental-strip-types --test tests/veto-charts-request-body-limits.test.mjs
       - name: Certify Paper Bot mark freshness and UX history disclosures
