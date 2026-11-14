@@ -11,6 +11,8 @@ import "@tanstack/react-start/server-only";
 import {fetchCandles} from "../data/market/market-intelligence.ts";
 import {evaluateV175ServerPricePath} from
  "../domain/veto-charts-v175-server-price-path.ts";
+import {createV176SourceBatch,type V176NativeCoin} from
+ "../domain/veto-charts-v176-batch-source.ts";
 import {loadV176DueOwnerAnchors,appendV176ServerMarks,
  appendV176SweepAttempt,v176MemoryWriteEnabled,
  type V176AttemptStatus,
@@ -21,6 +23,7 @@ export type V176SweepResult={
  state:"DISABLED"|"BUSY"|"UNAVAILABLE"|"OK";
  due:number;
  fetched:number;
+ providerRequests:number;
  recorded:number;
  withheld:number;
  failed:number;
@@ -34,6 +37,7 @@ const report=(state:V176SweepResult["state"],metrics?:Partial<V176SweepResult>):
  V176SweepResult=>({
  kind:"VETO_CHARTS_MEMORY_SWEEP_V176",state,
  due:safeNumber(metrics?.due??0),fetched:safeNumber(metrics?.fetched??0),
+ providerRequests:safeNumber(metrics?.providerRequests??0),
  recorded:safeNumber(metrics?.recorded??0),
  withheld:safeNumber(metrics?.withheld??0),
  failed:safeNumber(metrics?.failed??0),
@@ -55,19 +59,27 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
   const due=await loadV176DueOwnerAnchors(6);
   if(!due)return report("UNAVAILABLE");
   let fetched=0,recorded=0,withheld=0,failed=0;
+  // One independently fetched timestamped snapshot per native market
+  // per batch, not one network request per owner/decision. Both successes
+  // and failures are shared; no process-wide stale price cache.
+  const sharedSource=createV176SourceBatch(async(coin:V176NativeCoin)=>{
+    const rows=await fetchCandles(coin,"4h",200,
+      AbortSignal.timeout(12_000));
+    return {rows,capturedAtMs:Date.now()};
+  });
   for(const item of due){
-   const coin=item.signed_anchor.instrumentId.endsWith(":BTC")?"BTC":"ETH";
+   const coin:V176NativeCoin=item.signed_anchor.instrumentId.endsWith(":BTC")
+     ?"BTC":"ETH";
    let attemptedStatus:V176AttemptStatus="SOURCE_UNAVAILABLE";
    let attemptedReason="SOURCE_FETCH_FAILED";
    let itemFailed=false;
    try{
     // A server-origin provider query, not client-supplied historical backfill.
     // No interpolated 4h bars, up to 200 rows (~33d), anchor TTL <=14d.
-    const rows=await fetchCandles(coin,"4h",200,
-      AbortSignal.timeout(12_000));
-    const observedAt=Date.now();
+    const snapshot=await sharedSource.get(coin);
     const result=evaluateV175ServerPricePath(
-      item.signed_anchor,rows,observedAt,"SCHEDULED_SERVER_SWEEP");
+      item.signed_anchor,snapshot.rows,snapshot.capturedAtMs,
+      "SCHEDULED_SERVER_SWEEP");
     fetched++;
     if(result.status==="WITHHELD"){
       withheld++;
@@ -103,7 +115,8 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
    }
    if(itemFailed)failed++;
   }
-  return report("OK",{due:due.length,fetched,recorded,withheld,failed});
+  return report("OK",{due:due.length,fetched,
+    providerRequests:sharedSource.requests(),recorded,withheld,failed});
  }catch{return report("UNAVAILABLE");}
  finally{running=false;}
 }
