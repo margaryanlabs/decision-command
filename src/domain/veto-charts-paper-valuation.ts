@@ -27,7 +27,7 @@ export type VetoPaperValuation={
  state:VetoPaperValuationState;
  asOfMs:number|null;
  ageMs:number|null;
- hasVerifiedSnapshot:boolean;
+ hasRecordedMark:boolean;
  isCurrent:boolean;
  openVirtualPosition:boolean;
 };
@@ -42,7 +42,7 @@ export function assessVetoPaperValuation(
  nowMs=Date.now(),
 ):VetoPaperValuation{
  const empty:VetoPaperValuation={state:"UNVERIFIED_SNAPSHOT",asOfMs:null,
-  ageMs:null,hasVerifiedSnapshot:false,isCurrent:false,
+  ageMs:null,hasRecordedMark:false,isCurrent:false,
   openVirtualPosition:false};
  if(!run||!Number.isSafeInteger(nowMs)||nowMs<1||
   !nonNegative(run.initial)||!nonNegative(run.equity)||
@@ -67,6 +67,6 @@ export function assessVetoPaperValuation(
   state=open?"PAUSED_OPEN":"PAUSED_FLAT";
  else
   state="INACTIVE_HISTORICAL";
- return {state,asOfMs:observed,ageMs:age,hasVerifiedSnapshot:true,
+ return {state,asOfMs:observed,ageMs:age,hasRecordedMark:true,
   isCurrent:state==="FRESH_RUNNING",openVirtualPosition:open};
 }
