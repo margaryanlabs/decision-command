@@ -35,7 +35,7 @@ export const V170_STRATEGY_REGISTRY: readonly V170RegistryRecord[] = Object.free
     implementation:"V168_RESEARCH_1" as const,
     evidenceFormat:V170_RECEIPT_KIND,
     stage:"RESEARCH_ONLY" as const,
-    timeframes:["1d","4h"] as const,
+    timeframes:Object.freeze(["1d","4h"] as const),
     parameters:V168_RESEARCH_RULES,
     hasIndependentOutOfSample:false as const,
     hasProspectiveServerRecord:false as const,
@@ -47,7 +47,7 @@ export const V170_STRATEGY_REGISTRY: readonly V170RegistryRecord[] = Object.free
     implementation:"V168_RESEARCH_1" as const,
     evidenceFormat:V170_RECEIPT_KIND,
     stage:"RESEARCH_ONLY" as const,
-    timeframes:["1d","4h"] as const,
+    timeframes:Object.freeze(["1d","4h"] as const),
     parameters:V168_RESEARCH_RULES,
     hasIndependentOutOfSample:false as const,
     hasProspectiveServerRecord:false as const,
@@ -154,6 +154,12 @@ export async function createV170ResearchReceipt(
   const registered=v170StrategyRecord(protocol);
   if(!registered || !Array.isArray(input?.daily) ||
      !Array.isArray(input?.fourHour) || !input.source) return null;
+  // JSON must preserve every supplied numeric field. NaN/Infinity otherwise
+  // turn into null during export and silently change the auditable evidence.
+  if(input.costs && ![
+    input.costs.equityUsd,input.costs.riskPct,
+    input.costs.feeBpsPerSide,input.costs.slippageBpsPerSide,
+  ].every(n=>typeof n==="number"&&Number.isFinite(n))) return null;
   let snapshot:V168ResearchInput;
   let result:V168ProtocolResult;
   try{
