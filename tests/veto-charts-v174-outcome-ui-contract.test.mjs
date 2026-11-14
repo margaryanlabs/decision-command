@@ -39,7 +39,7 @@ test("V174 never auto-fetches and consumes strict contiguous CLOSED future bars"
 });
 test("outcome shows only observational price marks and no fabricated PnL",()=>{
  assert.match(desk,/NEXT|Next 4h close/);
- assert.match(desk,/label\.count===/);
+ assert.match(desk,/x\.subsequentClosedBars===label\.count/);
  assert.match(desk,/mark\.movePct/);
  assert.match(desk,/Not PnL, not an executed trade/);
  assert.match(desk,/not an executed trade or exchange-attested proof/);
@@ -53,5 +53,5 @@ test("V174 visual language has no purple/globals or canvas overlays",()=>{
  assert.match(style,/@media\(max-width:530px\)/);
  assert.doesNotMatch(style,/(?:^|\n)\s*(?:body|html|:root)\s*\{/);
  assert.doesNotMatch(style,/#(?:7f3ff|9333ea|8b5cf6|a855f7)/i);
- assert.doesNotMatch(style,/(?:position:fixed|position:absolute).*?(?:inset:0|z-index:999)/);
+ assert.doesNotMatch(style,/(?:position:fixed|z-index:999)/);
 });
