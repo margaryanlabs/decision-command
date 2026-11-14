@@ -76,7 +76,8 @@ test("altered source candles and readout statuses invalidate the signature",t=>{
  newInput.fourHour[40].volume+=1;
  assert.equal(verifyV173ServerSourceProof(p,OWNER,newInput,view,NOW+600),false);
  const differentView=structuredClone(view);
- differentView.protocols[0].status="RESEARCH_CANDIDATE";
+ differentView.protocols[0].status=differentView.protocols[0].status==="NO_TRADE"
+  ?"RESEARCH_CANDIDATE":"NO_TRADE";
  assert.equal(verifyV173ServerSourceProof(p,OWNER,input,differentView,NOW+600),false);
 });
 test("tampering digest, signature or authority fields is refused",t=>{
@@ -136,4 +137,23 @@ test("WITHHELD source never becomes server-signed regardless of secret",t=>{
  assert.equal(issueV173ServerSourceProof(OWNER,input,{...view,status:"WITHHELD"},NOW+500),null);
  assert.equal(issueV173ServerSourceProof(OWNER,input,{...view,linkedPaperRunId:OWNER},NOW+500),null);
  assert.equal(issueV173ServerSourceProof(OWNER,input,{...view,authorizesPaperOrder:true},NOW+500),null);
+});
+
+test("server signer independently rejects a fabricated strategy outcome",t=>{
+ setKey(t);
+ const {input,view}=fixture();
+ const fake=structuredClone(view);
+ fake.protocols[0].status=fake.protocols[0].status==="NO_TRADE"?
+  "RESEARCH_CANDIDATE":"NO_TRADE";
+ assert.equal(issueV173ServerSourceProof(OWNER,input,fake,NOW+500),null);
+});
+test("server signer refuses forged source coverage and mismatched observation time",t=>{
+ setKey(t);
+ const {input,view}=fixture();
+ const forged=structuredClone(view);
+ forged.observations.dailyClosedBars+=1;
+ assert.equal(issueV173ServerSourceProof(OWNER,input,forged,NOW+500),null);
+ const wrongAt=structuredClone(input);
+ wrongAt.source.observedAt-=100;
+ assert.equal(issueV173ServerSourceProof(OWNER,wrongAt,view,NOW+500),null);
 });
