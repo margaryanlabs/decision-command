@@ -28,6 +28,7 @@ on:
       - "src/routes/api.vc-billing.*"
       - "src/routes/api.payments.now.*"
       - "supabase/migrations/**"
+      - "docs/charts-release/sql-proposals/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
       - "tests/veto-watch-archive.test.mjs"
@@ -100,6 +101,8 @@ jobs:
         run: |
           node --experimental-strip-types --test tests/veto-charts-paper-valuation-freshness.test.mjs
           node --test tests/veto-charts-v175-paper-ui-contract.test.mjs
+      - name: Certify source-only halted-risk SQL proposal (do not execute SQL)
+        run: node --test tests/veto-charts-v175-risk-halt-sql-contract.test.mjs
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
