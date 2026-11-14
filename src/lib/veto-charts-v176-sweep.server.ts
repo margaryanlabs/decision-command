@@ -12,7 +12,9 @@ import {fetchCandles} from "../data/market/market-intelligence.ts";
 import {evaluateV175ServerPricePath} from
  "../domain/veto-charts-v175-server-price-path.ts";
 import {loadV176DueOwnerAnchors,appendV176ServerMarks,
- v176MemoryWriteEnabled} from "./veto-charts-v176-memory.server.ts";
+ appendV176SweepAttempt,v176MemoryWriteEnabled,
+ type V176AttemptStatus,
+} from "./veto-charts-v176-memory.server.ts";
 
 export type V176SweepResult={
  kind:"VETO_CHARTS_MEMORY_SWEEP_V176";
@@ -55,9 +57,12 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
   let fetched=0,recorded=0,withheld=0,failed=0;
   for(const item of due){
    const coin=item.signed_anchor.instrumentId.endsWith(":BTC")?"BTC":"ETH";
+   let attemptedStatus:V176AttemptStatus="SOURCE_UNAVAILABLE";
+   let attemptedReason="SOURCE_FETCH_FAILED";
+   let itemFailed=false;
    try{
-    // A server-origin provider query, not client-supplied or historical
-    // interpolation. Checked to 200 bars (~33d), anchor TTL <=14d.
+    // A server-origin provider query, not client-supplied historical backfill.
+    // No interpolated 4h bars, up to 200 rows (~33d), anchor TTL <=14d.
     const rows=await fetchCandles(coin,"4h",200,
       AbortSignal.timeout(12_000));
     const observedAt=Date.now();
@@ -66,16 +71,37 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
     fetched++;
     if(result.status==="WITHHELD"){
       withheld++;
-      continue;
+      attemptedStatus="SOURCE_WITHHELD";
+      attemptedReason=result.reason;
+    }else{
+      const ack=await appendV176ServerMarks(
+        item.owner_user_id,item.signed_anchor,result);
+      if(ack.status==="RECORDED"){
+        recorded+=ack.newMarks;
+        attemptedStatus="SAVED";
+        attemptedReason="MARKS_COMMITTED";
+      }else if(ack.status==="ALREADY_RECORDED"){
+        attemptedStatus="NO_NEW_MARKS";
+        attemptedReason="ALREADY_RECORDED";
+      }else{
+        attemptedStatus="STORAGE_UNAVAILABLE";
+        attemptedReason="MARK_STORAGE_FAILED";
+        itemFailed=true;
+      }
     }
-    const ack=await appendV176ServerMarks(
-      item.owner_user_id,item.signed_anchor,result);
-    if(ack.status==="RECORDED")recorded+=ack.newMarks;
-    else if(ack.status==="ALREADY_RECORDED"){
-      // Another independent replica may have raced this batch; success
-      // means the signed source mark was already in append-only storage.
-    }else failed++;
-   }catch{failed++;}
+   }catch{
+    attemptedStatus="SOURCE_UNAVAILABLE";
+    attemptedReason="SOURCE_FETCH_FAILED";
+    itemFailed=true;
+   }finally{
+    // Every processed decision gets a bounded cooldown record. This avoids
+    // the oldest unavailable source starving other owners for the next hour.
+    const logged=await appendV176SweepAttempt(
+      item.owner_user_id,item.signed_anchor,
+      attemptedStatus,attemptedReason);
+    if(!logged)itemFailed=true;
+   }
+   if(itemFailed)failed++;
   }
   return report("OK",{due:due.length,fetched,recorded,withheld,failed});
  }catch{return report("UNAVAILABLE");}
