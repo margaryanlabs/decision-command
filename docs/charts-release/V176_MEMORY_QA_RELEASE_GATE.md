@@ -1,0 +1,142 @@
+# VETO Charts V176 — unified Decision Memory / append-only QA plan
+Date: 2026-11-14. **NOT APPLIED / NOT DEPLOYED**. PR #806 remains draft.
+
+## Existing VETO Charts facts (verified against LABS2, read-only)
+- Consumer Charts project ID: `zomtqhwbkzvgbaxfzxvs`, separate from
+  institutional Decision Command; DO NOT copy institutional credentials.
+- Existing `/api/charts-memory` GET/POST already manages prospective
+  chart-hypothesis receipts and their outcome reviews through
+  `chart-prospective-memory.server.ts`.
+- Existing DB tables are `veto_chart_prospective_receipts` and
+  `veto_chart_prospective_outcomes`. Both currently have RLS ON,
+  no client SELECT grant and no public policy. SSR authenticates users
+  against Charts Auth and reads with the isolated Charts service credential.
+- V176 **extends**, does not replace, this memory:
+  previously recorded V120 hypotheses remain unchanged. Only a new OPTIONAL
+  `v176Research` and `v176State` field appear on the same
+  `GET /api/charts-memory` response when enabled; legacy GET/POST semantics
+  stay intact. No second competing /api/charts-memory route is created.
+
+## V176 data model, review-only SQL
+`docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql`
+contains **three** prospective, append-only entities:
+1. `veto_chart_memory_decisions_v176` — owner-bound HMAC-valid V175
+   BTC/ETH native 4h reference, source digest, both strategy candidate/
+   NO_TRADE statuses and their reasons, original issue timestamp.
+2. `veto_chart_memory_marks_v176` — exact 1/6/24 subsequent CLOSED
+   source marks, collection mode (manual vs scheduled), price movement
+   and a server-computed digest. NOT executions or PnL.
+3. `veto_chart_memory_attempts_v176` — retry statuses under source
+   outages. Internal due-queue RPC backs off failed/attempted owners for
+   60 minutes so chronically missing history cannot starve others.
+
+The proposal uses RLS ENABLED, **no browser table grants/policies**,
+service_role INSERT/SELECT only, composite owner+anchor FKs, immutable
+UPDATE/DELETE triggers, 1/6/24 chronology constraints and bounded internal
+SECURITY INVOKER queue RPC with service_role EXECUTE only. Owner A/B
+read isolation happens at the verified SSR endpoint; the database
+additionally denies direct client table access. Physical DB admin still
+controls retention; this is application-level append-only, not
+cryptographically independent external notarization.
+
+**No migration has been applied to LABS2**. Production/other chats are
+not touched. An actual migration requires an approved rollout with
+backup, security advisors, two-owner RLS tests and rollback plan.
+
+## Code integrated (feature branch only)
+- V172 fresh SSR recheck -> V175 signed owner anchor -> optional
+  `registerV176ServerDecision(ownerId,anchor)` now records the original
+  decision **at issue time**; only a DB-confirmed response may show
+  `persistedDecision=true` on a separate V176 ack.
+- V175 user-initiated later SSR recheck -> optional
+  `appendV176ServerMarks` after the signed owner anchor is checked.
+  A manually reimported old V175 anchor **cannot** retroactively register
+  itself: if absent from prospective table, it stays NOT_REGISTERED.
+- `src/lib/veto-charts-v176-sweep.server.ts`: bounded batch <=6, uses
+  pre-registered due owner anchors ONLY, checks signing HMAC/owner,
+  fetches new Hyperliquid 4h source itself, observes 1/6/24 horizons,
+  writes idempotent append-only marks or explicit retry attempt.
+  Ten-minute per-process execution cooldown plus sixty-minute DB queue
+  retry window. Multiple server replicas require proper distributed
+  coordinator/monitoring before high-traffic production.
+- `POST /api/charts-memory-sweep`: **internal secret-only** route with
+  constant-time 32-byte bearer comparison. It does not parse any
+  user-supplied owner, price, OHLCV, exchange URL or timing argument.
+- Existing `GET /api/charts-memory`: legacy response preserved with
+  optional V176 read projection (latest 20 decisions + 60 marks).
+  Read is authenticated, filtered by owner at SSR, with no-store/Vary auth.
+  Consumer UI has a lazy, collapsed V176 drawer under the existing
+  Strategy Proof Desk and filters to the current instrument.
+
+## Deployment interlocks (all OFF/UNSET now)
+**SSR QA only, never static production until separately released:**
+- `VETO_CHARTS_V172_RESEARCH_READ_ENABLED=true`
+- `VETO_CHARTS_V175_FOLLOWUP_ENABLED=true`
+- `VETO_CHARTS_V175_ANCHOR_KEY_HEX=` 64 random hex chars, private.
+- `VETO_CHARTS_V176_MEMORY_SCHEMA_APPROVED=true` ONLY after actual
+  schema application, backup and 2-owner authorization test.
+- `VETO_CHARTS_V176_MEMORY_WRITE_ENABLED=true`
+- `VETO_CHARTS_V176_MEMORY_READ_ENABLED=true`
+- `VETO_CHARTS_V176_CRON_ENABLED=true`
+- `VETO_CHARTS_V176_CRON_SECRET_HEX=` 64 random hex chars **distinct**
+  from HMAC, Supabase, Auth, billing, institutional or publishable keys.
+- Existing Charts server-only Supabase URL, public publishable key,
+  and dedicated service-role key must be correctly configured only on
+  the isolated Charts SSR process.
+
+None of these is generated/installed by this PR. No Render Cron service
+is created and no endpoint is enabled.
+
+## Release QA A/B matrix (required after CI restoration)
+- Check existing V120 memory GET and POST regressions unchanged.
+- Verify A can only list its own existing V120 and V176 memory; B
+  cannot list/read A's. Anonymous and expired bearer must be denied.
+- Direct authenticated/anon table SELECT/INSERT/UPDATE/DELETE denied by
+  database, even with forged owner_user_id; service_role append works.
+- Two parallel V172 source checks with same HMAC anchor result in one
+  prospective row, idempotent match only. A forged anchor refuses write
+  without ever contacting the database.
+- A saved but NOT prospectively stored V175 file must never create a V176
+  decision retroactively, even when same symbol/venue/time.
+- Source one-, six-, twenty-four-bar future captures registered under
+  same owner+anchor; unclosed/future/foreign venue/gapped rows withheld.
+  Repeated captures must not overwrite an existing mark.
+- Source outage: append attempt status; affected owner has a 60min
+  retry window; other pending owners become eligible. Verify max batch=6,
+  12s source timeouts, bounded 200 bars and API secret rejection.
+- Never infer Paper/Live link from ticker or matching timestamps; all
+  PnL and order authority fields are null/false.
+- Verify exact mobile Fold scroll, keyboard, reduced-motion, RU/EN
+  copy, no purple or global CSS change, old Academy/Community unaffected.
+- Confirm Hyperliquid market-data rights and SSR user notice before
+  commercial/persistent storage.
+- Monitor cron throttles, source errors, dedup, stored row growth and
+  quota costs. Ensure database backup/retention deletion policy.
+
+## Tests to run on real Node 22 after GH Actions issue fixed
+```sh
+npm ci --no-audit --no-fund
+node --experimental-strip-types --test \
+ tests/veto-charts-v176-memory-contract.test.mjs \
+ tests/veto-charts-v176-memory-security-contract.test.mjs \
+ tests/veto-charts-v175-server-anchor.test.mjs \
+ tests/veto-charts-v175-server-price-path.test.mjs
+npm run typecheck:charts
+npm run typecheck
+```
+
+Restricted V8 local replays are source checks, **not green Node/TS or SQL**.
+A staged, isolated SSR two-owner test is mandatory before even enabling
+the new database schema. Existing GitHub Actions is still `startup_failure`
+before any jobs on main and other Work branches.
+
+## Scope of completion
+This commit adds a **QA-ready but disabled** prospective decision
+registration, manual follow-up write, internal forward sweep, retry
+journal proposal and read-only owner memory UI. It is NOT a
+running scheduled production Decision Memory: no new tables exist yet,
+no Render schedule is configured, no credentials or flags are enabled.
+The original research decisions still begin from an authenticated user
+request. Automatic future observation operates only after an approved
+cron scheduler is installed. It is NOT yet independent alpha or
+commercial Paper PnL proof.
