@@ -58,6 +58,8 @@ DECLARE
  v_asof_ms bigint;
  v_now timestamptz := pg_catalog.clock_timestamp();
  v_id uuid;
+ v_existing_submission_sha256 text;
+ v_submission_sha256 text;
  v_rows integer;
 BEGIN
  IF v_uid IS NULL THEN RAISE EXCEPTION 'SIGN_IN_REQUIRED' USING ERRCODE='42501'; END IF;
@@ -99,7 +101,10 @@ BEGIN
  v_instrument:=p_receipt->'input'->>'instrumentId';
  v_protocol:=p_receipt->'evaluation'->>'protocol';
  v_status:=p_receipt->'evaluation'->>'status';
- IF v_instrument IS NULL OR v_instrument NOT IN (
+ IF p_receipt->'evaluation'->>'version' IS DISTINCT FROM 'V168_RESEARCH_1'
+    OR (v_protocol='ADAPTIVE_TREND' AND p_receipt->>'registryId' IS DISTINCT FROM 'VETO_ADAPTIVE_TREND')
+    OR (v_protocol='CONFIRMED_BREAKOUT' AND p_receipt->>'registryId' IS DISTINCT FROM 'VETO_CONFIRMED_BREAKOUT')
+    OR v_instrument IS NULL OR v_instrument NOT IN (
      'HYPERLIQUID:PERP:BTC','HYPERLIQUID:PERP:ETH',
      'BINANCE:SPOT:BTCUSDT','BINANCE:SPOT:ETHUSDT',
      'BINANCE:USDM:BTCUSDT','BINANCE:USDM:ETHUSDT')
@@ -121,18 +126,23 @@ BEGIN
  IF v_rows>=100
  THEN RAISE EXCEPTION 'DAILY_RESEARCH_RECEIPT_QUOTA' USING ERRCODE='54000'; END IF;
  -- Distinct server-side submission digest. It is NOT the local WebCrypto hash.
+ v_submission_sha256:=pg_catalog.encode(pg_catalog.sha256(
+   pg_catalog.convert_to(p_receipt::text,'UTF8')),'hex');
  INSERT INTO public.veto_chart_research_observations_v171
  (owner_user_id,local_decision_id,local_sha256,local_rules_sha256,
   local_source_sha256,instrument_id,protocol,research_status,claimed_as_of_ms,
   server_submission_sha256)
  VALUES(v_uid,'v170-local-'||v_sha,v_sha,v_rules,v_source,
    v_instrument,v_protocol,v_status,v_asof_ms,
-   pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(p_receipt::text,'UTF8')),'hex'))
+   v_submission_sha256)
  ON CONFLICT(owner_user_id,local_decision_id) DO NOTHING
  RETURNING id INTO v_id;
  IF v_id IS NULL THEN
-   SELECT id INTO v_id FROM public.veto_chart_research_observations_v171
+   SELECT id,server_submission_sha256 INTO v_id,v_existing_submission_sha256
+   FROM public.veto_chart_research_observations_v171
    WHERE owner_user_id=v_uid AND local_decision_id='v170-local-'||v_sha;
+   IF v_id IS NULL OR v_existing_submission_sha256 IS DISTINCT FROM v_submission_sha256
+   THEN RAISE EXCEPTION 'CONFLICTING_CLIENT_RECEIPT_DIGEST' USING ERRCODE='23505'; END IF;
  END IF;
  RETURN pg_catalog.jsonb_build_object(
   'kind','VETO_CHARTS_CLIENT_RESEARCH_SUBMISSION_V171',
