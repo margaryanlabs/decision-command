@@ -26,6 +26,19 @@ Three commits: `af0e6da9`, `1d6699b5`, `9ce91200`.
 
 **Test status:** Tests were authored; there has been NO independent execution, typecheck, visual browser QA, sandbox user test, or successful GitHub Actions run in this resumed session. Do not mark any changes production-ready until executed and reviewed.
 
+## Additional P0/P1 implementation checkpoint — 14 Nov 2026
+**Development branch only; none of the following is live.**
+
+- **M01:** Added a deterministic five-timeframe percent test matrix (5m/15m/1h/4h/1d), exclusion of forming bars, explicit candle / previous close / 20-bar return labels, and a recorded +0.6134% BTC regression. Historical regime consumers retain their separate longer-horizon return.
+- **Scanner prototype:** Added source receipt integrity (the last closed candle may not postdate fetch time, the last close must match analysis.latestPrice). Exact scanner source was exercised with controlled mocked data (CANDIDATE, WAIT, unknown venue freshness, mismatched price, earlier receipt, gaps); this is NOT live-provider integration or a TypeScript project build.
+- **E01 Eye Lite:** Reworked server to return the valid market tape before optional 24h realized volatility, with bounded async enrichment and a single client follow-up. Time-limited last-good fallback (180 seconds) preserves the original exchange observation timestamp, has explicit upstreamStatus, and is labelled cached/stale in UI. No artificial quotes or forecasts. Its source code was executed with a controlled mock provider: first tape before volatility, fallback with original timestamp, final expiration to UNAVAILABLE. Browser QA is still pending.
+- **S01 isolated-owner QA:** New read-only `scripts/veto-charts-two-owner-rls-qa.mjs`, exposed via `npm run qa:charts-owner-isolation`. It requires two distinct verified test JWTs, accepts only dedicated Charts Supabase, proves both have their own profile, then attempts cross-owner SELECT for seven owner-scoped tables plus service-only billing events and anonymous access. Do NOT log or commit JWTs. A simulated REST fixture passed and correctly detected a fabricated cross-owner leak, **but no real two-owner test has yet passed**.
+- **R01:** Latest GitHub Action shows `conclusion=startup_failure`, `path=BuildFailed`, and **zero jobs**; the tests did not execute. A missing runner/job cannot be represented as a passing CI. The repository owner must check GitHub Actions plan/billing/repo policy before release; this is NOT a product unit-test failure.
+- **Supabase read-only audit:** Billing orders, memberships, notifications and entitlements have owner-scoped SELECT RLS. Billing events are service-only. Three anonymous-public `SECURITY DEFINER` Paper RPCs are flagged by generic advisors; their inspected implementations constrain public runs and private owner checks. Do not revoke those functions blindly; certify with real A/B identity tests first.
+- **New single-command QA:** `npm run qa:charts-audit-p0` runs Charts typecheck, percent/scanner/Eye Lite/provider/recovery/stream and commerce unit suites. **This gate has not completed successfully** due missing runnable GitHub CI. The real-owner RLS command is separate and requires explicit test tokens.
+
+**No production merge, Render deploy, DNS edit, merchant activation, signup opening, or institutional Supabase access was performed.** The separate account UX branch remains unmerged pending actual visual acceptance.
+
 ## Competitive target (do not promise universal superiority)
 Do not attempt to replicate every feature of TradingView or TrendSpider. Target an identifiable niche: independently trading BTC/ETH/SOL crypto perpetuals on 15m–4h horizons, who need reproducible decisions, clear WAIT/NO TRADE reasons, explicit source identity, risk budgets, forward paper observations and review of their own outcomes.
 An AI narrator, arbitrary signal accuracy percentages or a cosmetically advanced scanner are not differentiators.
