@@ -6,6 +6,7 @@ import {
   type V172SupportedInstrument,type V172ServerResearchView,
 } from "../domain/veto-charts-v172-server-research.ts";
 import type {VetoMarket} from "../domain/veto-market-catalog.ts";
+import {issueV173ServerSourceProof,type V173ServerSourceProof} from "./veto-charts-v173-proof.server.ts";
 
 /**
  * The existing Charts SSR process is the ONLY boundary.
@@ -20,7 +21,8 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type V172ResearchServerResponse=
  |{status:"DISABLED"|"INVALID_REQUEST"|"RATE_LIMITED"|"SOURCE_UNAVAILABLE"}
- |{status:"READ_ONLY"|"WITHHELD";view:V172ServerResearchView};
+ |{status:"READ_ONLY"|"WITHHELD";view:V172ServerResearchView;
+   sourceProof:V173ServerSourceProof|null};
 
 const marketFor=(id:V172SupportedInstrument):VetoMarket=>{
  const symbol=id.endsWith(":BTC")?"BTC":"ETH";
@@ -66,7 +68,12 @@ export async function readV172OwnerServerResearch(
    dailyFetchedAt:daily.fetchedAt,fourHourFetchedAt:fourHour.fetchedAt,asOf,
   });
   const view=projectV172ServerResearch(instrumentId,receipt,Date.now());
-  return {status:view.status,view};
+  // Only this server's fresh, validated source input can be signed.
+  // Missing dedicated key => null; never reuse a public/Supabase secret.
+  const sourceProof=view.status==="READ_ONLY"&&receipt.input
+    ?issueV173ServerSourceProof(ownerId,receipt.input,view,Date.now())
+    :null;
+  return {status:view.status,view,sourceProof};
  }catch{
   return {status:"SOURCE_UNAVAILABLE"};
  }
