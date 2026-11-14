@@ -3,7 +3,7 @@
  * Never auto-polls external providers, starts Paper, creates orders, or
  * interprets a READ-ONLY research candidate as evidence of profitability.
  */
-import {useEffect,useMemo,useState} from "react";
+import {lazy,Suspense,useEffect,useMemo,useState} from "react";
 import {ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
 import {fetchCandles} from "@/data/market/market-intelligence";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
@@ -21,6 +21,10 @@ type LoadState={
   receipts:readonly V170ResearchReceipt[];
 };
 const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null,receipts:[]};
+// Only loaded when the user opens a research panel for native BTC/ETH.
+const VetoV172ServerCrosscheck=lazy(()=>
+  import("./veto-charts-v172-server-crosscheck").then(m=>({default:m.VetoChartsV172ServerCrosscheck})));
+
 const MAX_VISIBLE_AGE=120_000;
 const showStatus=(state:LoadState,stale:boolean,ru:boolean)=>{
   if(stale)return ru?"Срез устарел. Обновите вручную.":"Snapshot expired. Refresh manually.";
@@ -137,6 +141,12 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
             {state.error&&<span> · {state.error}</span>}
           </p>:
           <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>}
+        {state.receipt?.status==="READY"&&!stale&&
+          market?.venue==="Hyperliquid"&&(symbol==="BTC"||symbol==="ETH")&&
+          <Suspense fallback={null}>
+            <VetoV172ServerCrosscheck key={symbol}
+              instrumentId={"HYPERLIQUID:PERP:"+symbol} ru={ru}/>
+          </Suspense>}
         {state.receipt?.status==="READY"&&!stale&&<p className="v169-source-footnote">
           {ru?"Структурно проверенный срез; не независимая биржевая аттестация. Закрытых свечей":
             "Structurally validated; not independent exchange attestation. Closed bars"}:
