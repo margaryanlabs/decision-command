@@ -108,8 +108,16 @@ export function VetoChartsV174OutcomeDesk({symbol,market,ru}:{
      if(id!==sequence.current||abort.signal.aborted)return;
      // Do not sort, interpolate, replace the venue, or select convenient
      // bars. The first required row must be the immediate next 4h interval.
-     if(!Array.isArray(rows)||rows.length===0)
+     if(!Array.isArray(rows)||rows.length===0||rows.length>MAX_FETCH_BARS)
        throw new Error("SOURCE_UNAVAILABLE");
+     // An out-of-order, duplicated or sparse response is never sorted into
+     // a more favorable path; reject the entire source instead.
+     for(let i=0;i<rows.length;i++){
+       if(!(i in rows)||!rows[i]||
+          !Number.isSafeInteger(rows[i]!.openTime)||
+          (i>0&&rows[i]!.openTime<=rows[i-1]!.openTime))
+         throw new Error("SOURCE_UNAVAILABLE");
+     }
      const start=packet.evaluation.fourHourClosedAt;
      if(typeof start!=="number")throw new Error("INVALID_RECEIPT");
      const first=rows.findIndex(row=>row.openTime===start);
