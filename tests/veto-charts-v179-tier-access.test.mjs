@@ -130,3 +130,12 @@ test("Research plan is not advertised as activated grant",()=>{
  assert.equal(CHARTS_CAPABILITY_MIN_PLAN.RESEARCH_API_FUTURE,"RESEARCH");
  assert.equal(policy("RESEARCH_API_FUTURE",row("RESEARCH")).decision,"PLAN_UNAVAILABLE");
 });
+
+
+test("future Research checkout cannot be enabled by a merchant flag alone",()=>{
+ const server=read("../src/lib/veto-charts-billing.server.ts");
+ const catalogue=read("../src/domain/veto-charts-commerce.ts");
+ assert.match(catalogue,/RESEARCH:\s*\{[\s\S]*?available: false/);
+ assert.match(server,/!CHARTS_PLANS\.RESEARCH\.available\|\|env\("VETO_CHARTS_RESEARCH_ENABLED"\)!=="true"/);
+ assert.match(server,/throw Error\("RESEARCH_NOT_LAUNCHED"\)/);
+});
