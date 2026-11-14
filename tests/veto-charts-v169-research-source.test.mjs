@@ -32,6 +32,8 @@ test("read-only source adapter accepts exact native BTC market identity and clos
  assert.equal(r.reason,"READY_STRUCTURAL_ONLY");
  assert.equal(r.instrumentId,"HYPERLIQUID:PERP:BTC");
  assert.equal(r.dailyCount,229);
+ assert.equal(r.input.source.dailyFetchedAt,NOW+500);
+ assert.equal(r.input.source.fourHourFetchedAt,NOW+1000);
  assert.equal(r.fourHourCount,89);
  assert.equal(r.input.daily.at(-1).openTime+DAY<=r.input.source.observedAt,true);
  assert.equal(r.input.authorizesPaperOrder,undefined);
