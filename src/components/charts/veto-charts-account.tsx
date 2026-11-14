@@ -19,6 +19,7 @@ import "./veto-charts-v110-account.css";
 import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
+import {VetoChartsV187ProductWorkspace} from "./veto-charts-v187-product-workspace";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -646,6 +647,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
+              <VetoChartsV187ProductWorkspace
+                ru={member?.locale!=="en"}
+                lastSymbol={recentChart?.symbol??null}
+                lastInterval={recentChart?.interval??null}
+                favoriteCount={favoriteItems.length}
+                signedIn={!!member}
+                onSection={section=>setTab(section)}
+              />
+              <details className="v187-account-details" data-v187-account-details>
+                <summary>{member?.locale==="en"?"My activity, saved markets and account details":"Моя история, рынки и детали кабинета"}</summary>
+                <div className="v187-account-details-content">
               <div className="vc110-welcome" data-v172-workspace="focused">
                 <span>VETO / PERSONAL WORKSPACE</span>
                 <h3>Обзор</h3>
@@ -699,7 +711,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" onClick={()=>setTab("membership")}><CreditCard size={16}/> Подписка и платежи <ArrowRight size={15}/></button>
                 <button type="button" onClick={()=>setTab("profile")}><Settings2 size={16}/> Настройки <ArrowRight size={15}/></button>
               </div>
-            </div>:tab==="bots"?<section className="vc125-bots" aria-label="Paper Bot Command Center">
+            </div></details></div>:tab==="bots"?<section className="vc125-bots" aria-label="Paper Bot Command Center">
               <header className="vc125-bots-head">
                 <div><small>VETO / AUTONOMOUS RESEARCH</small><h3>Paper Bots</h3>
                 <p>Управление виртуальными стратегиями на основе подлинных серверных наблюдений. Реальных ордеров нет.</p></div>
