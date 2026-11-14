@@ -75,7 +75,10 @@ const http=async(path,init={})=>{
   throw Error("SSR_REQUEST_FAILED "+path+" "+String(code).slice(0,80));
  }
  const raw=await response.text();
- assert.ok(raw.length<50_000,"Bounded unauthenticated response "+path);
+ // Private JSON must be tiny; real chart SSR HTML can contain substantial
+ // serialized shell markup. Do not mistake a valid page for a data leak.
+ const maxChars=init.redirect==="follow"?2_000_000:50_000;
+ assert.ok(raw.length<maxChars,"Bounded unauthenticated response "+path);
  return {response,raw};
 };
 const json=async(path,method="GET",body)=>{
