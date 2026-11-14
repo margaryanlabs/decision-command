@@ -109,6 +109,8 @@ test("stale or forged source receipt blocks all risk plans",()=>{
    {...valid,evidence:{...source,sourceFetchedAt:NOW-130_000}},
    {...valid,evidence:{...source,lastCloseTime:NOW+10_000}},
    {...valid,evidence:{...source,lastClose:0}},
+   // A fresh API receipt cannot revive a 3-hour-old closed bar.
+   {...valid,evidence:{...source,lastCloseTime:NOW-3*60*60*1000}},
    {...valid,instrumentId:"BINANCE:UNKNOWN:BTCUSDT"},
    {...valid,direction:null},
  ]){
