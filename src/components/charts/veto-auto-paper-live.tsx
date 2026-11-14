@@ -12,6 +12,7 @@ import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
+import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
@@ -335,7 +336,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(action==="START"&&typeof (data as {id?:unknown}|null)?.id==="string")
      setSelected((data as {id:string}).id);
    setSettings(false);await refresh();
-  }catch(e){setError(e instanceof Error?e.message:"PAPER_CONTROL_ERROR");}
+  }catch(e){setError(formatV180PaperControlError(e instanceof Error?e.message:e,ru?"ru":"en"));}
   finally{setBusy(false);}
  }
  async function sendMagicLink(){
