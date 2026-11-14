@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import { analyzeAutoChart, closedAutoChartCandles } from "../src/domain/auto-chart-analysis.ts";
 
 // Deterministic exchange-like candles, never generated inside production logic.
@@ -103,7 +104,7 @@ test("bar, previous close and 20-bar returns fail closed on insufficient history
 });
 
 test("chart percentages are labelled with explicit time windows",()=>{
-  const {readFileSync}=await import("node:fs");
+
   const terminal=readFileSync(new URL("../src/components/charts/veto-terminal-v18.tsx",import.meta.url),"utf8");
   const nowEngine=readFileSync(new URL("../src/domain/veto-charts-now.ts",import.meta.url),"utf8");
   const shell=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
