@@ -91,7 +91,7 @@ export const V168_RESEARCH_RULES = Object.freeze({
   minAtrFraction: 0.002,
   maxAtrFraction: 0.08,
   maximumRiskPercent: 2,
-  maximumExposurePercent: 25,
+  maximumExposurePercent: 25 as const,
   initialHistoryDaily: 201,
   initialHistoryFourHour: 60,
   sourceMaxAgeMs: 120_000,
