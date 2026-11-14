@@ -7,11 +7,13 @@
 -- https://zomtqhwbkzvgbaxfzxvs.supabase.co
 -- NEVER the institutional Decision Command project or its credentials.
 --
--- THREE APP-APPEND-ONLY TABLES:
+-- THREE APPEND-ONLY TABLES:
 --   server-issued, owner-bound V175 original research anchor (incl NO_TRADE)
 --   independently server-fetched subsequent CLOSED price marks (1,6,24 × 4h)
 --   independent source-attempt queue fairness/retry journal
--- No client SELECT/INSERT/UPDATE/DELETE (matches existing Charts prospective\n-- memory tables); verified Charts SSR owns all bounded reads and writes.\n-- No Paper joins or fabricated PnL.
+-- No client SELECT/INSERT/UPDATE/DELETE (matches existing Charts prospective
+-- memory tables); verified Charts SSR owns all bounded reads and writes.
+-- No Paper joins or fabricated PnL.
 --
 -- Before operator applies: run SQL lint, staged transaction, role A/B RLS
 -- replay and Supabase database/security advisors. Confirm no colliding names.
@@ -112,7 +114,15 @@ CREATE TABLE public.veto_chart_memory_attempts_v176(
     'SOURCE_WITHHELD','SOURCE_UNAVAILABLE','STORAGE_UNAVAILABLE',
     'SAVED','NO_NEW_MARKS'
   )),
-  reason text NOT NULL CHECK(reason ~ '^[A-Z_]{3,80}
+  reason text NOT NULL CHECK(reason ~ '^[A-Z_]{3,80}$'),
+  FOREIGN KEY(owner_user_id,anchor_id)
+    REFERENCES public.veto_chart_memory_decisions_v176(owner_user_id,anchor_id)
+    ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX veto_chart_memory_attempts_v176_fairness
+ ON public.veto_chart_memory_attempts_v176(
+  owner_user_id,anchor_id,attempted_at DESC);
+
 -- Database superusers still control physical retention and backups.
 CREATE FUNCTION public.veto_chart_memory_v176_immutable()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
@@ -137,7 +147,9 @@ ALTER TABLE public.veto_chart_memory_decisions_v176 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.veto_chart_memory_marks_v176 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.veto_chart_memory_attempts_v176 ENABLE ROW LEVEL SECURITY;
 
--- NO browser RLS policies: default-deny direct client access exactly like\n-- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR\n-- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
+-- NO browser RLS policies: default-deny direct client access exactly like
+-- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR
+-- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
  FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON TABLE public.veto_chart_memory_marks_v176
  FROM PUBLIC,anon,authenticated;
@@ -197,7 +209,9 @@ COMMENT ON TABLE public.veto_chart_memory_attempts_v176 IS
 COMMIT;
 
 -- Required POST-REVIEW A/B test before enabling any code write flag:
--- 1. Owner A server API read -> A only; B server API read -> B only.\n-- 2. anon/authenticated direct table SELECT -> denied (no RLS policy/grant).\n-- 3. A/B client INSERT/UPDATE/DELETE -> denied. FK cannot be bypassed.
+-- 1. Owner A server API read -> A only; B server API read -> B only.
+-- 2. anon/authenticated direct table SELECT -> denied (no RLS policy/grant).
+-- 3. A/B client INSERT/UPDATE/DELETE -> denied. FK cannot be bypassed.
 -- 4. service_role may INSERT but UPDATE/DELETE triggers must reject.
 -- 5. unauthorized RPC veto_chart_memory_due_v176 -> denied.
 -- 6. missing V176 flags -> zero DB writes by Charts SSR.
@@ -233,7 +247,9 @@ REVOKE ALL ON FUNCTION public.veto_chart_memory_v176_immutable()
 ALTER TABLE public.veto_chart_memory_decisions_v176 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.veto_chart_memory_marks_v176 ENABLE ROW LEVEL SECURITY;
 
--- NO browser RLS policies: default-deny direct client access exactly like\n-- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR\n-- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
+-- NO browser RLS policies: default-deny direct client access exactly like
+-- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR
+-- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
  FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON TABLE public.veto_chart_memory_marks_v176
  FROM PUBLIC,anon,authenticated;
@@ -281,7 +297,9 @@ COMMENT ON TABLE public.veto_chart_memory_marks_v176 IS
 COMMIT;
 
 -- Required POST-REVIEW A/B test before enabling any code write flag:
--- 1. Owner A server API read -> A only; B server API read -> B only.\n-- 2. anon/authenticated direct table SELECT -> denied (no RLS policy/grant).\n-- 3. A/B client INSERT/UPDATE/DELETE -> denied. FK cannot be bypassed.
+-- 1. Owner A server API read -> A only; B server API read -> B only.
+-- 2. anon/authenticated direct table SELECT -> denied (no RLS policy/grant).
+-- 3. A/B client INSERT/UPDATE/DELETE -> denied. FK cannot be bypassed.
 -- 4. service_role may INSERT but UPDATE/DELETE triggers must reject.
 -- 5. unauthorized RPC veto_chart_memory_due_v176 -> denied.
 -- 6. missing V176 flags -> zero DB writes by Charts SSR.
