@@ -22,16 +22,21 @@ test("only explicitly enabled server products can attempt payment",()=>{
 test("two-key launch interlock: app approval alone cannot enable merchant charges",()=>{
  const catalogue=read("src/domain/veto-charts-commerce.ts");
  assert.match(catalogue,/paymentsLive: true/);
- assert.match(engine,/import \{CHARTS_COMMERCE,type ChartsBillingCycle\}/);
+ assert.match(engine,/import \{CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle\}/);
  assert.match(engine,/return CHARTS_COMMERCE\.paymentsLive&&chartsServiceReady\(\)&&/);
  assert.match(engine,/env\("VETO_CHARTS_PAYMENTS_ENABLED"\)==="true"/);
 });
 
-test("PLUS membership displays as paid in the Charts account, not misleading FREE",()=>{
+test("Charts account uses RLS membership truth, and revoked billing suppresses legacy Pro",()=>{
  const account=read("src/components/charts/veto-charts-account.tsx");
- assert.match(account,/member&&member\.plan!=="FREE"\?"Оплаченный доступ подтверждён"/);
- assert.match(account,/member&&member\.plan!=="FREE"\?"Активный оплаченный доступ"/);
- assert.match(account,/VETO CHARTS <span\/> PERSONAL WORKSPACE/);
+ assert.match(account,/vc_billing_memberships/);
+ assert.match(account,/\.eq\("user_id",user\.id\)/);
+ assert.match(account,/billing\.data\?\.status==="revoked"\?"FREE"/);
+ assert.match(account,/billing\.data\.status==="active"\|\|billing\.data\.status==="cancel_at_period_end"/);
+ assert.match(account,/Date\.parse\(billing\.data\.active_until\)>Date\.now\(\)/);
+ assert.match(account,/VetoChartsBillingDashboard/);
+ assert.match(account,/VETO \/ PERSONAL WORKSPACE/);
+ assert.doesNotMatch(account,/Оплаченный доступ подтверждён|Активный оплаченный доступ/);
 });
 
 test("browser-supplied amounts, IPN urls, wallets and user ID are not used at checkout",()=>{
