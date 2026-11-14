@@ -127,3 +127,9 @@ test("crossing the bar close during fetch never upgrades an unclosed source row"
  assert.equal(r.fourHourCount,88);
  assert.ok(r.input.fourHour.at(-1).openTime+H4<=x.fourHourFetchedAt);
 });
+
+test("future-opening exchange row is rejected, not silently pruned",()=>{
+ const x=fixture();
+ x.fourHourRows[89]={...x.fourHourRows[89],openTime:NOW+H4,closeTime:NOW+2*H4-1};
+ assert.equal(makeV169ResearchInput(x).reason,"MALFORMED_FOUR_HOUR");
+});
