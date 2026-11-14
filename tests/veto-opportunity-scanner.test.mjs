@@ -4,6 +4,7 @@ import {analyzeAutoChart} from "../src/domain/auto-chart-analysis.ts";
 import {
   evaluateVetoOpportunity, scanVetoOpportunities,
 } from "../src/domain/veto-opportunity-scanner.ts";
+import {explainVetoOpportunity} from "../src/domain/veto-opportunity-explanation.ts";
 
 const SPAN=900_000;
 const BASE=1_790_000_000_000;
@@ -182,3 +183,46 @@ test("scanner rejects invalid direction rule rather than approving any candle",(
  assert.equal(bad.direction,null);
 });
 
+
+test("scanner trader copy explains up/down candidates without trading instructions",()=>{
+  const long=evaluateVetoOpportunity(observe());
+  const ru=explainVetoOpportunity(long,"ru");
+  const en=explainVetoOpportunity(long,"en");
+  assert.equal(ru.state,"CANDIDATE");
+  assert.match(ru.headline,/восходящего/);
+  assert.match(ru.caveat,/не сигнал к сделке/);
+  assert.match(en.headline,/Upward scenario/);
+  assert.equal(ru.reasons.length,0);
+  const bears=Array.from({length:90},(_,i)=>{
+    const open=150-i*.2;
+    return {openTime:BASE+i*SPAN,closeTime:BASE+(i+1)*SPAN-1,
+      open,high:open+.3,low:open-.45,close:open-.15,volume:100,trades:30};
+  });
+  bears[89]={...bears[89],open:131,high:131.5,low:126.8,close:127.2,volume:650};
+  const short=explainVetoOpportunity(evaluateVetoOpportunity(observe({},bears)),"ru");
+  assert.match(short.headline,/нисходящего/);
+  assert.match(short.caveat,/не прогноз прибыли/);
+});
+
+test("scanner trader copy explains every refusal in RU and EN, without raw codes",()=>{
+  const initial=evaluateVetoOpportunity(observe({sourceVerified:false}));
+  const reasonCodes=[
+    "UNVERIFIED_SOURCE","INVALID_MARKET_ID","REPLAY_NOT_LIVE",
+    "SOURCE_STALE","CANDLE_STALE","MISSING_HISTORY","BAR_GAPS",
+    "INVALID_METRIC","BREAKOUT_NOT_CONFIRMED","BREAKDOWN_NOT_CONFIRMED",
+    "TREND_NOT_ALIGNED","VOLUME_NOT_CONFIRMED","VOLATILITY_OUT_OF_RANGE",
+  ];
+  for(const language of ["ru","en"]){
+    const result=explainVetoOpportunity({...initial,reasons:reasonCodes},language);
+    assert.equal(result.state,"UNAVAILABLE");
+    assert.equal(result.reasons.length,reasonCodes.length);
+    assert.ok(result.reasons.every(text=>text.length>18&&!text.includes("_")));
+    assert.ok(result.nextStep.length>30);
+  }
+  const lowVolume=candles();
+  lowVolume[89]={...lowVolume[89],volume:50};
+  const wait=explainVetoOpportunity(evaluateVetoOpportunity(observe({},lowVolume)),"ru");
+  assert.equal(wait.state,"WAIT");
+  assert.ok(wait.reasons.some(text=>text.includes("Объём")));
+  assert.equal(wait.nextStep.includes("сигнал"),false);
+});
