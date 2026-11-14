@@ -308,8 +308,9 @@ production deploy, or verified live execution.**
 ## V172 QA and CI infrastructure checkpoint (2026-11-14)
 - Actual GitHub Actions run [43593349127](https://github.com/margaryanlabs/decision-command/actions/runs/43593349127)
   was `startup_failure` at its creation time, with **zero jobs**.
-  Newer branch runs show the same outcome. This is a pre-job platform
-  scheduling/configuration/billing failure; it does **not** certify a failing
+  Newer branch runs show the same outcome. This is a pre-job failure;
+  **its precise cause is not confirmed** (possible policy, billing, runner
+  allocation or workflow configuration). It does **not** certify a failing
   TypeScript build, nor can changing an application test fix it by itself.
 - Repository owner/release manager must inspect GitHub Actions repo/workflow
   enablement, private repo Action usage/billing spending limits, runner
@@ -323,3 +324,15 @@ production deploy, or verified live execution.**
   change billing/auth secrets, or merge into main in this PR.
 - In-process cooldown does not prevent multi-replica distributed abuse:
   a centrally enforced quota is mandatory for wider activation.
+
+## V172 source-level validation checkpoint (2026-11-14)
+- Exact V172 pure domain source and 11 deterministic domain test scenarios
+  replayed in the restricted V8 environment: **11/11 passed**. This does
+  not exercise the Node SSR server runtime, real Hyperliquid HTTP, React,
+  TypeScript compiler or live Charts Auth.
+- Exact committed V172 security/UI contract test bodies replayed: **8/8 passed**
+  after correcting brittle copy/comment regex in the first pass.
+- Browser, SSR, Auth A/B and real Node/npm CI **remain blocked/unverified**.
+- V172 source check is opt-in, enabled only by a deliberate server-side
+  QA flag. Existing production static Render cannot serve the new SSR route
+  without an independent, approved SSR rollout; no live deployment occurred.
