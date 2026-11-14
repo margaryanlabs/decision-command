@@ -71,7 +71,8 @@ export const Route=createFileRoute("/api/charts-followup")({
    if(result.status==="WITHHELD")
     return response({ok:false,code:"SOURCE_WITHHELD",view:result.view},422);
    return response({ok:true,view:result.view,
-    note:"Server-fetched post-decision price movement only. NOT a trade, PnL, exchange attestation or stored Decision Memory."},200);
+    memoryCapture:result.memoryCapture,
+    note:"Server-fetched post-decision price movement only. V176 ledger status is separate and verified; NOT a trade, PnL or exchange attestation."},200);
   },
  }},
 });
