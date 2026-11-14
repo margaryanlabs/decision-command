@@ -79,7 +79,8 @@ export async function readV172OwnerServerResearch(
   // Independent 14-day owner-bound prospective reference can be retained
   // locally and checked against LATER server-fetched candles. Neither HMAC
   // creates a Paper/Live action or an append-only decision database record.
-  const prospectiveAnchor=view.status==="READ_ONLY"&&receipt.input
+  const prospectiveAnchor=process.env["VETO_CHARTS_V175_FOLLOWUP_ENABLED"]==="true"&&
+    view.status==="READ_ONLY"&&receipt.input
     ?issueV175OwnerProspectiveAnchor(ownerId,receipt.input,view,Date.now())
     :null;
   return {status:view.status,view,sourceProof,prospectiveAnchor};
