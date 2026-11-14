@@ -161,3 +161,13 @@ test("per-timeframe source arrival clocks are hashed and must predate analysis",
  beforeClose.source.fourHourFetchedAt=beforeClose.asOf;
  assert.equal(await createV170ResearchReceipt(beforeClose,"CONFIRMED_BREAKOUT"),null);
 });
+
+test("unserializable costs and holes never receive an audit identity",async()=>{
+ const x=fixture();
+ x.costs={equityUsd:100_000,riskPct:0.5,feeBpsPerSide:NaN,
+   slippageBpsPerSide:5};
+ assert.equal(await createV170ResearchReceipt(x,"CONFIRMED_BREAKOUT"),null);
+ const y=fixture();
+ delete y.daily[20];
+ assert.equal(await createV170ResearchReceipt(y,"CONFIRMED_BREAKOUT"),null);
+});
