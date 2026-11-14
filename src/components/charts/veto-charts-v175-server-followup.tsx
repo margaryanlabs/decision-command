@@ -134,7 +134,8 @@ export function VetoChartsV175ServerFollowup({instrumentId,ru}:{
    if(view?.kind!=="VETO_CHARTS_SERVER_PRICE_PATH_V175"||
       view.anchorId!==anchor.anchorId||
       view.instrumentId!==instrumentId||
-      !["AWAITING","PARTIAL","COMPLETE"].includes(view.status??"")||
+      (view.status!=="AWAITING"&&view.status!=="PARTIAL"&&
+       view.status!=="COMPLETE")||
       view.sourceTrust!=="CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED"||
       view.collectionMode!=="USER_REQUESTED_NOT_CONTINUOUS"||
       view.storedInOwnerLedger!==false||view.hasPaperLink!==false||
