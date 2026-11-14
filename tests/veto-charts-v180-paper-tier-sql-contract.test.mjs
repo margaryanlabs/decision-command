@@ -138,6 +138,18 @@ test("no new entry on legacy concurrent Free bot and no quota charge to public o
  assert.match(worker,/if not r\.public_observer then/);
  assert.match(worker,/MISSING_PRIVATE_OWNER/);
 });
+test("Pro downgrade with overlapping OPEN private longs exits only newer runs on fresh marks",()=>{
+ assert.match(worker,/v_free_overlap boolean:=false/);
+ assert.match(worker,/elsif exists\(\s*select 1 from public\.veto_chart_paper_agents older/);
+ assert.match(worker,/older\.owner_user_id=r\.owner_user_id/);
+ assert.match(worker,/older\.created_at<r\.created_at/);
+ assert.match(worker,/if v_qty>0 then[\s\S]*?v_signal:='SELL';[\s\S]*?FREE_DOWNGRADE_OVERLAP_EXIT/);
+ assert.match(worker,/if not v_pro and not r\.public_observer and v_free_overlap[\s\S]*?v_status:='PAUSED'/);
+ assert.match(worker,/FREE_OVERLAP_CLOSED/);
+ assert.match(worker,/p_at<v_now-interval '40 seconds'/);
+ assert.match(worker,/v_price:=p_price\*\(1-\.0002\)/);
+ assert.match(worker,/v_fee:=v_notional\*\.0007/);
+});
 test("no hypothetical profits or actual trade execution are authorized",()=>{
  assert.match(control,/'mode','FORWARD_PAPER'/);
  assert.doesNotMatch(sql,/placeLiveOrder\(|sendOrder\(|http_post\(|orders_create\(|DELETE FROM public\.veto_chart_paper_fills/i);
