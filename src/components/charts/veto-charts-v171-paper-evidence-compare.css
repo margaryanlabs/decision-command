@@ -1,0 +1,23 @@
+/* V171 isolated charcoal surfaces, muted VETO red. Does not change V140 base UI. */
+.v171-proof-compare{display:grid;gap:11px;border:1px solid rgba(236,239,241,.13);
+ background:#0b0d0e;color:#e6e9eb;padding:13px;border-radius:11px;min-width:0}
+.v171-proof-head{display:grid;gap:5px}
+.v171-proof-head strong{display:inline-flex;align-items:center;gap:8px;font:740 10px/1.5 ui-monospace,monospace;letter-spacing:.04em}
+.v171-proof-head strong svg{color:#d6796c}
+.v171-proof-head small,.v171-proof-compare>p,.v171-proof-result small{font:500 11px/1.6 system-ui;color:#aab0b5}
+.v171-proof-compare>p{margin:0}
+.v171-proof-upload{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(216,106,96,.34);
+ background:#241b1a;border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer;
+ font:690 11px/1.4 system-ui;color:#e8b3aa;max-width:100%;width:max-content;position:relative}
+.v171-proof-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.v171-proof-upload:focus-within{outline:2px solid #e5a19a;outline-offset:2px}
+.v171-proof-upload:hover{background:#2d1d1b}
+.v171-proof-warning{display:flex;gap:8px;align-items:flex-start;color:#e1ba81!important}
+.v171-proof-warning svg{flex:none}
+.v171-proof-result{display:grid;gap:8px;border:1px solid rgba(215,160,103,.25);
+ border-radius:9px;padding:12px;background:#151616}
+.v171-proof-result>strong{font:800 11px/1.4 ui-monospace,monospace;color:#e5bf91}
+.v171-proof-result>p{margin:0;font:550 11px/1.55 system-ui;color:#ccd1d4}
+.v171-proof-result>code{font:500 10px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;color:#e7e9e9;user-select:text}
+@media(max-width:480px){.v171-proof-upload{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.v171-proof-compare *{transition:none!important;animation:none!important}}
