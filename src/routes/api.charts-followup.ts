@@ -1,6 +1,7 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {readV175OwnerServerFollowup} from "@/lib/veto-charts-v175-followup.server";
+import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 
 /**
  * VETO Charts SSR V175: owner-only, explicitly user-triggered follow-up.
@@ -59,6 +60,12 @@ export const Route=createFileRoute("/api/charts-followup")({
    if(!user)return response({ok:false,code:"AUTH_REQUIRED"},401);
    const anchor=await anchorOnly(request);
    if(!anchor)return response({ok:false,code:"INVALID_REQUEST"},400);
+   // The anchor may be valid but paid owner access must ALSO be current.
+   const access=await checkChartsPaidCapability(user.id,"SERVER_FOLLOWUP");
+   if(access.status==="UNAVAILABLE")
+    return response({ok:false,code:"MEMBERSHIP_UNAVAILABLE"},503);
+   if(access.status!=="GRANTED")
+    return response({ok:false,code:"PLAN_REQUIRED",requiredPlan:access.requiredPlan},403);
    const result=await readV175OwnerServerFollowup(user.id,anchor);
    if(result.status==="DISABLED")
     return response({ok:false,code:"FOLLOWUP_NOT_ENABLED"},503);
