@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs tests/veto-charts-v174-outcome-ui-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -215,6 +215,18 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   the next sequential bar closes at **1, 6, and 24 × 4h**. Each mark
   reports the actual bar-close timestamp; these are **bar-count horizons**,
   not a promise that the decision was placed at the bar boundary.
+- `src/components/charts/veto-charts-v174-outcome-desk.tsx` + scoped CSS:
+  **lazily mounted in the existing Strategy Proof Desk on this feature branch
+  only**. User can import their own previously exported V170 JSON (strict
+  250 KB cap), verify it locally, then manually fetch the selected venue's
+  last 200 closed/future-forming 4h rows. The client rejects mixed markets,
+  skipped/out-of-order/duplicate source history and never sends the JSON to
+  a server or Supabase. The Follow-Up panel displays 1/6/24 subsequent
+  closed-bar marks with exact UTC timestamps, withheld unavailable horizons,
+  local unverified-source warning and **never a fake PnL**.
+- No UI-triggered forward collection, no automatic source polling, no
+  portfolio mutation, no Paper execution and no Decision Memory write.
+  Historical coverage is limited by the existing venue candle window.
 - The observational study treats both `RESEARCH_CANDIDATE` and
   `NO_TRADE` fairly. It never turns a missed move into a lost trade,
   a candidate into an executed order, or any close-to-close move into
@@ -234,8 +246,10 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   expiry and overflow scenarios. `tests/veto-charts-v174-observation-contract.test.mjs`
   enforces the no-execution/no-PnL API. The scenario logic was replayed
   in V8 with a controlled mock V170 receipt checker (**14/14**) and
-  source contract bodies executed (**3/3**). **Not a full Node/WebCrypto/
-  TypeScript/browser verification**, and not connected to a live UI.
+  source contract bodies executed (**3/3**). Five additional V174
+  UI/import/source-only contract tests passed in V8 (**5/5**).
+  **Not a full Node/WebCrypto/TypeScript/browser verification**. The UI is
+  connected on the isolated feature branch only, not live or QA-deployed.
 - Next scientific step: a **server-origin future-candle collector** with
   exact source rights, timestamped append-only observations and
   owner-scoped result hashes. Only after data quality + proper
