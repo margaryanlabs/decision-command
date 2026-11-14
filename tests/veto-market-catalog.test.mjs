@@ -89,8 +89,7 @@ test("partial source coverage is explicit: fallback is never presented as the gl
   const terminal = readFileSync(new URL("../src/components/charts/veto-terminal-v18.tsx", import.meta.url), "utf8");
   assert.match(api, /type: "meta"/);
   assert.match(api, /type: "spotMeta"/);
-  assert.match(api, /Promise[.]allSettled/);
-  assert.match(experience, /fetchChartMarkets\(controller[.]signal\)/);
+  assert.match(experience, /fetchChartMarkets\(controller[.]signal,\s*\{/);
   assert.match(experience, /isChartMarketCoin\(item[.]symbol\)/);
   assert.match(picker, /data-v43-market-picker/);
   assert.match(picker, /aria-label=\{ru \? "Поиск по всем доступным рынкам"/);
@@ -143,7 +142,7 @@ test("restored market identity is never invented when catalog coverage is unavai
   assert.equal(resolveVerifiedSelectedMarket("NONLISTED", both, true, true), null);
   assert.equal(resolveVerifiedSelectedMarket("<script>", both, true, true), null);
   const picker = readFileSync(new URL("../src/components/charts/veto-market-picker.tsx", import.meta.url), "utf8");
-  assert.match(picker, /resolveVerifiedSelectedMarket\(coin, markets, perpOk, spotOk\)/);
+  assert.match(picker, /resolveVerifiedSelectedMarket\(\s*marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,/);
   assert.match(picker, /data-market-verified=/);
   assert.match(picker, /MARKET UNVERIFIED/);
   assert.doesNotMatch(picker, /const quote = current\?\.quote \?\? "USD"/);

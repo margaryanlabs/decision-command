@@ -83,22 +83,29 @@ async function getJson(url: string, signal?: AbortSignal): Promise<unknown> {
   return response.json() as Promise<unknown>;
 }
 
+export async function fetchBinanceMarketListings(
+  kind: BinanceKind, signal?: AbortSignal,
+): Promise<VetoMarket[]> {
+  const url = kind === "spot"
+    ? SPOT_API + "/api/v3/exchangeInfo"
+    : USDM_API + "/fapi/v1/exchangeInfo";
+  return parseBinanceExchangeInfo(await getJson(url, signal), kind);
+}
+
 export async function fetchBinanceCatalog(signal?: AbortSignal): Promise<{
   markets: VetoMarket[]; spotOk: boolean; usdmOk: boolean;
 }> {
   const [spot, usdm] = await Promise.allSettled([
-    getJson(SPOT_API + "/api/v3/exchangeInfo", signal),
-    getJson(USDM_API + "/fapi/v1/exchangeInfo", signal),
+    fetchBinanceMarketListings("spot", signal),
+    fetchBinanceMarketListings("usdm", signal),
   ]);
   if (signal?.aborted) throw new Error("BINANCE_CATALOG_ABORTED");
-  const spotMarkets = spot.status === "fulfilled"
-    ? parseBinanceExchangeInfo(spot.value, "spot") : [];
-  const usdmMarkets = usdm.status === "fulfilled"
-    ? parseBinanceExchangeInfo(usdm.value, "usdm") : [];
+  const spotMarkets = spot.status === "fulfilled" ? spot.value : [];
+  const usdmMarkets = usdm.status === "fulfilled" ? usdm.value : [];
   return {
     markets: [...spotMarkets, ...usdmMarkets],
-    spotOk: spot.status === "fulfilled" && spotMarkets.length > 0,
-    usdmOk: usdm.status === "fulfilled" && usdmMarkets.length > 0,
+    spotOk: spotMarkets.length > 0,
+    usdmOk: usdmMarkets.length > 0,
   };
 }
 

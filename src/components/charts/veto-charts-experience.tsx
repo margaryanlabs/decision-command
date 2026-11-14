@@ -42,7 +42,9 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { fetchCandles, fetchChartMarkets, type Candle } from "@/data/market/market-intelligence";
+import {
+  fetchCandles, fetchChartMarkets, type Candle, type ChartMarketCatalog,
+} from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {readRequestedChartMarket,readRequestedChartInterval,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
@@ -301,6 +303,7 @@ export function VetoChartsExperience() {
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "ready" | "degraded">("loading");
+  const [catalogSources, setCatalogSources] = useState<ChartMarketCatalog["sources"] | undefined>();
   // The exchange catalog is an ephemeral verified source, not permanent
   // proof that every former listing is still available.
   const [catalogReload, setCatalogReload] = useState(0);
@@ -317,6 +320,9 @@ export function VetoChartsExperience() {
     symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
   const binanceSelected = symbol.startsWith("BINANCE:");
+  const selectedBinanceCatalogStatus = binanceSelected && !selectedVerifiedMarket
+    ? (symbol.startsWith("BINANCE:SPOT:") ? catalogSources?.binanceSpot : catalogSources?.binanceUsdm) ?? "loading"
+    : null;
   const researchOnlySelected = binanceSelected || symbol.includes(":");
   const selectedIdentityReady = !!selectedVerifiedMarket;
   const [interval, setIntervalValue] = useState<AutoChartInterval>("4h");
@@ -341,26 +347,25 @@ export function VetoChartsExperience() {
     setSpotOk(false);
     setBinanceSpotOk(false);
     setBinanceUsdmOk(false);
-    const deadline = window.setTimeout(() => {
-      controller.abort();
-      if (mounted) setCatalogStatus("degraded");
-    }, 15_000);
+    setCatalogSources(undefined);
     void fetchChartMarkets(controller.signal, {
       includeBinance: binanceDataApproved,
+      onProgress(result) {
+        if (!mounted) return;
+        setMarkets(result.markets);
+        setPerpOk(result.perpOk);
+        setSpotOk(result.spotOk);
+        setBinanceSpotOk(result.binanceSpotOk);
+        setBinanceUsdmOk(result.binanceUsdmOk);
+        setCatalogSources(result.sources);
+      },
     }).then(result => {
-      if (!mounted || controller.signal.aborted) return;
-      setMarkets(result.markets);
-      setPerpOk(result.perpOk);
-      setSpotOk(result.spotOk);
-      setBinanceSpotOk(result.binanceSpotOk);
-      setBinanceUsdmOk(result.binanceUsdmOk);
-      setCatalogStatus(result.coverageComplete ? "ready" : "degraded");
+      if (mounted) setCatalogStatus(result.coverageComplete ? "ready" : "degraded");
     }).catch(() => {
       if (mounted) setCatalogStatus("degraded");
-    }).finally(() => window.clearTimeout(deadline));
+    });
     return () => {
       mounted = false;
-      window.clearTimeout(deadline);
       controller.abort();
     };
   }, [catalogReload, binanceDataApproved]);
@@ -720,8 +725,9 @@ export function VetoChartsExperience() {
   useEffect(() => {
     // A watchlist link is only a request. Never display an unverified ticker
     // as a live instrument, including when the exchange catalog is offline.
-    if (!storageReady || !requestedSavedMarket || catalogStatus==="loading") return;
+    if (!storageReady || !requestedSavedMarket) return;
     const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk);
+    if(!verified && catalogStatus==="loading") return;
     if(verified){
       setSymbol(verified);
       if(requestedSavedInterval)setIntervalValue(requestedSavedInterval);
@@ -799,7 +805,8 @@ export function VetoChartsExperience() {
     // A saved Binance ticker is a preference, not verified until its own
     // source catalog succeeds; avoid making an unsupported source request.
     if (binanceSelected && !selectedIdentityReady) {
-      setSource({ ...EMPTY, key, pending: true, failed: false });
+      const pending = selectedBinanceCatalogStatus === "loading";
+      setSource({ ...EMPTY, key, pending, failed: !pending });
       return;
     }
     void run();
@@ -809,7 +816,7 @@ export function VetoChartsExperience() {
       controller?.abort();
       window.clearInterval(timer);
     };
-  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady]);
+  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);
   const current = source.key === key ? source : EMPTY;
   const closed = useMemo(
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
@@ -1641,6 +1648,7 @@ export function VetoChartsExperience() {
           onMarket={chooseMarket} markets={markets}
           catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
           binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
+          catalogSources={catalogSources}
           onRetryCatalog={() => setCatalogReload(value => value + 1)}
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}

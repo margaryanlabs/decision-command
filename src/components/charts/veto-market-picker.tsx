@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, Star, WifiOff, X } from "lucide-react";
 import { VetoCryptoLogo } from "./veto-crypto-logo";
+import type {
+  ChartCatalogSourceStatus, ChartMarketCatalog,
+} from "@/data/market/market-intelligence";
 import {
   FALLBACK_MARKETS, resolveVerifiedSelectedMarket, selectMarketPickerResults, type VetoMarket,
 } from "@/domain/veto-market-catalog";
@@ -46,8 +49,27 @@ function safeStoredCoins(key: string, limit: number): string[] {
   } catch { return []; }
 }
 
+const sourceNames = {
+  hlPerp: "Hyperliquid Perpetual", hlSpot: "Hyperliquid Spot", hip3: "HIP-3",
+  binanceSpot: "Binance Spot", binanceUsdm: "Binance USD-M",
+} as const;
+
+function sourceStatusLabel(status: ChartCatalogSourceStatus, ru: boolean): string {
+  const labels = {
+    loading: ["проверяем", "checking"],
+    ready: ["доступен", "available"],
+    partial: ["доступен частично", "partially available"],
+    restricted: ["ограничен в этой сети", "restricted on this network"],
+    "rate-limited": ["лимит запросов", "rate limited"],
+    timeout: ["превышено время ожидания", "timed out"],
+    unavailable: ["недоступен", "unavailable"],
+    disabled: ["отключён", "disabled"],
+  };
+  return labels[status][ru ? 0 : 1]!;
+}
+
 export function VetoMarketPicker({
-  ru, coin, markets, status, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
+  ru, coin, markets, status, perpOk, spotOk, binanceSpotOk, binanceUsdmOk, sources,
   onSelect, onRetry,
 }: {
   ru: boolean;
@@ -58,6 +80,7 @@ export function VetoMarketPicker({
   spotOk: boolean;
   binanceSpotOk?: boolean;
   binanceUsdmOk?: boolean;
+  sources?: ChartMarketCatalog["sources"];
   onSelect: (coin: string) => void;
   onRetry?: () => void;
 }) {
@@ -75,6 +98,27 @@ export function VetoMarketPicker({
     marketCoin, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
   const current = verified(coin);
+  const showBinance = sources
+    ? sources.binanceSpot !== "disabled" || sources.binanceUsdm !== "disabled"
+    : available.some(m => m.venue === "Binance");
+  const sourceEntries = (Object.keys(sourceNames) as Array<keyof typeof sourceNames>)
+    .flatMap(source => {
+      const state = sources?.[source];
+      return state && state !== "disabled" ? [{ source, state }] : [];
+    });
+  const relevantSources = sourceEntries.filter(({ source }) => {
+    if (venueFilter === "Binance" && !source.startsWith("binance")) return false;
+    if (venueFilter === "Hyperliquid" && source.startsWith("binance")) return false;
+    if (assetFilter !== "all" && assetFilter !== "crypto" && source !== "hip3") return false;
+    if (assetFilter === "crypto" && source === "hip3") return false;
+    if (kind === "spot") return source === "hlSpot" || source === "binanceSpot";
+    if (kind === "perp") return source !== "hlSpot" && source !== "binanceSpot";
+    return true;
+  });
+  const sourceWarnings = relevantSources.filter(({ state }) => state !== "ready" && state !== "loading");
+  const nativePerpOk = sources ? sources.hlPerp === "ready" : perpOk;
+  const sourcesLoading = status === "loading" &&
+    (!sources || relevantSources.some(({ state }) => state === "loading"));
   const display = current?.base ?? coin;
   const quote = current?.quote ?? null;
   const marketKind = current?.kind ?? null;
@@ -194,7 +238,7 @@ export function VetoMarketPicker({
             </button>
           ))}
         </div>
-        {available.some(m => m.venue === "Binance") && (
+        {showBinance && (
           <div className="v43-market-filters v151-market-class-filters"
             role="group" aria-label={ru ? "Биржа" : "Exchange"}>
             {(["all", "Hyperliquid", "Binance"] as const).map(venue => (
@@ -206,15 +250,15 @@ export function VetoMarketPicker({
           </div>
         )}
         <div className="v43-market-caption" role="status">
-          <span>{status === "loading" ? (ru ? "Загрузка биржевого каталога…" : "Loading exchange markets…")
-            : status === "degraded" ? (ru ? "Каталог частично недоступен" : "Some market listings unavailable")
-            : (ru ? "Доступные рынки биржи" : "Exchange-listed markets")}</span>
+          <span>{sourcesLoading ? (ru ? "Проверяем остальные рынки…" : "Checking remaining markets…")
+            : (ru ? "Доступные инструменты" : "Available instruments")}</span>
           <strong>{results.length} / {total}</strong>
         </div>
-        {status === "degraded" && <div className="v43-market-warning">
+        {(sourceWarnings.length > 0 || (!sources && status === "degraded")) && <div className="v43-market-warning" role="status">
           <WifiOff size={14} aria-hidden="true"/>
-          <span>{ru ? "Каталог не подтверждён полностью. Старые рынки могут отсутствовать."
-              : "Catalog not fully verified. Previous listings may be missing."}</span>
+          <span>{sourceWarnings.length > 0
+            ? sourceWarnings.map(({ source, state }) => `${sourceNames[source]} · ${sourceStatusLabel(state, ru)}`).join(" / ")
+            : (ru ? "Не удалось загрузить каталог" : "Unable to load market listings")}</span>
           {onRetry && <button type="button" className="v50-catalog-retry"
             onClick={onRetry} aria-label={ru ? "Повторить загрузку каталога" : "Retry market catalog"}>
             {ru ? "Повторить" : "Retry"}
@@ -249,9 +293,17 @@ export function VetoMarketPicker({
             </div>
           ))}
           {!results.length && <p className="v43-no-market">
-            {ru
-              ? "Среди подтверждённых инструментов выбранных бирж совпадений нет. Попробуйте тикер, название компании или сбросьте фильтры. Акции не подменяются HIP-3 контрактами."
-              : "No matching verified instrument on the selected venues. Try its ticker or issuer name, or reset filters. Equity-linked perps are not shares."}
+            {sourcesLoading
+              ? (ru ? "Ждём ответ по выбранным источникам." : "Waiting for the selected sources.")
+              : (ru ? "В доступных каталогах нет совпадений." : "No matches in the available catalogs.")}
+            {" "}
+            <button type="button" onClick={() => {
+              setQuery("");
+              setKind("all");
+              setAssetFilter("all");
+              setVenueFilter("all");
+              setOnlyFavorites(false);
+            }}>{ru ? "Сбросить фильтры" : "Reset filters"}</button>
           </p>}
         </div>
         {total > results.length && <p className="v43-market-limit" role="status">
@@ -265,11 +317,11 @@ export function VetoMarketPicker({
         </p>}
         <div className="v43-market-footer">
           <span>{ru ? "Источники: Hyperliquid" : "Sources: Hyperliquid"}
-            {available.some(m => m.venue === "Binance") ? " · Binance" : ""}
+            {showBinance ? " · Binance" : ""}
           </span>
-          <span>HL PERP {perpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}
+          <span>HL PERP {nativePerpOk ? "✓" : "—"} · SPOT {spotOk ? "✓" : "—"}
             {" · HIP-3 " + available.filter(m => m.dex).length}
-            {available.some(m => m.venue === "Binance") ?
+            {showBinance ?
               ` · BN SPOT ${binanceSpotOk ? "✓" : "—"} · USD-M ${binanceUsdmOk ? "✓" : "—"}` : ""}
           </span>
         </div>

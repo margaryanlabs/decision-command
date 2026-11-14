@@ -3,7 +3,7 @@ import {
   type VetoMarket,
 } from "../../domain/veto-market-catalog.ts";
 import {
-  fetchBinanceCatalog, fetchBinanceCandles,
+  fetchBinanceMarketListings, fetchBinanceCandles,
 } from "./binance-markets.ts";
 
 const INFO_URL = "https://api.hyperliquid.xyz/info";
@@ -74,14 +74,17 @@ async function postInfo<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Actual exchange-listed Hyperliquid perps, spot and builder-deployed
- * HIP-3 perps. A listed contract is NOT a share or proof of chart data,
- * oracle reliability, a paper-executable market or a validated strategy.
- * Each builder DEX is discovered from perpDexs, never hardcoded. */
-export async function fetchChartMarkets(
-  signal?: AbortSignal,
-  options: { includeBinance?: boolean } = {},
-): Promise<{
+export type ChartCatalogSource = "hlPerp" | "hlSpot" | "hip3" | "binanceSpot" | "binanceUsdm";
+export type ChartCatalogSourceStatus =
+  | "loading" | "ready" | "partial" | "restricted" | "rate-limited"
+  | "timeout" | "unavailable" | "disabled";
+
+type CatalogSourceResult = {
+  markets: VetoMarket[];
+  status: ChartCatalogSourceStatus;
+};
+
+export type ChartMarketCatalog = {
   markets: VetoMarket[];
   perpOk: boolean;
   spotOk: boolean;
@@ -89,54 +92,148 @@ export async function fetchChartMarkets(
   binanceUsdmOk: boolean;
   coverageComplete: boolean;
   hip3Dexes: number;
-}> {
-  // Market Explorer enables Binance by default. A provider may still fail,
-  // in which case catalog coverage is correctly DEGRADED, not silently hidden.
+  sources: Record<ChartCatalogSource, ChartCatalogSourceStatus>;
+};
+
+const SOURCE_TIMEOUT_MS = 10_000;
+const HIP3_TIMEOUT_MS = 15_000;
+const HIP3_CONCURRENCY = 6;
+
+function catalogFailure(error: unknown): ChartCatalogSourceStatus {
+  const code = error instanceof Error ? error.message.match(/(?:HTTP_|info )(\d{3})$/)?.[1] : null;
+  if (code === "451") return "restricted";
+  if (code === "429") return "rate-limited";
+  return "unavailable";
+}
+
+/** Enforce a deadline through both fetch and response parsing. Some transports
+ * settle after cancellation, so the caller also stops waiting on abort. */
+function catalogRequest<T>(
+  request: (signal: AbortSignal) => Promise<T>, signal: AbortSignal,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    void Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return request(signal);
+    }).then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
+/** Discover each venue independently. Progress contains only exchange-reported
+ * listings from this attempt and never certifies the freshness of candles. */
+export async function fetchChartMarkets(
+  signal?: AbortSignal,
+  options: {
+    includeBinance?: boolean;
+    onProgress?: (catalog: ChartMarketCatalog) => void;
+  } = {},
+): Promise<ChartMarketCatalog> {
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
   const includeBinance = options.includeBinance !== false;
-  const [perps, spots, dexRegistry, binance] = await Promise.allSettled([
-    postInfo<unknown>({ type: "meta" }, signal),
-    postInfo<unknown>({ type: "spotMeta" }, signal),
-    postInfo<unknown>({ type: "perpDexs" }, signal),
-    includeBinance ? fetchBinanceCatalog(signal)
-      : Promise.resolve({ markets: [] as VetoMarket[], spotOk: false, usdmOk: false }),
-  ]);
-  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
-  const perpMarkets = perps.status === "fulfilled" ? parsePerpMarkets(perps.value) : [];
-  const spotMarkets = spots.status === "fulfilled" ? parseSpotMarkets(spots.value) : [];
-  const rawDexRegistry = dexRegistry.status === "fulfilled" && Array.isArray(dexRegistry.value)
-    ? dexRegistry.value : null;
-  const dexRegistryValid = rawDexRegistry !== null;
-  const dexNames = rawDexRegistry ? parsePerpDexNames(rawDexRegistry) : [];
-  // Bound the fan-out at the registry parser. Partial dex outages are reported
-  // through coverageComplete, not silently promoted to a complete catalog.
-  const dexResults = await Promise.allSettled(
-    dexNames.map(dex => postInfo<unknown>({ type: "meta", dex }, signal)),
-  );
-  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
-  const hip3Markets = dexResults.flatMap((result, index) =>
-    result.status === "fulfilled"
-      ? parsePerpMarkets(result.value, dexNames[index]!)
-      : [],
-  );
-  const binanceMarkets = binance.status === "fulfilled" ? binance.value.markets : [];
-  const binanceSpotOk = includeBinance && binance.status === "fulfilled" && binance.value.spotOk;
-  const binanceUsdmOk = includeBinance && binance.status === "fulfilled" && binance.value.usdmOk;
-  if (!perpMarkets.length && !spotMarkets.length &&
-      !hip3Markets.length && !binanceMarkets.length)
-    throw new Error("MARKET_CATALOG_UNAVAILABLE");
-  return {
-    markets: combineMarkets(perpMarkets, spotMarkets, hip3Markets, binanceMarkets),
-    perpOk: perpMarkets.length > 0 || hip3Markets.length > 0,
-    spotOk: spotMarkets.length > 0,
-    binanceSpotOk, binanceUsdmOk,
-    // A bounded fan-out that truncated a larger registry is PARTIAL, never READY.
-    coverageComplete: rawDexRegistry !== null && rawDexRegistry.length <= 25 &&
-      perps.status === "fulfilled" && perpMarkets.length > 0 &&
-      spots.status === "fulfilled" && spotMarkets.length > 0 &&
-      dexRegistryValid && dexResults.every(result => result.status === "fulfilled") &&
-      (!includeBinance || (binanceSpotOk && binanceUsdmOk)),
-    hip3Dexes: dexResults.filter(result => result.status === "fulfilled").length,
+  const empty = (status: ChartCatalogSourceStatus): CatalogSourceResult => ({ markets: [], status });
+  const results: Record<ChartCatalogSource, CatalogSourceResult> = {
+    hlPerp: empty("loading"),
+    hlSpot: empty("loading"),
+    hip3: empty("loading"),
+    binanceSpot: empty(includeBinance ? "loading" : "disabled"),
+    binanceUsdm: empty(includeBinance ? "loading" : "disabled"),
   };
+  let hip3Dexes = 0;
+
+  const snapshot = (): ChartMarketCatalog => {
+    const { hlPerp, hlSpot, hip3, binanceSpot, binanceUsdm } = results;
+    return {
+      markets: combineMarkets(hlPerp.markets, hlSpot.markets, hip3.markets, binanceSpot.markets, binanceUsdm.markets),
+      perpOk: hlPerp.markets.length > 0 || hip3.markets.length > 0,
+      spotOk: hlSpot.status === "ready",
+      binanceSpotOk: binanceSpot.status === "ready",
+      binanceUsdmOk: binanceUsdm.status === "ready",
+      coverageComplete: hlPerp.status === "ready" && hlSpot.status === "ready" &&
+        hip3.status === "ready" && (!includeBinance ||
+          (binanceSpot.status === "ready" && binanceUsdm.status === "ready")),
+      hip3Dexes,
+      sources: {
+        hlPerp: hlPerp.status, hlSpot: hlSpot.status, hip3: hip3.status,
+        binanceSpot: binanceSpot.status, binanceUsdm: binanceUsdm.status,
+      },
+    };
+  };
+  const publish = () => {
+    if (!signal?.aborted) options.onProgress?.(snapshot());
+  };
+
+  const run = async (
+    source: ChartCatalogSource,
+    request: (deadline: AbortSignal) => Promise<CatalogSourceResult>,
+    timeout = SOURCE_TIMEOUT_MS,
+  ) => {
+    const timer = AbortSignal.timeout(timeout);
+    const deadline = signal ? AbortSignal.any([signal, timer]) : timer;
+    try {
+      results[source] = await request(deadline);
+    } catch (error) {
+      results[source] = empty(timer.aborted ? "timeout" : catalogFailure(error));
+    }
+    publish();
+  };
+  const listings = async (request: Promise<VetoMarket[]>): Promise<CatalogSourceResult> => {
+    const markets = await request;
+    return { markets, status: markets.length ? "ready" : "unavailable" };
+  };
+
+  const tasks = [
+    run("hlPerp", deadline => listings(
+      catalogRequest(s => postInfo<unknown>({ type: "meta" }, s), deadline).then(raw => parsePerpMarkets(raw)),
+    )),
+    run("hlSpot", deadline => listings(
+      catalogRequest(s => postInfo<unknown>({ type: "spotMeta" }, s), deadline).then(parseSpotMarkets),
+    )),
+    run("hip3", async deadline => {
+      const registry = await catalogRequest(s => postInfo<unknown>({ type: "perpDexs" }, s), deadline);
+      if (!Array.isArray(registry)) return empty("unavailable");
+      const names = parsePerpDexNames(registry);
+      const marketsByDex: VetoMarket[][] = names.map(() => []);
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(HIP3_CONCURRENCY, names.length) }, async () => {
+        while (next < names.length && !deadline.aborted) {
+          const index = next++;
+          const dex = names[index]!;
+          const perDexDeadline = AbortSignal.any([deadline, AbortSignal.timeout(SOURCE_TIMEOUT_MS)]);
+          try {
+            const raw = await catalogRequest(s => postInfo<unknown>({ type: "meta", dex }, s), perDexDeadline);
+            marketsByDex[index] = parsePerpMarkets(raw, dex);
+            if (!marketsByDex[index]!.length) continue;
+            hip3Dexes++;
+            results.hip3 = { markets: marketsByDex.flat(), status: "loading" };
+            publish();
+          } catch {
+            // Other builder catalogs and the native markets can still succeed.
+          }
+        }
+      }));
+      const markets = marketsByDex.flat();
+      if (registry.length <= 25 && hip3Dexes === names.length && !deadline.aborted)
+        return { markets, status: "ready" };
+      return { markets, status: markets.length ? "partial" : deadline.aborted ? "timeout" : "unavailable" };
+    }, HIP3_TIMEOUT_MS),
+  ];
+  if (includeBinance) {
+    tasks.push(
+      run("binanceSpot", deadline => listings(catalogRequest(s => fetchBinanceMarketListings("spot", s), deadline))),
+      run("binanceUsdm", deadline => listings(catalogRequest(s => fetchBinanceMarketListings("usdm", s), deadline))),
+    );
+  }
+  await Promise.all(tasks);
+  if (signal?.aborted) throw new Error("MARKET_CATALOG_ABORTED");
+  const result = snapshot();
+  if (!result.markets.length) throw new Error("MARKET_CATALOG_UNAVAILABLE");
+  return result;
 }
 
 export async function fetchCandles(

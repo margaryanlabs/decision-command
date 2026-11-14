@@ -137,6 +137,111 @@ test("combined catalog includes Binance only on explicit opt-in; native + spot r
   } finally { globalThis.fetch = orig; }
 });
 
+test("healthy markets are published before a slow USD-M reply or another HIP-3 builder", async () => {
+  const orig = globalThis.fetch;
+  let completeFutures, completeBuilder, resolveEarly;
+  const futuresReply = new Promise(resolve => { completeFutures = resolve; });
+  const builderReply = new Promise(resolve => { completeBuilder = resolve; });
+  const early = new Promise(resolve => { resolveEarly = resolve; });
+  try {
+    globalThis.fetch = async (url, options) => {
+      if (url.includes("/api/v3/exchangeInfo")) return json(spot);
+      if (url.includes("/fapi/v1/exchangeInfo")) return futuresReply;
+      const body = JSON.parse(options.body);
+      if (body.type === "perpDexs") return json([null, {name:"xyz"}, {name:"late"}]);
+      if (body.type === "meta" && body.dex === "late") return builderReply;
+      if (body.type === "meta" && body.dex === "xyz") return json({universe:[{name:"NVDA"}]});
+      if (body.type === "meta") return json({universe:[{name:"BTC"}]});
+      if (body.type === "spotMeta") return json({
+        tokens:[{index:0,name:"PURR"},{index:1,name:"USDC"}],
+        universe:[{index:0,tokens:[0,1]}],
+      });
+      throw Error("Unexpected request");
+    };
+
+    const controller = new AbortController();
+    const pending = fetchChartMarkets(controller.signal, { onProgress(catalog) {
+      if (catalog.binanceSpotOk && catalog.perpOk && catalog.hip3Dexes === 1)
+        resolveEarly(catalog);
+    } });
+    try {
+      const partial = await Promise.race([
+        early,
+        pending.then(() => assert.fail("The catalog completed before either slow source replied")),
+      ]);
+      assert.equal(partial.sources.binanceUsdm, "loading");
+      assert.equal(partial.sources.hip3, "loading");
+      assert.ok(partial.markets.some(market => market.coin === "xyz:NVDA"));
+      assert.ok(resolveVerifiedSelectedMarket("BINANCE:SPOT:BTCUSDT", partial.markets,
+        partial.perpOk, partial.spotOk, partial.binanceSpotOk, partial.binanceUsdmOk));
+
+      completeFutures(json({}, 451));
+      completeBuilder(json({}, 503));
+      const final = await pending;
+      assert.equal(final.sources.binanceUsdm, "restricted");
+      assert.equal(final.sources.hip3, "partial");
+      assert.equal(final.coverageComplete, false);
+      assert.ok(final.markets.some(market => market.coin === "BINANCE:SPOT:BTCUSDT"));
+      assert.ok(!final.markets.some(market => market.coin === "BINANCE:USDM:BTCUSDT"));
+    } finally {
+      controller.abort();
+      await pending.catch(() => {});
+    }
+  } finally { globalThis.fetch = orig; }
+});
+
+test("provider deadline retains healthy listings and classifies timeout and rate limit independently", async () => {
+  const orig = globalThis.fetch, originalTimeout = AbortSignal.timeout;
+  let expire;
+  const providerDeadline = new AbortController();
+  let expirationScheduled = false;
+  try {
+    AbortSignal.timeout = () => providerDeadline.signal;
+    globalThis.fetch = async (url, options) => {
+      if (url.includes("/api/v3/exchangeInfo")) return json(spot);
+      if (url.includes("/fapi/v1/exchangeInfo")) return new Promise(resolve => { expire = resolve; });
+      const body = JSON.parse(options.body);
+      if (body.type === "meta") return json({}, 429);
+      if (body.type === "spotMeta") return json({}, 503);
+      return json([null]);
+    };
+    const catalog = await fetchChartMarkets(undefined, { onProgress(update) {
+      if (update.binanceSpotOk && !expirationScheduled) {
+        expirationScheduled = true;
+        setImmediate(() => providerDeadline.abort(new DOMException("Timed out", "TimeoutError")));
+      }
+    } });
+    assert.equal(catalog.sources.hlPerp, "rate-limited");
+    assert.equal(catalog.sources.binanceUsdm, "timeout");
+    assert.equal(catalog.sources.binanceSpot, "ready");
+    assert.deepEqual(catalog.markets.map(market => market.coin), ["BINANCE:SPOT:BTCUSDT", "BINANCE:SPOT:ETHBTC"]);
+    expire(json(usdm));
+  } finally {
+    AbortSignal.timeout = originalTimeout;
+    globalThis.fetch = orig;
+  }
+});
+
+test("cancelled catalog attempts publish nothing after abort and all failed sources reject", async () => {
+  const orig = globalThis.fetch;
+  const updates = [];
+  const controller = new AbortController();
+  let resolveLate;
+  try {
+    globalThis.fetch = async () => new Promise(resolve => { resolveLate = resolve; });
+    const pending = fetchChartMarkets(controller.signal, { onProgress: catalog => updates.push(catalog) });
+    await Promise.resolve();
+    controller.abort();
+    await assert.rejects(pending, /MARKET_CATALOG_ABORTED/);
+    resolveLate(json(spot));
+    await Promise.resolve();
+    assert.deepEqual(updates, []);
+
+    globalThis.fetch = async () => json({}, 503);
+    await assert.rejects(fetchChartMarkets(), /MARKET_CATALOG_UNAVAILABLE/);
+  } finally { globalThis.fetch = orig; }
+});
+
 test("Binance closed candle adapter validates timeframe, identity, ordering and volume", async () => {
   const orig = globalThis.fetch, calls=[];
   try {

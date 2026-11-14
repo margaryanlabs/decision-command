@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { VetoMarketPicker } from "./veto-market-picker";
+import type { ChartMarketCatalog } from "@/data/market/market-intelligence";
 import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
@@ -35,7 +36,8 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
-  markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false, onRetryCatalog,
+  markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
+  catalogSources, onRetryCatalog,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -45,6 +47,7 @@ export function VetoTerminalMarket({
   catalogStatus: "loading" | "ready" | "degraded";
   perpOk: boolean; spotOk: boolean;
   binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
+  catalogSources?: ChartMarketCatalog["sources"];
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
@@ -103,6 +106,7 @@ export function VetoTerminalMarket({
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
         binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
+        sources={catalogSources}
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
