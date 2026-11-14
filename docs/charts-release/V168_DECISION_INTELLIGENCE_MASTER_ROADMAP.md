@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V172)
+# VETO Charts — Decision Intelligence build plan (V168–V173)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -171,6 +171,41 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   append-only owner ledger + server-captured source receipt (with external
   anchoring if needed), and a **separate** transactional Paper link.
   V172 explicitly does not implement any of those durable writes.
+
+## V173 — owner-bound server HMAC source proof (QA flag only, no database)
+- `src/lib/veto-charts-v173-proof.server.ts` adds an *optional* Node
+  HMAC-SHA256 server stamp to a V172 source projection. It uses **only**
+  `VETO_CHARTS_V173_PROOF_KEY_HEX` (64 hex characters = 32 independent
+  random bytes) from the server process. No signing key is embedded in
+  Vite/client code, reused from Supabase service role or institutional
+  credentials, or provided through an API request.
+- Exact signed fields: owner HMAC pseudonym (never owner UUID), instrument,
+  source input SHA-256 (full independently server-fetched 1D and 4H candles
+  with separate fetch clocks), V168 runtime registry digest, protocol result
+  digest, issued/expires clocks, and all NOT-AUTHORIZED/NOT-PERSISTED flags.
+  Stamp TTL = **90 seconds**. Expiry and session-change invalidate client
+  display, including mobile background/foreground.
+- Signer **re-evaluates both V168 strategies** and rejects altered statuses,
+  changed source counts, mismatched venue, missing source times, invalid
+  clocks, forged Paper order/PnL claims or any unsupported source. Verifier
+  recomputes deterministic body and uses `timingSafeEqual`; secret rotation
+  invalidates old signatures. No proof when key is missing/invalid.
+- `src/lib/veto-charts-v172-research.server.ts` issues an optional
+  `sourceProof` only on READ_ONLY results. Same existing SSR API route
+  `/api/charts-research` returns it; there is **no second backend**.
+  The V172 client displays its receipt and expiry but cannot independently
+  verify the HMAC without the server key. It must NOT use it as trade
+  permission, exchange-signature proof, profit, owner ledger or Paper link.
+- Dedicated real Node crypto tests are committed in
+  `tests/veto-charts-v173-server-source-proof.test.mjs` and server/client
+  boundary checks in `tests/veto-charts-v173-source-proof-contract.test.mjs`.
+  **Do not claim a green cryptographic test until the Node runner executes.**
+- Both `VETO_CHARTS_V172_RESEARCH_READ_ENABLED` and a separate signing
+  key must be deliberately configured on **isolated SSR QA only**.
+  Neither is configured or deployed by this branch.
+- A valid HMAC proves a Charts-server-produced readout under the held key,
+  not independent validation of exchange truth or persistent registration.
+  This is NOT the final owner-scoped append-only Decision Ledger.
 
 ## Program phases and release gates
 
@@ -336,3 +371,15 @@ production deploy, or verified live execution.**
 - V172 source check is opt-in, enabled only by a deliberate server-side
   QA flag. Existing production static Render cannot serve the new SSR route
   without an independent, approved SSR rollout; no live deployment occurred.
+
+## GitHub Actions cross-branch diagnostic (2026-11-14)
+- API history confirms `startup_failure`/zero jobs not only in PR #806 but
+  also on `main` and other Work agent branch `qa/veto-charts-audit-fixes-20261114`.
+  This is **repository-wide**; it cannot be attributed solely to V168–V173.
+  No job logs exist to determine the exact platform-level cause.
+- We cannot inspect Actions billing/policy account UI through permitted repo
+  GitHub API endpoints here. Check owner-visible Actions settings, spending
+  limits, runner allocation and organization policies before claiming fixed.
+- V173 contract assertions run in restricted V8 only; real Node HMAC-SHA256,
+  TypeScript, SSR, account-switch and Android Fold browser tests are still
+  required for staging approval. Never add the signing key to a public env.
