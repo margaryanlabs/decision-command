@@ -112,7 +112,8 @@ BEGIN
     OR v_status IS NULL OR v_status NOT IN ('NO_TRADE','RESEARCH_CANDIDATE')
     OR p_receipt->'evaluation'->>'instrumentId' IS DISTINCT FROM v_instrument
  THEN RAISE EXCEPTION 'INVALID_RESEARCH_IDENTITY' USING ERRCODE='22023'; END IF;
- IF (p_receipt->'input'->>'asOf' ~ '^[0-9]{12,14}
+ IF (p_receipt->'input'->>'asOf' ~ '^[0-9]{12,14}$') IS DISTINCT FROM true
+    OR p_receipt->'evaluation'->>'asOf' IS DISTINCT FROM p_receipt->'input'->>'asOf'
  THEN RAISE EXCEPTION 'INVALID_RESEARCH_CLOCK' USING ERRCODE='22023'; END IF;
  v_asof_ms:=(p_receipt->'input'->>'asOf')::bigint;
  -- Prospective *receipt time* only. The client MAY have fabricated the input.
