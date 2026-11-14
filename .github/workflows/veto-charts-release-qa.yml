@@ -120,6 +120,8 @@ jobs:
         run: npm run test:charts-v178-context
       - name: Verify authenticated Charts-only tier access with expiry/revoke tests
         run: npm run test:charts-v179-access
+      - name: Verify Paper Free three-trade / Pro backend SQL proposal (source only)
+        run: npm run test:charts-v180-paper
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
