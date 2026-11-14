@@ -183,7 +183,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
-      plan:billing.data&&billing.data.status!=="revoked"&&
+      // A revoked billed membership overrides any old legacy Pro grant.
+      // Browser tier display is informational, never an API authorization.
+      plan:billing.data?.status==="revoked"?"FREE":
+        billing.data&&
+        (billing.data.status==="active"||billing.data.status==="cancel_at_period_end")&&
         Date.parse(billing.data.active_until)>Date.now()
         ?billing.data.plan_code
         :entitlement.data?.tier==="PRO"&&!!entitlement.data?.active_until&&
