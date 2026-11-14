@@ -7,9 +7,10 @@
 -- https://zomtqhwbkzvgbaxfzxvs.supabase.co
 -- NEVER the institutional Decision Command project or its credentials.
 --
--- TWO APPEND-ONLY TABLES:
+-- THREE APP-APPEND-ONLY TABLES:
 --   server-issued, owner-bound V175 original research anchor (incl NO_TRADE)
 --   independently server-fetched subsequent CLOSED price marks (1,6,24 × 4h)
+--   independent source-attempt queue fairness/retry journal
 -- No client SELECT/INSERT/UPDATE/DELETE (matches existing Charts prospective\n-- memory tables); verified Charts SSR owns all bounded reads and writes.\n-- No Paper joins or fabricated PnL.
 --
 -- Before operator applies: run SQL lint, staged transaction, role A/B RLS
