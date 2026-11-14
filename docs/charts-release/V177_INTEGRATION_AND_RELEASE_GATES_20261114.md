@@ -89,3 +89,32 @@ npm run qa:charts-v177-integrated
   `npm run qa:charts-v177-integrated` и в mandatory release workflow.
 - **NOT DONE:** серверные фиче-гейты, лимиты, настоящая подписка,
   реальный двухпользовательский RLS/merchant E2E.
+
+
+## 7. V179 — действующая серверная проверка тарифов (частичный охват)
+
+См. `docs/charts-release/V179_PAID_TIER_SERVER_GATE_AND_PAPER_BYPASS_20261114.md`.
+
+- Новый Charts-only серверный policy: фактические членства из
+  `vc_billing_memberships` + legacy `vc_entitlements` по `user_id`.
+  `cancel_at_period_end` действует до срока, `revoked` блокирует,
+  просроченные/невалидные, чужие записи и ошибки DB не дают платного доступа.
+- На `/api/charts-research` и `/api/charts-followup` Pro проверяется
+  **до внешнего price-provider fetch**. 403 `PLAN_REQUIRED` и 503
+  `MEMBERSHIP_UNAVAILABLE` — fail-closed.
+- В `/api/charts-memory` базовый V120 owner journal остаётся доступен Free;
+  **только расширенная V176 research memory** требует Pro.
+- `RESEARCH` нельзя купить включением одного серверного флага:
+  `CHARTS_PLANS.RESEARCH.available` по-прежнему `false`.
+- В Charts LABS2 read-only SQL подтверждены обе таблицы, необходимые
+  поля, owner-SELECT RLS через `auth.uid()=user_id`, отсутствие
+  authenticated INSERT/UPDATE/DELETE.
+- Exact blob проверки чистого policy: 233/233 независимых исходных V8
+  сценария, 11/11 локальных Node 22 тестовых групп с 200 границами
+  экспирации, строгий isolated TypeScript PASS. Коммитнутый V179
+  test-файл содержит 16 тестов, **в полном GitHub CI не исполнялся**.
+- P0 ОСТАЁТСЯ: browser UI обойти нельзя только server-route ACL, но
+  `veto_chart_paper_control` вызывается напрямую из Supabase клиента,
+  **не имеет платного tier gate и фактического Free 3-trade лимита**.
+  До staging DB/RPC/worker migration и RLS A/B тестов нельзя объявлять
+  Paper Bot ограниченным Pro или Free demo в 3 сделки.
