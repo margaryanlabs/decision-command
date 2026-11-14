@@ -47,7 +47,9 @@ function chartsDb():SupabaseClient|null{
 
 /** JSONB object key order is not stable across PostgREST. Match the original
  * server signature+anchor ID, not an untrusted browser claim or raw string. */
-const sameAnchor=(stored:unknown,expected:V175ServerAnchor):boolean=>{
+const sameAnchor=(ownerId:string,stored:unknown,
+ expected:V175ServerAnchor):boolean=>{
+ if(!verifyV175OwnerProspectiveAnchor(stored,ownerId))return false;
  if(!stored||typeof stored!=="object"||Array.isArray(stored))return false;
  const p=stored as Record<string,unknown>;
  return p["anchorId"]===expected.anchorId&&
@@ -89,7 +91,7 @@ export async function registerV176ServerDecision(
   const existing=await readDecision(client,ownerId,anchor.anchorId);
   if(existing.error)return makeV176Ack("UNAVAILABLE");
   if(existing.data)
-   return sameAnchor(existing.data.signed_anchor,anchor)
+   return sameAnchor(ownerId,existing.data.signed_anchor,anchor)
      ?makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true)
      :makeV176Ack("CONFLICT");
   const insert=await client.from(DECISIONS).insert(row);
@@ -99,7 +101,7 @@ export async function registerV176ServerDecision(
   const raced=await readDecision(client,ownerId,anchor.anchorId);
   if(raced.error)return makeV176Ack("UNAVAILABLE");
   if(raced.data)
-   return sameAnchor(raced.data.signed_anchor,anchor)
+   return sameAnchor(ownerId,raced.data.signed_anchor,anchor)
      ?makeV176Ack("ALREADY_RECORDED",anchor.anchorId,0,true)
      :makeV176Ack("CONFLICT");
   return makeV176Ack("UNAVAILABLE");
@@ -150,7 +152,7 @@ export async function appendV176ServerMarks(
   const existing=await readDecision(client,ownerId,anchor.anchorId);
   if(existing.error)return makeV176Ack("UNAVAILABLE");
   if(!existing.data)return makeV176Ack("NOT_REGISTERED");
-  if(!sameAnchor(existing.data.signed_anchor,anchor))
+  if(!sameAnchor(ownerId,existing.data.signed_anchor,anchor))
    return makeV176Ack("CONFLICT");
   let inserted=0;
   for(const item of marks){
@@ -201,7 +203,7 @@ export async function appendV176SweepAttempt(
  try{
   const previous=await readDecision(client,ownerId,anchor.anchorId);
   if(previous.error||!previous.data||
-     !sameAnchor(previous.data.signed_anchor,anchor))return false;
+     !sameAnchor(ownerId,previous.data.signed_anchor,anchor))return false;
   const result=await client.from("veto_chart_memory_attempts_v176").insert({
     owner_user_id:ownerId,anchor_id:anchor.anchorId,status,reason,
   });
