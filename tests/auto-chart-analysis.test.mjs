@@ -73,3 +73,46 @@ test("stale data never becomes an authorized current scenario", () => {
   const result = analyzeAutoChart(series(), "1h", now + 5 * SPAN);
   assert.equal(result.status, "STALE");
 });
+
+
+test("last-bar return must not inherit a 20-bar regime change",()=>{
+  const rows=series();
+  const last=rows.at(-1);
+  rows[rows.length-1]={...last,
+    open:66_755.91, high:67_460.01, low:66_456,
+    close:67_165.42, volume:3_414.10571};
+  const result=analyzeAutoChart(rows,"1h",now);
+  assert.equal(result.status,"READY");
+  const expected=(67_165.42/66_755.91-1)*100;
+  assert.ok(Math.abs(result.closeToOpenPct-expected)<1e-10);
+  assert.ok(Math.abs(result.closeToOpenPct-0.6134)<0.001,
+    "Actual bar return is approximately +0.6134%, not the 20-bar trend");
+  assert.ok(Math.abs(result.regimeReturn20BarsPct-result.closeToOpenPct)>1,
+    "Regime return must retain its own separate 20-bar window");
+  assert.equal(result.lastChangePct,result.regimeReturn20BarsPct,
+    "Legacy internal regime return remains stable for previous engine consumers");
+  assert.ok(Number.isFinite(result.closeToPrevClosePct));
+  assert.notEqual(result.closeToPrevClosePct,result.closeToOpenPct);
+});
+
+test("bar, previous close and 20-bar returns fail closed on insufficient history",()=>{
+  const result=analyzeAutoChart(series(20),"1h",BASE+20*SPAN+1);
+  assert.equal(result.status,"INSUFFICIENT");
+  for(const key of ["closeToOpenPct","closeToPrevClosePct","regimeReturn20BarsPct"])
+    assert.equal(result[key],null,key);
+});
+
+test("chart percentages are labelled with explicit time windows",()=>{
+  const {readFileSync}=await import("node:fs");
+  const terminal=readFileSync(new URL("../src/components/charts/veto-terminal-v18.tsx",import.meta.url),"utf8");
+  const nowEngine=readFileSync(new URL("../src/domain/veto-charts-now.ts",import.meta.url),"utf8");
+  const shell=readFileSync(new URL("../src/components/charts/veto-charts-experience.tsx",import.meta.url),"utf8");
+  assert.match(terminal,/const change = receipt\.state/);
+  assert.match(terminal,/result\.closeToOpenPct/);
+  assert.match(terminal,/bar open → close/);
+  assert.match(terminal,/data-v172-close-change/);
+  assert.match(terminal,/data-v172-regime-change/);
+  assert.doesNotMatch(terminal,/за закрытую свечу/);
+  assert.match(nowEngine,/changePct: ready && valid\(result\.closeToOpenPct\)/);
+  assert.match(shell,/\? \(ru \? " · свеча " : " · bar "\)/);
+});
