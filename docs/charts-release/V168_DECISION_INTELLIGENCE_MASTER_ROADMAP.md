@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V174)
+# VETO Charts — Decision Intelligence build plan (V168–V175)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -255,6 +255,62 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   owner-scoped result hashes. Only after data quality + proper
   out-of-sample, prospective forward-paper and cost stress may a
   registry stage advance from RESEARCH_ONLY. No claim of profitable alpha.
+
+## V175 — owner-bound prospective server anchor and later source follow-up
+- `src/domain/veto-charts-v175-server-price-path.ts` is a pure closed-bar
+  price-path analyzer for *subsequent* 1, 6 and 24 native Hyperliquid 4h
+  candles. It rejects gaps, reordered/duplicate candles, invalid OHLCV,
+  forming/future bars, missing lookback and numeric overflow. Return values
+  are PRICE MARKS, not fills, trading returns or PnL. AWAITING/PARTIAL/
+  COMPLETE are distinct; never fabricate a missing horizon.
+- `src/lib/veto-charts-v175-anchor.server.ts` issues a **14-day HMAC-SHA256
+  owner-bound prospective anchor** from fresh independently server-fetched
+  V172 1D+4H evidence, only when two V168 strategies successfully re-evaluate
+  against the exact source. Signed fields include independent fetch clocks,
+  reference bar closing time and price, source SHA-256, both protocol result
+  hashes, per-strategy candidate/NO_TRADE statuses and explicit reasons.
+  The anonymized owner HMAC is NOT a public owner identifier. No Paper link,
+  PnL, order or exchange signature can be attached. Altered owner, source,
+  price, strategy status/reason, time, TTL or extra fields fail verification.
+- Separate server-only `VETO_CHARTS_V175_ANCHOR_KEY_HEX` (exact 32 random
+  bytes as 64 hex characters) is required on approved Charts **SSR QA only**,
+  never a Vite env, not the V173 short-lived stamp key, not any Supabase or
+  institutional secret. Key rotation invalidates older locally retained
+  anchors. No key generated/committed/installed in this PR.
+- `src/lib/veto-charts-v175-followup.server.ts` and
+  `src/routes/api.charts-followup.ts` are **same existing Charts SSR**
+  authenticated POST endpoint: user supplies only the small signed anchor,
+  owner verified on server **before** fetching a fresh 200-row 4h Hyperliquid
+  history for native BTC/ETH. No user-supplied price, execution, candles,
+  custom exchange URL or timestamps. In-process per-owner 60s cooldown,
+  max 256 keys and 12s source timeout (not a distributed production quota).
+  Gate `VETO_CHARTS_V175_FOLLOWUP_ENABLED=true` defaults OFF; the V172
+  route issues anchors only with this server flag and a valid signing key.
+- User-facing scoped black/graphite V175 UI: V172 server research panel
+  allows explicit export of owner-bound JSON; lazy Follow-Up below it lets
+  the same owner import that small JSON and explicitly request later server
+  candles, with new auth checks before/after request and mismatch rejection.
+  It displays original Adaptive Trend/Confirmed Breakout statuses and
+  reasons, subsequent source-mark price changes and missing horizons.
+  Input is transmitted solely as signed anchor (not raw OHLCV/source data)
+  to the existing SSR endpoint; no user data written to Supabase.
+- **Material limitation:** this is a cryptographically bound SERVER-ORIGIN
+  RESEARCH OBSERVATION, but **NOT** append-only Decision Memory, an
+  automatically scheduled future collector, a durable audit log, exchange-
+  signed observations, an independent backtest or proof of profitable alpha.
+  The locally saved anchor can be omitted/deleted by the user, producing
+  selection bias. No results accumulate on a server automatically.
+- New V175 test files cover actual Node HMAC owner expiry/tamper/key rotation,
+  12 closed-source path scenarios and 6 source-level SSR/auth/UI contracts.
+  Source-level V8 checks passed with MOCK crypto; actual Node crypto,
+  TypeScript, source connectivity, browser and owner A/B integration remain
+  blocked/unverified pending functional CI/SSR QA.
+- Next scientific step: owner-scoped append-only **server-created** Decision
+  and Observation tables in the separate Charts Supabase, source-verified
+  scheduled forward capture, immutable retention policy, two-owner RLS,
+  deterministic strategy version migration and genuine Paper Run foreign
+  keys with cost-aware outcome statistics. Do NOT put client local claims
+  into a trusted owner ledger by retroactive backfill.
 
 ## Program phases and release gates
 
