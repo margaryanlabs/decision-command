@@ -1,3 +1,4 @@
+import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
@@ -163,11 +164,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const [profile,watchlist,entitlement,billing]=await Promise.all([
       client.from("vc_profiles").select("display_name,locale").eq("user_id",user.id).single(),
       client.from("vc_watchlist").select("symbol").eq("user_id",user.id).order("created_at",{ascending:false}),
-      client.from("vc_entitlements").select("tier,active_until").eq("user_id",user.id).maybeSingle(),
+      client.from("vc_entitlements").select("user_id,tier,active_until").eq("user_id",user.id).maybeSingle(),
       // Billing schema is optional until reviewed; missing tables never break
       // the existing real Charts account. RLS still scopes to this user.
       client.from("vc_billing_memberships")
-        .select("plan_code,status,active_until")
+        .select("user_id,plan_code,status,active_from,active_until")
         .eq("user_id",user.id).maybeSingle(),
     ]);
     if(profile.error)throw profile.error;
@@ -183,15 +184,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
-      // A revoked billed membership overrides any old legacy Pro grant.
-      // Browser tier display is informational, never an API authorization.
-      plan:billing.data?.status==="revoked"?"FREE":
-        billing.data&&
-        (billing.data.status==="active"||billing.data.status==="cancel_at_period_end")&&
-        Date.parse(billing.data.active_until)>Date.now()
-        ?billing.data.plan_code
-        :entitlement.data?.tier==="PRO"&&!!entitlement.data?.active_until&&
-          Date.parse(entitlement.data.active_until)>Date.now()?"PRO":"FREE",
+      // Informational badge, using the same policy as server feature gates.
+      plan:billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data),
     });
     setName(displayName);
   },[]);

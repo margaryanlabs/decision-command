@@ -15,6 +15,7 @@ import {
  chartsFixedPriceCents,verifyChartsProviderReceipt,
  type PaidChartsPlan,type StoredChartsOrderIdentity,
 } from "../domain/veto-charts-payment-protocol.ts";
+import {resolveChartsOwnerTier} from "../domain/veto-charts-tier-access.ts";
 import {verifyChartsIpnSignature} from "./veto-charts-payments.server.ts";
 
 export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
@@ -162,17 +163,13 @@ export async function chartsAccountSnapshot(userId:string){
    .eq("user_id",userId).order("created_at",{ascending:false}).limit(8),
  ]);
  if(orders.error||notices.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
- const active=!!membership&&membership.status!=="revoked"&&
-   Date.parse(membership.active_until)>Date.now();
- // Existing Charts PRO entitlements predate this payment system. Keep their
- // account badges truthful and never silently replace a valid grant with FREE.
  const legacy=await client.from("vc_entitlements")
-   .select("tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
+   .select("user_id,tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
  if(legacy.error)throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
- const legacyActive=!active&&legacy.data?.tier==="PRO"&&
-   !!legacy.data.active_until&&Date.parse(legacy.data.active_until)>Date.now();
- return {tier:active?membership!.plan_code:legacyActive?"PRO":"FREE",
-   active:active||!!legacyActive,
+ const tier=resolveChartsOwnerTier(userId,membership,legacy.data);
+ const active=membership!==null&&tier!=="FREE";
+ const legacyActive=membership===null&&tier==="PRO";
+ return {tier, active:tier!=="FREE",
    membership:active&&membership?{
     tier:membership.plan_code,cycle:membership.billing_cycle,
     status:membership.status,
@@ -251,7 +248,7 @@ export async function beginChartsPayment(input:{
   if(membership.plan_code!==input.plan)throw Error("CHANGE_PLAN_AFTER_EXPIRY");
   if(Date.parse(membership.active_until)-Date.now()>7*86400_000)
    throw Error("RENEWAL_NOT_DUE");
- } else if(await legacyProActive(client,input.userId)) {
+ } else if(!membership&&await legacyProActive(client,input.userId)) {
   // Existing PRO access granted outside this billing system is respected;
   // billing may not overwrite or double-charge its owner.
   throw Error("EXISTING_PRO_ACCESS");

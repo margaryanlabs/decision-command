@@ -11,7 +11,7 @@ const now=1_800_000_000_000;
 const future=new Date(now+86_400_000).toISOString();
 const past=new Date(now-1).toISOString();
 const row=(plan="PRO",status="active",until=future,id=A)=>({
- user_id:id,plan_code:plan,status,active_until:until,
+ user_id:id,plan_code:plan,status,active_from:past,active_until:until,
 });
 const legacy=(until=future,id=A)=>({user_id:id,tier:"PRO",active_until:until});
 const policy=(capability,membership=null,old=null,ownerId=A)=>decideChartsCapability({
@@ -52,6 +52,13 @@ test("expired, malformed and future-unverified timestamps never authorize paid r
  assert.equal(policy("SERVER_RESEARCH",row("PRO","refunded")).decision,"PLAN_REQUIRED");
  assert.equal(policy("SERVER_RESEARCH",row("PRO","unknown")).decision,"PLAN_REQUIRED");
 });
+test("future term and future Research cannot inherit Pro from the legacy mirror",()=>{
+ for(const active_from of [future,"invalid",null]){
+  assert.equal(policy("SERVER_RESEARCH",{...row("PRO"),active_from},legacy()).decision,"PLAN_REQUIRED");
+ }
+ assert.equal(policy("SERVER_RESEARCH",{...row("PRO"),active_from:new Date(now).toISOString()},legacy()).decision,"ALLOW");
+ assert.equal(policy("SERVER_RESEARCH",row("RESEARCH"),legacy()).decision,"PLAN_REQUIRED");
+});
 test("cancel at period end remains valid only through the paid term",()=>{
  assert.equal(policy("SERVER_RESEARCH",row("PRO","cancel_at_period_end")).decision,"ALLOW");
  assert.equal(policy("SERVER_RESEARCH",row("PRO","cancel_at_period_end",past)).decision,"PLAN_REQUIRED");
@@ -62,7 +69,8 @@ test("revoked membership overrides old Pro grant",()=>{
 });
 test("legacy Pro remains valid when no current subscription exists",()=>{
  assert.equal(policy("SERVER_RESEARCH",null,legacy()).decision,"ALLOW");
- assert.equal(policy("SERVER_RESEARCH",row("PLUS"),legacy()).decision,"ALLOW");
+ assert.equal(policy("SERVER_RESEARCH",row("PLUS"),legacy()).decision,"PLAN_REQUIRED");
+ assert.equal(policy("SERVER_RESEARCH",row("PRO","active",past),legacy()).decision,"PLAN_REQUIRED");
  assert.equal(policy("SERVER_RESEARCH",null,legacy(past)).decision,"PLAN_REQUIRED");
  assert.equal(policy("SERVER_RESEARCH",null,{...legacy(),tier:"PLUS"}).decision,"PLAN_REQUIRED");
 });

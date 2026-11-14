@@ -1,5 +1,5 @@
 -- VETO CHARTS V180 · STAGING ONLY / REVIEW PROPOSAL
--- NOT EXECUTED. NOT IN supabase/migrations. DO NOT APPLY LIVE.
+-- STAGING ONLY. NOT IN supabase/migrations. DO NOT APPLY LIVE.
 -- From exact LABS2 control SQL and V175 risk-halt staged worker SQL.
 -- No table creation, migration, external orders, merchant changes or
 -- change to institutional Intelligence database. Two-owner A/B, RLS,
@@ -77,17 +77,15 @@ begin
  -- Run access is owner-serialized and never trusts client plan claims.
  -- PAUSE remains available after expiry, revoke or backend downtime.
  if a in ('START','RESUME') then
-  select not exists(
-   select 1 from public.vc_billing_memberships m
-    where m.user_id=u and m.status='revoked')
-  and (exists(select 1 from public.vc_billing_memberships m
-      where m.user_id=u and m.plan_code='PRO'
-       and m.status in ('active','cancel_at_period_end')
-       and m.active_until>clock_timestamp())
-   or exists(select 1 from public.vc_entitlements e
-      where e.user_id=u and e.tier='PRO'
-       and e.active_until>clock_timestamp())
-  ) into v_pro;
+  select coalesce((
+   select m.plan_code='PRO'
+     and m.status in ('active','cancel_at_period_end')
+     and m.active_from<=clock_timestamp()
+     and m.active_until>clock_timestamp()
+   from public.vc_billing_memberships m where m.user_id=u
+  ), exists(select 1 from public.vc_entitlements e
+    where e.user_id=u and e.tier='PRO'
+      and e.active_until>clock_timestamp())) into v_pro;
   if not v_pro then
    select count(*) into v_closed
     from public.veto_chart_paper_fills f
@@ -132,6 +130,9 @@ begin
    return pg_catalog.jsonb_build_object(
     'id',r.id,'status','RISK_HALTED','symbol',r.symbol,
     'strategy',r.strategy,'risk_mode',r.risk_mode,'mode','FORWARD_PAPER');
+  end if;
+  if a='RESUME' and not v_pro and r.initial_usd>1000 then
+   raise exception 'FREE_VIRTUAL_CAPITAL_LIMIT';
   end if;
   if a='RESUME' and r.status<>'RUNNING' then
     select count(*) into n from public.veto_chart_paper_agents
@@ -186,7 +187,7 @@ declare
  v_status text;
 begin
  if p_id is null or p_price is null or p_price<=0 or p_price>10000000000
-  or p_at is null or p_at>v_now+interval '3 seconds'
+  or p_at is null or p_at>v_now
   or p_at<v_now-interval '40 seconds'
   or p_signal is null or v_signal not in ('BUY','SELL','WAIT')
   or p_reason is null or char_length(p_reason)>300
@@ -201,9 +202,15 @@ begin
  select * into r from public.veto_chart_paper_agents where id=p_id for update;
  if not found or (r.status<>'RUNNING' and not (r.status in ('PAUSED','RISK_HALTED') and r.qty>0))
   then return pg_catalog.jsonb_build_object('state','INACTIVE'); end if;
- if r.last_slot is not null and slot<=r.last_slot
+ if (r.last_slot is not null and slot<=r.last_slot)
+  or (r.last_observed_at is not null and p_at<=r.last_observed_at)
   then return pg_catalog.jsonb_build_object('state','DUPLICATE'); end if;
- -- Only prices received after START can create fills; no backdated execution.
+ -- Recheck age after lock acquisition. A blocked request can age out.
+ v_now:=clock_timestamp();
+ if p_at<v_now-interval '40 seconds' then
+   raise exception 'INVALID_FRESH_MARKET_OBSERVATION';
+ end if;
+ -- Only prices observed after START can create fills; no backdated execution.
  if p_at<r.created_at then return pg_catalog.jsonb_build_object('state','BEFORE_START'); end if;
  v_cash:=r.cash_usd;v_qty:=r.qty;v_basis:=r.basis_usd;v_realized:=r.realized_usd;
  v_fees:=r.fees_usd;v_status:=r.status;
@@ -230,24 +237,27 @@ begin
    v_reason:='MISSING_PRIVATE_OWNER | '||v_reason;
    if v_qty=0 then v_status:='PAUSED'; end if;
   else
-   select not exists(
-   select 1 from public.vc_billing_memberships m
-    where m.user_id=r.owner_user_id and m.status='revoked')
-  and (exists(select 1 from public.vc_billing_memberships m
-      where m.user_id=r.owner_user_id and m.plan_code='PRO'
-       and m.status in ('active','cancel_at_period_end')
-       and m.active_until>clock_timestamp())
-   or exists(select 1 from public.vc_entitlements e
-      where e.user_id=r.owner_user_id and e.tier='PRO'
-       and e.active_until>clock_timestamp())
-  ) into v_pro;
+   select coalesce((
+   select m.plan_code='PRO'
+     and m.status in ('active','cancel_at_period_end')
+     and m.active_from<=clock_timestamp()
+     and m.active_until>clock_timestamp()
+   from public.vc_billing_memberships m where m.user_id=r.owner_user_id
+  ), exists(select 1 from public.vc_entitlements e
+    where e.user_id=r.owner_user_id and e.tier='PRO'
+      and e.active_until>clock_timestamp())) into v_pro;
    if not v_pro then
     select count(*) into v_closed
      from public.veto_chart_paper_fills f
      join public.veto_chart_paper_agents owned on owned.id=f.run_id
      where owned.owner_user_id=r.owner_user_id
       and not owned.public_observer and f.action='CLOSE';
-    if v_closed>=3 and v_qty>0 then
+    if r.initial_usd>1000 then
+     -- A former paid bot above the Free cap may only close old exposure.
+     v_signal:=case when v_qty>0 then 'SELL' else 'WAIT' end;
+     if v_status='RUNNING' then v_status:='PAUSED'; end if;
+     v_reason:='FREE_VIRTUAL_CAPITAL_LIMIT | '||v_reason;
+    elsif v_closed>=3 and v_qty>0 then
      -- Close already-open modeled longs ONLY on the next fresh price.
      v_signal:='SELL';
      v_reason:='FREE_TRIAL_EXHAUSTED_FORWARD_EXIT | '||v_reason;

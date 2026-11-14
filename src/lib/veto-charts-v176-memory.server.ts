@@ -5,8 +5,9 @@
  * no client-supplied source bars. This code is DORMANT until an approved
  * Charts-only database migration and explicit server QA env flags exist.
  *
- * The HMAC owner check happens before any insert. Database role grants
- * must permit only authenticated owner RLS reads and service_role INSERT.
+ * The HMAC owner check happens before any insert. New V176 tables
+ * grant NO direct anon/authenticated access; only the Charts SSR service
+ * role accesses them, with a mandatory exact authenticated-owner filter.
  * No UPDATE, DELETE, retroactive outcome overwrite or Paper matching.
  */
 import "@tanstack/react-start/server-only";
@@ -250,8 +251,9 @@ export type V176OwnerMemoryPreview={
  paperLinkEstablished:false;
  tradePnlAvailable:false;
 };
-/** API queries filter by authenticated owner; RLS is also independently
- * enforced by Postgres for consumer publishable-key readers. */
+/** API queries filter by independently authenticated Charts owner.
+ * The service-role DB client bypasses RLS; direct browser access stays
+ * default-deny. Never describe service-role SELECT as an RLS owner check. */
 export async function listV176OwnerMemory(
  ownerId:string,
 ):Promise<V176OwnerMemoryPreview|null>{

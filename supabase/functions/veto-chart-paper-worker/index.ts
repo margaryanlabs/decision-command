@@ -24,30 +24,6 @@ const PAPER_EVALUATOR_SOURCE = "e4502f767cdf" as const;
 type Run = { id: string; symbol: string; strategy: PaperHypothesis };
 type Bar = PaperBar;
 
-async function getPublicMarks(now: number) {
-  const response = await fetch("https://api.hyperliquid.xyz/info", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type: "metaAndAssetCtxs" }),
-    signal: AbortSignal.timeout(9000),
-  });
-  if (!response.ok) throw new Error("PUBLIC_MARKET_SOURCE_UNAVAILABLE");
-  const data: unknown = await response.json();
-  if (!Array.isArray(data) || data.length !== 2 || !Array.isArray(data[1]))
-    throw new Error("BAD_PUBLIC_MARKET_RESPONSE");
-  const meta = (data[0] as { universe?: Array<{ name?: string }> } | null)?.universe;
-  if (!Array.isArray(meta) || meta.length !== data[1].length)
-    throw new Error("INVALID_MARKET_UNIVERSE");
-  const prices = new Map<string, number>();
-  for (let i = 0; i < meta.length; i++) {
-    const name = meta[i]?.name;
-    if (!["BTC", "ETH", "SOL"].includes(name ?? "")) continue;
-    const asset = data[1][i] as { midPx?: unknown; markPx?: unknown } | null;
-    const price = goodNumber(asset?.midPx ?? asset?.markPx);
-    if (price !== null) prices.set(name!, price);
-  }
-  if (!prices.size) throw new Error("NO_VERIFIED_PUBLIC_QUOTES");
-  return { prices, observedAt: new Date(Date.now()).toISOString() };
-}
 async function getClosedBars(symbol: string, now: number): Promise<Bar[]> {
   const response = await fetch("https://api.hyperliquid.xyz/info", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -91,7 +67,7 @@ async function getL2(symbol:string):Promise<PaperBookEvidence>{
   const item=data as {coin?:unknown;time?:unknown;levels?:unknown};
   const observedAt=Number(item.time),now=Date.now();
   if(item.coin!==symbol||!Number.isSafeInteger(observedAt)||
-     observedAt>now+1000||now-observedAt>20000||
+     observedAt>now||now-observedAt>20000||
      !Array.isArray(item.levels)||item.levels.length!==2||
      !item.levels.every(Array.isArray))throw Error("L2_TIME_OR_LEVELS_INVALID");
   const levels=item.levels as Array<Array<{px?:unknown;sz?:unknown}>>;
@@ -128,40 +104,34 @@ Deno.serve(async (req: Request) => {
   if (!runs.length) return json({ status: "IDLE", running: 0 });
 
   const started = Date.now();
-  let marks: Awaited<ReturnType<typeof getPublicMarks>>;
-  try { marks = await getPublicMarks(started); }
-  catch { return json({ status: "QUOTE_UNAVAILABLE", running: runs.length }, 503); }
-
   const symbols = [...new Set(runs.map(r=>r.symbol))];
   const bars=new Map<string,Bar[]>();
   const books=new Map<string,PaperBookEvidence>();
   const missingBars:string[]=[];
   const missingBooks:string[]=[];
   await Promise.all(symbols.map(async symbol=>{
-    const outcomes=await Promise.allSettled([
-      getClosedBars(symbol,started),getL2(symbol),
-    ]);
-    if(outcomes[0]?.status==="fulfilled")bars.set(symbol,outcomes[0].value);
-    else{bars.set(symbol,[]);missingBars.push(symbol);}
-    if(outcomes[1]?.status==="fulfilled")books.set(symbol,outcomes[1].value);
-    else missingBooks.push(symbol);
+    try { bars.set(symbol,await getClosedBars(symbol,started)); }
+    catch { missingBars.push(symbol); }
+    // Capture execution evidence after candle retrieval. The exchange timestamp
+    // stays attached to the midpoint even if later RPCs wait in the queue.
+    try { books.set(symbol,await getL2(symbol)); }
+    catch { missingBooks.push(symbol); }
   }));
+  if (!books.size) return json({ status: "QUOTE_UNAVAILABLE", running: runs.length }, 503);
   const out = { recorded: 0, fills: 0, waiting: 0, duplicated: 0, failures: 0 };
   for (const run of runs) {
-    const price = marks.prices.get(run.symbol);
-    if (price === undefined) { out.failures++; continue; }
-    // All signal inputs precede this actual server-side public mid observation.
-    // An execution receipt is NEVER timestamped before the last signal input.
-    const decisionTime=Date.now();
+    const book = books.get(run.symbol);
+    if (!book || Date.now()-book.observedAt>20_000) { out.failures++; continue; }
+    const price = (book.bid + book.ask) / 2;
     const signal=evaluatePaperHypothesis(
-      run.strategy,price,bars.get(run.symbol)??[],decisionTime,books.get(run.symbol)??null,
+      run.strategy,price,bars.get(run.symbol)??[],book.observedAt,book,
     );
     const result = await db.rpc("veto_chart_paper_worker_record", {
-      p_id: run.id, p_price: price, p_at: new Date(decisionTime).toISOString(),
+      p_id: run.id, p_price: price, p_at: new Date(book.observedAt).toISOString(),
       p_signal: signal.signal,
       // Persist the source marker on every new minute observation. Never
       // backfill historic observations without a verifiable deployment receipt.
-      p_reason: (`PV:${PAPER_EVALUATOR_SOURCE} | ` + signal.reason).slice(0,300),
+      p_reason: (`PV:${PAPER_EVALUATOR_SOURCE} | HL_L2_MID | ` + signal.reason).slice(0,300),
     });
     if (result.error) { out.failures++; continue; }
     const payload = result.data as { state?: string; action?: string } | null;

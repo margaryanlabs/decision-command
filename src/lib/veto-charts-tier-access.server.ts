@@ -34,7 +34,7 @@ export async function checkChartsPaidCapability(
   const client=chartsServiceClient();
   const [active,legacy]=await Promise.all([
    client.from("vc_billing_memberships")
-    .select("user_id,plan_code,status,active_until")
+    .select("user_id,plan_code,status,active_from,active_until")
     .eq("user_id",ownerId).maybeSingle(),
    client.from("vc_entitlements")
     .select("user_id,tier,active_until")

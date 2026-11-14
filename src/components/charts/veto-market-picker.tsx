@@ -134,7 +134,7 @@ export function VetoMarketPicker({
 
   const { results, total } = useMemo(() => {
     const byClass = assetFilter === "all" ? available
-      : available.filter(m => marketClass(m) === assetFilter);
+      : available.filter(m => assetFilter === "hip3" ? !!m.dex : marketClass(m) === assetFilter);
     const byVenue = venueFilter === "all" ? byClass
       : byClass.filter(m => m.venue === venueFilter);
     const source = onlyFavorites ? byVenue.filter(m => favorites.includes(m.coin)) : byVenue;
@@ -219,7 +219,11 @@ export function VetoMarketPicker({
         <div className="v43-market-filters">
           {(["all", "perp", "spot"] as const).map(value => (
             <button type="button" key={value} aria-pressed={kind === value}
-              onClick={() => setKind(value)}>{value === "all" ? (ru ? "Все" : "All")
+              onClick={() => {
+                setKind(value);
+                if (value === "spot" && assetFilter !== "all" && assetFilter !== "crypto")
+                  setAssetFilter("all");
+              }}>{value === "all" ? (ru ? "Все" : "All")
                 : value === "perp" ? "Perpetual" : "Spot"}</button>
           ))}
           <button type="button" className="v43-favorites-only"
@@ -233,7 +237,13 @@ export function VetoMarketPicker({
           role="group" aria-label={ru ? "Класс инструмента" : "Asset category"}>
           {marketClassFilters.map(value => (
             <button type="button" key={value} aria-pressed={assetFilter === value}
-              onClick={() => setAssetFilter(value)}>
+              onClick={() => {
+                setAssetFilter(value);
+                if (value === "all" || value === "crypto") return;
+                // Asset categories backed by HIP-3 cannot match Binance or Spot.
+                if (venueFilter === "Binance") setVenueFilter("Hyperliquid");
+                if (kind === "spot") setKind("perp");
+              }}>
               {classFilterLabel(value, ru)}
             </button>
           ))}
@@ -243,7 +253,11 @@ export function VetoMarketPicker({
             role="group" aria-label={ru ? "Биржа" : "Exchange"}>
             {(["all", "Hyperliquid", "Binance"] as const).map(venue => (
               <button type="button" key={venue} aria-pressed={venueFilter === venue}
-                onClick={() => setVenueFilter(venue)}>
+                onClick={() => {
+                  setVenueFilter(venue);
+                  if (venue === "Binance" && assetFilter !== "all" && assetFilter !== "crypto")
+                    setAssetFilter("all");
+                }}>
                 {venue === "all" ? (ru ? "Все биржи" : "All venues") : venue}
               </button>
             ))}

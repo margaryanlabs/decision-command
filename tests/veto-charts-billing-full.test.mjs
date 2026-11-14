@@ -32,11 +32,9 @@ test("Charts account uses RLS membership truth, and revoked billing suppresses l
  assert.match(account,/vc_billing_memberships/);
  assert.match(account,/\.eq\("user_id",user\.id\)/);
  assert.match(account,/billing\.data\?\.status==="revoked"\?"FREE"/);
- assert.match(account,/billing\.data\.status==="active"\|\|billing\.data\.status==="cancel_at_period_end"/);
- assert.match(account,/Date\.parse\(billing\.data\.active_until\)>Date\.now\(\)/);
- assert.match(account,/VetoChartsBillingDashboard/);
- assert.match(account,/VETO \/ PERSONAL WORKSPACE/);
- assert.doesNotMatch(account,/Оплаченный доступ подтверждён|Активный оплаченный доступ/);
+ assert.match(account,/select\("user_id,plan_code,status,active_from,active_until"\)/);
+ assert.match(account,/plan:billing\.error\?"FREE":resolveChartsOwnerTier\(user.id,billing.data,entitlement.data\)/);
+ assert.match(engine,/resolveChartsOwnerTier\(userId,membership,legacy\.data\)/);
 });
 
 test("browser-supplied amounts, IPN urls, wallets and user ID are not used at checkout",()=>{

@@ -30,7 +30,7 @@ export const CHARTS_CAPABILITY_MIN_PLAN:Readonly<
  RESEARCH_API_FUTURE:"RESEARCH",
 };
 type MembershipRow={
- user_id:unknown;plan_code:unknown;status:unknown;active_until:unknown;
+ user_id:unknown;plan_code:unknown;status:unknown;active_from:unknown;active_until:unknown;
 };
 type LegacyRow={user_id:unknown;tier:unknown;active_until:unknown};
 export type ChartsAccessVerdict={
@@ -53,20 +53,17 @@ export function resolveChartsOwnerTier(
 ):VetoChartsTier{
  if(!uuid.test(ownerId)||!Number.isSafeInteger(nowMs)||nowMs<=0)return "FREE";
  const current=isRecord(membership)?membership as MembershipRow:null;
- // Explicit revoke is stronger than an earlier legacy Pro grant.
- if(current?.user_id===ownerId&&current.status==="revoked")return "FREE";
- let tier:VetoChartsTier="FREE";
- if(current?.user_id===ownerId&&
-    (current.status==="active"||current.status==="cancel_at_period_end")&&
-    futureExpiry(current.active_until,nowMs)){
-   if(current.plan_code==="PLUS"||current.plan_code==="PRO")
-    tier=current.plan_code;
+ // Existing membership is authoritative, including expiry, downgrade and revocation.
+ if(current?.user_id===ownerId){
+   const start=typeof current.active_from==="string"?Date.parse(current.active_from):NaN;
+   if((current.status==="active"||current.status==="cancel_at_period_end")&&
+      Number.isFinite(start)&&start<=nowMs&&futureExpiry(current.active_until,nowMs)&&
+      (current.plan_code==="PLUS"||current.plan_code==="PRO")) return current.plan_code;
+   return "FREE";
  }
  const prior=isRecord(legacy)?legacy as LegacyRow:null;
- if(prior?.user_id===ownerId&&prior.tier==="PRO"&&
-    futureExpiry(prior.active_until,nowMs)&&rank.PRO>rank[tier])
-   tier="PRO";
- return tier;
+ return prior?.user_id===ownerId&&prior.tier==="PRO"&&
+    futureExpiry(prior.active_until,nowMs)?"PRO":"FREE";
 }
 export function decideChartsCapability(input:{
  ownerId:string;membership:unknown;legacy:unknown;

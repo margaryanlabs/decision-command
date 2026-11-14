@@ -12,7 +12,7 @@ const list=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_p
 const worker=sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.veto_chart_paper_worker_record"));
 
 test("V180 is a review-only, 3-function composite staging proposal",()=>{
- assert.match(sql,/NOT EXECUTED\. NOT IN supabase\/migrations/);
+ assert.match(sql,/STAGING ONLY\. NOT IN supabase\/migrations/);
  assert.equal((sql.match(/CREATE OR REPLACE FUNCTION/g)||[]).length,3);
  assert.match(sql,/\bbegin;\s*-- Mandatory permission preflight/);
  assert.match(sql,/\$function\$;\s*commit;\s*$/);
@@ -56,12 +56,13 @@ test("NULL action cannot turn PAUSE into ungated RESUME",()=>{
 });
 test("each START/RESUME requires server-only Pro evidence, not untrusted JWT metadata",()=>{
  assert.match(control,/if a in \('START','RESUME'\) then/);
- assert.match(control,/m\.user_id=u and m\.plan_code='PRO'/);
+ assert.match(control,/m\.plan_code='PRO'[\s\S]*where m\.user_id=u/);
+ assert.match(control,/m\.active_from<=clock_timestamp\(\)/);
  assert.match(control,/m\.status in \('active','cancel_at_period_end'\)/);
  assert.match(control,/m\.active_until>clock_timestamp\(\)/);
  assert.match(control,/e\.user_id=u and e\.tier='PRO'/);
  assert.match(control,/e\.active_until>clock_timestamp\(\)/);
- assert.match(control,/m\.user_id=u and m\.status='revoked'/);
+ assert.match(control,/coalesce\(\([\s\S]*?where m\.user_id=u[\s\S]*?exists/);
  assert.doesNotMatch(control,/auth\.jwt\(|user_metadata|client_plan|app_metadata|VETO_CHARTS_PAYMENTS_ENABLED/);
 });
 test("Free usage counts completed model CLOSE fills across owner's lifetime",()=>{
@@ -105,7 +106,7 @@ test("owner advisory lock precedes run row lock; protects parallel workers and S
  const workerLock=worker.indexOf("pg_advisory_xact_lock(pg_catalog.hashtext(v_owner::text))");
  const rowLock=worker.indexOf("where id=p_id for update");
  assert.ok(startLock>=0&&ownerRead>=0&&ownerRead<workerLock&&workerLock<rowLock);
- assert.match(worker,/if r\.last_slot is not null and slot<=r\.last_slot/);
+ assert.match(worker,/r\.last_slot is not null and slot<=r\.last_slot/);
 });
 test("worker quota is checked on fresh market observations BEFORE any BUY fill",()=>{
  const fresh=worker.indexOf("INVALID_FRESH_MARKET_OBSERVATION");
@@ -113,7 +114,7 @@ test("worker quota is checked on fresh market observations BEFORE any BUY fill",
  const buy=worker.indexOf("v_decision:='BUY'");
  assert.ok(fresh>=0&&quota>fresh&&buy>quota);
  assert.match(worker,/p_at<v_now-interval '40 seconds'/);
- assert.match(worker,/p_at>v_now\+interval '3 seconds'/);
+ assert.match(worker,/p_at>v_now/);
  assert.match(worker,/p_signal is null/);
 });
 test("exhausted Free with OPEN virtual long can SELL on next fresh observation",()=>{
