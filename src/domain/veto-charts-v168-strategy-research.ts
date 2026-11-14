@@ -34,6 +34,9 @@ export type V168ResearchInput = {
   source: {
     instrumentId: string;
     observedAt: number;
+    /** Optional exact arrival clocks; required when issued through V169. */
+    dailyFetchedAt?: number;
+    fourHourFetchedAt?: number;
     verifiedClosedBars: boolean;
   };
   asOf: number;
@@ -215,6 +218,19 @@ export function evaluateV168Strategy(
   const hLast = input.fourHour.at(-1)!;
   const dClosed = dLast.openTime + DAY;
   const hClosed = hLast.openTime + FOUR_HOURS;
+  // Optional arrival clocks preserve the real point-in-time boundary for
+  // each independently fetched timeframe. A later response cannot promote
+  // a candle that was still forming in an earlier response.
+  const dailyAt=source.dailyFetchedAt;
+  const fourHourAt=source.fourHourFetchedAt;
+  if(dailyAt!==undefined || fourHourAt!==undefined){
+    if(!v(dailyAt)||!v(fourHourAt)||dailyAt>input.asOf||
+       fourHourAt>input.asOf||input.asOf-dailyAt>SOURCE_DELAY_MS||
+       input.asOf-fourHourAt>SOURCE_DELAY_MS||
+       source.observedAt!==Math.max(dailyAt,fourHourAt)||
+       dClosed>dailyAt||hClosed>fourHourAt)
+      return withheld("UNCLOSED_OR_STALE_BARS");
+  }
   if (dClosed > hClosed || input.asOf - dClosed > DAY + SOURCE_DELAY_MS ||
       input.asOf - hClosed > FOUR_HOURS + SOURCE_DELAY_MS ||
       source.observedAt < hClosed || input.asOf - source.observedAt > SOURCE_DELAY_MS)
