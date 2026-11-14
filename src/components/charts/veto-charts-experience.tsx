@@ -2375,7 +2375,7 @@ export function VetoChartsExperience() {
                     : marketRead.latestClose != null
                       ? (ru ? "Закр. " : "Close ") + fmt(marketRead.latestClose) +
                         (marketRead.changePct != null
-                          ? " · " + (marketRead.changePct > 0 ? "+" : "") +
+                          ? (ru ? " · свеча " : " · bar ") + (marketRead.changePct > 0 ? "+" : "") +
                               marketRead.changePct.toFixed(2) + "%" : "")
                       : (ru ? "Нет закрытой свечи" : "No closed candle")}
                 </small>
