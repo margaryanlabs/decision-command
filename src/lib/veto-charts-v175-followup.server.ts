@@ -5,6 +5,8 @@ import {
  type V175FollowupReadout,type V175ServerAnchor,
 } from "../domain/veto-charts-v175-server-price-path.ts";
 import {verifyV175OwnerProspectiveAnchor} from "./veto-charts-v175-anchor.server.ts";
+import {appendV176ServerMarks} from "./veto-charts-v176-memory.server.ts";
+import type {V176MemoryAck} from "../domain/veto-charts-v176-memory-contract.ts";
 
 /**
  * Real source: existing Hyperliquid 4h server parser, not client OHLCV.
@@ -15,7 +17,8 @@ import {verifyV175OwnerProspectiveAnchor} from "./veto-charts-v175-anchor.server
  */
 export type V175FollowupResponse=
   |{status:"DISABLED"|"INVALID_ANCHOR"|"RATE_LIMITED"|"SOURCE_UNAVAILABLE"}
-  |{status:"WITHHELD"|"AWAITING"|"PARTIAL"|"COMPLETE";view:V175FollowupReadout};
+  |{status:"WITHHELD"|"AWAITING"|"PARTIAL"|"COMPLETE";view:V175FollowupReadout;
+    memoryCapture:V176MemoryAck|null};
 const MAX_RATE_KEYS=256;
 const OWNER_COOLDOWN_MS=60_000;
 const nextAllowed=new Map<string,number>();
@@ -46,7 +49,11 @@ export async function readV175OwnerServerFollowup(
   const rows=await fetchCandles(coin,"4h",200,AbortSignal.timeout(12_000));
   const fetchedAtMs=Date.now();
   const view=evaluateV175ServerPricePath(anchor,rows,fetchedAtMs);
-  return {status:view.status,view};
+  // Only a previously prospectively registered V176 decision can receive
+  // immutable follow-up marks. A saved client file alone is insufficient.
+  const memoryCapture=view.status==="WITHHELD"
+    ?null:await appendV176ServerMarks(ownerId,anchor,view);
+  return {status:view.status,view,memoryCapture};
  }catch{
   return {status:"SOURCE_UNAVAILABLE"};
  }
