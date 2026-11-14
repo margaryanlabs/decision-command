@@ -142,6 +142,8 @@ export function makeV169ResearchInput(req:V169MultiTimeframeInput):V169InputRece
       source:{
         instrumentId:id.instrumentId,
         observedAt:Math.max(req.dailyFetchedAt,req.fourHourFetchedAt),
+        dailyFetchedAt:req.dailyFetchedAt,
+        fourHourFetchedAt:req.fourHourFetchedAt,
         // Only means our original venue parser + structural guards succeeded.
         verifiedClosedBars:true,
       },
