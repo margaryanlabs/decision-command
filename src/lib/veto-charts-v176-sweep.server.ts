@@ -68,6 +68,9 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
     return {rows,capturedAtMs:Date.now()};
   });
   for(const item of due){
+   // A previous owner may have consumed most of this 3-minute sweep
+   // window. Do not produce data using a claim that already expired.
+   if(Date.now()>=item.lease_expires_at_ms){failed++;continue;}
    const coin:V176NativeCoin=item.signed_anchor.instrumentId.endsWith(":BTC")
      ?"BTC":"ETH";
    let attemptedStatus:V176AttemptStatus="SOURCE_UNAVAILABLE";
@@ -87,7 +90,7 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
       attemptedReason=result.reason;
     }else{
       const ack=await appendV176ServerMarks(
-        item.owner_user_id,item.signed_anchor,result);
+        item.owner_user_id,item.signed_anchor,result,item.lease_token);
       if(ack.status==="RECORDED"){
         recorded+=ack.newMarks;
         attemptedStatus="SAVED";
@@ -110,7 +113,7 @@ export async function sweepV176ProspectiveOutcomes():Promise<V176SweepResult>{
     // the oldest unavailable source starving other owners for the next hour.
     const logged=await appendV176SweepAttempt(
       item.owner_user_id,item.signed_anchor,
-      attemptedStatus,attemptedReason);
+      attemptedStatus,attemptedReason,item.lease_token);
     if(!logged)itemFailed=true;
    }
    if(itemFailed)failed++;
