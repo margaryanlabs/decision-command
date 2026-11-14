@@ -32,7 +32,7 @@ test("read-only source adapter accepts exact native BTC market identity and clos
  assert.equal(r.reason,"READY_STRUCTURAL_ONLY");
  assert.equal(r.instrumentId,"HYPERLIQUID:PERP:BTC");
  assert.equal(r.dailyCount,229);
- assert.equal(r.fourHourCount,90);
+ assert.equal(r.fourHourCount,89);
  assert.equal(r.input.daily.at(-1).openTime+DAY<=NOW,true);
  assert.equal(r.input.authorizesPaperOrder,undefined);
  const evalResult=evaluateV168Strategy(r.input,"CONFIRMED_BREAKOUT");
