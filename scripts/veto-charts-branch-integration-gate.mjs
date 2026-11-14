@@ -40,7 +40,7 @@ function ancestor(parent,child){
   return git(["merge-base","--is-ancestor",parent,child],[0,1]).status===0;
 }
 function changes(base,head){
-  const result=git(["diff","--name-only","--diff-filter=ACDMRT","-z",
+  const result=git(["diff","--no-renames","--name-only","--diff-filter=ACDMRT","-z",
     base+"..."+head]);
   return result.stdout.split("\0").filter(Boolean).sort();
 }
