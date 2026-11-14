@@ -171,3 +171,45 @@ Added **3/3** source-level timeout safety checks.
 Supabase roles, browser/mobile, production schedules and market
 network remain UNVERIFIED.** These repairs do not authorize deploying
 the feature, configuring secrets, or applying the SQL draft.
+
+## Session isolation + live LABS2 read-only checkpoint (2026-11-14)
+
+Read-only LABS2 SQL checked that the *existing*
+`veto_chart_prospective_receipts` and
+`veto_chart_prospective_outcomes` both have RLS **enabled**,
+`authenticated` / `anon` **without direct SELECT privilege**, and
+`service_role` **with SELECT privilege**. All three proposed
+`veto_chart_memory_*_v176` tables are **absent**. Thus this PR has
+NOT applied the V176 schema. Existing RLS-enabled/no-policy alerts
+for these two old server-only tables are consistent with the current
+service-only access model; do NOT grant direct browser access merely
+to silence the advisory.
+
+**New UI isolation bug caught and repaired:** source review identified
+that an already displayed server-owned V172 receipt, V175 saved owner
+anchor, or V176 Decision Memory could remain visible after Charts Auth
+sign-out or switching accounts without another request. All three
+components now subscribe to the same Charts client
+`auth.onAuthStateChange` and immediately abort in-flight fetches,
+invalidate generation counters and clear previously shown owner
+evidence. They unsubscribe on unmount. V172 additionally resets on
+instrument changes. Five targeted source-contract bodies passed
+(5/5 isolated V8), added to the scoped workflow. Real two-owner
+browser QA (A→B→A, sign-out, initial session, token refresh and
+same-instrument switch) remains mandatory.
+
+**CI investigation:** GitHub Actions run
+`43613950393` (`startup_failure`, zero jobs) and independent main
+run `43585751439` also fail before allocation. The connector
+cannot inspect Actions permissions/billing/runner policy; do NOT
+attribute the cause to source compilation or pretend CI is green.
+This evidence was appended to existing GitHub issue #507:
+`https://github.com/margaryanlabs/decision-command/issues/507`.
+Fix organization/repository Actions settings and runner billing policy,
+then obtain actual Node22/TypeScript/browser/Postgres results.
+
+**Real runtime limitation:** this execution environment has Node
+v22.16 and TypeScript installed but does NOT have network access to
+clone the private GitHub repository. The existing isolated V8
+source-checks are NOT a substitute for a complete authenticated
+checkout, real Node test runner or full TypeScript build.
