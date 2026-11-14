@@ -153,7 +153,8 @@
     "test:charts-binance-context-v153": "node --experimental-strip-types --test tests/veto-charts-v153-binance-futures-context.test.mjs",
     "qa:charts-v155-market": "npm run test:charts-multiasset-v151 && npm run test:charts-binance-v152 && npm run test:charts-binance-context-v153 && npm run typecheck:charts && npm run qa:charts-v151-ssr",
     "test:charts-opportunity-scanner": "node --experimental-strip-types --test tests/veto-opportunity-scanner.test.mjs",
-    "test:charts-price-integrity": "node --experimental-strip-types --test tests/auto-chart-analysis.test.mjs tests/veto-charts-now.test.mjs"
+    "test:charts-price-integrity": "node --experimental-strip-types --test tests/auto-chart-analysis.test.mjs tests/veto-charts-now.test.mjs",
+    "qa:charts-owner-isolation": "node scripts/veto-charts-two-owner-rls-qa.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
