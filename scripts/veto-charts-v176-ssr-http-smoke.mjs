@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * V176 actual built Nitro HTTP smoke, without authenticated user, database,
+ * market source, payment, Paper or scheduled writes.
+ *
+ * Starts exactly .output/server/index.mjs in an isolated localhost process.
+ * This checks runtime routing rather than regex assertions on TS source.
+ */
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {createServer} from "node:net";
+import {once} from "node:events";
+
+const configured=process.env["VETO_CHARTS_SUPABASE_URL"];
+const publicKey=process.env["VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
+assert.equal(configured,"https://zomtqhwbkzvgbaxfzxvs.supabase.co",
+ "QA may connect ONLY to consumer Charts Auth, never institutional Auth");
+assert.match(publicKey??"",/^sb_publishable_[A-Za-z0-9_-]{12,}$/,
+ "Only a public Charts publishable key is permitted");
+for(const name of [
+ "VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY",
+ "VETO_CHARTS_NOWPAYMENTS_API_KEY","VETO_CHARTS_NOWPAYMENTS_IPN_SECRET",
+ "VETO_CHARTS_V176_CRON_SECRET_HEX",
+]){
+ assert.ok(!process.env[name],"No privileged credential permitted in synthetic SSR QA: "+name);
+}
+const port=await new Promise((resolve,reject)=>{
+ const probe=createServer();
+ probe.once("error",reject);
+ probe.listen(0,"127.0.0.1",()=>{
+  const addr=probe.address();
+  if(!addr||typeof addr==="string")return reject(Error("QA_PORT_MISSING"));
+  probe.close(error=>error?reject(error):resolve(addr.port));
+ });
+});
+const origin="http://127.0.0.1:"+port;
+const env={
+ ...process.env,PORT:String(port),NITRO_PORT:String(port),
+ HOST:"127.0.0.1",NITRO_HOST:"127.0.0.1",
+ VETO_CHART_MEMORY_WRITE_ENABLED:"false",
+ VETO_CHARTS_PAYMENTS_ENABLED:"false",
+ VETO_CHARTS_V172_RESEARCH_READ_ENABLED:"false",
+ VETO_CHARTS_V175_FOLLOWUP_ENABLED:"false",
+ VETO_CHARTS_V176_MEMORY_WRITE_ENABLED:"false",
+ VETO_CHARTS_V176_MEMORY_READ_ENABLED:"false",
+ VETO_CHARTS_V176_MEMORY_SCHEMA_APPROVED:"false",
+ VETO_CHARTS_V176_CRON_ENABLED:"false",
+};
+const child=spawn(process.execPath,[".output/server/index.mjs"],{
+ cwd:process.cwd(),env,stdio:["ignore","pipe","pipe"],
+});
+let tail="",failedSpawn=null;
+child.on("error",error=>{failedSpawn=error;});
+for(const stream of [child.stdout,child.stderr])
+ stream.on("data",part=>{tail=(tail+String(part)).slice(-1600);});
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const http=async(path,init={})=>{
+ const response=await fetch(origin+path,{
+  cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000),
+  ...init,
+ });
+ const raw=await response.text();
+ assert.ok(raw.length<50_000,"Bounded unauthenticated response "+path);
+ return {response,raw};
+};
+const json=async(path,method="GET",body)=>{
+ const {response,raw}=await http(path,{
+  method,headers:body===undefined?{Accept:"application/json"}:
+   {"Content-Type":"application/json",Accept:"application/json"},
+  ...(body===undefined?{}:{body:JSON.stringify(body)}),
+ });
+ assert.match(response.headers.get("content-type")??"",/application\/json/,
+  "Actual route "+path+" must be JSON, never a static HTML fallback");
+ assert.match(response.headers.get("cache-control")??"",/no-store/);
+ return {status:response.status,data:JSON.parse(raw),headers:response.headers};
+};
+try{
+ let ready=false;
+ for(let i=0;i<90;i++){
+  if(failedSpawn||child.exitCode!==null)
+   throw Error("NITRO_EXITED_BEFORE_READY");
+  try{
+   const h=await json("/api/charts-server-health");
+   if(h.status===200){ready=true;break;}
+  }catch{/* server still starting */}
+  await pause(250);
+ }
+ assert.ok(ready,"Charts Nitro did not reach health 200");
+ const health=await json("/api/charts-server-health");
+ assert.equal(health.data.chartsIdentity,"CHARTS_ONLY");
+ assert.equal(health.data.prospectiveWritesEnabled,false);
+ assert.equal(health.data.memoryStore,"NOT_CONFIGURED");
+ assert.equal(health.data.institutionalPrivateLink,"NOT_CONNECTED");
+ assert.equal(health.data.authorizesTrade,false);
+ console.log("PASS V176 Nitro health: consumer Charts only, no privileged memory or trade");
+
+ for(const [path,method,body] of [
+  ["/api/charts-memory","GET",undefined],
+  ["/api/charts-research","POST",{instrumentId:"HYPERLIQUID:PERP:BTC"}],
+  ["/api/charts-followup","POST",{anchor:{}}],
+ ]){
+  const r=await json(path,method,body);
+  assert.equal(r.status,401,"Unauthorized Charts owner boundary "+path);
+  assert.equal(r.data.code,"AUTH_REQUIRED");
+  assert.notEqual(r.data.ok,true);
+  assert.equal(r.data.view,undefined);
+  assert.equal(r.data.receipts,undefined);
+  assert.equal(r.data.memoryRegistration,undefined);
+  console.log("PASS V176 Nitro unauthenticated owner API 401: "+path);
+ }
+ const cron=await json("/api/charts-memory-sweep","POST");
+ assert.equal(cron.status,404);
+ assert.equal(cron.data.code,"NOT_FOUND");
+ console.log("PASS V176 Nitro scheduled source collector is inaccessible");
+
+ for(const path of ["/veto-charts/","/account/"]){
+  const {response,raw}=await http(path);
+  assert.equal(response.status,200,"Real Charts SSR route "+path);
+  assert.match(response.headers.get("content-type")??"",/text\/html/);
+  assert.ok(raw.length>1000&&/VETO/i.test(raw),
+    "No blank or error placeholder for "+path);
+  console.log("PASS V176 Nitro SSR HTML: "+path);
+ }
+ console.log("PASS V176 actual Node Nitro HTTP smoke: 7 route checks, no writes or accounts");
+}catch(error){
+ console.error("FAIL V176 Nitro HTTP smoke:",
+  error instanceof Error?error.message.slice(0,260):String(error).slice(0,260));
+ if(child.exitCode!==null)console.error("Child exit code",child.exitCode);
+ process.exitCode=1;
+}finally{
+ if(child.exitCode===null){
+  const stopped=once(child,"exit").catch(()=>{});
+  child.kill("SIGTERM");
+  await Promise.race([stopped,pause(1500)]);
+  if(child.exitCode===null)child.kill("SIGKILL");
+ }
+}
