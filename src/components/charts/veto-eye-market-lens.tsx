@@ -103,8 +103,9 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
  };
  const observationAge=report.observedAt>0?Date.now()-report.observedAt:Infinity;
  const recent=marketState==="ready"&&observationAge>=-300_000&&observationAge<=180_000;
- const marketStatus=marketState==="error"?"offline":marketState==="loading"?"loading":recent?
-   (report.status==="PARTIAL"?"partial":"recent"):"stale";
+ const lastGood=report.upstreamStatus==="LAST_GOOD_UPSTREAM_UNAVAILABLE";
+ const marketStatus=marketState==="error"?"offline":marketState==="loading"?"loading":
+   lastGood?"stale":recent?(report.status==="PARTIAL"?"partial":"recent"):"stale";
  const observedClock=report.observedAt>0?new Date(report.observedAt).toLocaleTimeString(ru?"ru-RU":"en-GB",
    {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})+" UTC":"";
  const markets=useMemo(()=>{
@@ -123,7 +124,9 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
          <i aria-hidden="true"/>
          {marketStatus==="loading"?(ru?"Загрузка":"Loading"):
            marketStatus==="offline"?(ru?"Нет соединения":"Unavailable"):
-           marketStatus==="stale"?(ru?"Данные устарели":"Stale observation"):
+           marketStatus==="stale"?(lastGood?
+             (ru?"Сохранённый снимок · источник недоступен":"Cached observation · source unavailable"):
+             (ru?"Данные устарели":"Stale observation")):
            marketStatus==="partial"?(ru?"Частичные данные":"Partial data"):
            (ru?"Недавний снимок":"Recent snapshot")}
          {observedClock?<time> · {observedClock}</time>:null}
