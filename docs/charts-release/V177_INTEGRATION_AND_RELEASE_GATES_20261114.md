@@ -1,0 +1,65 @@
+# VETO Charts — V177 независимая интеграция и реестр приёмки
+
+**14 ноября 2026 · RELEASE BLOCKED · Только тестовый кандидат, без деплоя**
+
+## 1. Замороженные исходные версии
+
+- Реальный Render Labs production: `1ea4a2627e9bb4b348eb5c40fc65479031a37d4f` (live V134).
+- Work-аудит данных, Scanner и кабинета: PR #805, `0229b5821c9aa63a89f2421773bcd28e64bbbb49`.
+- Рабочая интеграция Work + ранний Decision Research: PR #807, `d0958a0fc69c1c4ff1137bce07bb800e279955f2` (ранний срез #806 на `0da86eb8c781fb2a81b2525a5dce000cf8b2f5c5`).
+- Независимая защита Paper Bot/платежей: PR #808, `70b72f324aadac55cd197929d1f8897f431d8355`.
+- Последующий research/owner Memory V175–V176 из другого чата: **точный** #806 `cebd98c4e971fee202ab98a06307860eee17f533`, инкремент 33 файлов с V174.
+- Объединённая ветка PR #809: `integration/veto-charts-v177-work-research-paper-20261114`. Ветку `main`, базовый release и production не изменяли.
+
+### Как реально собран код
+
+1. Создан **новый**, не влияющий на PR #805–#808 Git branch от точного #807 HEAD.
+2. Проверены полные нетранкованные Git trees BASE/PR #807/PR #808. Все **22 изменённые #808 пути** в #807 совпадали с точной V134 базой. Их blob SHA перенесены, создан двухродительский commit `0072ac43549462ea552c32782c9888651fa3def8`.
+3. Проверены старый #806 Research V174 и точный новый #806 V176 по полным Git trees. **33 изменённых пути** в новой интеграции совпали с прежней frozen-версией #806, конфликтов = 0; перенесены точные blob SHA. Commit `159897c6efe7339f7b514ba5846b32ecf0768ede` — **однородительский forward-port**, без ложного утверждения, что всё разошедшееся V155 основание #806 было смерджено.
+4. Добавлены QA-скрипты в `package.json` (`test:charts-v177-research-forward`, `test:charts-v177-safety`, `qa:charts-v177-integrated`), новая проверка `tests/veto-charts-v177-unified-integration.test.mjs`, и workflow с обязательной проверкой V175–V176.
+
+**Важно:** независимая ветка #806 может продолжать двигаться. Всё позже указанного frozen SHA не подтверждено как перенесённое; перед финальным cut сверить её новый exact HEAD.
+
+## 2. Проверяемая матрица: «требование → код → тест → публикация»
+
+| Область | Что есть в собранном PR #809 | Что ещё нельзя считать сделанным |
+|---|---|---|
+| Реальные котировки BTC/ETH, Binance Spot/Futures, HIP-3 | Рыночные модули из V155 существуют; несколько ключевых market blobs идентичны V155, а `binance-markets.ts` и `market-intelligence.ts` остаются на более поздних изменениях корректности #805 | Реальные source/451/429/stale/reconnect, права данных, символ/spot/perp и таймфреймы не прошли единый SSR + браузерный E2E на #809 |
+| График и мобильный UX, прокрутка/открытие рынков | Исправления #805, старые scoped мобильные и рыночные модули; новый стек #809 | Реальный Android Fold, desktop Chromium, touch, scroll, FPS/пан/зум и смена источников не проверены на этом SHA |
+| Кабинет, регистрация | Carbon/graphite workspace из #805, без отменённого Founder Welcome и маркетингового $29 upsell | Два **реальных** владельца Charts Supabase A/B, email-code/SMTP/redirect, личный Paper Bot и RLS ещё не пройдены |
+| Paper Bot и Risk Budget | Серверные forward Paper agents, 3 публичных прогона; V175/V176 историческая оценка, обнаружение `BUY` fill / `HALT` tick и тесты модели | `RISK_HALTED` с открытой позицией ещё не исправлен в живой БД; staged SQL-предложение не выполнялось; PnL отрицательный, доказательств прибыльного alpha нет |
+| Decision → Paper → Outcome, Strategy Proof | V168–V176 Research Desk, локальные паспорта, server-anchor/follow-up/owner memory код, старый V140 Paper chain | Реальный persisted join Chart Decision→Paper Run отсутствует; owner memory schema ещё не применена; внешней аттестации и полного audit hash coverage нет |
+| NOWPayments / подписка | Изолированная схема коммерции, защищённый ограничением байт webhook decoder | Merchant/checkout/IPN/refund/entitlement lifecycle и настоящий платёж не проходили E2E; live switches не включались |
+| Academy/Community/Eye Lite/дизайн | Сохранено ранее одобренное оформление V170/V134; исследования и UI добавлены точечно | Нет общих скриншотов #809 на mobile/desktop; **не** восстанавливать отменённый V171 ecosystem landing или фиолетовые/бордовые фоны |
+| Release/CI | Script QA: `npm run qa:charts-v177-integrated`; Chromium gate, source tests, exact SHA import contract | GitHub Actions падает с `startup_failure` до jobs (возможны задолженность/лимит организации); ни `npm ci`, ни полный build/Chromium на #809 не подтверждены |
+| Staging/production и домены | Весь код только в Draft PR #809; Live V134 не менялся | Не было общего SSR staging smoke, не переключали DNS, не включали оплаты, не применяли миграции |
+
+## 3. Реальная проверка, выполненная здесь
+
+- Isolated local Node 22 unit tests **24/24 PASS**: 7 branch gate, 8 webhook byte limits, 9 Paper valuation.
+- Strict TypeScript `tsc --noEmit` для двух новых isolated modules PASS.
+- При копировании все blob SHA и **отсутствие file-level конфликтов** проверены инструментами GitHub на полных Git trees.
+- Для новой V175/V176 цепочки проверено разрешение импортов **16 исходных модулей**, отсутствующих ссылок **0**.
+- После настройки QA скриптов проверено **14 из 14 статических инвариантов** текущего integrated git tree: исследовательская вложенная навигация, серверные SSR-флаги, все пути для новых suite, workflows, отсутствие proposed SQL в `supabase/migrations`.
+- Это **не полный `npm run qa:charts-v177-integrated`** и не доказательство TS/React/DB/payment E2E на объединённом SHA.
+
+## 4. Выполнение обязательной проверки на восстановленном CI runner
+
+```sh
+npm ci --no-audit --no-fund
+npm run qa:charts-v177-integrated
+```
+
+Контракт команды объединяет P0-аудит, 14+ ранее подготовленных research-сюит, новые V175–V176 owner-forward/Memory тесты, Paper/платёжные инварианты, строгую сборку, Chromium и полный production-style QA. Команда **еще НЕ запускалась до конца** на этом объединённом коммите.
+
+Затем: отдельный Render Labs **staging**, рабочие Charts Auth/test users A/B, подписанные NOWPayments sandbox IPN и failure modes, market-feed деградация и Android Fold QA. Только после этого — code freeze и пользовательское одобрение production cut.
+
+## 5. Границы безопасности
+
+- Оба SQL файла для `RISK_HALTED`/V140 и предложение Owner Decision Memory находятся **только под `docs/charts-release/sql-proposals/`**, не применены в Charts Supabase.
+- Enterprise/Institutional VETO Intelligence Supabase не тронут.
+- Нет заказов на бирже, торговых секретов, необъявленных реальных profits, включения merchant, DNS переноса или production Render деплоя.
+- Нельзя автоматически «починить» старое BUY/HALT расхождение путём подмены истории.
+- Нельзя считать GitHub Actions startup_failure доказательством прохождения тестов.
+
+**Итог: исходный код теперь собран в одном Draft PR; эксплуатационная релизная готовность не подтверждена.**
