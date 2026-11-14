@@ -182,6 +182,33 @@ export async function appendV176ServerMarks(
  }catch{return makeV176Ack("UNAVAILABLE");}
 }
 
+export type V176AttemptStatus=
+ "SOURCE_WITHHELD"|"SOURCE_UNAVAILABLE"|"STORAGE_UNAVAILABLE"|
+ "SAVED"|"NO_NEW_MARKS";
+
+/** Retry evidence, not a strategy score or chart PnL.
+ * If this insert fails, the sweep reports the failure; the next run may
+ * encounter the same due item until storage recovers. */
+export async function appendV176SweepAttempt(
+ ownerId:string,rawAnchor:unknown,status:V176AttemptStatus,reason:string,
+):Promise<boolean>{
+ if(!v176MemoryWriteEnabled()||
+    !verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId)||
+    !/^[A-Z_]{3,80}$/.test(reason))return false;
+ const anchor=rawAnchor as V175ServerAnchor;
+ const client=chartsDb();
+ if(!client)return false;
+ try{
+  const previous=await readDecision(client,ownerId,anchor.anchorId);
+  if(previous.error||!previous.data||
+     !sameAnchor(previous.data.signed_anchor,anchor))return false;
+  const result=await client.from("veto_chart_memory_attempts_v176").insert({
+    owner_user_id:ownerId,anchor_id:anchor.anchorId,status,reason,
+  });
+  return !result.error;
+ }catch{return false;}
+}
+
 export type V176OwnerMemoryPreview={
  kind:"VETO_CHARTS_OWNER_DECISION_HISTORY_V176";
  ownerScoped:true;
