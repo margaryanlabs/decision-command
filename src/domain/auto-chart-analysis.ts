@@ -37,12 +37,12 @@ export type AutoChartResult = {
   rows: Candle[];
   lastCloseTime: number | null;
   latestPrice: number | null;
-  /** Open → close of the last fully settled candle; never a live quote. */
-  closeToOpenPct: number | null;
+  /** Open → close of the last fully settled candle; never a live quote. Optional on legacy snapshots. */
+  closeToOpenPct?: number | null;
   /** Previous settled close → latest settled close (can include gaps). */
-  closeToPrevClosePct: number | null;
+  closeToPrevClosePct?: number | null;
   /** Twenty closed bars, NOT the last bar's return; used by regime engine. */
-  regimeReturn20BarsPct: number | null;
+  regimeReturn20BarsPct?: number | null;
   /** @deprecated Legacy twenty-bar return. Do not label as one candle. */
   lastChangePct: number | null;
   direction: AutoChartDirection | null;
