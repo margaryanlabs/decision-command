@@ -141,3 +141,23 @@ test("local evidence explicitly disclaims ownership, attestation and performance
  assert.equal(receipt.outcomeId,null);
  assert.equal(receipt.realizedPnlUsd,null);
 });
+
+test("per-timeframe source arrival clocks are hashed and must predate analysis",async()=>{
+ const first=fixture();
+ first.asOf+=2000;
+ first.source.dailyFetchedAt=first.asOf-1000;
+ first.source.fourHourFetchedAt=first.asOf-500;
+ first.source.observedAt=first.source.fourHourFetchedAt;
+ const receipt=await createV170ResearchReceipt(first,"CONFIRMED_BREAKOUT");
+ assert.ok(receipt);
+ assert.equal(receipt.input.source.dailyFetchedAt,first.source.dailyFetchedAt);
+ assert.equal(receipt.input.source.fourHourFetchedAt,first.source.fourHourFetchedAt);
+ assert.equal(await verifyV170ResearchReceipt(receipt),true);
+ const changed=JSON.parse(JSON.stringify(receipt));
+ changed.input.source.dailyFetchedAt-=100;
+ assert.equal(await verifyV170ResearchReceipt(changed),false);
+ const beforeClose=fixture();
+ beforeClose.source.dailyFetchedAt=beforeClose.asOf-1000;
+ beforeClose.source.fourHourFetchedAt=beforeClose.asOf;
+ assert.equal(await createV170ResearchReceipt(beforeClose,"CONFIRMED_BREAKOUT"),null);
+});
