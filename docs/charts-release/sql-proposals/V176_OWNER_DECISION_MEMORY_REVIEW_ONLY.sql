@@ -149,7 +149,9 @@ ALTER TABLE public.veto_chart_memory_attempts_v176 ENABLE ROW LEVEL SECURITY;
 
 -- NO browser RLS policies: default-deny direct client access exactly like
 -- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR
--- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
+-- checks owner JWT and always applies owner_user_id filtering.
+
+REVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
  FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON TABLE public.veto_chart_memory_marks_v176
  FROM PUBLIC,anon,authenticated;
@@ -206,94 +208,6 @@ COMMENT ON TABLE public.veto_chart_memory_marks_v176 IS
  'VETO CHARTS ONLY: subsequent CLOSED server-fetched price marks; NOT trade fills or realized PnL.';
 COMMENT ON TABLE public.veto_chart_memory_attempts_v176 IS
  'VETO CHARTS ONLY: bounded automatic source recheck attempts; NOT strategy performance, fills or PnL.';
-COMMIT;
-
--- Required POST-REVIEW A/B test before enabling any code write flag:
--- 1. Owner A server API read -> A only; B server API read -> B only.
--- 2. anon/authenticated direct table SELECT -> denied (no RLS policy/grant).
--- 3. A/B client INSERT/UPDATE/DELETE -> denied. FK cannot be bypassed.
--- 4. service_role may INSERT but UPDATE/DELETE triggers must reject.
--- 5. unauthorized RPC veto_chart_memory_due_v176 -> denied.
--- 6. missing V176 flags -> zero DB writes by Charts SSR.
--- 7. Test deduplication, 1/6/24 chronological close, key rotation,
---    service-role secret isolation, and rollback/retention policy.
-),
-  FOREIGN KEY(owner_user_id,anchor_id)
-    REFERENCES public.veto_chart_memory_decisions_v176(owner_user_id,anchor_id)
-    ON UPDATE RESTRICT ON DELETE RESTRICT
-);
-CREATE INDEX veto_chart_memory_attempts_v176_fairness
- ON public.veto_chart_memory_attempts_v176(
-  owner_user_id,anchor_id,attempted_at DESC);
-
--- The application uses append-only inserts, never silent rewrites.
--- Database superusers still control physical retention and backups.
-CREATE FUNCTION public.veto_chart_memory_v176_immutable()
-RETURNS trigger LANGUAGE plpgsql SET search_path=''
-AS $v176_append_only$
-BEGIN
- RAISE EXCEPTION 'V176_APPEND_ONLY_RECORD' USING ERRCODE='42501';
-END
-$v176_append_only$;
-CREATE TRIGGER veto_chart_memory_decisions_v176_append_only
-BEFORE UPDATE OR DELETE ON public.veto_chart_memory_decisions_v176
-FOR EACH ROW EXECUTE FUNCTION public.veto_chart_memory_v176_immutable();
-CREATE TRIGGER veto_chart_memory_marks_v176_append_only
-BEFORE UPDATE OR DELETE ON public.veto_chart_memory_marks_v176
-FOR EACH ROW EXECUTE FUNCTION public.veto_chart_memory_v176_immutable();
-REVOKE ALL ON FUNCTION public.veto_chart_memory_v176_immutable()
- FROM PUBLIC,anon,authenticated;
-
-ALTER TABLE public.veto_chart_memory_decisions_v176 ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.veto_chart_memory_marks_v176 ENABLE ROW LEVEL SECURITY;
-
--- NO browser RLS policies: default-deny direct client access exactly like
--- existing veto_chart_prospective_receipts/outcomes. Verified Charts SSR
--- checks owner JWT and always applies owner_user_id filtering.\n\nREVOKE ALL ON TABLE public.veto_chart_memory_decisions_v176
- FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON TABLE public.veto_chart_memory_marks_v176
- FROM PUBLIC,anon,authenticated;
--- Only an isolated Charts SSR service-role client may record evidence.
-GRANT SELECT,INSERT ON TABLE public.veto_chart_memory_decisions_v176
- TO service_role;
-GRANT SELECT,INSERT ON TABLE public.veto_chart_memory_marks_v176
- TO service_role;
-
--- Explicit internal-only queue, invoked by server-side scheduler.
--- SECURITY INVOKER = uses the caller's real table privileges, not definer.
--- RPC has NO anon/authenticated EXECUTE grant. p_limit bounded [1,12].
-CREATE FUNCTION public.veto_chart_memory_due_v176(p_limit integer DEFAULT 6)
-RETURNS TABLE(owner_user_id uuid, signed_anchor jsonb)
-LANGUAGE sql STABLE SECURITY INVOKER SET search_path=''
-AS $v176_due$
- SELECT d.owner_user_id,d.signed_anchor
- FROM public.veto_chart_memory_decisions_v176 AS d
- WHERE p_limit BETWEEN 1 AND 12
-   AND d.expires_at_ms > (extract(epoch FROM now())*1000)::bigint
-   AND d.recorded_at > now()-INTERVAL '14 days'
-   AND EXISTS(
-    SELECT 1
-    FROM (VALUES (1),(6),(24)) AS h(n)
-    WHERE d.reference_closed_at_ms+h.n*14400000
-          <= (extract(epoch FROM now()-INTERVAL '5 minutes')*1000)::bigint
-      AND NOT EXISTS(
-        SELECT 1 FROM public.veto_chart_memory_marks_v176 AS m
-        WHERE m.owner_user_id=d.owner_user_id AND m.anchor_id=d.anchor_id
-          AND m.subsequent_closed_bars=h.n
-      )
-   )
- ORDER BY d.recorded_at ASC
- LIMIT GREATEST(0,LEAST(p_limit,12))
-$v176_due$;
-REVOKE ALL ON FUNCTION public.veto_chart_memory_due_v176(integer)
- FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.veto_chart_memory_due_v176(integer)
- TO service_role;
-
-COMMENT ON TABLE public.veto_chart_memory_decisions_v176 IS
- 'VETO CHARTS ONLY: server-created prospective research decisions, NO TRADE authority, NOT exchange-signed and NO Paper attribution.';
-COMMENT ON TABLE public.veto_chart_memory_marks_v176 IS
- 'VETO CHARTS ONLY: subsequent CLOSED server-fetched price marks; NOT trade fills or realized PnL.';
 COMMIT;
 
 -- Required POST-REVIEW A/B test before enabling any code write flag:
