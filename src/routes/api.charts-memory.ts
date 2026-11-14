@@ -3,6 +3,7 @@ import { verifyVetoChartsUser } from "@/lib/veto-charts-auth.server";
 import { reviewProspectiveDecisionMemory } from "@/domain/veto-decision-memory-review";
 import {publicMemoryFailureCode} from "@/domain/veto-charts-v123-memory-readiness";
 import {listV176OwnerMemory,v176MemoryReadEnabled} from "@/lib/veto-charts-v176-memory.server";
+import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 import {
   issueProspectiveChartReceipt,
   listProspectiveChartReceipts,
@@ -83,7 +84,12 @@ export const Route = createFileRoute("/api/charts-memory")({
           // V176 is an OPTIONAL owner-scoped research extension, never
           // a replacement or a backfill of older chart hypotheses.
           const v176Enabled=v176MemoryReadEnabled();
-          const v176Research=v176Enabled
+          // Older V120 owner receipts must remain readable on Free.
+          // Only the OPTIONAL V176 deep research view requires active Pro.
+          const v176Access=v176Enabled
+            ?await checkChartsPaidCapability(user.id,"RESEARCH_MEMORY"):null;
+          const v176Allowed=v176Access?.status==="GRANTED";
+          const v176Research=v176Allowed
             ?await listV176OwnerMemory(user.id):null;
           return reply({
             ok: true,
@@ -93,8 +99,10 @@ export const Route = createFileRoute("/api/charts-memory")({
             calibration: null,
             writeEnabled: process.env["VETO_CHART_MEMORY_WRITE_ENABLED"] === "true",
             v176Research:v176Research,
-            v176State:v176Enabled?
-              (v176Research?"READY":"UNAVAILABLE"):"DISABLED",
+            v176State:!v176Enabled?"DISABLED":
+              v176Access?.status==="UNAVAILABLE"?"UNAVAILABLE":
+              v176Access?.status!=="GRANTED"?"PLAN_REQUIRED":
+              v176Research?"READY":"UNAVAILABLE",
           });
         } catch {
           return reply({ ok: false, code: "STORE_UNAVAILABLE" }, 503);
