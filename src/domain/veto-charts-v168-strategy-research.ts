@@ -21,7 +21,7 @@ export type V168Reason =
   | "INCOMPLETE_HISTORY" | "INVALID_OR_GAPPED_CANDLES" | "UNCLOSED_OR_STALE_BARS"
   | "REGIME_NOT_UPTREND" | "VOLATILITY_OUTSIDE_RESEARCH_RANGE"
   | "NO_ADAPTIVE_TREND_CONFIRMATION" | "NO_CONFIRMED_BREAKOUT"
-  | "CANDIDATE_FOR_RESEARCH_ONLY";
+  | "CANDIDATE_FOR_RESEARCH_ONLY" | "UNKNOWN_PROTOCOL";
 export type V168CostAssumptions = {
   equityUsd: number;
   riskPct: number;
@@ -98,6 +98,7 @@ function validBars(bars: readonly V168Candle[], period: number, asOf: number): b
   if (bars.length < (period === DAY ? BAR_HISTORY_DAILY : BAR_HISTORY_4H) ||
       bars.length > 30_000) return false;
   return bars.every((bar, i) =>
+    bar !== null && typeof bar === "object" &&
     [bar.openTime, bar.open, bar.high, bar.low, bar.close, bar.volume].every(v) &&
     bar.openTime > 0 && bar.openTime % period === 0 &&
     bar.openTime + period <= asOf &&
@@ -170,7 +171,13 @@ export function evaluateV168Strategy(
   const withheld = (reason: V168Reason): V168ProtocolResult =>
     ({ ...base, reason });
   if (!v(input.asOf) || input.asOf <= 0) return withheld("INVALID_CLOCK");
-  if (!validInstrument(input.instrumentId, input.symbol)) return withheld("UNSUPPORTED_INSTRUMENT");
+  if (protocol !== "ADAPTIVE_TREND" && protocol !== "CONFIRMED_BREAKOUT")
+    return withheld("UNKNOWN_PROTOCOL");
+  if (!Array.isArray(input.daily) || !Array.isArray(input.fourHour))
+    return withheld("INCOMPLETE_HISTORY");
+  if ((input.symbol !== "BTC" && input.symbol !== "ETH") ||
+      !validInstrument(input.instrumentId, input.symbol))
+    return withheld("UNSUPPORTED_INSTRUMENT");
   const source = input.source;
   if (!source || source.verifiedClosedBars !== true ||
       source.instrumentId !== input.instrumentId ||
