@@ -184,3 +184,30 @@ npm run qa:charts-v177-integrated
 Не вводить новую V176 память, cron или lease таблицы в production
 до отдельного disposable staging и подтверждённых owner A/B RLS
 проверок. Решения по данным остаются без права на реальные ордера.
+
+
+## 10. V182 — Predeploy SQL-границы перед реальным Paper staging
+
+Проверка в `docs/charts-release/V182_PAPER_PREDEPLOY_READ_ONLY.sql`
+**реально выполнена** в consumer Charts LABS2: все 3
+существующие SQL-функции имеют ожидаемые signatures/grants,
+таблицы Paper/membership не позволяют authenticated DML;
+сейчас 0 приватных Paper owners и 1 RISK_HALTED public
+с открытой виртуальной позицией.
+
+В V180 SQL staging proposal дополнительно устранены три ошибки:
+`PAUSE` не снимает `RISK_HALTED`, preflight запрещает открытые
+PUBLIC/anon/worker grants до `CREATE OR REPLACE`, а при
+истечении Pro несколько виртуальных длинных позиций не могут
+продолжать торговать параллельно в Free — новые/младшие
+закрываются только на следующем fresh mark и ставятся PAUSED.
+
+Source-contract V180 **18/18 PASS** (V8 replay exact GitHub blobs),
+старые V180 UI **8/8 PASS**. Isolated native Node 22
+**35/35 PASS** (7+8+9+11) и strict pure TypeScript PASS.
+Никакой полный CI/real PostgreSQL compile не утверждается.
+
+**Staging в LABS2 отсутствует:** виден только один existing
+`veto-charts` production project, поэтому запрещено выполнять
+proposed CREATE OR REPLACE в нём ради тестов.
+Подробнее: `docs/charts-release/V180_PAPER_FREE_TRIAL_PRO_STAGING_ACCEPTANCE_20261114.md`.
