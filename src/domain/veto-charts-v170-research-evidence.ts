@@ -150,8 +150,12 @@ export async function createV170ResearchReceipt(
   const registered=v170StrategyRecord(protocol);
   if(!registered || !Array.isArray(input?.daily) ||
      !Array.isArray(input?.fourHour) || !input.source) return null;
-  const snapshot=sourceCopy(input);
-  const result=evaluateV168Strategy(snapshot,protocol);
+  let snapshot:V168ResearchInput;
+  let result:V168ProtocolResult;
+  try{
+    snapshot=sourceCopy(input);
+    result=evaluateV168Strategy(snapshot,protocol);
+  }catch{return null;}
   if(result.status==="WITHHELD" || result.version!==registered.implementation ||
      result.instrumentId!==snapshot.instrumentId ||
      result.authorizesPaperOrder!==false ||
@@ -186,6 +190,7 @@ export async function createV170ResearchReceipt(
  * hashes: this does NOT authenticate an exchange or establish provenance.
  */
 export async function verifyV170ResearchReceipt(raw:unknown):Promise<boolean>{
+  try{
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
   const received=raw as Partial<V170ResearchReceipt>;
   if(received.kind!==V170_RECEIPT_KIND ||
@@ -204,4 +209,6 @@ export async function verifyV170ResearchReceipt(raw:unknown):Promise<boolean>{
     return false;
   const expected=await createV170ResearchReceipt(inp,protocol);
   return expected!==null && JSON.stringify(expected)===JSON.stringify(raw);
+
+  }catch{return false;}
 }
