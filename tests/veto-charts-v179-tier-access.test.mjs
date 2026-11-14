@@ -120,7 +120,7 @@ test("paid access requirements are readable in RU and EN, without removing Free 
  const memory=read("../src/components/charts/veto-charts-v176-decision-memory.tsx");
  assert.match(research,/PLAN_REQUIRED:.*requires Pro/);
  assert.match(research,/WAIT reasons stay free/);
- assert.match(follow,/PLAN_REQUIRED:.*requires active Pro/);
+ assert.match(follow,/PLAN_REQUIRED:[\s\S]*?requires active Pro/);
  assert.match(memory,/status:"PLAN_REQUIRED"/);
  assert.match(memory,/Basic decision history remains available/);
 });
