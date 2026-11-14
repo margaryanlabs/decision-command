@@ -96,3 +96,36 @@ test("expanded market browser is usable and selected vol is bounded on demand",(
  assert.match(css,/@media\(max-width:680px\)/);
  assert.doesNotMatch(ui+server,/Math\.random|fakePrice|mockQuotes|placeOrder|service_role/i);
 });
+
+
+test("Eye tape and volatility enrichments settle independently",()=>{
+ const adapter=read("src/lib/eye-lite-market.server.ts");
+ const hook=read("src/components/charts/veto-eye-market-lens.tsx");
+ const reportType=read("src/domain/eye-lite-market.ts");
+ const start=adapter.indexOf("async function baseMarketReport");
+ const end=adapter.indexOf("async function getBase",start);
+ assert.ok(start>=0&&end>start);
+ const base=adapter.slice(start,end);
+ assert.match(base,/metaAndAssetCtxs/);
+ assert.doesNotMatch(base,/await loadVolatility|await Promise\.all/,
+   "Optional per-symbol volatility must not block price/funding/OI tape");
+ assert.match(adapter,/void loadVolatility\(m\.symbol\)/);
+ assert.match(adapter,/void loadVolatility\(selected\)/);
+ assert.match(hook,/enrichmentRetried/);
+ assert.match(hook,/clearTimeout\(enrichmentTimer\)/);
+ assert.match(reportType,/upstreamStatus\?/);
+});
+
+test("Eye last-good snapshot is bounded and never presented as newly sourced",()=>{
+ const adapter=read("src/lib/eye-lite-market.server.ts");
+ const hook=read("src/components/charts/veto-eye-market-lens.tsx");
+ assert.match(adapter,/LAST_GOOD_MS=180000/);
+ assert.match(adapter,/previous\.until>Date\.now\(\)/);
+ assert.match(adapter,/LAST_GOOD_UPSTREAM_UNAVAILABLE/);
+ assert.match(adapter,/\.\.\.previous\.value,status:"PARTIAL"/);
+ assert.match(adapter,/if\(!base\.markets\.length\|\|base\.upstreamStatus===/);
+ assert.match(adapter,/const until=report\.upstreamStatus/);
+ assert.match(hook,/const lastGood=report\.upstreamStatus/);
+ assert.match(hook,/Cached observation · source unavailable/);
+ assert.doesNotMatch(adapter,/Math\.random\(\)|mockPrice|fakeQuote/);
+});
