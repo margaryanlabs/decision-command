@@ -124,3 +124,10 @@ test("negative or malformed OHLCV cannot pass source integrity", () => {
   x.fourHour[89].volume = -1;
   assert.equal(evaluateV168Strategy(x, "CONFIRMED_BREAKOUT").reason, "INVALID_OR_GAPPED_CANDLES");
 });
+
+test("sparse arrays are rejected instead of silently skipped by every()",()=>{
+  const x=fixture();
+  delete x.fourHour[14];
+  assert.equal(evaluateV168Strategy(x,"CONFIRMED_BREAKOUT").reason,
+    "INVALID_OR_GAPPED_CANDLES");
+});
