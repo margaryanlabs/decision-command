@@ -165,6 +165,7 @@
 .vc73-auth.vc111-auth .vc110-stats small{grid-column:2;grid-row:1;color:var(--vc172-muted);font-size:10px}
 .vc73-auth.vc111-auth .vc110-stats strong{grid-column:2;grid-row:2;font-size:19px;line-height:1.2;color:var(--vc172-text)}
 .vc73-auth.vc111-auth .vc110-stats span{display:none}
+.vc73-auth.vc111-auth .vc110-stats>div:last-child{grid-column:auto}
 .vc73-auth.vc111-auth .vc110-section-head{margin-top:7px}
 .vc73-auth.vc111-auth .vc110-section-head strong{font-size:16px}
 .vc73-auth.vc111-auth .vc110-section-head span{font-size:10px;color:var(--vc172-muted)}
@@ -344,4 +345,20 @@
   .vc73-auth.vc111-auth .vc111-resume-cta,
   .vc73-auth.vc111-auth .vc110-shortcut,
   .vc73-auth.vc111-auth .vc111-side-nav :is(button,a){transition:none!important}
+}
+
+
+/* The account mobile dock replaces the second product-navigation row.
+   :has() limits this adjustment strictly to the authenticated account route. */
+@media(max-width:700px){
+  html[data-veto-charts-glass="true"]:has(.vc73-auth.vc110-member-mode) .vc-global-nav__links{
+    display:none!important;
+  }
+  html[data-veto-charts-glass="true"]:has(.vc73-auth.vc110-member-mode) .vc-global-nav__account{
+    display:none!important;
+  }
+  html[data-veto-charts-glass="true"]:has(.vc73-auth.vc110-member-mode) .vc-global-nav__inner{
+    grid-template-columns:minmax(0,1fr) auto;
+    padding-bottom:8px;
+  }
 }
