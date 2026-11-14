@@ -8,7 +8,7 @@
  * no service-role, payment, institutional, publishable or browser key reuse.
  */
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
-import {V168_RESEARCH_RULES,type V168ResearchInput} from
+import {evaluateV168Strategy,V168_RESEARCH_RULES,type V168ResearchInput} from
   "../domain/veto-charts-v168-strategy-research.ts";
 import type {V172ServerResearchView} from
   "../domain/veto-charts-v172-server-research.ts";
@@ -76,9 +76,13 @@ export function issueV173ServerSourceProof(
     view.authorizesPaperOrder!==false||view.authorizesLiveOrder!==false||
     view.linkedPaperRunId!==null||view.attributablePaperPnlUsd!==null||
     !view.observations||view.protocols.length!==2||
+    !clockValid(view.serverComputedAt)||
+    view.serverComputedAt<input.asOf||view.serverComputedAt>nowMs+5_000||
+    nowMs-view.serverComputedAt>30_000||
     !view.protocols.every(p=>p.version==="V168_RESEARCH_1" &&
       p.instrumentId===view.instrumentId &&
       p.authorizesPaperOrder===false&&p.authorizesLiveOrder===false)||
+    input.costs!==undefined||
     input.instrumentId!==view.instrumentId||
     input.source.instrumentId!==view.instrumentId||
     input.symbol!==(view.instrumentId.endsWith(":BTC")?"BTC":"ETH")||
@@ -89,9 +93,35 @@ export function issueV173ServerSourceProof(
     input.source.fourHourFetchedAt>input.asOf||
     input.asOf>nowMs||nowMs-input.asOf>120_000||
     view.observations.dailySourceFetchedAt!==input.source.dailyFetchedAt||
-    view.observations.fourHourSourceFetchedAt!==input.source.fourHourFetchedAt)
+    view.observations.fourHourSourceFetchedAt!==input.source.fourHourFetchedAt||
+    view.observations.dailyClosedBars!==input.daily.length||
+    view.observations.fourHourClosedBars!==input.fourHour.length||
+    input.source.observedAt!==
+      Math.max(input.source.dailyFetchedAt,input.source.fourHourFetchedAt))
    return null;
  try{
+  // The signing boundary recomputes the algorithms independently from the
+  // input. A caller cannot submit a visually plausible but fabricated readout.
+  const results=[
+   evaluateV168Strategy(input,"ADAPTIVE_TREND"),
+   evaluateV168Strategy(input,"CONFIRMED_BREAKOUT"),
+  ];
+  if(results.some(x=>x.status==="WITHHELD"||
+     x.independentEdgeValidated!==false||
+     x.authorizesPaperOrder!==false||x.authorizesLiveOrder!==false||
+     x.modeledPnlUsd!==null))return null;
+  const canonicalProtocols=results.map(x=>({
+   protocol:x.protocol,version:x.version,status:x.status,reason:x.reason,
+   regime:x.regime,instrumentId:x.instrumentId,asOf:x.asOf,
+   dailyClosedAt:x.dailyClosedAt,fourHourClosedAt:x.fourHourClosedAt,
+   dailySma200:x.dailySma200,fourHourAtr14:x.fourHourAtr14,
+   observationClose:x.observationClose,
+   invalidationReference:x.invalidationReference,
+   authorizesPaperOrder:false,authorizesLiveOrder:false,
+   independentlyValidated:false,attributablePaperPnlUsd:null,
+  }));
+  if(JSON.stringify(canonicalProtocols)!==JSON.stringify(view.protocols))
+   return null;
   const body={
    kind:V173_PROOF_KIND,version:V173_PROOF_VERSION,
    keyId:"V173_QA_1" as const,
