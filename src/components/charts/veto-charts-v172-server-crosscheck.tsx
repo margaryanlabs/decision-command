@@ -45,6 +45,8 @@ type State={
 const empty:State={status:"IDLE",code:"",view:null,stamp:null,anchor:null,memory:null};
 const labels:Record<string,{ru:string;en:string}>={
  AUTH_REQUIRED:{ru:"Войдите в аккаунт Charts для серверной проверки.",en:"Sign in to Charts for a server-side check."},
+ PLAN_REQUIRED:{ru:"Серверная углублённая проверка доступна в Pro. Бесплатный контекст и причины WAIT остаются открытыми.",en:"This deeper server review requires Pro. Basic market context and WAIT reasons stay free."},
+ MEMBERSHIP_UNAVAILABLE:{ru:"Не удалось проверить права подписки. Исследование не выполнялось.",en:"Could not verify subscription access. No server research was performed."},
  RESEARCH_NOT_ENABLED:{ru:"Серверная проверка пока не включена на этом стенде.",en:"Server-side verification is not enabled on this host."},
  RATE_LIMITED:{ru:"Слишком частые запросы. Обновите позднее.",en:"Requests are rate-limited. Try again later."},
  RESEARCH_WITHHELD:{ru:"Сервер не подтвердил достаточность данных. Выводы скрыты.",en:"Server withheld insufficient source evidence."},
