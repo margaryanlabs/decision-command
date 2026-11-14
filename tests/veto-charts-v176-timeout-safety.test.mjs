@@ -12,7 +12,7 @@ const v176=readFileSync(
  "src/components/charts/veto-charts-v176-decision-memory.tsx","utf8");
 
 test("all four asynchronous Charts research panels have bounded request deadlines",()=>{
- assert.match(v172,/window\.setTimeout\(\(\)=>controller\.abort\(\),12_000\)/);
+ assert.match(v172,/window\.setTimeout\(\(\)=>controller\.abort\(\),14_000\)/);
  assert.match(v174,/window\.setTimeout\(\(\)=>abort\.abort\(\),12_000\)/);
  assert.match(v175,/window\.setTimeout\(\(\)=>abort\.abort\(\),15_000\)/);
  assert.match(v176,/window\.setTimeout\(\(\)=>abort\.abort\(\),14_000\)/);
