@@ -139,3 +139,30 @@ test("future Research checkout cannot be enabled by a merchant flag alone",()=>{
  assert.match(server,/!CHARTS_PLANS\.RESEARCH\.available\|\|env\("VETO_CHARTS_RESEARCH_ENABLED"\)!=="true"/);
  assert.match(server,/throw Error\("RESEARCH_NOT_LAUNCHED"\)/);
 });
+
+
+test("V183 source narrowing preserves Pro gate and prevents incomplete SSR success",()=>{
+ const src=read("../src/routes/api.charts-research.ts");
+ const gate=src.indexOf('checkChartsPaidCapability(user.id,"SERVER_RESEARCH")');
+ const provider=src.indexOf("const response=await readV172OwnerServerResearch(user.id,instrumentId)");
+ const validate=src.indexOf('if(!("view" in response)||!("sourceProof" in response)');
+ const success=src.indexOf("return reply({ok:true,view:response.view");
+ assert.ok(gate>=0&&provider>gate&&validate>provider&&success>validate);
+ assert.match(src,/!\("prospectiveAnchor" in response\)\|\|!\("memoryRegistration" in response\)/);
+ assert.match(src,/RESEARCH_RESPONSE_INVALID/);
+ assert.match(src,/code:"PLAN_REQUIRED",requiredPlan:access\.requiredPlan/);
+ assert.match(src,/code:"MEMBERSHIP_UNAVAILABLE"/);
+});
+test("V183 signed follow-up rejects unexpected response shapes and exact-key tampering",()=>{
+ const src=read("../src/routes/api.charts-followup.ts");
+ const gate=src.indexOf('checkChartsPaidCapability(user.id,"SERVER_FOLLOWUP")');
+ const provider=src.indexOf("const result=await readV175OwnerServerFollowup(user.id,anchor)");
+ const validate=src.indexOf('if(!("view" in result)||!("memoryCapture" in result))');
+ const success=src.indexOf("return response({ok:true,view:result.view");
+ assert.ok(gate>=0&&provider>gate&&validate>provider&&success>validate);
+ assert.match(src,/Object\.hasOwn\(obj,"anchor"\)/);
+ assert.match(src,/!obj\["anchor"\]\|\|typeof obj\["anchor"\]!=="object"/);
+ assert.match(src,/return obj\["anchor"\]/);
+ assert.match(src,/FOLLOWUP_RESPONSE_INVALID/);
+ assert.match(src,/code:"PLAN_REQUIRED",requiredPlan:access\.requiredPlan/);
+});
