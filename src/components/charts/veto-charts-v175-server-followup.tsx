@@ -22,6 +22,10 @@ const EMPTY:FollowupState={status:"IDLE",anchor:null,view:null,error:null};
 const messages:Record<string,{ru:string;en:string}>={
  AUTH_REQUIRED:{ru:"Для сверки войдите в аккаунт Charts.",
    en:"Sign in to your Charts account to verify this anchor."},
+ PLAN_REQUIRED:{ru:"Сверка серверного якоря требует действующего Pro. Ранее сохранённый файл не удалён.",
+   en:"Server anchor follow-up requires active Pro. Your saved anchor file is unchanged."},
+ MEMBERSHIP_UNAVAILABLE:{ru:"Сейчас нельзя подтвердить подписку, поэтому новые данные не загружены.",
+   en:"Subscription access cannot be verified; no new data was fetched."},
  INVALID_FILE:{ru:"Выберите JSON-файл серверного якоря V175 (до 2,4 КБ).",
    en:"Choose a saved V175 server-anchor JSON file (max 2.4 KB)."},
  WRONG_MARKET:{ru:"Якорь относится к другому активу или источнику.",
