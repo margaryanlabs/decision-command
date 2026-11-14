@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
+import {connectVetoLiveMarket} from "../src/data/market/veto-live-market-stream.ts";
 import {
   parseVetoLiveTrades,parseVetoLiveBook,vetoBookImbalance,
   vetoLiveEventForTrade,vetoLiveEventForBook,
@@ -76,4 +77,111 @@ test("V54 surface only mounts outside chart SVG and disables itself on Replay",(
   assert.match(surface,/aria-pressed=\{sound\}/);
   assert.doesNotMatch(surface,/placeOrder|executeTrade|submitOrder/);
   assert.match(read("src/components/charts/veto-live-market-strip.css"),/prefers-reduced-motion:reduce/);
+});
+
+test("silent sockets reconnect without carrying stale book or CVD into the next session", () => {
+  const original = Object.getOwnPropertyDescriptors(globalThis);
+  const originalNow = Date.now;
+  let clock = now;
+  const tasks = new Map();
+  const sockets = [];
+  const values = [];
+  const document = Object.assign(new EventTarget(), {visibilityState:"visible"});
+  const window = new EventTarget();
+  const navigator = {onLine:true};
+  let timerId = 0;
+  window.setTimeout = (fn, delay) => {
+    const id = ++timerId;
+    tasks.set(id, {fn, next:clock+delay, interval:0});
+    return id;
+  };
+  window.setInterval = (fn, interval) => {
+    const id = ++timerId;
+    tasks.set(id, {fn, next:clock+interval, interval});
+    return id;
+  };
+  window.clearTimeout = window.clearInterval = id => tasks.delete(id);
+  function advance(delta) {
+    const end = clock + delta;
+    while (true) {
+      const task = [...tasks].sort(([,a],[,b]) => a.next-b.next)[0];
+      if (!task || task[1].next>end) break;
+      const [id, item] = task;
+      clock = item.next;
+      if (item.interval) item.next += item.interval;
+      else tasks.delete(id);
+      item.fn();
+    }
+    clock = end;
+  }
+  class FakeSocket {
+    sent = [];
+    closed = false;
+    constructor() { sockets.push(this); }
+    send(message) { this.sent.push(JSON.parse(message)); }
+    open() { this.onopen?.(); }
+    frame(message) { this.onmessage?.({data:JSON.stringify(message)}); }
+    close() { this.closed=true; }
+  }
+  let stop;
+  try {
+    Object.defineProperties(globalThis,{
+      window:{value:window,configurable:true},
+      document:{value:document,configurable:true},
+      navigator:{value:navigator,configurable:true},
+      WebSocket:{value:FakeSocket,configurable:true},
+    });
+    Date.now = () => clock;
+    stop = connectVetoLiveMarket("BTC","USD",value => values.push(value));
+    advance(10_000);
+    assert.equal(sockets[0].closed,true,"a hung handshake must close");
+    advance(2_000);
+    const socket = sockets[1];
+    socket.open();
+    socket.frame({channel:"trades",data:[trade({time:clock})]});
+    socket.frame({channel:"l2Book",data:{...book().data,time:clock}});
+    advance(1_000);
+    assert.equal(values.at(-1).status,"LIVE");
+    assert.equal(values.at(-1).session.tradeCount,1);
+
+    advance(19_000);
+    assert.deepEqual(socket.sent.at(-1),{method:"ping"});
+    assert.equal(values.at(-1).status,"DEGRADED");
+    socket.frame({channel:"pong"});
+    advance(10_000);
+    assert.equal(socket.closed,false,"pong keeps transport alive without refreshing book/trades");
+    assert.equal(values.at(-1).bookCurrent,false);
+    advance(10_000);
+    assert.deepEqual(socket.sent.at(-1),{method:"ping"});
+    advance(10_000);
+    assert.equal(socket.closed,true);
+    assert.equal(values.at(-1).session.tradeCount,0);
+    assert.equal(values.at(-1).bookHistory.length,0);
+    assert.equal(values.at(-1).latestEvent,null);
+    advance(2_000);
+    const reconnected = sockets[2];
+    reconnected.open();
+    reconnected.frame({channel:"trades",data:[trade({time:clock,tid:4321})]});
+    reconnected.frame({channel:"l2Book",data:{...book().data,time:clock}});
+    advance(1_000);
+    assert.equal(values.at(-1).status,"LIVE");
+    assert.equal(values.at(-1).session.tradeCount,1);
+    assert.equal(values.at(-1).bookHistory.length,1);
+
+    navigator.onLine=false;
+    window.dispatchEvent(new Event("offline"));
+    advance(60_000);
+    assert.equal(sockets.length,3);
+    assert.equal(values.at(-1).status,"PAUSED");
+    navigator.onLine=true;
+    window.dispatchEvent(new Event("online"));
+    assert.equal(sockets.length,4);
+  } finally {
+    stop?.();
+    Date.now = originalNow;
+    for (const key of ["window","document","navigator","WebSocket"]) {
+      if (original[key]) Object.defineProperty(globalThis,key,original[key]);
+      else delete globalThis[key];
+    }
+  }
 });

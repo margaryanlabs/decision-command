@@ -72,7 +72,9 @@ import {
 } from "@/domain/auto-chart-analysis";
 import { buildChartReplayWindow, freezeChartReplayCandles } from "@/domain/auto-chart-replay";
 import { isHistoricalAskSeedCurrent } from "@/domain/chart-replay-history-guard";
-import { isChartSourceFetchRecent } from "@/domain/chart-source-receipt";
+import {
+  isChartCloseCurrent, isChartSourceFetchRecent, nextChartCandlePollDelay,
+} from "@/domain/chart-source-receipt";
 import { chartTimelineMarkers } from "@/domain/chart-timeline-markers";
 import {
   buildChartEventStudy,
@@ -741,8 +743,13 @@ export function VetoChartsExperience() {
     let cancelled = false,
       busy = false;
     let controller: AbortController | null = null;
+    let timer: number | undefined;
     const run = async () => {
-      if (busy) return;
+      if (cancelled || busy) return;
+      if (document.visibilityState === "hidden" || !navigator.onLine) {
+        timer = window.setTimeout(() => void run(), 60_000);
+        return;
+      }
       busy = true;
       // Freeze the source observation boundary BEFORE asking the provider.
       // A request crossing a candle close must not promote a still-forming
@@ -763,6 +770,8 @@ export function VetoChartsExperience() {
           reject(new Error("CHART_SOURCE_TIMEOUT"));
         }, 15_000);
       });
+      let lastCloseTime: number | null = null;
+      let failed = false;
       try {
         const rows = await Promise.race([
           fetchCandles(symbol, interval, 240, requestController.signal),
@@ -775,12 +784,21 @@ export function VetoChartsExperience() {
         // last fully elapsed millisecond, not the later network receipt, to
         // exclude a partial bar that happened to close while in flight.
         const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt - 1);
+        lastCloseTime = observedClosedRows.at(-1)?.closeTime ?? null;
         if (!cancelled) {
           const now = Date.now();
-          setSource({ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false });
+          setSource(old => {
+            const previousClose = old.key === key ? old.rows.at(-1)?.closeTime : undefined;
+            // An empty or regressed exchange response cannot erase a known
+            // closed bar or renew the last successful receipt.
+            if (previousClose != null && (lastCloseTime == null || lastCloseTime < previousClose))
+              return { ...old, pending: false, failed: true };
+            return { key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false };
+          });
           setClock(now);
         }
       } catch {
+        failed = true;
         if (!cancelled)
           setSource((old) => ({
             key,
@@ -792,6 +810,10 @@ export function VetoChartsExperience() {
       } finally {
         if (timeout !== undefined) window.clearTimeout(timeout);
         busy = false;
+        if (!cancelled) {
+          const delay = nextChartCandlePollDelay(interval, Date.now(), lastCloseTime, failed);
+          timer = window.setTimeout(() => void run(), delay);
+        }
       }
     };
     // A same-market manual retry must enter a visible, non-actionable loading
@@ -810,11 +832,10 @@ export function VetoChartsExperience() {
       return;
     }
     void run();
-    const timer = window.setInterval(() => void run(), 60_000);
     return () => {
       cancelled = true;
       controller?.abort();
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);
   const current = source.key === key ? source : EMPTY;
@@ -841,11 +862,11 @@ export function VetoChartsExperience() {
       ),
     [frozenRows, frozenIndex, frozenFetchedAt, liveRows, liveClock, liveFetchedAt],
   );
-  // A healthy-looking old candle is not proof that the 60-second polling
-  // pipeline still works. Expire analysis after three missed refresh windows;
-  // Replay deliberately uses its frozen historical receipt instead.
+  // A recent HTTP reply can still lack the latest settled exchange bar.
+  // Replay uses its own frozen observation boundary.
   const liveSourceUntrusted = !replay &&
     (current.failed || current.pending || !isChartSourceFetchRecent(current.fetchedAt, clock) ||
+      !isChartCloseCurrent(closed.at(-1)?.closeTime ?? null, interval, clock) ||
       (binanceSelected && !selectedIdentityReady));
   const result: AutoChartResult = useMemo(() => {
     const analysis = analyzeAutoChart(historical.candles, interval, historical.asOf);

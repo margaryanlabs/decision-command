@@ -9,6 +9,7 @@ type MidObservation = {
 
 const INTERVAL_MS = 8_000;
 const REQUEST_LIMIT_MS = 6_000;
+const MAX_MID_AGE_MS = INTERVAL_MS + REQUEST_LIMIT_MS;
 
 /** Independent tiny renderer: a mid update must never cause the huge candle
  * SVG and its intelligence overlays to rerender eight times per minute. */
@@ -17,6 +18,7 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
   closedPrice: number | null; closedAt: number | null;
 }) {
   const [quote, setQuote] = useState<MidObservation | null>(null);
+  const [clock, setClock] = useState(0);
   useEffect(() => {
     setQuote(null); // prevents the last instrument flashing on new symbol
     if (!enabled) return;
@@ -28,13 +30,20 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
       busy = true;
       const request = new AbortController();
       controller = request;
-      const deadline = window.setTimeout(() => request.abort(), REQUEST_LIMIT_MS);
+      let deadline: number | undefined;
+      const timeout = new Promise<never>((_, reject) => {
+        deadline = window.setTimeout(() => {
+          request.abort();
+          reject(new Error("MID_TIMEOUT"));
+        }, REQUEST_LIMIT_MS);
+      });
       try {
-        const value = await fetchChartMidQuote(symbol, request.signal);
-        if (!active || request.signal.aborted) return;
+        const value = await Promise.race([fetchChartMidQuote(symbol, request.signal), timeout]);
+        if (!active || request.signal.aborted || document.visibilityState === "hidden" || !navigator.onLine) return;
         const at = Date.now();
+        setClock(at);
         setQuote(previous => {
-          const old = previous?.symbol === symbol && at - previous.at <= 30_000
+          const old = previous?.symbol === symbol && at - previous.at <= MAX_MID_AGE_MS
             ? previous : null;
           const change = old == null || old.value === value
             ? "flat" : value > old.value ? "up" : "down";
@@ -45,17 +54,23 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
         // request must not leave the quote labeled current.
         if (active) setQuote(null);
       } finally {
-        window.clearTimeout(deadline);
+        if (deadline !== undefined) window.clearTimeout(deadline);
         if (controller === request) controller = null;
         busy = false;
       }
     };
     const resume = () => {
       if (document.visibilityState !== "hidden" && navigator.onLine) void poll();
-      else setQuote(null);
+      else {
+        controller?.abort();
+        setQuote(null);
+      }
     };
     void poll();
     const timer = window.setInterval(poll, INTERVAL_MS);
+    const clockTimer = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") setClock(Date.now());
+    }, 1_000);
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("online", resume);
     window.addEventListener("offline", resume);
@@ -63,12 +78,15 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
       active = false;
       controller?.abort();
       window.clearInterval(timer);
+      window.clearInterval(clockTimer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
     };
   }, [symbol, enabled]);
-  const mid = enabled && quote?.symbol === symbol ? quote : null;
+  const ageMs = quote ? clock - quote.at : null;
+  const mid = enabled && quote?.symbol === symbol &&
+    ageMs != null && ageMs >= 0 && ageMs <= MAX_MID_AGE_MS ? quote : null;
   const rising = mid?.change === "up";
   const falling = mid?.change === "down";
   const displayPrice = mid?.value ?? closedPrice;
@@ -91,7 +109,7 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
         : (ru ? "Не получено подтверждённой mid-котировки. Число из закрытой свечи." :
             "No verified mid quote. Value comes from last closed candle.")}>
       <i aria-hidden="true"/>
-      {mid ? (ru ? "MID · Hyperliquid · ~8 с" : "MID · Hyperliquid · ~8s")
+      {mid && ageMs != null ? "MID · Hyperliquid · " + Math.floor(ageMs / 1000) + (ru ? " с назад" : "s ago")
         : (ru ? "Закрытая свеча · не live" : "Closed bar · not live")}
     </small>
     <small className="v25-quote-clock" title={closedAt != null ? new Date(closedAt).toISOString() : ""}>

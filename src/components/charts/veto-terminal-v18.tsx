@@ -65,7 +65,7 @@ export function VetoTerminalMarket({
       : "Hyperliquid / candleSnapshot";
   const receipt = buildChartSourceReceipt({
     status: result.status, replaying, loading, failed,
-    fetchedAt, lastCloseTime: result.lastCloseTime, now,
+    fetchedAt, lastCloseTime: result.lastCloseTime, interval, now,
     provider: receiptProvider,
   });
   const receiptState = ({
@@ -153,6 +153,8 @@ export function VetoTerminalMarket({
               <dd data-v27-provider>{receipt.provider}</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
+            {!replaying && <div><dt>{ru ? "С момента закрытия" : "Time since candle close"}</dt>
+              <dd>{chartReceiptElapsed(receipt.closeAgeMs) ?? "—"}</dd></div>}
             <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
               <dd data-v27-last-fetch>{chartReceiptUtc(receipt.fetchedAt) ?? "—"}</dd></div>
             <div><dt>{ru ? "С момента ответа" : "Time since fetch"}</dt>

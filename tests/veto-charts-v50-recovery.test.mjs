@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import {
+  buildChartSourceReceipt, isChartCloseCurrent, nextChartCandlePollDelay,
+} from "../src/domain/chart-source-receipt.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
@@ -9,10 +12,10 @@ test("V50 retries a failed catalog only as unverified until new metadata confirm
   assert.match(src,/const \[catalogReload, setCatalogReload\] = useState\(0\)/);
   assert.match(src,/lastCatalogAttemptRef\.current = Date\.now\(\)/);
   assert.match(src,/setCatalogStatus\("loading"\);\s*setPerpOk\(false\);\s*setSpotOk\(false\);/);
-  assert.match(src,/if \(!mounted \|\| controller\.signal\.aborted\) return;\s*setMarkets\(result\.markets\)/);
-  assert.match(src,/result\.perpOk && result\.spotOk \? "ready" : "degraded"/);
+  assert.match(src,/onProgress\(result\) \{\s*if \(!mounted\) return;\s*setMarkets\(result\.markets\)/);
+  assert.match(src,/result\.coverageComplete \? "ready" : "degraded"/);
   assert.match(src,/setCatalogStatus\("degraded"\)/);
-  assert.match(src,/\}, \[catalogReload\]\);/);
+  assert.match(src,/\}, \[catalogReload, binanceDataApproved\]\);/);
 });
 
 test("Android resume and reconnection wake stale source and catalog without event storms",()=>{
@@ -40,9 +43,9 @@ test("market picker has a real retry button and never labels missing Spot as ver
   const terminal=read("src/components/charts/veto-terminal-v18.tsx");
   const css=read("src/components/charts/veto-market-explorer.css");
   assert.match(picker,/onRetry\?: \(\) => void/);
-  assert.match(picker,/const current = resolveVerifiedSelectedMarket\(coin, markets, perpOk, spotOk\)/);
+  assert.match(picker,/const current = verified\(coin\)/);
   assert.match(picker,/data-market-verified=\{current \? "true" : "false"\}/);
-  assert.match(picker,/status === "degraded" && <div className="v43-market-warning">/);
+  assert.match(picker,/sourceWarnings\.length > 0/);
   assert.match(picker,/className="v50-catalog-retry"/);
   assert.match(picker,/onClick=\{onRetry\}/);
   assert.match(picker,/Повторить загрузку каталога/);
@@ -55,9 +58,39 @@ test("existing source and replay integrity guarantees are not weakened by resumi
   const src=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(src,/const requestStartedAt = Date\.now\(\)/);
   assert.match(src,/closedAutoChartCandles\(rows, interval, requestStartedAt - 1\)/);
-  assert.match(src,/setSource\(\{ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false \}\)/);
+  assert.match(src,/return \{ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false \}/);
   assert.match(src,/let timeout: number \| undefined;/);
   assert.match(src,/15_000/);
   assert.match(src,/setReplay\(null\)/);
   assert.match(src,/replay \? null : current\.fetchedAt/);
+});
+
+
+test("close-boundary polling uses UTC, retries briefly and returns to normal cadence", () => {
+  const span = 300_000;
+  const boundary = 6_000 * span;
+  const previous = boundary - span - 1;
+  const closed = boundary - 1;
+  assert.equal(nextChartCandlePollDelay("5m", boundary - 1_000, previous, false), 3_000);
+  assert.equal(isChartCloseCurrent(previous, "5m", boundary + 1_999), true);
+  assert.equal(isChartCloseCurrent(previous, "5m", boundary + 2_000), false);
+  assert.equal(isChartCloseCurrent(closed, "5m", boundary + 2_000), true);
+  assert.equal(nextChartCandlePollDelay("5m", boundary + 2_100, previous, false), 5_000);
+  assert.equal(nextChartCandlePollDelay("5m", boundary + 2_100, previous, true), 60_000);
+  assert.equal(nextChartCandlePollDelay("5m", boundary + 30_000, previous, false), 60_000);
+});
+
+test("a recent HTTP response cannot make an overdue candle current", () => {
+  const boundary = 1_800_000_000_000;
+  const receipt = {
+    status:"READY", replaying:false, loading:false, failed:false,
+    interval:"5m", fetchedAt:boundary + 2_500, now:boundary + 3_000,
+    lastCloseTime:boundary - 300_001,
+  };
+  assert.equal(buildChartSourceReceipt(receipt).state, "stale");
+  const healthy = buildChartSourceReceipt({...receipt,lastCloseTime:boundary-1});
+  assert.equal(healthy.state,"ready");
+  assert.equal(healthy.closeAgeMs,3_001);
+  assert.equal(healthy.ageMs,500);
+  assert.equal(buildChartSourceReceipt({...receipt,replaying:true}).state, "replay");
 });

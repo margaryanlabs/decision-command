@@ -2,7 +2,7 @@ import {
   parseVetoLiveBook, parseVetoLiveTrades, vetoLiveEventForTrade,
   vetoLiveEventForBook, vetoBookImbalance,
   type VetoLiveTrade, type VetoLiveBook, type VetoLiveEvent,
-} from "@/domain/veto-live-market";
+} from "../../domain/veto-live-market.ts";
 
 export type VetoLiveMarketState = {
   status: "CONNECTING" | "LIVE" | "DEGRADED" | "PAUSED";
@@ -22,6 +22,9 @@ const EMPTY = (quote: string): VetoLiveMarketState => ({
   quote,tradeCount:0,session:{startedAt:null,buyQuote:0,sellQuote:0,tradeCount:0},latestEvent:null,history:[],
 });
 const WS_URL = "wss://api.hyperliquid.xyz/ws";
+const CONNECT_TIMEOUT_MS = 10_000;
+const HEARTBEAT_IDLE_MS = 20_000;
+const HEARTBEAT_REPLY_MS = 10_000;
 
 /**
  * V54 scoped feed. One public WebSocket for the verified, visible selected venue market.
@@ -33,6 +36,7 @@ export function connectVetoLiveMarket(
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return () => {};
   let stopped=false, socket:WebSocket|null=null, reconnect:number|null=null;
   let attempts=0, connected=false, tradesAt:number|null=null, bookAt:number|null=null;
+  let openedAt=0, lastFrameAt=0, pingAt:number|null=null;
   let book:VetoLiveBook|null=null, bookHistory:VetoLiveBook[]=[], newest:VetoLiveTrade[]=[];
   let buckets:Array<{second:number;buy:number;sell:number;count:number}>=[]; // bounded 60s observed trade aggregates
   let history:VetoLiveEvent[]=[]; let lastEvent:VetoLiveEvent|null=null;
@@ -40,8 +44,20 @@ export function connectVetoLiveMarket(
   const resetSession=()=>{sessionStartedAt=null;sessionBuy=0;sessionSell=0;sessionCount=0;};
   let lastPrintAlert=0, lastBookAlert=0, bookSide:"A"|"B"|null=null, bookStreak=0;
   const seen=new Set<string>(), seenQueue:string[]=[];
-  const clearConnection=()=>{if(socket){const old=socket;socket=null;
-    old.onclose=null;old.onmessage=null;old.onerror=null;old.close();}connected=false;};
+  const clearConnection=()=>{
+    const old=socket;
+    socket=null;
+    connected=false;
+    pingAt=null;
+    if(!old)return;
+    old.onopen=null;old.onclose=null;old.onmessage=null;old.onerror=null;
+    old.close();
+  };
+  const resetFlow=()=>{
+    tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];
+    bookSide=null;bookStreak=0;lastEvent=null;
+    resetSession();
+  };
   const pushEvent=(candidate:VetoLiveEvent,now:number)=>{
     if(candidate.kind==="LARGE_PRINT"){
       if(now-lastPrintAlert<30_000)return;
@@ -64,7 +80,7 @@ export function connectVetoLiveMarket(
     const bookCurrent=visible && connected && bookAt!==null && now-bookAt<=15_000;
     const status:VetoLiveMarketState["status"]= !visible?"PAUSED":
       !connected?"CONNECTING":bookCurrent && tradesCurrent?"LIVE":
-      bookCurrent || tradesCurrent?"DEGRADED":"CONNECTING";
+      bookCurrent || tradesCurrent || now-openedAt>=15_000?"DEGRADED":"CONNECTING";
     listener({status,tradesCurrent,bookCurrent,tradesAt,bookAt,
       trades:[...newest],book:bookCurrent?book:null,
       bookHistory:bookCurrent?[...bookHistory]:[],
@@ -77,6 +93,12 @@ export function connectVetoLiveMarket(
       if(typeof event.data!=="string" || event.data.length>512_000)return;
       const payload:unknown=JSON.parse(event.data);
       const now=Date.now();
+      if(payload && typeof payload==="object" && "channel" in payload &&
+        (payload.channel==="pong" || payload.channel==="subscriptionResponse")){
+        lastFrameAt=now;
+        pingAt=null;
+        return;
+      }
       const incoming=parseVetoLiveTrades(payload,symbol,now);
       for(const trade of incoming){
         if(seen.has(trade.id))continue;
@@ -110,59 +132,88 @@ export function connectVetoLiveMarket(
           if(candidate)pushEvent(candidate,now);
         }
       }
+      if(incoming.length || nextBook){
+        lastFrameAt=now;
+        pingAt=null;
+        attempts=0;
+      }
       // Updates are coalesced to a 1s React tick, not one render per execution.
     }catch{/* Ignore malformed provider messages. No synthetic fallback. */}
   };
   const isVisible=()=>document.visibilityState!=="hidden";
+  const retry=()=>{
+    if(stopped || reconnect!==null || !isVisible() || !navigator.onLine)return;
+    attempts++;
+    const delay=Math.min(20_000,1_000*2**Math.min(attempts,4));
+    reconnect=window.setTimeout(()=>{reconnect=null;open();},delay);
+  };
+  const disconnect=()=>{
+    clearConnection();
+    // A reconnect starts a new continuous observation window.
+    resetFlow();
+    retry();
+    publish();
+  };
   const open=()=>{
     if(stopped || socket || !isVisible() || !navigator.onLine)return;
     try{
-      socket=new WebSocket(WS_URL);
-      socket.onopen=()=>{
-        if(stopped)return;
-        connected=true;attempts=0;
+      const current=new WebSocket(WS_URL);
+      socket=current;
+      openedAt=Date.now();
+      current.onopen=()=>{
+        if(stopped || socket!==current)return;
+        connected=true;
+        lastFrameAt=Date.now();
         // Receipt-time session start; never claim an exchange-wide CVD baseline.
-        sessionStartedAt=Date.now();sessionBuy=0;sessionSell=0;sessionCount=0;
-        // One venue/market. Exact Spot @index is preserved.
-        socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"trades",coin:symbol}}));
-        socket?.send(JSON.stringify({method:"subscribe",subscription:{type:"l2Book",coin:symbol}}));
+        sessionStartedAt=lastFrameAt;
+        try {
+          current.send(JSON.stringify({method:"subscribe",subscription:{type:"trades",coin:symbol}}));
+          current.send(JSON.stringify({method:"subscribe",subscription:{type:"l2Book",coin:symbol}}));
+        } catch {
+          disconnect();
+          return;
+        }
         publish();
       };
-      socket.onmessage=onMessage;
-      socket.onerror=()=>{socket?.close();};
-      socket.onclose=()=>{
-        socket=null;connected=false;
-        // A reconnect starts a new continuous observation window. Never carry
-        // old book/trade health or partial flow across an unobserved gap.
-        tradesAt=null;bookAt=null;book=null;bookHistory=[];newest=[];buckets=[];resetSession();
-        bookSide=null;bookStreak=0;
-        publish();
-        if(stopped || document.visibilityState==="hidden" || !navigator.onLine)return;
-        attempts++;
-        const ms=Math.min(20_000,1_000*2**Math.min(attempts,4));
-        reconnect=window.setTimeout(()=>{reconnect=null;open();},ms);
-      };
+      current.onmessage=onMessage;
+      current.onerror=disconnect;
+      current.onclose=disconnect;
     }catch{
-      socket=null;connected=false;
-      if(!stopped && isVisible() && navigator.onLine){
-        attempts++;
-        reconnect=window.setTimeout(()=>{reconnect=null;open();},
-          Math.min(20_000,1_000*2**Math.min(attempts,4)));
-      }
-      publish();
+      disconnect();
     }
   };
   const visibility=()=>{
-    if(document.visibilityState==="hidden" || !navigator.onLine){
-      if(reconnect){window.clearTimeout(reconnect);reconnect=null;}
+    if(!isVisible() || !navigator.onLine){
+      if(reconnect!==null){window.clearTimeout(reconnect);reconnect=null;}
       clearConnection();
-      // Old observations are retained only in history, never marked current.
-      book=null;bookHistory=[];bookAt=null;tradesAt=null;buckets=[];newest=[];bookSide=null;bookStreak=0;
-      resetSession();
-      publish();
-    }else{open();publish();}
+      resetFlow();
+    }else{
+      if(reconnect!==null){window.clearTimeout(reconnect);reconnect=null;}
+      open();
+    }
+    publish();
   };
-  const timer=window.setInterval(publish,1_000);
+  const tick=()=>{
+    const now=Date.now();
+    if(socket && isVisible() && navigator.onLine){
+      if((!connected && now-openedAt>=CONNECT_TIMEOUT_MS) ||
+        (pingAt!==null && now-pingAt>=HEARTBEAT_REPLY_MS)){
+        disconnect();
+        return;
+      }
+      if(connected && pingAt===null && now-lastFrameAt>=HEARTBEAT_IDLE_MS){
+        try {
+          socket.send(JSON.stringify({method:"ping"}));
+          pingAt=now;
+        } catch {
+          disconnect();
+          return;
+        }
+      }
+    }
+    publish();
+  };
+  const timer=window.setInterval(tick,1_000);
   document.addEventListener("visibilitychange",visibility);
   window.addEventListener("online",visibility);
   window.addEventListener("offline",visibility);
@@ -172,7 +223,7 @@ export function connectVetoLiveMarket(
     document.removeEventListener("visibilitychange",visibility);
     window.removeEventListener("online",visibility);
     window.removeEventListener("offline",visibility);
-    if(reconnect)window.clearTimeout(reconnect);
+    if(reconnect!==null)window.clearTimeout(reconnect);
     clearConnection();
   };
 }
