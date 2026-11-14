@@ -7,6 +7,8 @@
 --
 -- Rationale: risk-halted bots with an existing virtual LONG are excluded
 -- from worker_list and worker_record; their mark freezes indefinitely.
+-- Existing BUY fills must keep BUY as their tick decision even when a fresh
+-- drawdown breach changes the run status to RISK_HALTED.
 -- This proposal makes the next FRESH observed worker sample close the virtual
 -- position with the existing adverse 2bp slippage + 7bp fee policy, without
 -- allowing a new BUY or allowing RESUME; preserves CLOSE decision identity.
@@ -47,7 +49,8 @@ declare
 begin
  if p_id is null or p_price is null or p_price<=0 or p_price>10000000000
   or p_at is null or p_at>v_now+interval '3 seconds'
-  or p_at<v_now-interval '40 seconds' or v_signal not in ('BUY','SELL','WAIT')
+  or p_at<v_now-interval '40 seconds'
+  or p_signal is null or v_signal not in ('BUY','SELL','WAIT')
   or p_reason is null or char_length(p_reason)>300
   then raise exception 'INVALID_FRESH_MARKET_OBSERVATION'; end if;
  slot:=date_trunc('minute',p_at);
@@ -80,6 +83,16 @@ begin
  end if;
  v_exposure:=case r.risk_mode when 'conservative' then .12
    when 'aggressive' then .42 else .25 end;
+ -- Never open a fresh position if entry fees/slippage alone would breach
+ -- the existing 10% portfolio drawdown boundary. For a flat portfolio,
+ -- mark-to-market after the proposed BUY is cash minus actual entry costs.
+ -- This is a pre-trade veto, not a simulated fill or retroactive correction.
+ if v_qty=0 and v_signal='BUY' and r.high_water_usd>0 and
+    v_cash-v_cash*v_exposure*(.0007+.0002/(1+.0002))<r.high_water_usd*.90
+ then
+   v_signal:='WAIT';
+   v_reason:='ENTRY_VETO_DRAWDOWN_COST_FLOOR | ' || v_reason;
+ end if;
  v_stop:=case r.risk_mode when 'conservative' then .006
    when 'aggressive' then .022 else .012 end;
  v_target:=case r.risk_mode when 'conservative' then .011
@@ -130,7 +143,9 @@ begin
    v_reason:='MAX_DRAWDOWN_GUARD | '||v_reason;
    -- Preserve the modeled CLOSE/tick linkage when a halted position exits
    -- below the high-water threshold. Otherwise the fill has no matching tick.
-   if v_decision<>'CLOSE' then v_decision:='HALT'; end if;
+   -- Preserve both BUY and CLOSE, since modeled fills already exist.
+   -- HALT is only a stand-alone tick when there was no modeled execution.
+   if v_decision not in ('BUY','CLOSE') then v_decision:='HALT'; end if;
  end if;
  update public.veto_chart_paper_agents set
  cash_usd=v_cash,qty=v_qty,basis_usd=v_basis,realized_usd=v_realized,
