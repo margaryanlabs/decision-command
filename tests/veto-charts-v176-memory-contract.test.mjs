@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
  makeV176Ack,projectV176DecisionInsert,projectV176ClosedMarks,
+ planV176MarkAppend,
  V176_MEMORY_KIND,
 } from "../src/domain/veto-charts-v176-memory-contract.ts";
 import {evaluateV175ServerPricePath,V175_FOUR_HOURS} from
@@ -126,4 +127,52 @@ test("APPEND-only acknowledged storage never authorizes trade or invents returns
  assert.equal(ack.authorizesOrder,false);
  const error=makeV176Ack("UNAVAILABLE");
  assert.equal(error.persistedDecision,false);
+});
+
+const fingerprints=()=>[
+ {subsequent_closed_bars:1,mark_sha256:"a".repeat(64)},
+ {subsequent_closed_bars:6,mark_sha256:"b".repeat(64)},
+ {subsequent_closed_bars:24,mark_sha256:"c".repeat(64)},
+];
+
+test("V176 preflights all horizons before ONE atomic append",()=>{
+ const wanted=fingerprints();
+ const plan=planV176MarkAppend(wanted,[]);
+ assert.equal(plan.state,"INSERT_MISSING");
+ assert.deepEqual(plan.missingHorizons,[1,6,24]);
+ const already=planV176MarkAppend(wanted,[wanted[0]]);
+ assert.equal(already.state,"INSERT_MISSING");
+ assert.deepEqual(already.missingHorizons,[6,24]);
+ const done=planV176MarkAppend(wanted,wanted);
+ assert.equal(done.state,"ALREADY_RECORDED");
+ assert.deepEqual(done.missingHorizons,[]);
+});
+
+test("late 24-bar conflict forbids writing earlier otherwise-valid observations",()=>{
+ const wanted=fingerprints();
+ const stored=[{...wanted[2],mark_sha256:"f".repeat(64)}];
+ const plan=planV176MarkAppend(wanted,stored);
+ assert.equal(plan.state,"CONFLICT");
+ assert.deepEqual(plan.missingHorizons,[]);
+});
+
+test("duplicates, illegal horizon, bad hash and unordered marks fail closed",()=>{
+ const wanted=fingerprints();
+ for(const bad of [
+  [wanted[0],wanted[0]], // duplicate registered mark
+  [{subsequent_closed_bars:3,mark_sha256:"d".repeat(64)}],
+  [{subsequent_closed_bars:1,mark_sha256:"not-a-digest"}],
+ ]){
+  assert.equal(planV176MarkAppend(wanted,bad).state,"CONFLICT");
+ }
+ assert.equal(planV176MarkAppend([...wanted].reverse(),[]).state,"CONFLICT");
+ assert.equal(planV176MarkAppend([{...wanted[0],mark_sha256:"0"}],[]).state,"CONFLICT");
+ assert.equal(planV176MarkAppend([],[]).state,"CONFLICT");
+});
+
+test("matching on later confirmed marks without earlier history never fabricates trades",()=>{
+ const wanted=fingerprints();
+ const plan=planV176MarkAppend(wanted,[wanted[2]]);
+ assert.equal(plan.state,"INSERT_MISSING");
+ assert.deepEqual(plan.missingHorizons,[1,6]);
 });
