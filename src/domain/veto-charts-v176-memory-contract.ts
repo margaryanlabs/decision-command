@@ -67,6 +67,52 @@ export type V176MarkInsert={
  mark_sha256:string;
 };
 
+/**
+ * Pure preflight for one atomic INSERT of missing 1/6/24 market marks.
+ * Detect all conflicts BEFORE any database write. Never upsert, overwrite
+ * or mix an existing contradictory close into a seemingly valid cohort.
+ */
+export type V176MarkFingerprint={
+ subsequent_closed_bars:1|6|24;
+ mark_sha256:string;
+};
+export type V176AppendPlan={
+ state:"CONFLICT"|"ALREADY_RECORDED"|"INSERT_MISSING";
+ missingHorizons:readonly (1|6|24)[];
+};
+export function planV176MarkAppend(
+ wanted:readonly V176MarkFingerprint[],
+ existing:readonly V176MarkFingerprint[],
+):V176AppendPlan{
+ const conflict:V176AppendPlan={state:"CONFLICT",missingHorizons:[]};
+ if(!Array.isArray(wanted)||wanted.length<1||wanted.length>3||
+    !Array.isArray(existing)||existing.length>wanted.length)
+  return conflict;
+ const good=(x:V176MarkFingerprint)=>!!x&&
+   (x.subsequent_closed_bars===1||
+    x.subsequent_closed_bars===6||
+    x.subsequent_closed_bars===24)&&
+   typeof x.mark_sha256==="string"&&/^[a-f0-9]{64}$/.test(x.mark_sha256);
+ const byHorizon=new Map<number,string>();
+ let last=0;
+ for(const mark of wanted){
+  if(!good(mark)||mark.subsequent_closed_bars<=last)return conflict;
+  byHorizon.set(mark.subsequent_closed_bars,mark.mark_sha256);
+  last=mark.subsequent_closed_bars;
+ }
+ const matched=new Set<number>();
+ for(const stored of existing){
+  if(!good(stored)||matched.has(stored.subsequent_closed_bars)||
+     byHorizon.get(stored.subsequent_closed_bars)!==stored.mark_sha256)
+   return conflict;
+  matched.add(stored.subsequent_closed_bars);
+ }
+ const missingHorizons=wanted.map(x=>x.subsequent_closed_bars)
+  .filter(x=>!matched.has(x));
+ return {state:missingHorizons.length?"INSERT_MISSING":"ALREADY_RECORDED",
+  missingHorizons};
+}
+
 const H4=14_400_000;
 const isUUID=(s:unknown):s is string=>typeof s==="string"&&
  /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
