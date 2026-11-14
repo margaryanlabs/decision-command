@@ -33,7 +33,7 @@ type V176Memory={
  marks:V176Mark[];
 };
 type State={
- status:"IDLE"|"LOADING"|"READY"|"DISABLED"|"ERROR";
+ status:"IDLE"|"LOADING"|"READY"|"DISABLED"|"PLAN_REQUIRED"|"ERROR";
  evidence:V176Memory|null;
 };
 const EMPTY:State={status:"IDLE",evidence:null};
@@ -118,6 +118,9 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    if(data["v176State"]==="DISABLED"){
     setState({status:"DISABLED",evidence:null});return;
    }
+   if(data["v176State"]==="PLAN_REQUIRED"){
+    setState({status:"PLAN_REQUIRED",evidence:null});return;
+   }
    if(data["v176State"]!=="READY")throw Error("SERVER_UNAVAILABLE");
    const evidence=data["v176Research"] as V176Memory|null;
    if(!evidence||!validView(evidence))throw Error("SERVER_UNAVAILABLE");
@@ -148,6 +151,10 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
     {state.status==="DISABLED"&&<p role="status">{ru?
        "Защищённая запись памяти на этом стенде не включена.":
        "Protected Decision Memory is not enabled on this host."}</p>}
+    {state.status==="PLAN_REQUIRED"&&<p role="status">
+      {ru?"Углублённая Decision Memory требует Pro. Базовые решения не скрываются этим тарифом.":
+        "Advanced Decision Memory requires Pro. Basic decision history remains available."}
+    </p>}
     {state.status==="ERROR"&&<p role="alert" className="v176-memory-error">
       <ShieldAlert size={14} aria-hidden="true"/>
       {ru?"История не подтверждена. Данные скрыты.":
