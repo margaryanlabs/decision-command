@@ -10,7 +10,7 @@
  */
 import {createHash,randomUUID} from "node:crypto";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
-import {CHARTS_COMMERCE,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
 import {
  chartsFixedPriceCents,verifyChartsProviderReceipt,
  type PaidChartsPlan,type StoredChartsOrderIdentity,
@@ -217,7 +217,8 @@ export async function beginChartsPayment(input:{
  if(!["PLUS","PRO","RESEARCH"].includes(input.plan)||
    (input.cycle!=="monthly"&&input.cycle!=="annual")||
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
- if(input.plan==="RESEARCH"&&env("VETO_CHARTS_RESEARCH_ENABLED")!=="true")
+ if(input.plan==="RESEARCH"&&
+    (!CHARTS_PLANS.RESEARCH.available||env("VETO_CHARTS_RESEARCH_ENABLED")!=="true"))
    throw Error("RESEARCH_NOT_LAUNCHED");
  const client=db();
  // An interrupted provider API call can leave an unbound intent. No wallet
