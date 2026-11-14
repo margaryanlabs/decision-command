@@ -4,9 +4,11 @@ import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
  Globe2,LockKeyhole,ShieldCheck,Sparkles,Users} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {chartsContextCopy,CHARTS_CONTEXT_LAUNCH_STATE} from "@/domain/veto-charts-context-tiers";
 import {useI18n} from "@/lib/i18n";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
+import "./veto-charts-v178-context-depth.css";
 
 type PlanView={id:ChartsPlanId;name:string;description:string;features:string[];status:string};
 type Copy={
@@ -55,11 +57,13 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Pro по стартовой цене первые 12 месяцев","Значок Founding Member после оплаты","Ранний доступ к проверенным функциям","Обратная связь напрямую команде"],
   foundingCta:"Начать бесплатно",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Понятно, за что платишь.",
-  compareNote:"● — планируемая платная возможность; ✓ — открытая функция. Наличие в сравнении не означает, что платная функция уже запущена.",
+  compareNote:"✓ — базовый уровень тарифа; ● — планируемое расширение. Это схема будущего доступа, а не подтверждение запуска каждой функции.",
   features:[
    {name:"Графики и базовые рыночные данные",access:["✓","✓","✓","✓"]},
    {name:"Публичная Academy",access:["✓","✓","✓","✓"]},
-   {name:"Decision Cards / Risk Budget",access:["—","●","●","●"]},
+   {name:"Источник / свежесть / причины WAIT",access:["✓","✓","✓","✓"]},
+   {name:"Базовый риск / стоп / инвалидация",access:["✓","✓","✓","✓"]},
+   {name:"Полная Decision Card / сохраняемый Risk Budget",access:["—","●","●","●"]},
    {name:"AI Context / Challenge Engine",access:["—","—","●","●"]},
    {name:"Paper Bot / Strategy Lab, расширенные",access:["—","—","●","●"]},
    {name:"Глубокие исследования / API",access:["—","—","—","●"]},
@@ -108,11 +112,13 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Introductory Pro pricing for year one","Founding badge after confirmed payment","Early access to verified capabilities","Direct feedback to the product team"],
   foundingCta:"Start free",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Know what you're paying for.",
-  compareNote:"● — proposed paid capability; ✓ — open feature. Displayed features are not a claim of launched paid access.",
+  compareNote:"✓ — baseline tier scope; ● — proposed expansion. This is a plan design, not proof that every feature has launched.",
   features:[
    {name:"Charts and basic market data",access:["✓","✓","✓","✓"]},
    {name:"Public Academy",access:["✓","✓","✓","✓"]},
-   {name:"Decision Cards / Risk Budget",access:["—","●","●","●"]},
+   {name:"Source / freshness / WAIT reasons",access:["✓","✓","✓","✓"]},
+   {name:"Basic risk / stop / invalidation",access:["✓","✓","✓","✓"]},
+   {name:"Full Decision Card / saved Risk Budget",access:["—","●","●","●"]},
    {name:"AI Context / Challenge Engine",access:["—","—","●","●"]},
    {name:"Extended Paper Bot / Strategy Lab",access:["—","—","●","●"]},
    {name:"Deep research / API",access:["—","—","—","●"]},
@@ -137,6 +143,7 @@ export function VetoChartsMembership(){
  const {locale:preferred,setLocale}=useI18n();
  const locale:"ru"|"en"=preferred==="ru"?"ru":"en";
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
+ const [contextPlan,setContextPlan]=useState<ChartsPlanId>("FREE");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
  useEffect(()=>{
@@ -248,6 +255,42 @@ export function VetoChartsMembership(){
        {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):t.paidNote}</div>
      </article>;
     })}</div>
+   </section>
+
+   <section className="vc-money-context-depth" aria-labelledby="vc-money-context-depth-title"
+     data-v178-context-packaging="proposal">
+    <span className="vc-money-kicker">VETO / CONTEXT DEPTH · PROPOSAL</span>
+    <h2 id="vc-money-context-depth-title">{ru?
+      "Что именно VETO объясняет на каждом тарифе":
+      "What VETO explains at each membership level"}</h2>
+    <p className="vc-money-context-intro">{ru?
+      "Разница не в сокрытии риска: все видят биржу, время котировки, пробелы данных и причины отказа от сделки. Платная глубина — дополнительные проверки, персональная память, стратегия и автоматизация.":
+      "Risk is never paywalled: every tier shows source, quote time, data gaps and why a trade is withheld. Paid depth means more checks, personal history, strategy research and automation."}</p>
+    <div className="vc-money-context-tabs" role="group"
+      aria-label={ru?"Показать контекст тарифа":"Show context for plan"}>
+     {t.plans.map(plan=><button type="button" key={plan.id}
+       aria-pressed={contextPlan===plan.id}
+       onClick={()=>setContextPlan(plan.id)}>{plan.name}</button>)}
+    </div>
+    <p className="vc-money-context-status" role="status">
+     {CHARTS_CONTEXT_LAUNCH_STATE[contextPlan]==="FUTURE_NOT_AVAILABLE"?
+       (ru?"Research пока не продаётся. Функции ниже — исследовательская дорожная карта.":
+        "Research is not for sale. The capabilities below are a research roadmap."):
+      CHARTS_CONTEXT_LAUNCH_STATE[contextPlan]==="EXISTING_OR_PARTIAL"?
+       (ru?"Бесплатный базовый контекст — целевое поведение; конкретные источники и инструменты могут быть недоступны.":
+        "Free baseline is the intended experience; some feeds and tools may still be unavailable."):
+       (ru?"Предварительное содержание тарифа. Права подписки и функции не включаются этим экраном.":
+        "Proposed tier scope only. This screen grants no subscription privileges or activated features.")}
+    </p>
+    <div className="vc-money-context-list">
+     {chartsContextCopy(contextPlan,locale).map(item=><article key={item.id}>
+       <strong>{item.label}</strong><p>{item.description}</p>
+     </article>)}
+    </div>
+    <p className="vc-money-context-trust"><ShieldCheck size={16}/>
+     {ru?"Честность данных, причины WAIT, признаки устаревания и предупреждения о риске доступны на всех уровнях. Реальные котировки, исследовательские стратегии и платёжные возможности требуют отдельной проверки готовности.":
+      "Data provenance, WAIT reasons, stale quotes and risk warnings belong to every tier. Live feeds, research protocols and paid services require separate readiness checks."}
+    </p>
    </section>
 
    <section className="vc-money-founding" aria-labelledby="vc-money-founding-title">
