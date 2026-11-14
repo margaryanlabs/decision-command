@@ -78,6 +78,7 @@ function parseSource(
        ![c.openTime,c.closeTime,c.open,c.high,c.low,c.close,c.volume].every(finite) ||
        !Number.isSafeInteger(c.openTime) || !Number.isSafeInteger(c.closeTime) ||
        c.openTime<=0 || c.openTime%period!==0 ||
+       c.openTime>fetchedAt ||
        c.closeTime!==c.openTime+period-1 ||
        c.openTime<=previous ||
        c.open<=0 || c.close<=0 || c.low<=0 ||
