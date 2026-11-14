@@ -51,6 +51,26 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
  const request=useRef(0);
  const activeController=useRef<AbortController|null>(null);
  useEffect(()=>()=>{request.current++;activeController.current?.abort();},[]);
+ // A short-lived proof must disappear at its real expiry, including after
+ // Android background/foreground transitions or throttled tab timers.
+ useEffect(()=>{
+  const stamp=state.stamp;
+  if(!stamp)return;
+  const expire=()=>{
+   if(Date.now()>=stamp.expiresAtMs)
+    setState(prev=>prev.stamp?.proofId===stamp.proofId?
+      {...prev,stamp:null}:prev);
+  };
+  const ms=Math.max(0,stamp.expiresAtMs-Date.now());
+  const timeout=window.setTimeout(expire,ms+1);
+  window.addEventListener("focus",expire);
+  document.addEventListener("visibilitychange",expire);
+  return ()=>{
+   window.clearTimeout(timeout);
+   window.removeEventListener("focus",expire);
+   document.removeEventListener("visibilitychange",expire);
+  };
+ },[state.stamp]);
  const check=async()=>{
   const sequence=++request.current;
   activeController.current?.abort();
