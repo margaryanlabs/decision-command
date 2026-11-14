@@ -52,6 +52,10 @@ test("valid server source creates real HMAC-SHA256 prospective owner anchor",t=>
  assert.equal(proof.expiresAtMs-proof.issuedAtMs,V175_ANCHOR_LIFETIME_MS);
  assert.equal(proof.referenceClosedAtMs,T);
  assert.equal(proof.referenceClose,input.fourHour.at(-1).close);
+ assert.equal(proof.adaptiveTrendStatus,view.protocols[0].status);
+ assert.equal(proof.adaptiveTrendReason,view.protocols[0].reason);
+ assert.equal(proof.confirmedBreakoutStatus,view.protocols[1].status);
+ assert.equal(proof.confirmedBreakoutReason,view.protocols[1].reason);
  assert.equal(proof.storedInOwnerLedger,false);
  assert.equal(verifyV175OwnerProspectiveAnchor(proof,A,T+700),true);
  assert.equal(verifyV175OwnerProspectiveAnchor(JSON.parse(JSON.stringify(proof)),A,T+700),true);
@@ -76,6 +80,9 @@ test("signed market, reference price, clock and results cannot be edited",t=>{
   ["decisionAsOfMs",p.decisionAsOfMs-100],
   ["sourceSha256","0".repeat(64)],
   ["protocolsSha256","0".repeat(64)],
+  ["adaptiveTrendStatus",p.adaptiveTrendStatus==="NO_TRADE"?"RESEARCH_CANDIDATE":"NO_TRADE"],
+  ["confirmedBreakoutStatus",p.confirmedBreakoutStatus==="NO_TRADE"?"RESEARCH_CANDIDATE":"NO_TRADE"],
+  ["adaptiveTrendReason","FAKED_PROFITABLE_SIGNAL"],
   ["issuedAtMs",p.issuedAtMs+100],
   ["ownerTag","0".repeat(64)],
   ["signature","0".repeat(64)],
