@@ -11,7 +11,7 @@
  */
 import "@tanstack/react-start/server-only";
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
-import type {V168ResearchInput} from "../domain/veto-charts-v168-strategy-research.ts";
+import {evaluateV168Strategy,type V168ResearchInput} from "../domain/veto-charts-v168-strategy-research.ts";
 import type {V172ServerResearchView} from "../domain/veto-charts-v172-server-research.ts";
 import {
  V175_ANCHOR_KIND,V175_ANCHOR_VERSION,V175_ANCHOR_LIFETIME_MS,
@@ -95,7 +95,9 @@ export function issueV175OwnerProspectiveAnchor(
     view.observations.fourHourSourceFetchedAt!==input.source.fourHourFetchedAt||
     input.fourHour.length!==view.observations.fourHourClosedBars||
     input.daily.length!==view.observations.dailyClosedBars||
-    input.fourHour.length<60)
+    input.fourHour.length<60||
+    input.source.observedAt!==Math.max(
+      input.source.dailyFetchedAt,input.source.fourHourFetchedAt))
   return null;
  try{
   const last=input.fourHour.at(-1);
@@ -112,6 +114,28 @@ export function issueV175OwnerProspectiveAnchor(
        p.asOf===input.asOf&&p.fourHourClosedAt===referenceClosedAtMs&&
        p.observationClose===last.close&&
        p.authorizesPaperOrder===false&&p.authorizesLiveOrder===false))
+    return null;
+  // Independently recompute both protocols from the original server bars.
+  // No altered candidate status or off-venue source may enter the signature.
+  const recalculated=[
+    evaluateV168Strategy(input,"ADAPTIVE_TREND"),
+    evaluateV168Strategy(input,"CONFIRMED_BREAKOUT"),
+  ];
+  if(recalculated.some(x=>x.status==="WITHHELD"||
+      x.authorizesPaperOrder!==false||x.authorizesLiveOrder!==false||
+      x.independentEdgeValidated!==false||x.modeledPnlUsd!==null))
+    return null;
+  const projections=recalculated.map(x=>({
+    protocol:x.protocol,version:x.version,status:x.status,reason:x.reason,
+    regime:x.regime,instrumentId:x.instrumentId,asOf:x.asOf,
+    dailyClosedAt:x.dailyClosedAt,fourHourClosedAt:x.fourHourClosedAt,
+    dailySma200:x.dailySma200,fourHourAtr14:x.fourHourAtr14,
+    observationClose:x.observationClose,
+    invalidationReference:x.invalidationReference,
+    authorizesPaperOrder:false,authorizesLiveOrder:false,
+    independentlyValidated:false,attributablePaperPnlUsd:null,
+  }));
+  if(JSON.stringify(projections)!==JSON.stringify(view.protocols))
     return null;
   const body=anchoredBody({
    kind:V175_ANCHOR_KIND,version:V175_ANCHOR_VERSION,
