@@ -74,7 +74,11 @@ export function VetoChartsV175ServerFollowup({instrumentId,ru}:{
       typeof raw.signature!=="string"||!/^[a-f0-9]{64}$/.test(raw.signature)||
       raw.storedInOwnerLedger!==false||raw.hasPaperLink!==false||
       raw.paperRunId!==null||raw.realizedPnlUsd!==null||
-      raw.authorizesLiveOrder!==false||raw.authorizesPaperOrder!==false)
+      raw.authorizesLiveOrder!==false||raw.authorizesPaperOrder!==false||
+      !["NO_TRADE","RESEARCH_CANDIDATE"].includes(raw.adaptiveTrendStatus??"")||
+      !["NO_TRADE","RESEARCH_CANDIDATE"].includes(raw.confirmedBreakoutStatus??"")||
+      typeof raw.adaptiveTrendReason!=="string"||
+      typeof raw.confirmedBreakoutReason!=="string")
      throw new Error("INVALID_FILE");
    if(raw.instrumentId!==instrumentId)throw new Error("WRONG_MARKET");
    if(request!==generation.current)return;
@@ -182,6 +186,12 @@ export function VetoChartsV175ServerFollowup({instrumentId,ru}:{
     <small>{ru?"Якорь ещё не проверен сервером":"Anchor not yet server-verified"}</small>
     <code>{state.anchor.anchorId}</code>
     <small>{ru?"Источник":"Source"}: {state.anchor.instrumentId}</small>
+    <div className="v175-followup-strategies">
+      <span>Adaptive Trend <strong>{state.anchor.adaptiveTrendStatus}</strong>
+        <small>{state.anchor.adaptiveTrendReason}</small></span>
+      <span>Confirmed Breakout <strong>{state.anchor.confirmedBreakoutStatus}</strong>
+        <small>{state.anchor.confirmedBreakoutReason}</small></span>
+    </div>
    </div>}
    {state.anchor&&<button type="button" disabled={busy}
      className="v175-followup-trigger" onClick={()=>void review()}>
