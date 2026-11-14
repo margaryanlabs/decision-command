@@ -13,8 +13,14 @@ import {once} from "node:events";
 
 // A synthetic browser-safe key is sufficient to boot the SSR health path.
 // Unauthenticated route tests never call Supabase or send bearer credentials.
-const PUBLIC_QA_KEY="sb_publishable_V176SmokeSyntheticOnly000000000";
+const SYNTHETIC_QA_KEY="sb_publishable_V176SmokeSyntheticOnly000000000";
 const CHARTS_ORIGIN="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
+// Render QA may supply the REAL PUBLIC Charts key; no private DB key,
+// auth bearer, email or user data may ever be passed to this test.
+const supplied=process.env["VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
+const useRealPublicKey=process.env["VETO_CHARTS_SUPABASE_URL"]===CHARTS_ORIGIN&&
+ typeof supplied==="string"&&/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(supplied);
+const PUBLIC_QA_KEY=useRealPublicKey?supplied:SYNTHETIC_QA_KEY;
 for(const name of [
  "VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY",
  "VETO_CHARTS_NOWPAYMENTS_API_KEY","VETO_CHARTS_NOWPAYMENTS_IPN_SECRET",
@@ -57,10 +63,16 @@ for(const stream of [child.stdout,child.stderr])
  stream.on("data",part=>{tail=(tail+String(part)).slice(-1600);});
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const http=async(path,init={})=>{
- const response=await fetch(origin+path,{
-  cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000),
-  ...init,
- });
+ let response;
+ try{
+  response=await fetch(origin+path,{
+   cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000),
+   ...init,
+  });
+ }catch(error){
+  const code=error?.cause?.code??error?.name??"UNKNOWN_NETWORK_ERROR";
+  throw Error("SSR_REQUEST_FAILED "+path+" "+String(code).slice(0,80));
+ }
  const raw=await response.text();
  assert.ok(raw.length<50_000,"Bounded unauthenticated response "+path);
  return {response,raw};
@@ -128,6 +140,10 @@ try{
  console.error("FAIL V176 Nitro HTTP smoke:",
   error instanceof Error?error.message.slice(0,260):String(error).slice(0,260));
  if(child.exitCode!==null)console.error("Child exit code",child.exitCode);
+ // Logs never include credential values or user payloads. Only the
+ // final redacted server error helps separate crashes from HTTP failures.
+ const safeTail=tail.replace(/sb_publishable_[A-Za-z0-9_-]+/g,"<public-key>");
+ if(safeTail)console.error("Nitro diagnostic:",safeTail.slice(-800));
  process.exitCode=1;
 }finally{
  if(child.exitCode===null){
