@@ -83,6 +83,9 @@ CREATE TABLE public.veto_chart_memory_marks_v176(
   source_provenance text NOT NULL DEFAULT
     'CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED'
     CHECK(source_provenance='CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED'),
+  collection_mode text NOT NULL CHECK(collection_mode IN (
+    'USER_REQUESTED_NOT_CONTINUOUS','SCHEDULED_SERVER_SWEEP'
+  )),
   observed_at timestamptz NOT NULL DEFAULT now(),
   realized_pnl_usd numeric NULL CHECK(realized_pnl_usd IS NULL),
   net_trading_return_pct numeric NULL CHECK(net_trading_return_pct IS NULL),
