@@ -1,0 +1,66 @@
+/* V175 / owner-bound source research. Scoped carbon/graphite with VETO red hints. */
+.v175-followup{display:grid;gap:0;margin-top:12px;
+ color:#e9ecee;background:#0a0c0d;border:1px solid rgba(238,242,245,.13);
+ border-radius:11px;min-width:0}
+.v175-followup>summary{cursor:pointer;list-style:none;min-height:46px;
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:12px;flex-wrap:wrap}
+.v175-followup>summary::-webkit-details-marker{display:none}
+.v175-followup>summary:focus-visible{outline:2px solid #e7aaa2;outline-offset:2px}
+.v175-followup>summary>span:first-child{font:780 10px/1.45 ui-monospace,monospace;
+ letter-spacing:.03em;color:#e5e9ec}
+.v175-followup>summary>span:last-child{font:580 10px/1.45 system-ui;
+ color:#abb3b7;display:flex;align-items:center;gap:7px}
+.v175-followup[open]>summary>span:last-child svg{transform:rotate(180deg)}
+.v175-followup-body{display:grid;gap:12px;min-width:0;
+ border-top:1px solid rgba(238,242,245,.11);padding:13px}
+.v175-followup-body p{margin:0;font:520 11px/1.65 system-ui;color:#abb4b9}
+.v175-followup-file,.v175-followup-trigger{position:relative;display:inline-flex;
+ justify-content:center;align-items:center;gap:9px;min-height:44px;
+ max-width:100%;width:max-content;border-radius:8px;padding:10px 13px;
+ border:1px solid rgba(216,111,101,.32);background:#281b1a;
+ color:#e8b7af;font:700 11px/1.4 system-ui;cursor:pointer}
+.v175-followup-file:hover,.v175-followup-trigger:not(:disabled):hover{background:#35211f}
+.v175-followup-file:focus-within,.v175-followup-trigger:focus-visible{
+ outline:2px solid #e8a39b;outline-offset:2px}
+.v175-followup-file input{position:absolute;inset:0;opacity:0;
+ width:100%;height:100%;cursor:pointer}
+.v175-followup-trigger:disabled{opacity:.55;cursor:wait}
+.v175-followup-meta{display:grid;gap:6px;min-width:0;padding:11px;
+ background:#101314;border:1px solid rgba(238,242,245,.11);border-radius:8px}
+.v175-followup-meta small{font:530 10px/1.55 system-ui;color:#adb5ba}
+.v175-followup-meta code{font:560 10px/1.55 ui-monospace,monospace;
+ color:#e3e7e9;overflow-wrap:anywhere;user-select:text}
+.v175-followup-body p.v175-followup-error{display:flex;align-items:flex-start;
+ gap:8px;color:#deb189}
+.v175-followup-error svg{flex:none}
+.v175-followup-result{display:grid;gap:10px;padding:12px;border-radius:9px;
+ background:#101716;border:1px solid rgba(127,175,155,.22)}
+.v175-followup-result>strong{font:770 10px/1.5 ui-monospace,monospace;
+ letter-spacing:.03em;color:#a3cdb9}
+.v175-followup-result>small{font:540 10px/1.5 system-ui;color:#aeb9b5}
+.v175-followup-mark{display:flex;justify-content:space-between;
+ align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(238,242,245,.1)}
+.v175-followup-mark>span{font:670 11px/1.5 system-ui}
+.v175-followup-mark>div{display:grid;gap:5px;text-align:right}
+.v175-followup-mark strong{font:800 14px/1.4 ui-monospace,monospace;
+ font-variant-numeric:tabular-nums}
+.v175-followup-mark small{font:500 10px/1.5 system-ui;color:#aeb6b9}
+.v175-up{color:#9bd0b4}.v175-down{color:#dc8880}.v175-neutral{color:#b2b9bf}
+.v175-followup-body p.v175-followup-disclaimer{padding-top:10px;
+ border-top:1px solid rgba(238,242,245,.11);color:#96a3aa;
+ font:530 10px/1.65 system-ui}
+.v175-server-anchor{display:grid;gap:7px;padding:11px;border-radius:9px;
+ background:#0c0f10;border:1px solid rgba(233,237,240,.13)}
+.v175-server-anchor strong{font:790 10px/1.4 ui-monospace,monospace;color:#e2bab2}
+.v175-server-anchor code{font:540 10px/1.5 ui-monospace,monospace;
+ overflow-wrap:anywhere;user-select:text;color:#e3e8e8}
+.v175-server-anchor small{font:520 10px/1.5 system-ui;color:#abb4b9}
+.v175-server-anchor button{width:max-content;max-width:100%;min-height:44px;
+ padding:9px 13px;border-radius:8px;background:#251b1a;
+ border:1px solid rgba(216,111,101,.32);color:#e4b0a8;
+ font:700 11px/1.4 system-ui;cursor:pointer}
+.v175-server-anchor button:focus-visible{outline:2px solid #e7aaa2;outline-offset:2px}
+@media(max-width:500px){.v175-followup-file,.v175-followup-trigger,
+ .v175-server-anchor button{width:100%}}
+@media(prefers-reduced-motion:reduce){.v175-followup *{animation:none!important;transition:none!important}}
