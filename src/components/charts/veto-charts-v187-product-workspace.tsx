@@ -126,7 +126,7 @@ export function VetoChartsV187ProductWorkspace({ru,lastSymbol,lastInterval,favor
     <div className="v187-tools">
       {ITEMS.map((item,i)=>{
         const c=t.cards[i]!,Icon=item.icon;
-        const body=<><div className="v187-card-top"><span className="v187-card-icon"><Icon size={22}/></span><span className="v187-card-status">{item.status==="research"?t.researchStatus:item.status==="account"?t.accountStatus:"MARKET"}</span></div>
+        const body=<><div className="v187-card-top"><span className="v187-card-icon"><Icon size={22}/></span><span className="v187-card-status">{item.status==="research"?t.researchStatus:item.status==="account"?(signedIn?t.accountStatus:(ru?"НУЖЕН ВХОД":"SIGN IN")):"MARKET"}</span></div>
           <div className="v187-card-main"><small>{c.kicker}</small><h4>{c.name}</h4><p>{c.body}</p></div>
           <span className="v187-card-link">{c.action}<ArrowUpRight size={16}/></span></>;
         if(item.id==="market")return <Link to="/veto-charts" key={item.id} className="v187-tool-card v187-tool-featured">{body}</Link>;
