@@ -126,7 +126,9 @@ CREATE TABLE public.veto_chart_memory_attempts_v176(
     'SOURCE_WITHHELD','SOURCE_UNAVAILABLE','STORAGE_UNAVAILABLE',
     'SAVED','NO_NEW_MARKS'
   )),
-  reason text NOT NULL CHECK(reason ~ '^[A-Z_]{3,80}
+  reason text NOT NULL CHECK(reason ~ '^[A-Z_]{3,80}$'),
+  lease_token uuid NOT NULL,
+  FOREIGN KEY(owner_user_id,anchor_id)
     REFERENCES public.veto_chart_memory_decisions_v176(owner_user_id,anchor_id)
     ON UPDATE RESTRICT ON DELETE RESTRICT
 );
