@@ -372,6 +372,22 @@ production deploy, or verified live execution.**
   QA flag. Existing production static Render cannot serve the new SSR route
   without an independent, approved SSR rollout; no live deployment occurred.
 
+## V173 verification checkpoint (2026-11-14)
+- Exact committed V168/V169/V172/V173 source modules and all **11/11**
+  V173 tampering, owner isolation, expiry, key rotation and readiness tests
+  passed in the restricted V8 functional replay using a **mock deterministic
+  HMAC/hash**. This does *NOT* test actual Node WebCrypto/crypto, TypeScript,
+  the JWT authentication flow or running SSR server.
+- **5/5** V173 static security/UX/source-contract test bodies passed
+  separately against exact files from this branch. Owner continuity,
+  TTL expiry and import boundaries were inspected in those checks.
+- Actual `node --experimental-strip-types --test` and TypeScript checks
+  remain **blocked by repository-wide GitHub Actions startup_failure**.
+  Do not enable `VETO_CHARTS_V173_PROOF_KEY_HEX` until a real Node 22
+  SSR QA host, two-user auth test and secret-isolation review pass.
+- Only new files and existing feature-branch-only V172 UI/server research
+  modules were extended. Neither product production nor DB is modified.
+
 ## GitHub Actions cross-branch diagnostic (2026-11-14)
 - API history confirms `startup_failure`/zero jobs not only in PR #806 but
   also on `main` and other Work agent branch `qa/veto-charts-audit-fixes-20261114`.
