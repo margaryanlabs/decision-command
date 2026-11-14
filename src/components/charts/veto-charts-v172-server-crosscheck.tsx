@@ -195,7 +195,7 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
     setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
    }
   }catch(error){
-   if(sequence!==request.current||controller.signal.aborted)return;
+   if(sequence!==request.current)return;
    const code=error instanceof Error&&Object.hasOwn(labels,error.message)
     ?error.message:"SERVER_UNAVAILABLE";
    setState({status:"ERROR",code,view:null,stamp:null,anchor:null,memory:null});
