@@ -74,6 +74,9 @@ export const Route=createFileRoute("/api/charts-research")({
     return reply({ok:false,code:"SOURCE_UNAVAILABLE"},503);
    if(response.status==="WITHHELD")
     return reply({ok:false,code:"RESEARCH_WITHHELD",view:response.view},422);
+   if(!("view" in response)||!("sourceProof" in response)||
+      !("prospectiveAnchor" in response)||!("memoryRegistration" in response))
+    return reply({ok:false,code:"RESEARCH_RESPONSE_INVALID"},503);
    return reply({ok:true,view:response.view,
     sourceProof:response.sourceProof,
     prospectiveAnchor:response.prospectiveAnchor,
