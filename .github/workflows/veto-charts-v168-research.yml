@@ -45,6 +45,16 @@ on:
       - 'tests/veto-charts-v175-server-price-path.test.mjs'
       - 'tests/veto-charts-v175-server-anchor.test.mjs'
       - 'tests/veto-charts-v175-ssr-owner-contract.test.mjs'
+      - 'src/domain/veto-charts-v176-memory-contract.ts'
+      - 'src/lib/veto-charts-v176-memory.server.ts'
+      - 'src/lib/veto-charts-v176-sweep.server.ts'
+      - 'src/routes/api.charts-memory.ts'
+      - 'src/routes/api.charts-memory-sweep.ts'
+      - 'src/components/charts/veto-charts-v176-decision-memory.tsx'
+      - 'src/components/charts/veto-charts-v176-memory.css'
+      - 'docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql'
+      - 'tests/veto-charts-v176-memory-contract.test.mjs'
+      - 'tests/veto-charts-v176-memory-security-contract.test.mjs'
       - 'docs/charts-release/sql-proposals/V171_CLIENT_RESEARCH_JOURNAL_REVIEW_ONLY.sql'
       - 'tests/veto-charts-v168-strategy-research.test.mjs'
       - '.github/workflows/veto-charts-v168-research.yml'
@@ -67,7 +77,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Point-in-time and risk invariants
-        run: node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs tests/veto-charts-v174-outcome-ui-contract.test.mjs tests/veto-charts-v175-server-price-path.test.mjs tests/veto-charts-v175-server-anchor.test.mjs tests/veto-charts-v175-ssr-owner-contract.test.mjs
+        run: node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs tests/veto-charts-v169-integration-contract.test.mjs tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs tests/veto-charts-v173-server-source-proof.test.mjs tests/veto-charts-v173-source-proof-contract.test.mjs tests/veto-charts-v174-post-decision-path.test.mjs tests/veto-charts-v174-observation-contract.test.mjs tests/veto-charts-v174-outcome-ui-contract.test.mjs tests/veto-charts-v175-server-price-path.test.mjs tests/veto-charts-v175-server-anchor.test.mjs tests/veto-charts-v175-ssr-owner-contract.test.mjs tests/veto-charts-v176-memory-contract.test.mjs tests/veto-charts-v176-memory-security-contract.test.mjs
       - name: Charts typecheck
         run: npm run typecheck:charts
       - name: App typecheck
