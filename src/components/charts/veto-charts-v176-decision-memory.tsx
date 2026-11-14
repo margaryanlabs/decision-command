@@ -123,7 +123,7 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    if(!evidence||!validView(evidence))throw Error("SERVER_UNAVAILABLE");
    setState({status:"READY",evidence});
   }catch{
-   if(generation===request.current&&!abort.signal.aborted)
+   if(generation===request.current)
     setState({status:"ERROR",evidence:null});
   }finally{
    window.clearTimeout(timer);
