@@ -123,6 +123,55 @@ CREATE INDEX veto_chart_memory_attempts_v176_fairness
  ON public.veto_chart_memory_attempts_v176(
   owner_user_id,anchor_id,attempted_at DESC);
 
+-- Independent database consistency gate for future candle marks.
+-- The Charts SSR validates the HMAC/source first; this trigger prevents a
+-- server programming error from assigning a false 4h horizon, owner,
+-- reference price or prospective timestamp to an otherwise valid mark.
+-- NO SECURITY DEFINER: only server roles have permission to INSERT.
+CREATE FUNCTION public.veto_chart_memory_v176_validate_mark()
+RETURNS trigger LANGUAGE plpgsql SET search_path=''
+AS $v176_valid_mark$
+DECLARE
+  origin_closed_ms bigint;
+  origin_issued_ms bigint;
+  origin_reference_close numeric(38,12);
+  expected_move numeric;
+BEGIN
+  SELECT d.reference_closed_at_ms,d.issuer_at_ms,d.reference_close
+    INTO origin_closed_ms,origin_issued_ms,origin_reference_close
+  FROM public.veto_chart_memory_decisions_v176 AS d
+  WHERE d.owner_user_id=NEW.owner_user_id
+    AND d.anchor_id=NEW.anchor_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'V176_PROSPECTIVE_DECISION_MISSING'
+      USING ERRCODE='23503';
+  END IF;
+  IF NEW.source_closed_at_ms <>
+       origin_closed_ms+NEW.subsequent_closed_bars*14400000
+    OR NEW.source_closed_at_ms<=origin_issued_ms
+    OR NEW.source_fetched_at_ms<NEW.source_closed_at_ms
+    OR NEW.source_fetched_at_ms>
+        (extract(epoch FROM now()+INTERVAL '5 minutes')*1000)::bigint
+  THEN
+    RAISE EXCEPTION 'V176_INVALID_CLOSED_SOURCE_CLOCK'
+      USING ERRCODE='23514';
+  END IF;
+  -- Reported percentage is PRICE change only, never trade PnL.
+  -- Tolerance 0.000001% handles JS-vs-numeric rounding.
+  expected_move:=(NEW.source_close/origin_reference_close-1)*100;
+  IF abs(NEW.price_move_pct-expected_move)>0.000001 THEN
+    RAISE EXCEPTION 'V176_INCONSISTENT_PRICE_MOVE'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END
+$v176_valid_mark$;
+CREATE TRIGGER veto_chart_memory_marks_v176_validate
+BEFORE INSERT ON public.veto_chart_memory_marks_v176
+FOR EACH ROW EXECUTE FUNCTION public.veto_chart_memory_v176_validate_mark();
+REVOKE ALL ON FUNCTION public.veto_chart_memory_v176_validate_mark()
+ FROM PUBLIC,anon,authenticated;
+
 -- Database superusers still control physical retention and backups.
 CREATE FUNCTION public.veto_chart_memory_v176_immutable()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
