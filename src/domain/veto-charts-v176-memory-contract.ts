@@ -63,6 +63,7 @@ export type V176MarkInsert={
  price_move_pct:number;
  source_fetched_at_ms:number;
  source_provenance:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED";
+ collection_mode:"USER_REQUESTED_NOT_CONTINUOUS"|"SCHEDULED_SERVER_SWEEP";
  mark_sha256:string;
 };
 
@@ -143,7 +144,8 @@ export function projectV176ClosedMarks(
     !Number.isSafeInteger(view.barsObserved)||
     view.barsObserved<0||view.barsObserved>24||
     view.sourceTrust!=="CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED"||
-    view.collectionMode!=="USER_REQUESTED_NOT_CONTINUOUS"||
+    (view.collectionMode!=="USER_REQUESTED_NOT_CONTINUOUS"&&
+     view.collectionMode!=="SCHEDULED_SERVER_SWEEP")||
     !["AWAITING","PARTIAL","COMPLETE"].includes(view.status)||
     view.storedInOwnerLedger!==false||view.hasPaperLink!==false||
     view.realizedPnlUsd!==null||view.netTradingReturnPct!==null||
