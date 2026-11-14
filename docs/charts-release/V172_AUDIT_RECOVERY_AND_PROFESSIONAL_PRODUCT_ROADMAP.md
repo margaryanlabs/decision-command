@@ -7,7 +7,7 @@
 - Production branch: `release/veto-charts-v134-production-candidate-20261111`.
 - Last known good live SHA on audit day: `1ea4a2627e9bb4b348eb5c40fc65479031a37d4f`.
 - Working branch: `qa/veto-charts-audit-fixes-20261114` (starts at the exact SHA above).
-- Separately retained account UX branch: `feat/veto-charts-account-workspace-review-20261114`. It is NOT merged here.
+- Account UX branch `feat/veto-charts-account-workspace-review-20261114` **is merged into this QA branch for review only**; the original branch is retained for history. No account update was sent to production.
 - Production autoDeploy is OFF. Do not deploy, change DNS, activate new signups or enable payments without explicit approval.
 
 ## What Work completed before its limit
@@ -37,7 +37,7 @@ Three commits: `af0e6da9`, `1d6699b5`, `9ce91200`.
 - **Supabase read-only audit:** Billing orders, memberships, notifications and entitlements have owner-scoped SELECT RLS. Billing events are service-only. Three anonymous-public `SECURITY DEFINER` Paper RPCs are flagged by generic advisors; their inspected implementations constrain public runs and private owner checks. Do not revoke those functions blindly; certify with real A/B identity tests first.
 - **New single-command QA:** `npm run qa:charts-audit-p0` runs Charts typecheck, percent/scanner/Eye Lite/provider/recovery/stream and commerce unit suites. **This gate has not completed successfully** due missing runnable GitHub CI. The real-owner RLS command is separate and requires explicit test tokens.
 
-**No production merge, Render deploy, DNS edit, merchant activation, signup opening, or institutional Supabase access was performed.** The separate account UX branch remains unmerged pending actual visual acceptance.
+**No production merge, Render deploy, DNS edit, merchant activation, signup opening, or institutional Supabase access was performed.** Account changes are included ONLY in the draft QA PR, and still require real visual acceptance.
 
 ## Account and scanner integration — approved for review, not for release
 - **Account branch integrated:** exact changes from `feat/veto-charts-account-workspace-review-20261114` were merged into this QA branch as a two-parent commit. The former branch is retained for history. The production account still displays its previous UI until an explicitly approved deployment.
@@ -46,6 +46,13 @@ Three commits: `af0e6da9`, `1d6699b5`, `9ce91200`.
 - **Account contracts exercised:** three V172 static source contract tests were executed directly against the actual combined GitHub source and passed. Still awaiting end-to-end React render/build, Fold mobile screenshots and authenticated A/B acceptance.
 - **Opportunity Scanner proof-only extension:** candidate evaluation can research both long breakouts and short breakdowns, with optional LONG/SHORT/BOTH filter, ATR/volume/trend constraints, explicit WAIT/UNAVAILABLE, without any order routing. Six controlled source-level scenarios passed (long, short, wrong requested side, missing source, invalid filter). No broker integration, strategy PnL claim, or screen promised.
 - **Parallel chat coordination:** other concurrent Charts development must remain in its own branch until commits, diff and tests are compared to this exact QA commit. Do not copy entire independent branches over the account or data engines blindly. The known separate `qa/veto-charts-audit-20261113` and market candidate branches are NOT automatically merged.
+
+## Scanner evidence hardening and trader explanations — 14 Nov 2026
+- The entire contiguous closed-bar prefix (up to 240 bars) is validated before allowing an opportunity candidate, including history that feeds EMA50 but is older than the breakout lookback. Tests reject forged older gaps, invalid OHLC, and oversized evidence.
+- Research candidates now cover both source-verified long breakouts and short breakdowns with independent EMA20/EMA50, volume and ATR checks; `side` may be LONG, SHORT, BOTH. Not an execution signal or guarantee of profit.
+- Pure RU/EN translation of all 13 scanner reason codes was added in `src/domain/veto-opportunity-explanation.ts`; user-facing statements explicitly describe WAIT, stale/invalid evidence and why a candidate is not a trade recommendation.
+- **Targeted isolated execution:** 22/22 actual closed-candle and scanner test callbacks passed when the exact GitHub source was evaluated with TypeScript annotations removed in the assistant's isolated JS environment. Another 3/3 account static contract callbacks passed. These are **not** `npm run`, TypeScript compilation, real-provider tests, browser QA, payment QA, or production authorization.
+- GitHub Actions is still showing `startup_failure` with zero jobs; do not promote this draft until a genuine runner completes `npm run qa:charts-audit-p0` and the other required gates.
 
 ## Competitive target (do not promise universal superiority)
 Do not attempt to replicate every feature of TradingView or TrendSpider. Target an identifiable niche: independently trading BTC/ETH/SOL crypto perpetuals on 15m–4h horizons, who need reproducible decisions, clear WAIT/NO TRADE reasons, explicit source identity, risk budgets, forward paper observations and review of their own outcomes.
@@ -79,7 +86,7 @@ An AI narrator, arbitrary signal accuracy percentages or a cosmetically advanced
 
 ## Acceptance/release discipline
 1. NO more feature lists presented as working product.
-2. One working branch or explicit integration PR; all files diffed against production. The account UX feature branch is separate.
+2. One working branch / draft integration PR; all files diffed against production. The previously separate account UX source is now included in this draft, but the production account stays unchanged.
 3. No changes to Render production/DNS or Supabase Intelligence; no prod secrets in preview.
 4. Record exact test commands and SUCCESS logs, browser mobile Fold checks, user approval of screens.
 5. Only on explicit user "deploy": merge exact reviewed SHA, manually deploy existing `veto-charts-live`, verify canonical domain and API, retain last-known-good rollback.
