@@ -58,6 +58,16 @@ export function VetoChartsV175ServerFollowup({instrumentId,ru}:{
   setState(EMPTY);
  },[instrumentId]);
  useEffect(()=>()=>{generation.current++;controller.current?.abort();},[]);
+ useEffect(()=>{
+   const client=vetoChartsSupabase();
+   if(!client)return;
+   const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
+     generation.current++;
+     controller.current?.abort();
+     setState(EMPTY);
+   });
+   return ()=>subscription.unsubscribe();
+ },[]);
  const importAnchor=async(file:File|undefined)=>{
   const request=++generation.current;
   controller.current?.abort();
