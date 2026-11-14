@@ -109,7 +109,7 @@ export function VetoTerminalMarket({
       <VetoMarketPicker ru={ru} coin={symbol} markets={markets}
         status={catalogStatus} perpOk={perpOk} spotOk={spotOk}
         binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
-        sources={catalogSources}
+        {...(catalogSources === undefined ? {} : {sources: catalogSources})}
         onRetry={onRetryCatalog}
         onSelect={(selected) => onMarket(selected)}/>
       <div className="v18-quote" data-v27-quote-state={receipt.state}>
