@@ -268,3 +268,57 @@ checkout, real Node test runner or full TypeScript build.
   **NOT** a full monorepo dependency install, SSR build, end-to-end
   owner test or React browser QA. Repository-wide GitHub Actions
   still fails `startup_failure` before running its test jobs.
+
+## Cross-replica distributed lease and stale-writer fence (2026-11-14)
+- Root cause: the earlier `running` and `lastAttemptAt` flags prevented
+  duplicate sweeps only **within one SSR Node process**; a second Render
+  replica could independently query and process the same owner decision.
+  Local in-process anti-abuse gates are retained, but never advertised
+  as multi-server safety.
+- `src/domain/veto-charts-v176-lease-protocol.ts`: strict typed claim
+  record guard, verified owner UUID/claim UUID and 3-minute expiry.
+  **Actual Node 22 native tests 7/7**, combined with prior market-source
+  dedupe 6/6 = **13/13** (exact file Git SHA matched); isolated TypeScript
+  check passed. These pure tests do not simulate PostgreSQL.
+- **Review-only** fourth table `veto_chart_memory_leases_v176` is an
+  operational **mutable** lease, unlike the THREE immutable research
+  evidence tables. It has service-role-only SELECT/INSERT/UPDATE; no
+  direct browser grants or RLS policies. An exclusive, volatile,
+  SECURITY INVOKER `veto_chart_memory_claim_due_v176` RPC atomically
+  INSERTs new leases or rotates only **expired** leases, uses a fresh
+  Postgres UUID token and returns 3-minute expiration. A second replica
+  cannot claim an unexpired owner+anchor. Previous read-only
+  `veto_chart_memory_due_v176` remains internal but automated workers
+  **MUST NOT** use it.
+- The server `loadV176DueOwnerAnchors` calls only the new claim RPC;
+  it separately verifies each HMAC owner anchor and exact bounded lease.
+  The sweep passes the claim token into scheduled mark and retry inserts,
+  skips expired work, and still records no orders/fills/PnL.
+- The review-only SQL schema's BEFORE INSERT triggers check the
+  **current matching non-expired owner/anchor lease token** for BOTH
+  scheduled source marks and automatic attempt history. A row-level
+  `FOR SHARE` lock holds the lease stable until the evidence INSERT
+  transaction commits; an old replica cannot alter a later worker's
+  retry cooldown. A manual owner-triggered follow-up retains its
+  separate authenticated HMAC path, without a cron token.
+- **Regression that was caught and fixed:** while assembling this SQL
+  review draft, a string replacement containing the literal SQL regex
+  ending `$'` was interpreted as JavaScript's special replacement
+  sequence, truncating an attempts CHECK and duplicating SQL after
+  `COMMIT`. Repaired using explicit string slicing and mandatory
+  single BEGIN/COMMIT checks. The current **10/10** SQL source-boundary
+  checks and **6/6** integrated lease/server/SQL source-contract checks
+  passed in V8; not an executed PostgreSQL migration or an SSR test.
+- **Mandatory before schema approval:** on isolated throwaway Charts-only
+  PostgreSQL, execute the whole reviewed SQL in a rolled-back transaction,
+  test `anon`/`authenticated` role denial, service-role grant scope,
+  two independent SQL sessions racing `claim_due_v176` for the same
+  owner+anchor, expired-lease reclaim, old-token mark/attempt rejection,
+  `FOR SHARE` blocking across concurrent transaction boundaries,
+  manual mark with NULL lease, 1/6/24 exact close constraints, and
+  evidence append-only UPDATE/DELETE rejection.
+- Operational monitoring still required: lease expiration/timeout ratio,
+  per-market source requests, due-queue fairness, source rights, database
+  storage growth, central job dispatch, retries, stale-write errors and
+  owner revocation. **No scheduler deployed, no schema applied to LABS2,
+  no keys set, no production credentials changed.**
