@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168)
+# VETO Charts — Decision Intelligence build plan (V168–V169)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -42,11 +42,28 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
      and green/amber statuses; no purple, no global theme rewrite.
    - Shows timestamps, instrument, reason, regime, observation and assumptions;
      never orders, profit claims or scores.
-   - **Not yet mounted**: requires verified multi-timeframe source adapter and
-     source/rights approval. No fictional live readouts.
-3. `tests/veto-charts-v168-strategy-research.test.mjs`: deterministic
-   future-bar, gap, stale, foreign instrument, insufficient-history, cost,
-   candidate and NO_TRADE scenarios.
+   - **Mounted ONLY on this isolated feature branch** via lazy, collapsed, opt-in
+     panel below the existing chart Decision Surface. It does not auto-fetch,
+     modify the candle plot or connect to Paper/Live. Commercial rights and QA
+     remain release blockers; it is NOT visible in production.
+3. `src/domain/veto-charts-v169-research-source.ts`:
+   - Existing `fetchCandles` ingestion for exact, verified catalog BTC/ETH
+     native Hyperliquid and Binance Spot/USD-M venue identity only.
+   - Separate on-demand UTC 1D+4H sources; strict OHLCV, continuity, stale,
+     source-timestamp and same-market guards. A forming candle is eligible
+     **only if already closed at its own source fetch time**, not the later
+     analysis clock. Future-opening exchange rows fail closed.
+   - No fallback to another instrument/provider, no synthetic or cached bars.
+4. `src/components/charts/veto-charts-v169-research-desk.tsx` + scoped CSS:
+   - RU/EN opt-in disclosure; manual refresh only; abort on market change;
+     12s timeout, no hidden perpetual polling and stale expiry after 2 minutes.
+   - Historical viewport, replay, unsupported sources and errors are withheld.
+     Original terminal/Account/CSS global theme is preserved.
+5. `tests/veto-charts-v168-strategy-research.test.mjs` and
+   `tests/veto-charts-v169-research-source.test.mjs`:
+   - 24 controlled test scenarios in total (9 V168, 15 V169), including
+     crossing the bar-close boundary during a fetch, wrong venue, gaps,
+     future bars, incomplete history and no proof of performance.
 
 ### Known research limitations
 - `source.verifiedClosedBars` is an **upstream assertion**, not cryptographic proof:
@@ -72,8 +89,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
 all critical tests pass on the *same candidate SHA*. No access leakage across owners.
 
 ### P1 — Decision intelligence core (this branch's first slice)
-- Implement source-bound, read-only multi-TF adapter to this research module.
-  Exact canonical market IDs; never use Binance metrics on HIP-3 or vice versa.
+- **First slice implemented in V169 on isolated branch:** source-bound, read-only multi-TF adapter using existing provider APIs. Exact canonical market IDs; never use Binance metrics on HIP-3 or vice versa. Live multi-device browser tests and commercial rights still pending.
 - Introduce versioned Strategy Registry and switch between Research,
   Historical Backtest, OOS, Forward Paper, Independently Validated,
   and *separately* Live Eligible.
@@ -136,10 +152,9 @@ product launch and Live execution remain separately approved.
 - Preserve existing V155 layout. No global landing/chart redesign.
 
 ## Operational handoff
-1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs`
+1. Run: `node --experimental-strip-types --test tests/veto-charts-v168-strategy-research.test.mjs tests/veto-charts-v169-research-source.test.mjs`
    and `npm run typecheck:charts && npm run typecheck` after checking out this branch.
-2. Verify frontend renders with source-backed **real** 1D+4H payloads in isolated
-   QA, with API failures and mobile viewport. Don't mount before this exists.
+2. V169 panel is mounted in **this feature branch only**. Verify frontend renders with source-backed **real** 1D+4H payloads in isolated QA, including API failures and mobile viewport. Do not deploy or expose to production until accepted.
 3. Compare with other Work branches; merge only approved disjoint slices.
 4. Require independent review for data provenance, cross-account auth/RLS,
    fee assumptions, model bias and full browser tests.
@@ -147,3 +162,17 @@ product launch and Live execution remain separately approved.
 
 **Do not label this as a completed AI trading system, profitable strategy,
 production deploy, or verified live execution.**
+
+## V169 verification record and concurrent-agent coordination (2026-11-14)
+- Exact V169 adapter + V168 engine test scenarios were replayed in a V8 sandbox
+  after stripping TS-only syntax; this checks functional cases, **not** TypeScript,
+  React bundle, provider APIs, browser behavior or repository CI.
+- GitHub Actions startup_failure remains a separate build infrastructure blocker.
+  No successful full Node tests, typecheck or screenshot QA is claimed.
+- Concurrent PR #805 edits the main Charts experience + market ingestion
+  against a V134 candidate; this feature branch is based on V155 PR #801.
+  Resolve **both** the shared chart file and source adapter changes through the
+  centralized release manager. No direct merge or force push.
+- No source receipt is a signed exchange attestation; no V169 Strategy Desk
+  result should enter an owner Paper Run or Strategy Arena without independent
+  source verification and forward research evidence.
