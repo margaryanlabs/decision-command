@@ -449,9 +449,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </div>
       <small>{alive?(ru?"Виртуальный капитал · свежая оценка":"Virtual equity · fresh mark"):
         (ru?"Виртуальный капитал · исторический снимок":"Virtual equity · historical snapshot")}</small>
-      <div><strong>{run&&valuation.hasVerifiedSnapshot?fmt(run.equity):"—"}</strong>
+      <div><strong>{run&&valuation.hasRecordedMark?fmt(run.equity):"—"}</strong>
        <span data-pnl={pnl>=0?"up":"down"}>
-        {run&&valuation.hasVerifiedSnapshot?(pnl>=0?"+":"")+fmt(pnl):"—"}
+        {run&&valuation.hasRecordedMark?(pnl>=0?"+":"")+fmt(pnl):"—"}
        </span></div>
       <footer><span>{run?.symbol??"BTC"} / USD</span>
        <span>{run?"START "+fmt(run.initial):"—"}</span>
@@ -485,7 +485,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         "This risk-halted bot no longer marks its open position. The last PnL is historical; no protective close is confirmed."):
        (ru?"Показаны последние записанные значения, а не текущая рыночная стоимость.":
         "Values are the last recorded server snapshot, not current market equity.")}</span>
-      {valuation.hasVerifiedSnapshot&&<time dateTime={run.last_observed_at??undefined}>
+      {valuation.hasRecordedMark&&<time dateTime={run.last_observed_at??undefined}>
        {ru?"Последняя оценка":"Last mark"}: {clock(run.last_observed_at,ru)} UTC
       </time>}
     </div>}
@@ -525,7 +525,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     <section className="v75-market-panel">
      <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
       <h2>{run?.symbol??"BTC"} <span>/ USD</span> <small>5M</small></h2></div>
-      <div><strong>{valuation.hasVerifiedSnapshot?fmt(run?.last_price):"—"}</strong>
+      <div><strong>{valuation.hasRecordedMark?fmt(run?.last_price):"—"}</strong>
         <small>{alive?"SERVER PAPER MARK · RECENT":"LAST PAPER MARK · NOT LIVE"}</small></div>
      </div>
      {run?<MarketPlot run={run} bars={bars} onSelect={setPicked} selected={fill?.id??null} ru={ru}/>:
