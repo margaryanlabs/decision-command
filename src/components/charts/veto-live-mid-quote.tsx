@@ -39,7 +39,8 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
       });
       try {
         const value = await Promise.race([fetchChartMidQuote(symbol, request.signal), timeout]);
-        if (!active || request.signal.aborted || document.visibilityState === "hidden" || !navigator.onLine) return;
+        // Read the actual post-await visibility, not TypeScript's earlier narrowed state.
+        if (!active || request.signal.aborted || document.hidden || !navigator.onLine) return;
         const at = Date.now();
         setClock(at);
         setQuote(previous => {
