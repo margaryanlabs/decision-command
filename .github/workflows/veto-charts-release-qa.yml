@@ -16,6 +16,7 @@ on:
       - "qa/veto-charts-*"
     paths:
       - ".github/workflows/veto-charts-release-qa.yml"
+      - ".github/workflows/veto-charts-*.yml"
       - "src/components/charts/**"
       - "src/domain/**"
       - "src/data/market/**"
@@ -24,6 +25,7 @@ on:
       - "scripts/veto-charts-*.mjs"
       - "src/lib/veto-charts-*.ts"
       - "src/routes/api.charts-*"
+      - "supabase/migrations/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
       - "tests/veto-watch-archive.test.mjs"
@@ -62,6 +64,34 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Integration-guard fixture tests (fail closed)
         run: node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
+      - name: Run proposed Scanner QA when Scanner is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-opportunity-scanner.ts ]]; then
+            npm run test:charts-opportunity-scanner
+          else
+            echo "Scanner not present in this source revision"
+          fi
+      - name: Run V168-V174 research QA when research is present
+        shell: bash
+        run: |
+          if [[ -f src/domain/veto-charts-v168-strategy-research.ts ]]; then
+            shopt -s nullglob
+            suites=(tests/veto-charts-v168-*.test.mjs
+                    tests/veto-charts-v169-*.test.mjs
+                    tests/veto-charts-v170-*.test.mjs
+                    tests/veto-charts-v171-*.test.mjs
+                    tests/veto-charts-v172-*.test.mjs
+                    tests/veto-charts-v173-*.test.mjs
+                    tests/veto-charts-v174-*.test.mjs)
+            if (( ${#suites[@]} == 0 )); then
+              echo "V168 research module exists without tests" >&2
+              exit 1
+            fi
+            node --experimental-strip-types --test "${suites[@]}"
+          else
+            echo "V168 research not present in this source revision"
+          fi
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
