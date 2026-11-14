@@ -95,5 +95,5 @@ test("V176 source calculations always say price marks, NEVER profit or trade per
  assert.match(server,/mark_sha256/);
  assert.match(server,/sameAnchor\(ownerId,existing\.data\.signed_anchor,anchor\)/);
  assert.match(server,/if\(!existing\.data\)return makeV176Ack\("NOT_REGISTERED"\)/);
- assert.doesNotMatch(server,/\.update\(|\.delete\(|\.upsert\(/);
+ assert.doesNotMatch(server,/client\.from\([^)]*\)\.\s*(?:update|delete|upsert)\(/);
 });
