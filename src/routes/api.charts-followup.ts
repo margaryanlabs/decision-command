@@ -44,9 +44,9 @@ async function anchorOnly(request:Request):Promise<unknown|null>{
   const obj=parsed as Record<string,unknown>;
   if(Object.keys(obj).length!==1||
     !Object.hasOwn(obj,"anchor")||
-    !obj.anchor||typeof obj.anchor!=="object"||
-    Array.isArray(obj.anchor))return null;
-  return obj.anchor;
+    !obj["anchor"]||typeof obj["anchor"]!=="object"||
+    Array.isArray(obj["anchor"]))return null;
+  return obj["anchor"];
  }catch{return null;}
 }
 
@@ -70,6 +70,8 @@ export const Route=createFileRoute("/api/charts-followup")({
     return response({ok:false,code:"SOURCE_UNAVAILABLE"},503);
    if(result.status==="WITHHELD")
     return response({ok:false,code:"SOURCE_WITHHELD",view:result.view},422);
+   if(!("view" in result)||!("memoryCapture" in result))
+    return response({ok:false,code:"FOLLOWUP_RESPONSE_INVALID"},503);
    return response({ok:true,view:result.view,
     memoryCapture:result.memoryCapture,
     note:"Server-fetched post-decision price movement only. V176 ledger status is separate and verified; NOT a trade, PnL or exchange attestation."},200);
