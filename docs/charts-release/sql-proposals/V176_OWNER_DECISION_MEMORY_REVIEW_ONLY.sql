@@ -133,7 +133,7 @@ CREATE INDEX veto_chart_memory_attempts_v176_fairness
 -- The Charts SSR validates the HMAC/source first; this trigger prevents a
 -- server programming error from assigning a false 4h horizon, owner,
 -- reference price or prospective timestamp to an otherwise valid mark.
--- NO SECURITY DEFINER: only server roles have permission to INSERT.
+-- Executes with caller privileges; only server roles may INSERT.
 CREATE FUNCTION public.veto_chart_memory_v176_validate_mark()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
 AS $v176_valid_mark$
