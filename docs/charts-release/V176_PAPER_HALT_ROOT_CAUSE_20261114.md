@@ -58,6 +58,16 @@ missing signatures should be fabricated or retroactively rewritten.
   * on the **next real fresh observation** force a modeled SELL with adverse
     slippage and fees, keep status `RISK_HALTED`, never permit a new BUY;
   * reject null/malformed signals and the existing future/stale timestamps.
+- The current V140 Decision Chain RPC excludes `HALT` ticks, so the old
+  `HALT`+BUY mismatch could not be investigated in that detailed view.
+  A separate **unexecuted staging** SQL proposal
+  `docs/charts-release/sql-proposals/V176_V140_HALT_FILL_VISIBILITY_STAGING_ONLY.sql`
+  includes a `HALT` tick **only when an actual fill exists on the exact
+  persisted slot**, preserving the original owner-or-public-observer checks.
+  The client parser is extended to accept `HALT` **only** as
+  `JOIN_MISSING_OR_MISMATCH` with a non-null execution. It cannot become
+  an `OPEN_NO_REALIZED_OUTCOME` or `CLOSED_MODELED_OUTCOME`. This proposal
+  does NOT change the database until separately approved and tested.
 - Source-only SQL is **not a migration, not executed, and not deployed**.
 
 ## Required release acceptance (not yet completed)
