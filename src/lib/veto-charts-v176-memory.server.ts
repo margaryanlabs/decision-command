@@ -83,6 +83,12 @@ export async function registerV176ServerDecision(
  if(!verifyV175OwnerProspectiveAnchor(rawAnchor,ownerId))
    return makeV176Ack("INVALID_SOURCE");
  const anchor=rawAnchor as V175ServerAnchor;
+ // Prospective means first recorded at decision time. The unexpired V175
+ // HMAC can be used later to fetch observations, but MUST NOT become a
+ // retroactively selected newly recorded decision 14 days after issuance.
+ const issueSkewMs=Math.abs(Date.now()-anchor.issuedAtMs);
+ if(!Number.isFinite(issueSkewMs)||issueSkewMs>120_000)
+   return makeV176Ack("INVALID_SOURCE");
  const row=projectV176DecisionInsert(ownerId,anchor);
  if(!row)return makeV176Ack("INVALID_SOURCE");
  const client=chartsDb();
