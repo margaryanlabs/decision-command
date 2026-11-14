@@ -55,7 +55,6 @@ export function VetoTerminalMarket({
     symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
   const last = result.rows.at(-1);
-  const change = result.lastChangePct;
   const receiptProvider = selectedMarket?.venue === "Binance"
     ? selectedMarket.binanceMarket === "spot"
       ? "Binance Spot /api/v3/klines"
@@ -68,6 +67,10 @@ export function VetoTerminalMarket({
     fetchedAt, lastCloseTime: result.lastCloseTime, interval, now,
     provider: receiptProvider,
   });
+  // A 20-bar regime return must never be presented as a one-candle move.
+  // Hide the figure when the source is stale, invalid, or revalidating.
+  const change = receipt.state === "ready" || receipt.state === "replay"
+    ? (result.closeToOpenPct ?? null) : null;
   const receiptState = ({
     replay: ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL REPLAY",
     error: ru ? "ОШИБКА ИСТОЧНИКА" : "SOURCE ERROR",
@@ -116,7 +119,7 @@ export function VetoTerminalMarket({
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{ru ? " · за закрытую свечу" : " · closed bar"}</small>
+          <small>{ru ? " · открытие → закрытие свечи" : " · bar open → close"}</small>
         </span>
       </div>
       <div className="v18-bar-stats">
@@ -153,6 +156,16 @@ export function VetoTerminalMarket({
               <dd data-v27-provider>{receipt.provider}</dd></div>
             <div><dt>{ru ? "Последняя закрытая свеча" : "Last closed bar"}</dt>
               <dd data-v27-last-close>{chartReceiptUtc(receipt.lastCloseTime) ?? "—"}</dd></div>
+            <div><dt>{ru ? "Открытие → закрытие" : "Open → close"}</dt>
+              <dd data-v172-bar-change>{change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(3) + "%"}</dd></div>
+            <div><dt>{ru ? "Пред. закрытие → закрытие" : "Previous close → close"}</dt>
+              <dd data-v172-close-change>{receipt.state === "ready" || receipt.state === "replay"
+                ? result.closeToPrevClosePct == null ? "—" : (result.closeToPrevClosePct >= 0 ? "+" : "") + result.closeToPrevClosePct.toFixed(3) + "%"
+                : "—"}</dd></div>
+            <div><dt>{ru ? "20 закрытых свечей" : "20 settled bars"}</dt>
+              <dd data-v172-regime-change>{receipt.state === "ready" || receipt.state === "replay"
+                ? result.regimeReturn20BarsPct == null ? "—" : (result.regimeReturn20BarsPct >= 0 ? "+" : "") + result.regimeReturn20BarsPct.toFixed(3) + "%"
+                : "—"}</dd></div>
             {!replaying && <div><dt>{ru ? "С момента закрытия" : "Time since candle close"}</dt>
               <dd>{chartReceiptElapsed(receipt.closeAgeMs) ?? "—"}</dd></div>}
             <div><dt>{ru ? "Успешный ответ (локально)" : "Successful fetch (local)"}</dt>
