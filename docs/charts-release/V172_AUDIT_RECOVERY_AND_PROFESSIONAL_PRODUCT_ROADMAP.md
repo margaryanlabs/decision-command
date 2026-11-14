@@ -1,0 +1,65 @@
+# VETO Charts — audit recovery, technical checkpoint and professional product roadmap
+**14 Nov 2026 | Development only. NOT APPROVED FOR PRODUCTION.**
+
+## Fixed production identity
+- Render Labs service: `veto-charts-live` (`srv-dbqctpl6e07s73eri20g`)
+- Canonical domain: `https://vetointelligence.com`, remains attached to this service.
+- Production branch: `release/veto-charts-v134-production-candidate-20261111`.
+- Last known good live SHA on audit day: `1ea4a2627e9bb4b348eb5c40fc65479031a37d4f`.
+- Working branch: `qa/veto-charts-audit-fixes-20261114` (starts at the exact SHA above).
+- Separately retained account UX branch: `feat/veto-charts-account-workspace-review-20261114`. It is NOT merged here.
+- Production autoDeploy is OFF. Do not deploy, change DNS, activate new signups or enable payments without explicit approval.
+
+## What Work completed before its limit
+1. Independently progressive market catalog; per-source state and partially available HIP-3.
+2. Browser/fixture test stabilization for multi-venue catalog.
+3. Candle UTC-boundary refresh; stale/fetched age distinction; stalled websocket recovery and bounded MID quote polling.
+4. Tests for the affected provider and stream paths.
+Three commits: `af0e6da9`, `1d6699b5`, `9ce91200`.
+**None of those commits passed GitHub Actions:** associated runs reported `startup_failure`; this is not proof that code tests failed or passed.
+
+## Continued here after Work's limit
+1. Correct P0 percentage mislabelling: previous UI showed a 20-bar regime return as the latest candle return. `analyzeAutoChart` now explicitly supplies `closeToOpenPct`, `closeToPrevClosePct`, `regimeReturn20BarsPct`; the legacy 20-bar `lastChangePct` remains for internal compatibility. Terminal header and VETO NOW use exact last-bar open-to-close; source receipt discloses all three windows and withholds values on stale/source error.
+2. Add deterministic reference regression based on verified Binance sample: O=66,755.91, C=67,165.42; one-bar move ~+0.6134%, NOT ~+8.99% over the longer period.
+3. Add initial `VETO Opportunity Scanner` deterministic research core and tests: source/candle freshness, market identity, contiguous closed bars, breakout over previous N highs, EMA20/EMA50 trend alignment, relative volume, ATR bounds, explicit WAIT/UNAVAILABLE, separate venue identities. No order routing, alerts, UI, provider scan scheduler, or profit prediction.
+4. New scripts: `npm run test:charts-price-integrity`, `npm run test:charts-opportunity-scanner`; scanner tests included within `npm run test:auto-charts`.
+
+**Test status:** Tests were authored; there has been NO independent execution, typecheck, visual browser QA, sandbox user test, or successful GitHub Actions run in this resumed session. Do not mark any changes production-ready until executed and reviewed.
+
+## Competitive target (do not promise universal superiority)
+Do not attempt to replicate every feature of TradingView or TrendSpider. Target an identifiable niche: independently trading BTC/ETH/SOL crypto perpetuals on 15m–4h horizons, who need reproducible decisions, clear WAIT/NO TRADE reasons, explicit source identity, risk budgets, forward paper observations and review of their own outcomes.
+An AI narrator, arbitrary signal accuracy percentages or a cosmetically advanced scanner are not differentiators.
+
+## Completion order and release gates
+### Gate P0 — factual market data (must pass before feature UI)
+- Run unit/contract tests above, Work market tests (catalog with 451, 429, timeout, partial HIP-3, Binance Spot succeeds independently), TS typecheck, SSR smoke and actual multi-source browser checks.
+- Verify last-bar percentage for Spot, native perp and HIP-3 across 5m/15m/1h/4h/1d; never show a twenty-bar return as a candle change.
+- Verify stale/failed source cannot show an apparently fresh last price or approved trade.
+- Verify reconnect does not carry CVD or liquidity evidence across broken sessions.
+- Measure source-specific time-to-first-closed-candle and cold/warm latencies.
+
+### Gate P0 — accounts, billing and CI
+- Restore GitHub Actions startup permissions/runner/workflow coverage for the EXACT SHA.
+- Two real Charts identities A/B, verify A cannot access B's private rows; no Intelligence DB use.
+- Test NOWPayments sandbox signed IPN, backend verification, idempotent entitlement, refund/expiry/recovery before toggling production merchant flag. Render paid instance decision based on observed reliability.
+- New signup and merchant flag remain disabled until gates accepted.
+
+### Gate P1 — professional research workflows
+- **Opportunity Scanner v1:** connect the deterministic core to a source-verified bounded batch of markets; instrument/venue IDs, provider age, independent caching; clear reasons and one-click opening of the same market/TF. Measure coverage, 429 limits and actual false positives. User must approve any UI layout before changing existing chart.
+- **Smart Alerts v1:** source-aware, deduplicated cloud watch on user-specified conditions; ensure no phantom alerts on stale data; delivery audit and unsubscribe.
+- **Decision Desk/Risk:** one verified case with condition, invalidation, risk budget and explicit WAIT; no fake probability; persist evidence/time, signed source identity and per-user isolation.
+- **Paper / Journal / Outcome:** verify post-decision executable quote, costs, slippage policy, ledger reconciliation, and personal audit trail. Separate public demonstration from private performance.
+
+### Gate P2 — professional depth AFTER real user validation
+- No-code rule builder shared by scanner, alerts, backtests and paper; deterministic code + explainable rules.
+- OOS/walk-forward/backtest with cost sensitivity and baseline; expose uncertainty.
+- Derivatives context funding/OI/depth/CVD per entitled source, clear unit/time/region/licensing.
+- AI copilot may construct inspectable rules and evidence summaries, but not manufacture signals.
+
+## Acceptance/release discipline
+1. NO more feature lists presented as working product.
+2. One working branch or explicit integration PR; all files diffed against production. The account UX feature branch is separate.
+3. No changes to Render production/DNS or Supabase Intelligence; no prod secrets in preview.
+4. Record exact test commands and SUCCESS logs, browser mobile Fold checks, user approval of screens.
+5. Only on explicit user "deploy": merge exact reviewed SHA, manually deploy existing `veto-charts-live`, verify canonical domain and API, retain last-known-good rollback.
+6. Commercial test before further expansion: talk with target traders, then a limited paid pilot. 10k subscribers at $49 is an ambition, not a guaranteed business outcome.
