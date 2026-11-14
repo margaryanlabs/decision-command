@@ -148,3 +148,39 @@ npm run qa:charts-v177-integrated
   staged QA, нельзя применять оба поверх друг друга.
 - **Production после этого кода не менялся. Для релиза Paper trial
   НЕ считается внедрённым до серверной миграции и полной проверки.**
+
+
+## 9. V181 — актуальный параллельный Research/Decision Memory с защитой tenant switching
+
+Точная новая порция из независимого PR #806 (frozen SHA
+`a16300b1f362f10ae5bcb1e3930202dc533c9480` относительно
+`cebd98c4e971fee202ab98a06307860eee17f533`) состоит из 17 файлов.
+Проверены полные неизменённые Git blob SHA:
+
+- **14 непересекающихся файлов** перенесены в отдельном 1-parent
+  Git commit `14af9bcb372ffa6f52069a152af0e2870da8ab91`. Содержат
+  bounded per-sweep BTC/ETH source reuse, атомарные server-only lease
+  claims, дополнительные memory-write integrity, обновлённое
+  **неприменённое** V176 staging SQL и четыре Node test-suite.
+- **Три конфликтных React файла** (`v172-server-crosscheck`,
+  `v175-server-followup`, `v176-decision-memory`) объединены
+  через сверку старого и нового Git-blob. Последние изменения
+  добавляют `onAuthStateChange` → abort pending request → clear
+  old owner's evidence, одновременно **сохраняя V179 Pro permission
+  warnings**. Они не подменяют Free data trust / WAIT.
+- В интеграционный `test:charts-v177-research-forward` добавлены
+  `v176-batch-source`, `v176-lease-protocol`,
+  `v176-lease-storage-contract`, `v176-owner-session-eviction`.
+- Точные committed callbacks этих четырёх suite выполнены в
+  изолированном JavaScript V8 harness на соответствующих исходных
+  GitHub blob SHAs: **24/24 PASS** (13 async pure logic + 11 static
+  contract). Не утверждается, что GitHub Node CI или Postgres lease
+  SQL staging пройдены.
+- Отдельно повторно в настоящем Node 22 прошли старые isolated
+  тесты **24/24** (7 branch integration, 8 bounded JSON parser,
+  9 Paper freshness); isolated strict TypeScript `tsc --noEmit`
+  для двух модулей PASS. Полную сборку PR #809 это не заменяет.
+
+Не вводить новую V176 память, cron или lease таблицы в production
+до отдельного disposable staging и подтверждённых owner A/B RLS
+проверок. Решения по данным остаются без права на реальные ордера.
