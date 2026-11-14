@@ -1,4 +1,4 @@
-# VETO Charts — Decision Intelligence build plan (V168–V171)
+# VETO Charts — Decision Intelligence build plan (V168–V172)
 Date: 2026-11-14. Base: V155 unified Charts RC at `86b99f0640ee2104e4d5d55d5a77e5c9c004a94e`.
 **Status: ISOLATED DRAFT — NOT LIVE — NO PRODUCTION SIGNOFF.**
 
@@ -99,7 +99,7 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   dishonest party from editing data and recalculating hashes.
 - `VetoChartsV168StrategyResearch` displays Decision ID and offers explicit
   local JSON export. It never writes to Supabase or a server Paper Run.
-- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs` covers deterministic
+- `tests/veto-charts-v170-research-evidence.test.mjs tests/veto-charts-v171-research-paper-audit.test.mjs tests/veto-charts-v171-integration-security-contract.test.mjs tests/veto-charts-v172-server-research.test.mjs tests/veto-charts-v172-ssr-auth-contract.test.mjs tests/veto-charts-v172-ui-contract.test.mjs` covers deterministic
   IDs, protocol separation, source clocks, tampering, forged PnL, NO_TRADE,
   malformed input and lack of execution authority. UI contract tests extend
   the existing V169 test file.
@@ -135,6 +135,42 @@ The tool may say NO TRADE. Neither AI nor positive backtests imply alpha or guar
   prospective decision capture, independently validated source adapters,
   versioned strategy admission and transactional binding to a new Paper Run.
 - No SQL applied, no auth/storage modified, no Paper run or real trade created.
+
+## V172 — server-origin source recheck, no database writes (feature branch only)
+- `src/domain/veto-charts-v172-server-research.ts`: pure, read-only projector
+  for exact native Hyperliquid BTC/ETH perpetual instrument IDs only.
+  It consumes independent 1D and 4H fetch clocks and V169 validation;
+  all strategy results are non-executable, no PnL or Paper relation.
+- `src/lib/veto-charts-v172-research.server.ts`: `server-only` on the
+  **existing Charts TanStack Start SSR app**, not a second backend. The server
+  fetches its **own** 1D + 4H candles with existing provider parser,
+  independent arrival timestamps, a 12-second bounded provider timeout,
+  30-second owner in-process cooldown and bounded limiter map. No client
+  OHLCV, risk values, historical timestamps, AI result or exchange URL.
+- `src/routes/api.charts-research.ts`: authenticated owner POST at
+  `/api/charts-research`; accepts exactly `{"instrumentId":"HYPERLIQUID:PERP:BTC"}`
+  or ETH, 160-byte body cap, no-store, no GET, no database or Paper writes.
+  Uses the **same isolated Charts Auth** verifier from
+  `src/lib/veto-charts-auth.server.ts`, not institutional credentials.
+- `src/components/charts/veto-charts-v172-server-crosscheck.tsx`:
+  user-triggered, lazy RU/EN cross-check shown ONLY in fresh native
+  Hyperliquid Strategy Proof Desk; obtains an existing Charts session and
+  sends only instrumentId and bearer to the same-origin endpoint.
+  Re-check is NOT auto-polling, proof of alpha, real order admission,
+  Paper registration or durable memory. SSR static hosts may lack the route.
+- `VETO_CHARTS_V172_RESEARCH_READ_ENABLED=true` is an explicit **QA-only
+  server** gate: it is not set by this PR. In its absence, the endpoint
+  fails closed and the UX reports server verification unavailable.
+  Never add this flag as a browser or institutional credential.
+- New `tests/veto-charts-v172-server-research.test.mjs`,
+  `tests/veto-charts-v172-ssr-auth-contract.test.mjs`, and
+  `tests/veto-charts-v172-ui-contract.test.mjs` cover exact venue source,
+  data identity, rate-limited server-only route contract and no PnL/execute
+  permissions. Source-only checks do not replace actual SSR or browser QA.
+- Future: authenticated server-issued prospective Decision ID bound to
+  append-only owner ledger + server-captured source receipt (with external
+  anchoring if needed), and a **separate** transactional Paper link.
+  V172 explicitly does not implement any of those durable writes.
 
 ## Program phases and release gates
 
@@ -268,3 +304,22 @@ production deploy, or verified live execution.**
 - Existing V140 Paper activity and V170 local research are distinct ID spaces.
   No profits attributable to V170 are recognized. Do not ship a false LINKED
   banner or silently migrate client claims into execution authority.
+
+## V172 QA and CI infrastructure checkpoint (2026-11-14)
+- Actual GitHub Actions run [43593349127](https://github.com/margaryanlabs/decision-command/actions/runs/43593349127)
+  was `startup_failure` at its creation time, with **zero jobs**.
+  Newer branch runs show the same outcome. This is a pre-job platform
+  scheduling/configuration/billing failure; it does **not** certify a failing
+  TypeScript build, nor can changing an application test fix it by itself.
+- Repository owner/release manager must inspect GitHub Actions repo/workflow
+  enablement, private repo Action usage/billing spending limits, runner
+  availability and required organization policies. If no actionable UI error,
+  report workflow run URL to GitHub Support.
+- Once Actions starts: run **real** Node 22 `--experimental-strip-types`
+  tests, actual `npm run typecheck:charts` and `npm run typecheck`,
+  then isolated SSR 2-user auth probes and real provider source QA.
+- The V172 route is NOT integrated into active static Render production;
+  only an approved SSR test host may enable it. Do not cut over the domain,
+  change billing/auth secrets, or merge into main in this PR.
+- In-process cooldown does not prevent multi-replica distributed abuse:
+  a centrally enforced quota is mandatory for wider activation.
