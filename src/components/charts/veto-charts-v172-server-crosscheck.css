@@ -26,3 +26,11 @@
 .v172-source-unavailable svg{flex:none}
 @media(max-width:500px){.v172-source-check{padding:12px}.v172-source-check>button{width:100%}}
 @media(prefers-reduced-motion:reduce){.v172-source-check *{animation:none!important;transition:none!important}}
+
+/* V173 proof stamp: quiet server provenance, not a trading status badge. */
+.v173-source-stamp{display:grid;gap:6px;padding:10px;border-radius:8px;
+ border:1px solid rgba(230,235,238,.14);background:#0b0d0e;min-width:0}
+.v173-source-stamp>strong{font:780 10px/1.4 ui-monospace,monospace;color:#e2c6bf}
+.v173-source-stamp>code{font:580 10px/1.55 ui-monospace,monospace;
+ color:#c4ccd0;overflow-wrap:anywhere;user-select:text}
+.v173-source-stamp>small{font:540 10px/1.6 system-ui;color:#aeb8bd}
