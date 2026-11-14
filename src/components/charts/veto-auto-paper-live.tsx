@@ -28,7 +28,7 @@ const controlledAccountAccess=
 
 type Tick={slot:string;observed_at:string;market_price:number;equity_usd:number;
  decision:string;reason:string;recorded_at:string;source:string};
-type Fill={id:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
+type Fill={id:string;slot?:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
  modeled_price:number;market_price:number;notional_usd:number;fee_usd:number;
  pnl_usd:number;reason:string;source:string};
 type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
@@ -304,6 +304,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   Math.max(0,100*(num(run.high_water)-num(run.equity))/num(run.high_water)):0;
  const valuation=assessVetoPaperValuation(run,valuationNow);
  const alive=valuation.isCurrent;
+ // Only compare exact persisted slots that are present in both bounded RPC
+ // lists. Older/missing ticks are not proof of a mismatch.
+ const recentPaperLedgerMismatch=Boolean(run?.fills.some(f=>{
+  if(typeof f.slot!=="string")return false;
+  const tick=run.ticks.find(t=>t.slot===f.slot);
+  return tick!==undefined&&tick.decision!==f.action;
+ }));
  const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
  const amount=Number(capital);
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
@@ -489,6 +496,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        {ru?"Последняя оценка":"Last mark"}: {clock(run.last_observed_at,ru)} UTC
       </time>}
     </div>}
+    {run&&recentPaperLedgerMismatch&&
+     <div className="v175-paper-valuation-notice" data-v175-ledger-mismatch="true"
+      role="alert">
+      <strong>{ru?"Несоответствие Paper-журнала":"Paper ledger inconsistency"}</strong>
+      <span>{ru?
+       "Есть исполнение BUY/CLOSE, которому соответствует другое решение на том же серверном слоте. Этот участок истории нельзя считать подтверждённой цепочкой Decision → Paper → Outcome.":
+       "A modeled BUY/CLOSE fill disagrees with the decision on the exact same server slot. This part of the ledger is not a verified Decision → Paper → Outcome chain."}
+      </span>
+     </div>}
     <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
       <div className="v75-engine-title">
        <div><small>VETO / PAPER ENGINE 01</small>
