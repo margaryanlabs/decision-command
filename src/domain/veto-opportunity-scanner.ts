@@ -95,7 +95,9 @@ export function evaluateVetoOpportunity(
       fetchedAt < 1_600_000_000_000)
     return result("UNAVAILABLE", ["SOURCE_STALE"]);
   if (analysis.status !== "READY" || !last || !Number.isSafeInteger(last.closeTime) ||
-      last.closeTime >= asOf || last.closeTime !== analysis.lastCloseTime ||
+      last.closeTime >= asOf || last.closeTime > fetchedAt ||
+      last.closeTime !== analysis.lastCloseTime ||
+      last.close !== analysis.latestPrice ||
       asOf - last.closeTime > 2 * span + 90_000)
     return result("UNAVAILABLE", ["CANDLE_STALE"]);
   if (!Number.isInteger(lookback) || lookback < 5 || lookback > 100 ||
