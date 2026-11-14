@@ -1672,7 +1672,7 @@ export function VetoChartsExperience() {
           onMarket={chooseMarket} markets={markets}
           catalogStatus={catalogStatus} perpOk={perpOk} spotOk={spotOk}
           binanceSpotOk={binanceSpotOk} binanceUsdmOk={binanceUsdmOk}
-          catalogSources={catalogSources}
+          {...(catalogSources === undefined ? {} : {catalogSources})}
           onRetryCatalog={() => setCatalogReload(value => value + 1)}
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
