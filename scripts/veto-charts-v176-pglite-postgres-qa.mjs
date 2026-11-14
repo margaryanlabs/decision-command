@@ -81,10 +81,10 @@ try{
   confirmed_breakout_status,confirmed_breakout_reason,
   signed_anchor,recorded_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,
-        to_timestamp($7/1000.0))`,[
+        to_timestamp($14::double precision/1000.0))`,[
  owner,anchorId,signed.instrumentId,closed+30_000,closed,20_000,
  issued,issued+1_209_600_000,"NO_TRADE","NO_SETUP",
- "NO_TRADE","NO_BREAKOUT",JSON.stringify(signed),
+ "NO_TRADE","NO_BREAKOUT",JSON.stringify(signed),issued,
  ]);
  const first=await db.query(
   "SELECT * FROM public.veto_chart_memory_claim_due_v176(6)");
