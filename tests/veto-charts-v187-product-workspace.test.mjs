@@ -11,7 +11,7 @@ test("V187 offers real product entry points without inventing a trading result",
   assert.match(workspace,/data-v187-product-workspace/);
   assert.match(workspace,/to="\/veto-charts"/);
   assert.match(workspace,/href="\/veto-charts\?research=proof"/);
-  for(const tool of ["Strategy Lab","Paper Bot","Watch Center","RESEARCH WORKSPACE","Рынок"])
+  for(const tool of ["Strategy Lab","Paper Bot","Watch Center","RESEARCH WORKSPACE","Наблюдение"])
     assert.ok(workspace.includes(tool),tool);
   assert.match(workspace,/onSection\(id\)/);
   assert.doesNotMatch(workspace,/onClick=\{[^}]*placeOrder/);
