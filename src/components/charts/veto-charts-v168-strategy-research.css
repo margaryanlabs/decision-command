@@ -40,3 +40,17 @@
 @media(max-width:850px){.v168-strategy-grid{grid-template-columns:1fr;}}
 @media(max-width:440px){.v168-strategy-header{flex-wrap:wrap}.v168-card-top{flex-wrap:wrap}.v168-strategy-card{padding:13px}.v168-facts dd{font-size:11px;}}
 @media(prefers-reduced-motion:reduce){.v168-strategy-research *{scroll-behavior:auto; transition:none; animation:none;}}
+
+/* V170 local source receipt. Quiet premium graphite: no modal and no chart obstruction. */
+.v170-local-proof{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  border:1px solid rgba(239,241,243,.13);background:#0d0f10;padding:12px;border-radius:10px;min-width:0}
+.v170-local-proof>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v170-local-proof small{font:690 10px/1.35 ui-monospace,monospace;color:#b9bdc1}
+.v170-local-proof strong{font:620 10px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;color:#e5e8ea}
+.v170-local-proof span{font-size:10px;line-height:1.55;color:#a6abb1}
+.v170-local-proof button{min-height:44px;border-radius:8px;border:1px solid rgba(216,106,96,.3);
+  background:#241918;color:#e6afa8;cursor:pointer;white-space:nowrap;
+  padding:9px 12px;font:690 11px system-ui,sans-serif}
+.v170-local-proof button:hover{background:#31201e}
+.v170-local-proof button:focus-visible{outline:2px solid #ee938a;outline-offset:2px}
+@media(max-width:480px){.v170-local-proof{flex-direction:column}.v170-local-proof button{width:100%}}
