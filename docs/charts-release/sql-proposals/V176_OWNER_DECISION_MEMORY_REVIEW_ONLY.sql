@@ -61,7 +61,13 @@ CREATE TABLE public.veto_chart_memory_decisions_v176(
   source_provenance text NOT NULL
     DEFAULT 'CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED'
     CHECK(source_provenance='CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED'),
-  recorded_at timestamptz NOT NULL DEFAULT now(),
+  -- First registration must be contemporaneous with server issuance.
+  -- An old signed JSON may be reviewed later, but never retroactively
+  -- introduced into a prospective performance cohort.
+  recorded_at timestamptz NOT NULL DEFAULT now()
+    CHECK(recorded_at BETWEEN
+      to_timestamp(issuer_at_ms/1000.0)-INTERVAL '2 minutes'
+      AND to_timestamp(issuer_at_ms/1000.0)+INTERVAL '2 minutes'),
   paper_run_id uuid NULL CHECK(paper_run_id IS NULL),
   executed_trade_id uuid NULL CHECK(executed_trade_id IS NULL),
   realized_pnl_usd numeric NULL CHECK(realized_pnl_usd IS NULL),
