@@ -12,12 +12,28 @@ import {
 } from "@/domain/veto-charts-v172-server-research";
 import "./veto-charts-v172-server-crosscheck.css";
 
+type UiServerStamp={
+ kind:"VETO_CHARTS_OWNER_SERVER_SOURCE_STAMP_V173";
+ version:"V173_SOURCE_REVIEW_1";
+ keyId:"V173_QA_1";
+ instrumentId:string;
+ proofId:string;
+ signature:string;
+ issuedAtMs:number;
+ expiresAtMs:number;
+ provenance:"CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED";
+ persistedToOwnerLedger:false;
+ linkedPaperRunId:null;
+ authorizesPaperOrder:false;
+ authorizesLiveOrder:false;
+};
 type State={
  status:"IDLE"|"CHECKING"|"READ_ONLY"|"WITHHELD"|"ERROR";
  code:string;
  view:V172ServerResearchView|null;
+ stamp:UiServerStamp|null;
 };
-const empty:State={status:"IDLE",code:"",view:null};
+const empty:State={status:"IDLE",code:"",view:null,stamp:null};
 const labels:Record<string,{ru:string;en:string}>={
  AUTH_REQUIRED:{ru:"Войдите в аккаунт Charts для серверной проверки.",en:"Sign in to Charts for a server-side check."},
  RESEARCH_NOT_ENABLED:{ru:"Серверная проверка пока не включена на этом стенде.",en:"Server-side verification is not enabled on this host."},
@@ -40,7 +56,7 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
   activeController.current?.abort();
   const controller=new AbortController();
   activeController.current=controller;
-  setState({status:"CHECKING",code:"",view:null});
+  setState({status:"CHECKING",code:"",view:null,stamp:null});
   const timeout=window.setTimeout(()=>controller.abort(),14_000);
   try{
    if(!isV172SupportedInstrument(instrumentId))
@@ -78,13 +94,28 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
       view.attributablePaperPnlUsd===null&&
       Array.isArray(view.protocols)&&view.protocols.length===2&&
       view.protocols.every(p=>p.authorizesPaperOrder===false&&p.authorizesLiveOrder===false)){
-    setState({status:"READ_ONLY",code:"",view});
+    const p=payload["sourceProof"] as Partial<UiServerStamp>|null|undefined;
+    // Browser checks presentation shape only. The HMAC can only be VERIFIED
+    // by a server holding the dedicated key; do not call this exchange proof.
+    const stamp=p?.kind==="VETO_CHARTS_OWNER_SERVER_SOURCE_STAMP_V173"&&
+      p.version==="V173_SOURCE_REVIEW_1"&&p.keyId==="V173_QA_1"&&
+      p.instrumentId===instrumentId&&
+      p.provenance==="CHARTS_SERVER_HMAC_NOT_EXCHANGE_SIGNED"&&
+      p.persistedToOwnerLedger===false&&p.linkedPaperRunId===null&&
+      p.authorizesPaperOrder===false&&p.authorizesLiveOrder===false&&
+      typeof p.proofId==="string"&&/^v173-[a-f0-9]{64}$/.test(p.proofId)&&
+      typeof p.signature==="string"&&/^[a-f0-9]{64}$/.test(p.signature)&&
+      typeof p.issuedAtMs==="number"&&Number.isSafeInteger(p.issuedAtMs)&&
+      typeof p.expiresAtMs==="number"&&p.expiresAtMs===p.issuedAtMs+90_000&&
+      p.issuedAtMs<=Date.now()+5_000&&p.expiresAtMs>Date.now()
+      ?p as UiServerStamp:null;
+    setState({status:"READ_ONLY",code:"",view,stamp});
    }else if(payload["code"]==="RESEARCH_WITHHELD"){
-    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null});
+    setState({status:"WITHHELD",code:"RESEARCH_WITHHELD",view:null,stamp:null});
    }else{
     const code=typeof payload["code"]==="string"&&
       Object.hasOwn(labels,payload["code"])?payload["code"]:"SERVER_UNAVAILABLE";
-    setState({status:"ERROR",code,view:null});
+    setState({status:"ERROR",code,view:null,stamp:null});
    }
   }catch(error){
    if(sequence!==request.current||controller.signal.aborted)return;
@@ -120,6 +151,14 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
      (ru?"Кандидат исследования":"Research candidate"):p.status==="NO_TRADE"?
       (ru?"НЕТ СДЕЛКИ":"NO TRADE"):"WITHHELD"}</span>
    </div>)}
+   {state.stamp&&<div className="v173-source-stamp" data-v173-source-stamp>
+    <strong>{ru?"SERVER STAMP · HMAC SHA-256":"SERVER STAMP · HMAC SHA-256"}</strong>
+    <code title={state.stamp.proofId}>{state.stamp.proofId}</code>
+    <small>{ru?"Подписано сервером Charts. Не подпись биржи и не сохранённый Decision ID. Истекает":
+      "Signed by the Charts server, NOT the exchange or a saved Decision ID. Expires"}:
+      {" "}{new Date(state.stamp.expiresAtMs).toISOString().slice(11,19)} UTC
+    </small>
+   </div>}
    <small>{ru?"Не подписано биржей · не сохранено в Decision Ledger · PnL отсутствует.":
     "Not exchange-signed · not a persisted decision · no attributable PnL."}</small>
   </div>}
