@@ -154,7 +154,9 @@
     "qa:charts-v155-market": "npm run test:charts-multiasset-v151 && npm run test:charts-binance-v152 && npm run test:charts-binance-context-v153 && npm run typecheck:charts && npm run qa:charts-v151-ssr",
     "test:charts-opportunity-scanner": "node --experimental-strip-types --test tests/veto-opportunity-scanner.test.mjs",
     "test:charts-price-integrity": "node --experimental-strip-types --test tests/auto-chart-analysis.test.mjs tests/veto-charts-now.test.mjs",
-    "qa:charts-owner-isolation": "node scripts/veto-charts-two-owner-rls-qa.mjs"
+    "qa:charts-owner-isolation": "node scripts/veto-charts-two-owner-rls-qa.mjs",
+    "test:charts-eye-lite": "node --experimental-strip-types --test tests/veto-eye-lite-market-v5.test.mjs tests/veto-eye-lite-v6-intelligence.test.mjs tests/veto-eye-lite-context.test.mjs",
+    "qa:charts-audit-p0": "npm run typecheck:charts && npm run test:charts-price-integrity && npm run test:charts-opportunity-scanner && npm run test:charts-eye-lite && npm run test:charts-binance-v152 && npm run test:charts-recovery-v50 && npm run test:charts-live-v54 && npm run test:charts-commerce"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
