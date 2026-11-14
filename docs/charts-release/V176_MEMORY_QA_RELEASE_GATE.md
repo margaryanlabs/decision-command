@@ -322,3 +322,56 @@ checkout, real Node test runner or full TypeScript build.
   storage growth, central job dispatch, retries, stale-write errors and
   owner revocation. **No scheduler deployed, no schema applied to LABS2,
   no keys set, no production credentials changed.**
+
+## Executed alternative CI on free Render SSR QA — 2026-11-14
+
+**GitHub Actions remains blocked with `startup_failure`, but real complete
+source validation was executed by Render directly against branch
+`feature/charts-v168-decision-protocol-20261114`.**
+
+Isolated, non-production QA service:
+- Name `veto-charts-v176-decision-memory-qa`
+- Render ID `srv-dbsacvl6e07s739a0sog`
+- URL `https://veto-charts-v176-decision-memory-qa.onrender.com`
+- Pricing `free`, Frankfurt, only one server, auto-deploy OFF.
+- No NowPayments/merchant key, no Supabase service-role key, no owner data
+  migration, no Cron secret, no Paper/Live orders. V172/V175/V176 memory
+  write, scheduled capture, and research QA flags remain explicitly OFF.
+- Only the isolated Charts LABS2 **publishable** key (public by design)
+  and exact Charts URL are configured for public identity/health; no
+  institutional project fallback. Existing production unchanged.
+
+Build gate:
+```sh
+npm ci --no-audit --no-fund
+node scripts/generate-route-tree.mjs
+node --experimental-strip-types --test tests/veto-charts-v168-*.test.mjs \
+  tests/veto-charts-v169-*.test.mjs tests/veto-charts-v170-*.test.mjs \
+  tests/veto-charts-v171-*.test.mjs tests/veto-charts-v172-*.test.mjs \
+  tests/veto-charts-v173-*.test.mjs tests/veto-charts-v174-*.test.mjs \
+  tests/veto-charts-v175-*.test.mjs tests/veto-charts-v176-*.test.mjs
+npm run typecheck:charts
+npm run typecheck
+npx vite build
+```
+- First deployed build `dep-dbsad0d6e07s739a0tp0`: **198/198 actual
+  Node tests passed**, revealed 12 full Charts TS4111 errors on V176 lease
+  index signatures, corrected at commit `143e08e`.
+- Second deployed build `dep-dbsadl3bc2fs73b1q4jg`: 198/198 Node,
+  Charts typecheck passed; full TS found SSR route narrowing TS4111/TS2339
+  errors, corrected at commits `5c8bad8` and `443b8d0`.
+- Third deployed build `dep-dbsaen6c6qcc738kvfa0`, commit
+  `443b8d0`: **198/198 actual Node tests, Charts typecheck, full
+  TypeScript, production Vite client and SSR build all PASS**. Render
+  deployed and marked status `live` with Nitro listening on port 10000.
+- A subsequent QA-only environment redeploy to supply the public Charts
+  publishable key was triggered; independently confirm that rollout's
+  `live` state and health before production decisions.
+
+**Remaining release limitations:** passing source and SSR build is NOT
+PostgreSQL execution of the V176 draft, two-owner authenticated browser
+QA, fully authorized payments, external Hyperliquid provider data
+licensing, or an active prospective scheduler. The V176 SQL proposal is
+still **NOT APPLIED** and the automatic memory pipeline is intentionally
+disabled. This build must not be merged or switched to the consumer
+production domain without central release-manager reconciliation.
