@@ -213,3 +213,29 @@ v22.16 and TypeScript installed but does NOT have network access to
 clone the private GitHub repository. The existing isolated V8
 source-checks are NOT a substitute for a complete authenticated
 checkout, real Node test runner or full TypeScript build.
+
+## V176 additional prospective evidence barriers — Nov 14 final audit
+- The proposed SQL now adds `veto_chart_memory_v176_validate_mark()`
+  as an ordinary **invoker-privilege BEFORE INSERT trigger** on all
+  source outcome marks. It independently looks up the exact
+  `(owner_user_id,anchor_id)` prospective decision row, requires
+  `source_closed_at_ms=reference_closed_at_ms+
+  subsequent_closed_bars*14400000`, rejects candle closes before original
+  issuance, requires the source-fetch clock not to precede the close or
+  exceed server DB time by more than 5 minutes, and independently checks
+  the reported price **change** (NOT PnL) against signed reference close
+  to within 0.000001 percentage points. No browser grants and no
+  SECURITY DEFINER privileges are involved.
+- `registerV176ServerDecision()` now refuses HMAC-valid but
+  **old** anchors (absolute server issue-clock skew over 120 seconds).
+  The SQL decision table also enforces that first `recorded_at`
+  is within ±2 minutes of original `issuer_at_ms`. A locally
+  retained V175 file can still be used later to review price movement,
+  but cannot become a retroactively selected *prospective* decision.
+- **7/7** exact SQL source-integrity contract bodies and **7/7**
+  owner/SSR/storage source-boundary contract bodies passed in isolated
+  V8 replay. Actual Postgres DDL, real Node crypto, full TypeScript
+  and two-owner SSR/browser checks remain **NOT RUN**.
+- GitHub Actions run `43616522852` on updated branch failed again
+  with `startup_failure` before allocation. Its fix remains
+  GitHub issue #507, outside this PR's source-code control.
