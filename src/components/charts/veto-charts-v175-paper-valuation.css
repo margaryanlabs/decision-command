@@ -1,5 +1,5 @@
 /* V175: scoped, low-noise evidence notice. Never theme the whole terminal. */
-.v75-at-overlay .v175-paper-valuation-notice {
+.v74-at-overlay .v175-paper-valuation-notice {
   display: flex;
   flex-direction: column;
   gap: .4rem;
@@ -13,21 +13,21 @@
   line-height: 1.48;
   font-size: .78rem;
 }
-.v75-at-overlay .v175-paper-valuation-notice strong {
+.v74-at-overlay .v175-paper-valuation-notice strong {
   color: #f1e0d6;
   font-size: .78rem;
   letter-spacing: .018em;
 }
-.v75-at-overlay .v175-paper-valuation-notice time {
+.v74-at-overlay .v175-paper-valuation-notice time {
   color: #aeb5bd;
   font-variant-numeric: tabular-nums;
 }
-.v75-at-overlay .v175-paper-valuation-notice[data-v175-valuation-state="RISK_HALTED_OPEN"] {
+.v74-at-overlay .v175-paper-valuation-notice[data-v175-valuation-state="RISK_HALTED_OPEN"] {
   border-left-color: #c36b68;
 }
-.v75-at-overlay .v175-paper-valuation-notice[data-v175-valuation-state="UNVERIFIED_SNAPSHOT"] {
+.v74-at-overlay .v175-paper-valuation-notice[data-v175-valuation-state="UNVERIFIED_SNAPSHOT"] {
   border-left-color: #747a80;
 }
 @media (max-width: 600px) {
-  .v75-at-overlay .v175-paper-valuation-notice { padding: .75rem; }
+  .v74-at-overlay .v175-paper-valuation-notice { padding: .75rem; }
 }
