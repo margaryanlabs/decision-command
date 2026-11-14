@@ -173,7 +173,8 @@ BEGIN
     FROM public.veto_chart_memory_leases_v176 AS l
     WHERE l.owner_user_id=NEW.owner_user_id
       AND l.anchor_id=NEW.anchor_id
-      AND l.lease_expires_at>clock_timestamp();
+      AND l.lease_expires_at>clock_timestamp()
+    FOR SHARE;
     IF NOT FOUND OR active_lease IS DISTINCT FROM NEW.lease_token THEN
       RAISE EXCEPTION 'V176_STALE_SOURCE_LEASE'
         USING ERRCODE='42501';
@@ -214,6 +215,8 @@ FOR EACH ROW EXECUTE FUNCTION public.veto_chart_memory_v176_validate_mark();
 REVOKE ALL ON FUNCTION public.veto_chart_memory_v176_validate_mark()
  FROM PUBLIC,anon,authenticated;
 
+-- Lease FOR SHARE prevents a competing lease rotation before the
+-- INSERT transaction commits, fencing old workers at the database edge.
 -- A stale process must never impose a new 60-minute retry cooldown.
 CREATE FUNCTION public.veto_chart_memory_v176_validate_attempt()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
@@ -225,6 +228,7 @@ BEGIN
       AND l.anchor_id=NEW.anchor_id
       AND l.lease_token=NEW.lease_token
       AND l.lease_expires_at>clock_timestamp()
+    FOR SHARE
   ) THEN
     RAISE EXCEPTION 'V176_STALE_ATTEMPT_LEASE'
       USING ERRCODE='42501';
