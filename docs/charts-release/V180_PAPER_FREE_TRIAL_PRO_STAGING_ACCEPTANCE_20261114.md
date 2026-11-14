@@ -142,3 +142,77 @@ callbacks поверх реально загруженных GitHub blobs **8/8 
 решения о публикации.**
 
 **Вердикт: staging proposal complete, implementation on live NOT DONE.**
+
+
+## 5. V182 security review follow-up — added 2026-11-14
+
+Independent audit found three staging-logic gaps and closed them **in
+the unexecuted proposal**, not in the running database:
+
+1. **HALTED + PAUSE**: the old unconditional
+   `if r.status='RISK_HALTED' then raise...` denied even PAUSE.
+   Replacing it with PAUSED would disable the planned
+   `RISK_HALTED_OPEN` forced exit. V182 accepts PAUSE as a
+   **read-only, idempotent acknowledgement** returning `RISK_HALTED`
+   unchanged; RESUME remains denied; the next genuine fresh price
+   must still generate a modeled CLOSE.
+2. **Unexpected PUBLIC EXECUTE on new/staging functions**:
+   added a fail-closed `DO $v180_permissions$` block **before any
+   function replacement**, requiring existing exact signatures
+   and locked-down anon/authenticated/service role EXECUTE grants,
+   plus denial of direct client INSERT/UPDATE into the trade and
+   membership ledgers. No new GRANT, no table mutation. This
+   rejects disposable environments where a newly created
+   security-definer RPC would be callable by PUBLIC.
+3. **Former Pro with multiple open private positions**:
+   when the user drops to Free's one-agent limit, the oldest
+   active run retains priority and newer overlapping runs
+   are directed to model a SELL **only on the next genuinely
+   fresh market mark** with the existing adverse slippage and fee.
+   After the modeled CLOSE the newer run stays PAUSED. This
+   prevents a downgrade from leaving several trading private
+   positions in a nominally single-agent Free tier.
+
+### Reproducible, actually executed read-only baseline
+
+`docs/charts-release/V182_PAPER_PREDEPLOY_READ_ONLY.sql` was
+**executed as-is on the LABS2 consumer Charts project**. It returned:
+
+| Preflight field | Result |
+|---|---|
+| Exact existing Paper RPC signatures | true |
+| Worker functions deny anon / authenticated | true |
+| Direct authenticated ledger/membership write grants denied | true |
+| Private Paper runs / owners | 0 / 0 |
+| Public RISK_HALTED with an open virtual position | 1 |
+
+An independently executed read-only mark check also confirms:
+`MOMENTUM` remains `RISK_HALTED` with **0.00336216719371 BTC
+virtual open quantity**, last mark **2026-11-14 04:21:01 UTC**.
+That last recorded equity is historical, not today's liquidated PnL.
+`BASELINE_DCA` and `VETO_GUARDED` remained RUNNING at observation
+time; all three recorded strategies were negative on realized model PnL.
+
+### Tests and hard blockers
+
+- The committed V180 SQL contract now contains **18 tests**,
+  independently replayed against exact GitHub SQL/test blobs
+  in V8: **18/18 PASS**. The existing 8 V180 client feedback
+  contract callbacks also passed: **8/8** before this follow-up.
+- Independently re-ran local native **Node 22 35/35 PASS**:
+  7 branch ancestry, 8 bounded request body, 9 Paper valuation,
+  11 pure subscription policy. Strict isolated TypeScript
+  checks passed. These are **not** full integrated GitHub CI.
+- Supabase LABS2 project listing shows only the existing
+  `veto-charts` production project, **no isolated disposable
+  staging project**. Thus SQL DDL and two-owner authenticated
+  test must NOT be run against the live DB simply to claim
+  a green test.
+- Still required: disposable Charts-only PostgreSQL,
+  function compilation/execution, owner A/B, Pro-expiry
+  multi-open downgrade, 3-CLOSE quota, worker scheduling,
+  fresh-price path and rollback, full SSR/Chromium build.
+  GitHub Actions startup remains blocked before jobs.
+
+**V182 verdict: PREDEPLOY SOURCE AUDIT IMPROVED; LIVE RISK FIX AND
+PAYWALL NOT INSTALLED; RELEASE BLOCKED.**
