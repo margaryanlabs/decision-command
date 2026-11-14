@@ -1,6 +1,7 @@
 /** A read-only, optional research lens. Never mount as trade admission or feed it synthetic candles. */
 import type { V168ProtocolResult, V168Reason } from "@/domain/veto-charts-v168-strategy-research";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import type {V170ResearchReceipt} from "@/domain/veto-charts-v170-research-evidence";
 import "./veto-charts-v168-strategy-research.css";
 
 const labels: Record<V168Reason, {ru:string; en:string}> = {
@@ -20,9 +21,21 @@ const labels: Record<V168Reason, {ru:string; en:string}> = {
 const at = (time: number | null) => time !== null && Number.isFinite(time) ?
   new Date(time).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
 const currency = (n: number) => "$" + n.toLocaleString("en-US", {maximumFractionDigits:2});
-export function VetoChartsV168StrategyResearch({results,ru}:{
+export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
   results: readonly V168ProtocolResult[]; ru:boolean;
+  receipts?: readonly V170ResearchReceipt[];
 }) {
+  // A local downloadable receipt is not an owner-scoped durable Decision Memory.
+  const download=(packet:V170ResearchReceipt)=>{
+    const blob=new Blob([JSON.stringify(packet,null,2)],{type:"application/json"});
+    const href=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");
+    anchor.href=href;
+    anchor.download="veto-research-"+packet.registryId.toLowerCase()+"-"+packet.input.asOf+".json";
+    document.body.appendChild(anchor);
+    anchor.click();anchor.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(href),1500);
+  };
   return <section className="v168-strategy-research"
     aria-label={ru?"VETO лаборатория стратегий":"VETO strategy research"} data-v168-strategy-research>
     <header className="v168-strategy-header">
@@ -36,7 +49,9 @@ export function VetoChartsV168StrategyResearch({results,ru}:{
       {ru?"Проверенных результатов исследования пока нет. Ничего не дорисовываем.":
         "No verified research readout yet. Missing data is never synthesized."}
     </div>:<div className="v168-strategy-grid">
-      {results.map(result=><article className="v168-strategy-card" key={result.protocol}
+      {results.map(result=>{
+        const receipt=receipts?.find(item=>item.evaluation.protocol===result.protocol)??null;
+        return <article className="v168-strategy-card" key={result.protocol}
         data-v168-status={result.status}>
         <div className="v168-card-top">
           <div><span className="v168-protocol-id">{result.version}</span>
@@ -67,10 +82,24 @@ export function VetoChartsV168StrategyResearch({results,ru}:{
             {" "}{result.sizing.modeledRoundTripCostBps.toFixed(0)} bps ·
             {" "}{ru?"Без гэпов и рисков исполнения":"Excludes gap/execution risk"}</small>
         </div>}
+        <div className="v170-local-proof" data-v170-local-proof>
+          <div>
+            <small>{ru?"Паспорт исследования · SHA-256":"Research receipt · SHA-256"}</small>
+            <strong>{receipt?receipt.decisionId:"—"}</strong>
+            <span>{receipt
+              ?(ru?"Локальная проверка целостности. Не сохранено на сервере.":
+                  "Local integrity record only. Not server-persisted.")
+              :(ru?"Паспорт недоступен. Результат не зарегистрирован.":
+                  "No integrity receipt available. Research not registered.")}</span>
+          </div>
+          {receipt&&<button type="button" onClick={()=>download(receipt)}>
+            {ru?"Экспорт JSON":"Export JSON"}
+          </button>}
+        </div>
         <footer>{ru?
           "Не доказательство доходности, не сигнал к ордеру и не доступ к Live. Нет PnL без реальных записей.":
           "No proven edge, order instruction or Live eligibility. No PnL without recorded evidence."}</footer>
-      </article>)}
+      </article>})}
     </div>}
   </section>;
 }
