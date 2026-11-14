@@ -65,9 +65,19 @@ export function reviewVetoResearchPlan(
     lastClose:evidence.lastClose,asOf:evidence.asOf,
     fetchedAt:evidence.sourceFetchedAt,
   };
+  // A local research receipt (NOT a server signature or durable owner ID).
+  // Different provider observations or filter results on the SAME candle must
+  // not silently share the same key in a future Paper/Journal interface.
   const evidenceKey=evidence.lastCloseTime===null?null:
-    JSON.stringify([candidate.venue,candidate.instrumentId,
-      candidate.timeframe,evidence.lastCloseTime,candidate.direction]);
+    JSON.stringify([
+      "VETO_SCAN_EVIDENCE_V1",
+      candidate.venue,candidate.instrumentId,candidate.timeframe,
+      evidence.lastCloseTime,evidence.asOf,evidence.sourceFetchedAt,
+      evidence.lastClose,evidence.recentHigh,evidence.recentLow,
+      evidence.breakoutPct,evidence.breakdownPct,
+      evidence.relativeVolume,evidence.atrPct,
+      candidate.state,candidate.direction,candidate.reasons,
+    ]);
   const base={
     source,evidenceKey,direction:candidate.direction,headline:note.headline,
     reasons:note.reasons,nextStep:note.nextStep,warning:note.caveat,
@@ -91,9 +101,16 @@ export function reviewVetoResearchPlan(
     evidence.sourceFetchedAt>=1_600_000_000_000&&
     numeric(evidence.lastClose)&&evidence.lastClose>0&&
     isScannerMarketIdentity(candidate.instrumentId,candidate.venue);
-  if(!freshnessOk||candidate.state==="UNAVAILABLE"||
-     candidate.state==="CANDIDATE"&&candidate.direction===null){
-    return {...base,state:"BLOCKED_SOURCE",
+  // Do not rely on TypeScript enums to validate runtime API payloads.
+  // A malformed direction must never silently enter the SHORT risk path.
+  const knownState=candidate.state==="CANDIDATE"||
+    candidate.state==="WAIT"||candidate.state==="UNAVAILABLE";
+  const validDirection=candidate.state==="CANDIDATE"
+    ? candidate.direction==="LONG_RESEARCH"||
+      candidate.direction==="SHORT_RESEARCH"
+    : candidate.direction===null;
+  if(!freshnessOk||!knownState||!validDirection||candidate.state==="UNAVAILABLE"){
+    return {...base,evidenceKey:null,direction:null,state:"BLOCKED_SOURCE",
       headline:copy("Достоверность исследования не подтверждена",
         "Research integrity is not verified",language),
       nextStep:copy("Обновите данные биржи и дождитесь закрытой свечи.",
