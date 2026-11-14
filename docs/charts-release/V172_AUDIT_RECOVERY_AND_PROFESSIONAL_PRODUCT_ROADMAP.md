@@ -39,6 +39,14 @@ Three commits: `af0e6da9`, `1d6699b5`, `9ce91200`.
 
 **No production merge, Render deploy, DNS edit, merchant activation, signup opening, or institutional Supabase access was performed.** The separate account UX branch remains unmerged pending actual visual acceptance.
 
+## Account and scanner integration — approved for review, not for release
+- **Account branch integrated:** exact changes from `feat/veto-charts-account-workspace-review-20261114` were merged into this QA branch as a two-parent commit. The former branch is retained for history. The production account still displays its previous UI until an explicitly approved deployment.
+- **Private overview cleaned:** removed Founder Welcome, Foundation/Founding Circle upsell, repeated free-plan cards and authenticated-user technical access warnings; compact overview now points to saved markets, Paper, Watch and Journal. Payments and membership history are accessible from a separate account tab. No billing server function, entitlement RLS, SMTP, or signup policy changed.
+- **Account login cleaned:** reduced existing-account restriction to one simple customer-facing line and replaced purple social login colors with neutral graphite. Synthetic QA banners remain visible only in isolated synthetic QA, not as part of the authenticated production dashboard.
+- **Account contracts exercised:** three V172 static source contract tests were executed directly against the actual combined GitHub source and passed. Still awaiting end-to-end React render/build, Fold mobile screenshots and authenticated A/B acceptance.
+- **Opportunity Scanner proof-only extension:** candidate evaluation can research both long breakouts and short breakdowns, with optional LONG/SHORT/BOTH filter, ATR/volume/trend constraints, explicit WAIT/UNAVAILABLE, without any order routing. Six controlled source-level scenarios passed (long, short, wrong requested side, missing source, invalid filter). No broker integration, strategy PnL claim, or screen promised.
+- **Parallel chat coordination:** other concurrent Charts development must remain in its own branch until commits, diff and tests are compared to this exact QA commit. Do not copy entire independent branches over the account or data engines blindly. The known separate `qa/veto-charts-audit-20261113` and market candidate branches are NOT automatically merged.
+
 ## Competitive target (do not promise universal superiority)
 Do not attempt to replicate every feature of TradingView or TrendSpider. Target an identifiable niche: independently trading BTC/ETH/SOL crypto perpetuals on 15m–4h horizons, who need reproducible decisions, clear WAIT/NO TRADE reasons, explicit source identity, risk budgets, forward paper observations and review of their own outcomes.
 An AI narrator, arbitrary signal accuracy percentages or a cosmetically advanced scanner are not differentiators.
