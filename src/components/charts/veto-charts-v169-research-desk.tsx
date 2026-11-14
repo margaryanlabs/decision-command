@@ -9,6 +9,7 @@ import {fetchCandles} from "@/data/market/market-intelligence";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {makeV169ResearchInput,researchV169Identity,type V169InputReceipt} from "@/domain/veto-charts-v169-research-source";
 import {evaluateV168Strategy} from "@/domain/veto-charts-v168-strategy-research";
+import {createV170ResearchReceipt,type V170ResearchReceipt} from "@/domain/veto-charts-v170-research-evidence";
 import {VetoChartsV168StrategyResearch} from "./veto-charts-v168-strategy-research";
 import "./veto-charts-v169-research-desk.css";
 
@@ -17,8 +18,9 @@ type LoadState={
   receipt:V169InputReceipt|null;
   error:string|null;
   fetchedAt:number|null;
+  receipts:readonly V170ResearchReceipt[];
 };
-const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null};
+const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null,receipts:[]};
 const MAX_VISIBLE_AGE=120_000;
 const showStatus=(state:LoadState,stale:boolean,ru:boolean)=>{
   if(stale)return ru?"Срез устарел. Обновите вручную.":"Snapshot expired. Refresh manually.";
@@ -56,12 +58,12 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
     const controller=new AbortController();
     let active=true;
     const timeout=window.setTimeout(()=>controller.abort(),12_000);
-    setState({status:"LOADING",receipt:null,error:null,fetchedAt:null});
+    setState({status:"LOADING",receipt:null,error:null,fetchedAt:null,receipts:[]});
     const fetchOne=async(interval:"1d"|"4h",limit:number)=>{
       const rows=await fetchCandles(symbol,interval,limit,controller.signal);
       return {rows,fetchedAt:Date.now()};
     };
-    void Promise.all([fetchOne("1d",240),fetchOne("4h",96)]).then(([daily,fourHour])=>{
+    void Promise.all([fetchOne("1d",240),fetchOne("4h",96)]).then(async ([daily,fourHour])=>{
       if(!active||controller.signal.aborted)return;
       const asOf=Date.now();
       const receipt=makeV169ResearchInput({
@@ -69,14 +71,21 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
         dailyRows:daily.rows,fourHourRows:fourHour.rows,
         dailyFetchedAt:daily.fetchedAt,fourHourFetchedAt:fourHour.fetchedAt,asOf,
       });
-      setState({status:receipt.status,receipt,error:null,fetchedAt:asOf});
-      setClock(asOf);
+      // SHA-256 packets are built only from this complete, source-scoped
+      // observation; rejected sources never create a Decision ID.
+      const checked=receipt.status==="READY"&&receipt.input
+        ?await Promise.all((["ADAPTIVE_TREND","CONFIRMED_BREAKOUT"] as const)
+          .map(protocol=>createV170ResearchReceipt(receipt.input!,protocol))):[];
+      if(!active||controller.signal.aborted)return;
+      const receipts=checked.filter((packet):packet is V170ResearchReceipt=>packet!==null);
+      setState({status:receipt.status,receipt,error:null,fetchedAt:asOf,receipts});
+      setClock(Date.now());
     }).catch(()=>{
       if(!active)return;
       setState({
         status:"ERROR",receipt:null,
         error:controller.signal.aborted?"TIMEOUT_OR_ABORT":"SOURCE_UNAVAILABLE",
-        fetchedAt:null,
+        fetchedAt:null,receipts:[],
       });
     }).finally(()=>window.clearTimeout(timeout));
     return ()=>{active=false;controller.abort();window.clearTimeout(timeout);};
@@ -123,7 +132,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
             {state.receipt&&<span> · {state.receipt.reason}</span>}
             {state.error&&<span> · {state.error}</span>}
           </p>:
-          <VetoChartsV168StrategyResearch results={results} ru={ru}/>}
+          <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>}
         {state.receipt?.status==="READY"&&!stale&&<p className="v169-source-footnote">
           {ru?"Структурно проверенный срез; не независимая биржевая аттестация. Закрытых свечей":
             "Structurally validated; not independent exchange attestation. Closed bars"}:
