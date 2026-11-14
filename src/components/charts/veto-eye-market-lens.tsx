@@ -11,6 +11,8 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
  useEffect(()=>{
    let active=true;
    let controller:AbortController|null=null;
+   let enrichmentTimer:number|null=null;
+   let enrichmentRetried=false;
    const load=async()=>{
      controller?.abort();
      const request=new AbortController();
@@ -21,11 +23,25 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
        const raw:unknown=await response.json();
        if(!raw||typeof raw!=="object"||!Array.isArray((raw as EyeMarketReport).markets))throw Error("MARKET_SCHEMA");
        const result=raw as EyeMarketReport;
-       if(active){setReport(result);setState(result.markets.length&&result.status!=="UNAVAILABLE"?"ready":"error");}
+       if(active){
+         setReport(result);
+         setState(result.markets.length&&result.status!=="UNAVAILABLE"?"ready":"error");
+         // Optional 1h volatility may arrive after source-verified prices.
+         // Retry once, not every render or on every empty response.
+         if(selected&&!enrichmentRetried&&result.markets.some(item=>
+           item.symbol===selected&&item.realizedVol24hPct===null)){
+           enrichmentRetried=true;
+           enrichmentTimer=window.setTimeout(()=>{
+             enrichmentTimer=null;
+             if(active&&document.visibilityState==="visible")void load();
+           },5500);
+         }
+       }
      }catch{if(active&&!request.signal.aborted){setReport(empty);setState("error");}}
    };
    void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},90000);
-   return()=>{active=false;controller?.abort();window.clearInterval(timer);};
+   return()=>{active=false;controller?.abort();window.clearInterval(timer);
+     if(enrichmentTimer!==null)window.clearTimeout(enrichmentTimer);};
  },[selected,revision]);
  return {report,state,reload:()=>{setState("loading");setRevision(n=>n+1);}};
 }
