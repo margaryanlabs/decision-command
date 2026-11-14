@@ -7,7 +7,7 @@ const CACHE_MS=90000;
 const DISCLOSURE="mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive" as const;
 let cached:{until:number;value:EyeMarketReport}|null=null;
 let loading:Promise<EyeMarketReport>|null=null;
-const volatilityCache=new Map<string,{until:number;value:number|null}>();
+const volatilityCache=new Map<string,{until:number;value:number|null;observedAt:number}>();
 const pendingVolatility=new Map<string,Promise<number|null>>();
 async function info(body:unknown):Promise<unknown>{
  const response=await fetch(URL,{
@@ -40,7 +40,9 @@ async function loadVolatility(symbol:string):Promise<number|null>{
      return realizedHourlyVol24h(bars,now);
    }catch{return null;}
  })().then(result=>{
-   volatilityCache.set(symbol,{value:result,until:Date.now()+(result===null?30000:CACHE_MS)});
+   const receivedAt=Date.now();
+   volatilityCache.set(symbol,{value:result,until:receivedAt+(result===null?30000:CACHE_MS),
+     observedAt:receivedAt});
    // Cap memory irrespective of how many users search different markets.
    while(volatilityCache.size>80){const first=volatilityCache.keys().next().value;if(!first)break;volatilityCache.delete(first);}
    return result;
@@ -56,35 +58,43 @@ async function baseMarketReport():Promise<EyeMarketReport>{
  const universe=obj(raw[0])["universe"];
  const markets=selectEyeMarketUniverse(universe,raw[1],now);
  if(!markets.length)return unavailable();
- // Three high-traffic features are prefetched; other markets get an on-demand
- // volatility calculation only when opened, instead of 60 candle requests per refresh.
- const prefetch=markets.filter(m=>(EYE_MARKETS as readonly string[]).slice(0,3).includes(m.symbol));
- const samples=await Promise.all(prefetch.map(async m=>({symbol:m.symbol,vol:await loadVolatility(m.symbol)})));
- const lookup=new Map(samples.map(v=>[v.symbol,v.vol]));
- const complete:EyeMarketSnapshot[]=markets.map(m=>{
-   const vol=lookup.get(m.symbol)??null;
-   return {...m,realizedVol24hPct:vol,volObservedAt:vol!==null?now:null};
- });
- return {source:"Hyperliquid",observedAt:now,status:complete.length>=8?"READY":"PARTIAL",
-   markets:complete,disclosure:DISCLOSURE};
+ // Show the provider's current market tape as soon as metaAndAssetCtxs has
+ // been validated. Realized volatility is optional, slower enrichment and
+ // cannot hold the whole 60-market response hostage.
+ return {source:"Hyperliquid",observedAt:now,status:markets.length>=8?"READY":"PARTIAL",
+   markets,disclosure:DISCLOSURE};
 }
 async function getBase():Promise<EyeMarketReport>{
  if(cached&&cached.until>Date.now())return cached.value;
  if(!loading)loading=baseMarketReport().catch(()=>unavailable()).then(report=>{
    cached={value:report,until:Date.now()+(report.markets.length?CACHE_MS:30000)};
+   // Start a small bounded asynchronous volatility warm-up. Each request
+   // shares its pending promise and has its own upstream timeout.
+   if(report.markets.length) {
+     for(const m of report.markets.filter(m=>
+       (EYE_MARKETS as readonly string[]).slice(0,3).includes(m.symbol))) {
+       void loadVolatility(m.symbol);
+     }
+   }
    return report;
  }).finally(()=>{loading=null;});
  return loading;
 }
-/** Selected market volatility is fetched on demand; does not mutate shared cached reports. */
+/** Return validated source markets immediately; enrich volatility only when
+ * a separate closed-candle source has settled. Never manufacture a value or
+ * change the base tape's exchange observation timestamp. */
 export async function getEyeLiteMarketReport(selected?:string):Promise<EyeMarketReport>{
  const base=await getBase();
- if(!selected||!eyeMarketNameSafe(selected)||!base.markets.some(x=>x.symbol===selected))return base;
- const target=base.markets.find(x=>x.symbol===selected)!;
- if(target.realizedVol24hPct!==null)return base;
- const vol=await loadVolatility(selected);
- if(vol===null)return base;
- return {...base,markets:base.markets.map(m=>m.symbol!==selected?m:{
-   ...m,realizedVol24hPct:vol,volObservedAt:Date.now()
+ if(!base.markets.length)return base;
+ if(selected&&eyeMarketNameSafe(selected)&&base.markets.some(x=>x.symbol===selected)){
+   // On-demand fetch is non-blocking; the UI performs one bounded follow-up.
+   void loadVolatility(selected);
+ }
+ const now=Date.now();
+ return {...base,markets:base.markets.map(m=>{
+   const hit=volatilityCache.get(m.symbol);
+   const vol=hit&&hit.until>now?hit.value:null;
+   return {...m,realizedVol24hPct:vol,
+     volObservedAt:vol!==null&&hit?hit.observedAt:null};
  })};
 }
