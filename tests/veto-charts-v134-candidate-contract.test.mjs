@@ -26,3 +26,41 @@ test("Charts landing stays release-neutral and honors existing-account-only gate
  assert.match(landing,/New registrations are temporarily closed/);
  assert.match(landing,/signedIn\?\(ru\?"Личный кабинет":"Dashboard"\):existingUserOnly\?t\.logIn:t\.create/);
 });
+
+
+test("V172 account workspace removes marketing and technical launch warnings from the private overview",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/data-v172-workspace="focused"/);
+ assert.match(account,/data-v172-quick-tools="true"/);
+ assert.doesNotMatch(account,/VetoChartsFounderWelcome|VetoChartsAccessJourney|FOUNDING CIRCLE|РАННИЙ ДОСТУП|data-v134-controlled-access/);
+ assert.match(account,/!authenticated&&existingUserOnly&&!existingUserQa/);
+ assert.match(account,/Вход доступен для существующих аккаунтов/);
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_ONLY/);
+ assert.match(account,/VITE_VETO_CHARTS_EXISTING_USER_QA/);
+});
+
+test("V172 account keeps payments and Paper as distinct owner-bound areas",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/"membership"/);
+ assert.match(account,/tab==="membership"\?<section/);
+ assert.match(account,/member\?<VetoChartsBillingDashboard key=\{member\.user\.id\}/);
+ assert.match(account,/VetoAutoPaperLive/);
+ assert.match(account,/VetoChartsPaperPulse/);
+ assert.match(account,/favoriteItems\.length/);
+ assert.match(account,/chartLinkForSavedMarket/);
+ assert.match(account,/tab==="profile"&&<div className="vc73-account-actions"/);
+ assert.doesNotMatch(account,/setMember\(\{.*plan:"PRO"/);
+});
+
+test("V172 account styling is isolated, compact and mobile safe",()=>{
+ const css=read("src/components/charts/veto-charts-v172-account-workspace.css");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/import "\.\/veto-charts-v172-account-workspace\.css"/);
+ assert.match(css,/--vc172-bg:#08090b/);
+ assert.match(css,/vc110-shortcuts/);
+ assert.match(css,/vc110-stats>div:last-child\{grid-column:auto\}/);
+ assert.match(css,/:has\(\.vc73-auth\.vc110-member-mode\) \.vc-global-nav__links/);
+ assert.match(css,/@media\(max-width:700px\)/);
+ assert.match(css, /prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(css,/\.v10-workspace|\.veto-charts-experience|\.veto-chart-canvas/);
+});
