@@ -39,8 +39,13 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
   const eligible=!replaying&&!!researchV169Identity(symbol,market);
   useEffect(()=>{
     if(!expanded)return;
-    const timer=window.setInterval(()=>setClock(Date.now()),30_000);
-    return ()=>window.clearInterval(timer);
+    const tick=()=>setClock(Date.now());
+    const timer=window.setInterval(tick,30_000);
+    document.addEventListener("visibilitychange",tick);
+    window.addEventListener("focus",tick);
+    return ()=>{window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",tick);
+      window.removeEventListener("focus",tick);};
   },[expanded]);
   useEffect(()=>{
     if(!expanded || replaying || !market || !researchV169Identity(symbol,market)){
@@ -65,18 +70,18 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying}:{
       });
       setState({status:receipt.status,receipt,error:null,fetchedAt:asOf});
       setClock(asOf);
-    }).catch(error=>{
+    }).catch(()=>{
       if(!active)return;
       setState({
         status:"ERROR",receipt:null,
-        error:controller.signal.aborted?"TIMEOUT_OR_ABORT":
-          error instanceof Error?error.message:"SOURCE_ERROR",
+        error:controller.signal.aborted?"TIMEOUT_OR_ABORT":"SOURCE_UNAVAILABLE",
         fetchedAt:null,
       });
     }).finally(()=>window.clearTimeout(timeout));
     return ()=>{active=false;controller.abort();window.clearTimeout(timeout);};
   },[expanded,refreshKey,symbol,market?.coin,market?.venue,market?.kind,
-    market?.binanceMarket,market?.binanceSymbol,market?.quote,market?.base,replaying]);
+    market?.binanceMarket,market?.binanceSymbol,market?.quote,market?.base,
+    market?.dex,market?.assetClass,replaying]);
   const stale=state.fetchedAt!==null &&
     (clock-state.fetchedAt>MAX_VISIBLE_AGE||clock<state.fetchedAt);
   const results=useMemo(()=>{
