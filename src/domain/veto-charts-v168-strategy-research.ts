@@ -74,11 +74,34 @@ export type V168ProtocolResult = {
   modeledPnlUsd: null;
 };
 
+/**
+ * Frozen protocol parameters are the single source of truth for both runtime
+ * research and the V170 exported registry. Changing any value requires a
+ * NEW protocol version, independent results and a new evidence series.
+ */
+export const V168_RESEARCH_RULES = Object.freeze({
+  dailyTrendFast: 50,
+  dailyTrendSlow: 200,
+  fourHourEma: 20,
+  fourHourAtr: 14,
+  fourHourBreakoutLookback: 20,
+  breakoutAtrBuffer: 0.1,
+  trendInvalidationAtr: 2.5,
+  breakoutInvalidationAtr: 2,
+  minAtrFraction: 0.002,
+  maxAtrFraction: 0.08,
+  maximumRiskPercent: 2,
+  maximumExposurePercent: 25,
+  initialHistoryDaily: 201,
+  initialHistoryFourHour: 60,
+  sourceMaxAgeMs: 120_000,
+});
+
 const DAY = 86_400_000;
 const FOUR_HOURS = 14_400_000;
-const SOURCE_DELAY_MS = 120_000;
-const BAR_HISTORY_DAILY = 201;
-const BAR_HISTORY_4H = 60;
+const SOURCE_DELAY_MS = V168_RESEARCH_RULES.sourceMaxAgeMs;
+const BAR_HISTORY_DAILY = V168_RESEARCH_RULES.initialHistoryDaily;
+const BAR_HISTORY_4H = V168_RESEARCH_RULES.initialHistoryFourHour;
 const v = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const average = (items: readonly number[]): number =>
   items.reduce((sum, n) => sum + n, 0) / items.length;
@@ -118,7 +141,7 @@ function emaAt(bars: readonly V168Candle[], n: number, endExclusive: number): nu
 }
 function atr14(bars: readonly V168Candle[]): number {
   const tr: number[] = [];
-  for (let i = bars.length - 14; i < bars.length; i++) {
+  for (let i = bars.length - V168_RESEARCH_RULES.fourHourAtr; i < bars.length; i++) {
     const b = bars[i]!;
     const prev = bars[i - 1]!.close;
     tr.push(Math.max(b.high - b.low, Math.abs(b.high - prev), Math.abs(b.low - prev)));
@@ -132,14 +155,14 @@ function sizingPreview(
   if (!assumptions) return null;
   const { equityUsd, riskPct, feeBpsPerSide, slippageBpsPerSide } = assumptions;
   if (![equityUsd, riskPct, feeBpsPerSide, slippageBpsPerSide].every(v) ||
-      equityUsd < 100 || equityUsd > 1e9 || riskPct <= 0 || riskPct > 2 ||
+      equityUsd < 100 || equityUsd > 1e9 || riskPct <= 0 || riskPct > V168_RESEARCH_RULES.maximumRiskPercent ||
       feeBpsPerSide < 0 || feeBpsPerSide > 200 ||
       slippageBpsPerSide < 0 || slippageBpsPerSide > 500 ||
       !(stop > 0 && stop < close)) return null;
   const roundTripBps = 2 * (feeBpsPerSide + slippageBpsPerSide);
   const lossPerNotional = (close - stop) / close + roundTripBps / 10_000;
   const riskBudgetUsd = equityUsd * riskPct / 100;
-  const notional = Math.min(equityUsd * 0.25, riskBudgetUsd / lossPerNotional);
+  const notional = Math.min(equityUsd * V168_RESEARCH_RULES.maximumExposurePercent / 100, riskBudgetUsd / lossPerNotional);
   if (!v(notional) || notional <= 0) return null;
   return {
     modeledEntryReference: close,
@@ -149,7 +172,7 @@ function sizingPreview(
     estimatedNotionalUsd: notional,
     estimatedQty: notional / close,
     modeledStopLossUsd: notional * lossPerNotional,
-    exposureCapPct: 25,
+    exposureCapPct: V168_RESEARCH_RULES.maximumExposurePercent,
     gapAndExecutionRiskExcluded: true,
   };
 }
@@ -197,9 +220,9 @@ export function evaluateV168Strategy(
       source.observedAt < hClosed || input.asOf - source.observedAt > SOURCE_DELAY_MS)
     return withheld("UNCLOSED_OR_STALE_BARS");
   const closes = input.daily.map(b => b.close);
-  const sma200 = sma(closes, 200);
-  const sma50 = sma(closes, 50);
-  const prevSma50 = average(closes.slice(-51, -1));
+  const sma200 = sma(closes, V168_RESEARCH_RULES.dailyTrendSlow);
+  const sma50 = sma(closes, V168_RESEARCH_RULES.dailyTrendFast);
+  const prevSma50 = average(closes.slice(-(V168_RESEARCH_RULES.dailyTrendFast + 1), -1));
   const atr = atr14(input.fourHour);
   const close = hLast.close;
   const bullish = dLast.close > sma200 && sma50 > sma200 && sma50 > prevSma50;
@@ -212,19 +235,19 @@ export function evaluateV168Strategy(
   };
   if (!bullish) return { ...shared, reason: "REGIME_NOT_UPTREND" };
   const volatility = atr / close;
-  if (!v(volatility) || volatility < 0.002 || volatility > 0.08)
+  if (!v(volatility) || volatility < V168_RESEARCH_RULES.minAtrFraction || volatility > V168_RESEARCH_RULES.maxAtrFraction)
     return { ...shared, reason: "VOLATILITY_OUTSIDE_RESEARCH_RANGE" };
   let confirmed = false;
   if (protocol === "ADAPTIVE_TREND") {
     const prev = input.fourHour[input.fourHour.length - 2]!;
-    const emaPrev = emaAt(input.fourHour, 20, input.fourHour.length - 1);
-    const emaNow = emaAt(input.fourHour, 20, input.fourHour.length);
+    const emaPrev = emaAt(input.fourHour, V168_RESEARCH_RULES.fourHourEma, input.fourHour.length - 1);
+    const emaNow = emaAt(input.fourHour, V168_RESEARCH_RULES.fourHourEma, input.fourHour.length);
     confirmed = prev.close <= emaPrev && close > emaNow && close > prev.close && emaNow > emaPrev;
   } else if (protocol === "CONFIRMED_BREAKOUT") {
-    const previous = input.fourHour.slice(-21, -1);
+    const previous = input.fourHour.slice(-(V168_RESEARCH_RULES.fourHourBreakoutLookback + 1), -1);
     const previousHigh = max(previous.map(b => b.high));
     const previousVolume = median(previous.map(b => b.volume));
-    confirmed = close > previousHigh + atr * 0.1 &&
+    confirmed = close > previousHigh + atr * V168_RESEARCH_RULES.breakoutAtrBuffer &&
       hLast.volume > 0 && hLast.volume >= previousVolume;
   }
   if (!confirmed) return {
@@ -232,7 +255,7 @@ export function evaluateV168Strategy(
     reason: protocol === "ADAPTIVE_TREND" ?
       "NO_ADAPTIVE_TREND_CONFIRMATION" : "NO_CONFIRMED_BREAKOUT",
   };
-  const stop = close - atr * (protocol === "ADAPTIVE_TREND" ? 2.5 : 2);
+  const stop = close - atr * (protocol === "ADAPTIVE_TREND" ? V168_RESEARCH_RULES.trendInvalidationAtr : V168_RESEARCH_RULES.breakoutInvalidationAtr);
   const evidenceId = [input.instrumentId, protocol, "V168_RESEARCH_1", hClosed].join("/");
   return {
     ...shared, status: "RESEARCH_CANDIDATE",
