@@ -1,6 +1,7 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {readV172OwnerServerResearch} from "@/lib/veto-charts-v172-research.server";
+import {checkChartsPaidCapability} from "@/lib/veto-charts-tier-access.server";
 
 /**
  * Same Charts SSR application, not a second API service or exchange proxy.
@@ -55,6 +56,13 @@ export const Route=createFileRoute("/api/charts-research")({
    if(!user)return reply({ok:false,code:"AUTH_REQUIRED"},401);
    const instrumentId=await smallInstrumentRequest(request);
    if(!instrumentId)return reply({ok:false,code:"INVALID_REQUEST"},400);
+   // Server-grade Pro permission: no browser plan flags or JWT tier claims.
+   // Check BEFORE provider fetch, signing, memory writes or quota costs.
+   const access=await checkChartsPaidCapability(user.id,"SERVER_RESEARCH");
+   if(access.status==="UNAVAILABLE")
+    return reply({ok:false,code:"MEMBERSHIP_UNAVAILABLE"},503);
+   if(access.status!=="GRANTED")
+    return reply({ok:false,code:"PLAN_REQUIRED",requiredPlan:access.requiredPlan},403);
    const response=await readV172OwnerServerResearch(user.id,instrumentId);
    if(response.status==="DISABLED")
     return reply({ok:false,code:"RESEARCH_NOT_ENABLED"},503);
