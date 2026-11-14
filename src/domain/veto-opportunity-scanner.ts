@@ -116,14 +116,16 @@ export function evaluateVetoOpportunity(
     return result("UNAVAILABLE", ["INVALID_METRIC"]);
   if (rows.length < Math.max(MIN_AUTO_CHART_READY_BARS, lookback + 51))
     return result("UNAVAILABLE", ["MISSING_HISTORY"]);
-  // Cannot reconstruct an opportunity from a prefix with missing or
-  // overlapping bars, even if the caller labelled the analysis READY.
-  for (let i = rows.length - lookback - 1; i < rows.length; i++) {
+  // The EMA50 and ATR depend on far more than the final breakout lookback.
+  // A forged/gapped earlier prefix can falsify a valid-looking latest signal.
+  // Validate the entire bounded closed-bar evidence, not just its final 21 bars.
+  if (rows.length > 240) return result("UNAVAILABLE", ["BAR_GAPS"]);
+  for (let i = 0; i < rows.length; i++) {
     const c = rows[i]!;
+    const previous = i > 0 ? rows[i - 1]! : null;
     if (!Number.isSafeInteger(c.closeTime) || !Number.isSafeInteger(c.openTime) ||
         c.closeTime - c.openTime !== span - 1 ||
-        i > rows.length - lookback - 1 &&
-          c.openTime !== rows[i - 1]!.openTime + span ||
+        (previous !== null && c.openTime !== previous.openTime + span) ||
         ![c.open, c.high, c.low, c.close, c.volume].every(finite) ||
         c.open <= 0 || c.close <= 0 || c.low <= 0 ||
         c.low > Math.min(c.open, c.close) ||
