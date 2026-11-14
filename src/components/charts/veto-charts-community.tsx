@@ -18,7 +18,6 @@ import "./veto-community-obsidian.css";
 import "./veto-community-resonance.css";
 import "./veto-community-mobile-polish.css";
 import "./veto-community-neutral-v158.css";
-import "./veto-charts-v171-rooms.css";
 
 type Tab = "ideas" | "discussions" | "arena" | "rooms";
 type Direction = "long" | "short" | "neutral";

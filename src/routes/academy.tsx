@@ -1,7 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import "@/components/academy/academy-mobile-labs.css";
-import "@/components/charts/veto-charts-v171-rooms.css";
 import { ArrowRight, BookOpen, FlaskConical, GraduationCap, ShieldAlert, ArrowUpRight, Check } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { AcademyRiskLab } from "@/components/academy/risk-lab";
