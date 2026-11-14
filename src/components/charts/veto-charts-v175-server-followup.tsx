@@ -153,7 +153,7 @@ export function VetoChartsV175ServerFollowup({instrumentId,ru}:{
    setState({status:view.status,anchor,
      view:view as V175FollowupReadout,error:null});
   }catch(error){
-   if(request!==generation.current||abort.signal.aborted)return;
+   if(request!==generation.current)return;
    const code=error instanceof Error&&Object.hasOwn(messages,error.message)?
      error.message:"SERVER_UNAVAILABLE";
    setState({status:"ERROR",anchor,view:null,error:code});
