@@ -74,7 +74,7 @@ export type V175FollowupReadout={
   barsObserved:number;
   marks:readonly V175ObservedMark[];
   sourceTrust:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED";
-  collectionMode:"USER_REQUESTED_NOT_CONTINUOUS";
+  collectionMode:"USER_REQUESTED_NOT_CONTINUOUS"|"SCHEDULED_SERVER_SWEEP";
   storedInOwnerLedger:false;
   hasPaperLink:false;
   realizedPnlUsd:null;
@@ -97,6 +97,7 @@ export function evaluateV175ServerPricePath(
  anchor:V175ServerAnchor,
  rows:readonly V175ClosedBar[],
  capturedAtMs:number,
+ collectionMode:V175FollowupReadout["collectionMode"]="USER_REQUESTED_NOT_CONTINUOUS",
 ):V175FollowupReadout{
  const make=(status:V175FollowupStatus,reason:V175FollowupReason,
   barsObserved=0,marks:readonly V175ObservedMark[]=[]):V175FollowupReadout=>({
@@ -106,7 +107,7 @@ export function evaluateV175ServerPricePath(
     referenceClose:anchor.referenceClose,
     observedAtMs:capturedAtMs,barsObserved,marks,
     sourceTrust:"CHARTS_SERVER_FETCH_STRUCTURAL_NOT_EXCHANGE_SIGNED",
-    collectionMode:"USER_REQUESTED_NOT_CONTINUOUS",
+    collectionMode,
     storedInOwnerLedger:false,hasPaperLink:false,
     realizedPnlUsd:null,netTradingReturnPct:null,
     authorizesPaperOrder:false,authorizesLiveOrder:false,
