@@ -29,8 +29,9 @@ export function normalizeSpotOrderProgress(
  const key=typeof rawStatus==="string"?
   rawStatus.replace(/[_\s-]/g,"").toUpperCase():"";
  if(["FILLED","FULLYFILLED"].includes(key))
-  return {state:"FILLED",terminal:true,executedQuantity};
- if(["PARTIALLYFILLEDCANCELED","PARTIALLYFILLEDCANCELLED"].includes(key))
+  return {state:positive?"FILLED":"UNKNOWN",terminal:positive,executedQuantity};
+ if(["PARTIALLYFILLEDCANCELED","PARTIALLYFILLEDCANCELLED",
+   "PARTILLYFILLEDCANCELLED","PARTILLYFILLEDCANCELED"].includes(key))
   return {state:positive?"PARTIALLY_FILLED_CANCELLED":"CANCELLED",
    terminal:true,executedQuantity};
  if(["CANCELED","CANCELLED","EXPIRED","EXPIREDINMATCH",
