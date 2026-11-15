@@ -119,6 +119,13 @@ export const Route=createFileRoute("/api/charts-live")({
    if(action==="preview"||action==="submit"){
     if(!body["intent"])
      return reply({ok:false,code:"INTENT_REQUIRED"},400);
+    // Public user sessions can NEVER authorize real-money execution.
+    // The separate bot-team's future server-authoritative decision path must
+    // issue signed, risk-approved instructions; a browser UUID is not proof.
+    const intent=body["intent"];
+    if(!intent||typeof intent!=="object"||Array.isArray(intent)||
+       (intent as Record<string,unknown>)["mode"]!=="testnet")
+     return reply({ok:false,code:"LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY"},403);
     const result=action==="preview"?
      await previewChartsSpotIntent(owner.id,accountId,body["intent"]):
      await submitChartsSpotIntent(owner.id,accountId,body["intent"]);
