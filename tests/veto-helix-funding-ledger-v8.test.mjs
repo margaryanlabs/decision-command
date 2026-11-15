@@ -63,6 +63,11 @@ test("HELIX source truth labels an API page unverified for coverage and refuses 
   assert.match(edge,/HELIX_FUNDING_LEDGER_VERIFIED=false as const/);
   assert.match(edge,/FUNDING_LEDGER_NOT_READY/);
   assert.doesNotMatch(edge,/placeOrder|orderType.*MARKET|fapi\/v1\/order/);
-  assert.match(src("src/components/charts/veto-helix-command-center.tsx"),
-    /MODELED_FUNDING/);
+  const cockpit=src("src/components/charts/veto-helix-command-center.tsx");
+  assert.match(cockpit,/MODELED_FUNDING/);
+  assert.match(cockpit,/vc_helix_paper_funding_events/);
+  assert.match(cockpit,/eq\\("run_id",active\\.id\\)/);
+  assert.match(cockpit,/MODELED FUNDING \\/ NOT LIVE/);
+  assert.match(cockpit,/funding\\.map/);
+  assert.match(cockpit,/source_sha256/);
 });
