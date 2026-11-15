@@ -244,6 +244,9 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   // ID retained even on timeout. Never auto-retry.
   setLastOrderId(intent.clientOrderId);setLastStatus(null);
   const r=await requestExchange({action:"submit",accountId:active.id,intent});
+  // Do not lose the durable ID on a rejected or uncertain submission.
+  // Ledger recovery remains available after a browser restart.
+  try{await refresh();}catch{/** error still handled above; journal can be reloaded */}
   if(!r.ok&&r.code!=="SUBMISSION_UNKNOWN_RECONCILE_FIRST")
    throw Error(r.code??"SUBMISSION_FAILED");
   setMessage(r.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?
