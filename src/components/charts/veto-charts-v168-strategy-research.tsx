@@ -208,7 +208,7 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
               {" "}{ru?"Гэп и реальное исполнение не учтены":"Gap and execution risk excluded"}</small>
           </div>}
           <details className="v188-evidence-details" data-v188-evidence-details>
-            <summary><span>{ru?"Методика и доказательства":"Method and evidence"}</span>
+            <summary><strong>{ru?"Методика и доказательства":"Method and evidence"}</strong>
               <ChevronDown size={16} aria-hidden="true"/></summary>
             <div className="v188-evidence-body">
               <dl className="v168-facts">
