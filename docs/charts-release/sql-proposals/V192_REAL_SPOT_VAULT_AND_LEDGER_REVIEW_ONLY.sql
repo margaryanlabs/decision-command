@@ -123,7 +123,7 @@ grant execute on function public.vc_live_reserve_spot_order(
 -- If unavailable, server must fail closed for risky actions rather than bypass limits.
 create table if not exists public.vc_live_request_limits (
  owner_id uuid not null references auth.users(id) on delete cascade,
- action text not null check(action in ('connect','quote','preview','submit','reconcile')),
+ action text not null check(action in ('connect','quote','balance','preview','submit','reconcile')),
  window_start timestamptz not null default clock_timestamp(),
  attempts integer not null default 0 check(attempts between 0 and 10000),
  primary key(owner_id,action)
@@ -143,6 +143,7 @@ begin
  case p_action
   when 'connect' then window_length:=interval '1 hour'; max_attempts:=5;
   when 'quote' then window_length:=interval '1 minute'; max_attempts:=15;
+  when 'balance' then window_length:=interval '1 minute'; max_attempts:=10;
   when 'preview' then window_length:=interval '1 minute'; max_attempts:=10;
   when 'submit' then window_length:=interval '1 minute'; max_attempts:=6;
   when 'reconcile' then window_length:=interval '1 minute'; max_attempts:=15;
