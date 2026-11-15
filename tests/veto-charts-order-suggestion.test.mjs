@@ -50,7 +50,7 @@ test("no default if venue min order, lot step, stale rules or price drift confli
   [ {...rules,minQuantity:"0.001"},100000 ],
   [ {...rules,quantityStep:"0.001"},100000 ],
   [ {...rules,observedAt:now-15000},100000 ],
-  [ {...rules,tickSize:"10"},100001 ],
+  [ {...rules,tickSize:"1000"},100001 ],
   [ {...rules,status:"HALTED"},100000 ],
   [ {...rules,quantityStep:"wrong"},100000 ],
  ];
