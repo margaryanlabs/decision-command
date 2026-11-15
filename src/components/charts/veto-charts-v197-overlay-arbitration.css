@@ -33,7 +33,13 @@
   }
   /* The buttons don't stretch across the center and swallow chart touches. */
   .v10-workspace[data-theme] .v17-lens-overlay:not([data-v46-lens-state="open"]){
+    /* Empty overlay area must not block candle taps. */
     pointer-events:none;
+  }
+  .v10-workspace[data-theme] .v17-lens-overlay:not([data-v46-lens-state="open"]) > .v17-lens-trigger{
+    /* pointer-events inherits: keep the *actual* Lens opener tappable
+       while the rest of its closed overlay remains click-through. */
+    pointer-events:auto;
   }
   .v10-workspace[data-theme] .v17-lens-explanation{
     box-sizing:border-box;
