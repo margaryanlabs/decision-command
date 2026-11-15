@@ -33,6 +33,25 @@ test("V205 permits only POST to the exact captured Hyperliquid info endpoint",()
   }
 });
 
+test("V205 keeps expected Binance Spot/USD-M catalog probes offline as unavailable",()=>{
+  const approved=[
+    "https://data-api.binance.vision/api/v3/exchangeInfo",
+    "https://fapi.binance.com/fapi/v1/exchangeInfo",
+  ];
+  for(const url of approved){
+    assert.equal(classifyV205QaRequest(url,"GET",origin),"FIXTURE_UNAVAILABLE",url);
+    for(const method of ["POST","PUT","DELETE"])
+      assert.equal(classifyV205QaRequest(url,method,origin),"BLOCK",
+        "optional catalog fixtures must never permit writes");
+    assert.equal(classifyV205QaRequest(url+"?symbol=BTCUSDT","GET",origin),"BLOCK");
+    assert.equal(classifyV205QaRequest(url+"/extra","GET",origin),"BLOCK");
+  }
+  assert.equal(classifyV205QaRequest(
+    "https://fapi.binance.com/fapi/v1/order","GET",origin),"BLOCK");
+  assert.equal(classifyV205QaRequest(
+    "https://data-api.binance.vision.evil.example/api/v3/exchangeInfo","GET",origin),"BLOCK");
+});
+
 test("V205 blocks auth, billing, unmocked exchanges and non-http destinations",()=>{
   for(const destination of [
     "https://example.supabase.co/auth/v1/otp",
@@ -60,6 +79,9 @@ test("V205 real React browser test blocks all nonfixture requests and records ex
   assert.match(browser,/context\.routeWebSocket\("\*\*\/\*",socket=>\{/);
   assert.match(browser,/socket\.close\(\)/);
   assert.match(browser,/if\(policy==="LOCAL"\)return route\.continue\(\)/);
+  assert.match(browser,/if\(policy==="FIXTURE_UNAVAILABLE"\)\{/);
+  assert.match(browser,/status:503,contentType:"application\/json"/);
+  assert.match(browser,/fixtureCalls\.binanceSpot>0 && fixtureCalls\.binanceUsdm>0/);
   assert.match(browser,/if\(policy!=="FIXTURE_ONLY"\)\{/);
   assert.match(browser,/route\.abort\("blockedbyclient"\)/);
   assert.match(browser,/assert\.deepEqual\(blockedExternal,\[\]/);
