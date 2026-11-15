@@ -17,7 +17,7 @@ V204 added an actual compiled React `/veto-charts/` browser test with pinned rec
 - The browser must observe actual `candleSnapshot` and `allMids` fixture requests, otherwise it cannot assert it tested a real candle rendering and a real simulated MID outage.
 - `git rev-parse HEAD` is recorded as the tested `sourceSha`; event `GITHUB_SHA` is separately recorded because GitHub PR merge refs may differ. A missing/invalid checkout SHA fails the test.
 - On failure, JSON receipts include safe recorded request counts and up to 20 hostname/method blocked requests, plus a screenshot if available. Success receipts report zero blocked external requests.
-- Updated `tests/veto-charts-v205-network-policy.test.mjs` (6 tests) is wired into `npm run test:charts-ux-staging`, which the existing V204 staged React build and release workflow run before Playwright.
+- Updated `tests/veto-charts-v205-network-policy.test.mjs` (7 tests) is wired into `npm run test:charts-ux-staging`, which the existing V204 staged React build and release workflow run before Playwright.
 
 ## V205 catalog-regression correction (2026-11-16)
 
@@ -44,7 +44,7 @@ All known expected bootstrap requests — BTC closed-candle / `allMids` / Hyperl
 1. Downloaded the exact GitHub V205 network-policy module into an isolated Node v22 workspace and confirmed `git hash-object` matched GitHub blob **`d00a3393e4c000ad761308b108016b186d1d6537`**.
 2. Executed **4/4 native Node tests PASS** on URL classification, same-origin GET/HEAD restriction, lookalike hosts, query/path/method bypass, auth/exchange/payment/WebSocket destinations and invalid URLs.
 3. Evaluated the fifth committed contract assertion against the **exact V204 browser test fetched from GitHub**: **1/1 PASS**. This check verifies the complete routing, Service Worker, WebSocket, request counters and SHA receipt wiring.
-4. Browser script syntax validated by V8 on exact GitHub blob. The updated complete six-test suite on a full private-repository checkout, Vite TypeScript/build, actual React E2E, and a full Chromium run on the V205 code **have not run**.
+4. Browser script syntax validated by V8 on exact GitHub blob. The updated complete seven-test suite on a full private-repository checkout, Vite TypeScript/build and actual React E2E **have not run**. A separate, isolated Chromium WebSocket interception test did pass 2/2, without mounting the React application.
 5. Prior V203 isolated CSS browser check was **6/6 PASS**; this is not proof of the V204/V205 real React end-to-end run.
 
 ## Release gate
