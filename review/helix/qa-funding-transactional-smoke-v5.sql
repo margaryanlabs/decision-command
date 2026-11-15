@@ -141,6 +141,35 @@ BEGIN
  ) THEN RAISE EXCEPTION 'QA_FUNDING_HASH_OR_MODE_DIVERGED'; END IF;
 END $test$;
 
+-- Independent read-only replay verifier must establish the same
+-- immutable source/hash chain across two MODELED_FUNDING receipts + a MARK.
+DO $verified$
+DECLARE v jsonb;
+BEGIN
+  SELECT public.vc_helix_paper_qa_verify_chain(
+    'a0000000-0000-4000-8000-000000000071') INTO v;
+  IF v->>'state'<>'CHAIN_VERIFIED' OR
+     (v->>'checked')::bigint<>3 OR
+     (v->>'funding_receipts')::bigint<>2 OR
+     v->>'mode'<>'MODELED_PAPER_NOT_EXCHANGE_ATTESTED'
+  THEN RAISE EXCEPTION 'QA_HELIX_FUNDING_CHAIN_VERIFY_FAILED: %',v; END IF;
+END $verified$;
+
+-- Simulate database receipt tampering within this rollback-only transaction.
+-- The independent verifier must reject unchanged hash with modified payload.
+UPDATE public.vc_helix_paper_ticks
+ SET event_jsonb=pg_catalog.jsonb_set(event_jsonb,
+  '{reason}','"MUTATED_QA_ONLY"'::jsonb)
+ WHERE run_id='a0000000-0000-4000-8000-000000000071' AND ordinal=3;
+DO $tampered$
+DECLARE v jsonb;
+BEGIN
+  SELECT public.vc_helix_paper_qa_verify_chain(
+    'a0000000-0000-4000-8000-000000000071') INTO v;
+  IF v->>'state'<>'BROKEN_HASH_OR_PROTOCOL' OR
+     (v->>'first_bad_ordinal')::bigint<>3
+  THEN RAISE EXCEPTION 'QA_HELIX_HASH_TAMPER_NOT_DETECTED: %',v; END IF;
+END $tampered$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000071',true);
 DO $a$
