@@ -477,6 +477,32 @@ export async function fetchSpotAvailableFunds(
    return nonnegSubtract(row["walletBalance"],row["locked"]??"0");
   };
   freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
+  // Bybit Unified wallet free fields can overstate SPOT-only buying power.
+  // Get Borrow Quota (Spot) returns separate *unborrowed* actual capacity.
+  // NEVER use maxTradeQty/maxTradeAmount: those can include margin borrowing.
+  const quota=async(side:"Buy"|"Sell")=>{
+   const response=await privateRequest("bybit",mode,credentials,"GET",
+    "/v5/order/spot-borrow-check",{category:"spot",symbol,side},fetcher);
+   if(response["retCode"]!==0)throw Error("SPOT_UNBORROWED_QUOTA_UNAVAILABLE");
+   const data=obj(response["result"]);
+   if(!data||data["symbol"]!==symbol||data["side"]!==side)
+    throw Error("SPOT_UNBORROWED_QUOTA_INVALID");
+   return data;
+  };
+  const [buyQuota,sellQuota]=await Promise.all([quota("Buy"),quota("Sell")]);
+  const minimum=(a:string,b:unknown)=>{
+   const other=decimal(b),digits=Math.max(
+    a.split(".")[1]?.length??0,other.split(".")[1]?.length??0);
+   const integer=(v:string)=>{
+    const [whole,frac=""]=v.split(".");
+    return BigInt(whole+frac.padEnd(digits,"0"));
+   };
+   return integer(a)<=integer(other)?a:other;
+  };
+  // Never exceed either the wallet inventory or the no-borrow exchange
+  // capacity. Fail closed if either signed response is missing/malformed.
+  freeUsdt=minimum(freeUsdt,buyQuota["spotMaxTradeAmount"]);
+  freeBase=minimum(freeBase,sellQuota["spotMaxTradeQty"]);
  }else{
   const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",
    {ccy:baseCurrency+",USDT"},fetcher);
