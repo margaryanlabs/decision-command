@@ -47,7 +47,7 @@ function parseRun(x:unknown,owner:string):Run|null{
   if(!r||!s||typeof r.id!=="string"||r.owner_user_id!==owner||
     !["BTC","ETH","SOL"].includes(String(r.symbol))||
     !["RUNNING","PAUSED","RISK_HALTED"].includes(String(r.status))||
-    !Number.isSafeInteger(r.sequence)||r.sequence<0||
+    typeof r.sequence!=="number"||!Number.isSafeInteger(r.sequence)||r.sequence<0||
     s.runId!==r.id||s.ownerId!==owner||s.symbol!==r.symbol)return null;
   return {id:r.id,owner_user_id:owner,symbol:r.symbol as string,
     status:r.status as string,sequence:r.sequence as number,
@@ -157,7 +157,8 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   const change=run&&state?(
     number(state.balanceUsd)!==null&&number(state.initialUsd)!==null?
       number(state.balanceUsd)!-number(state.initialUsd)!:null):null;
-  const fresh=last?.exchange_at?Date.now()-(stamp(last.exchange_at)??0)<180_000:false;
+  const sourceAge=last?.exchange_at?Date.now()-(stamp(last.exchange_at)??0):null;
+  const fresh=sourceAge!==null&&sourceAge>=0&&sourceAge<180_000;
   const label=phase==="LOADING"?t.loading:phase==="SIGN_IN_REQUIRED"?t.signIn:
     phase==="LEDGER_NOT_READY"?t.unavailable:phase==="EMPTY"?t.empty:"";
   return <section className="vhc-desk" aria-label={t.title} data-helix-command-center>
