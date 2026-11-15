@@ -32,11 +32,11 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    research-only evaluator, risk and cost veto, long/short research candidates.
 2. `src/domain/veto-helix-catalog.ts`: unique HELIX identity, proposed
    membership, venue connector readiness with all order routing blocked.
-3. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
+3. `src/domain/veto-helix-history.ts`: deterministic replay of separately recorded\n   HELIX paper receipts (candidate/entry/mark/funding/close). Rejects duplicate,\n   future, out-of-order, cross-run or partially unreconciled events; does NOT\n   claim independent source attestation or actual exchange execution.\n4. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
    research collection, HELIX detail view, capacity proposal, venue states.
-4. `src/components/charts/veto-charts-account.tsx`: minimal account insert
+5. `src/components/charts/veto-charts-account.tsx`: minimal account insert
    in existing Bots tab with actual Paper Bot and journal left unchanged.
-5. `tests/veto-helix-private-v1.test.mjs`: negative/positive safety gates;
+6. `tests/veto-helix-private-v1.test.mjs`: negative/positive safety gates;
    npm script `test:helix`, build precheck.
 
 ## Non-negotiable architecture boundaries
@@ -116,4 +116,4 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    HELIX can be offered for money. No claim of six months of results until six
    months have actually elapsed.
 
-No production deployment or merge is authorized by this charter.
+The history replay is a pure calculation over already-supplied records, not a\nserver paper runner. It cannot manufacture evidence or certify a trading strategy.\n\nNo production deployment or merge is authorized by this charter.
