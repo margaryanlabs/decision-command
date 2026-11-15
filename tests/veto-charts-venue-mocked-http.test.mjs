@@ -1,0 +1,188 @@
+/**
+ * Offline actual-venue-adapter HTTP integration tests.
+ * Uses TypeScript transpileModule with a sealed mocked fetch and no network.
+ * No real credentials are loaded or stored and no real order is submitted.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import * as crypto from "node:crypto";
+import ts from "typescript";
+import {normalizeSpotOrderProgress} from "../src/domain/veto-charts-spot-order-state.ts";
+import {
+ classifyBybitSpotCreateCode,classifyOkxSpotCreateCode,
+} from "../src/domain/veto-charts-spot-order-create-outcome.ts";
+
+const source=readFileSync(new URL("../src/lib/veto-charts-spot-venues.server.ts",import.meta.url),"utf8");
+const compiled=ts.transpileModule(source,{
+ fileName:"veto-charts-spot-venues.server.ts",
+ compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,
+  esModuleInterop:true,strict:true},
+ reportDiagnostics:true,
+});
+assert.deepEqual((compiled.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error),[],
+ "Venue source must transpile cleanly before HTTP tests can begin");
+
+const known={
+ "node:crypto":crypto,
+ "@tanstack/react-start/server-only":{},
+ "../domain/veto-charts-spot-order-state":{normalizeSpotOrderProgress},
+ "../domain/veto-charts-spot-order-create-outcome":{
+  classifyBybitSpotCreateCode,classifyOkxSpotCreateCode,
+ },
+};
+const module={exports:{}};
+const compiledRequire=(id)=>{
+ if(!Object.prototype.hasOwnProperty.call(known,id))
+  throw Error("UNEXPECTED_IMPORT_"+id);
+ return known[id];
+};
+const execute=new Function("module","exports","require","fetch","AbortSignal",
+ "URLSearchParams",compiled.outputText+"\nreturn module.exports;");
+const venue=execute(module,module.exports,compiledRequire,
+ ()=>{throw Error("REAL_FETCH_FORBIDDEN")},AbortSignal,URLSearchParams);
+
+const credentials={apiKey:"TESTKEY_NO_LIVE_ACCESS_123456",apiSecret:"TEST_SECRET_ONLY_FOR_FIXTURES_123456",
+ passphrase:"TEST_PASSPHRASE"};
+const id="veto_ABC1234567";
+const order={venue:"bybit",mode:"testnet",symbol:"BTCUSDT",side:"BUY",
+ quantity:"0.0002",limitPrice:"100000",clientOrderId:id,
+ decisionId:"69a4a9fd-94fa-4a92-8961-75ea3f503613"};
+const serverResponse=(payload)=>({ok:true,text:async()=>JSON.stringify(payload)});
+const fakeFetch=(payload,calls)=>{
+ return async(url,init)=>{
+  calls.push({url,init});
+  return serverResponse(typeof payload==="function"?payload(url,init):payload);
+ };
+};
+
+test("Bybit testnet order create uses signed POST with IOC, no leverage and immutable client ID",async()=>{
+ const calls=[];
+ const ack=await venue.submitSpotIocLimit(order,credentials,
+  fakeFetch({retCode:0,result:{orderId:"provider_bybit_123",orderLinkId:id}},calls));
+ assert.equal(ack.state,"ACCEPTED_NOT_FILLED");
+ assert.equal(ack.exchangeOrderId,"provider_bybit_123");
+ assert.equal(calls.length,1);
+ assert.match(calls[0].url,/^https:\/\/api-testnet\.bybit\.com\/v5\/order\/create$/);
+ const body=JSON.parse(calls[0].init.body);
+ assert.equal(body.timeInForce,"IOC");
+ assert.equal(body.isLeverage,"0");
+ assert.equal(body.orderLinkId,id);
+ assert.equal(body.category,"spot");
+ assert.equal(calls[0].init.headers["X-BAPI-API-KEY"],credentials.apiKey);
+ assert.ok(calls[0].init.headers["X-BAPI-SIGN"]);
+});
+
+test("Bybit timeout, overload and missing provider ID never become confirmed rejection or ACK",async()=>{
+ for(const code of [10000,10006,10016,500000,110072]){
+  const calls=[];
+  const ack=await venue.submitSpotIocLimit(order,credentials,
+   fakeFetch({retCode:code,result:{}},calls));
+  assert.equal(ack.state,"UNKNOWN",String(code));
+  assert.equal(calls.length,1);
+ }
+ const noId=await venue.submitSpotIocLimit(order,credentials,
+  fakeFetch({retCode:0,result:{orderLinkId:id}},[]));
+ assert.equal(noId.state,"UNKNOWN");
+ const badId=await venue.submitSpotIocLimit(order,credentials,
+  fakeFetch({retCode:0,result:{orderId:"provider_bybit_123",orderLinkId:"wrong"}},[]));
+ assert.equal(badId.state,"UNKNOWN");
+ const reject=await venue.submitSpotIocLimit(order,credentials,
+  fakeFetch({retCode:110007,result:{}},[]));
+ assert.equal(reject.state,"REJECTED");
+});
+
+test("OKX demo uses cash IOC, signed header and maps 50004 to UNKNOWN",async()=>{
+ const intent={...order,venue:"okx"};
+ const calls=[];
+ const accepted=await venue.submitSpotIocLimit(intent,credentials,
+  fakeFetch({code:"0",data:[{sCode:"0",clOrdId:id,ordId:"987654321012345"}]},calls));
+ assert.equal(accepted.state,"ACCEPTED_NOT_FILLED");
+ assert.equal(accepted.exchangeOrderId,"987654321012345");
+ assert.equal(calls.length,1);
+ assert.match(calls[0].url,/\/api\/v5\/trade\/order$/);
+ const body=JSON.parse(calls[0].init.body);
+ assert.equal(body.tdMode,"cash");
+ assert.equal(body.ordType,"ioc");
+ assert.equal(body.clOrdId,id);
+ assert.equal(calls[0].init.headers["x-simulated-trading"],"1");
+ assert.ok(calls[0].init.headers["OK-ACCESS-SIGN"]);
+ for(const payload of [
+  {code:"50004",data:[]},
+  {code:"0",data:[{sCode:"50004",clOrdId:id}]},
+  {code:"0",data:[{sCode:"0",clOrdId:id}]},
+ ]){
+  const status=await venue.submitSpotIocLimit(intent,credentials,fakeFetch(payload,[]));
+  assert.equal(status.state,"UNKNOWN");
+ }
+ const rejected=await venue.submitSpotIocLimit(intent,credentials,
+  fakeFetch({code:"0",data:[{sCode:"51121",clOrdId:id}]},[]));
+ assert.equal(rejected.state,"REJECTED");
+});
+
+test("Binance Spot Testnet uses signed IOC query and requires safe provider order ID",async()=>{
+ const intent={...order,venue:"binance"};
+ const calls=[];
+ const accepted=await venue.submitSpotIocLimit(intent,credentials,
+  fakeFetch({clientOrderId:id,orderId:123456789012},calls));
+ assert.equal(accepted.state,"ACCEPTED_NOT_FILLED");
+ assert.equal(accepted.exchangeOrderId,"123456789012");
+ assert.equal(calls.length,1);
+ assert.match(calls[0].url,/^https:\/\/testnet\.binance\.vision\/api\/v3\/order\?/);
+ const query=new URL(calls[0].url).searchParams;
+ assert.equal(query.get("newClientOrderId"),id);
+ assert.equal(query.get("timeInForce"),"IOC");
+ assert.equal(query.get("type"),"LIMIT");
+ assert.ok(query.get("signature"));
+ assert.equal(calls[0].init.headers["X-MBX-APIKEY"],credentials.apiKey);
+ for(const payload of [
+  {clientOrderId:id,orderId:Number.MAX_SAFE_INTEGER+4},
+  {clientOrderId:id},
+  {clientOrderId:"different",orderId:123},
+ ]){
+  const status=await venue.submitSpotIocLimit(intent,credentials,fakeFetch(payload,[]));
+  assert.equal(status.state,"UNKNOWN");
+ }
+});
+
+test("Bybit missing realtime order falls back to history and keeps partial IOC fill",async()=>{
+ const responses=[
+  {retCode:0,result:{list:[]}},
+  {retCode:0,result:{list:[{
+   orderLinkId:id,orderId:"bybit_777",orderStatus:"PartiallyFilledCanceled",
+   cumExecQty:"0.0001",
+  }]}},
+ ];
+ const calls=[];
+ const status=await venue.querySpotOrder({...order,exchangeOrderId:"bybit_777"},
+  credentials,async(url,init)=>{
+   calls.push({url,init});
+   const response=responses.shift();
+   if(!response)throw Error("UNEXPECTED_THIRD_REQUEST");
+   return serverResponse(response);
+  });
+ assert.equal(status.state,"PARTIALLY_FILLED_CANCELLED");
+ assert.equal(status.executedQuantity,"0.0001");
+ assert.equal(status.exchangeOrderId,"bybit_777");
+ assert.equal(calls.length,2);
+ assert.match(calls[0].url,/\/v5\/order\/realtime\?/);
+ assert.match(calls[1].url,/\/v5\/order\/history\?/);
+ assert.equal(calls.filter(c=>c.init.method!=="GET").length,0);
+});
+
+test("OKX reconciliation locates known immutable ordId and enforces linked clOrdId",async()=>{
+ const intent={...order,venue:"okx",exchangeOrderId:"555000"};
+ const calls=[];
+ const state=await venue.querySpotOrder(intent,credentials,
+  fakeFetch({code:"0",data:[{
+   ordId:"555000",clOrdId:id,state:"filled",accFillSz:"0.0002",
+  }]},calls));
+ assert.equal(state.state,"FILLED");
+ assert.equal(state.executedQuantity,"0.0002");
+ assert.match(calls[0].url,/ordId=555000/);
+ assert.equal(calls[0].url.includes("clOrdId="+id),false);
+ await assert.rejects(venue.querySpotOrder(intent,credentials,
+  fakeFetch({code:"0",data:[{
+   ordId:"555000",clOrdId:"another_order",state:"filled",accFillSz:"0.0002",
+  }]},[])),/ORDER_ID_MISMATCH/);
+});
