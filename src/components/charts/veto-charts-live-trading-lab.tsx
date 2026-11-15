@@ -528,8 +528,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
       <RefreshCw size={15}/>{t(ru,"Обновить","Refresh")}</button></div>
      {pendingHistoryTruncated&&<p className="vc-ex-modal-warning" role="alert">
        <ShieldAlert size={15}/>{t(ru,
-        "Более 200 незавершённых ордеров: список неполный. Не удаляйте ключ до полной сверки оператором.",
-        "More than 200 pending orders: this list is incomplete. Keep the API key until an operator reconciles the full queue.")}
+        "Показано до 200 незавершённых ордеров; список может быть неполным. Не удаляйте ключ до полной сверки.",
+        "Showing up to 200 pending orders; the list may be incomplete. Keep the API key until the full queue is reconciled.")}
       </p>}
      {orderHistory.length===0?<p className="vc-ex-order-history-empty">
       {t(ru,"Здесь появятся подтверждённые записи тестового журнала.",
