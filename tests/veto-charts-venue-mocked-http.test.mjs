@@ -107,6 +107,10 @@ test("OKX demo uses cash IOC, signed header and maps 50004 to UNKNOWN",async()=>
  assert.equal(body.clOrdId,id);
  assert.equal(calls[0].init.headers["x-simulated-trading"],"1");
  assert.ok(calls[0].init.headers["OK-ACCESS-SIGN"]);
+ const expTime=Number(calls[0].init.headers["expTime"]);
+ assert.ok(Number.isSafeInteger(expTime));
+ assert.ok(expTime>Date.now()&&expTime<=Date.now()+2100,
+  "OKX order expires after roughly two seconds");
  for(const payload of [
   {code:"50004",data:[]},
   {code:"0",data:[{sCode:"50004",clOrdId:id}]},
