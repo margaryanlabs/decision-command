@@ -46,3 +46,65 @@ These are direct GitHub-blob/code checks, **not actual Node full-suite results**
 4. Stage on isolated Node QA with `LIVE OFF`, payment OFF and HELIX pilot scheduler OFF.
 5. Review current moving source-branch HEADs again before integrating any further delta.
 6. Release needs separate acceptance, rollback point and real device QA. Until then **NO-GO**.
+
+## V202 security, venue timestamp and recovery corrections (this audit)
+
+All work below is in the dedicated Draft PR branch, not Render production:
+
+1. **Credential rotation TOCTOU eliminated in server source.** Replacing an
+   existing encrypted exchange key now calls `vc_live_rotate_exchange_credentials`.
+   Its review-only SQL contract takes `vc_live_exchange_accounts FOR UPDATE`
+   (the same lock as reservation/dispatch), validates previously observed
+   state/time/fingerprint and transactionally rechecks every in-flight order
+   and unresolved incident before overwriting credentials. If the new RPC is
+   not deployed, **existing-key rotation fails closed** with a readable UI
+   error; first-time TESTNET connection remains available if separately enabled.
+   SQL proposal: `sql-proposals/V201_ATOMIC_EXCHANGE_KEY_ROTATION_REVIEW_ONLY.sql`.
+   **NOT APPLIED** to production Supabase.
+
+2. **Undated Binance quote freshness:** Timestamp now records outbound HTTP
+   request START, not its delayed completion. Exchange rules and multi-request
+   signed spot funds use the same conservative start-time policy.
+   Supported by additional mocked HTTP regression cases (Binance quote,
+   Binance account funds, Bybit multi-HTTP quote of free spot funds).
+
+3. **Binance numeric exchange order IDs:** Reconciliation converts only
+   safely representable integer JSON `orderId` values to exact strings.
+   Unsafe rounded integers produce `VENUE_ORDER_ID_INVALID`, never
+   a confirmed fill with a corrupt provider identity.
+
+4. **Passive recovery starvation:** The previous oldest-three scan could
+   indefinitely starve newer pending `UNKNOWN` orders. New read-only
+   count + bounded sorted range with low-discrepancy periodic selection
+   attempts at most 3 TESTNET reconciliations per call and never submits,
+   amends or cancels orders. Simulated scheduling of 15s/60s/300s intervals
+   (4–999 pending rows) reached all pages. It is a **mitigation**, not a
+   durable exactly-once scheduler or guaranteed fair distributed queue.
+
+5. **Safer UI:** Unexpected upstream errors cannot be rendered verbatim,
+   TESTNET API-key permission copy no longer claims withdrawal privileges
+   are inherently absent. Four key-rotation errors have localized messages.
+
+6. **Supabase ACL triage:** Real security-advisor results and read-only SQL
+   function definitions reviewed. The public Paper observer functions have
+   explicit public-owner boundaries. 3 anon definer, 10 authenticated
+   definer and 22 no-policy RLS notices require purpose-specific tests,
+   not mass `REVOKE`. See `V202_SUPABASE_SECURITY_TRIAGE_20261115.md`.
+   No production schema, Auth or grants were changed.
+
+7. **New regression contracts** added to the mandatory
+   `npm run test:charts-live-spot` group:
+   `veto-charts-v202-key-rotation.test.mjs`, expanded mocked
+   HTTP tests and passive recovery cadence tests. The prebuild command
+   already invokes this group and V201 + HELIX suites.
+
+## Verification caveats after these changes
+- 14/14 exact-GitHub-blob static safety assertions passed;
+  a standalone Node 22 algorithmic simulation of 15s/60s/300s recovery
+  page cadence also passed up to 999 pending entries.
+- **Full repository TypeScript, locked npm install, React build, Chromium,
+  signed API testnet credentials, concurrent Postgres transaction fixtures,
+  E2E browser/Auth/RLS, live exchange fills and full CI were NOT run.**
+- Production Render currently remains V190; LIVE money release constant
+  and HELIX funding gate remain false. Do not merge/deploy or advertise
+  safety certification until full acceptance.
