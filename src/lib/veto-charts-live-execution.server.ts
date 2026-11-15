@@ -474,6 +474,27 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
    clientOrderId,exchangeOrderId:typeof order.exchange_order_id==="string"?
     order.exchange_order_id:null,
   },decrypt(account));
+  // Venue REST caches and replicas can briefly return an older order status
+  // after a fill. Do not regress our persisted state nor falsely trip the
+  // circuit breaker on a benign OPEN or UNKNOWN snapshot.
+  if(status.state==="UNKNOWN"||status.state==="OPEN"){
+   const prior=await db().from("vc_live_order_intents")
+    .select("state,executed_quantity,exchange_order_id")
+    .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
+   if(prior.error||!prior.data)
+    return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
+   const previous=String(prior.data.state);
+   if(["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"].includes(previous)||
+      (previous==="PARTIALLY_FILLED"&&status.state==="OPEN")){
+    const savedQuantity=prior.data.executed_quantity===null?null:
+     String(prior.data.executed_quantity);
+    return {ok:true,status:{
+     ...status,state:previous,executedQuantity:savedQuantity,
+     exchangeOrderId:prior.data.exchange_order_id===null?null:
+      String(prior.data.exchange_order_id),
+    },source:"PERSISTED_NON_REGRESSING_OBSERVATION"} as const;
+   }
+  }
   if(status.state!=="UNKNOWN"){
    const result=await recordState(ownerId,clientOrderId,status.state,
     status.exchangeOrderId,status.executedQuantity);
