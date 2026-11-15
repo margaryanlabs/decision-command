@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {advanceHelixPaper,applyHelixPaperFunding,HELIX_PAPER_POLICY} from "../src/domain/veto-helix-paper-simulator.ts";
 import {captureBinanceHelixSnapshot,HelixFeedError} from "../src/domain/veto-helix-binance-feed.ts";
 const t=1_800_000_000_000;
@@ -172,4 +173,37 @@ test("HELIX paper risk budget is capped independently of an inflated research ve
     2*(HELIX_PAPER_POLICY.assumedTakerFeeBps+
        HELIX_PAPER_POLICY.assumedAdverseSlippageBps)/10_000;
   assert.ok(output.fill.notionalUsd*maxLossFraction<=25.01);
+});
+
+test("HELIX RISK_HALTED run is flattened on first healthy new observation",()=>{
+  const opened=advanceHelixPaper(run(),quote(),verdict(),"decision_alpha_001");
+  const halted={...opened.next,status:"RISK_HALTED"};
+  const closed=advanceHelixPaper(halted,quote(t+60_000,99.8,99.82),null,null);
+  assert.equal(closed.action,"CLOSE");
+  assert.equal(closed.fill.reason,"RISK_HALT_PROTECTIVE_EXIT");
+  assert.equal(closed.next.status,"RISK_HALTED");
+  assert.equal(closed.next.open,null);
+});
+test("HELIX Edge is disabled and bound to Charts-only Supabase with no legacy worker mutations",()=>{
+  const edge=readFileSync("supabase/functions/veto-helix-paper-worker/index.ts","utf8");
+  assert.match(edge,/HELIX_PAPER_ENABLED/);
+  assert.match(edge,/HELIX_PAPER_MODE/);
+  assert.match(edge,/https:\/\/zomtqhwbkzvgbaxfzxvs.supabase.co/);
+  assert.match(edge,/vc_helix_paper_worker_list/);
+  assert.match(edge,/vc_helix_paper_commit/);
+  assert.doesNotMatch(edge,/veto_chart_paper_worker_record/);
+  assert.doesNotMatch(edge,/fapi\/v1\/order|placeOrder|apiSecret|secretKey/);
+});
+test("HELIX SQL proposal is Charts-only, service role writer and owner-scoped RLS",()=>{
+  const sql=readFileSync("docs/HELIX_PAPER_STORAGE_SQL_PROPOSAL.sql","utf8");
+  assert.match(sql,/REVIEW DOCUMENT, NOT AN APPLIED MIGRATION/);
+  assert.match(sql,/ENABLE ROW LEVEL SECURITY/g);
+  assert.match(sql,/auth\.uid\(\)/);
+  assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.vc_helix_paper_commit/);
+  assert.match(sql,/TO service_role/);
+  assert.match(sql,/FOR UPDATE/);
+  assert.match(sql,/HELIX_SEQUENCE_CONFLICT/);
+  assert.match(sql,/pg_catalog\.sha256/);
+  assert.doesNotMatch(sql,/cron\.schedule\(/);
+  assert.doesNotMatch(sql,/veto_chart_paper_agents|veto_chart_paper_fills|vc_billing_orders/);
 });
