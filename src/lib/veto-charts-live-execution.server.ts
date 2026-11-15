@@ -100,6 +100,12 @@ export async function connectChartsExchange(args:{
   if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
   if((pending.count??0)>0)
    return {ok:false,code:"KEY_ROTATION_BLOCKED_OPEN_ORDERS"} as const;
+  const incident=await db().from("vc_live_exchange_incidents")
+   .select("id",{count:"exact",head:true}).eq("owner_id",args.ownerId)
+   .eq("account_id",existing.data.id).is("resolved_at",null);
+  if(incident.error)return {ok:false,code:"INCIDENT_LEDGER_UNAVAILABLE"} as const;
+  if((incident.count??0)>0)
+   return {ok:false,code:"UNRESOLVED_EXCHANGE_INCIDENT"} as const;
  }
  if(!await verifySpotCredentials(args.venue,args.mode,args.credentials))
   return {ok:false,code:"EXCHANGE_CREDENTIALS_NOT_VERIFIED"} as const;
@@ -127,16 +133,22 @@ export async function listChartsExchanges(ownerId:string){
  if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
  // Owner-scoped metadata only. No ciphertext, no API key fingerprints or
  // secret material. Durable order history enables reconciliation after refresh.
- const [accounts,orders]=await Promise.all([
+ const [accounts,orders,incidents]=await Promise.all([
   db().from("vc_live_exchange_accounts")
    .select("id,venue,mode,status,created_at,updated_at")
    .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20),
   db().from("vc_live_order_intents")
    .select("account_id,client_order_id,venue,mode,symbol,side,quantity,limit_price,state,executed_quantity,created_at,updated_at")
    .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(50),
+  db().from("vc_live_exchange_incidents")
+   .select("account_id,client_order_id,code,occurrences,first_seen,last_seen")
+   .eq("owner_id",ownerId).is("resolved_at",null)
+   .order("last_seen",{ascending:false}).limit(20),
  ]);
- if(accounts.error||orders.error)return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
- return {ok:true,accounts:accounts.data??[],orders:orders.data??[]} as const;
+ if(accounts.error||orders.error||incidents.error)
+  return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ return {ok:true,accounts:accounts.data??[],orders:orders.data??[],
+  incidents:incidents.data??[]} as const;
 }
 async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
  if(!available()||!safeId(ownerId)||!safeId(accountId))return null;
@@ -223,6 +235,13 @@ export async function revokeChartsExchange(ownerId:string,accountId:string){
   ok:false,code:"RECONCILE_BEFORE_KEY_ERASURE",
   pendingOrders:pending.count,account:{id:accountId,status:"PAUSED"},
  } as const;
+ const incidents=await db().from("vc_live_exchange_incidents")
+  .select("id",{count:"exact",head:true}).eq("owner_id",ownerId)
+  .eq("account_id",accountId).is("resolved_at",null);
+ if(incidents.error)return {ok:false,code:"INCIDENT_LEDGER_UNAVAILABLE"} as const;
+ if((incidents.count??0)>0)
+  return {ok:false,code:"UNRESOLVED_INCIDENT_REQUIRES_REVIEW",
+   incidents:incidents.count,account:{id:accountId,status:"PAUSED"}} as const;
  const {data,error}=await db().from("vc_live_exchange_accounts")
   .update({status:"REVOKED",encrypted_credentials:null,
    updated_at:new Date().toISOString()})
@@ -268,7 +287,10 @@ async function recordState(ownerId:string,clientOrderId:string,state:string,
  if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
  if(data==="UPDATED"||data==="ALREADY_TERMINAL")
   return data as "UPDATED"|"ALREADY_TERMINAL";
- throw Error("LEDGER_OBSERVATION_REJECTED");
+ const codes=new Set(["EXCHANGE_ORDER_ID_MISMATCH",
+  "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION","TERMINAL_FILL_CONFLICT"]);
+ throw Error(typeof data==="string"&&codes.has(data)?
+  data:"LEDGER_OBSERVATION_REJECTED");
 }
 /** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
 export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
@@ -382,6 +404,25 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    clientOrderId:intent.clientOrderId} as const;
  }
 }
+/** Persist immutable reconciliation anomaly and atomically halt all new orders
+ * for this account before returning to the user or passive worker.
+ * This must never send any venue trade instruction.
+ */
+async function haltOnExchangeIncident(ownerId:string,accountId:string,
+ clientOrderId:string,code:string){
+ const allowed=new Set(["ORDER_ID_MISMATCH","EXCHANGE_ORDER_ID_MISMATCH",
+  "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION",
+  "LEDGER_OBSERVATION_REJECTED","TERMINAL_FILL_CONFLICT",
+  "INCONSISTENT_TERMINAL_RESULT","RECONCILIATION_ACCOUNT_MISMATCH"]);
+ const safeCode=allowed.has(code)?code:"LEDGER_OBSERVATION_REJECTED";
+ try{
+  const {data,error}=await db().rpc("vc_live_report_exchange_incident",{
+   p_owner_id:ownerId,p_account_id:accountId,
+   p_client_order_id:clientOrderId,p_code:safeCode,
+  });
+  return !error&&data==="INCIDENT_RECORDED_ACCOUNT_PAUSED";
+ }catch{return false;}
+}
 export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:string){
  if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
   return {ok:false,code:"INVALID_REQUEST"} as const;
@@ -433,6 +474,23 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
     if(!["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"]
       .includes(finalState))
      return {ok:false,code:"LEDGER_TERMINAL_STATE_INVALID"} as const;
+    const storedFill=persisted.data.executed_quantity===null?null:
+     String(persisted.data.executed_quantity);
+    const storedOrder=persisted.data.exchange_order_id===null?null:
+     String(persisted.data.exchange_order_id);
+    const terminalStates=new Set(["FILLED","CANCELLED",
+     "REJECTED","PARTIALLY_FILLED_CANCELLED"]);
+    const contradiction=(storedOrder!==null&&status.exchangeOrderId!==null&&
+      storedOrder!==status.exchangeOrderId)||
+      (terminalStates.has(status.state)&&status.state!==finalState)||
+      (terminalStates.has(status.state)&&storedFill!==null&&
+       status.executedQuantity!==null&&storedFill!==status.executedQuantity);
+    if(contradiction){
+     const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+      clientOrderId,"INCONSISTENT_TERMINAL_RESULT");
+     return {ok:false,code:halted?
+      "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+    }
     return {ok:true,status:{
      ...status,state:finalState,
      executedQuantity:persisted.data.executed_quantity===null?null:
@@ -443,5 +501,17 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
    }
   }
   return {ok:true,status,source:"EXCHANGE_OBSERVATION"} as const;
- }catch{return {ok:false,code:"RECONCILIATION_UNAVAILABLE"} as const;}
+ }catch(e){
+  const message=e instanceof Error?e.message:"";
+  const anomaly=new Set(["ORDER_ID_MISMATCH","EXCHANGE_ORDER_ID_MISMATCH",
+   "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION",
+   "LEDGER_OBSERVATION_REJECTED","TERMINAL_FILL_CONFLICT"]);
+  if(anomaly.has(message)){
+   const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+    clientOrderId,message);
+   return {ok:false,code:halted?
+    "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+  }
+  return {ok:false,code:"RECONCILIATION_UNAVAILABLE"} as const;
+ }
 }
