@@ -26,3 +26,49 @@
 @media(max-width:520px){.v169-actions{flex-direction:column;align-items:stretch}.v169-actions button{width:100%}.v169-research-body{padding:12px}
  .v169-research-toggle{flex-wrap:wrap;padding:12px}}
 @media(prefers-reduced-motion:reduce){.v169-research-desk *{animation:none!important;transition:none!important}}
+
+
+/* V188 / Read the decision first. Technical protocol and server diagnostics are opt-in. */
+.v169-research-desk .v188-research-verdict{
+ display:flex;flex-direction:column;gap:9px;
+ padding:17px 18px;margin:0 0 14px;border-radius:13px;
+ border:1px solid #4a403f;background:linear-gradient(118deg,#251d1e,#171819);
+}
+.v169-research-desk .v188-research-verdict>span{
+ color:#d1a09a;font:720 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;
+}
+.v169-research-desk .v188-research-verdict strong{
+ color:#f6f0ee;font-size:clamp(17px,2.4vw,22px);font-weight:730;letter-spacing:-.025em;line-height:1.3;
+}
+.v169-research-desk .v188-research-verdict p{
+ color:#bcb6b8;font-size:12px;line-height:1.6;margin:0;
+}
+.v169-research-desk .v188-research-advanced{
+ border:1px solid #36383b;border-radius:12px;
+ background:#111314;margin-top:13px;overflow:hidden;
+}
+.v169-research-desk .v188-research-advanced>summary{
+ list-style:none;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;cursor:pointer;min-height:48px;padding:13px 16px;
+ color:#d1cdd0;font-size:12px;font-weight:680;
+}
+.v169-research-desk .v188-research-advanced>summary::-webkit-details-marker{display:none}
+.v169-research-desk .v188-research-advanced>summary svg{flex:0 0 auto;color:#ca8f85;transition:transform .2s}
+.v169-research-desk .v188-research-advanced[open]>summary svg{transform:rotate(180deg)}
+.v169-research-desk .v188-research-advanced>summary:focus-visible{
+ outline:2px solid #ec9188;outline-offset:-2px;
+}
+.v169-research-desk .v188-research-advanced-body{
+ border-top:1px solid #303235;padding:14px;display:flex;flex-direction:column;gap:16px;min-width:0;
+}
+.v169-research-desk .v188-research-advanced-body .v172-source-check,
+.v169-research-desk .v188-research-advanced-body .v174-outcome-desk{
+ max-width:100%;min-width:0;
+}
+@media(max-width:520px){
+ .v169-research-desk .v188-research-verdict{padding:15px}
+ .v169-research-desk .v188-research-advanced-body{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .v169-research-desk .v188-research-advanced>summary svg{transition:none}
+}
