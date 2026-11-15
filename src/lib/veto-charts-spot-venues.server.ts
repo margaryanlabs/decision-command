@@ -1,6 +1,7 @@
 import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
+import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
 
 export type ExchangeCredentials = {
   apiKey:string; apiSecret:string; passphrase?:string;
@@ -228,4 +229,64 @@ export async function verifySpotCredentials(
   const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",{},fetcher);
   return j["code"]==="0"&&Array.isArray(j["data"]);
  }catch{return false;}
+}
+
+/** Public symbol metadata, always fetched from the correct exchange environment.
+ * Never invent filters for missing fields. Each return is provenance-scoped to
+ * the venue, symbol and observation timestamp; callers must check freshness.
+ */
+export async function fetchSpotVenueRules(
+ venue:LiveVenue,mode:LiveMode,symbol:string,fetcher:Fetcher=fetch,
+):Promise<VenueSpotRules>{
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
+ const base=BASES[venue][mode];
+ const str=(x:unknown)=>typeof x==="string"&&x.length<=36?x:null;
+ if(venue==="binance"){
+  const j=await requestJson(fetcher,base+"/api/v3/exchangeInfo?symbol="+symbol);
+  const item=obj(list(j["symbols"])[0]);
+  if(item?.["symbol"]!==symbol||item["status"]!=="TRADING"||
+    item["isSpotTradingAllowed"]===false)
+   throw Error("VENUE_MARKET_DISABLED");
+  const filters=list(item["filters"]).map(obj);
+  const get=(type:string)=>filters.find(x=>x?.["filterType"]===type);
+  const lot=get("LOT_SIZE"),tick=get("PRICE_FILTER");
+  const min=get("MIN_NOTIONAL"),notional=get("NOTIONAL");
+  const minSize=str(lot?.["minQty"]),step=str(lot?.["stepSize"]),
+   pTick=str(tick?.["tickSize"]);
+  const minimum=str(notional?.["minNotional"]??min?.["minNotional"]);
+  if(!minSize||!step||!pTick||!minimum)throw Error("VENUE_FILTERS_MISSING");
+  return {venue,symbol,status:"TRADING",minQuantity:minSize,quantityStep:step,
+   tickSize:pTick,maxQuantity:str(lot?.["maxQty"]),
+   minNotional:minimum,maxNotional:str(notional?.["maxNotional"]),
+   minPrice:str(tick?.["minPrice"]),maxPrice:str(tick?.["maxPrice"]),
+   observedAt:Date.now()};
+ }
+ if(venue==="bybit"){
+  const j=await requestJson(fetcher,base+"/v5/market/instruments-info?category=spot&symbol="+symbol);
+  if(j["retCode"]!==0)throw Error("VENUE_MARKET_UNAVAILABLE");
+  const item=obj(list(obj(j["result"])?.["list"])[0]);
+  const lot=obj(item?.["lotSizeFilter"]),price=obj(item?.["priceFilter"]);
+  if(!item||item["symbol"]!==symbol||item["status"]!=="Trading")
+   throw Error("VENUE_MARKET_DISABLED");
+  const min=str(lot?.["minOrderAmt"]),step=str(lot?.["basePrecision"]),
+   tick=str(price?.["tickSize"]);
+  if(!min||!step||!tick)throw Error("VENUE_FILTERS_MISSING");
+  return {venue,symbol,status:"TRADING",minQuantity:step,
+   quantityStep:step,tickSize:tick,
+   maxQuantity:str(lot?.["maxLimitOrderQty"]??lot?.["maxOrderQty"]),
+   minNotional:min,maxNotional:null,minPrice:null,maxPrice:null,
+   observedAt:Date.now()};
+ }
+ const j=await requestJson(fetcher,base+"/api/v5/public/instruments?instType=SPOT&instId="+okxInstrument(symbol),
+  mode==="testnet"?{headers:{"x-simulated-trading":"1"}}:{});
+ if(j["code"]!=="0")throw Error("VENUE_MARKET_UNAVAILABLE");
+ const item=obj(list(j["data"])[0]);
+ if(!item||item["instId"]!==okxInstrument(symbol)||item["state"]!=="live")
+  throw Error("VENUE_MARKET_DISABLED");
+ const step=str(item["lotSz"]),tick=str(item["tickSz"]),minimum=str(item["minSz"]);
+ if(!step||!tick||!minimum)throw Error("VENUE_FILTERS_MISSING");
+ return {venue,symbol,status:"TRADING",minQuantity:minimum,
+  quantityStep:step,tickSize:tick,maxQuantity:null,
+  minNotional:"0",maxNotional:null,minPrice:null,maxPrice:null,
+  observedAt:Date.now()};
 }
