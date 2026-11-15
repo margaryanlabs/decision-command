@@ -13,7 +13,7 @@ export function v195QuoteSourceCaption(input: {
   ru: boolean;
 }): string {
   const {state,midAvailable,midEnabled,ru}=input;
-  if(midAvailable && state==="ready") return "MID · Hyperliquid";
+  if(midAvailable && state==="ready") return ru?"Ориентир MID · Hyperliquid":"Indicative MID · Hyperliquid";
   switch(state){
     case "replay": return ru?"Исторический срез · не live":"Historical replay · not live";
     case "stale": return ru?"Устаревшие свечи · не live":"Stale bars · not live";
