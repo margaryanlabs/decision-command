@@ -28,7 +28,9 @@ export type HelixFundingHistoryResult={
   observedAt:number;
   settled:readonly HelixSettledFundingObservation[];
   source:"BINANCE_USDM_PUBLIC_FUNDING_HISTORY";
-  completeWithinRequestedWindow:true;
+  // Page under provider limit; NOT proof of a complete funding timeline.
+  pageExhaustedWithoutTruncation:true;
+  settlementScheduleVerified:false;
   actualAccountCashflow:false;
 };
 export class HelixFundingFeedError extends Error{
@@ -62,7 +64,8 @@ export async function captureHelixSettledFunding(
   const empty:HelixFundingHistoryResult={
     symbol,observedAt:now,settled:[],
     source:"BINANCE_USDM_PUBLIC_FUNDING_HISTORY",
-    completeWithinRequestedWindow:true,actualAccountCashflow:false,
+    pageExhaustedWithoutTruncation:true,settlementScheduleVerified:false,
+    actualAccountCashflow:false,
   };
   if(to<=sinceExclusive)return empty;
   const request=new URL("https://fapi.binance.com/fapi/v1/fundingRate");
