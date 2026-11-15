@@ -55,3 +55,39 @@ test("V202 submit and reconcile preserve exchange truth while catching ledger in
  const recovery=bridge.slice(bridge.indexOf("export async function reconcileChartsSpotIntent("));
  assert.doesNotMatch(recovery,/submitSpotIocLimit\(/);
 });
+
+test("V202 stale reconciliation catch never references try-scoped provider status",()=>{
+ const reconcile=bridge.slice(bridge.indexOf("export async function reconcileChartsSpotIntent("));
+ const recover=reconcile.indexOf("const saved=await db().from");
+ const terminal=reconcile.indexOf("const incidentCode=normalizeSpotIncidentCode(message)",recover);
+ assert.ok(recover>0&&terminal>recover);
+ const caught=reconcile.slice(recover,terminal);
+ assert.doesNotMatch(caught,/\.\.\.status\b/,
+  "A block-scoped provider status cannot be referenced inside the catch block");
+ assert.match(caught,/venue:order\.venue,clientOrderId/);
+ assert.match(caught,/state:String\(saved\.data\.state\)/);
+ assert.match(caught,/source:"PERSISTED_NON_REGRESSING_OBSERVATION"/);
+});
+
+test("V202 terminal ledger receipt takes precedence over later submit ACK",()=>{
+ const submit=bridge.slice(bridge.indexOf("export async function submitChartsSpotIntent("),
+  bridge.indexOf("async function haltOnExchangeIncident("));
+ const receipt=submit.indexOf("const receipt=await recordState(");
+ const terminal=submit.indexOf('if(receipt==="ALREADY_TERMINAL")');
+ const accepted=submit.indexOf('return {ok:ack.state==="ACCEPTED_NOT_FILLED"');
+ assert.ok(receipt>=0&&terminal>receipt&&accepted>terminal);
+ assert.match(submit.slice(terminal,accepted),/SUBMISSION_UNKNOWN_RECONCILE_FIRST/);
+ assert.equal((submit.match(/await submitSpotIocLimit\(/g)??[]).length,1,
+  "Exactly one immutable exchange POST per server submission");
+});
+
+test("V202 stale OPEN/UNKNOWN must not conceal immutable order identity mismatch",()=>{
+ const reconcile=bridge.slice(bridge.indexOf("export async function reconcileChartsSpotIntent("));
+ const entry=reconcile.indexOf('if(status.state==="UNKNOWN"||status.state==="OPEN")');
+ const guard=reconcile.indexOf('String(prior.data.exchange_order_id)!==status.exchangeOrderId',entry);
+ const early=reconcile.indexOf('source:"PERSISTED_NON_REGRESSING_OBSERVATION"',entry);
+ assert.ok(entry>0&&guard>entry&&early>guard,
+  "Provider ID mismatch must be handled before any benign stale-cache return");
+ assert.match(reconcile.slice(guard,early),/haltOnExchangeIncident\(/);
+ assert.match(reconcile.slice(guard,early),/EXCHANGE_ORDER_ID_MISMATCH/);
+});
