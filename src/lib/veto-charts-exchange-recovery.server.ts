@@ -7,9 +7,8 @@
  * can authorize it. This is a bounded TESTNET foundation, not a 24/7 daemon.
  */
 import "@tanstack/react-start/server-only";
-import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
-import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
-import {reconcileChartsSpotIntent} from "./veto-charts-live-execution.server";
+import {chartsServiceClient} from "./veto-charts-billing.server";
+import {reconcileChartsSpotIntent,chartsExchangeBackendReady} from "./veto-charts-live-execution.server";
 
 const RECOVERY_STATES=[
  "RESERVED","DISPATCHING","ACKNOWLEDGED",
@@ -22,8 +21,7 @@ export type SpotRecoveryResult={
 export async function recoverPendingTestnetSpotOrders():Promise<SpotRecoveryResult>{
  // Vault and Charts-only service key must exist even if exchange submission
  // flags are OFF: reconciliation must remain possible while paused.
- if(!chartsServiceReady()||!vetoChartsOwnerStorageConfig()||
-    !process.env["VETO_CHARTS_EXCHANGE_VAULT_KEY_B64"])
+ if(!chartsExchangeBackendReady())
   return {ok:false,code:"RECOVERY_UNAVAILABLE"};
  // Passive sweep is deliberately TESTNET-only. Never touch LIVE without a
  // separate certified server-to-server authorization boundary.
