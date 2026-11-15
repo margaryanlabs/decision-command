@@ -62,7 +62,7 @@ test("V201 Lens object inspection and trigger close Time Machine before opening"
   const s=src("src/components/charts/veto-charts-experience.tsx");
   assert.match(s,/if \(!openEvidence\) \{\s*setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\)/);
   assert.match(s,/if\(timelineOpen && window\.matchMedia\("\(max-width:700px\)"\)\.matches\)/);
-  assert.match(s,/setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\);\s*setLensExpanded\(false\);\s*setLensOpen\(true\)/);
+  assert.match(s,/setTimelineOpen\(false\);\s*setChartMoreOpen\(false\);\s*setChartModeOpen\(false\);\s*setPanelOpen\(false\);\s*setMoreOpen\(false\);\s*setLensExpanded\(false\);\s*setLensOpen\(true\)/);
 });
 test("V201 preserves V195 MID and V200 safe UTC, V194 Paper, V196 risk",()=>{
   const quote=src("src/components/charts/veto-live-mid-quote.tsx");
