@@ -53,6 +53,8 @@ try {
       viewport:{width,height:900},
       isMobile:mobile,hasTouch:mobile,
       reducedMotion:"reduce",locale:"ru-RU",
+      // Prevent service-worker interception from bypassing the QA request gate.
+      serviceWorkers:"block",
     });
     await context.addInitScript(clock=>{
       Date.now=()=>clock;
