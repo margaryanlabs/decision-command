@@ -7,13 +7,16 @@
  * clock. MID is intentionally unavailable. No API keys, account or orders.
  */
 import assert from "node:assert/strict";
-import {spawn} from "node:child_process";
+import {execFileSync,spawn} from "node:child_process";
 import {mkdir,writeFile} from "node:fs/promises";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
+import {classifyV205QaRequest} from "./helpers/veto-charts-v205-qa-network-policy.mjs";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
+const exactSha=execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim();
+assert.match(exactSha,/^[0-9a-f]{40}$/,"browser QA must be bound to an exact Git commit");
 const address="http://127.0.0.1:4474";
 const recorded=JSON.parse(readFileSync(root+"tests/fixtures/charts-hyperliquid-request.json","utf8"));
 const candleData=readFileSync(root+"tests/fixtures/charts-hyperliquid-btc-4h.json","utf8");
@@ -50,6 +53,8 @@ try {
       viewport:{width,height:900},
       isMobile:mobile,hasTouch:mobile,
       reducedMotion:"reduce",locale:"ru-RU",
+      // Prevent service-worker interception from bypassing the QA request gate.
+      serviceWorkers:"block",
     });
     await context.addInitScript(clock=>{
       Date.now=()=>clock;
@@ -64,25 +69,68 @@ try {
     },recorded.req.endTime);
     // Real recorded bars, deliberately failed MID. A status-ready closed
     // candle must NEVER be relabeled as a live exchange execution price.
-    await context.route("https://api.hyperliquid.xyz/info",route=>{
+    // V205: route EVERY request through a fail-closed allowlist. Nothing
+    // except this local build and the exact pinned public info endpoint can
+    // leave the browser. No Supabase, billing, live orders or unknown feeds.
+    const blockedExternal=[];
+    const fixtureCalls={candles:0,mid:0,otherInfo:0,binanceSpot:0,binanceUsdm:0,marketStream:0};
+    // The real V54 market strip opens this exact public Hyperliquid socket.
+    // Route it as a locally unavailable stream. Unknown WebSockets still
+    // count as forbidden egress and block QA; no live data is invented.
+    await context.routeWebSocket("**/*",socket=>{
+      const url=socket.url();
+      const policy=classifyV205QaRequest(url,"WEBSOCKET",address);
+      if(policy==="FIXTURE_UNAVAILABLE"){
+        fixtureCalls.marketStream++;
+        return socket.close();
+      }
+      blockedExternal.push({host:new URL(url).hostname,method:"WEBSOCKET"});
+      socket.close();
+    });
+    await context.route("**/*",route=>{
+      const requestUrl=route.request().url();
+      const requestMethod=route.request().method();
+      const policy=classifyV205QaRequest(requestUrl,requestMethod,address);
+      if(policy==="LOCAL")return route.continue();
+      if(policy==="FIXTURE_UNAVAILABLE"){
+        // These two optional catalog lookups are initiated unconditionally
+        // by the real Charts app. Simulate an honest unavailable source:
+        // never forward to Binance and never advertise a successful listing.
+        const host=new URL(requestUrl).hostname;
+        if(host==="data-api.binance.vision")fixtureCalls.binanceSpot++;
+        else fixtureCalls.binanceUsdm++;
+        return route.fulfill({
+          status:503,contentType:"application/json",
+          body:JSON.stringify({code:"FIXTURE_SOURCE_UNAVAILABLE"}),
+        });
+      }
+      if(policy!=="FIXTURE_ONLY"){
+        const url=new URL(requestUrl);
+        blockedExternal.push({host:url.hostname,method:requestMethod});
+        return route.abort("blockedbyclient");
+      }
       let request;
       try{request=route.request().postDataJSON()}catch{
         return route.fulfill({status:400,body:"Invalid fixture request"});
       }
-      if(request?.type==="meta")return route.fulfill({
+      if(request?.type==="meta"){fixtureCalls.otherInfo++;return route.fulfill({
         contentType:"application/json",
         body:JSON.stringify({universe:["BTC","ETH","SOL"].map(name=>({name}))}),
-      });
-      if(request?.type==="spotMeta")return route.fulfill({
+      });}
+      if(request?.type==="spotMeta"){fixtureCalls.otherInfo++;return route.fulfill({
         contentType:"application/json",body:JSON.stringify({tokens:[],universe:[]}),
-      });
-      if(request?.type==="allMids")return route.fulfill({
+      });}
+      if(request?.type==="allMids"){
+        fixtureCalls.mid++;
+        return route.fulfill({
         status:503,body:"MID deliberately unavailable in V204 replay fixture",
-      });
+        });
+      }
       if(request?.type==="candleSnapshot" && request.req?.coin==="BTC" &&
-         request.req?.interval==="4h")return route.fulfill({
-        contentType:"application/json",body:candleData,
-      });
+         request.req?.interval==="4h"){
+        fixtureCalls.candles++;
+        return route.fulfill({contentType:"application/json",body:candleData});
+      }
       return route.fulfill({status:503,body:"Outside recorded historical fixture"});
     });
     const page=await context.newPage();
@@ -184,13 +232,26 @@ try {
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),
         false,`horizontal overflow on ${width}px`);
+      assert.ok(fixtureCalls.candles>0,"the chart must actually consume recorded OHLCV");
+      assert.ok(fixtureCalls.mid>0,"the MID outage must actually be exercised");
+      assert.ok(fixtureCalls.binanceSpot>0 && fixtureCalls.binanceUsdm>0,
+        "optional Binance source outages must be handled locally, not leaked to the network");
+      assert.ok(fixtureCalls.marketStream>0,
+        "the real V54 market strip's known public stream must be observed as unavailable");
+      // Offline market stream must NEVER become a LIVE executions/L2 signal.
+      const stream=page.locator("[data-v54-live-market] .v54-indicator");
+      await stream.waitFor({state:"attached",timeout:12000});
+      assert.notEqual((await stream.innerText()).trim(),"LIVE",
+        "a closed fixture-only socket cannot certify live trades and order book");
+      assert.deepEqual(blockedExternal,[],
+        "no unmocked external browser egress is allowed in source-pinned QA");
       assert.deepEqual(exceptions,[],"uncaught React errors on integrated Charts");
       await page.screenshot({path:fileURLToPath(new URL(`v204-charts-${width}.png`,outputDir)),
         animations:"disabled",fullPage:false});
-      outcomes.push({width,status:"PASS",bars,last,source:"RECORDED_CLOSED_OHLCV",mid:"UNAVAILABLE"});
+      outcomes.push({width,status:"PASS",bars,last,source:"RECORDED_CLOSED_OHLCV",mid:"UNAVAILABLE",fixtureCalls:{...fixtureCalls},blockedExternalCount:0});
       console.log(`PASS V204 integrated React /veto-charts/ ${width}px`);
     }catch(error){
-      outcomes.push({width,status:"FAIL",reason:String(error).slice(0,1000)});
+      outcomes.push({width,status:"FAIL",reason:String(error).slice(0,1000),fixtureCalls:{...fixtureCalls},blockedExternal:blockedExternal.slice(0,20)});
       try{await page.screenshot({
         path:fileURLToPath(new URL(`v204-error-${width}.png`,outputDir)),
         animations:"disabled",fullPage:false,
@@ -205,7 +266,7 @@ try {
   server.kill("SIGTERM");
   await writeFile(receiptPath,JSON.stringify({
     schemaVersion:1,artifact:"V204_ACTUAL_REACT_CHART_QA",
-    sourceSha:process.env.GITHUB_SHA??null,
+    sourceSha:exactSha,eventSha:process.env.GITHUB_SHA??null,
     productionCertified:false,
     method:"BUILT_REACT_ROUTE_RECORDED_CLOSED_CANDLES",
     results:outcomes,
