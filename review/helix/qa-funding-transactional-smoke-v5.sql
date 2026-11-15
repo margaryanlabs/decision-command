@@ -71,6 +71,15 @@ BEGIN
  IF second->>'state'<>'DUPLICATE' THEN
    RAISE EXCEPTION 'QA_FUNDING_REPLAY_NOT_DEDUPED'; END IF;
 
+ -- A later read of the same Binance economic settlement has a different
+ -- source-capture digest, but must not debit the account again.
+ SELECT public.vc_helix_paper_funding_commit(
+  rid,0,t1,0.0001,100,'Regular',event1,observed,captured,repeat('d',64))
+ INTO second;
+ IF second->>'state'<>'DUPLICATE' OR
+    second->>'original_source_sha256'<>repeat('a',64)
+ THEN RAISE EXCEPTION 'QA_FUNDING_LATE_CAPTURE_REPLAY_FAILED'; END IF;
+
  BEGIN
   PERFORM public.vc_helix_paper_funding_commit(
    rid,0,t1,0.0002,100,'Regular',event1,observed,captured,repeat('a',64));
