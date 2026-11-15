@@ -9,6 +9,11 @@ export type SpotAvailableFunds={
 };
 export type SpotFundsCheck={ok:true}|{ok:false;code:string};
 const DEC=/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
+// Malformed external wallet fields must never allocate arbitrarily large
+// BigInt values. Keep limits aligned with venue-rule decimal admission.
+const boundedMoneyDecimal=(value:unknown):value is string=>
+ typeof value==="string"&&value.length>0&&value.length<=50&&
+ DEC.test(value)&&value.replace(".","").replace(/^0+/,"").length<=32;
 const scale=(x:string)=>x.split(".")[1]?.length??0;
 const qtyUnits=(x:string,n:number)=>{const [a,b=""]=x.split(".");return BigInt(a+b.padEnd(n,"0"));};
 function aboveOrEqual(left:string,right:string):boolean{
@@ -25,7 +30,7 @@ export function assessSpotAvailableFunds(
     funds.observedAt>now||now-funds.observedAt>2000)
   return {ok:false,code:"ACCOUNT_BALANCE_STALE"};
  const {freeBase,freeUsdt}=funds;
- if(![freeBase,freeUsdt,intent.quantity,intent.limitPrice].every(x=>DEC.test(x)))
+ if(![freeBase,freeUsdt,intent.quantity,intent.limitPrice].every(boundedMoneyDecimal))
   return {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"};
  if(intent.side==="SELL")
   return aboveOrEqual(freeBase,intent.quantity)?{ok:true}:
