@@ -163,7 +163,7 @@ export async function submitSpotIocLimit(
   const providerId=typeof rawExchangeId==="number"?
    (Number.isSafeInteger(rawExchangeId)&&rawExchangeId>=0?
     String(rawExchangeId):null):
-   (typeof rawExchangeId==="string"&&/^\\d{1,20}$/.test(rawExchangeId)?
+   (typeof rawExchangeId==="string"&&/^\d{1,20}$/.test(rawExchangeId)?
     rawExchangeId:null);
   if(!providerId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
   return {venue,clientOrderId,exchangeOrderId:providerId,state:"ACCEPTED_NOT_FILLED"};
