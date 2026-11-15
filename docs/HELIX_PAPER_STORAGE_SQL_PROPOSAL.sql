@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.vc_helix_paper_ticks (
   prev_chain_hash text NOT NULL CHECK(prev_chain_hash ~ '^[0-9a-f]{64}$'),
   chain_hash text NOT NULL CHECK(chain_hash ~ '^[0-9a-f]{64}$'),
   event_jsonb jsonb NOT NULL CHECK(jsonb_typeof(event_jsonb)='object'),
+  state_after_jsonb jsonb NOT NULL CHECK(jsonb_typeof(state_after_jsonb)='object'),
   recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY(run_id,ordinal),
   UNIQUE(run_id,captured_at)
@@ -181,11 +182,11 @@ BEGIN
   END IF;
   v_hash:=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
     r.chain_hash||':'||p_source_sha256||':'||v_sequence::text||':'||
-      p_capture_at::text||':'||p_event::text,'UTF8')),'hex');
+      p_capture_at::text||':'||p_event::text||':'||p_next_state::text,'UTF8')),'hex');
   INSERT INTO public.vc_helix_paper_ticks(run_id,ordinal,captured_at,exchange_at,
-    source_sha256,prev_chain_hash,chain_hash,event_jsonb)
+    source_sha256,prev_chain_hash,chain_hash,event_jsonb,state_after_jsonb)
   VALUES(r.id,v_sequence,p_capture_at,p_exchange_at,
-    p_source_sha256,r.chain_hash,v_hash,p_event);
+    p_source_sha256,r.chain_hash,v_hash,p_event,p_next_state);
   UPDATE public.vc_helix_paper_runs SET
     state_jsonb=p_next_state,sequence=v_sequence,status=v_status,
     last_capture_at=p_capture_at,last_exchange_at=p_exchange_at,
