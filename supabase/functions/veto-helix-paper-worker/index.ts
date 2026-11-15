@@ -1,8 +1,8 @@
 /**
  * VETO HELIX / isolated, DISABLED-BY-DEFAULT forward PAPER coordinator.
  *
- * This is a deployment candidate, NOT a deployed worker:
- * - Only the independent Charts Supabase project is allowed.
+ * This source is scoped to the separate Charts QA project. Production disabled:
+ * - Only the independent Charts release QA Supabase project is allowed.
  * - Requires explicit HELIX_PAPER_ENABLED=true + private scheduler secret.
  * - Requires operator-provisioned vc_helix_paper_worker_list and
  *   vc_helix_paper_commit SQL RPCs; missing RPC => 503, NEVER fallback.
@@ -14,7 +14,7 @@ import {captureBinanceHelixSnapshot} from "../../../src/domain/veto-helix-binanc
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
 
-const CHARTS_ONLY="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
+const HELIX_QA_ONLY="https://gwkuwnjwlquolcnwlxug.supabase.co";
 const json=(payload:unknown,status=200)=>new Response(JSON.stringify(payload),{
   status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},
 });
@@ -50,7 +50,7 @@ Deno.serve(async(request:Request)=>{
   const origin=Deno.env.get("SUPABASE_URL")??"";
   const secret=Deno.env.get("HELIX_PAPER_SCHEDULER_SECRET")??"";
   const token=request.headers.get("x-veto-helix-scheduler")??"";
-  if(origin!==CHARTS_ONLY)return json({error:"WRONG_SUPABASE_PROJECT"},503);
+  if(origin!==HELIX_QA_ONLY)return json({error:"WRONG_SUPABASE_PROJECT"},503);
   if(Deno.env.get("HELIX_PAPER_ENABLED")!=="true"||
     Deno.env.get("HELIX_PAPER_MODE")!=="PROSPECTIVE_PAPER")
     return json({status:"DISABLED",reason:"HELIX_REQUIRES_SEPARATE_RELEASE_GATE"},503);
