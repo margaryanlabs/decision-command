@@ -4,9 +4,10 @@ import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.serv
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
 import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
-import {fetchSpotQuote,fetchSpotVenueRules,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
+import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
+import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 type AccountRow={
  id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
@@ -221,21 +222,27 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   return {ok:false,code:error?"LEDGER_UNAVAILABLE":String(data??"RESERVATION_DENIED")} as const;
  // Re-evaluate exchange state and price AFTER DB latency. No stale quotes
  // and no accidental submit after a pause/kill switch during reservation.
- let readyForVenue=false;
+ let guardCode="PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD";
  try{
   const current=await readAccount(ownerId,accountId);
   if(current&&current.status===account.status&&chartsTradingReady(account.mode)){
-   const [fresh,rules]=await Promise.all([
+   const credentials=decrypt(current);
+   const [fresh,rules,funds]=await Promise.all([
     fetchSpotQuote(account.venue,account.mode,intent.symbol),
     fetchSpotVenueRules(account.venue,account.mode,intent.symbol),
+    fetchSpotAvailableFunds(account.venue,account.mode,intent.symbol,credentials),
    ]);
-   readyForVenue=admitSpotLimitOrder(intent,fresh,Date.now()).ok&&
-    assessSpotVenueRules(intent,rules,Date.now()).ok;
+   const market=admitSpotLimitOrder(intent,fresh,Date.now());
+   const filters=assessSpotVenueRules(intent,rules,Date.now());
+   const balance=assessSpotAvailableFunds(intent,funds,Date.now());
+   guardCode=!market.ok?market.code:!filters.ok?filters.code:
+    !balance.ok?balance.code:"OK";
   }
- }catch{readyForVenue=false;}
- if(!readyForVenue){
+ }catch{guardCode="PRE_SUBMIT_FUNDS_OR_MARKET_UNAVAILABLE";}
+ if(guardCode!=="OK"){
+  // No exchange POST was made. Release notional reservation but keep audit ID.
   try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
-  return {ok:false,code:"PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD"} as const;
+  return {ok:false,code:guardCode} as const;
  }
  try{
   const credentials=decrypt(account);
