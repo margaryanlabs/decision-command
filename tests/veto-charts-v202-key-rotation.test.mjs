@@ -63,3 +63,24 @@ test("V202 unexpected exchange exception strings never appear in the UI",()=>{
  assert.doesNotMatch(ui,/RU_ERRORS\[code\]\?\?code/);
  assert.match(ui,/SERVICE_UNAVAILABLE/);
 });
+
+test("V202 rotation rollback fixture covers all open orders, owner isolation and grants",()=>{
+ const fixture=read("../review/charts/v202-credential-rotation-rollback-qa.sql");
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_exchange_accounts/);
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_order_intents/);
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_exchange_incidents/);
+ assert.match(fixture,/FOR state_value IN/);
+ for(const status of ["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"])
+  assert.ok(fixture.includes("'"+status+"'"),status);
+ assert.match(fixture,/KEY_ROTATION_BLOCKED_OPEN_ORDERS/);
+ assert.match(fixture,/UNRESOLVED_EXCHANGE_INCIDENT/);
+ assert.match(fixture,/ACCOUNT_NOT_FOUND/);
+ assert.match(fixture,/MODE_NOT_CERTIFIED/);
+ assert.match(fixture,/CONNECTION_CHANGED/);
+ assert.match(fixture,/has_function_privilege\('anon'/);
+ assert.match(fixture,/has_function_privilege\('authenticated'/);
+ assert.match(fixture,/has_function_privilege\('service_role'/);
+ assert.match(fixture,/23 AS checked_cases/);
+ assert.match(fixture,/ROLLBACK;\s*$/);
+ assert.doesNotMatch(fixture,/COMMIT;/);
+});
