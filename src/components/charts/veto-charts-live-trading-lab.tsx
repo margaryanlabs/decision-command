@@ -20,7 +20,12 @@ type LedgerOrder={
  limit_price:string|number;state:string;executed_quantity:string|number|null;
  created_at:string;updated_at:string;
 };
+type ExecutionIncident={
+ account_id:string;client_order_id:string;code:string;
+ occurrences:number;first_seen:string;last_seen:string;
+};
 type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
+ incidents?:ExecutionIncident[];
  account?:{id:string;status:string};clientOrderId?:string;
  exchangeOrderId?:string|null;notionalUsdt?:number;
  quotedBid?:number;quotedAsk?:number;note?:string;
@@ -72,6 +77,11 @@ const RU_ERRORS:Record<string,string>={
  EXCHANGE_KEY_CHANGED:"Ключ изменился — отправка заблокирована.",
  LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY:"Реальные ключи можно будет подключить только после серверной проверки и допуска.",
  KEY_ROTATION_BLOCKED_OPEN_ORDERS:"Сначала сверьте все неопределённые ордера, затем меняйте ключ.",
+ UNRESOLVED_EXCHANGE_INCIDENT:"Зафиксирован конфликт биржи и журнала. Подключение заблокировано до проверки оператором.",
+ UNRESOLVED_INCIDENT_REQUIRES_REVIEW:"Обнаружен неразрешённый инцидент исполнения. Ключ сохраняется, торговля остановлена; требуется разбор оператором.",
+ INCIDENT_LEDGER_UNAVAILABLE:"Не удалось проверить аварийные инциденты исполнения. Доступ к торгам заблокирован.",
+ EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED:"Обнаружено расхождение исполнения: VETO остановил подключение. Не повторяйте сделки до проверки.",
+ INCIDENT_HALT_UNCONFIRMED:"Обнаружено расхождение исполнения, но запись аварийного стопа не подтверждена. Новые операции запрещены; свяжитесь с оператором.",
  ORDER_STATE_UNAVAILABLE:"Нельзя проверить незавершённые ордера. Замена ключа заблокирована.",
  RATE_LIMITED:"Слишком много запросов. Повторите позже.",
  RATE_LIMIT_UNAVAILABLE:"Защита частоты запросов недоступна. Операция заблокирована.",
@@ -130,6 +140,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
  const [orderHistory,setOrderHistory]=useState<LedgerOrder[]>([]);
+ const [executionIncidents,setExecutionIncidents]=useState<ExecutionIncident[]>([]);
  const [listState,setListState]=useState<"loading"|"ready"|"unavailable">("loading");
  const [search,setSearch]=useState("");
  const [panelOpen,setPanelOpen]=useState(false);
@@ -164,6 +175,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&c.mode==="testnet");
   setConnections(list);
   setOrderHistory((result.orders??[]).filter(o=>o.mode==="testnet"&&VENUE(o.venue)));
+  setExecutionIncidents(result.incidents??[]);
   setListState("ready");
   setAccountId(previous=>list.some(c=>c.id===previous&&c.status!=="REVOKED")
    ?previous:list.find(c=>c.status==="TESTNET_ACTIVE")?.id??
@@ -307,6 +319,17 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
     <div><strong>OFF</strong><span>{t(ru,"Реальные средства","Real-money trading")}</span></div>
    </div>
   </header>
+  {executionIncidents.length>0&&<div className="vc-ex-incident-banner" role="alert">
+   <ShieldAlert size={19}/>
+   <div><strong>{t(ru,"Аварийная остановка подключения","Exchange execution safety halt")}</strong>
+    <p>{t(ru,
+      "Зафиксировано расхождение данных биржи и журнала VETO. Новые ордера для затронутых подключений заблокированы. Не меняйте ключи и не повторяйте сделки до расследования.",
+      "An exchange / VETO ledger discrepancy was detected. New orders for affected accounts are blocked. Do not rotate keys or repeat orders before incident review.")}</p>
+    <small>{executionIncidents.slice(0,3).map(a=>a.code+" · "+a.client_order_id).join(" | ")}</small>
+   </div>
+   <button type="button" disabled={busy} onClick={()=>void perform(refresh)}>
+    <RefreshCw size={15}/>{t(ru,"Обновить","Refresh")}</button>
+  </div>}
   <div className="vc-ex-toolbar">
    <nav className="vc-ex-switch" aria-label="Exchange areas">
     <button type="button" data-active={section==="connections"} aria-pressed={section==="connections"}
