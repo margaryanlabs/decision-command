@@ -30,7 +30,8 @@ test("passive recovery requires server-only secret with constant-time comparison
 });
 test("recovery always queries provider status and does not automatically resubmit",()=>{
  assert.match(bridge,/await querySpotOrder\(/);
- assert.match(bridge,/clientOrderId,\s*\},decrypt\(account\)/);
+ assert.match(bridge,/exchangeOrderId:typeof order\.exchange_order_id==="string"/);
+ assert.match(bridge,/order\.exchange_order_id:null,/);
  const start=bridge.indexOf("export async function reconcileChartsSpotIntent(");
  assert.ok(start>0);
  const reconcile=bridge.slice(start);
