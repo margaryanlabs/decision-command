@@ -296,3 +296,37 @@ test("V202 signed Binance spot funds retain first-request timestamp, never respo
   assert.equal(Date.now()-funds.observedAt,3_500);
  }finally{Date.now=nativeNow;}
 });
+
+test("V202 Bybit multi-request wallet never refreshes the timestamp of the initial signed balance",async()=>{
+ const nativeNow=Date.now;
+ let clock=1_800_000_000_000;
+ try{
+  Date.now=()=>clock;
+  const wallet={retCode:0,result:{list:[{
+   accountType:"UNIFIED",totalInitialMargin:"0",totalMaintenanceMargin:"0",
+   totalPerpUPL:"0",coin:[
+    {coin:"BTC",walletBalance:"0.20",locked:"0.00",borrowAmount:"0",
+     spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+    {coin:"USDT",walletBalance:"100",locked:"0",borrowAmount:"0",
+     spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+   ],
+  }]}};
+  const fetcher=async url=>{
+   clock+=1_600; // simulate wallet + two quota requests totaling 4.8 seconds
+   if(url.includes("/v5/account/wallet-balance"))return serverResponse(wallet);
+   if(url.includes("side=Buy"))return serverResponse({retCode:0,result:{
+    symbol:"BTCUSDT",side:"Buy",spotMaxTradeAmount:"25",
+   }});
+   if(url.includes("side=Sell"))return serverResponse({retCode:0,result:{
+    symbol:"BTCUSDT",side:"Sell",spotMaxTradeQty:"0.1",
+   }});
+   throw Error("UNEXPECTED_TEST_ENDPOINT");
+  };
+  const funds=await venue.fetchSpotAvailableFunds("bybit","testnet",
+   "BTCUSDT",credentials,fetcher);
+  assert.equal(funds.freeUsdt,"25");
+  assert.equal(funds.freeBase,"0.1");
+  assert.equal(funds.observedAt,1_800_000_000_000);
+  assert.equal(Date.now()-funds.observedAt,4_800);
+ }finally{Date.now=nativeNow;}
+});
