@@ -10,6 +10,8 @@ import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 import {sameSpotExecutionQuantity} from "../domain/veto-charts-spot-order-state";
 import {suggestManualSpotOrder} from "../domain/veto-charts-spot-order-suggestion";
+import {isStaleSpotObservation,normalizeSpotIncidentCode,
+ spotLedgerObservationError} from "../domain/veto-charts-ledger-observation";
 
 type AccountRow={
  id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
@@ -295,10 +297,7 @@ async function recordState(ownerId:string,clientOrderId:string,state:string,
  if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
  if(data==="UPDATED"||data==="ALREADY_TERMINAL")
   return data as "UPDATED"|"ALREADY_TERMINAL";
- const codes=new Set(["EXCHANGE_ORDER_ID_MISMATCH",
-  "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION","TERMINAL_FILL_CONFLICT"]);
- throw Error(typeof data==="string"&&codes.has(data)?
-  data:"LEDGER_OBSERVATION_REJECTED");
+ throw Error(spotLedgerObservationError(data));
 }
 /** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
 export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
@@ -412,17 +411,32 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    filled:false,note:"ACKNOWLEDGEMENT_NOT_A_FILL"} as const;
  }catch(e){
   const message=e instanceof Error?e.message:"";
-  if(["EXCHANGE_ORDER_ID_MISMATCH","INVALID_EXECUTED_QUANTITY",
-    "FILL_REGRESSION","TERMINAL_FILL_CONFLICT",
-    "LEDGER_OBSERVATION_REJECTED"].includes(message)){
+  const incidentCode=normalizeSpotIncidentCode(message);
+  if(incidentCode){
    const halted=await haltOnExchangeIncident(ownerId,accountId,
-    intent.clientOrderId,message);
+    intent.clientOrderId,incidentCode);
    return {ok:false,code:halted?
     "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED",
     clientOrderId:intent.clientOrderId} as const;
   }
-  // Includes upstream timeout and DB write uncertainty: DO NOT resubmit.
-  try{await recordState(ownerId,intent.clientOrderId,"UNKNOWN");}catch{/** operator alert */ }
+  // A stale ACK can race a newer reconciliation. Do not mark such a
+  // previously advanced order as UNKNOWN and never send a second order.
+  if(isStaleSpotObservation(message))
+   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+    clientOrderId:intent.clientOrderId} as const;
+  // For upstream timeout, preserve the immutable order ID. If the UNKNOWN
+  // ledger write itself fails, pause/report before allowing later orders.
+  try{await recordState(ownerId,intent.clientOrderId,"UNKNOWN");}
+  catch(ledgerError){
+   const ledgerCode=normalizeSpotIncidentCode(
+    ledgerError instanceof Error?ledgerError.message:"LEDGER_UPDATE_UNAVAILABLE"
+   )??"LEDGER_OBSERVATION_REJECTED";
+   const halted=await haltOnExchangeIncident(ownerId,accountId,
+    intent.clientOrderId,ledgerCode);
+   return {ok:false,code:halted?
+    "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED",
+    clientOrderId:intent.clientOrderId} as const;
+  }
   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
    clientOrderId:intent.clientOrderId} as const;
  }
@@ -496,6 +510,14 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
  }
  const account=await readAccount(ownerId,String(order.account_id));
  if(!account)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ // A ledger order must never be reconciled with a vault identity from a
+ // different venue or execution environment, even if the DB FK survives.
+ if(account.venue!==order.venue||account.mode!==order.mode){
+  const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+   clientOrderId,"RECONCILIATION_ACCOUNT_MISMATCH");
+  return {ok:false,code:halted?
+   "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+ }
  try{
   const status=await querySpotOrder({
    venue:account.venue,mode:account.mode,symbol:String(order.symbol),
@@ -513,7 +535,8 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
     return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
    const previous=String(prior.data.state);
    if(["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"].includes(previous)||
-      (previous==="PARTIALLY_FILLED"&&status.state==="OPEN")){
+      (previous==="PARTIALLY_FILLED"&&status.state==="OPEN")||
+       (previous==="PARTIALLY_FILLED"&&status.state==="UNKNOWN")){
     const savedQuantity=prior.data.executed_quantity===null?null:
      String(prior.data.executed_quantity);
     return {ok:true,status:{
@@ -569,12 +592,26 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
   return {ok:true,status,source:"EXCHANGE_OBSERVATION"} as const;
  }catch(e){
   const message=e instanceof Error?e.message:"";
-  const anomaly=new Set(["ORDER_ID_MISMATCH","EXCHANGE_ORDER_ID_MISMATCH",
-   "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION",
-   "LEDGER_OBSERVATION_REJECTED","TERMINAL_FILL_CONFLICT"]);
-  if(anomaly.has(message)){
+  if(isStaleSpotObservation(message)){
+   // A concurrent newer reconciliation may have committed after the
+   // provider read but before our ledger RPC acquired its row lock.
+   const saved=await db().from("vc_live_order_intents")
+    .select("state,executed_quantity,exchange_order_id")
+    .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
+   if(saved.error||!saved.data)
+    return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
+   return {ok:true,status:{...status,
+    state:String(saved.data.state),
+    executedQuantity:saved.data.executed_quantity===null?null:
+     String(saved.data.executed_quantity),
+    exchangeOrderId:saved.data.exchange_order_id===null?null:
+     String(saved.data.exchange_order_id)},
+    source:"PERSISTED_NON_REGRESSING_OBSERVATION"} as const;
+  }
+  const incidentCode=normalizeSpotIncidentCode(message);
+  if(incidentCode){
    const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
-    clientOrderId,message);
+    clientOrderId,incidentCode);
    return {ok:false,code:halted?
     "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
   }
