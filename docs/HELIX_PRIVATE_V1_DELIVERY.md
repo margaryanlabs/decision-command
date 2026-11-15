@@ -1,0 +1,119 @@
+# VETO HELIX PRIVATE / V1 — Isolated delivery charter
+Date: 2026-11-15
+Branch: `feat/helix-private-bot-collection-v1-20261115`
+Base: `feat/veto-charts-v191-terminal-density-and-paper-brand-20261115`
+Status: **RESEARCH + UI PREVIEW; NOT PRODUCTION / NOT FOR SALE**
+
+## Product contract
+HELIX PRIVATE is one premium, independently verifiable trading research product,
+not a cosmetic rename of the existing VETO_GUARDED Paper protocol.
+
+- Standard VETO bot collection: Velocity, Range Break, Mean Return, Guarded Fusion.
+  They keep their existing server Paper provenance and their actual history.
+- HELIX: a separate adaptive candidate evaluator using prior closed 1d/4h bars,
+  deterministic regime classification, potential long/short **candidates**,
+  spread/depth/funding/cost checks, position risk sizing and a reasoned WAIT.
+- HELIX has no independently proven edge, authorizes no paper fill, sends no order.
+- $149/month is **proposed** total membership (including Pro); $129/month for first
+  100 Founding Members for first 12 uninterrupted months is a **proposal**.
+- First-year cap: **500 unique paid people, not 500 concurrent sessions**.
+  Neither sold seats nor remaining seats may be invented. The trial-first cohort
+  of 50 is a planned subgroup of the same cap, not an additional 50.
+
+## Visual direction — immutable for this delivery
+Carbon #0c0d0f; panels #151619; oxblood #632b32 / #934b4d; steel #a3a4ab;
+warm white #f4f3f1. No purple, neon, orange, gold or fake profitable charts.
+Use restrained typescale, usable mobile hierarchy, real disclosure text.
+HELIX gets a distinct editorial hero and double-helix line motif.
+Bot Collection is embedded above the existing Paper Bot: do not replace it.
+
+## Delivered in this isolated branch
+1. `src/domain/veto-helix-research.ts`: deterministic point-in-time
+   research-only evaluator, risk and cost veto, long/short research candidates.
+2. `src/domain/veto-helix-catalog.ts`: unique HELIX identity, proposed
+   membership, venue connector readiness with all order routing blocked.
+3. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
+   research collection, HELIX detail view, capacity proposal, venue states.
+4. `src/components/charts/veto-charts-account.tsx`: minimal account insert
+   in existing Bots tab with actual Paper Bot and journal left unchanged.
+5. `tests/veto-helix-private-v1.test.mjs`: negative/positive safety gates;
+   npm script `test:helix`, build precheck.
+
+## Non-negotiable architecture boundaries
+- Never change the production domain, main, V124 SSR branch, external CI
+  migrations, existing 2026-10 Memory SQL or open release candidates.
+- Never mix Charts customer Auth/data with institutional Intelligence Supabase.
+- HELIX UI and browser data cannot grant subscription, promotion or execution.
+- Never receive/store exchange secret keys in JSX, localStorage or client RPCs.
+- Existing Hyperliquid public-address observer is READ ONLY. Binance, Bybit and
+  OKX order/credential integrations are NOT present.
+- Paper and LIVE must be separate privileges; user-consented live order authority
+  stays OFF. Paper results must never be described as real fills.
+- No paywall/checkout until verified NOWPayments callback, pricing, refund,
+  jurisdictional compliance and an independently audited billing authority.
+
+## Remaining engineering stages, in dependency order
+### P1 — validated source + research evidence
+- Freeze protocol version, instrument universe, timeframe windows, costs,
+  and test dates before reading out-of-sample returns.
+- Import exchange-specific raw snapshots with source timestamps and validity
+  windows; compare venues; record spread/slippage/funding/latency lineage.
+- Build walk-forward and untouched OOS backtests with realistic fees, borrow,
+  margin, funding, volatility, adverse selection and capacity stress.
+- Require independent review and record negative outcomes; no alpha claims.
+
+### P2 — prospective HELIX Paper state machine
+- New owner-scoped tables in **Charts-only Supabase** for HELIX protocol, candidate,
+  admission, execution requests, fills, position marks, outcomes and evidence chain.
+- Correlation-safe capital authority; monotonic server sequence, locking,
+  idempotent instructions and verified scheduler, 24/7 heartbeat, expiry, restart.
+- Correct simulation of long and short positions, perpetual funding, margin,
+  stop triggers, partial fills, liquidation and order-book market impact.
+- Server-only kill switch, daily risk halt, order reconciliation and immutable
+  comparison with baseline during six-month prospective testing.
+- Do not retroactively attribute existing V140 Paper results to HELIX.
+
+### P3 — exchange adapters (separate security review)
+- Exchange capability matrix: Binance USDⓈ-M / Bybit Linear / OKX Swap /
+  Hyperliquid Perp, symbols, testnet availability, API key restrictions.
+- Read-only account balance and positions first, with owner auth and vault
+  isolation; never expose private keys to the browser.
+- Separate paper, sandbox and real connectors; require exchange testnet,
+  signing/version pinning, clock synchronization, precision, minimum notional,
+  fees, retry/idempotency, order/fill reconciliation, rate limits and circuit
+  breakers; prove protective close on disconnect and fail-closed behavior.
+- Real order activation is a separately approved, jurisdiction-appropriate stage.
+
+### P4 — membership + 500-seat server quota
+- One transactional reservation/enrollment service with a unique person
+  identity policy and fraud/duplicate controls; reservation TTL; atomic,
+  idempotent webhook confirm; not client-supplied seat counts.
+- Access exclusively through active, verified HELIX_PRIVATE memberships.
+- Real count shown publicly only after server confirmation. Waitlist consent,
+  access revocation, refunds and renewal scheduling have explicit states.
+- Cancellation does not destroy evidence; protective position handling and
+  emergency close policy must be defined before any real trading rollout.
+
+### P5 — HELIX Command Center and operator desk
+- Private account: source freshness, strategy selections + versions,
+  paused/waiting/blocked, reasons, risk heat, open trades, chronology,
+  drawdown, per-venue execution state, operator changes and cost attribution.
+- Dedicated user history with only recorded server events; no illustrative
+  performance metrics presented as real.
+- 24/7 automated checks and alerting; define realistic human support SLA,
+  response ownership and escalation before selling that promise.
+
+## Release gates
+1. `npm run test:helix` and existing account/Paper tests pass.
+2. `npm run typecheck` and `npm run typecheck:charts` pass.
+3. Visual QA desktop (1440 / 1280), tablet, Fold/mobile 360-430, dark mode,
+   keyboard focus, reduced motion, RU/EN, account refresh and navigation.
+4. Cross-branch conflict review before cherry-picking anything; release manager
+   compares V191 branch against newer Charts work and keeps no unrelated changes.
+5. Demonstrable Paper ledger source authority + funding/liquidation correctness
+   before HELIX changes from `RESEARCH_ONLY`.
+6. Verified capacity, payments, legal terms, opt-in / cancellations before
+   HELIX can be offered for money. No claim of six months of results until six
+   months have actually elapsed.
+
+No production deployment or merge is authorized by this charter.
