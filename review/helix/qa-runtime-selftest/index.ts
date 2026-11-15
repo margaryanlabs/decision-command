@@ -187,11 +187,23 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
       const x=advanceHelixPaper(run(),q,verdict(),"decision_thin_qa_001",bound());
       eq(x.state,"BLOCKED","thin entry forbidden");eq(x.reason,"LIQUIDITY_OR_SPREAD_VETO","market veto");
     }],
-    ["protective-close-on-fresh-thin-book",()=>{
+    ["protective-exit-refuses-unfillable-book",()=>{
       const q=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1});
+      const original=run({open:openPosition()});
+      const x=advanceHelixPaper(original,q,null,null,bound());
+      eq(x.state,"BLOCKED","no fictional fill");
+      eq(x.action,"RISK_HALT","operator must be alerted");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","source depth insufficient");
+      eq(x.fill,null,"no modeled fill");
+      eq(x.next,original,"position stays open");
+    }],
+    ["protective-close-on-wide-spread-with-covered-book",()=>{
+      const q=quote({bid:97,ask:98.5,bidDepthUsd:500,askDepthUsd:500});
       const x=advanceHelixPaper(run({open:openPosition()}),q,null,null,bound());
-      eq(x.action,"CLOSE","protective exit");eq(x.reason,"STOP_AT_OBSERVED_BOOK","stop reason");
-      check((x.fill?.modeledPrice??100)<q.bid,"adverse executable model");
+      eq(x.action,"CLOSE","protective exit");
+      eq(x.reason,"STOP_AT_OBSERVED_BOOK","stop reason");
+      check((x.fill?.modeledPrice??100)<q.bid,"adverse modeled exit price");
+      eq(x.next.open,null,"position removed only on modeled fill");
     }],
     ["stale-book-blocks-protective-close",()=>{
       const q=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1,sourceAt:T-100000});
