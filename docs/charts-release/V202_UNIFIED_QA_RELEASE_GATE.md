@@ -42,3 +42,48 @@ Repair build capacity first; do not confuse a green source-level assertion with 
 ## Parallel work
 Other working chats continue. Recheck exact PR HEADs and diff since frozen snapshot before release.
 Do not force-push, rewrite original branches or automatically merge a new PR to production.
+
+## V202 source corrections after initial integration (2026-11-15)
+
+The frozen baseline above is retained for reproducibility. The integration
+candidate was subsequently forward-ported to:
+- Exchange PR #829 `e5372f80a635908ef2f2b5c4199c9849ac77d825` (V200).
+- HELIX PR #830 `94e9f1d5001eb9e85852d62eb69d03095bcd29a7`,
+  with bound owner-only Paper risk-mandate snapshots, worker guard,
+  source-only QA SQL proposals, and V13+V14 test suites. All 17 changed HELIX
+  non-package files were imported with exact old SHA equals candidate SHA
+  assertions; `test:helix` was manually amended, preserving V202 scripts.
+
+Corrective engineering in this branch:
+- Account key rotation no longer uses a vulnerable read-before-remote-verify
+  + CAS update. The source requires `vc_live_rotate_exchange_credentials`
+  under the account row lock; SQL is **REVIEW ONLY, NOT APPLIED**.
+  Existing key rotation fails closed until separately audited QA migration.
+- Binance undated quotes and all venue rules/spot funds stamped at HTTP
+  request START. Stale/slow HTTP cannot create fresh evidence.
+- Binance unsafe numeric `orderId` is rejected during reconciliation.
+- Upstream venue HTTP JSON limited to 64,000 bytes even for chunked streams,
+  with invalid UTF-8 rejected.
+- Exchange UI displays only whitelisted error codes, never raw upstream
+  exception strings; warns users to disable key withdrawals.
+- Passive TESTNET reconciliation scan rotates bounded batches so permanent
+  UNKNOWN rows do not always monopolize the oldest three; observation-only,
+  no provider POST, and **not a durable distributed scheduler**.
+- Read-only Supabase advisors/function ACL triage documented separately:
+  `V202_SUPABASE_SECURITY_TRIAGE_20261115.md`; 3 anonymous definer
+  warnings, 10 authenticated definer warnings, 22 RLS no-policy notices.
+  No functions, roles, policies, tables or Auth settings altered.
+
+Latest static source-receipt: **27/27 invariants PASS** on GitHub branch
+HEAD, including new HELIX bound-risk source, source-level live gates,
+rotation SQL, venue byte budgets, and mandatory scripts. The pure Node 22
+schedule algorithm was separately exercised over 15s/60s/300s time steps
+and 4–999 pending rows (simulated PASS).
+
+NOT tested/approved: full repository `npm ci`, `tsc`, Vite/Nitro SSR,
+the actual mocked HTTP suites under npm, Chromium/mobile devices, signed
+three-venue testnet orders, two-owner adversarial Auth/RLS, live database
+migration, funding-ledger pilot or payment gateway integration. Release
+gate remains NO-GO regardless of GitHub mergeability.
+
+There is **no production deployment, Supabase write or order** in this work.
