@@ -14,6 +14,10 @@ import {captureBinanceHelixSnapshot} from "../../../src/domain/veto-helix-binanc
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
 
+// Hard code-release gate. A config flag alone cannot declare unimplemented
+// settled-funding accounting reliable. Keep entries OFF until the atomic
+// funding receipt and gap-reconciliation path pass separate QA.
+const HELIX_FUNDING_LEDGER_VERIFIED=false as const;
 const HELIX_QA_ONLY="https://gwkuwnjwlquolcnwlxug.supabase.co";
 const json=(payload:unknown,status=200)=>new Response(JSON.stringify(payload),{
   status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},
@@ -76,7 +80,8 @@ Deno.serve(async(request:Request)=>{
     try{snapshot.set(symbol,await captureBinanceHelixSnapshot(symbol,10_000));}
     catch{sourcesFailed.push(symbol);}
   }));
-  let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0;
+  let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
+    withheldForFunding=0;
   for(const run of approved){
     const sample=snapshot.get(run.symbol);
     if(!sample){
@@ -101,9 +106,20 @@ Deno.serve(async(request:Request)=>{
     const frame={...sample.frame,equityUsd:run.balanceUsd};
     const verdict=evaluateHelixResearch(frame);
     const decisionId="helix_"+run.runId.replaceAll("-","")+"_"+String(verdict.evidenceTime??sample.quote.sourceAt);
-    const transition=advanceHelixPaper(run,sample.quote,verdict,decisionId);
+    let transition=advanceHelixPaper(run,sample.quote,verdict,decisionId);
     if(transition.state==="DUPLICATE"){duplicate++;continue;}
     if(transition.state==="BLOCKED"){blocked++;continue;}
+    // Without an independently reconciled funding ledger, opening a
+    // perpetual Paper position would produce materially incomplete PnL.
+    // Record an explicit WAIT veto instead. Protective CLOSE is unaffected.
+    if(transition.action==="OPEN"&&!HELIX_FUNDING_LEDGER_VERIFIED){
+      const withheld=advanceHelixPaper(run,sample.quote,null,null);
+      if(withheld.state!=="RECORDED"||withheld.action!=="WAIT"){
+        failed++;continue;
+      }
+      transition={...withheld,reason:"FUNDING_LEDGER_NOT_READY"};
+      withheldForFunding++;
+    }
     // Source receipt and parameter digest stored with this single proposed
     // event. Database must atomically CAS sequence and append audit receipt.
     const sourceHash=await sha256({source:sample.reference,
@@ -132,6 +148,6 @@ Deno.serve(async(request:Request)=>{
   }
   return json({status:failed||sourcesFailed.length?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
-    sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
+    withheldForFunding,sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
     failed||sourcesFailed.length?503:200);
 });
