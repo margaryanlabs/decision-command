@@ -203,6 +203,7 @@ import "./veto-charts-v161-mobile-polish.css";
 import "./veto-charts-v166-mobile-scroll-sources.css";
 import "./veto-charts-v167-market-overview.css";
 import "./veto-charts-v197-overlay-arbitration.css";
+import "./veto-charts-v198-mobile-command-bar.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
@@ -437,6 +438,7 @@ export function VetoChartsExperience() {
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
+  const [chartMoreOpen,setChartMoreOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -1058,6 +1060,7 @@ export function VetoChartsExperience() {
     setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
+    setChartMoreOpen(false);
     setTimelineOpen(false);
     // Mobile sheets own the same viewport as Lens. Desktop has a separate
     // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
@@ -1568,9 +1571,14 @@ export function VetoChartsExperience() {
     if(!researchOnlySelected || !researchDock) return;
     scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
+  useEffect(()=>{
+    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
+      setChartMoreOpen(false);
+    }
+  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus]);
   const decisionHudDismissed=v197DismissDecisionHud({
     lensOpen,inspectorOpen:panelOpen,paperOpen:autoTradeOpen,
-    moreOpen,paletteOpen:quickOpen,chartFocused:focus,
+    moreOpen:moreOpen||chartMoreOpen,paletteOpen:quickOpen,chartFocused:focus,
   });
   return (
     <div
@@ -1726,6 +1734,16 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
+              secondaryOpen={chartMoreOpen}
+              onSecondaryOpenChange={open=>{
+                setChartMoreOpen(open);
+                if(open){
+                  setLensOpen(false);
+                  setLensExpanded(false);
+                  setPanelOpen(false);
+                  setMoreOpen(false);
+                }
+              }}
               researchOnly={researchOnlySelected}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
               mode={v60VisualMode(view.mode)}
@@ -2232,6 +2250,7 @@ export function VetoChartsExperience() {
                   setLensExpanded(false);
                   setPanelOpen(false);
                   setMoreOpen(false);
+                  setChartMoreOpen(false);
                 }}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
