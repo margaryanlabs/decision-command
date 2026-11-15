@@ -70,7 +70,7 @@ DECLARE
   v_id uuid:=gen_random_uuid();
   v_at timestamptz:=clock_timestamp();
   v_ms bigint:=(extract(epoch FROM v_at)*1000)::bigint;
-  v_symbol text:=pg_catalog.upper(pg_catalog.trim(p_symbol));
+  v_symbol text:=pg_catalog.upper(pg_catalog.btrim(p_symbol));
   v_state jsonb;
 BEGIN
   IF p_owner IS NULL OR v_symbol NOT IN ('BTC','ETH','SOL') OR
@@ -129,7 +129,7 @@ CREATE OR REPLACE FUNCTION public.vc_helix_paper_qa_operator_halt(
 DECLARE r public.vc_helix_paper_runs%rowtype;
 BEGIN
   IF p_run_id IS NULL OR p_reason IS NULL OR
-     char_length(pg_catalog.trim(p_reason)) NOT BETWEEN 8 AND 240
+     char_length(pg_catalog.btrim(p_reason)) NOT BETWEEN 8 AND 240
   THEN RAISE EXCEPTION 'INVALID_HELIX_HALT_REASON'; END IF;
   SELECT * INTO r FROM public.vc_helix_paper_runs
     WHERE id=p_run_id FOR UPDATE;
@@ -144,7 +144,7 @@ BEGIN
   INSERT INTO public.vc_helix_operator_actions(
     run_id,owner_user_id,action,previous_status,new_status,reason)
   VALUES(r.id,r.owner_user_id,'PAPER_RISK_HALT',r.status,
-    'RISK_HALTED',pg_catalog.trim(p_reason));
+    'RISK_HALTED',pg_catalog.btrim(p_reason));
   RETURN pg_catalog.jsonb_build_object('state','RISK_HALTED',
     'paper_only',true);
 END
