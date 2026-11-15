@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Eight installed **QA-only** migrations:
+- Nine installed **QA-only** migrations:
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -122,6 +122,11 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
      detects unreceipted current balance/status mutation, allowing only
      owner-linked and audited operator RISK_HALT after the latest tick;
      source `review/helix/qa-chain-run-head-v8.sql`
+  9. `20261115152211_helix_paper_qa_owner_risk_drafts_v9`:
+     owner-scoped HELIX risk drafts with three profile-specific ceilings,
+     strictly `DRAFT` and `server_enforced=false` enforced at SQL level,
+     no Paper permission or automatic worker integration;
+     source `review/helix/qa-risk-drafts-v9.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -230,6 +235,47 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    the PR stays Draft, isolated from current production and concurrent work.
 7. No paid HELIX access, live trading, exchange API keys, or user money
    may be enabled until separate audited release gates pass.
+
+## Risk Mandate V1 and Render Labs truth (2026-11-15)
+- Live web host is **Render Labs** (`labsmargaryan@gmail.com`).
+  Production-like service `veto-charts-live` last successfully deployed
+  **V190** (`ae8af9f2b96d5c1312aa348df656500392744882`).
+  A subsequent V191 deploy `dep-dbsnm03ncjis73febo00` was cancelled
+  due to **Render workspace build pipeline minutes exhausted**, NOT a
+  proven TypeScript compilation error.
+  Render QA service `veto-charts-v183-unified-qa` has a successful
+  V191-related deployment `8a2b6cb5b689013b6e6fafe3c1849a30768e28b6`.
+  No HELIX draft branch has been deployed to the live Render service.
+- Render `Starter` compute at $7 per service is separate from Render
+  workspace build pipeline quotas; upgrading service compute alone does
+  NOT automatically fix exhausted build minutes. Diagnose workspace
+  `tea-dbo5kojm8hqs73fkdqv0` / Build Pipeline before release.
+  Vercel is **not** a release dependency for this project.
+- `src/domain/veto-helix-risk-mandate.ts`: three configurable Paper risk
+  envelopes with unoverrideable hard ceilings (0.25% modeled risk/trade,
+  1.5% daily stop, 6% peak DD, 25% exposure, 1x leverage). Modes:
+  Capital Guard (0.05% / 0.5% daily / 5% exposure);
+  Balanced (0.10% / 1.0% daily / 12% exposure);
+  Dynamic (0.25% / 1.5% daily / 25% exposure).
+  Other mode limits include max entries/day, max holding hours, spread
+  and minimum book depth. Budget math includes hypothetical 20bp
+  round-trip fee/slippage; slippage gaps can exceed the estimate.
+- `src/components/charts/veto-helix-risk-mandate.tsx` + CSS:
+  a private HELIX profile control/interactive scenario in the Bot Collection.
+  Users can adjust position risk, daily loss, exposure, approved coins,
+  direction and illustrative capital/stop. Currently **client-local**,
+  NOT applied, saved or able to bypass the live-order firewall.
+- QA-only mode draft table `vc_helix_paper_risk_drafts` is installed,
+  with authenticated owner-read/insert/update and per-profile SQL
+  constraints; anon cannot read. Two-owner rollback-only QA accepted,
+  denied cross-owner attempts, denied risk-cap breach, duplicate asset
+  and any `server_enforced=true` flip. All QA risk drafts/users
+  rolled back. Source `review/helix/qa-risk-drafts-smoke-v9.sql`.
+- **Release blocker**: risk drafts are not yet immutable snapshots
+  bound to an authorized Paper run; the hosted worker neither reads
+  them nor claims their values are active. A future audited risk
+  snapshot/worker policy gate must be tested before showing "Saved"
+  or "Applied". Hard default risk limits still apply. No live orders.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
