@@ -232,6 +232,11 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
                     <p>{String(e.event_jsonb.reason??decision?.reason??"NO_RECORDED_REASON").slice(0,240)}</p>
                     {fill?.netPnlUsd!==undefined&&fill.netPnlUsd!==null?
                       <span className="vhc-net">{usd(number(fill.netPnlUsd))} PAPER NET</span>:null}
+                    {e.event_jsonb.action==="MODELED_FUNDING"&&
+                     e.event_jsonb.actualAccountCashflow===false?
+                      <span className="vhc-net">
+                        {usd(number(e.event_jsonb.modeledCashflowUsd))} PAPER FUNDING
+                      </span>:null}
                   </div><time>{dateText(e.captured_at,ru)}</time>
                 </div>;
               })}
