@@ -3,6 +3,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {
  connectChartsExchange,listChartsExchanges,pauseChartsExchange,
  previewChartsSpotIntent,submitChartsSpotIntent,reconcileChartsSpotIntent,
+ quoteChartsSpot,revokeChartsExchange,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
 
@@ -95,6 +96,14 @@ export const Route=createFileRoute("/api/charts-live")({
    if(action==="pause"){
     const result=await pauseChartsExchange(owner.id,accountId);
     return reply(result,result.ok?200:403);
+   }
+   if(action==="revoke"){
+    const result=await revokeChartsExchange(owner.id,accountId);
+    return reply(result,result.ok?200:409);
+   }
+   if(action==="quote"){
+    const result=await quoteChartsSpot(owner.id,accountId,body["symbol"]);
+    return reply(result,result.ok?200:503);
    }
    if(action==="preview"||action==="submit"){
     if(!body["intent"])
