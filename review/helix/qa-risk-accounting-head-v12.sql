@@ -22,7 +22,6 @@ DECLARE
   v_new_high numeric;
   v_old_balance numeric;
   v_new_balance numeric;
-  v_quoted_mark numeric;
   v_reference_quote jsonb;
   v_prior_open jsonb;
   v_exit_price numeric;
@@ -108,7 +107,7 @@ BEGIN
   -- v12: core risk accounting must be independent of the browser,
   -- strategy and untrusted next-state fields. A legal WAIT/MARK cannot
   -- reset the daily loss denominator or reduce the peak equity watermark.
-  v_next_day:=pg_catalog.floor(pg_catalog.extract(epoch FROM p_capture_at)/86400)::bigint;
+  v_next_day:=pg_catalog.floor(extract(epoch FROM p_capture_at)/86400)::bigint;
   v_prev_day:=(r.state_jsonb->>'dayUtc')::bigint;
   v_old_high:=(r.state_jsonb->>'highWaterUsd')::numeric;
   v_new_high:=(p_next_state->>'highWaterUsd')::numeric;
