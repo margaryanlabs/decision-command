@@ -12,6 +12,8 @@ Scope: Charts consumer UI + read-only derivatives collector; no production deplo
 5. V69 shows resolved holdout sample counts until the benchmark minimum of 30 is reached, rather than emphasizing 0.0% as if it were validated. The historical, non-lookahead computation and all matched controls remain unchanged.
 6. Carbon-black / VETO muted-red panel styling updated. RU/EN readouts are aligned.
 7. Existing source tests and browser tests updated for source retries, source-details disclosure, collapsed observation journal and benchmark sample readout.
+8. The chart Paper Dock now gives the owner a clear first-run Paper Lab entry, instead of a missing-resource message. Owner-scoped Supabase verification and the actual Paper control RPC are unchanged.
+9. Dedicated `test:charts-v189-trader` contract is part of the integrated QA command.
 
 ## What this patch does NOT claim
 
