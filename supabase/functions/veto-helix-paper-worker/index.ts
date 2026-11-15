@@ -120,6 +120,13 @@ Deno.serve(async(request:Request)=>{
       const staging=stageHelixPaperFunding(discoveredRun,history);
       if(!staging.accepted||staging.proposals.length>6)
         throw new Error("HELIX_QA_FUNDING_STAGING_REFUSED");
+      // Page exhaustion without truncation is NOT settlement-schedule
+      // coverage. We cannot safely post a single modeled cashflow if
+      // intervening funding events may be missing. Keep the run halted
+      // until a separately audited, complete coverage protocol exists.
+      // Importantly this veto precedes ALL funding ledger RPC writes.
+      if(!staging.fundingTimelineCompletelyVerified)
+        throw new Error("HELIX_QA_FUNDING_TIMELINE_UNVERIFIED");
       let authoritative=await readTrustedRun(db,discoveredRun);
       for(const proposed of staging.proposals){
         if(!authoritative.run.open||
@@ -178,6 +185,8 @@ Deno.serve(async(request:Request)=>{
       fundingFailed++;
       const isRestricted=error instanceof HelixFundingFeedError&&
         error.code==="PUBLIC_FUNDING_HTTP_451";
+      const timelineUnverified=error instanceof Error&&
+        error.message==="HELIX_QA_FUNDING_TIMELINE_UNVERIFIED";
       if(isRestricted)fundingAccessRestricted.add(discoveredRun.runId);
       fundingUnreconciled.add(discoveredRun.runId);
       // Explicit protection and owner-visible operator event. Never
@@ -185,6 +194,7 @@ Deno.serve(async(request:Request)=>{
       await db.rpc("vc_helix_paper_qa_operator_halt",{
         p_run_id:discoveredRun.runId,
         p_reason:isRestricted?"HELIX_QA_FUNDING_SOURCE_RESTRICTED_451":
+          timelineUnverified?"HELIX_QA_FUNDING_TIMELINE_UNVERIFIED":
           "HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
       });
       try{
