@@ -61,7 +61,7 @@ test("V198 mobile presentation keeps source caption and avoids hiding actions on
   assert.match(css,/@media\(max-width:700px\)/);
   assert.match(css,/button\[data-v198-desktop-secondary\]/);
   assert.match(css,/\.v198-mobile-more-menu\[hidden\]\{display:none!important\}/);
-  assert.match(css,/min-height:43px!important/);
+  assert.match(css,/min-height:44px!important/);
   assert.match(css,/safe-area-inset-bottom/);
   assert.match(css,/\.v18-chart-caption>small/);
   assert.doesNotMatch(css,/\.v18-market\s*\{/);
