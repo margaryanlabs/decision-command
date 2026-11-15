@@ -21,7 +21,7 @@ type Fetcher=typeof fetch;
 const BASES:Record<LiveVenue,Record<LiveMode,string>>={
  binance:{testnet:"https://testnet.binance.vision",live:"https://api.binance.com"},
  bybit:{testnet:"https://api-testnet.bybit.com",live:"https://api.bybit.com"},
- okx:{testnet:"https://www.okx.com",live:"https://www.okx.com"},
+ okx:{testnet:"https://openapi.okx.com",live:"https://openapi.okx.com"},
 };
 const text=(v:unknown,max=120)=>typeof v==="string"&&v.length<=max?v:null;
 const obj=(v:unknown):Record<string,unknown>|null=>
@@ -263,10 +263,13 @@ export async function verifySpotCredentials(
    const key=obj(k["result"]);if(!key||key["readOnly"]!==0)return false;
    const permissions=obj(key["permissions"]);if(!permissions)return false;
    const spot=list(permissions["Spot"]);
-   if(!spot.includes("SpotTrade"))return false;
-   for(const category of ["Wallet","ContractTrade","Options","Derivatives"]){
-    if(list(permissions[category]).some(item=>typeof item==="string"&&item.length>0))
-     return false;
+   if(spot.length!==1||spot[0]!=="SpotTrade")return false;
+   // Bybit exposes many optional wallet, OTC, Earn and deriv permissions.
+   // Reject every additional permission family, not just a short deny-list.
+   for(const [category,grants] of Object.entries(permissions)){
+    if(category==="Spot")continue;
+    if(!Array.isArray(grants))return false;
+    if(grants.length>0)return false;
    }
    if(mode==="live"&&list(key["ips"]).length<1)return false;
    const j=await privateRequest(venue,mode,credentials,"GET","/v5/account/wallet-balance",
