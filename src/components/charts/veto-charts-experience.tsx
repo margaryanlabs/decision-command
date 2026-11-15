@@ -203,6 +203,7 @@ import "./veto-charts-v161-mobile-polish.css";
 import "./veto-charts-v166-mobile-scroll-sources.css";
 import "./veto-charts-v167-market-overview.css";
 import "./veto-charts-v197-overlay-arbitration.css";
+import "./veto-charts-v198-mobile-command-bar.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
