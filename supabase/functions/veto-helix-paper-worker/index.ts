@@ -213,7 +213,7 @@ Deno.serve(async(request:Request)=>{
     }
   }));
   let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
-    withheldForFunding=0,haltedOnRiskContract=0;
+    withheldForFunding=0,haltedOnRiskContract=0,haltedOnUnfillableDepth=0;
   for(const discovered of approved){
     let run=discovered;
     const sample=snapshot.get(run.symbol);
@@ -264,7 +264,23 @@ Deno.serve(async(request:Request)=>{
     const decisionId="helix_"+run.runId.replaceAll("-","")+"_"+String(verdict.evidenceTime??sample.quote.sourceAt);
     let transition=advanceHelixPaper(run,sample.quote,bound?verdict:null,decisionId,bound);
     if(transition.state==="DUPLICATE"){duplicate++;continue;}
-    if(transition.state==="BLOCKED"){blocked++;continue;}
+    if(transition.state==="BLOCKED"){
+      blocked++;
+      if(transition.reason==="PROTECTIVE_EXIT_UNFILLABLE_DEPTH"){
+        // The modeled exit was NOT executed. Persist an owner-visible
+        // operator halt and keep the Paper position open for a later
+        // trusted book with enough liquidity. Never fabricate a full fill.
+        const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
+          p_run_id:run.runId,
+          p_reason:"HELIX_QA_PROTECTIVE_EXIT_UNFILLABLE_DEPTH",
+        });
+        const status=(halt.data as {state?:unknown}|null)?.state;
+        if(!halt.error&&(status==="RISK_HALTED"||status==="ALREADY_HALTED"))
+          haltedOnUnfillableDepth++;
+        else failed++;
+      }
+      continue;
+    }
     // Without an independently reconciled funding ledger, opening a
     // perpetual Paper position would produce materially incomplete PnL.
     // Record an explicit WAIT veto instead. Protective CLOSE is unaffected.
@@ -307,7 +323,7 @@ Deno.serve(async(request:Request)=>{
   return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     fundingRecorded,fundingFailed,
-    withheldForFunding,haltedOnRiskContract,sourcesFailed,
+    withheldForFunding,haltedOnRiskContract,haltedOnUnfillableDepth,sourcesFailed,
     sourceRestrictedSymbols,
     fundingAccessRestrictedRuns:fundingAccessRestricted.size,
     policy:"PAPER_ONLY",liveOrders:false},
