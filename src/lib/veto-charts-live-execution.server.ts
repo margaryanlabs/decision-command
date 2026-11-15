@@ -314,6 +314,14 @@ async function recordState(ownerId:string,clientOrderId:string,state:string,
   return data as "UPDATED"|"ALREADY_TERMINAL";
  throw Error(spotLedgerObservationError(data));
 }
+/** A local pre-dispatch rejection is not complete until the ledger confirms it.
+ * Never present it as safely released if a DB failure leaves RESERVED or
+ * DISPATCHING behind. Returning the same immutable ID prevents blind retry.
+ */
+async function closeUnsentSpotReservation(ownerId:string,clientOrderId:string){
+ try{return await recordState(ownerId,clientOrderId,"REJECTED")==="UPDATED";}
+ catch{return false;}
+}
 /** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
 export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
  const account=await readAccount(ownerId,accountId);
@@ -379,8 +387,9 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  }catch{guardCode="PRE_SUBMIT_FUNDS_OR_MARKET_UNAVAILABLE";}
  if(guardCode!=="OK"||!checkedCredentials){
   // No exchange POST was made. Release notional reservation but keep audit ID.
-  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
-  return {ok:false,code:guardCode} as const;
+  const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
+  return {ok:false,code:released?guardCode:"RESERVATION_RELEASE_UNCONFIRMED",
+   clientOrderId:intent.clientOrderId} as const;
  }
  // This DB RPC linearizes PAUSE versus DISPATCH. A pause that wins the
  // account row lock prevents a new exchange request; a dispatch that wins
@@ -400,7 +409,9 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  }
  if(claim!=="CLAIMED"){
   if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED"].includes(claim)){
-   try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+   const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
+   if(!released)return {ok:false,code:"RESERVATION_RELEASE_UNCONFIRMED",
+    clientOrderId:intent.clientOrderId} as const;
   }
   return {ok:false,code:claim,clientOrderId:intent.clientOrderId} as const;
  }
@@ -412,8 +423,9 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
     finalNow-sourceTimes.quote>3000||
     finalNow-sourceTimes.rules>10000||
     finalNow-sourceTimes.funds>2000){
-  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
-  return {ok:false,code:"PREFLIGHT_EXPIRED_AFTER_CLAIM",
+  const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
+  return {ok:false,code:released?"PREFLIGHT_EXPIRED_AFTER_CLAIM":
+   "RESERVATION_RELEASE_UNCONFIRMED",
    clientOrderId:intent.clientOrderId} as const;
  }
  try{
