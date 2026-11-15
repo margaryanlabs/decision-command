@@ -2,7 +2,7 @@ import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
@@ -134,6 +134,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       ids.length===1&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?id:null;
   });
   const [mobileMore,setMobileMore]=useState(false);
+  const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
@@ -748,9 +749,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?<VetoChartsLiveTradingLab key={member.user.id} ru={member.locale!=="en"}
                  onOpenPaper={()=>setTab("bots")}/>:
                 <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
-              <details className="vc-ex-legacy-readonly">
+              <details className="vc-ex-legacy-readonly" onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>
                 <summary>Legacy / Read-only portfolio view <ChevronRight size={14}/></summary>
-                <VetoChartsExchangeReadOnly/>
+                {legacyExchangeOpen&&<VetoChartsExchangeReadOnly/>}
               </details>
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
