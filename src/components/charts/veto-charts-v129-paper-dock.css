@@ -71,3 +71,10 @@
  .v131-paper-switch-buttons button{flex-shrink:0}
  .v131-paper-switcher select{width:100%}
 }
+
+/* V189: a first-run Paper onboarding state, not a missing-resource warning. */
+.v129-paper-empty[data-v189-paper-start]{align-items:flex-start;flex-wrap:wrap;gap:12px}
+.v129-paper-empty[data-v189-paper-start]>div{display:grid;gap:5px;flex:1 1 215px;min-width:0}
+.v129-paper-empty[data-v189-paper-start] strong{color:var(--v19-text,#f1eef1);font-size:12px}
+.v129-paper-empty[data-v189-paper-start] p{margin:0;color:var(--v19-muted,#b4aab3);font-size:11px;line-height:1.55}
+.v129-paper-empty[data-v189-paper-start]>a{flex:0 0 auto;min-height:39px}
