@@ -31,7 +31,7 @@ BEGIN
      p_capture_at<v_now-interval '35 seconds' OR
      p_exchange_at>p_capture_at OR
      p_exchange_at<p_capture_at-interval '20 seconds' OR
-     p_source_sha256 IS NULL OR p_source_sha256 !~ '^[0-9a-f]{64}
+     p_source_sha256 IS NULL OR p_source_sha256 !~ '^[0-9a-f]{64}$' OR
      jsonb_typeof(p_next_state)<>'object' OR
      jsonb_typeof(p_event)<>'object' OR
      pg_catalog.length(p_next_state::text)>30000 OR
