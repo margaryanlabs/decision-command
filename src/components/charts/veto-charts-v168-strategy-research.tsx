@@ -238,10 +238,10 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
         </article>;
       })}
     </div>}
-    <a className="v189-strategy-library-link" href="/account">
+    <a className="v189-strategy-library-link" href="/account?view=quant">
       <span className="v189-library-icon"><ArrowUpRight size={20}/></span>
-      <span><strong>{ru?"Больше стратегий — в личном кабинете":"More strategies in your account"}</strong>
-      <small>{ru?"Откройте «Strategy Lab» для результатов серверных Paper-моделей":
+      <span><strong>{ru?"Все стратегии — в лаборатории":"Explore the full strategy lab"}</strong>
+      <small>{ru?"Серверные Paper-стратегии, реальные наблюдения и результаты":
         "Open Strategy Lab for recorded server Paper strategy outcomes"}</small></span>
       <ArrowUpRight size={19}/>
     </a>
