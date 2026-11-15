@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Nine installed **QA-only** migrations:
+- Eleven installed **QA-only** migrations:
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -127,6 +127,17 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
      strictly `DRAFT` and `server_enforced=false` enforced at SQL level,
      no Paper permission or automatic worker integration;
      source `review/helix/qa-risk-drafts-v9.sql`
+  10. `20261115154910_helix_paper_qa_bound_risk_mandate_v10`:
+      service-role-only run creation copies the owner's DRAFT into a
+      **non-updatable, owner-read-only Paper risk snapshot** in the same
+      database transaction; OPEN is independently vetoed by SQL for
+      wrong symbol/side, excessive risk/exposure, drawdown and daily
+      entry cap. The authorized worker queue requires a bound snapshot,
+      while OPEN protective positions survive missing snapshots.
+      Source `review/helix/qa-bound-risk-mandate-v10.sql`
+  11. `20261115160058_helix_paper_qa_server_risk_draft_timestamp_v11`:
+      server-owned `last_edited_at` ignores forged owner/client timestamps;
+      source `review/helix/qa-risk-draft-stamp-v11.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -172,7 +183,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version **4**, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **5**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
@@ -200,7 +211,8 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   source checksums and QA project pin. Static regression tests now cover
   HELIX protocol/Paper, presentation, QA ledger, pilot safety, source
   outage, funding source, funding staging, atomic ledger, recovery,
-  cryptographic receipt consistency and strict dynamic JSON access (v1-v10).
+  cryptographic receipt consistency, configurable risk controls and
+  owner-draft/immutable-snapshot security (v1-v14).
   Two concrete frontend/source defects were repaired: unsafe dotted
   access to JSON index-signature properties under strict TypeScript flags,
   and an incorrectly double-escaped funding event-ID digit matcher.
@@ -262,20 +274,46 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   round-trip fee/slippage; slippage gaps can exceed the estimate.
 - `src/components/charts/veto-helix-risk-mandate.tsx` + CSS:
   a private HELIX profile control/interactive scenario in the Bot Collection.
-  Users can adjust position risk, daily loss, exposure, approved coins,
-  direction and illustrative capital/stop. Currently **client-local**,
-  NOT applied, saved or able to bypass the live-order firewall.
+  Users can adjust position risk, daily loss, exposure, approved coins
+  and direction; capital/stop are illustrative local-only inputs.
+  The authenticated owner can now **save/load an RLS-scoped DRAFT** if
+  the HELIX table is available. The browser checks the confirmed
+  `DRAFT/server_enforced=false` response and reports true error states.
+  An account draft does NOT enable execution or overwrite a prior run.
 - QA-only mode draft table `vc_helix_paper_risk_drafts` is installed,
   with authenticated owner-read/insert/update and per-profile SQL
   constraints; anon cannot read. Two-owner rollback-only QA accepted,
   denied cross-owner attempts, denied risk-cap breach, duplicate asset
   and any `server_enforced=true` flip. All QA risk drafts/users
   rolled back. Source `review/helix/qa-risk-drafts-smoke-v9.sql`.
-- **Release blocker**: risk drafts are not yet immutable snapshots
-  bound to an authorized Paper run; the hosted worker neither reads
-  them nor claims their values are active. A future audited risk
-  snapshot/worker policy gate must be tested before showing "Saved"
-  or "Applied". Hard default risk limits still apply. No live orders.
+- **Verified QA-only V10 binding**:
+  - Missing owner risk draft blocks operator-only pilot admission
+  - Snapshot copies mode, limits, allowed symbols and direction atomically
+    when an approved pilot run is created
+  - Editing a later DRAFT cannot alter its earlier run snapshot
+  - Authenticated other owner cannot read, insert or update snapshots
+  - Forged OPEN with a wider stop (above owner but below global cap) and
+    forged opposite-direction OPEN both fail before receiving any tick
+  - Existing WAIT→OPEN→CLOSE, admission, operator halt and two-owner
+    draft fixtures were replayed successfully after V10/V11; every
+    test ended in ROLLBACK and left zero Auth users/runs/settings
+  - Source evidence:
+    `review/helix/qa-bound-risk-mandate-smoke-v10.sql`,
+    `review/helix/qa-transactional-smoke.sql`
+- `src/domain/veto-helix-runtime-risk.ts` parses only owner/run
+  matched service-read snapshots; `advanceHelixPaper` now uses
+  per-owner limits for modeled position sizing, tighter daily and peak
+  drawdown stops, maximum holding, spread, depth and side filtering.
+  QA Edge V5 loads the snapshot for each authorized run; if missing or
+  corrupt, it service-halts the run and preserves a protective Paper
+  exit path. No client draft can directly authorize OPEN.
+- **Still blocked**: QA has zero persistent approved users, so
+  authenticated browser save/reload was NOT exercised in a live browser;
+  only actual PostgreSQL/RLS transaction fixtures were tested.
+  Model sizing unit tests v13/v14 are authored but have NOT run in Node
+  CI, and actual hosted POST Binance→funding→Paper remains untested
+  and disabled. The `HELIX_FUNDING_LEDGER_VERIFIED=false` hard gate
+  still prevents new Paper entries. No live orders.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
