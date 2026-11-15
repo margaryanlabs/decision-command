@@ -87,3 +87,36 @@ migration, funding-ledger pilot or payment gateway integration. Release
 gate remains NO-GO regardless of GitHub mergeability.
 
 There is **no production deployment, Supabase write or order** in this work.
+
+## V202 exact PostgreSQL receipt — 2026-11-15
+
+- Found and removed out-of-scope `status` variable in stale provider
+  reconciliation `catch`; the result now uses persisted order identity,
+  state and quantity. Also protected against stale submit ACK superseding
+  an already-terminal ledger, and provider ID mismatch within a stale
+  OPEN/UNKNOWN early-return path. Three source-level regressions added to
+  `tests/veto-charts-v202-ledger-observation.test.mjs`.
+- **Owner-wide single TESTNET in-flight gate**: existing V197 reservation
+  lacked this invariant; new `vc_live_reserve_spot_order_v202` function
+  uses an owner advisory transaction lock and account row lock, checks
+  all owner's unfinished TESTNET intents and unresolved incidents before
+  inserting a new order, while preserving daily limit and cooldown.
+  Old V197 RPC has **no application fallback**. Missing new RPC causes
+  `PENDING_ORDER_GATE_UNAVAILABLE`, intentionally preventing TESTNET
+  order creation until reviewed DB QA and separate migration approval.
+- UI displays RU/EN-safe failure reasons; added five source/QA tests.
+- Actually executed `review/charts/v202-owner-single-inflight-rollback-qa.sql`
+  against **separate LABS2 release QA PostgreSQL** using only TEMP tables,
+  `pg_temp` function and mandatory `ROLLBACK`:
+  **12/12 PASS** with two synthetic owners, cross-account pending denial,
+  distinct-owner allow, duplicate deny, LIVE deny, UNKNOWN deny,
+  cooldown, cross-venue incident stop and anon/auth/service_role ACL tests.
+- Independent read-only QA catalog check returned
+  `residual_v202_functions=0`. No Charts production or
+  institutional Intelligence database changed.
+- This is not proof of *true simultaneous-connection locking*, full
+  application TypeScript/SSR, real signed exchange TESTNET, or Auth A/B;
+  these remain separate NO-GO acceptance gates.
+
+Evidence:
+`V202_OWNER_ATOMIC_RESERVATION_QA_RECEIPT_20261115.md`.
