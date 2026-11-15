@@ -43,7 +43,7 @@ const MAX_BACKFILL_MS=7*DAY;
 const MAX_PAGE=100;
 const asFinite=(x:unknown):number|null=>{
   if(typeof x!=="string"&&typeof x!=="number")return null;
-  if(typeof x==="string"&&x.trim()==="")return null;
+  if(typeof x==="string"&&x["trim"]()==="")return null;
   const value=Number(x);return Number.isFinite(value)?value:null;
 };
 const validClock=(x:unknown):x is number=>
@@ -109,13 +109,13 @@ export async function captureHelixSettledFunding(
     if(!row||typeof row!=="object"||Array.isArray(row))
       throw new HelixFundingFeedError("PUBLIC_FUNDING_ROW_INVALID");
     const x=row as Record<string,unknown>;
-    const fundingTime=x.fundingTime;
-    const rate=asFinite(x.fundingRate);
-    const mark=asFinite(x.markPrice);
-    if(x.symbol!==symbol+"USDT"||
+    const fundingTime=x["fundingTime"];
+    const rate=asFinite(x["fundingRate"]);
+    const mark=asFinite(x["markPrice"]);
+    if(x["symbol"]!==symbol+"USDT"||
       !validClock(fundingTime)||fundingTime<=previous||fundingTime>to||
       rate===null||Math.abs(rate)>0.01||mark===null||mark<=0||
-      x.rateType!=="Regular")
+      x["rateType"]!=="Regular")
       throw new HelixFundingFeedError("PUBLIC_FUNDING_ROW_INVALID");
     settled.push({
       eventId:"helix_funding_"+symbol+"_"+fundingTime,
