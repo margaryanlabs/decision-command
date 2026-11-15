@@ -65,7 +65,8 @@ function parseRun(x:unknown,owner:string):Run|null{
     !["BTC","ETH","SOL"].includes(String(r["symbol"]))||
     !["RUNNING","PAUSED","RISK_HALTED"].includes(String(r["status"]))||
     typeof r["sequence"]!=="number"||!Number.isSafeInteger(r["sequence"])||r["sequence"]<0||
-    s["runId"]!==r["id"]||s["ownerId"]!==owner||s["symbol"]!==r["symbol"])return null;
+    s["runId"]!==r["id"]||s["ownerId"]!==owner||s["symbol"]!==r["symbol"]||
+    s["status"]!==r["status"]||s["sequence"]!==r["sequence"])return null;
   return {id:r["id"],owner_user_id:owner,symbol:r["symbol"] as string,
     status:r["status"] as string,sequence:r["sequence"] as number,
     last_exchange_at:typeof r["last_exchange_at"]==="string"?r["last_exchange_at"]:null,
