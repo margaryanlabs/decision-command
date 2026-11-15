@@ -212,16 +212,20 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 
 export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
+  secondaryOpen=false, onSecondaryOpenChange=()=>{},
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
   researchOnly?:boolean;
+  secondaryOpen?:boolean;
+  onSecondaryOpenChange?:(open:boolean)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
   const [menuOpen,setMenuOpen]=useState(false);
   const menuRef=useRef<HTMLDivElement>(null);
-  const [moreOpen,setMoreOpen]=useState(false);
+  const moreOpen=secondaryOpen;
+  const setMoreOpen=onSecondaryOpenChange;
   const moreRef=useRef<HTMLDivElement>(null);
   const moreTriggerRef=useRef<HTMLButtonElement>(null);
   const secondaryActions=v198ChartMoreActions(researchOnly);
