@@ -214,7 +214,7 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
-  modeMenuOpen=false, onModeMenuOpenChange=()=>{},
+  modeMenuOpen, onModeMenuOpenChange,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
@@ -226,8 +226,11 @@ export function VetoTerminalChartActions({
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
-  const menuOpen=modeMenuOpen;
-  const setMenuOpen=onModeMenuOpenChange;
+  // Keep standalone/research embedding functional if no parent coordinator
+  // is supplied. The chart workspace itself provides both controlled props.
+  const [localModeOpen,setLocalModeOpen]=useState(false);
+  const menuOpen=modeMenuOpen??localModeOpen;
+  const setMenuOpen=onModeMenuOpenChange??setLocalModeOpen;
   const menuRef=useRef<HTMLDivElement>(null);
   const modeTriggerRef=useRef<HTMLButtonElement>(null);
   const moreOpen=secondaryOpen;
