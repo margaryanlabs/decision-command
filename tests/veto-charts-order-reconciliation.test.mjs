@@ -55,3 +55,19 @@ test("venue implementation uses both Bybit realtime and history and owner ledger
  assert.match(migration,/FILL_REGRESSION/);
  assert.match(migration,/EXCHANGE_ORDER_ID_MISMATCH/);
 });
+
+test("V194 reconnect and emergency pause prevent key loss while executions are uncertain",()=>{
+ const ledger=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
+ const api=readFileSync(new URL("../src/routes/api.charts-live.ts",import.meta.url),"utf8");
+ const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
+ assert.match(ledger,/CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE/);
+ assert.match(ledger,/\.eq\("updated_at",existing\.data\.updated_at\)/);
+ assert.match(ledger,/pendingOrders:pending\.count/);
+ assert.match(ledger,/RECONCILE_BEFORE_KEY_ERASURE/);
+ assert.match(ledger,/encrypted_credentials:null/);
+ assert.match(ledger,/current\.credential_fingerprint===account\.credential_fingerprint/);
+ assert.match(api,/LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY/);
+ assert.match(api,/LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY/);
+ assert.match(ui,/orderHistory\.slice/);
+ assert.match(ui,/onClick=\{\(\)=>reconcile\(order\.client_order_id,order\.account_id\)\}/);
+});
