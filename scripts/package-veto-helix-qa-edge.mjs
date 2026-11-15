@@ -21,11 +21,15 @@ if(output===root||root.startsWith(output+"/")||output.includes("/supabase/functi
 const assets=[
   ["index.ts","supabase/functions/veto-helix-paper-worker/index.ts"],
   ["veto-helix-binance-feed.ts","src/domain/veto-helix-binance-feed.ts"],
+  ["veto-helix-funding-feed.ts","src/domain/veto-helix-funding-feed.ts"],
+  ["veto-helix-funding-staging.ts","src/domain/veto-helix-funding-staging.ts"],
   ["veto-helix-research.ts","src/domain/veto-helix-research.ts"],
   ["veto-helix-paper-simulator.ts","src/domain/veto-helix-paper-simulator.ts"],
 ];
 const imports=new Map([
   ["../../../src/domain/veto-helix-binance-feed.ts","./veto-helix-binance-feed.ts"],
+  ["../../../src/domain/veto-helix-funding-feed.ts","./veto-helix-funding-feed.ts"],
+  ["../../../src/domain/veto-helix-funding-staging.ts","./veto-helix-funding-staging.ts"],
   ["../../../src/domain/veto-helix-research.ts","./veto-helix-research.ts"],
   ["../../../src/domain/veto-helix-paper-simulator.ts","./veto-helix-paper-simulator.ts"],
 ]);
