@@ -61,10 +61,11 @@ test("V194 reconnect and emergency pause prevent key loss while executions are u
  const ledger=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
  const api=readFileSync(new URL("../src/routes/api.charts-live.ts",import.meta.url),"utf8");
  const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
+ const revoke=readFileSync(new URL("../docs/charts-release/sql-proposals/V199_ATOMIC_EXCHANGE_KEY_REVOCATION.sql",import.meta.url),"utf8");
  assert.match(ledger,/CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE/);
  assert.match(ledger,/\.eq\("updated_at",existing\.data\.updated_at\)/);
  assert.match(ledger,/vc_live_revoke_exchange_account/);
- assert.match(ledger,/RECONCILE_BEFORE_KEY_ERASURE/);
+ assert.match(revoke,/RECONCILE_BEFORE_KEY_ERASURE/);
  assert.match(revoke,/encrypted_credentials=null/);
  assert.match(ledger,/current\.credential_fingerprint===account\.credential_fingerprint/);
  assert.match(api,/LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY/);
