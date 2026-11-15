@@ -27,6 +27,18 @@ Verified the pinned BTC/4h source: 241 reported bars; the final row closes **aft
 
 The updated policy module and test file each matched their GitHub blob SHA in the local Node v22 environment. **5/5 native Node policy tests PASS**; the sixth source-integration assertion against the exact GitHub browser file **1/1 PASS**; the browser script passed V8 grammar validation. This is not a full React/Chromium E2E result.
 
+## V205 expected market WebSocket correction (2026-11-16)
+
+The complete React workspace mounts `VetoLiveMarketStrip` for a verified BTC/Hyperliquid market, with `enabled={!replay && !!verifiedMarket}`. `connectVetoLiveMarket` immediately opens the **exact** public `wss://api.hyperliquid.xyz/ws` trade/L2 connection, even before the user expands the market strip. The original V205 browser test blocked this expected connection, added it to `blockedExternal`, then incorrectly required `blockedExternal=[]`. It would therefore **falsely reject the functional application**.
+
+- `classifyV205QaRequest(url, "WEBSOCKET", origin)` now returns `FIXTURE_UNAVAILABLE` **only** for `wss://api.hyperliquid.xyz/ws` with no query, different path or different host. The browser **immediately closes** this known connection locally and counts it in `fixtureCalls.marketStream`, rather than allowing any real market feed.
+- Unknown WebSocket URLs, host lookalikes, alternate paths/queries, `ws:` downgrade and wrong methods stay **BLOCK** and count toward failing `blockedExternal`.
+- The actual React browser test now demands `fixtureCalls.marketStream>0` and checks the market strip indicator is **not `LIVE`** when the stream was force-closed. It continues to require the recorded closed-candle source and the forced MID-outage path. No trading, signed API, account or credentials are involved.
+- On exact GitHub network-policy blob `0e5d128e58c87ba658d9bbc058750c2ee88783a4`, local native Node v22 classification checks passed **23/23**, and `git hash-object` matched exactly. The updated network regression source now has **7 tests**; the full native 7-test suite on complete checkout remains to run.
+- Separately, **real headless Chromium** using an isolated no-network WebSocket fixture confirmed **2/2** attempted sockets were intercepted and closed locally; neither reached `OPEN`. An initial synchronous Python Playwright fixture attempt timed out; a corrected async test succeeded. This is a transport fixture, **not** the full VETO Charts React E2E.
+
+All known expected bootstrap requests — BTC closed-candle / `allMids` / Hyperliquid catalog, optional Binance catalog GETs and market strip public WebSocket — now have explicit local test outcomes. **Unknown destinations remain fail-closed.** Future source integrations must be evaluated separately rather than automatically whitelisted.
+
 ## Actual checks performed
 
 1. Downloaded the exact GitHub V205 network-policy module into an isolated Node v22 workspace and confirmed `git hash-object` matched GitHub blob **`d00a3393e4c000ad761308b108016b186d1d6537`**.
