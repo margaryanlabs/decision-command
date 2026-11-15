@@ -183,7 +183,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version **5**, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **6**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
@@ -304,16 +304,51 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   matched service-read snapshots; `advanceHelixPaper` now uses
   per-owner limits for modeled position sizing, tighter daily and peak
   drawdown stops, maximum holding, spread, depth and side filtering.
-  QA Edge V5 loads the snapshot for each authorized run; if missing or
+  QA Edge V6 loads the snapshot for each authorized run; if missing or
   corrupt, it service-halts the run and preserves a protective Paper
   exit path. No client draft can directly authorize OPEN.
 - **Still blocked**: QA has zero persistent approved users, so
   authenticated browser save/reload was NOT exercised in a live browser;
   only actual PostgreSQL/RLS transaction fixtures were tested.
-  Model sizing unit tests v13/v14 are authored but have NOT run in Node
+  Model sizing and protective-exit regression tests v13-v15 are authored
+  but have NOT run in Node
   CI, and actual hosted POST Binance→funding→Paper remains untested
   and disabled. The `HELIX_FUNDING_LEDGER_VERIFIED=false` hard gate
   still prevents new Paper entries. No live orders.
+
+## QA reliability hardening / after Risk Mandate v11 — 2026-11-15
+- **Actual bug fixed:** the RU and EN `unsaved` Risk Mandate translation
+  lines lost a comma before `invalid` after the previous copy edit.
+  This would prevent TSX parsing. Corrected in
+  `src/components/charts/veto-helix-risk-mandate.tsx`.
+  Full TypeScript build is still NOT proven; fixing a syntax error
+  does not imply successful project compilation.
+- **Actual protection bug fixed:** `quoteOk` previously checked entry
+  spread/depth before every Paper tick, blocking even protective exits
+  when the observed market was thin or the spread widened.
+  The simulator now validates timestamp/quote integrity for ALL ticks,
+  but applies spread/depth veto to NEW entry only. Existing virtual
+  positions can be protectively closed at observed adverse prices
+  (modeled fill, not exchange execution proof), including stressed books.
+  Stale or malformed quotes are still rejected. V13 and V15 regression
+  tests assert the distinction; tests are authored, not yet executed
+  by the independent Node CI runner.
+- **Actual QA PostgreSQL owner upsert proof:** new
+  `review/helix/qa-risk-draft-auth-upsert-v11.sql` ran with
+  `SET LOCAL ROLE authenticated` and owner JWT claim. Both INSERT
+  and ON CONFLICT UPDATE passed RLS for the owner; forged future
+  last_edited_at was replaced by the server timestamp. Cross-owner
+  upsert was rejected, and a second authenticated owner saw no rows.
+  The transaction ended in ROLLBACK. No persistent QA Auth accounts
+  or drafts were created.
+- QA Edge `veto-helix-paper-worker-qa` **V6** deployed with current
+  protected-exit simulator; Supabase reports ACTIVE. Nonmutating GET
+  smoke returned expected HTTP 405. No POST, no scheduler and no
+  paper admissions activated. `HELIX_FUNDING_LEDGER_VERIFIED=false`
+  remains a hard-coded new-entry blockade.
+- `npm run test:helix` now registers v15 (safe-exit, owner upsert,
+  TSX literal comma contracts), but **Node/React build still unverified**.
+  Main Render Labs host, Supabase production and real orders untouched.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
