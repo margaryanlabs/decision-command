@@ -172,13 +172,39 @@ BEGIN
      p_next_state->>'initialUsd' IS NULL THEN
      RAISE EXCEPTION 'HELIX_STATE_TRANSITION_INVALID';
   END IF;
-  IF v_action='OPEN' AND
-     (r.state_jsonb->'open') IS DISTINCT FROM 'null'::jsonb THEN
-    RAISE EXCEPTION 'HELIX_POSITION_ALREADY_OPEN';
+  -- Freeze financial identity and ownership for the entire paper run.
+  IF p_next_state->'initialUsd' IS DISTINCT FROM r.state_jsonb->'initialUsd'
+     OR p_next_state->>'lastEntryEvidenceAt' IS NULL
+     OR p_next_state->>'lastFundingAt' IS NULL
+     OR p_next_state->'lastFundingAt' IS DISTINCT FROM
+          r.state_jsonb->'lastFundingAt'
+     OR p_next_state->>'balanceUsd' IS NULL
+     OR p_next_state->>'dayStartEquityUsd' IS NULL THEN
+    RAISE EXCEPTION 'HELIX_IMMUTABLE_FINANCIAL_STATE';
   END IF;
-  IF v_action='CLOSE' AND
-     (r.state_jsonb->'open') IS NOT DISTINCT FROM 'null'::jsonb THEN
-    RAISE EXCEPTION 'HELIX_CLOSE_WITHOUT_POSITION';
+  -- No settlement is admitted by the regular market-tick route.
+  IF v_action='OPEN' THEN
+    IF r.status<>'RUNNING' OR
+       (r.state_jsonb->'open') IS DISTINCT FROM 'null'::jsonb OR
+       jsonb_typeof(p_next_state->'open')<>'object' OR
+       p_event->'modeledFill'->>'kind'<>'OPEN' OR
+       p_next_state->'open'->>'decisionId'<>p_event->'decision'->>'id' OR
+       p_event->'modeledFill'->>'decisionId'<>p_event->'decision'->>'id'
+    THEN RAISE EXCEPTION 'HELIX_OPEN_TRANSITION_INVALID'; END IF;
+  ELSIF v_action='CLOSE' THEN
+    IF jsonb_typeof(r.state_jsonb->'open')<>'object' OR
+       p_next_state->'open' IS DISTINCT FROM 'null'::jsonb OR
+       p_event->'modeledFill'->>'kind'<>'CLOSE' OR
+       p_event->'modeledFill'->>'decisionId'<>
+          r.state_jsonb->'open'->>'decisionId'
+    THEN RAISE EXCEPTION 'HELIX_CLOSE_TRANSITION_INVALID'; END IF;
+  ELSE
+    IF p_next_state->'open' IS DISTINCT FROM r.state_jsonb->'open' OR
+       p_event->'modeledFill' IS DISTINCT FROM 'null'::jsonb
+    THEN RAISE EXCEPTION 'HELIX_NONFILL_POSITION_MUTATION'; END IF;
+  END IF;
+  IF v_action='RISK_HALT' AND v_status<>'RISK_HALTED' THEN
+    RAISE EXCEPTION 'HELIX_HALT_NOT_ENFORCED';
   END IF;
   v_hash:=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
     r.chain_hash||':'||p_source_sha256||':'||v_sequence::text||':'||
