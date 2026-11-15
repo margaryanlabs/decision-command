@@ -123,3 +123,29 @@ interpret test-file counts as passed-test counts.
 
 All persistent database, Render, GitHub Actions, DNS, production payment,
 real-money order and HELIX pilot states remained unchanged.
+
+## Latest HELIX V21–V22 source review
+
+The parallel HELIX PR #830 subsequently advanced to HEAD
+`91092b93eb33a8fb01ffb01f367e2fd302b87275`.
+The V202 isolated branch forward-ported five changed files by exact
+blob SHA comparison, including the latest rollback-only transaction
+smoke source and `veto-helix-qa-protocol-trigger-v21.test.mjs` and
+`veto-helix-risk-accounting-v22.test.mjs`, plus a manual merge of the
+shared `package.json`. Import commit:
+`5e1c77ef7770d39b7e506714dba84caa02ff85eb`.
+
+Current registered test-file counts: **24 HELIX** mandatory,
+**19 V202 offline**. This is a list of files, NOT 24 or 19 passing
+tests. Source-only verification of the integrated V202 tree checked
+**23/23 structural invariants** successfully, including preserving
+the real-money OFF and HELIX funding ledger OFF flags, and retaining
+all V202 Exchange Command safety RPCs.
+
+The two new HELIX tests and all SQL smoke files have **not** been
+executed here. The existing PostgreSQL 46-case reservation and key
+rotation test reports are separate prior executions and must not be
+misrepresented as verification of these new HELIX files.
+
+No changes to live deployments, domains, databases, trading accounts,
+payment gateways, or parallel PR branches were performed.
