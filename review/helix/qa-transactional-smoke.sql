@@ -1,0 +1,90 @@
+-- HELIX QA: ephemeral WAIT -> OPEN -> CLOSE -> dedup -> chain sanity
+-- Execute ONLY on Charts release QA. Entire script rolls back.
+-- No production DB, no permanent users, no real trades, no scheduled work.
+BEGIN;
+INSERT INTO auth.users(id,email,aud,role) VALUES
+ ('90000000-0000-4000-8000-000000000041',
+  'helix-ephemeral-qa@invalid.example','authenticated','authenticated');
+INSERT INTO public.vc_helix_paper_runs(id,owner_user_id,symbol,status,state_jsonb) VALUES
+ ('a0000000-0000-4000-8000-000000000041',
+  '90000000-0000-4000-8000-000000000041','BTC','RUNNING',
+  '{"runId":"a0000000-0000-4000-8000-000000000041","ownerId":"90000000-0000-4000-8000-000000000041","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb);
+DO $helix_verify$
+DECLARE
+  rid uuid:='a0000000-0000-4000-8000-000000000041';
+  t0 timestamptz; t1 timestamptz; t2 timestamptz;
+  state jsonb; next_state jsonb; receipt jsonb; outcome jsonb;
+  entry numeric:=100.03;
+  quantity numeric:=2;
+  notional numeric:=200.06;
+  entry_fee numeric:=200.06*0.0007;
+  exit_fee numeric:=202*0.0007;
+  gross numeric:=(101-100.03)*2;
+  closing_cash numeric;
+BEGIN
+  SELECT state_jsonb INTO state FROM public.vc_helix_paper_runs WHERE id=rid;
+  t0:=date_trunc('milliseconds',clock_timestamp())+interval '2 milliseconds';
+  t1:=t0+interval '1 millisecond';
+  t2:=t1+interval '1 millisecond';
+  next_state:=jsonb_set(jsonb_set(state,'{sequence}',to_jsonb(1)),
+    '{lastTickAt}',to_jsonb((extract(epoch FROM t0)*1000)::bigint));
+  receipt:=jsonb_build_object('mode','FORWARD_PAPER_ONLY','protocol','HELIX_PAPER_V1',
+    'action','WAIT','modeledFill',null,
+    'decision',jsonb_build_object('id','helix_qa_wait_001','state','WAIT'));
+  SELECT public.vc_helix_paper_commit(rid,0,t0,t0-interval '1 second',
+    next_state,receipt,repeat('a',64)) INTO outcome;
+  IF outcome->>'state'<>'RECORDED' THEN
+    RAISE EXCEPTION 'HELIX_WAIT_NOT_RECORDED';
+  END IF;
+  SELECT public.vc_helix_paper_commit(rid,0,t0,t0-interval '1 second',
+    next_state,receipt,repeat('a',64)) INTO outcome;
+  IF outcome->>'state'<>'DUPLICATE' THEN
+    RAISE EXCEPTION 'HELIX_DUPLICATE_NOT_REJECTED';
+  END IF;
+  state:=next_state;
+  next_state:=jsonb_set(jsonb_set(jsonb_set(jsonb_set(state,
+    '{sequence}',to_jsonb(2)),
+    '{lastTickAt}',to_jsonb((extract(epoch FROM t1)*1000)::bigint)),
+    '{lastEntryEvidenceAt}',to_jsonb((extract(epoch FROM t1)*1000)::bigint-14400000)),
+    '{balanceUsd}',to_jsonb(10000-entry_fee));
+  next_state:=jsonb_set(next_state,'{open}',jsonb_build_object(
+    'decisionId','helix_qa_long_001','side','LONG',
+    'openedAt',(extract(epoch FROM t1)*1000)::bigint,
+    'entry',entry,'quantity',quantity,'stop',99,
+    'entryFeeUsd',entry_fee,'fundingUsd',0));
+  receipt:=jsonb_build_object('mode','FORWARD_PAPER_ONLY','protocol','HELIX_PAPER_V1',
+    'action','OPEN',
+    'decision',jsonb_build_object('id','helix_qa_long_001','state','CANDIDATE_LONG'),
+    'modeledFill',jsonb_build_object('kind','OPEN','decisionId','helix_qa_long_001',
+      'side','LONG','modeledPrice',entry,'quantity',quantity,
+      'notionalUsd',notional,'feeUsd',entry_fee));
+  SELECT public.vc_helix_paper_commit(rid,1,t1,t1-interval '1 millisecond',
+    next_state,receipt,repeat('b',64)) INTO outcome;
+  IF outcome->>'state'<>'RECORDED' THEN
+    RAISE EXCEPTION 'HELIX_OPEN_NOT_RECORDED';
+  END IF;
+  state:=next_state;
+  closing_cash:=10000-entry_fee+gross-exit_fee;
+  next_state:=jsonb_set(jsonb_set(jsonb_set(jsonb_set(state,
+    '{sequence}',to_jsonb(3)),
+    '{lastTickAt}',to_jsonb((extract(epoch FROM t2)*1000)::bigint)),
+    '{balanceUsd}',to_jsonb(closing_cash)),'{open}','null'::jsonb);
+  next_state:=jsonb_set(next_state,'{highWaterUsd}',to_jsonb(closing_cash));
+  receipt:=jsonb_build_object('mode','FORWARD_PAPER_ONLY','protocol','HELIX_PAPER_V1',
+    'action','CLOSE',
+    'decision',jsonb_build_object('id','helix_qa_long_001','state','WAIT'),
+    'modeledFill',jsonb_build_object('kind','CLOSE','decisionId','helix_qa_long_001',
+      'side','LONG','modeledPrice',101,'quantity',quantity,
+      'feeUsd',exit_fee,'grossPnlUsd',gross,
+      'netPnlUsd',gross-entry_fee-exit_fee));
+  SELECT public.vc_helix_paper_commit(rid,2,t2,t2-interval '1 millisecond',
+    next_state,receipt,repeat('c',64)) INTO outcome;
+  IF outcome->>'state'<>'RECORDED' THEN
+    RAISE EXCEPTION 'HELIX_CLOSE_NOT_RECORDED';
+  END IF;
+  IF (SELECT count(*) FROM public.vc_helix_paper_ticks WHERE run_id=rid)<>3 OR
+     (SELECT sequence FROM public.vc_helix_paper_runs WHERE id=rid)<>3 OR
+     (SELECT chain_hash=repeat('0',64) FROM public.vc_helix_paper_runs WHERE id=rid)
+  THEN RAISE EXCEPTION 'HELIX_RECEIPT_CHAIN_FAILED'; END IF;
+END $helix_verify$;
+ROLLBACK;
