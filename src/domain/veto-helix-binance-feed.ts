@@ -117,16 +117,16 @@ export async function captureBinanceHelixSnapshot(
     throw new HelixFeedError("PUBLIC_SOURCE_COLLECTION_TOO_SLOW");
   const daily=candles(d,DAY,asOf),fourHour=candles(h,H4,asOf);
   if(!record(b.raw)||!record(p.raw))throw new HelixFeedError("PUBLIC_SOURCE_OBJECT_INVALID");
-  const updateId=ms(b.raw.lastUpdateId),tx=ms(b.raw.T),evt=ms(b.raw.E);
-  const premiumTime=ms(p.raw.time),mark=pos(p.raw.markPrice);
-  const publishedRate=finite(p.raw.lastFundingRate);
+  const updateId=ms(b.raw["lastUpdateId"]),tx=ms(b.raw["T"]),evt=ms(b.raw["E"]);
+  const premiumTime=ms(p.raw["time"]),mark=pos(p.raw["markPrice"]);
+  const publishedRate=finite(p.raw["lastFundingRate"]);
   if(updateId===null||tx===null||evt===null||premiumTime===null||
-    mark===null||publishedRate===null||p.raw.symbol!==s||
+    mark===null||publishedRate===null||p.raw["symbol"]!==s||
     tx>evt||evt>asOf+500||tx>asOf+500||asOf-tx>20_000||
     premiumTime>asOf+500||asOf-premiumTime>30_000||
     Math.abs(publishedRate)>0.02)
     throw new HelixFeedError("UNTRUSTED_EXCHANGE_DEPTH_OR_FUNDING_CLOCK");
-  const bid=depthLevels(b.raw.bids,true),ask=depthLevels(b.raw.asks,false);
+  const bid=depthLevels(b.raw["bids"],true),ask=depthLevels(b.raw["asks"],false);
   if(bid.first>=ask.first||Math.abs((bid.first+ask.first)/2/mark-1)>.02)
     throw new HelixFeedError("PUBLIC_MARK_AND_BOOK_DIVERGED");
   const quote:HelixPaperQuote={at:asOf,sourceAt:tx,bid:bid.first,ask:ask.first,
