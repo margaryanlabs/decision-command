@@ -120,7 +120,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const params=new URLSearchParams(window.location.search);
     if(params.getAll("view").length!==1)return "overview";
     const tab=params.get("view");
-    return tab==="bots"||tab==="watch"||tab==="membership"?tab:"overview";
+    return tab==="bots"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
   });
   const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
     // Untrusted run query is merely a selection request: the existing

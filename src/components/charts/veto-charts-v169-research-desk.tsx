@@ -128,13 +128,13 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
       onClick={()=>setExpanded(value=>!value)}>
       <span className="v169-research-mark">VETO <i>/</i> {ru?"ПРОВЕРКА СТРАТЕГИЙ":"STRATEGY PROOF"}</span>
       <span className="v169-toggle-right">
-        <span>{ru?"Исследование 1D + 4H":"Research 1D + 4H"}</span>
+        <span>{ru?"Анализ 1D + 4H":"Review 1D + 4H"}</span>
         <ChevronDown size={15} aria-hidden="true"/>
       </span>
     </button>
     {expanded&&<div className="v169-research-body" id="v169-research-panel">
       <p className="v169-research-explainer">
-        {ru?"Что действительно подтверждено закрытыми свечами, а где стратегия советует ждать. Это проверка гипотез, не торговый сигнал.":
+        {ru?"Проверка условий двух моделей по закрытым свечам, без обещаний и автоматических сделок.":
           "What closed bars confirm, and why a strategy may recommend waiting. Research only, not a trading signal."}
       </p>
       {!eligible?<p role="status" className="v169-blocked"><ShieldAlert size={15}/>
@@ -147,7 +147,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           <button type="button" disabled={state.status==="LOADING"}
             onClick={()=>setRefreshKey(key=>key+1)}>
             <RefreshCw size={14} aria-hidden="true"/>
-            {ru?"Обновить с источника":"Refresh from source"}
+            {ru?"Пересчитать":"Recalculate"}
           </button>
         </div>
         {state.status!=="READY"||stale?
@@ -156,15 +156,9 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
             {/* Internal provider codes belong in optional diagnostics, not customer-facing copy. */}
           </p>:
           <>
-            <div className="v188-research-verdict" role="status" data-v188-research-verdict>
-              <span>{ru?"РЕЗУЛЬТАТ ПРОВЕРКИ":"RESEARCH READOUT"}</span>
-              <strong>{results.some(r=>r.status==="RESEARCH_CANDIDATE")
-                ?(ru?"Есть гипотеза для дальнейшей проверки":"Research candidate identified")
-                :results.every(r=>r.status==="WITHHELD")
-                  ?(ru?"Недостаточно подтверждённых данных":"Insufficient verified evidence")
-                  :(ru?"Сейчас ни одна стратегия не подтвердила вход":"No strategy confirms an entry")}</strong>
-              <p>{ru?"Два подхода проверены по одним и тем же закрытым свечам. Ни один результат не открывает сделку автоматически.":
-                  "Two methods reviewed on the same closed-bar evidence. No outcome authorizes an order."}</p>
+            <div className="v188-research-verdict v189-research-statusline" role="status" data-v188-research-verdict>
+              <span><ShieldAlert size={13}/>{ru?"ПРОВЕРКА ЗАВЕРШЕНА":"REVIEW COMPLETE"}</span>
+              <strong>{ru?"Две стратегии. Только реальные условия рынка.":"Two strategies. Market-bound observations only."}</strong>
             </div>
             <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>
           </>}
