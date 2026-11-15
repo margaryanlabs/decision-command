@@ -2,6 +2,7 @@ import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
+import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state";
 import type {SpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 export type ExchangeCredentials = {
@@ -13,7 +14,7 @@ export type ExchangeAck = {
 };
 export type ExchangeStatus = {
   venue:LiveVenue; clientOrderId:string; exchangeOrderId:string|null;
-  state:"OPEN"|"PARTIALLY_FILLED"|"FILLED"|"CANCELLED"|"REJECTED"|"UNKNOWN";
+  state:"OPEN"|"PARTIALLY_FILLED"|"PARTIALLY_FILLED_CANCELLED"|"FILLED"|"CANCELLED"|"REJECTED"|"UNKNOWN";
   executedQuantity:string|null;
 };
 type Fetcher=typeof fetch;
@@ -172,47 +173,61 @@ export async function submitSpotIocLimit(
 }
 
 /** Query provider truth after an ACK/timeout. Never blindly resend an order. */
+/** Returns actual exchange status, not inferred from an ACK. Bybit realtime may
+ * omit terminal IOC orders after service restarts; query history as fallback.
+ * No second POST, no optimistic execution states.
+ */
 export async function querySpotOrder(
  intent:Pick<SpotIntent,"venue"|"mode"|"symbol"|"clientOrderId">,
  credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
 ):Promise<ExchangeStatus>{
  const {venue,mode,symbol,clientOrderId}=intent;
- let path:string;let query:Record<string,string>;
+ let row:Record<string,unknown>|null=null;
+ let rawStatus:unknown,filled:unknown;
  if(venue==="binance"){
-  path="/api/v3/order";query={symbol,origClientOrderId:clientOrderId};
- }else if(venue==="bybit"){
-  path="/v5/order/realtime";query={category:"spot",symbol,orderLinkId:clientOrderId};
- }else{
-  path="/api/v5/trade/order";query={instId:okxInstrument(symbol),clOrdId:clientOrderId};
- }
- const data=await privateRequest(venue,mode,credentials,"GET",path,query,fetcher);
- let row:Record<string,unknown>|null=null,rawStatus:unknown,filled:unknown;
- if(venue==="binance"){
+  const data=await privateRequest(venue,mode,credentials,"GET","/api/v3/order",
+   {symbol,origClientOrderId:clientOrderId},fetcher);
   if(data["clientOrderId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
   row=data;rawStatus=row["status"];filled=row["executedQty"];
  }else if(venue==="bybit"){
-  if(data["retCode"]!==0)throw Error("ORDER_LOOKUP_FAILED");
-  row=obj(list(obj(data["result"])?.["list"])[0]);
-  if(row&&row["orderLinkId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
+  const q={category:"spot",symbol,orderLinkId:clientOrderId};
+  const current=await privateRequest(venue,mode,credentials,
+   "GET","/v5/order/realtime",q,fetcher);
+  if(current["retCode"]!==0)throw Error("ORDER_LOOKUP_FAILED");
+  const active=list(obj(current["result"])?.["list"]).map(obj);
+  // Fail closed if the provider unexpectedly returns more than one order.
+  if(active.some(x=>x&&x["orderLinkId"]!==clientOrderId))
+   throw Error("ORDER_ID_MISMATCH");
+  if(active.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
+  row=active[0]??null;
+  if(!row){
+   // Bybit explicitly documents that closed records may disappear from
+   // the realtime cache on restart. History may lag: missing != cancelled.
+   const history=await privateRequest(venue,mode,credentials,
+    "GET","/v5/order/history",q,fetcher);
+   if(history["retCode"]!==0)throw Error("ORDER_HISTORY_UNAVAILABLE");
+   const records=list(obj(history["result"])?.["list"]).map(obj);
+   if(records.some(x=>x&&x["orderLinkId"]!==clientOrderId))
+    throw Error("ORDER_ID_MISMATCH");
+   if(records.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
+   row=records[0]??null;
+  }
   rawStatus=row?.["orderStatus"];filled=row?.["cumExecQty"];
  }else{
+  const data=await privateRequest(venue,mode,credentials,"GET","/api/v5/trade/order",
+   {instId:okxInstrument(symbol),clOrdId:clientOrderId},fetcher);
   if(data["code"]!=="0")throw Error("ORDER_LOOKUP_FAILED");
-  row=obj(list(data["data"])[0]);
-  if(row&&row["clOrdId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
+  const records=list(data["data"]).map(obj);
+  if(records.some(x=>x&&x["clOrdId"]!==clientOrderId))
+   throw Error("ORDER_ID_MISMATCH");
+  if(records.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
+  row=records[0]??null;
   rawStatus=row?.["state"];filled=row?.["accFillSz"];
  }
- const key=String(rawStatus??"").replaceAll("_","").toUpperCase();
- const filledQty=Number(filled);
- const partiallyExecuted=Number.isFinite(filledQty)&&filledQty>0;
- const state:ExchangeStatus["state"]=
-  ["FILLED","FULLYFILLED"].includes(key)?"FILLED":
-  ["PARTIALLYFILLED","PARTIALLYFILLEDCANCELED","PARTIALLYFILLEDCANCELLED"].includes(key)?"PARTIALLY_FILLED":
-  ["NEW","LIVE","CREATED","UNTRIGGERED"].includes(key)?"OPEN":
-  ["CANCELED","CANCELLED","DEACTIVATED","MMPCANCELED","EXPIRED","EXPIREDINMATCH"].includes(key)
-   ?(partiallyExecuted?"PARTIALLY_FILLED":"CANCELLED"):
-  key==="REJECTED"?"REJECTED":"UNKNOWN";
- return {venue,clientOrderId,exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
-  state,executedQuantity:safeDecimal(filled)};
+ const normalized=normalizeSpotOrderProgress(rawStatus,filled);
+ return {venue,clientOrderId,
+  exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
+  state:normalized.state,executedQuantity:normalized.executedQuantity};
 }
 
 /** Signed account read: confirms the supplied key authenticates to the chosen environment.
