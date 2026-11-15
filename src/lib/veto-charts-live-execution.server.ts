@@ -157,21 +157,39 @@ export async function listChartsExchanges(ownerId:string){
  if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
  // Owner-scoped metadata only. No ciphertext, no API key fingerprints or
  // secret material. Durable order history enables reconciliation after refresh.
- const [accounts,orders,incidents]=await Promise.all([
+ const orderColumns="account_id,client_order_id,venue,mode,symbol,side,quantity,limit_price,state,executed_quantity,created_at,updated_at";
+ // Old UNKNOWN/DISPATCHING orders must remain available for manual
+ // reconciliation even after 50 newer terminal trades. All filters are
+ // owner-scoped. An explicit truncation flag prevents a false "all clear".
+ const [accounts,orders,pendingOrders,incidents]=await Promise.all([
   db().from("vc_live_exchange_accounts")
    .select("id,venue,mode,status,created_at,updated_at")
    .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20),
   db().from("vc_live_order_intents")
-   .select("account_id,client_order_id,venue,mode,symbol,side,quantity,limit_price,state,executed_quantity,created_at,updated_at")
+   .select(orderColumns)
    .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(50),
+  db().from("vc_live_order_intents")
+   .select(orderColumns)
+   .eq("owner_id",ownerId).eq("mode","testnet")
+   .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED",
+    "UNKNOWN","OPEN","PARTIALLY_FILLED"])
+   .order("created_at",{ascending:true})
+   .order("client_order_id",{ascending:true}).limit(200),
   db().from("vc_live_exchange_incidents")
    .select("account_id,client_order_id,code,occurrences,first_seen,last_seen")
    .eq("owner_id",ownerId).is("resolved_at",null)
    .order("last_seen",{ascending:false}).limit(20),
  ]);
- if(accounts.error||orders.error||incidents.error)
+ if(accounts.error||orders.error||pendingOrders.error||incidents.error)
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
- return {ok:true,accounts:accounts.data??[],orders:orders.data??[],
+ const merged=new Map<string,NonNullable<typeof pendingOrders.data>[number]>();
+ // Pending first, oldest first: every reconciliation blockage is surfaced,
+ // then recent history is appended without duplicating the same client ID.
+ for(const item of pendingOrders.data??[])merged.set(item.client_order_id,item);
+ for(const item of orders.data??[])if(!merged.has(item.client_order_id))
+  merged.set(item.client_order_id,item);
+ return {ok:true,accounts:accounts.data??[],orders:[...merged.values()],
+  pendingHistoryTruncated:(pendingOrders.data?.length??0)>=200,
   incidents:incidents.data??[]} as const;
 }
 async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
