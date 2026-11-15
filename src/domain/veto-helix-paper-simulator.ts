@@ -158,9 +158,11 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     const exitQuote=p.side==="LONG"?q.bid:q.ask;
     const hitStop=p.side==="LONG"?exitQuote<=p.stop:exitQuote>=p.stop;
     const expired=q.at-p.openedAt>=HELIX_PAPER_POLICY.maximumPositionHours*3_600_000;
-    if(hitStop||halt||expired)return closePaper(run,q,
-      hitStop?"STOP_AT_OBSERVED_BOOK":halt?"DRAWDOWN_POLICY_EXIT":"TIME_LIMIT_EXIT",
-      halt,day,openingEquity,high);
+    const alreadyHalted=run.status==="RISK_HALTED";
+    if(hitStop||halt||expired||alreadyHalted)return closePaper(run,q,
+      hitStop?"STOP_AT_OBSERVED_BOOK":halt?"DRAWDOWN_POLICY_EXIT":
+        alreadyHalted?"RISK_HALT_PROTECTIVE_EXIT":"TIME_LIMIT_EXIT",
+      halt||alreadyHalted,day,openingEquity,high);
   }
   if(halt){
     const next:HelixPaperRun={...run,status:"RISK_HALTED",dayUtc:day,
