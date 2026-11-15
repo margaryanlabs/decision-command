@@ -10,6 +10,10 @@ on:
       # Stacked V58+ PRs target their preceding feature branch rather than
       # main, and must not silently skip the Chromium release gate.
       - "feature/veto-charts-*"
+      # Current staging PRs use "feat/..." and the V177 shared integration base.
+      # Do not mistake feature/ (older prefix) for feat/ (active prefix).
+      - "feat/veto-charts-*"
+      - "integration/veto-charts-*"
       # Active consumer release candidates, not only historical feature stacks.
       - "release/veto-charts-*"
       - "release-candidate/veto-charts-*"
@@ -66,6 +70,16 @@ jobs:
           cache: npm
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: V194-V201 UX regression stack (when staged integration is present)
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v201-overlay-mode.test.mjs ]]; then
+            # A staged V201 candidate must have the full eight-suite script.
+            # Missing test script or any failing regression fails this job.
+            npm run test:charts-ux-staging
+          else
+            echo "V194-V201 combined UX candidate not present on this revision"
+          fi
       - name: Integration-guard fixture tests (fail closed)
         run: node --test tests/veto-charts-branch-integration-gate.test.mjs tests/veto-charts-release-trigger-contract.test.mjs
       - name: Run proposed Scanner QA when Scanner is present

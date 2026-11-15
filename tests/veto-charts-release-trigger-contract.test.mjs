@@ -40,3 +40,21 @@ test("Chromium and full production gate must execute; cannot be informational",(
  assert.match(workflow,/run:\s*node --test tests\/veto-charts-branch-integration-gate.test.mjs/);
  assert.match(workflow,/run:\s*npx playwright install --with-deps chromium/);
 });
+
+test("V202 active charts PR bases must trigger exact-commit QA",()=>{
+ for(const base of [
+   '"feat/veto-charts-*"',
+   '"integration/veto-charts-*"',
+ ]){
+   assert.ok(workflow.includes(base),"missing active staging PR base "+base);
+ }
+ // Keep the release/qa patterns; do not replace old protected release gates.
+ assert.ok(workflow.includes('"release/veto-charts-*"'));
+ assert.ok(workflow.includes('"qa/veto-charts-*"'));
+});
+test("V202 combined UX candidate cannot silently skip its eight regression suites",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v201-overlay-mode\.test\.mjs \]\]/);
+ assert.match(workflow,/npm run test:charts-ux-staging/);
+ assert.doesNotMatch(workflow,/npm run test:charts-ux-staging\s*\|\|\s*true/);
+ assert.match(workflow,/run:\s*npm run qa:charts:production/);
+});
