@@ -330,3 +330,31 @@ test("V202 Bybit multi-request wallet never refreshes the timestamp of the initi
   assert.equal(Date.now()-funds.observedAt,4_800);
  }finally{Date.now=nativeNow;}
 });
+
+test("V202 rejects advertised and chunked oversized venue bodies without unbounded buffering",async()=>{
+ const huge="x".repeat(64_001);
+ await assert.rejects(venue.fetchSpotQuote("binance","testnet","BTCUSDT",
+  async()=>new Response(huge,{
+   status:200,headers:{"content-length":"64001"},
+  })),/VENUE_RESPONSE_OVERSIZE/);
+ const chunked=()=>new ReadableStream({
+  start(controller){
+   controller.enqueue(new TextEncoder().encode("a".repeat(32_100)));
+   controller.enqueue(new TextEncoder().encode("b".repeat(32_100)));
+   controller.close();
+  },
+ });
+ await assert.rejects(venue.fetchSpotQuote("binance","testnet","BTCUSDT",
+  async()=>new Response(chunked(),{status:200})),/VENUE_RESPONSE_OVERSIZE/);
+ const ok=await venue.fetchSpotQuote("binance","testnet","BTCUSDT",
+  async()=>new Response(JSON.stringify({
+   symbol:"BTCUSDT",bidPrice:"99.99",askPrice:"100.01",
+  }),{status:200}));
+ assert.equal(ok.ask,100.01,"normal streamed venue JSON still works");
+});
+
+test("V202 rejects malformed upstream UTF-8 in streamed venue JSON",async()=>{
+ const body=Uint8Array.from([0x7b,0x22,0xc3,0x28,0x22,0x7d]);
+ await assert.rejects(venue.fetchSpotQuote("binance","testnet","BTCUSDT",
+  async()=>new Response(body,{status:200})),/VENUE_INVALID_RESPONSE/);
+});
