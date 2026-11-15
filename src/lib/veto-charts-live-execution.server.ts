@@ -386,9 +386,29 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
  if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
   return {ok:false,code:"INVALID_REQUEST"} as const;
  const {data:order,error}=await db().from("vc_live_order_intents")
-  .select("account_id,symbol,client_order_id,mode,venue,exchange_order_id")
+  .select("account_id,symbol,client_order_id,mode,venue,exchange_order_id,state")
   .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).maybeSingle();
  if(error||!order)return {ok:false,code:"ORDER_UNAVAILABLE"} as const;
+ if(order.state==="RESERVED"){
+  // The only legal provider POST in V195 is AFTER a durable DISPATCHING
+  // claim. A stale RESERVED row therefore proves this order was never
+  // sent, and can be closed without a needless signed venue lookup.
+  const expired=await db().rpc("vc_live_expire_unclaimed_reservation",{
+   p_owner_id:ownerId,p_client_order_id:clientOrderId,
+  });
+  if(expired.error)return {ok:false,code:"RESERVATION_RECOVERY_UNAVAILABLE"} as const;
+  if(expired.data==="UNSENT_RESERVATION_EXPIRED")
+   return {ok:true,status:{
+    venue:order.venue,clientOrderId,exchangeOrderId:null,
+    state:"REJECTED",executedQuantity:"0",
+   },source:"NEVER_DISPATCHED_LOCALLY"} as const;
+  if(expired.data==="RESERVATION_TOO_RECENT")
+   return {ok:false,code:"RESERVATION_AWAITING_DISPATCH_WINDOW"} as const;
+  // The dispatch claimant may have won the same row lock; if it did,
+  // continue with exchange reconciliation instead of marking unsent.
+  if(expired.data!=="NOT_RESERVED")
+   return {ok:false,code:"RESERVATION_RECOVERY_CONFLICT"} as const;
+ }
  const account=await readAccount(ownerId,String(order.account_id));
  if(!account)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
  try{
