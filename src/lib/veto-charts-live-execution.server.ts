@@ -615,7 +615,11 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
     .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
    if(saved.error||!saved.data)
     return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
-   return {ok:true,status:{...status,
+   // The provider 'status' snapshot was scoped to the try block above.
+   // The DB receipt is authoritative for this late/stale observation; build
+   // the response from durable order identity and persisted values only.
+   return {ok:true,status:{
+    venue:order.venue,clientOrderId,
     state:String(saved.data.state),
     executedQuantity:saved.data.executed_quantity===null?null:
      String(saved.data.executed_quantity),
