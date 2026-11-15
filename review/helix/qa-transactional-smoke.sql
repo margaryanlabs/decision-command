@@ -80,6 +80,7 @@ BEGIN
       rid,1,t1,t1-interval '1 millisecond',
       jsonb_set(next_state,'{open,stop}','90'::jsonb),
       receipt,repeat('d',64));
+    RAISE EXCEPTION 'HELIX_FORGED_STOP_ACCEPTED';
   EXCEPTION WHEN others THEN
     IF SQLERRM NOT LIKE '%HELIX_MANDATE_ENTRY_RISK_EXCEEDED%'
     THEN RAISE EXCEPTION 'HELIX_PROFILE_STOP_VETO_FAILED: %',SQLERRM;
@@ -96,6 +97,7 @@ BEGIN
         jsonb_set(receipt,'{modeledFill,side}','"SHORT"'::jsonb),
         '{decision,state}','"CANDIDATE_SHORT"'::jsonb),
       repeat('e',64));
+    RAISE EXCEPTION 'HELIX_WRONG_DIRECTION_ACCEPTED';
   EXCEPTION WHEN others THEN
     IF SQLERRM NOT LIKE '%HELIX_MANDATE_DIRECTION_BLOCKED%'
     THEN RAISE EXCEPTION 'HELIX_PROFILE_DIRECTION_VETO_FAILED: %',SQLERRM;
