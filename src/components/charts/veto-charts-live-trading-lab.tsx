@@ -33,7 +33,7 @@ const CATALOG:CatalogEntry[]=[
  {id:"coinbase",name:"Coinbase",description:"Advanced Trade",mark:"coinbase",ready:false,accent:"#4C89FF",short:"CB"},
  {id:"kucoin",name:"KuCoin",description:"Spot API",mark:"kucoin",ready:false,accent:"#24AE8F",short:"KU"},
  {id:"gate",name:"Gate.io",description:"Spot API",mark:"gate",ready:false,accent:"#477CF7",short:"GT"},
- {id:"bitget",name:"Bitget",description:"Spot API",mark:"",ready:false,accent:"#6EE7DE",short:"BG"},
+ {id:"bitget",name:"Bitget",description:"Spot API",mark:"bitget",ready:false,accent:"#6EE7DE",short:"BG"},
  {id:"mexc",name:"MEXC",description:"Spot API",mark:"",ready:false,accent:"#4C9CFF",short:"MX"},
 ];
 const RU_ERRORS:Record<string,string>={
