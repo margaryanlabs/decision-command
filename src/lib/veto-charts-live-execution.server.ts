@@ -1,0 +1,562 @@
+import "@tanstack/react-start/server-only";
+import {createCipheriv,createDecipheriv,createHash,randomBytes} from "node:crypto";
+import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
+import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
+import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
+ type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
+import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
+ type ExchangeCredentials} from "./veto-charts-spot-venues.server";
+import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
+import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
+import {sameSpotExecutionQuantity} from "../domain/veto-charts-spot-order-state";
+import {suggestManualSpotOrder} from "../domain/veto-charts-spot-order-suggestion";
+
+type AccountRow={
+ id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
+ encrypted_credentials:string;credential_fingerprint:string;created_at:string;
+};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const safeId=(v:unknown):v is string=>typeof v==="string"&&UUID.test(v);
+const db=()=>chartsServiceClient();
+function available(){
+ const ownerConfig=vetoChartsOwnerStorageConfig();
+ // Billing and Charts Auth historically supported two Supabase secret env
+ // names. Refuse exchange access if they resolve to different credentials.
+ // This prevents accidental mixing of identity and service-role boundaries.
+ const effectiveSecret=process.env["VETO_CHARTS_SUPABASE_SECRET_KEY"]||
+  process.env["VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY"]||"";
+ return chartsServiceReady()&&!!ownerConfig&&
+  effectiveSecret.length>=24&&effectiveSecret===ownerConfig.secret&&
+  !!vaultKey();
+}
+/** Internal service check used by the passive reconciliation worker. */
+export function chartsExchangeBackendReady(){return available();}
+function vaultKey():Buffer|null{
+ const raw=process.env["VETO_CHARTS_EXCHANGE_VAULT_KEY_B64"];
+ if(!raw||!/^[A-Za-z0-9+/]{43}=$/.test(raw))return null;
+ const key=Buffer.from(raw,"base64");
+ return key.length===32?key:null;
+}
+function aad(ownerId:string,venue:LiveVenue,mode:LiveMode){
+ return Buffer.from("VETO_CHARTS_SPOT_V1:"+ownerId+":"+venue+":"+mode);
+}
+/** AES-256-GCM envelope per Charts owner/venue/mode; never sent to browser. */
+function encrypt(ownerId:string,venue:LiveVenue,mode:LiveMode,value:ExchangeCredentials){
+ const key=vaultKey();if(!key)throw Error("VAULT_UNAVAILABLE");
+ const nonce=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key,nonce);
+ cipher.setAAD(aad(ownerId,venue,mode));
+ const encoded=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);
+ return Buffer.concat([Buffer.from([1]),nonce,cipher.getAuthTag(),encoded]).toString("base64");
+}
+function decrypt(account:AccountRow):ExchangeCredentials{
+ const key=vaultKey();if(!key)throw Error("VAULT_UNAVAILABLE");
+ const raw=Buffer.from(account.encrypted_credentials,"base64");
+ if(raw.length<45||raw[0]!==1)throw Error("VAULT_INVALID_ENVELOPE");
+ const cipher=createDecipheriv("aes-256-gcm",key,raw.subarray(1,13));
+ cipher.setAAD(aad(account.owner_id,account.venue,account.mode));
+ cipher.setAuthTag(raw.subarray(13,29));
+ let value:unknown;
+ try{value=JSON.parse(Buffer.concat([
+  cipher.update(raw.subarray(29)),cipher.final(),
+ ]).toString("utf8"));}catch{throw Error("VAULT_DECRYPT_FAILED");}
+ if(!value||typeof value!=="object"||Array.isArray(value))
+  throw Error("VAULT_INVALID_CREDENTIALS");
+ const c=value as ExchangeCredentials;
+ if(typeof c.apiKey!=="string"||typeof c.apiSecret!=="string")
+  throw Error("VAULT_INVALID_CREDENTIALS");
+ return c;
+}
+export async function limitChartsExchangeAction(ownerId:string,action:string):
+ Promise<"ALLOW"|"RATE_LIMIT"|"UNAVAILABLE">{
+ if(!safeId(ownerId)||!available())return "UNAVAILABLE";
+ if(!["connect","quote","balance","preview","submit","reconcile"].includes(action))
+  return "UNAVAILABLE";
+ try{
+  const {data,error}=await db().rpc("vc_live_rate_limit",{
+   p_owner_id:ownerId,p_action:action,
+  });
+  if(error)return "UNAVAILABLE";
+  return data===true?"ALLOW":data===false?"RATE_LIMIT":"UNAVAILABLE";
+ }catch{return "UNAVAILABLE";}
+}
+export function chartsTradingReady(mode:LiveMode){
+ return available()&&liveTradingHostEnabled(mode);
+}
+export async function connectChartsExchange(args:{
+ ownerId:string;venue:LiveVenue;mode:LiveMode;credentials:ExchangeCredentials;
+}){
+ if(!safeId(args.ownerId)||!chartsTradingReady(args.mode))
+  return {ok:false,code:"TRADING_DISABLED"} as const;
+ // Rotating keys while an order is unresolved can permanently lose the
+ // ability to reconcile it. Check before validating or replacing a key.
+ const existing=await db().from("vc_live_exchange_accounts")
+  .select("id,status,updated_at").eq("owner_id",args.ownerId)
+  .eq("venue",args.venue).eq("mode",args.mode).maybeSingle();
+ if(existing.error)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
+ if(existing.data){
+  const pending=await db().from("vc_live_order_intents")
+   .select("id",{count:"exact",head:true})
+   .eq("owner_id",args.ownerId).eq("account_id",existing.data.id)
+   .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
+  if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
+  if((pending.count??0)>0)
+   return {ok:false,code:"KEY_ROTATION_BLOCKED_OPEN_ORDERS"} as const;
+  const incident=await db().from("vc_live_exchange_incidents")
+   .select("id",{count:"exact",head:true}).eq("owner_id",args.ownerId)
+   .eq("account_id",existing.data.id).is("resolved_at",null);
+  if(incident.error)return {ok:false,code:"INCIDENT_LEDGER_UNAVAILABLE"} as const;
+  if((incident.count??0)>0)
+   return {ok:false,code:"UNRESOLVED_EXCHANGE_INCIDENT"} as const;
+ }
+ if(!await verifySpotCredentials(args.venue,args.mode,args.credentials))
+  return {ok:false,code:"EXCHANGE_CREDENTIALS_NOT_VERIFIED"} as const;
+ const fingerprint=createHash("sha256").update(args.credentials.apiKey).digest("hex");
+ const encrypted=encrypt(args.ownerId,args.venue,args.mode,args.credentials);
+ const row={
+  owner_id:args.ownerId,venue:args.venue,mode:args.mode,
+  status:args.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_PENDING",
+  encrypted_credentials:encrypted,credential_fingerprint:fingerprint,
+  updated_at:new Date().toISOString(),
+ };
+ // Never blindly UPSERT over a concurrently paused/revoked key. Match the
+ // precise row version observed before remote credential verification.
+ const query=existing.data?
+  db().from("vc_live_exchange_accounts").update(row)
+   .eq("owner_id",args.ownerId).eq("id",existing.data.id)
+   .eq("status",existing.data.status)
+   .eq("updated_at",existing.data.updated_at):
+  db().from("vc_live_exchange_accounts").insert(row);
+ const {data,error}=await query.select("id,venue,mode,status").maybeSingle();
+ if(error||!data)return {ok:false,code:"CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE"} as const;
+ return {ok:true,account:data} as const;
+}
+export async function listChartsExchanges(ownerId:string){
+ if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ // Owner-scoped metadata only. No ciphertext, no API key fingerprints or
+ // secret material. Durable order history enables reconciliation after refresh.
+ const [accounts,orders,incidents]=await Promise.all([
+  db().from("vc_live_exchange_accounts")
+   .select("id,venue,mode,status,created_at,updated_at")
+   .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20),
+  db().from("vc_live_order_intents")
+   .select("account_id,client_order_id,venue,mode,symbol,side,quantity,limit_price,state,executed_quantity,created_at,updated_at")
+   .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(50),
+  db().from("vc_live_exchange_incidents")
+   .select("account_id,client_order_id,code,occurrences,first_seen,last_seen")
+   .eq("owner_id",ownerId).is("resolved_at",null)
+   .order("last_seen",{ascending:false}).limit(20),
+ ]);
+ if(accounts.error||orders.error||incidents.error)
+  return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ return {ok:true,accounts:accounts.data??[],orders:orders.data??[],
+  incidents:incidents.data??[]} as const;
+}
+async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
+ if(!available()||!safeId(ownerId)||!safeId(accountId))return null;
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .select("id,owner_id,venue,mode,status,encrypted_credentials,credential_fingerprint,created_at")
+  .eq("owner_id",ownerId).eq("id",accountId).maybeSingle();
+ return error?null:data as AccountRow|null;
+}
+export async function pauseChartsExchange(ownerId:string,accountId:string){
+ if(!available()||!safeId(ownerId)||!safeId(accountId))
+  return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .update({status:"PAUSED",updated_at:new Date().toISOString()})
+  .eq("owner_id",ownerId).eq("id",accountId)
+  .in("status",["TESTNET_ACTIVE","LIVE_APPROVED"])
+  .select("id,status").maybeSingle();
+ if(error||!data)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ return {ok:true,account:data} as const;
+}
+/** A server-fetched quote for the manual TESTNET price picker, never an execution authorization. */
+export async function quoteChartsSpot(ownerId:string,accountId:string,
+ symbol:unknown,side:unknown){
+ if(typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
+  return {ok:false,code:"SYMBOL_NOT_ALLOWED"} as const;
+ if(side!=="BUY"&&side!=="SELL")
+  return {ok:false,code:"SIDE_NOT_ALLOWED"} as const;
+ const account=await readAccount(ownerId,accountId);
+ if(!account||account.mode!=="testnet"||!chartsTradingReady("testnet")||
+    account.status!=="TESTNET_ACTIVE")
+  return {ok:false,code:"ACCOUNT_NOT_AVAILABLE"} as const;
+ try{
+  const [quote,rules]=await Promise.all([
+   fetchSpotQuote(account.venue,"testnet",symbol),
+   fetchSpotVenueRules(account.venue,"testnet",symbol),
+  ]);
+  const now=Date.now();
+  const suggestion=quote.observedAt<=now&&
+   now-quote.observedAt<=3000?
+   suggestManualSpotOrder(rules,side,side==="BUY"?quote.ask:quote.bid,now):null;
+  return {ok:true,quote:{symbol,bid:quote.bid,ask:quote.ask,
+   observedAt:quote.observedAt},suggestion,
+   note:"PUBLIC_TESTNET_QUOTE_NOT_EXECUTION"} as const;
+ }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+}
+/** Owner-only signed account snapshot. Not a portfolio valuation or trading approval. */
+export async function chartsSpotBalance(ownerId:string,accountId:string,symbol:unknown){
+ if(typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
+  return {ok:false,code:"SYMBOL_NOT_ALLOWED"} as const;
+ const account=await readAccount(ownerId,accountId);
+ if(!account||account.mode!=="testnet"||!chartsTradingReady("testnet")||
+    account.status!=="TESTNET_ACTIVE")
+  return {ok:false,code:"ACCOUNT_NOT_AVAILABLE"} as const;
+ try{
+  const snapshot=await fetchSpotAvailableFunds(account.venue,"testnet",symbol,decrypt(account));
+  return {ok:true,balances:{venue:account.venue,symbol,
+   freeBase:snapshot.freeBase,freeUsdt:snapshot.freeUsdt,
+   observedAt:snapshot.observedAt},source:"SIGNED_ACCOUNT_SNAPSHOT_NOT_A_FILL"} as const;
+ }catch{return {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"} as const;}
+}
+/** Account-scoped, transactionally safe credential deletion.
+ * A pause becomes effective BEFORE erasure; the DB RPC then locks this exact
+ * account and checks pending orders/incidents under that same row lock.
+ * This cannot revoke the user's remote key; the user must revoke at the venue.
+ */
+export async function revokeChartsExchange(ownerId:string,accountId:string){
+ if(!available()||!safeId(ownerId)||!safeId(accountId))
+  return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const current=await readAccount(ownerId,accountId);
+ if(!current||current.status==="REVOKED")
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ if(current.status==="TESTNET_ACTIVE"||current.status==="LIVE_APPROVED"){
+  const stopped=await pauseChartsExchange(ownerId,accountId);
+  if(!stopped.ok)return {ok:false,code:"PAUSE_BEFORE_REVOCATION_FAILED"} as const;
+ }else if(current.status!=="PAUSED"&&current.status!=="LIVE_PENDING"){
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ }
+ // No unlocked read-then-update: pause, reservation, dispatch, incident
+ // reporter and revocation all serialize on the same account row lock.
+ const {data,error}=await db().rpc("vc_live_revoke_exchange_account",{
+  p_owner_id:ownerId,p_account_id:accountId,
+ });
+ if(error)return {ok:false,code:"REVOCATION_UNAVAILABLE"} as const;
+ if(data!=="KEY_ERASED_AUDIT_RETAINED")
+  return {ok:false,code:String(data??"REVOCATION_UNAVAILABLE"),
+   account:{id:accountId,status:"PAUSED"}} as const;
+ return {ok:true,account:{id:accountId,status:"REVOKED"},
+  warning:"REVOKE_KEY_ON_EXCHANGE_TOO"} as const;
+}
+export async function previewChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
+ const account=await readAccount(ownerId,accountId);
+ if(!account||!chartsTradingReady(account.mode))
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ if(account.status!==(account.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_APPROVED"))
+  return {ok:false,code:"ACCOUNT_NOT_APPROVED"} as const;
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))
+  return {ok:false,code:"INVALID_INTENT"} as const;
+ const intent=raw as Partial<SpotIntent>;
+ if(intent.venue!==account.venue||intent.mode!==account.mode)
+  return {ok:false,code:"ACCOUNT_INTENT_MISMATCH"} as const;
+ try{
+  const quote=await fetchSpotQuote(account.venue,account.mode,String(intent.symbol??""));
+  const admission=admitSpotLimitOrder(raw,quote,Date.now(),DEFAULT_LIVE_RISK_CAPS);
+  if(!admission.ok)return {ok:false,code:admission.code} as const;
+  const rules=await fetchSpotVenueRules(account.venue,account.mode,admission.intent.symbol);
+  const filter=assessSpotVenueRules(admission.intent,rules,Date.now());
+  if(!filter.ok)return {ok:false,code:filter.code} as const;
+  return {ok:true,notionalUsdt:admission.notionalUsdt,venue:account.venue,
+   mode:account.mode,side:admission.intent.side,symbol:admission.intent.symbol,
+   quotedBid:quote.bid,quotedAsk:quote.ask,
+   note:"PREVIEW_ONLY_NOT_EXECUTED"} as const;
+ }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+}
+async function recordState(ownerId:string,clientOrderId:string,state:string,
+ exchangeOrderId:string|null=null,executedQuantity:string|null=null){
+ // Atomic DB transition: no stale ACK may overwrite a confirmed fill, no
+ // cumulative fill may decrease, and no exchange order ID may change.
+ const {data,error}=await db().rpc("vc_live_apply_order_observation",{
+  p_owner_id:ownerId,p_client_order_id:clientOrderId,p_state:state,
+  p_exchange_order_id:exchangeOrderId,
+  p_executed_quantity:executedQuantity,
+ });
+ if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
+ if(data==="UPDATED"||data==="ALREADY_TERMINAL")
+  return data as "UPDATED"|"ALREADY_TERMINAL";
+ const codes=new Set(["EXCHANGE_ORDER_ID_MISMATCH",
+  "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION","TERMINAL_FILL_CONFLICT"]);
+ throw Error(typeof data==="string"&&codes.has(data)?
+  data:"LEDGER_OBSERVATION_REJECTED");
+}
+/** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
+export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
+ const account=await readAccount(ownerId,accountId);
+ if(!account||!chartsTradingReady(account.mode))
+  return {ok:false,code:"TRADING_DISABLED"} as const;
+ if(account.status!==(account.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_APPROVED"))
+  return {ok:false,code:"ACCOUNT_NOT_APPROVED"} as const;
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))
+  return {ok:false,code:"INVALID_INTENT"} as const;
+ const partial=raw as Partial<SpotIntent>;
+ if(partial.venue!==account.venue||partial.mode!==account.mode)
+  return {ok:false,code:"ACCOUNT_INTENT_MISMATCH"} as const;
+ let intent:SpotIntent,notionalUsdt:number;
+ try{
+  const quote=await fetchSpotQuote(account.venue,account.mode,String(partial.symbol??""));
+  const validation=admitSpotLimitOrder(raw,quote,Date.now());
+  if(!validation.ok)return {ok:false,code:validation.code} as const;
+  const rules=await fetchSpotVenueRules(account.venue,account.mode,validation.intent.symbol);
+  const check=assessSpotVenueRules(validation.intent,rules,Date.now());
+  if(!check.ok)return {ok:false,code:check.code} as const;
+  intent=validation.intent;notionalUsdt=validation.notionalUsdt;
+ }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+ const {data,error}=await db().rpc("vc_live_reserve_spot_order",{
+  p_owner_id:ownerId,p_account_id:accountId,
+  p_client_order_id:intent.clientOrderId,p_decision_id:intent.decisionId,
+  p_symbol:intent.symbol,p_side:intent.side,
+  p_quantity:intent.quantity,p_limit_price:intent.limitPrice,
+  p_notional_usdt:notionalUsdt,
+ });
+ if(error||data!=="RESERVED")
+  return {ok:false,code:error?"LEDGER_UNAVAILABLE":String(data??"RESERVATION_DENIED")} as const;
+ // Re-evaluate exchange state and price AFTER DB latency. No stale quotes
+ // and no accidental submit after a pause/kill switch during reservation.
+ let guardCode="PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD";
+ let checkedCredentials:ExchangeCredentials|null=null;
+ let sourceTimes={quote:0,rules:0,funds:0};
+ try{
+  const current=await readAccount(ownerId,accountId);
+  if(current&&current.status===account.status&&
+     current.credential_fingerprint===account.credential_fingerprint&&
+     chartsTradingReady(account.mode)){
+   const credentials=decrypt(current);
+   const [fresh,rules,funds]=await Promise.all([
+    fetchSpotQuote(account.venue,account.mode,intent.symbol),
+    fetchSpotVenueRules(account.venue,account.mode,intent.symbol),
+    fetchSpotAvailableFunds(account.venue,account.mode,intent.symbol,credentials),
+   ]);
+   const market=admitSpotLimitOrder(intent,fresh,Date.now());
+   const filters=assessSpotVenueRules(intent,rules,Date.now());
+   const balance=assessSpotAvailableFunds(intent,funds,Date.now());
+   guardCode=!market.ok?market.code:!filters.ok?filters.code:
+    !balance.ok?balance.code:"OK";
+   if(guardCode==="OK"){
+    checkedCredentials=credentials;
+    sourceTimes={quote:fresh.observedAt,rules:rules.observedAt,
+     funds:funds.observedAt};
+   }
+  }
+ }catch{guardCode="PRE_SUBMIT_FUNDS_OR_MARKET_UNAVAILABLE";}
+ if(guardCode!=="OK"||!checkedCredentials){
+  // No exchange POST was made. Release notional reservation but keep audit ID.
+  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  return {ok:false,code:guardCode} as const;
+ }
+ // This DB RPC linearizes PAUSE versus DISPATCH. A pause that wins the
+ // account row lock prevents a new exchange request; a dispatch that wins
+ // is recorded as in-flight. Neither can cancel an already-sent exchange POST.
+ let claim:string;
+ try{
+  const result=await db().rpc("vc_live_claim_spot_dispatch",{
+   p_owner_id:ownerId,p_account_id:accountId,
+   p_client_order_id:intent.clientOrderId,
+   p_credential_fingerprint:account.credential_fingerprint,
+  });
+  if(result.error)throw Error("DISPATCH_CLAIM_UNAVAILABLE");
+  claim=String(result.data??"DISPATCH_CLAIM_UNKNOWN");
+ }catch{
+  return {ok:false,code:"DISPATCH_CLAIM_UNKNOWN_RECONCILE",
+   clientOrderId:intent.clientOrderId} as const;
+ }
+ if(claim!=="CLAIMED"){
+  if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED"].includes(claim)){
+   try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  }
+  return {ok:false,code:claim,clientOrderId:intent.clientOrderId} as const;
+ }
+ // The claim itself may have been delayed by DB locks. Do not send on
+ // expired preflight evidence, even though the claim is already persisted.
+ const finalNow=Date.now();
+ if(sourceTimes.quote>finalNow||sourceTimes.rules>finalNow||
+    sourceTimes.funds>finalNow||
+    finalNow-sourceTimes.quote>3000||
+    finalNow-sourceTimes.rules>10000||
+    finalNow-sourceTimes.funds>2000){
+  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  return {ok:false,code:"PREFLIGHT_EXPIRED_AFTER_CLAIM",
+   clientOrderId:intent.clientOrderId} as const;
+ }
+ try{
+  const ack=await submitSpotIocLimit(intent,checkedCredentials);
+  const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
+  await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
+  // A malformed or ambiguous venue ACK is an UNKNOWN outcome. It is never
+  // a rejection confirmation and must not permit automatic resubmission.
+  if(ack.state==="UNKNOWN")
+   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+    clientOrderId:intent.clientOrderId} as const;
+  return {ok:ack.state==="ACCEPTED_NOT_FILLED",code:ack.state,
+   clientOrderId:intent.clientOrderId,exchangeOrderId:ack.exchangeOrderId,
+   filled:false,note:"ACKNOWLEDGEMENT_NOT_A_FILL"} as const;
+ }catch(e){
+  const message=e instanceof Error?e.message:"";
+  if(["EXCHANGE_ORDER_ID_MISMATCH","INVALID_EXECUTED_QUANTITY",
+    "FILL_REGRESSION","TERMINAL_FILL_CONFLICT",
+    "LEDGER_OBSERVATION_REJECTED"].includes(message)){
+   const halted=await haltOnExchangeIncident(ownerId,accountId,
+    intent.clientOrderId,message);
+   return {ok:false,code:halted?
+    "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED",
+    clientOrderId:intent.clientOrderId} as const;
+  }
+  // Includes upstream timeout and DB write uncertainty: DO NOT resubmit.
+  try{await recordState(ownerId,intent.clientOrderId,"UNKNOWN");}catch{/** operator alert */ }
+  return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+   clientOrderId:intent.clientOrderId} as const;
+ }
+}
+/** Persist immutable reconciliation anomaly and atomically halt all new orders
+ * for this account before returning to the user or passive worker.
+ * This must never send any venue trade instruction.
+ */
+async function haltOnExchangeIncident(ownerId:string,accountId:string,
+ clientOrderId:string,code:string){
+ const allowed=new Set(["ORDER_ID_MISMATCH","EXCHANGE_ORDER_ID_MISMATCH",
+  "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION",
+  "LEDGER_OBSERVATION_REJECTED","TERMINAL_FILL_CONFLICT",
+  "INCONSISTENT_TERMINAL_RESULT","RECONCILIATION_ACCOUNT_MISMATCH"]);
+ const safeCode=allowed.has(code)?code:"LEDGER_OBSERVATION_REJECTED";
+ try{
+  const {data,error}=await db().rpc("vc_live_report_exchange_incident",{
+   p_owner_id:ownerId,p_account_id:accountId,
+   p_client_order_id:clientOrderId,p_code:safeCode,
+  });
+  if(!error&&data==="INCIDENT_RECORDED_ACCOUNT_PAUSED")return true;
+ }catch{/** invoke fallback stop; never assume the RPC succeeded */}
+ // Break-glass path if the incident function is unavailable after a
+ // deployment mismatch. First PAUSE; then persist the unresolved incident.
+ // The normal path remains the single-transaction V197 server-only RPC.
+ try{
+  const stopped=await db().from("vc_live_exchange_accounts")
+   .update({status:"PAUSED",updated_at:new Date().toISOString()})
+   .eq("owner_id",ownerId).eq("id",accountId)
+   .in("status",["TESTNET_ACTIVE","LIVE_APPROVED"]);
+  if(stopped.error)return false;
+  const existing=await db().from("vc_live_exchange_accounts")
+   .select("status").eq("owner_id",ownerId).eq("id",accountId)
+   .single();
+  if(existing.error||existing.data?.status!=="PAUSED")return false;
+  const stamp=new Date().toISOString();
+  const incident=await db().from("vc_live_exchange_incidents").upsert({
+   owner_id:ownerId,account_id:accountId,
+   client_order_id:clientOrderId,code:safeCode,
+   last_seen:stamp,resolved_at:null,
+  },{onConflict:"owner_id,account_id,client_order_id,code"});
+  return !incident.error;
+ }catch{return false;}
+}
+export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:string){
+ if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
+  return {ok:false,code:"INVALID_REQUEST"} as const;
+ const {data:order,error}=await db().from("vc_live_order_intents")
+  .select("account_id,symbol,client_order_id,mode,venue,exchange_order_id,state")
+  .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).maybeSingle();
+ if(error||!order)return {ok:false,code:"ORDER_UNAVAILABLE"} as const;
+ if(order.state==="RESERVED"){
+  // The only legal provider POST in V195 is AFTER a durable DISPATCHING
+  // claim. A stale RESERVED row therefore proves this order was never
+  // sent, and can be closed without a needless signed venue lookup.
+  const expired=await db().rpc("vc_live_expire_unclaimed_reservation",{
+   p_owner_id:ownerId,p_client_order_id:clientOrderId,
+  });
+  if(expired.error)return {ok:false,code:"RESERVATION_RECOVERY_UNAVAILABLE"} as const;
+  if(expired.data==="UNSENT_RESERVATION_EXPIRED")
+   return {ok:true,status:{
+    venue:order.venue,clientOrderId,exchangeOrderId:null,
+    state:"REJECTED",executedQuantity:"0",
+   },source:"NEVER_DISPATCHED_LOCALLY"} as const;
+  if(expired.data==="RESERVATION_TOO_RECENT")
+   return {ok:false,code:"RESERVATION_AWAITING_DISPATCH_WINDOW"} as const;
+  // The dispatch claimant may have won the same row lock; if it did,
+  // continue with exchange reconciliation instead of marking unsent.
+  if(expired.data!=="NOT_RESERVED")
+   return {ok:false,code:"RESERVATION_RECOVERY_CONFLICT"} as const;
+ }
+ const account=await readAccount(ownerId,String(order.account_id));
+ if(!account)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ try{
+  const status=await querySpotOrder({
+   venue:account.venue,mode:account.mode,symbol:String(order.symbol),
+   clientOrderId,exchangeOrderId:typeof order.exchange_order_id==="string"?
+    order.exchange_order_id:null,
+  },decrypt(account));
+  // Venue REST caches and replicas can briefly return an older order status
+  // after a fill. Do not regress our persisted state nor falsely trip the
+  // circuit breaker on a benign OPEN or UNKNOWN snapshot.
+  if(status.state==="UNKNOWN"||status.state==="OPEN"){
+   const prior=await db().from("vc_live_order_intents")
+    .select("state,executed_quantity,exchange_order_id")
+    .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
+   if(prior.error||!prior.data)
+    return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
+   const previous=String(prior.data.state);
+   if(["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"].includes(previous)||
+      (previous==="PARTIALLY_FILLED"&&status.state==="OPEN")){
+    const savedQuantity=prior.data.executed_quantity===null?null:
+     String(prior.data.executed_quantity);
+    return {ok:true,status:{
+     ...status,state:previous,executedQuantity:savedQuantity,
+     exchangeOrderId:prior.data.exchange_order_id===null?null:
+      String(prior.data.exchange_order_id),
+    },source:"PERSISTED_NON_REGRESSING_OBSERVATION"} as const;
+   }
+  }
+  if(status.state!=="UNKNOWN"){
+   const result=await recordState(ownerId,clientOrderId,status.state,
+    status.exchangeOrderId,status.executedQuantity);
+   if(result==="ALREADY_TERMINAL"){
+    // An older venue snapshot must never be displayed as newer than a
+    // previously persisted terminal fill. The DB is our order-event ledger,
+    // but only exchange evidence can originally establish terminal status.
+    const persisted=await db().from("vc_live_order_intents")
+     .select("state,executed_quantity,exchange_order_id")
+     .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
+    if(persisted.error||!persisted.data)
+     return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
+    const finalState=String(persisted.data.state);
+    if(!["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"]
+      .includes(finalState))
+     return {ok:false,code:"LEDGER_TERMINAL_STATE_INVALID"} as const;
+    const storedFill=persisted.data.executed_quantity===null?null:
+     String(persisted.data.executed_quantity);
+    const storedOrder=persisted.data.exchange_order_id===null?null:
+     String(persisted.data.exchange_order_id);
+    const terminalStates=new Set(["FILLED","CANCELLED",
+     "REJECTED","PARTIALLY_FILLED_CANCELLED"]);
+    const contradiction=(storedOrder!==null&&status.exchangeOrderId!==null&&
+      storedOrder!==status.exchangeOrderId)||
+      (terminalStates.has(status.state)&&status.state!==finalState)||
+      (terminalStates.has(status.state)&&storedFill!==null&&
+       status.executedQuantity!==null&&
+       !sameSpotExecutionQuantity(storedFill,status.executedQuantity));
+    if(contradiction){
+     const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+      clientOrderId,"INCONSISTENT_TERMINAL_RESULT");
+     return {ok:false,code:halted?
+      "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+    }
+    return {ok:true,status:{
+     ...status,state:finalState,
+     executedQuantity:persisted.data.executed_quantity===null?null:
+      String(persisted.data.executed_quantity),
+     exchangeOrderId:persisted.data.exchange_order_id===null?null:
+      String(persisted.data.exchange_order_id),
+    },source:"PERSISTED_TERMINAL_OBSERVATION"} as const;
+   }
+  }
+  return {ok:true,status,source:"EXCHANGE_OBSERVATION"} as const;
+ }catch(e){
+  const message=e instanceof Error?e.message:"";
+  const anomaly=new Set(["ORDER_ID_MISMATCH","EXCHANGE_ORDER_ID_MISMATCH",
+   "INVALID_EXECUTED_QUANTITY","FILL_REGRESSION",
+   "LEDGER_OBSERVATION_REJECTED","TERMINAL_FILL_CONFLICT"]);
+  if(anomaly.has(message)){
+   const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+    clientOrderId,message);
+   return {ok:false,code:halted?
+    "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+  }
+  return {ok:false,code:"RECONCILIATION_UNAVAILABLE"} as const;
+ }
+}
