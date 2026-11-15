@@ -193,13 +193,16 @@ export async function querySpotOrder(
   if(row&&row["clOrdId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
   rawStatus=row?.["state"];filled=row?.["accFillSz"];
  }
- const key=String(rawStatus??"").toUpperCase();
+ const key=String(rawStatus??"").replaceAll("_","").toUpperCase();
+ const filledQty=Number(filled);
+ const partiallyExecuted=Number.isFinite(filledQty)&&filledQty>0;
  const state:ExchangeStatus["state"]=
   ["FILLED","FULLYFILLED"].includes(key)?"FILLED":
-  ["PARTIALLY_FILLED","PARTIALLYFILLED","PARTIALLY_FILLED_CANCELED"].includes(key)?"PARTIALLY_FILLED":
+  ["PARTIALLYFILLED","PARTIALLYFILLEDCANCELED","PARTIALLYFILLEDCANCELLED"].includes(key)?"PARTIALLY_FILLED":
   ["NEW","LIVE","CREATED","UNTRIGGERED"].includes(key)?"OPEN":
-  ["CANCELED","CANCELLED","DEACTIVATED","MMP_CANCELED"].includes(key)?"CANCELLED":
-  ["REJECTED"].includes(key)?"REJECTED":"UNKNOWN";
+  ["CANCELED","CANCELLED","DEACTIVATED","MMPCANCELED","EXPIRED","EXPIREDINMATCH"].includes(key)
+   ?(partiallyExecuted?"PARTIALLY_FILLED":"CANCELLED"):
+  key==="REJECTED"?"REJECTED":"UNKNOWN";
  return {venue,clientOrderId,exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
   state,executedQuantity:safeDecimal(filled)};
 }
