@@ -77,6 +77,10 @@ function quoteOk(q:HelixPaperQuote,run:HelixPaperRun,
     ![q.bid,q.ask,q.bidDepthUsd,q.askDepthUsd].every(finite)||
     q.bid<=0||q.ask<=q.bid||q.bidDepthUsd<=0||q.askDepthUsd<=0)
     return "UNTRUSTED_OR_STALE_BOOK";
+  // A fresh but illiquid/wide-spread quote must NEVER veto a protective
+  // exit of an already open Paper position. It is modeled at the observed
+  // adverse bid/ask, never at the ideal stop. Thin books veto NEW entries.
+  if(run.open)return null;
   const spread=(q.ask-q.bid)*10_000/((q.ask+q.bid)/2);
   if(spread>Math.min(HELIX_PAPER_POLICY.maxSpreadBps,
                    limits?.maxSpreadBps??HELIX_PAPER_POLICY.maxSpreadBps) ||
