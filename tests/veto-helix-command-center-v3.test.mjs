@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const code=(p)=>readFileSync(p,"utf8");
+
+test("HELIX Command Center reads authenticated Charts owner rows, never fake performance",()=>{
+  const source=code("src/components/charts/veto-helix-command-center.tsx");
+  assert.match(source,/vetoChartsSupabase\(/);
+  assert.match(source,/client\.auth\.getUser\(/);
+  assert.match(source,/eq\("owner_user_id",owner\)/);
+  assert.match(source,/eq\("run_id",active\.id\)/);
+  assert.match(source,/vc_helix_paper_runs/);
+  assert.match(source,/vc_helix_paper_ticks/);
+  assert.match(source,/LEDGER_NOT_READY/);
+  assert.match(source,/sourceIndependentlyAttested|Hash-linked journal|Хеш-последовательность/);
+  assert.doesNotMatch(source,/placeOrder|executeOrder|localStorage|service_role|secretKey/);
+  assert.doesNotMatch(source,/(?:MOCK_PNL|FAKE_PNL|SAMPLE_EQUITY|DUMMY_WIN_RATE)/);
+});
+test("HELIX read-only cockpit is reachable from own private collection",()=>{
+  const collection=code("src/components/charts/veto-helix-collection.tsx");
+  const account=code("src/components/charts/veto-charts-account.tsx");
+  assert.match(collection,/import \{VetoHelixCommandCenter\}/);
+  assert.match(collection,/<VetoHelixCommandCenter ru=\{ru\}\/>/);
+  assert.match(account,/<VetoHelixCollection/);
+  assert.match(account,/<VetoAutoPaperLive/);
+  assert.match(collection,/onMembership/);
+  assert.match(collection,/onExchange/);
+});
+test("HELIX new UI is isolated, responsive and uses no purple, neon or gold",()=>{
+  for(const file of ["src/components/charts/veto-helix-command-center.css",
+    "src/components/charts/veto-helix-collection.css"]){
+    const style=code(file);
+    assert.match(style,/@media\(max-width:/);
+    assert.match(style,/prefers-reduced-motion/);
+    assert.doesNotMatch(style,/#(?:a855f7|8b5cf6|7c3aed|9333ea|6d28d9|ffd700)/i);
+    assert.doesNotMatch(style,/\bpurple\b|\bgold\b|\bneon\b/i);
+  }
+});
+test("HELIX QA bundle script pins project, requires fail-closed env and does not deploy",()=>{
+  const script=code("scripts/package-veto-helix-qa-edge.mjs");
+  assert.match(script,/gwkuwnjwlquolcnwlxug/);
+  assert.match(script,/HELIX_PAPER_ENABLED/);
+  assert.match(script,/HELIX_PAPER_MODE/);
+  assert.match(script,/HELIX_PAPER_SCHEDULER_SECRET/);
+  assert.match(script,/sha256/);
+  assert.doesNotMatch(script,/deploy_edge_function|curl\s+.+supabase|pg_cron/);
+  assert.match(code("package.json"),/package:helix-qa/);
+});
+test("HELIX QA migration is recorded separately and not picked up by prod migration folder",()=>{
+  const reviewed=code("review/helix/qa-migration-20261115115126.sql");
+  assert.match(reviewed,/gwkuwnjwlquolcnwlxug/);
+  assert.match(reviewed,/20261115115126/);
+  assert.match(reviewed,/ENABLE ROW LEVEL SECURITY/);
+  assert.match(reviewed,/vc_helix_paper_commit/);
+  assert.match(reviewed,/HELIX_OPEN_TRANSITION_INVALID/);
+  assert.match(reviewed,/HELIX_CLOSE_TRANSITION_INVALID/);
+  assert.doesNotMatch(reviewed,/cron\.schedule/);
+});
