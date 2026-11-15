@@ -106,3 +106,11 @@ test("V202 bounded exact funds preserve valid 18-place decimals and account equa
   ...funds,freeUsdt:"20.399999999999999999",
  },now),{ok:false,code:"INSUFFICIENT_USDT_BALANCE"});
 });
+
+test("V202 Exchange Command clearly labels pending SQL gates and LIVE money OFF",()=>{
+ const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
+ assert.match(ui,/test orders stay blocked until the transaction safety gates are verified/);
+ assert.match(ui,/Real-money execution is disabled/);
+ assert.match(ui,/PENDING_ORDER_GATE_UNAVAILABLE/);
+ assert.match(ui,/RESERVATION_RELEASE_UNCONFIRMED/);
+});
