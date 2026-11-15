@@ -18,6 +18,21 @@ export function normalizedExecutionQuantity(value:unknown):string|null{
  if(typeof value!=="string"||value.length>50||!DECIMAL.test(value))return null;
  return value;
 }
+/** Compare cumulative fill quantities without IEEE-754 conversion.
+ * PostgreSQL numeric and exchange APIs may stringify the same number using
+ * different trailing-zero scales, e.g. "0.00100000" versus "0.001".
+ */
+export function sameSpotExecutionQuantity(left:unknown,right:unknown):boolean{
+ const x=normalizedExecutionQuantity(left),y=normalizedExecutionQuantity(right);
+ if(x===null||y===null)return x===y;
+ const canonical=(value:string)=>{
+  const [whole,fraction=""]=value.split(".");
+  const cleanFraction=fraction.replace(/0+$/,"");
+  return whole+(cleanFraction?"."+cleanFraction:"");
+ };
+ return canonical(x)===canonical(y);
+}
+
 export function normalizeSpotOrderProgress(
  rawStatus:unknown,rawExecuted:unknown,
 ):SpotOrderProgress{
