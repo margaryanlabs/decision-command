@@ -1,7 +1,9 @@
--- VETO Charts Real Trading V192. REVIEW ONLY. DO NOT APPLY AUTOMATICALLY.
+-- VETO Charts Exchange schema V192/V193. SOURCE SNAPSHOT.
+-- APPLIED 2026-11-15 via Supabase migration veto_charts_v193_exchange_vault_and_spot_ledger.
 -- Target ONLY consumer LABS2 (zomtqhwbkzvgbaxfzxvs), NEVER institutional VETO.
+-- This is not an institutional repo migration; do not apply automatically again.
 -- Service-only; encrypted keys must never enter client, JWT, response or logs.
--- Apply only after staging A/B auth and service-role security review.
+-- Post-migration RLS and grants verified; browser/venue integration tests remain pending.
 
 create table if not exists public.vc_live_exchange_accounts (
  id uuid primary key default gen_random_uuid(),
