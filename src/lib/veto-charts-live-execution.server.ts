@@ -90,7 +90,7 @@ export async function connectChartsExchange(args:{
  // Rotating keys while an order is unresolved can permanently lose the
  // ability to reconcile it. Check before validating or replacing a key.
  const existing=await db().from("vc_live_exchange_accounts")
-  .select("id,status,updated_at").eq("owner_id",args.ownerId)
+  .select("id,status,updated_at,credential_fingerprint").eq("owner_id",args.ownerId)
   .eq("venue",args.venue).eq("mode",args.mode).maybeSingle();
  if(existing.error)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
  if(existing.data){
@@ -118,15 +118,36 @@ export async function connectChartsExchange(args:{
   encrypted_credentials:encrypted,credential_fingerprint:fingerprint,
   updated_at:new Date().toISOString(),
  };
- // Never blindly UPSERT over a concurrently paused/revoked key. Match the
- // precise row version observed before remote credential verification.
- const query=existing.data?
-  db().from("vc_live_exchange_accounts").update(row)
-   .eq("owner_id",args.ownerId).eq("id",existing.data.id)
-   .eq("status",existing.data.status)
-   .eq("updated_at",existing.data.updated_at):
-  db().from("vc_live_exchange_accounts").insert(row);
- const {data,error}=await query.select("id,venue,mode,status").maybeSingle();
+ // Key rotation must share the SAME account row lock as reservation,
+ // dispatch, pause and revocation. A network credential check may take seconds:
+ // the earlier pending-order query + updated_at CAS cannot prove that an
+ // order wasn't reserved during the remote call.
+ if(existing.data){
+  const {data:rotation,error}=await db().rpc("vc_live_rotate_exchange_credentials",{
+   p_owner_id:args.ownerId,
+   p_account_id:existing.data.id,
+   p_expected_status:existing.data.status,
+   p_expected_updated_at:existing.data.updated_at,
+   p_expected_fingerprint:existing.data.credential_fingerprint,
+   p_encrypted_credentials:encrypted,
+   p_fingerprint:fingerprint,
+  });
+  // A missing migration is a hard stop for rotation, not a fallback UPDATE.
+  if(error)return {ok:false,code:"KEY_ROTATION_GATE_UNAVAILABLE"} as const;
+  if(rotation!=="ROTATED"){
+   const expected=new Set(["KEY_ROTATION_BLOCKED_OPEN_ORDERS",
+    "UNRESOLVED_EXCHANGE_INCIDENT","CONNECTION_CHANGED",
+    "ACCOUNT_NOT_FOUND","MODE_NOT_CERTIFIED"]);
+   return {ok:false,code:typeof rotation==="string"&&expected.has(rotation)?
+    rotation:"KEY_ROTATION_DENIED"} as const;
+  }
+  return {ok:true,account:{id:existing.data.id,venue:args.venue,
+   mode:args.mode,status:"TESTNET_ACTIVE"}} as const;
+ }
+ // New-account insertion remains protected by the owner/venue/mode UNIQUE
+ // constraint; it must never overwrite another connection or revoked key.
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .insert(row).select("id,venue,mode,status").maybeSingle();
  if(error||!data)return {ok:false,code:"CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE"} as const;
  return {ok:true,account:data} as const;
 }
