@@ -25,6 +25,7 @@ type ExecutionIncident={
  occurrences:number;first_seen:string;last_seen:string;
 };
 type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
+ pendingHistoryTruncated?:boolean;
  incidents?:ExecutionIncident[];
  account?:{id:string;status:string};clientOrderId?:string;
  exchangeOrderId?:string|null;notionalUsdt?:number;
@@ -157,6 +158,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
  const [orderHistory,setOrderHistory]=useState<LedgerOrder[]>([]);
+ const [visibleOrders,setVisibleOrders]=useState(30);
+ const [pendingHistoryTruncated,setPendingHistoryTruncated]=useState(false);
  const [executionIncidents,setExecutionIncidents]=useState<ExecutionIncident[]>([]);
  const [listState,setListState]=useState<"loading"|"ready"|"unavailable">("loading");
  const [search,setSearch]=useState("");
@@ -192,6 +195,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&c.mode==="testnet");
   setConnections(list);
   setOrderHistory((result.orders??[]).filter(o=>o.mode==="testnet"&&VENUE(o.venue)));
+  setPendingHistoryTruncated(result.pendingHistoryTruncated===true);
   setExecutionIncidents(result.incidents??[]);
   setListState("ready");
   setAccountId(previous=>list.some(c=>c.id===previous&&c.status!=="REVOKED")
@@ -522,10 +526,15 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
        "History is stored on the server across reloads. Never repeat an order while its status is unknown.")}</p>
      </div><button type="button" disabled={busy} onClick={()=>void perform(refresh)}>
       <RefreshCw size={15}/>{t(ru,"Обновить","Refresh")}</button></div>
+     {pendingHistoryTruncated&&<p className="vc-ex-modal-warning" role="alert">
+       <ShieldAlert size={15}/>{t(ru,
+        "Более 200 незавершённых ордеров: список неполный. Не удаляйте ключ до полной сверки оператором.",
+        "More than 200 pending orders: this list is incomplete. Keep the API key until an operator reconciles the full queue.")}
+      </p>}
      {orderHistory.length===0?<p className="vc-ex-order-history-empty">
       {t(ru,"Здесь появятся подтверждённые записи тестового журнала.",
        "Verified sandbox ledger records will appear here.")}</p>:
-      <div className="vc-ex-order-rows">{orderHistory.slice(0,30).map(order=>{
+      <><div className="vc-ex-order-rows">{orderHistory.slice(0,visibleOrders).map(order=>{
        const pending=["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"].includes(order.state);
        const connection=readyConnections.find(c=>c.id===order.account_id);
        return <article key={order.client_order_id} className="vc-ex-order-row">
@@ -540,7 +549,13 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
          onClick={()=>reconcile(order.client_order_id,order.account_id)}>
          <RefreshCw size={14}/>{t(ru,"Сверить","Reconcile")}</button>}
        </article>;
-      })}</div>}
+      })}</div>
+       {orderHistory.length>visibleOrders&&<button type="button"
+        className="vc-ex-refresh" disabled={busy}
+        onClick={()=>setVisibleOrders(n=>Math.min(n+30,orderHistory.length))}>
+        {t(ru,"Показать ещё ордера","Show more orders")} ·
+        {Math.min(orderHistory.length-visibleOrders,30)}
+       </button>}</>}
     </section>
    </section>}
   <footer className="vc-ex-foot"><div><LockKeyhole size={15}/>
