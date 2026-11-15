@@ -121,6 +121,37 @@ test("HELIX corrupt risk limits block new Paper entry but never block protective
   assert.equal(protect.action,"CLOSE");
   assert.equal(protect.fill.reason,"STOP_AT_OBSERVED_BOOK");
 });
+test("HELIX protective CLOSE ignores entry-only spread/depth veto on a fresh quote",()=>{
+  const base=parseHelixBoundRisk(snapshot(),run());
+  assert.ok(base);
+  const open={decisionId:"decision_protection_001",side:"LONG",
+    openedAt:T-3_600_000,entry:100,quantity:1,stop:99,
+    entryFeeUsd:.07,fundingUsd:0};
+  const stressed=quote({
+    bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1,
+  });
+  // The same stressed book is vetoed for a NEW position.
+  const entry=advanceHelixPaper(run(),stressed,verdict(),
+    "decision_entry_001",base);
+  assert.equal(entry.state,"BLOCKED");
+  assert.equal(entry.reason,"LIQUIDITY_OR_SPREAD_VETO");
+  // But a fresh adverse bid must be used to exit an EXISTING Paper long.
+  const exit=advanceHelixPaper(run({open}),stressed,null,null,base);
+  assert.equal(exit.action,"CLOSE");
+  assert.equal(exit.reason,"STOP_AT_OBSERVED_BOOK");
+  assert.ok(exit.fill.modeledPrice<stressed.bid);
+  assert.equal(exit.next.open,null);
+  // Invalid/stale source remains a hard block even for protective exits.
+  const stale=advanceHelixPaper(run({open}),{...stressed,sourceAt:T-100_000},null,null,base);
+  assert.equal(stale.state,"BLOCKED");
+  assert.equal(stale.reason,"UNTRUSTED_OR_STALE_BOOK");
+});
+test("HELIX liquidity filter is limited to entry; no leaked unbounded live orders",()=>{
+  const source=readFileSync("src/domain/veto-helix-paper-simulator.ts","utf8");
+  assert.match(source,/if\(run\.open\)return null;/);
+  assert.match(source,/const badQuote=quoteOk\(q,run,activeRisk\)/);
+  assert.match(source,/STALE_BOOK|UNTRUSTED_OR_STALE_BOOK/);
+});
 test("HELIX worker risk is RLS immutable snapshot, not mutable browser draft",()=>{
   const edge=readFileSync("supabase/functions/veto-helix-paper-worker/index.ts","utf8");
   const sql=readFileSync("review/helix/qa-bound-risk-mandate-v10.sql","utf8");
