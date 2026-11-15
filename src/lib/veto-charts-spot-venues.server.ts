@@ -2,6 +2,7 @@ import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
+import type {SpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 export type ExchangeCredentials = {
   apiKey:string; apiSecret:string; passphrase?:string;
@@ -289,4 +290,78 @@ export async function fetchSpotVenueRules(
   quantityStep:step,tickSize:tick,maxQuantity:null,
   minNotional:"0",maxNotional:null,minPrice:null,maxPrice:null,
   observedAt:Date.now()};
+}
+
+/** Recent auth-protected SPOT currency balances. Never use a browser balance.
+ * If derivatives/margin liabilities are present and cannot be isolated,
+ * fail closed rather than treating them as spendable spot funds.
+ */
+export async function fetchSpotAvailableFunds(
+ venue:LiveVenue,mode:LiveMode,symbol:string,
+ credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
+):Promise<SpotAvailableFunds>{
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
+ const baseCurrency=symbol.slice(0,-4);
+ const decimal=(x:unknown):string=>{
+  if(typeof x!=="string"||!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(x))
+   throw Error("ACCOUNT_BALANCE_INVALID");
+  return x;
+ };
+ const nonnegSubtract=(a:unknown,b:unknown,c:unknown="0"):string=>{
+  const aa=decimal(a),bb=decimal(b),cc=decimal(c);
+  const max=Math.max(...[aa,bb,cc].map(x=>x.split(".")[1]?.length??0));
+  const toInt=(x:string)=>{const [i,d=""]=x.split(".");return BigInt(i+d.padEnd(max,"0"));};
+  const value=toInt(aa)-toInt(bb)-toInt(cc);
+  if(value<0n)throw Error("ACCOUNT_BALANCE_INCONSISTENT");
+  const padded=value.toString().padStart(max+1,"0");
+  return max?(padded.slice(0,-max)+"."+padded.slice(-max)).replace(/\.0+$/,"")
+    .replace(/(\.\d*?)0+$/,"$1"):padded;
+ };
+ let freeBase:string,freeUsdt:string;
+ if(venue==="binance"){
+  const j=await privateRequest(venue,mode,credentials,"GET","/api/v3/account",{},fetcher);
+  if(j["canTrade"]!==true||j["canWithdraw"]===true)
+   throw Error("EXCHANGE_ACCOUNT_PERMISSION_DENIED");
+  const assets=list(j["balances"]).map(obj);
+  const balance=(coin:string)=>{
+   const found=assets.find(row=>row?.["asset"]===coin);
+   return found?decimal(found["free"]):"0";
+  };
+  freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
+ }else if(venue==="bybit"){
+  const j=await privateRequest(venue,mode,credentials,"GET","/v5/account/wallet-balance",
+   {accountType:"UNIFIED",coin:baseCurrency+",USDT"},fetcher);
+  if(j["retCode"]!==0)throw Error("VENUE_BALANCE_REJECTED");
+  const account=obj(list(obj(j["result"])?.["list"])[0]);
+  if(!account||account["accountType"]!=="UNIFIED")throw Error("VENUE_BALANCE_INVALID");
+  const coins=list(account["coin"]).map(obj);
+  const balance=(coin:string)=>{
+   const row=coins.find(x=>x?.["coin"]===coin);
+   if(!row)return "0";
+   if(row["borrowAmount"]!==undefined&&Number(row["borrowAmount"])!==0)
+    throw Error("BORROWED_BALANCE_NOT_ALLOWED");
+   if(row["spotBorrow"]!==undefined&&Number(row["spotBorrow"])!==0)
+    throw Error("BORROWED_BALANCE_NOT_ALLOWED");
+   if(row["unrealisedPnl"]!==undefined&&Number(row["unrealisedPnl"])!==0)
+    throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
+   return nonnegSubtract(row["walletBalance"],row["locked"]??"0",row["spotBorrow"]??"0");
+  };
+  freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
+ }else{
+  const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",
+   {ccy:baseCurrency+",USDT"},fetcher);
+  if(j["code"]!=="0")throw Error("VENUE_BALANCE_REJECTED");
+  const account=obj(list(j["data"])[0]);
+  if(!account)throw Error("VENUE_BALANCE_INVALID");
+  const assets=list(account["details"]).map(obj);
+  const balance=(coin:string)=>{
+   const row=assets.find(x=>x?.["ccy"]===coin);
+   if(!row)return "0";
+   if(row["liab"]!==undefined&&Number(row["liab"])!==0)
+    throw Error("BORROWED_BALANCE_NOT_ALLOWED");
+   return decimal(row["availBal"]);
+  };
+  freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
+ }
+ return {venue,mode,symbol,freeBase,freeUsdt,observedAt:Date.now()};
 }
