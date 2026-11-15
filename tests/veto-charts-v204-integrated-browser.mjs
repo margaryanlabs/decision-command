@@ -73,7 +73,7 @@ try {
     // except this local build and the exact pinned public info endpoint can
     // leave the browser. No Supabase, billing, live orders or unknown feeds.
     const blockedExternal=[];
-    const fixtureCalls={candles:0,mid:0,otherInfo:0};
+    const fixtureCalls={candles:0,mid:0,otherInfo:0,binanceSpot:0,binanceUsdm:0};
     // HTTP routing does not cover WebSocket connections. The isolated QA
     // does not permit a real stream, not even a "read-only" one.
     await context.routeWebSocket("**/*",socket=>{
@@ -86,6 +86,18 @@ try {
       const requestMethod=route.request().method();
       const policy=classifyV205QaRequest(requestUrl,requestMethod,address);
       if(policy==="LOCAL")return route.continue();
+      if(policy==="FIXTURE_UNAVAILABLE"){
+        // These two optional catalog lookups are initiated unconditionally
+        // by the real Charts app. Simulate an honest unavailable source:
+        // never forward to Binance and never advertise a successful listing.
+        const host=new URL(requestUrl).hostname;
+        if(host==="data-api.binance.vision")fixtureCalls.binanceSpot++;
+        else fixtureCalls.binanceUsdm++;
+        return route.fulfill({
+          status:503,contentType:"application/json",
+          body:JSON.stringify({code:"FIXTURE_SOURCE_UNAVAILABLE"}),
+        });
+      }
       if(policy!=="FIXTURE_ONLY"){
         const url=new URL(requestUrl);
         blockedExternal.push({host:url.hostname,method:requestMethod});
@@ -216,6 +228,8 @@ try {
         false,`horizontal overflow on ${width}px`);
       assert.ok(fixtureCalls.candles>0,"the chart must actually consume recorded OHLCV");
       assert.ok(fixtureCalls.mid>0,"the MID outage must actually be exercised");
+      assert.ok(fixtureCalls.binanceSpot>0 && fixtureCalls.binanceUsdm>0,
+        "optional Binance source outages must be handled locally, not leaked to the network");
       assert.deepEqual(blockedExternal,[],
         "no unmocked external browser egress is allowed in source-pinned QA");
       assert.deepEqual(exceptions,[],"uncaught React errors on integrated Charts");
