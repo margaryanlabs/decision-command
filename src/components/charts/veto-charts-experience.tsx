@@ -2355,6 +2355,17 @@ export function VetoChartsExperience() {
                   setAutoTradeOpen(true);
                 }}/>}
 
+            {/* V190: keep strategies adjacent to the chart decision and Paper dock,
+                rather than buried inside the secondary research accordion. */}
+            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
+              <Suspense fallback={null}>
+                <VetoV169ResearchDesk key={symbol} symbol={symbol}
+                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
+                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                    result.lastCloseTime!=null &&
+                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+              </Suspense>}
+
             {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
                 <small>{ru?"Условия · режим · риск · доказательства":"Conditions · regime · risk · evidence"}</small>
@@ -2413,14 +2424,7 @@ export function VetoChartsExperience() {
                 openTab("scenarios");
                 setWatchFocusNonce(n=>n+1);
               }}/>} 
-            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
-              <Suspense fallback={null}>
-                <VetoV169ResearchDesk key={symbol} symbol={symbol}
-                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
-                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
-                    result.lastCloseTime!=null &&
-                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
-              </Suspense>}
+
             <VetoChartsV58Clarity clarity={marketClarity} marketMap={marketMap} ru={ru}
               onExplainLevel={(id)=>inspect(id,false,false)}
               onCondition={(id)=>{

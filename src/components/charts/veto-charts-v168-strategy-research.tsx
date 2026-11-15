@@ -1,7 +1,8 @@
 /** A read-only, optional research lens. Never mount as trade admission or feed it synthetic candles. */
 import type { V168ProtocolResult, V168Reason } from "@/domain/veto-charts-v168-strategy-research";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {Activity,ArrowUpRight,Check,ChevronDown,Flame,ScanLine,ShieldCheck,Target,TrendingUp,Zap} from "lucide-react";
+import {Activity,ArrowUpRight,Check,ChevronDown,ShieldCheck,Target,TrendingUp} from "lucide-react";
+import {useState} from "react";
 import type {V170ResearchReceipt} from "@/domain/veto-charts-v170-research-evidence";
 import "./veto-charts-v168-strategy-research.css";
 
@@ -76,174 +77,131 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
     anchor.click();anchor.remove();
     window.setTimeout(()=>URL.revokeObjectURL(href),1500);
   };
-  const candidates=results.filter(result=>result.status==="RESEARCH_CANDIDATE").length;
-  const verified=results.filter(result=>result.status!=="WITHHELD").length;
-  const marketLabel=results[0]?.instrumentId.includes(":ETH")?"ETH":"BTC";
-  const summary=results.length===0
-    ?(ru?"Выберите рынок для проверки":"Choose a market to review")
-    :candidates>0
-      ?(ru?"Есть гипотеза для проверки":"A hypothesis worth testing")
-      :verified>0
-        ?(ru?"Сейчас важнее сохранить дисциплину.":"Discipline comes first.")
-        :(ru?"Сначала проверим данные.":"Verify data first.");
-  return <section className="v168-strategy-research v189-strategy-research"
-    aria-label={ru?"VETO лаборатория стратегий":"VETO strategy research"}
-    data-v168-strategy-research data-v189-research-redesign>
-    <div className="v189-hero">
-      <div className="v189-hero-text">
-        <span className="v189-super"><span className="v189-live-mark" aria-hidden="true"/>
-          VETO <i>/</i> {ru?"АНАЛИТИКА СТРАТЕГИЙ":"STRATEGY INTELLIGENCE"}</span>
-        <h3>{ru?"Меньше шума.":"Less noise."}<span>{ru?"Больше контроля.":"More control."}</span></h3>
-        <p>{ru?"Две реальные исследовательские модели. Мы проверяем закрытые свечи, условия входа и причины ожидания — без подмены результата прогнозами.":
-          "Two actual research protocols. Verified closed bars, entry conditions and the reasons to wait — without fabricated predictions."}</p>
-        <div className="v189-hero-tags">
-          <span><Activity size={13}/>{marketLabel} · 1D / 4H</span>
-          <span><ShieldCheck size={13}/>{ru?"Закрытые свечи":"Closed bars"}</span>
+  const [selected,setSelected]=useState<V168ProtocolResult["protocol"]>("ADAPTIVE_TREND");
+  const active=results.find(result=>result.protocol===selected)??results[0]??null;
+  const receipt=active?receipts?.find(item=>item.evaluation.protocol===active.protocol)??null:null;
+  const isCandidate=active?.status==="RESEARCH_CANDIDATE";
+  const isVerified=active?.status!=="WITHHELD";
+  const volatility=active?.fourHourAtr14!=null&&active.observationClose!=null&&active.observationClose>0
+    ?active.fourHourAtr14/active.observationClose*100:null;
+  const stages=active?[
+    {label:ru?"Свечи":"Candles",ok:isVerified},
+    {label:ru?"Тренд":"Trend",ok:isVerified&&active.regime==="UPTREND"},
+    {label:active.protocol==="ADAPTIVE_TREND"?(ru?"Импульс":"Momentum"):
+      (ru?"Пробой":"Breakout"),ok:isCandidate},
+  ]:[];
+  const title=(result:V168ProtocolResult)=>result.protocol==="ADAPTIVE_TREND"
+    ?(ru?"Адаптивный тренд":"Adaptive trend")
+    :(ru?"Подтверждённый пробой":"Confirmed breakout");
+  const symbol=active?.instrumentId.includes(":ETH")?"ETH":"BTC";
+
+  return <section className="v168-strategy-research v190-strategy-desk"
+    aria-label={ru?"Стратегии VETO":"VETO strategies"}
+    data-v168-strategy-research data-v190-integrated-strategies>
+    <div className="v190-strategy-heading">
+      <div className="v190-strategy-heading-main">
+        <span className="v190-brand-mark" aria-hidden="true"><Activity size={17}/></span>
+        <div><span className="v190-brand-label">VETO <i>/</i> {ru?"СТРАТЕГИИ":"STRATEGIES"}</span>
+          <strong>{ru?"Анализ стратегий":"Strategy analysis"}</strong></div>
+      </div>
+      <span className="v190-market-badge">{symbol} <span>·</span> 1D / 4H</span>
+    </div>
+    {!results.length?<div className="v168-research-empty v190-research-empty" role="status">
+      {ru?"Проверка ещё не завершена. Обновите источник рыночных данных.":
+        "The review has not completed. Refresh market data."}
+    </div>:<>
+      <div className="v190-strategy-tabs" role="tablist" aria-label={ru?"Выбор стратегии":"Choose strategy"}>
+        {results.map(result=><button type="button" role="tab"
+          key={result.protocol}
+          id={"v190-tab-"+result.protocol}
+          aria-selected={active?.protocol===result.protocol}
+          aria-controls="v190-strategy-details"
+          data-active={active?.protocol===result.protocol}
+          onClick={()=>setSelected(result.protocol)}>
+          <span className="v190-tab-icon">{result.protocol==="ADAPTIVE_TREND"
+            ?<TrendingUp size={18}/>:<Target size={18}/>}</span>
+          <span className="v190-tab-copy"><strong>{title(result)}</strong>
+            <small>{statusLabel(result,ru)}</small></span>
+          <span className="v190-tab-status" data-status={result.status} aria-hidden="true"/>
+        </button>)}
+      </div>
+      {active&&<article className="v190-strategy-panel"
+        id="v190-strategy-details" role="tabpanel"
+        aria-labelledby={"v190-tab-"+active.protocol}
+        data-v168-status={active.status} data-v188-trader-card data-v190-strategy-panel>
+        <div className="v190-decision-row">
+          <div>
+            <span className="v190-field-label">{ru?"ОЦЕНКА УСЛОВИЙ":"CONDITION ASSESSMENT"}</span>
+            <strong data-v190-system-verdict>{statusLabel(active,ru)}</strong>
+            <p>{labels[active.reason]?.[ru?"ru":"en"]??"—"}</p>
+          </div>
+          <span className="v190-state-badge" data-v188-research-state data-status={active.status}>
+            {active.status==="WITHHELD"?(ru?"ПРОВЕРКА":"VERIFY"):
+              active.status==="NO_TRADE"?(ru?"ЖДАТЬ":"WAIT"):
+              (ru?"ГИПОТЕЗА":"CANDIDATE")}</span>
         </div>
-      </div>
-      <div className="v189-hero-symbol" aria-hidden="true">
-        <span className="v189-symbol-ring v189-ring-outer"/>
-        <span className="v189-symbol-ring v189-ring-inner"/>
-        <span className="v189-symbol-core">V</span>
-        <span className="v189-symbol-scan"/>
-      </div>
-    </div>
-    <div className="v189-research-overview">
-      <div className="v189-overview-icon"><ScanLine size={21}/></div>
-      <div className="v189-overview-copy">
-        <span>{ru?"ОЦЕНКА VETO":"VETO ASSESSMENT"}</span>
-        <strong>{summary}</strong>
-        <small>{verified>0?(ru?"Рынок оценён по проверенным закрытым свечам.":"Review based on verified closed bars.")
-          :(ru?"Данные ещё не прошли проверку.":"Evidence has not passed validation.")}</small>
-      </div>
-      <div className="v189-overview-counters">
-        <div><strong>{results.length}</strong><span>{ru?"модели":"models"}</span></div>
-        <div><strong>{candidates}</strong><span>{ru?"гипотезы":"candidates"}</span></div>
-      </div>
-    </div>
-    <div className="v189-section-caption">
-      <div>
-        <span>{ru?"СТРАТЕГИИ / ФАКТИЧЕСКИЙ РЕЗУЛЬТАТ":"STRATEGIES / OBSERVED RESULTS"}</span>
-        <h4>{ru?"Что проверяет каждая стратегия":"What each strategy checks"}</h4>
-      </div>
-      <span className="v189-section-counter">{String(results.length).padStart(2,"0")} / 02</span>
-    </div>
-    {!results.length?<div className="v168-research-empty" role="status">
-      {ru?"Проверенный результат ещё не получен. Выберите BTC или ETH и обновите источник.":
-        "No verified readout yet. Choose BTC or ETH and refresh the source."}
-    </div>:<div className="v168-strategy-grid v189-strategy-grid">
-      {results.map((result,index)=>{
-        const receipt=receipts?.find(item=>item.evaluation.protocol===result.protocol)??null;
-        const candidate=result.status==="RESEARCH_CANDIDATE";
-        const eligible=result.status!=="WITHHELD";
-        const trendOk=result.regime==="UPTREND";
-        const triggerOk=candidate;
-        const volPercent=result.fourHourAtr14!==null&&result.observationClose!==null&&result.observationClose>0
-          ?result.fourHourAtr14/result.observationClose*100:null;
-        const volumeWidth=volPercent!==null?Math.min(100,Math.max(0,volPercent/8*100)):0;
-        const trend=result.protocol==="ADAPTIVE_TREND";
-        const stages=[
-          {label:ru?"Свечи":"Candles",ok:eligible},
-          {label:ru?"Тренд":"Trend",ok:eligible&&trendOk},
-          {label:ru?(trend?"Возврат EMA":"Пробой"):(trend?"EMA recovery":"Breakout"),ok:triggerOk},
-        ];
-        return <article className="v168-strategy-card v188-strategy-card v189-strategy-card" key={result.protocol}
-          data-v168-status={result.status} data-v188-trader-card data-v189-strategy-card>
-          <div className="v189-card-head">
-            <div className="v189-card-identity">
-              <span className="v189-card-logo">{trend?<TrendingUp size={24}/>:<Target size={24}/>}</span>
+        <div className="v190-proof-track" aria-label={ru?"Этапы проверки":"Verification stages"}>
+          {stages.map((stage,index)=><div key={stage.label} className="v190-proof-step"
+            data-verified={stage.ok}>
+            <span aria-hidden="true">{stage.ok?<Check size={12}/>:index+1}</span>
+            <small>{stage.label}</small>
+          </div>)}
+        </div>
+        <div className="v190-data-strip">
+          <div><span>{ru?"РЕЖИМ":"REGIME"}</span><strong>{regimeLabel(active.regime,ru)}</strong></div>
+          <div><span>{ru?"ЗАКРЫТИЕ":"CLOSE"}</span><strong>
+            {active.observationClose===null?"—":formatVetoPrice(active.observationClose)}</strong></div>
+          <div><span>{ru?"ATR / ЦЕНА":"ATR / PRICE"}</span><strong>
+            {volatility===null?"—":volatility.toFixed(2)+"%"}</strong></div>
+        </div>
+        <div className="v190-reason">
+          <span>{isCandidate?(ru?"ЧТО ДАЛЬШЕ":"NEXT REVIEW"):
+            (ru?"ПОЧЕМУ ЖДЁМ":"WHY WAIT")}</span>
+          <p>{nextReview(active,ru)}</p>
+        </div>
+        {active.sizing&&<div className="v168-risk-summary v190-risk-summary">
+          <span>{ru?"Расчётный размер позиции — не ордер":"Illustrative position limit — not an order"}</span>
+          <strong>{currency(active.sizing.estimatedNotionalUsd)}</strong>
+          <small>{ru?"Модельные издержки":"Modeled costs"}:
+            {" "}{active.sizing.modeledRoundTripCostBps.toFixed(0)} bps</small>
+        </div>}
+        <details className="v188-evidence-details v190-evidence-details"
+          data-v188-evidence-details>
+          <summary><span>{ru?"Методика и подтверждающие данные":"Method and evidence"}</span>
+            <ChevronDown size={16} aria-hidden="true"/></summary>
+          <div className="v188-evidence-body">
+            <dl className="v168-facts">
+              <div><dt>{ru?"Режим рынка":"Market regime"}</dt><dd>{active.regime??"—"}</dd></div>
+              <div><dt>{ru?"Закрытие 4H":"4H close"}</dt><dd>{at(active.fourHourClosedAt)}</dd></div>
+              <div><dt>{ru?"Наблюдаемая цена":"Observed close"}</dt>
+                <dd>{active.observationClose===null?"—":formatVetoPrice(active.observationClose)}</dd></div>
+              <div><dt>{ru?"ATR 14":"ATR 14"}</dt>
+                <dd>{active.fourHourAtr14===null?"—":formatVetoPrice(active.fourHourAtr14)}</dd></div>
+              <div><dt>{ru?"Модельная граница отмены":"Model invalidation"}</dt>
+                <dd>{active.invalidationReference===null?"—":formatVetoPrice(active.invalidationReference)}</dd></div>
+              <div><dt>{ru?"Инструмент и площадка":"Source instrument"}</dt>
+                <dd className="v168-source-id">{active.instrumentId}</dd></div>
+            </dl>
+            <div className="v170-local-proof" data-v170-local-proof>
               <div>
-                <span className="v188-card-number">{ru?"СТРАТЕГИЯ":"STRATEGY"} {String(index+1).padStart(2,"0")}</span>
-                <h4>{trend?(ru?"Адаптивный тренд":"Adaptive Trend")
-                  :(ru?"Подтверждённый пробой":"Confirmed Breakout")}</h4>
+                <small>{ru?"Локальный паспорт · SHA-256":"Local receipt · SHA-256"}</small>
+                <strong>{receipt?receipt.decisionId:"—"}</strong>
+                <span>{receipt?(ru?"Локальная проверка целостности; не сохранено на сервере.":
+                  "Local integrity only; not server-persisted.")
+                  :(ru?"Паспорт недоступен.":"No receipt available.")}</span>
               </div>
+              {receipt&&<button type="button" onClick={()=>download(receipt)}>
+                {ru?"Экспорт JSON":"Export JSON"}</button>}
             </div>
-            <span className="v168-state v189-status" data-v188-research-state>
-              <span className="v189-status-dot" aria-hidden="true"/>
-              {result.status==="WITHHELD"?(ru?"ПРОВЕРКА":"VERIFY"):
-                result.status==="NO_TRADE"?(ru?"ОЖИДАНИЕ":"WAIT"):(ru?"ГИПОТЕЗА":"RESEARCH")}
-            </span>
+            <p className="v188-method-code">{ru?"Версия методики":"Protocol version"}: {active.version}</p>
           </div>
-          <p className="v189-card-subtitle">{trend?(ru?"Тренд · средние · возврат импульса":
-            "Trend · moving averages · recovery")
-            :(ru?"Уровни · закрытие свечи · объём":
-              "Levels · candle close · volume")}</p>
-          <div className="v189-evidence-track" aria-label={ru?"Этапы проверки":"Verification stages"}>
-            {stages.map((stage,j)=><div className="v189-track-step" data-passed={stage.ok} key={stage.label}>
-              <span>{stage.ok?<Check size={13}/>:String(j+1)}</span>
-              <small>{stage.label}</small>
-            </div>)}
-          </div>
-          <div className="v188-verdict v189-verdict" role="status" data-v188-verdict={result.status}>
-            <span className="v189-verdict-kicker"><Zap size={15}/>
-              {ru?"РЕШЕНИЕ СИСТЕМЫ":"SYSTEM VERDICT"}</span>
-            <strong>{statusLabel(result,ru)}</strong>
-            <p className="v168-explanation">{labels[result.reason]?.[ru?"ru":"en"]??"—"}</p>
-          </div>
-          <dl className="v188-key-facts v189-fact-grid">
-            <div><dt>{ru?"РЕЖИМ РЫНКА":"MARKET REGIME"}</dt>
-              <dd>{regimeLabel(result.regime,ru)}</dd></div>
-            <div><dt>{ru?"ЗАКРЫТИЕ 4H":"4H CLOSE"}</dt>
-              <dd>{result.observationClose===null?"—":formatVetoPrice(result.observationClose)}</dd></div>
-          </dl>
-          {volPercent!==null&&<div className="v189-volatility">
-            <div className="v189-vol-head"><span>{ru?"Волатильность · ATR / цена":"Volatility · ATR / close"}</span>
-              <strong>{volPercent.toFixed(2)}%</strong></div>
-            <div className="v189-vol-rail" role="meter" aria-label={ru?"Волатильность ATR к цене":"ATR relative to close"}
-              aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.min(8,volPercent)}>
-              <span style={{width:volumeWidth+"%"}}/></div>
-            <small>{ru?"Шкала 0–8%; не оценка уверенности":"0–8% scale; not a confidence score"}</small>
-          </div>}
-          <div className="v188-next-check v189-next-check">
-            <span><Flame size={15}/>{candidate?(ru?"ЧТО ПРОВЕРИТЬ ДАЛЬШЕ":"NEXT RESEARCH STEP")
-              :eligible?(ru?"ЧТО НЕ ПРОШЛО ПРОВЕРКУ":"WHAT BLOCKS THE SETUP")
-              :(ru?"ПОЧЕМУ НУЖНА ПРОВЕРКА":"WHY VERIFICATION IS NEEDED")}</span>
-            <p>{nextReview(result,ru)}</p>
-          </div>
-          {result.sizing&&<div className="v168-risk-summary">
-            <span>{ru?"Модельный предел позиции, не ордер":"Illustrative position ceiling, not an order"}</span>
-            <strong>{currency(result.sizing.estimatedNotionalUsd)}</strong>
-            <small>{ru?"Расчётные издержки":"Modeled round-trip costs"}: {" "}
-              {result.sizing.modeledRoundTripCostBps.toFixed(0)} bps ·
-              {" "}{ru?"Гэп и реальное исполнение не учтены":"Gap and execution risk excluded"}</small>
-          </div>}
-          <details className="v188-evidence-details" data-v188-evidence-details>
-            <summary><strong>{ru?"Методика и доказательства":"Method and evidence"}</strong>
-              <ChevronDown size={16} aria-hidden="true"/></summary>
-            <div className="v188-evidence-body">
-              <dl className="v168-facts">
-                <div><dt>{ru?"Рыночный режим":"Regime"}</dt><dd>{result.regime??"—"}</dd></div>
-                <div><dt>{ru?"Закрытие 4H":"4H closed"}</dt><dd>{at(result.fourHourClosedAt)}</dd></div>
-                <div><dt>{ru?"Наблюдаемая цена":"Observed close"}</dt><dd>{result.observationClose===null?"—":formatVetoPrice(result.observationClose)}</dd></div>
-                <div><dt>{ru?"ATR 14 · 4H":"ATR 14 · 4H"}</dt><dd>{result.fourHourAtr14===null?"—":formatVetoPrice(result.fourHourAtr14)}</dd></div>
-                <div><dt>{ru?"Граница отмены":"Model invalidation"}</dt><dd>{result.invalidationReference===null?"—":formatVetoPrice(result.invalidationReference)}</dd></div>
-                <div><dt>{ru?"Источник":"Source instrument"}</dt><dd className="v168-source-id">{result.instrumentId}</dd></div>
-              </dl>
-              <div className="v170-local-proof" data-v170-local-proof>
-                <div>
-                  <small>{ru?"Паспорт · SHA-256":"Receipt · SHA-256"}</small>
-                  <strong>{receipt?receipt.decisionId:"—"}</strong>
-                  <span>{receipt?(ru?"Локальная проверка целостности. Не сохранено на сервере.":
-                    "Local integrity record only; not server-persisted.")
-                    :(ru?"Паспорт недоступен. Результат не зарегистрирован.":"No registered receipt.")}</span>
-                </div>
-                {receipt&&<button type="button" onClick={()=>download(receipt)}>
-                  {ru?"Экспорт JSON":"Export JSON"}</button>}
-              </div>
-              <p className="v188-method-code">{ru?"Версия методики":"Protocol version"}: {result.version}</p>
-            </div>
-          </details>
-          <footer>{ru?"Виртуальное исследование. Не торговый сигнал и не обещание доходности.":
-            "Research only. Not an order signal or promise of returns."}</footer>
-        </article>;
-      })}
-    </div>}
-    <a className="v189-strategy-library-link" href="/account?view=quant">
-      <span className="v189-library-icon"><ArrowUpRight size={20}/></span>
-      <span><strong>{ru?"Все стратегии — в лаборатории":"Explore the full strategy lab"}</strong>
-      <small>{ru?"Серверные Paper-стратегии, реальные наблюдения и результаты":
-        "Open Strategy Lab for recorded server Paper strategy outcomes"}</small></span>
-      <ArrowUpRight size={19}/>
-    </a>
+        </details>
+      </article>}
+    </>}
+    <div className="v190-strategy-footer">
+      <span><ShieldCheck size={13}/>{ru?"Исследование, не торговый ордер":"Research, not an order"}</span>
+      <a href="/account?view=quant">{ru?"Лаборатория стратегий":"Strategy Lab"}
+        <ArrowUpRight size={15}/></a>
+    </div>
   </section>;
 }
