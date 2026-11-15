@@ -4,7 +4,7 @@
  * interprets a READ-ONLY research candidate as evidence of profitability.
  */
 import {lazy,Suspense,useEffect,useMemo,useState} from "react";
-import {ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
+import {Activity,ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
 import {fetchCandles} from "@/data/market/market-intelligence";
 import type {VetoMarket} from "@/domain/veto-market-catalog";
 import {makeV169ResearchInput,researchV169Identity,type V169InputReceipt} from "@/domain/veto-charts-v169-research-source";
@@ -49,8 +49,6 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
     if(typeof window==="undefined"||
       new URLSearchParams(window.location.search).get("research")!=="proof")return;
     setExpanded(true);
-    const parent=document.querySelector<HTMLDetailsElement>('[data-v137-secondary-research]');
-    if(parent)parent.open=true;
     const frame=window.requestAnimationFrame(()=>
       document.querySelector<HTMLElement>('[data-v169-research-desk]')
         ?.scrollIntoView({behavior:"smooth",block:"start"}));
@@ -122,32 +120,29 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
     return [evaluateV168Strategy(input,"ADAPTIVE_TREND"),
       evaluateV168Strategy(input,"CONFIRMED_BREAKOUT")];
   },[eligible,stale,state]);
-  return <section className="v169-research-desk" data-v169-research-desk>
+  return <section className="v169-research-desk v190-integrated-research" data-v169-research-desk data-v190-chart-integrated>
     <button type="button" className="v169-research-toggle"
       aria-expanded={expanded} aria-controls="v169-research-panel"
       onClick={()=>setExpanded(value=>!value)}>
-      <span className="v169-research-mark">VETO <i>/</i> {ru?"ПРОВЕРКА СТРАТЕГИЙ":"STRATEGY PROOF"}</span>
+      <span className="v169-research-mark"><Activity size={17} aria-hidden="true"/>
+        {ru?"Стратегии VETO":"VETO Strategies"}</span>
       <span className="v169-toggle-right">
-        <span>{ru?"Анализ 1D + 4H":"Review 1D + 4H"}</span>
+        <span>{symbol} · {ru?"анализ рынка":"market review"}</span>
         <ChevronDown size={15} aria-hidden="true"/>
       </span>
     </button>
     {expanded&&<div className="v169-research-body" id="v169-research-panel">
-      <p className="v169-research-explainer">
-        {ru?"Проверка условий двух моделей по закрытым свечам, без обещаний и автоматических сделок.":
-          "What closed bars confirm, and why a strategy may recommend waiting. Research only, not a trading signal."}
-      </p>
       {!eligible?<p role="status" className="v169-blocked"><ShieldAlert size={15}/>
         {replaying?(ru?"Replay: текущие исследовательские сигналы скрыты.":"Replay: current research signals withheld."):
           historicalViewport?(ru?"Просмотр исторического участка: текущий исследовательский срез скрыт. Вернитесь к последним свечам.":"Historical viewport: current research withheld. Return to latest bars."):
           (ru?"Поддерживаются только проверенные native BTC/ETH perpetual и Binance BTC/ETH USDT spot/perpetual.":"Only verified native BTC/ETH perpetual and Binance BTC/ETH USDT spot/perpetual supported.")}
       </p>:<>
         <div className="v169-actions">
-          <span className="v169-source-identity">{symbol} · {market?.venue??(ru?"Рынок":"Market")} · 1D / 4H</span>
+          <span className="v169-source-identity">{ru?"Закрытые свечи":"Closed bars"} · {market?.venue??(ru?"Рынок":"Market")}</span>
           <button type="button" disabled={state.status==="LOADING"}
             onClick={()=>setRefreshKey(key=>key+1)}>
             <RefreshCw size={14} aria-hidden="true"/>
-            {ru?"Пересчитать":"Recalculate"}
+            {ru?"Обновить анализ":"Refresh analysis"}
           </button>
         </div>
         {state.status!=="READY"||stale?
@@ -156,10 +151,6 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
             {/* Internal provider codes belong in optional diagnostics, not customer-facing copy. */}
           </p>:
           <>
-            <div className="v188-research-verdict v189-research-statusline" role="status" data-v188-research-verdict>
-              <span><ShieldAlert size={13}/>{ru?"ПРОВЕРКА ЗАВЕРШЕНА":"REVIEW COMPLETE"}</span>
-              <strong>{ru?"Две стратегии. Только реальные условия рынка.":"Two strategies. Market-bound observations only."}</strong>
-            </div>
             <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>
           </>}
         <details className="v188-research-advanced" data-v188-research-advanced>
