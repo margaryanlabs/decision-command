@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Six installed **QA-only** migrations:
+- Eight installed **QA-only** migrations:
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -113,6 +113,15 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
      later public source captures of the same economic event deduplicate by
      immutable funding timestamp/rate/mark, preserving the original digest;
      source `review/helix/qa-funding-idempotence-v6.sql`
+  7. `20261115143550_helix_paper_qa_chain_integrity_v7`:
+     read-only service-role verifier recalculates SHA-256 chains across
+     ordinary Paper and modeled funding ticks, checks funding math,
+     event chronology and both run/funding head counts;
+     source `review/helix/qa-chain-integrity-v7.sql`
+  8. `20261115143802_helix_paper_qa_run_head_audit_v8`:
+     detects unreceipted current balance/status mutation, allowing only
+     owner-linked and audited operator RISK_HALT after the latest tick;
+     source `review/helix/qa-chain-run-head-v8.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -142,6 +151,14 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
     negative rate debits SHORT; mature timestamp and Regular rate required,
     duplicate after unrelated later settlement still idempotent; see
     `review/helix/qa-funding-short-negative-v5.sql`
+  - V7/v8 independent run replay: two funding events plus a normal
+    market tick passed `CHAIN_VERIFIED`. Edited payload with unchanged
+    digest returned `BROKEN_HASH_OR_PROTOCOL` at ordinal 3; unreceipted
+    status mutation returned `UNLOGGED_RUN_STATE_MUTATION`. An audited
+    service-role operator RISK_HALT was correctly accepted by the verifier.
+    Both QA fixtures end in ROLLBACK:
+    `review/helix/qa-funding-transactional-smoke-v5.sql` and
+    `review/helix/qa-chain-operator-smoke-v8.sql`
   - After rollback: **0 QA Auth users, 0 runs, 0 ticks, 0 invites,
     0 operator actions**, pilot enrollment gate still disabled
   - Authenticated/anonymous cannot call service-only commit, pilot
@@ -177,7 +194,11 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - `scripts/package-veto-helix-qa-edge.mjs`: reproducible QA bundle,
   source checksums and QA project pin. Static regression tests now cover
   HELIX protocol/Paper, presentation, QA ledger, pilot safety, source
-  outage, funding source, funding staging, atomic ledger and recovery (v1-v9).
+  outage, funding source, funding staging, atomic ledger, recovery,
+  cryptographic receipt consistency and strict dynamic JSON access (v1-v10).
+  Two concrete frontend/source defects were repaired: unsafe dotted
+  access to JSON index-signature properties under strict TypeScript flags,
+  and an incorrectly double-escaped funding event-ID digit matcher.
 - **Not verified**: GitHub Actions/Node typecheck/build is still blocked,
   browser/mobile visual QA and independently profitable returns are not proved.
 
