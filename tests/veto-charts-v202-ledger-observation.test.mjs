@@ -91,3 +91,28 @@ test("V202 stale OPEN/UNKNOWN must not conceal immutable order identity mismatch
  assert.match(reconcile.slice(guard,early),/haltOnExchangeIncident\(/);
  assert.match(reconcile.slice(guard,early),/EXCHANGE_ORDER_ID_MISMATCH/);
 });
+
+test("V202 unsent guard failures are never falsely reported as released",()=>{
+ const submit=bridge.slice(bridge.indexOf("export async function submitChartsSpotIntent("),
+  bridge.indexOf("async function haltOnExchangeIncident("));
+ const helper=bridge.slice(bridge.indexOf("async function closeUnsentSpotReservation("),
+  bridge.indexOf("/** Reserve a durable unique ID BEFORE touching exchange."));
+ assert.match(helper,/recordState\(ownerId,clientOrderId,"REJECTED"\)===\s*"UPDATED"/);
+ assert.match(helper,/catch\{return false;\}/);
+ assert.equal((submit.match(/closeUnsentSpotReservation\(ownerId,intent\.clientOrderId\)/g)||[]).length,3,
+  "Quote, pause-claim and preflight-expiry must confirm ledger release");
+ assert.equal((submit.match(/"RESERVATION_RELEASE_UNCONFIRMED"/g)||[]).length,3);
+ assert.doesNotMatch(submit,/try\{await recordState\(ownerId,intent\.clientOrderId,"REJECTED"\);\}catch\{\}/,
+  "a failed ledger write must not be silently discarded");
+ assert.match(submit,/clientOrderId:intent\.clientOrderId\} as const/);
+});
+
+test("V202 reconciliation UX distinguishes exchange truth from persisted or unsent ledger data",()=>{
+ const ui=read("../src/components/charts/veto-charts-live-trading-lab.tsx");
+ assert.match(ui,/RESERVATION_RELEASE_UNCONFIRMED/);
+ assert.match(ui,/r\.source==="NEVER_DISPATCHED_LOCALLY"/);
+ assert.match(ui,/r\.source==="PERSISTED_NON_REGRESSING_OBSERVATION"/);
+ assert.match(ui,/r\.source==="PERSISTED_TERMINAL_OBSERVATION"/);
+ assert.match(ui,/r\.status\?\.state==="UNKNOWN"/);
+ assert.doesNotMatch(ui,/Статус получен напрямую от биржи/);
+});
