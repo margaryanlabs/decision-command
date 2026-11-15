@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
  admitSpotLimitOrder,parseStrictPositiveDecimal,DEFAULT_LIVE_RISK_CAPS,
- liveTradingHostEnabled,
+ liveTradingHostEnabled,VETO_CHARTS_LIVE_EXECUTION_CERTIFIED,
 } from "../src/domain/veto-charts-live-policy.ts";
 
 const NOW=Date.UTC(2026,10,15,10,0);
@@ -56,7 +56,9 @@ test("live-money and testnet are disabled by default without separate host flags
   process.env["VETO_CHARTS_REAL_TRADING_ENABLED"]="true";
   assert.equal(liveTradingHostEnabled("live"),false);
   process.env["VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED"]="true";
-  assert.equal(liveTradingHostEnabled("live"),true);
+  assert.equal(VETO_CHARTS_LIVE_EXECUTION_CERTIFIED,false);
+  assert.equal(liveTradingHostEnabled("live"),false,
+   "even both env flags cannot enable live until source-certified");
  }finally{
   for(const [name,value] of [
    ["VETO_CHARTS_REAL_TRADING_ENABLED",original1],
