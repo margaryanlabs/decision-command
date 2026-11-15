@@ -27,7 +27,8 @@ test("strategy desk only requests source candles after explicit disclosure",()=>
 
 test("research visual language has isolated black surfaces and no global CSS selectors",()=>{
  assert.match(css,/\.v169-research-desk\{/);
- assert.match(css,/background:#0b0c0d/);
+ assert.match(css,/\.v169-research-desk\.v190-integrated-research/);
+ assert.match(css,/background:#000/);
  assert.doesNotMatch(css,/(?:^|\n)\s*(?:body|html|:root)\s*\{/);
  assert.doesNotMatch(css,/#(?:7f3ff|9333ea|8b5cf6|a855f7)/i);
 });
