@@ -20,7 +20,7 @@ test("V197 compares numeric-equivalent PostgreSQL and provider fills without IEE
  }
  for(const [left,right] of [
   ["0.00000001","0.00000002"],["1","1.00000001"],
-  [null,"0"],["1e-8","0.00000001"],
+  [null,"0"],["1e-8","0.00000001"],["NaN","NaN"],
   ["0.00000001","-0.00000001"],
  ]){
   assert.equal(sameSpotExecutionQuantity(left,right),false,String(left)+" vs "+String(right));
