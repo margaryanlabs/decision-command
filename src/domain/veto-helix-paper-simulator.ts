@@ -194,10 +194,23 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     const expired=q.at-p.openedAt>=Math.min(HELIX_PAPER_POLICY.maximumPositionHours,
       activeRisk?.maximumHoldingHours??HELIX_PAPER_POLICY.maximumPositionHours)*3_600_000;
     const alreadyHalted=run.status==="RISK_HALTED";
-    if(hitStop||halt||expired||alreadyHalted)return closePaper(run,q,
-      hitStop?"STOP_AT_OBSERVED_BOOK":halt?"DRAWDOWN_POLICY_EXIT":
-        alreadyHalted?"RISK_HALT_PROTECTIVE_EXIT":"TIME_LIMIT_EXIT",
-      halt||alreadyHalted,day,openingEquity,high);
+    if(hitStop||halt||expired||alreadyHalted){
+      // A top-20-level aggregate is NOT proof of executable liquidity.
+      // Still, if the entire observed relevant book side has LESS value
+      // than the modeled position, full execution would be demonstrably
+      // impossible at this snapshot. Never mint a fictional full fill.
+      const closeSideDepthUsd=p.side==="LONG"?q.bidDepthUsd:q.askDepthUsd;
+      const requiredExitNotionalUsd=(p.side==="LONG"?q.bid:q.ask)*p.quantity;
+      if(!finite(requiredExitNotionalUsd)||requiredExitNotionalUsd<=0||
+         closeSideDepthUsd<requiredExitNotionalUsd){
+        return returnResult(run,"BLOCKED","RISK_HALT",
+          "PROTECTIVE_EXIT_UNFILLABLE_DEPTH",run,null,equity);
+      }
+      return closePaper(run,q,
+        hitStop?"STOP_AT_OBSERVED_BOOK":halt?"DRAWDOWN_POLICY_EXIT":
+          alreadyHalted?"RISK_HALT_PROTECTIVE_EXIT":"TIME_LIMIT_EXIT",
+        halt||alreadyHalted,day,openingEquity,high);
+    }
   }
   if(halt){
     const next:HelixPaperRun={...run,status:"RISK_HALTED",dayUtc:day,
