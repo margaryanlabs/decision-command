@@ -47,7 +47,8 @@ test("venue implementation uses both Bybit realtime and history and owner ledger
  assert.match(venue,/\/v5\/order\/realtime/);
  assert.match(venue,/\/v5\/order\/history/);
  assert.match(ledger,/vc_live_apply_order_observation/);
- assert.match(ledger,/RECONCILE_BEFORE_KEY_ERASURE/);
+ const revoke=readFileSync(new URL("../docs/charts-release/sql-proposals/V199_ATOMIC_EXCHANGE_KEY_REVOCATION.sql",import.meta.url),"utf8");
+ assert.match(revoke,/RECONCILE_BEFORE_KEY_ERASURE/);
  assert.match(migration,/set state=p_state/);
  assert.match(ui,/PERSISTENT EXECUTION LEDGER/);
  assert.match(ui,/orderHistory\.slice/);
@@ -62,9 +63,9 @@ test("V194 reconnect and emergency pause prevent key loss while executions are u
  const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
  assert.match(ledger,/CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE/);
  assert.match(ledger,/\.eq\("updated_at",existing\.data\.updated_at\)/);
- assert.match(ledger,/pendingOrders:pending\.count/);
+ assert.match(ledger,/vc_live_revoke_exchange_account/);
  assert.match(ledger,/RECONCILE_BEFORE_KEY_ERASURE/);
- assert.match(ledger,/encrypted_credentials:null/);
+ assert.match(revoke,/encrypted_credentials=null/);
  assert.match(ledger,/current\.credential_fingerprint===account\.credential_fingerprint/);
  assert.match(api,/LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY/);
  assert.match(api,/LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY/);
