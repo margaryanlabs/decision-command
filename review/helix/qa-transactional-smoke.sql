@@ -2,13 +2,23 @@
 -- Execute ONLY on Charts release QA. Entire script rolls back.
 -- No production DB, no permanent users, no real trades, no scheduled work.
 BEGIN;
-INSERT INTO auth.users(id,email,aud,role) VALUES
+INSERT INTO auth.users(id,email,aud,role,email_confirmed_at) VALUES
  ('90000000-0000-4000-8000-000000000041',
-  'helix-ephemeral-qa@invalid.example','authenticated','authenticated');
+  'helix-ephemeral-qa@invalid.example','authenticated','authenticated',clock_timestamp());
 INSERT INTO public.vc_helix_paper_runs(id,owner_user_id,symbol,status,state_jsonb) VALUES
  ('a0000000-0000-4000-8000-000000000041',
   '90000000-0000-4000-8000-000000000041','BTC','RUNNING',
   '{"runId":"a0000000-0000-4000-8000-000000000041","ownerId":"90000000-0000-4000-8000-000000000041","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb);
+-- Now that v4 independently enforces invitation on OPEN, issue an
+-- ephemeral consumed QA invitation and switch in this rollback-only test.
+INSERT INTO public.vc_helix_qa_pilot_invites(owner_user_id,operator_label,
+  expires_at,status,consumed_at,run_id)
+VALUES('90000000-0000-4000-8000-000000000041',
+  'Ephemeral integration fixture',clock_timestamp()+interval '1 hour',
+  'CONSUMED',clock_timestamp(),
+  'a0000000-0000-4000-8000-000000000041');
+UPDATE public.vc_helix_qa_pilot_gate SET enabled=true
+  WHERE id=true;
 DO $helix_verify$
 DECLARE
   rid uuid:='a0000000-0000-4000-8000-000000000041';
