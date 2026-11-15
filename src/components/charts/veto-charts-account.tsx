@@ -122,7 +122,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const params=new URLSearchParams(window.location.search);
     if(params.getAll("view").length!==1)return "overview";
     const tab=params.get("view");
-    return tab==="bots"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
+    return tab==="bots"||tab==="exchange"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
   });
   const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
     // Untrusted run query is merely a selection request: the existing
@@ -634,6 +634,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
               <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
               <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
+              <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Биржи · API</button>
               <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite</Link>
                <Link to="/academy"><BookOpen size={18}/>Академия</Link>
               <Link to="/community"><Users size={18}/>Сообщество</Link>
@@ -719,6 +720,12 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p>Управление виртуальными стратегиями на основе подлинных серверных наблюдений. Реальных ордеров нет.</p></div>
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
+              <div className="vc-ex-bot-integration-cta">
+                <span><Link2 size={18}/> Real Trading · Exchange Connections</span>
+                <p>Подключения Binance, Bybit, OKX и подготовка перехода Paper → Real.
+                  Реальное исполнение до отдельной сертификации выключено.</p>
+                <button type="button" onClick={()=>setTab("exchange")}>Мои биржи <ArrowRight size={15}/></button>
+              </div>
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
                   initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
@@ -737,10 +744,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <div className="vc111-empty-hint">Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
               <VetoChartsQuantLab/>
-            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем подключение биржи…</p>}>
-              <VetoChartsExchangeReadOnly/>
-              {import.meta.env["VITE_VETO_CHARTS_LIVE_TESTNET_UI"]==="true"&&member&&
-                <VetoChartsLiveTradingLab/>}
+            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
+              {member?<VetoChartsLiveTradingLab key={member.user.id} ru={member.locale!=="en"}
+                 onOpenPaper={()=>setTab("bots")}/>:
+                <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
+              <details className="vc-ex-legacy-readonly">
+                <summary>Legacy / Read-only portfolio view <ChevronRight size={14}/></summary>
+                <VetoChartsExchangeReadOnly/>
+              </details>
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
                 <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
