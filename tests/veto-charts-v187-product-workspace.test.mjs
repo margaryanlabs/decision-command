@@ -31,7 +31,8 @@ test("V187 preserves existing owner-scoped Paper, journal, profile and pricing f
 test("V187 Strategy Proof link opens the existing gated source-bound research panel",()=>{
   assert.match(research,/get\("research"\)/);
   assert.match(research,/setExpanded\(true\)/);
-  assert.match(research,/data-v137-secondary-research/);
+  // V190 moves the same source-gated deep link next to the chart, not nested in secondary research.
+  assert.match(research,/data-v190-chart-integrated/);
   assert.match(research,/data-v169-research-desk/);
   assert.match(research,/researchV169Identity/);
   assert.match(research,/!replaying&&!historicalViewport/);
