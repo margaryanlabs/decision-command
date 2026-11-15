@@ -244,7 +244,7 @@ export async function querySpotOrder(
   rawStatus=row?.["state"];filled=row?.["accFillSz"];
  }
  if(row&&knownExchangeId!==null&&
-    row[venue==="okx"?"ordId":"orderId"]!==knownExchangeId)
+    String(row[venue==="okx"?"ordId":"orderId"]??"")!==knownExchangeId)
   throw Error("EXCHANGE_ORDER_ID_MISMATCH");
  const normalized=normalizeSpotOrderProgress(rawStatus,filled);
  return {venue,clientOrderId,
