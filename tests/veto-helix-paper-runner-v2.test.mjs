@@ -184,11 +184,11 @@ test("HELIX RISK_HALTED run is flattened on first healthy new observation",()=>{
   assert.equal(closed.next.status,"RISK_HALTED");
   assert.equal(closed.next.open,null);
 });
-test("HELIX Edge is disabled and bound to Charts-only Supabase with no legacy worker mutations",()=>{
+test("HELIX Edge is disabled and hard-pinned to Charts release QA with no legacy worker mutations",()=>{
   const edge=readFileSync("supabase/functions/veto-helix-paper-worker/index.ts","utf8");
   assert.match(edge,/HELIX_PAPER_ENABLED/);
   assert.match(edge,/HELIX_PAPER_MODE/);
-  assert.match(edge,/https:\/\/zomtqhwbkzvgbaxfzxvs.supabase.co/);
+  assert.match(edge,/https:\/\/gwkuwnjwlquolcnwlxug.supabase.co/);
   assert.match(edge,/vc_helix_paper_worker_list/);
   assert.match(edge,/vc_helix_paper_commit/);
   assert.doesNotMatch(edge,/veto_chart_paper_worker_record/);
