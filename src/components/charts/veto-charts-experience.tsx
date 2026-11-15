@@ -202,6 +202,7 @@ import "./veto-autotrade.css";
 import "./veto-charts-v161-mobile-polish.css";
 import "./veto-charts-v166-mobile-scroll-sources.css";
 import "./veto-charts-v167-market-overview.css";
+import "./veto-charts-v194-mobile-clarity.css";
 import "./veto-charts-v197-overlay-arbitration.css";
 import "./veto-charts-v198-mobile-command-bar.css";
 
