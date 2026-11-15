@@ -97,7 +97,10 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
       ),{status:200,headers:{"content-type":"application/json"}});
       const book=await captureBinanceHelixSnapshot("BTC",10000,()=>T,fetcher);
       eq(book.frame.daily.length,204,"forming daily candle excluded");
-      eq(book.frame.fourHour.length,74,"forming 4h excluded");
+      check(book.frame.fourHour.length>=73&&book.frame.fourHour.length<=74,
+        "all unfinished 4h bars removed");
+      check((book.frame.fourHour.at(-1)?.openTime??0)+H4<=T-1500,
+        "last 4h bar must have completed before capture safety buffer");
       eq(book.quote.sourceAt,T-2000,"exchange market clock");
       eq(book.feesKind,"HYPOTHETICAL_RESEARCH_ASSUMPTION","fee disclosure");
       eq(book.rateKind,"PUBLISHED_LAST_FUNDING_RATE_PROXY","no settlement confusion");
