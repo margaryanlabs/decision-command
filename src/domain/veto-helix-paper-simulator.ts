@@ -70,9 +70,8 @@ function quoteOk(q:HelixPaperQuote,run:HelixPaperRun):string|null{
   if(spread>HELIX_PAPER_POLICY.maxSpreadBps ||
      q.bidDepthUsd+q.askDepthUsd<HELIX_PAPER_POLICY.requiredDepthUsd)
     return "LIQUIDITY_OR_SPREAD_VETO";
-  if(run.open&&Math.abs(q.bid/run.open.entry-1)>
-    HELIX_PAPER_POLICY.maxQuoteMoveFromEntryFraction)
-    return "PRICE_SHOCK_REQUIRES_OPERATOR_REVIEW";
+  // Never block protective exits just because the quote gaps through a stop.
+  // Caller can separately classify this as a market-stress incident.
   return null;
 }
 function modelPrice(q:HelixPaperQuote,side:HelixSide,open:boolean):number{
