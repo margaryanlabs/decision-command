@@ -531,7 +531,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
      <button type="button" aria-label="Close" onClick={()=>setRevokeId(null)}><X size={18}/></button></header>
     <p>{t(ru,"Сохранённый ключ будет уничтожен в VETO. Это не отменяет уже отправленные ордера и не отзывает ключ на самой бирже.",
      "Stored credentials will be erased from VETO. Existing exchange orders remain, and you must also revoke the key at the exchange.")}</p>
-    <div className="vc-ex-modal-actions"><button type="button" onClick={()=>setRevokeId(null)}>
+    {error&&<p className="vc-ex-modal-warning" role="alert"><ShieldAlert size={15}/>{error}</p>}
+    <div className="vc-ex-modal-actions"><button type="button" onClick={()=>{setRevokeId(null);setError("");}}>
       {t(ru,"Отмена","Cancel")}</button>
      <button type="button" className="vc-ex-revoke-button" disabled={busy}
       onClick={()=>revoke(revokeId)}><Trash2 size={15}/>{t(ru,"Удалить из VETO","Erase from VETO")}</button></div>
