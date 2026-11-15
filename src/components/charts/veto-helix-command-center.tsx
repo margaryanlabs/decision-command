@@ -34,6 +34,13 @@ type FundingEntry={
   funding_rate:number;mark_price:number;modeled_cashflow_usd:number;
   source_sha256:string;
 };
+type BoundRiskView={
+  run_id:string;
+  mode:"CAPITAL_GUARD"|"BALANCED"|"DYNAMIC";
+  risk_per_trade_pct:number;
+  daily_stop_pct:number;
+  gross_exposure_pct:number;
+};
 const asRecord=(x:unknown):SafeRecord|null=>
   !!x&&typeof x==="object"&&!Array.isArray(x)?x as SafeRecord:null;
 const number=(x:unknown):number|null=>{
@@ -100,6 +107,24 @@ function parseFunding(x:unknown,runId:string):FundingEntry|null{
     funding_time:f["funding_time"],funding_rate:rate,mark_price:mark,
     modeled_cashflow_usd:cashflow,source_sha256:f["source_sha256"]};
 }
+function parseBoundRisk(x:unknown,owner:string,runId:string):BoundRiskView|null{
+  const r=asRecord(x);
+  if(!r||r["run_id"]!==runId||r["owner_user_id"]!==owner||
+     !["CAPITAL_GUARD","BALANCED","DYNAMIC"].includes(String(r["mode"]))||
+     r["paper_only"]!==true||r["leverage"]!==1||
+     r["protocol_version"]!==1)return null;
+  const risk=number(r["risk_per_trade_pct"]),
+    daily=number(r["daily_stop_pct"]),
+    exposure=number(r["gross_exposure_pct"]);
+  const limits=r["mode"]==="CAPITAL_GUARD"?[0.05,0.5,5]:
+    r["mode"]==="BALANCED"?[0.1,1,12]:[0.25,1.5,25];
+  if(risk===null||daily===null||exposure===null||
+     risk<0.01||risk>limits[0]!||
+     daily<0.1||daily>limits[1]!||
+     exposure<1||exposure>limits[2]!)return null;
+  return {run_id:runId,mode:r["mode"] as BoundRiskView["mode"],
+    risk_per_trade_pct:risk,daily_stop_pct:daily,gross_exposure_pct:exposure};
+}
 const copy={
   ru:{
     eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
@@ -152,6 +177,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   const [ticks,setTicks]=useState<Tick[]>([]);
   const [interventions,setInterventions]=useState<OperatorAction[]>([]);
   const [funding,setFunding]=useState<FundingEntry[]>([]);
+  const [boundRisk,setBoundRisk]=useState<BoundRiskView|null>(null);
   const [revision,setRevision]=useState(0);
   const [lastChecked,setLastChecked]=useState<number|null>(null);
   const reload=useCallback(()=>setRevision(x=>x+1),[]);
@@ -159,6 +185,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
     let current=true;
     const load=async()=>{
       setPhase("LOADING");setRuns([]);setTicks([]);setInterventions([]);setFunding([]);
+      setBoundRisk(null);
       const client=vetoChartsSupabase();
       if(!client){if(current)setPhase("LEDGER_NOT_READY");return;}
       try{
@@ -175,7 +202,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
         setRuns(verified);
         const active=verified.find(x=>x.id===selected)??verified[0];
         if(!active){setSelected(null);setPhase("EMPTY");setLastChecked(Date.now());return;}
-        const [recent,actions,fundingRows]=await Promise.all([
+        const [recent,actions,fundingRows,mandateRow]=await Promise.all([
           client.from("vc_helix_paper_ticks")
             .select("run_id,ordinal,captured_at,exchange_at,chain_hash,event_jsonb")
             .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100),
@@ -184,12 +211,16 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
             .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15),
           client.from("vc_helix_paper_funding_events")
             .select("run_id,ordinal,event_id,funding_time,funding_rate,mark_price,modeled_cashflow_usd,source_sha256")
-            .eq("run_id",active.id).order("funding_time",{ascending:false}).limit(20)
+            .eq("run_id",active.id).order("funding_time",{ascending:false}).limit(20),
+          client.from("vc_helix_paper_risk_snapshots")
+            .select("run_id,owner_user_id,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,paper_only,leverage,protocol_version")
+            .eq("run_id",active.id).maybeSingle()
         ]);
         if(!current)return;
         if(recent.error||!Array.isArray(recent.data)||
           actions.error||!Array.isArray(actions.data)||
-          fundingRows.error||!Array.isArray(fundingRows.data)){
+          fundingRows.error||!Array.isArray(fundingRows.data)||
+          mandateRow.error){
           setPhase("LEDGER_NOT_READY");return;
         }
         const validated=recent.data.map(x=>parseTick(x,active.id)).filter((x):x is Tick=>x!==null);
@@ -199,7 +230,11 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
            settled.length!==fundingRows.data.length){
           setPhase("LEDGER_NOT_READY");return;
         }
+        const activeMandate=mandateRow.data?
+          parseBoundRisk(mandateRow.data,owner,active.id):null;
+        if(mandateRow.data&&!activeMandate){setPhase("LEDGER_NOT_READY");return;}
         setTicks(validated);setInterventions(audited);setFunding(settled);
+        setBoundRisk(activeMandate);
         setSelected(active.id);setPhase("LOADED");setLastChecked(Date.now());
       }catch{if(current)setPhase("LEDGER_NOT_READY");}
     };
@@ -247,7 +282,11 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           note={t.cashNote}/>
         <SignalMetric label={t.trades} value={String(closes.length)}
           note={t.tradesNote}/>
-        <SignalMetric label={t.risk} value="0.25%" note={t.riskNote}/>
+        <SignalMetric label={t.risk}
+          value={boundRisk?boundRisk.risk_per_trade_pct.toFixed(3)+"%":"NOT BOUND"}
+          note={boundRisk?
+            boundRisk.mode+" · DAY "+boundRisk.daily_stop_pct+"% · EXP "+boundRisk.gross_exposure_pct+"%"
+            :t.riskNote}/>
       </div>
       <div className="vhc-panels">
         <section className="vhc-panel"><div className="vhc-panel-title">
