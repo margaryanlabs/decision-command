@@ -117,7 +117,7 @@ export const Route=createFileRoute("/api/charts-live")({
     return reply(result,result.ok?200:409);
    }
    if(action==="quote"){
-    const result=await quoteChartsSpot(owner.id,accountId,body["symbol"]);
+    const result=await quoteChartsSpot(owner.id,accountId,body["symbol"],body["side"]);
     return reply(result,result.ok?200:503);
    }
    if(action==="balance"){
