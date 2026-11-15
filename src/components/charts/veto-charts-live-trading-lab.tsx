@@ -33,7 +33,8 @@ type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrd
  quote?:{symbol:string;bid:number;ask:number;observedAt:number};
  suggestion?:{quantity:string;limitPrice:string;targetUsdt:"20"}|null;
  balances?:{venue:Venue;symbol:string;freeBase:string;freeUsdt:string;observedAt:number};
- status?:{state:string;executedQuantity:string|null}};
+ status?:{state:string;executedQuantity:string|null};
+ source?:string};
 type Intent={venue:Venue;mode:"testnet";symbol:string;side:"BUY"|"SELL";
  quantity:string;limitPrice:string;clientOrderId:string;decisionId:string};
 type CatalogEntry={id:string;name:string;description:string;mark:string;
@@ -64,6 +65,7 @@ const RU_ERRORS:Record<string,string>={
  DAILY_LIMIT:"Дневной лимит тестов $100 достигнут.",
  PENDING_ORDER_RECONCILIATION_REQUIRED:"У вас уже есть незавершённый тестовый ордер. Сверьте его в журнале перед новой отправкой — в том числе на другой бирже.",
  PENDING_ORDER_GATE_UNAVAILABLE:"Безопасная атомарная проверка незавершённых ордеров ещё не активирована в базе Charts. Отправка новых тестовых сделок заблокирована.",
+ RESERVATION_RELEASE_UNCONFIRMED:"Ордер НЕ отправлялся на биржу, но завершение резерва в журнале не подтверждено. Не отправляйте новый — сверьте тот же ID в истории.",
 
  COOLDOWN:"Подождите не менее 20 секунд между ордерами.",
  DUPLICATE:"Этот идентификатор ордера уже использован. Проверьте историю.",
@@ -325,7 +327,19 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   setLastOrderId(orderId);
   setLastStatus(r.status??null);
   await refresh();
-  setMessage(t(ru,"Статус получен напрямую от биржи.","Status fetched from exchange."));
+  const outcome=r.source==="NEVER_DISPATCHED_LOCALLY"?
+   t(ru,"Резерв закрыт: биржевой запрос не отправлялся.",
+    "Reservation closed: no exchange order was sent."):
+   r.source==="PERSISTED_NON_REGRESSING_OBSERVATION"||
+   r.source==="PERSISTED_TERMINAL_OBSERVATION"?
+   t(ru,"Показан подтверждённый журналом статус. Ответ биржи мог быть устаревшим.",
+    "Showing the persisted ledger state; the provider snapshot may be stale."):
+   r.status?.state==="UNKNOWN"?
+   t(ru,"Биржа не подтвердила исполнение. Не повторяйте отправку.",
+    "Exchange outcome remains unknown. Never resubmit this order."):
+   t(ru,"Статус сверён с биржей и сохранён в журнале.",
+    "Exchange status reconciled and persisted in the ledger.");
+  setMessage(outcome);
  });
  const chosenConnection=readyConnections.find(c=>c.venue===selected);
  const money=marketQuote?new Intl.NumberFormat("en-US",{maximumFractionDigits:5}).format(
