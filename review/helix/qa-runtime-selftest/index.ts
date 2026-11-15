@@ -9,6 +9,8 @@ import {parseHelixBoundRisk} from "./veto-helix-runtime-risk.ts";
 import {HELIX_RISK_PRESETS,createHelixRiskSelection,assessHelixRiskMandate}
   from "./veto-helix-risk-mandate.ts";
 import {stageHelixPaperFunding} from "./veto-helix-funding-staging.ts";
+import {captureBinanceHelixSnapshot} from "./veto-helix-binance-feed.ts";
+import {captureHelixSettledFunding} from "./veto-helix-funding-feed.ts";
 import type {HelixPaperRun,HelixPaperQuote,HelixPaperRiskBounds}
   from "./veto-helix-paper-simulator.ts";
 import type {HelixResearchVerdict} from "./veto-helix-research.ts";
@@ -75,8 +77,66 @@ function fundingPage(side:"LONG"|"SHORT"):HelixFundingHistoryResult{
       actualAccountCashflow:false}]
   };
 }
-function runChecks():{total:number;passed:number;failures:{name:string;reason:string}[]}{
-  const cases:[string,()=>void][]=[
+async function runChecks():Promise<{total:number;passed:number;failures:{name:string;reason:string}[]}>{
+  const cases:[string,()=>void|Promise<void>][]= [
+    ["public-book-closed-candle-clock",async()=>{
+      const DAY=86400000,H4=14400000;
+      const mkBars=(n:number,p:number,end:number)=>Array.from({length:n},(_,i)=>{
+        const opening=end-(n-i-1)*p,price=100+i*0.04;
+        return [opening,String(price),String(price+1),String(price-1),
+          String(price+0.1),"1000",opening+p-1,"0","100","0","0","0"];
+      });
+      const bids=Array.from({length:20},(_,i)=>[String(100-i*0.01),"3000"]);
+      const asks=Array.from({length:20},(_,i)=>[String(100.02+i*0.01),"3000"]);
+      const fetcher=async(url:string)=>new Response(JSON.stringify(
+        url.includes("interval=1d")?mkBars(205,DAY,Math.floor(T/DAY)*DAY):
+        url.includes("interval=4h")?mkBars(75,H4,Math.floor(T/H4)*H4):
+        url.includes("premiumIndex")?
+          {symbol:"BTCUSDT",lastFundingRate:"0.0002",time:T-1000,markPrice:"100.01"}:
+          {lastUpdateId:1234567,T:T-2000,E:T-1000,bids,asks}
+      ),{status:200,headers:{"content-type":"application/json"}});
+      const book=await captureBinanceHelixSnapshot("BTC",10000,()=>T,fetcher);
+      eq(book.frame.daily.length,204,"forming daily candle excluded");
+      eq(book.frame.fourHour.length,74,"forming 4h excluded");
+      eq(book.quote.sourceAt,T-2000,"exchange market clock");
+      eq(book.feesKind,"HYPOTHETICAL_RESEARCH_ASSUMPTION","fee disclosure");
+      eq(book.rateKind,"PUBLISHED_LAST_FUNDING_RATE_PROXY","no settlement confusion");
+    }],
+    ["settled-funding-public-ms-offset",async()=>{
+      const fundingTime=T-2*H+2;
+      const fetcher=async()=>new Response(JSON.stringify([{
+        symbol:"BTCUSDT",fundingTime,fundingRate:"0.0001",
+        markPrice:"100",rateType:"Regular"
+      }]),{status:200});
+      const result=await captureHelixSettledFunding("BTC",T-4*H,()=>T,fetcher);
+      eq(result.settled.length,1,"one valid settled funding");
+      eq(result.settled[0]?.fundingTime,fundingTime,"ms offset retained");
+      eq(result.settlementScheduleVerified,false,"not full verified schedule");
+      eq(result.actualAccountCashflow,false,"not real account cash");
+    }],
+    ["settled-funding-special-rate-refused",async()=>{
+      const fundingTime=T-2*H;
+      const fetcher=async()=>new Response(JSON.stringify([{
+        symbol:"BTCUSDT",fundingTime,fundingRate:"0.0001",
+        markPrice:"100",rateType:"Special"
+      }]),{status:200});
+      let rejected=false;
+      try{await captureHelixSettledFunding("BTC",T-4*H,()=>T,fetcher);}
+      catch(e){rejected=String(e).includes("PUBLIC_FUNDING_ROW_INVALID");}
+      check(rejected,"unverified Special rate refused");
+    }],
+    ["settled-funding-full-page-truncated",async()=>{
+      const fetcher=async()=>new Response(JSON.stringify(
+        Array.from({length:100},(_,i)=>({
+          symbol:"BTCUSDT",fundingTime:T-4*H+1000*(i+1),
+          fundingRate:"0.0001",markPrice:"100",rateType:"Regular"
+        }))
+      ),{status:200});
+      let rejected=false;
+      try{await captureHelixSettledFunding("BTC",T-5*H,()=>T,fetcher);}
+      catch(e){rejected=String(e).includes("PUBLIC_FUNDING_HISTORY_PAGINATION_REQUIRED");}
+      check(rejected,"truncated page cannot claim complete source");
+    }],
     ["profile-preview-guard",()=>{
       for(const mode of ["CAPITAL_GUARD","BALANCED","DYNAMIC"] as const){
         const x=assessHelixRiskMandate(createHelixRiskSelection(mode),10000,2);
@@ -186,18 +246,18 @@ function runChecks():{total:number;passed:number;failures:{name:string;reason:st
     }]
   ];
   const failures:{name:string;reason:string}[]=[];
-  for(const [name,run] of cases)try{run()}catch(e){failures.push({name,reason:String(e).slice(0,240)});}
+  for(const [name,run] of cases)try{await run()}catch(e){failures.push({name,reason:String(e).slice(0,240)});}
   return {total:cases.length,passed:cases.length-failures.length,failures};
 }
-Deno.serve(request=>{
+Deno.serve(async request=>{
   const url=new URL(request.url);
   if(request.method!=="GET"||!url.pathname.endsWith("/veto-helix-runtime-selftest-qa"))
     return new Response("METHOD_NOT_ALLOWED",{status:405});
   if(Deno.env.get("SUPABASE_URL")!==QA_ORIGIN)
     return new Response("QA_ORIGIN_MISMATCH",{status:503});
-  const outcome=runChecks();
+  const outcome=await runChecks();
   return new Response(JSON.stringify({
-    protocol:"HELIX_QA_PURE_TS_SELFTEST_V1",scope:"NO_DB_NO_MARKET_NO_ORDERS",
+    protocol:"HELIX_QA_PURE_TS_SELFTEST_V2",scope:"NO_DB_NO_MARKET_NO_ORDERS",
     ...outcome,
     result:outcome.failures.length===0?"PASS":"FAIL"
   }),{status:outcome.failures.length===0?200:500,
