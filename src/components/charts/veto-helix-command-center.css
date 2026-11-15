@@ -112,6 +112,8 @@
   font-weight:730;letter-spacing:.025em}
 .vhc-operator-row p{color:#b3a8ab;font-size:11px;line-height:1.52;
   margin:6px 0 0;overflow-wrap:anywhere}
+.vhc-proof{display:inline-block;margin-top:7px;color:#8e878d;
+  font:640 9px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em}
 .vhc-operator-row time{flex:none;color:#a38b91;
   font:630 10px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap}
 @media(max-width:1200px){.vhc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
