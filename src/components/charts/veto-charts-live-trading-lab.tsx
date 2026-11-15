@@ -350,8 +350,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
     <span className="vc-ex-live-off"><Lock size={12}/> LIVE EXECUTION OFF</span></div>
    <div className="vc-ex-hero-main"><div>
     <h2>{t(ru,"Все биржи. Один центр управления.","Every exchange. One command center.")}</h2>
-    <p>{t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Сейчас доступны только тестовые Spot API для трёх площадок; реальная автоторговля заблокирована.",
-     "Connections, access and execution controls in one place. Three testnet spot APIs are available for integration testing; real-money automation is locked.")}</p>
+    <p>{t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Адаптеры трёх Spot-бирж проходят QA; отправка тестовых ордеров закрыта до проверки защитных транзакций. Реальные деньги заблокированы.",
+     "Connections, access and execution control in one place. Three spot venue adapters are undergoing QA; test orders stay blocked until the transaction safety gates are verified. Real-money execution is disabled.")}</p>
    </div><div className="vc-ex-orbit" aria-hidden="true"><span/><span/><span/><Shield size={30}/></div></div>
    <div className="vc-ex-metrics">
     <div><strong>03</strong><span>{t(ru,"Тестовых адаптера","Testnet adapters")}</span></div>
