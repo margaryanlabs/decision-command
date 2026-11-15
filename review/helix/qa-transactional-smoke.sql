@@ -8,7 +8,7 @@ INSERT INTO auth.users(id,email,aud,role,email_confirmed_at) VALUES
 INSERT INTO public.vc_helix_paper_runs(id,owner_user_id,symbol,status,state_jsonb) VALUES
  ('a0000000-0000-4000-8000-000000000041',
   '90000000-0000-4000-8000-000000000041','BTC','RUNNING',
-  '{"runId":"a0000000-0000-4000-8000-000000000041","ownerId":"90000000-0000-4000-8000-000000000041","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb);
+  pg_catalog.jsonb_set('{"runId":"a0000000-0000-4000-8000-000000000041","ownerId":"90000000-0000-4000-8000-000000000041","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb,'{dayUtc}',pg_catalog.to_jsonb(pg_catalog.floor(pg_catalog.extract(epoch FROM pg_catalog.clock_timestamp())/86400)::bigint)));
 -- Now that v4 independently enforces invitation on OPEN, issue an
 -- ephemeral consumed QA invitation and switch in this rollback-only test.
 INSERT INTO public.vc_helix_qa_pilot_invites(owner_user_id,operator_label,
