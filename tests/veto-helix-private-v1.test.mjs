@@ -21,7 +21,7 @@ function frame(direction="up") {
       low:close-1.8,close,volume:1200};
   });
   const last=fourHour.at(-1);
-  last.close=direction==="up"?340:135;
+  last.close=direction==="up"?340:151;
   last.open=direction==="up"?327:154;
   last.high=Math.max(last.open,last.close)+1.8;
   last.low=Math.min(last.open,last.close)-1.8;
