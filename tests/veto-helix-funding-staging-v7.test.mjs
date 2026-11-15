@@ -25,7 +25,8 @@ const event=(at=NOW-2*H+2)=>({
 const page=(settled)=>({
   symbol:"BTC",observedAt:NOW,settled,
   source:"BINANCE_USDM_PUBLIC_FUNDING_HISTORY",
-  completeWithinRequestedWindow:true,actualAccountCashflow:false,
+  pageExhaustedWithoutTruncation:true,settlementScheduleVerified:false,
+  actualAccountCashflow:false,
 });
 test("HELIX funding staging conservatively charges long and credits short, but commits nothing",()=>{
   const long=stageHelixPaperFunding(run("LONG"),page([event()]));
@@ -37,6 +38,7 @@ test("HELIX funding staging conservatively charges long and credits short, but c
   assert.ok(Math.abs(long.next.open.fundingUsd+.02)<1e-8);
   assert.equal(long.proposals[0].transactionCommitted,false);
   assert.equal(long.databaseCommitted,false);
+  assert.equal(long.fundingTimelineCompletelyVerified,false);
   const short=stageHelixPaperFunding(run("SHORT"),page([event()]));
   assert.equal(short.accepted,true);
   assert.ok(Math.abs(short.cashflowUsd-.02)<1e-8);
