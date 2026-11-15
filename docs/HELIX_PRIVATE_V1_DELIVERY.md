@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Three installed **QA-only** migrations:
+- Four installed **QA-only** migrations:
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -100,6 +100,11 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
      verified user and owner scopes, service-only risk halt with
      separate owner-visible operator audit;
      source `review/helix/qa-operator-pilot-v3.sql`
+  4. `20261115130109_helix_paper_qa_worker_admission_v4`:
+     both worker run selection and every new Paper OPEN require a consumed
+     owner-bound invite AND operator gate enabled. Existing open Paper
+     positions remain eligible for protective monitoring after shutdown;
+     source `review/helix/qa-worker-admission-v4.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -114,6 +119,12 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
     Paper run was created, duplicate enrollment blocked, service halt and
     one append-only operator intervention confirmed. Repeating halt was
     idempotent. Test in `review/helix/qa-pilot-operator-smoke.sql`
+  - New V4 rollback-only test proved disabled gate bars both queue selection
+    and direct RPC Paper OPEN, enabled+invited RUNNING appears in queue,
+    and disabled gate still retains an OPEN or RISK_HALTED position until
+    it is flat. Source `review/helix/qa-worker-admission-smoke-v4.sql`
+  - Full synthetic WAIT→OPEN→CLOSE integration fixture was rerun successfully
+    against the new admission gate using a rolled-back consumed invite
   - After rollback: **0 QA Auth users, 0 runs, 0 ticks, 0 invites,
     0 operator actions**, pilot enrollment gate still disabled
   - Authenticated/anonymous cannot call service-only commit, pilot
@@ -122,20 +133,27 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version 1, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **3**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
   The handler is pinned to QA and has `HELIX_PAPER_ENABLED` fail-closed.
+  Source disappearance triggers a service-role-only RISK_HALT audit
+  and preserves protective exit eligibility on the next healthy quote.
+  A second, hard-coded release gate, `HELIX_FUNDING_LEDGER_VERIFIED=false`,
+  prevents any NEW perpetual Paper OPEN from posting to the database:
+  it records an explicit `FUNDING_LEDGER_NOT_READY` WAIT instead.
   No scheduler, token or pilot-run enablement was configured.
   The hosted *function* is active; **Paper processing remains OFF**.
 - `src/components/charts/veto-helix-command-center.tsx` and CSS:
   authenticated Charts owner-only reads; premium research status,
   real journal and position when available, and an operator risk
-  intervention timeline using new QA RLS table. Never invent PnL.
+  intervention timeline using new QA RLS table, and a prominent
+  `FUNDING / UNRECONCILED` badge. Never invent PnL.
 - `scripts/package-veto-helix-qa-edge.mjs`: reproducible QA bundle,
   source checksums and QA project pin. Static regression tests now cover
-  HELIX protocol/Paper, presentation, QA ledger and pilot safety (v1-v4).
+  HELIX protocol/Paper, presentation, QA ledger, pilot safety, source
+  outage, funding source and funding staging (v1-v7).
 - **Not verified**: GitHub Actions/Node typecheck/build is still blocked,
   browser/mobile visual QA and independently profitable returns are not proved.
 
@@ -146,8 +164,17 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 2. No scheduled POST or end-to-end live-source Paper trade yet:
    capture Binance quotes, evaluate strategy, submit and reconcile
    actual QA Edge→RPC events, restart/retry, and alert on source outage.
-3. Settled exchange funding cashflows are not recorded in the protected
-   QA ledger; the isolated model supports them but proof is incomplete.
+3. Read-only settled-funding reader `src/domain/veto-helix-funding-feed.ts`
+   now uses the historical Binance USDⓈ-M `fundingRate` source (NOT the
+   current unfinalized `premiumIndex.lastFundingRate`) with point-in-time
+   checks, one-minute maturity buffer, max-seven-day backfill, strict
+   chronological event IDs, missing/special-rate refusal and pagination
+   guards. The real API has millisecond-offset funding timestamps.
+   `src/domain/veto-helix-funding-staging.ts` can validate and stage LONG/
+   SHORT modeled funding cashflows, but marks every proposal
+   `transactionCommitted:false`. These have NOT been integrated into a
+   protected atomic database funding-receipt function. No funding cashflow
+   is recorded in QA yet, and entry is explicitly blocked until it is.
 4. Paper accounting is simplified 1x linear PnL, not a full exchange
    margin/liquidation/partial-fill emulator. These limit its claims.
 5. Membership, $149 price, founder offer, actual server HELIX
