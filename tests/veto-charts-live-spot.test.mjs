@@ -114,7 +114,10 @@ test("V193 exchange directory distinguishes 3 testnet integrations from roadmap"
 test("V193 credential revocation erases stored ciphertext without deleting audit rows",()=>{
  const bridge=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
  const sql=readFileSync(new URL("../docs/charts-release/sql-proposals/V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",import.meta.url),"utf8");
- assert.match(bridge,/encrypted_credentials:null/);
+ const revokeSql=readFileSync(new URL("../docs/charts-release/sql-proposals/V199_ATOMIC_EXCHANGE_KEY_REVOCATION.sql",import.meta.url),"utf8");
+ assert.match(bridge,/vc_live_revoke_exchange_account/);
+ assert.match(revokeSql,/encrypted_credentials=null/);
+ assert.match(revokeSql,/vc_live_order_intents/);
  assert.match(sql,/status='REVOKED' and encrypted_credentials is null/);
  assert.match(sql,/vc_live_order_intents/);
  assert.match(sql,/enable row level security/);
