@@ -3,7 +3,7 @@
  * Does not authorize or place an order. Uses exact BigInt venue tick/step
  * arithmetic and validates the resulting proposal again with venue rules.
  */
-import {assessSpotVenueRules,type VenueSpotRules} from "./veto-charts-spot-venue-rules";
+import {assessSpotVenueRules,type VenueSpotRules} from "./veto-charts-spot-venue-rules.ts";
 
 export type SuggestedSpotOrder={quantity:string;limitPrice:string;targetUsdt:"20"};
 const DECIMAL=/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/;
