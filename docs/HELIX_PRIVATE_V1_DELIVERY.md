@@ -183,7 +183,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version **7**, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **9**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
@@ -304,7 +304,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   matched service-read snapshots; `advanceHelixPaper` now uses
   per-owner limits for modeled position sizing, tighter daily and peak
   drawdown stops, maximum holding, spread, depth and side filtering.
-  QA Edge V7 loads the snapshot for each authorized run; if missing or
+  QA Edge V9 loads the snapshot for each authorized run; if missing or
   corrupt, it service-halts the run and preserves a protective Paper
   exit path. No client draft can directly authorize OPEN.
 - **Still blocked**: QA has zero persistent approved users, so
@@ -389,16 +389,107 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   The one-shot probe was replaced with inert HTTP 410,
   JWT-protected QA version 2:
   `review/helix/qa-public-binance-source-smoke/disabled.ts`.
-- HELIX QA Paper Worker **V7 deployed** with explicit provider
+- HELIX QA Paper Worker **V9 deployed** with explicit provider
   restriction classification and service-role risk-halt reason
   `HELIX_QA_MARKET_SOURCE_RESTRICTED_451` or
   `HELIX_QA_FUNDING_SOURCE_RESTRICTED_451`, rather than silently
   inferring zero market data or settled funding. No new OPEN authority.
   `HELIX_FUNDING_LEDGER_VERIFIED=false` stays hard-coded.
   No worker POST run has been performed and no pilot/scheduler enabled.
-- Added test contracts v16 and v17 to `npm run test:helix`
-  (17 registered test files, still **NOT Node CI green**).
+- Added test contracts v16, v17 and v18 to `npm run test:helix`
+  (20 registered test files, still **NOT Node CI green**).
   Source restrictions must be resolved before any integration pilot.
+
+## Model fill honesty, venue boundaries and QA runtime V8 — 2026-11-16
+- **Corrected a material execution-model defect:** a Paper LONG close
+  could previously be recorded in full even when the top-20 observed
+  bid-side book contained only $1 and the virtual position was $100;
+  the same problem affected SHORT closes on insufficient ask-side depth.
+  This is not credible simulated execution.
+- `src/domain/veto-helix-paper-simulator.ts` now checks
+  `requiredExitNotionalUsd=(LONG?bid:ask)*position.quantity` against
+  the relevant aggregate **bid depth for LONG** or **ask depth for
+  SHORT**, after source freshness checks. If the observed aggregate
+  side depth is *insufficient*, it returns
+  `BLOCKED / RISK_HALT / PROTECTIVE_EXIT_UNFILLABLE_DEPTH`,
+  leaves the virtual position unchanged, reports NO fill and does
+  not increase realized PnL. **The book-depth test is only a
+  necessary, not a sufficient, condition for actual execution**;
+  sufficient total depth does not establish price-level VWAP, real
+  order matching, exact fees or a guaranteed exit.
+- The QA worker handles this state via service-role, owner-visible
+  `vc_helix_paper_qa_operator_halt` and reason
+  `HELIX_QA_PROTECTIVE_EXIT_UNFILLABLE_DEPTH`. The position remains
+  open and eligible for a subsequent protective Paper exit after
+  a trusted quote with enough book-side depth; risk halt remains
+  latched. No live order or phantom fill is ever sent.
+- **EXECUTED pure TypeScript QA: 26 / 26 PASS** in Supabase release QA.
+  New cases require side-specific bid/ask capacity for LONG/SHORT,
+  reject any $1-book phantom fill, permit a modeled protective
+  exit under wide spread with covered observed book, then show
+  recovery from RISK_HALTED after book depth returns.
+  `veto-helix-runtime-selftest-qa` was executed at v7
+  and returned `{"total":26,"passed":26,"failures":[],"result":"PASS"}`.
+  After testing it was redeployed as **JWT-protected v8**.
+- **QA Paper Worker v8 ACTIVE but all Paper processing stays disabled**:
+  private scheduler gate OFF, no funding-ledger admission authority,
+  no approved users. No integration POST and no live-money trading.
+- Current VETO Charts venue capabilities in
+  `src/domain/chart-venue-capabilities.ts` distinguish
+  `HYPERLIQUID`, `BINANCE_SPOT` and `BINANCE_USDM`.
+  The availability of Hyperliquid chart data cannot supply the
+  Binance USDⓈ-M book/funding evidence for this specific HELIX
+  modeled contract; venue cross-substitution is prohibited.
+  Any Hyperliquid HELIX strategy would need a distinct instrument,
+  pricing and funding model with separate verified source receipts.
+- Registered static safety regression
+  `tests/veto-helix-exit-depth-v18.test.mjs`. The full
+  Node/React `npm run test:helix`/TypeScript build still lacks a
+  successful CI run. Binance HTTP 451 from Supabase QA is still an
+  independent provider-access blocker.
+
+## Unverified funding coverage is NOT a cash receipt — 2026-11-16
+- **Corrected the funding reconciliation safety gap:** the public
+  Binance rate history reader can return a non-truncated list, but
+  `pageExhaustedWithoutTruncation=true` **does not prove every
+  settlement on the required timeline is present**. The staging
+  contract explicitly marks `fundingTimelineCompletelyVerified=false`.
+  Earlier QA Worker could still attempt `vc_helix_paper_funding_commit`
+  for individual observed events; missing others could distort cash.
+- **QA Worker v9** now refuses ALL modeled funding cash writes until
+  the staging contract provides verified complete timeline coverage.
+  The `HELIX_QA_FUNDING_TIMELINE_UNVERIFIED` gate precedes its
+  funding commit RPC, and records an operator-audited RISK_HALT
+  with this specific cause. The underlying SQL funding function
+  remains available for isolated transaction-level smoke tests only;
+  it has not been promoted to a production public cash ledger.
+- **Actual TypeScript QA runtime** executed
+  **27 / 27 PASS** on `veto-helix-runtime-selftest-qa` v9.
+  One additional test proves that both a public page containing
+  a settlement and an empty page leave full coverage UNVERIFIED,
+  with no database commit authority. After the test the isolated
+  selftest was re-secured as `verify_jwt=true` (QA v10).
+- Existing QA SQL regression fixtures were executed again:
+  `review/helix/qa-funding-transactional-smoke-v5.sql`,
+  `review/helix/qa-funding-short-negative-v5.sql`,
+  `review/helix/qa-bound-risk-mandate-smoke-v10.sql`.
+  All 3 passed with complete ROLLBACK. These prove SQL math
+  and bound-risk security, NOT complete public funding coverage.
+- **Owner-facing Command Center correction:** the UI formerly
+  displayed a hard-coded risk value `0.25%` even if the owner
+  bound `CAPITAL_GUARD` or `BALANCED` (0.05% / 0.10%).
+  It now reads the immutable run-linked risk snapshot through
+  authenticated owner RLS and shows actual per-run
+  risk/trade, daily stop, gross exposure and mode. For missing
+  snapshots it shows `NOT BOUND`, not an invented maximum.
+- `npm run test:helix` now includes regression suites
+  v19 (funding coverage gate) and v20 (owner-bound risk display),
+  **20 test files in total**. The complete Node test job,
+  TypeScript/React build and browser E2E are still NOT verified.
+  Render Labs production, main domain and institutional Intelligence
+  remain untouched. Paper entries are still disabled by
+  `HELIX_FUNDING_LEDGER_VERIFIED=false`; Binance QA HTTP 451
+  remains a separate source-access blocker.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI

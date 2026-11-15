@@ -187,11 +187,52 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
       const x=advanceHelixPaper(run(),q,verdict(),"decision_thin_qa_001",bound());
       eq(x.state,"BLOCKED","thin entry forbidden");eq(x.reason,"LIQUIDITY_OR_SPREAD_VETO","market veto");
     }],
-    ["protective-close-on-fresh-thin-book",()=>{
+    ["protective-exit-refuses-unfillable-book",()=>{
       const q=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1});
+      const original=run({open:openPosition()});
+      const x=advanceHelixPaper(original,q,null,null,bound());
+      eq(x.state,"BLOCKED","no fictional fill");
+      eq(x.action,"RISK_HALT","operator must be alerted");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","source depth insufficient");
+      eq(x.fill,null,"no modeled fill");
+      eq(x.next,original,"position stays open");
+    }],
+    ["protective-close-on-wide-spread-with-covered-book",()=>{
+      const q=quote({bid:97,ask:98.5,bidDepthUsd:500,askDepthUsd:500});
       const x=advanceHelixPaper(run({open:openPosition()}),q,null,null,bound());
-      eq(x.action,"CLOSE","protective exit");eq(x.reason,"STOP_AT_OBSERVED_BOOK","stop reason");
-      check((x.fill?.modeledPrice??100)<q.bid,"adverse executable model");
+      eq(x.action,"CLOSE","protective exit");
+      eq(x.reason,"STOP_AT_OBSERVED_BOOK","stop reason");
+      check((x.fill?.modeledPrice??100)<q.bid,"adverse modeled exit price");
+      eq(x.next.open,null,"position removed only on modeled fill");
+    }],
+    ["long-exit-requires-bid-side-depth-not-ask",()=>{
+      const q=quote({bid:97,ask:97.1,bidDepthUsd:1,askDepthUsd:100000});
+      const x=advanceHelixPaper(run({open:openPosition()}),q,null,null,bound());
+      eq(x.state,"BLOCKED","cannot sell into illiquid bid book");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","only bid capacity counts");
+      eq(x.fill,null,"no phantom long fill");
+    }],
+    ["short-exit-requires-ask-side-depth-not-bid",()=>{
+      const q=quote({bid:108,ask:108.5,bidDepthUsd:100000,askDepthUsd:1});
+      const x=advanceHelixPaper(run({open:openPosition("SHORT")}),q,null,null,bound());
+      eq(x.state,"BLOCKED","cannot buy back into illiquid ask book");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","only ask capacity counts");
+      eq(x.fill,null,"no phantom short fill");
+    }],
+    ["halted-position-closes-when-book-side-depth-recovers",()=>{
+      const halted=run({status:"RISK_HALTED",open:openPosition()});
+      const thin=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:500});
+      const pending=advanceHelixPaper(halted,thin,null,null,bound());
+      eq(pending.state,"BLOCKED","blocked until depth recovers");
+      eq(pending.next.open,halted.open,"do not erase position");
+      const recovered=quote({
+        at:T+60000,sourceAt:T+59000,bid:96,ask:96.5,
+        bidDepthUsd:500,askDepthUsd:500
+      });
+      const outcome=advanceHelixPaper(halted,recovered,null,null,bound());
+      eq(outcome.action,"CLOSE","protective modeled close after recovery");
+      eq(outcome.next.status,"RISK_HALTED","operator halt stays latched");
+      eq(outcome.next.open,null,"position closed only after covered book");
     }],
     ["stale-book-blocks-protective-close",()=>{
       const q=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1,sourceAt:T-100000});
@@ -217,6 +258,20 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
       const x=advanceHelixPaper(run({open:openPosition()}),quote({bid:98.5,ask:98.7}),
         null,null,{...bound(),riskPerTradePct:50});
       eq(x.action,"CLOSE","protective close despite bad profile");
+    }],
+    ["unverified-funding-schedule-never-authorizes-cash-ledger",()=>{
+      const position=run({open:{...openPosition(),openedAt:T-5*H,quantity:2}});
+      const withOne=stageHelixPaperFunding(position,fundingPage("LONG"));
+      eq(withOne.accepted,true,"raw settlement model can be staged");
+      eq(withOne.proposals.length,1,"one hypothetical cashflow");
+      eq(withOne.fundingTimelineCompletelyVerified,false,
+        "one settlement is not independently complete history");
+      eq(withOne.databaseCommitted,false,"staged is never a journal write");
+      const emptyPage={...fundingPage("LONG"),settled:[]};
+      const withoutAny=stageHelixPaperFunding(position,emptyPage);
+      eq(withoutAny.fundingTimelineCompletelyVerified,false,
+        "empty public page is not independent schedule attestation");
+      eq(withoutAny.databaseCommitted,false,"no commit on empty page");
     }],
     ["paper-funding-not-exchange-cash-long",()=>{
       const r=run({open:{...openPosition(),openedAt:T-5*H,stop:95,quantity:2}});

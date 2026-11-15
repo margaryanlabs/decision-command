@@ -120,6 +120,13 @@ Deno.serve(async(request:Request)=>{
       const staging=stageHelixPaperFunding(discoveredRun,history);
       if(!staging.accepted||staging.proposals.length>6)
         throw new Error("HELIX_QA_FUNDING_STAGING_REFUSED");
+      // Page exhaustion without truncation is NOT settlement-schedule
+      // coverage. We cannot safely post a single modeled cashflow if
+      // intervening funding events may be missing. Keep the run halted
+      // until a separately audited, complete coverage protocol exists.
+      // Importantly this veto precedes ALL funding ledger RPC writes.
+      if(!staging.fundingTimelineCompletelyVerified)
+        throw new Error("HELIX_QA_FUNDING_TIMELINE_UNVERIFIED");
       let authoritative=await readTrustedRun(db,discoveredRun);
       for(const proposed of staging.proposals){
         if(!authoritative.run.open||
@@ -178,6 +185,8 @@ Deno.serve(async(request:Request)=>{
       fundingFailed++;
       const isRestricted=error instanceof HelixFundingFeedError&&
         error.code==="PUBLIC_FUNDING_HTTP_451";
+      const timelineUnverified=error instanceof Error&&
+        error.message==="HELIX_QA_FUNDING_TIMELINE_UNVERIFIED";
       if(isRestricted)fundingAccessRestricted.add(discoveredRun.runId);
       fundingUnreconciled.add(discoveredRun.runId);
       // Explicit protection and owner-visible operator event. Never
@@ -185,6 +194,7 @@ Deno.serve(async(request:Request)=>{
       await db.rpc("vc_helix_paper_qa_operator_halt",{
         p_run_id:discoveredRun.runId,
         p_reason:isRestricted?"HELIX_QA_FUNDING_SOURCE_RESTRICTED_451":
+          timelineUnverified?"HELIX_QA_FUNDING_TIMELINE_UNVERIFIED":
           "HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
       });
       try{
@@ -213,7 +223,7 @@ Deno.serve(async(request:Request)=>{
     }
   }));
   let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
-    withheldForFunding=0,haltedOnRiskContract=0;
+    withheldForFunding=0,haltedOnRiskContract=0,haltedOnUnfillableDepth=0;
   for(const discovered of approved){
     let run=discovered;
     const sample=snapshot.get(run.symbol);
@@ -264,7 +274,23 @@ Deno.serve(async(request:Request)=>{
     const decisionId="helix_"+run.runId.replaceAll("-","")+"_"+String(verdict.evidenceTime??sample.quote.sourceAt);
     let transition=advanceHelixPaper(run,sample.quote,bound?verdict:null,decisionId,bound);
     if(transition.state==="DUPLICATE"){duplicate++;continue;}
-    if(transition.state==="BLOCKED"){blocked++;continue;}
+    if(transition.state==="BLOCKED"){
+      blocked++;
+      if(transition.reason==="PROTECTIVE_EXIT_UNFILLABLE_DEPTH"){
+        // The modeled exit was NOT executed. Persist an owner-visible
+        // operator halt and keep the Paper position open for a later
+        // trusted book with enough liquidity. Never fabricate a full fill.
+        const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
+          p_run_id:run.runId,
+          p_reason:"HELIX_QA_PROTECTIVE_EXIT_UNFILLABLE_DEPTH",
+        });
+        const status=(halt.data as {state?:unknown}|null)?.state;
+        if(!halt.error&&(status==="RISK_HALTED"||status==="ALREADY_HALTED"))
+          haltedOnUnfillableDepth++;
+        else failed++;
+      }
+      continue;
+    }
     // Without an independently reconciled funding ledger, opening a
     // perpetual Paper position would produce materially incomplete PnL.
     // Record an explicit WAIT veto instead. Protective CLOSE is unaffected.
@@ -307,7 +333,7 @@ Deno.serve(async(request:Request)=>{
   return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     fundingRecorded,fundingFailed,
-    withheldForFunding,haltedOnRiskContract,sourcesFailed,
+    withheldForFunding,haltedOnRiskContract,haltedOnUnfillableDepth,sourcesFailed,
     sourceRestrictedSymbols,
     fundingAccessRestrictedRuns:fundingAccessRestricted.size,
     policy:"PAPER_ONLY",liveOrders:false},
