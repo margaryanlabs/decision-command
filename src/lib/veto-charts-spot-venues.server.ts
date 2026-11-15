@@ -157,7 +157,16 @@ export async function submitSpotIocLimit(
  const data=await privateRequest(venue,mode,credentials,"POST",path,payload,fetcher);
  if(venue==="binance"){
   if(data["clientOrderId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
-  return {venue,clientOrderId,exchangeOrderId:String(data["orderId"]??"")||null,state:"ACCEPTED_NOT_FILLED"};
+  // Reject lossy JSON integer IDs; unsafe IDs must be reconciled by
+  // immutable client ID before recording exchange identity.
+  const rawExchangeId=data["orderId"];
+  const providerId=typeof rawExchangeId==="number"?
+   (Number.isSafeInteger(rawExchangeId)&&rawExchangeId>=0?
+    String(rawExchangeId):null):
+   (typeof rawExchangeId==="string"&&/^\\d{1,20}$/.test(rawExchangeId)?
+    rawExchangeId:null);
+  if(!providerId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+  return {venue,clientOrderId,exchangeOrderId:providerId,state:"ACCEPTED_NOT_FILLED"};
  }
  if(venue==="bybit"){
   if(data["retCode"]!==0)return {venue,clientOrderId,exchangeOrderId:null,state:"REJECTED"};
@@ -191,8 +200,11 @@ export async function querySpotOrder(
  let row:Record<string,unknown>|null=null;
  let rawStatus:unknown,filled:unknown;
  if(venue==="binance"){
+  const q=knownExchangeId?
+   {symbol,orderId:knownExchangeId,origClientOrderId:clientOrderId}:
+   {symbol,origClientOrderId:clientOrderId};
   const data=await privateRequest(venue,mode,credentials,"GET","/api/v3/order",
-   {symbol,origClientOrderId:clientOrderId},fetcher);
+   q,fetcher);
   if(data["clientOrderId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
   row=data;rawStatus=row["status"];filled=row["executedQty"];
  }else if(venue==="bybit"){
