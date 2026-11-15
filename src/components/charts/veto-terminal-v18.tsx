@@ -314,7 +314,7 @@ export function VetoTerminalChartActions({
           aria-label={ru?"Дополнительные действия графика":"More chart actions"}
           aria-expanded={moreOpen} aria-controls="v198-mobile-more-actions"
           title={ru?"Доказательства, история и фокус":"Evidence, Time Machine and focus"}
-          onClick={()=>{setMenuOpen(false);setMoreOpen(open=>!open);}}>
+          onClick={()=>{setMenuOpen(false);setMoreOpen(!moreOpen);}}>
           <MoreHorizontal size={19} aria-hidden="true"/>
         </button>
         <div id="v198-mobile-more-actions" className="v198-mobile-more-menu"

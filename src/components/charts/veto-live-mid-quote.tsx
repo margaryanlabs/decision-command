@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchChartMidQuote } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {v195QuoteSourceCaption,type V195SourceState} from "@/domain/veto-charts-v195-quote-presentation";
+import {v200ClosedBarUtc} from "@/domain/veto-charts-v200-source-time";
 
 type MidObservation = {
   symbol: string; value: number; at: number;
@@ -93,8 +94,7 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
   const rising = mid?.change === "up";
   const falling = mid?.change === "down";
   const displayPrice = mid?.value ?? closedPrice;
-  const closedUtc = closedAt != null && Number.isFinite(closedAt)
-    ? new Date(closedAt).toISOString() : null;
+  const closedUtc = v200ClosedBarUtc(closedAt);
   const caption = v195QuoteSourceCaption({
     state:sourceState,midAvailable:!!mid,midEnabled:enabled,ru,
   });
