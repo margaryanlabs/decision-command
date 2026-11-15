@@ -53,52 +53,52 @@ const usd=(x:number|null)=>{
     minimumFractionDigits:2,maximumFractionDigits:2}).format(x);
 };
 function parseRun(x:unknown,owner:string):Run|null{
-  const r=asRecord(x),s=asRecord(r?.state_jsonb);
-  if(!r||!s||typeof r.id!=="string"||r.owner_user_id!==owner||
-    !["BTC","ETH","SOL"].includes(String(r.symbol))||
-    !["RUNNING","PAUSED","RISK_HALTED"].includes(String(r.status))||
-    typeof r.sequence!=="number"||!Number.isSafeInteger(r.sequence)||r.sequence<0||
-    s.runId!==r.id||s.ownerId!==owner||s.symbol!==r.symbol)return null;
-  return {id:r.id,owner_user_id:owner,symbol:r.symbol as string,
-    status:r.status as string,sequence:r.sequence as number,
-    last_exchange_at:typeof r.last_exchange_at==="string"?r.last_exchange_at:null,
-    updated_at:typeof r.updated_at==="string"?r.updated_at:null,
+  const r=asRecord(x),s=asRecord(r?.["state_jsonb"]);
+  if(!r||!s||typeof r["id"]!=="string"||r["owner_user_id"]!==owner||
+    !["BTC","ETH","SOL"].includes(String(r["symbol"]))||
+    !["RUNNING","PAUSED","RISK_HALTED"].includes(String(r["status"]))||
+    typeof r["sequence"]!=="number"||!Number.isSafeInteger(r["sequence"])||r["sequence"]<0||
+    s["runId"]!==r["id"]||s["ownerId"]!==owner||s["symbol"]!==r["symbol"])return null;
+  return {id:r["id"],owner_user_id:owner,symbol:r["symbol"] as string,
+    status:r["status"] as string,sequence:r["sequence"] as number,
+    last_exchange_at:typeof r["last_exchange_at"]==="string"?r["last_exchange_at"]:null,
+    updated_at:typeof r["updated_at"]==="string"?r["updated_at"]:null,
     state_jsonb:s};
 }
 function parseTick(x:unknown,runId:string):Tick|null{
-  const r=asRecord(x),ev=asRecord(r?.event_jsonb);
-  if(!r||!ev||r.run_id!==runId||!Number.isSafeInteger(r.ordinal)||
-    typeof r.captured_at!=="string"||typeof r.exchange_at!=="string"||
-    !Number.isFinite(Date.parse(r.captured_at))||
-    !Number.isFinite(Date.parse(r.exchange_at))||
-    typeof r.chain_hash!=="string"||!/^[0-9a-f]{64}$/.test(r.chain_hash)||
-    ev.mode!=="FORWARD_PAPER_ONLY")return null;
-  return {run_id:runId,ordinal:r.ordinal as number,captured_at:r.captured_at,
-    exchange_at:r.exchange_at,chain_hash:r.chain_hash,event_jsonb:ev};
+  const r=asRecord(x),ev=asRecord(r?.["event_jsonb"]);
+  if(!r||!ev||r["run_id"]!==runId||!Number.isSafeInteger(r["ordinal"])||
+    typeof r["captured_at"]!=="string"||typeof r["exchange_at"]!=="string"||
+    !Number.isFinite(Date.parse(r["captured_at"]))||
+    !Number.isFinite(Date.parse(r["exchange_at"]))||
+    typeof r["chain_hash"]!=="string"||!/^[0-9a-f]{64}$/.test(r["chain_hash"])||
+    ev["mode"]!=="FORWARD_PAPER_ONLY")return null;
+  return {run_id:runId,ordinal:r["ordinal"] as number,captured_at:r["captured_at"],
+    exchange_at:r["exchange_at"],chain_hash:r["chain_hash"],event_jsonb:ev};
 }
 function parseAction(x:unknown,runId:string):OperatorAction|null{
   const r=asRecord(x);
-  if(!r||r.run_id!==runId||typeof r.id!=="number"||!Number.isSafeInteger(r.id)||
-    r.action!=="PAPER_RISK_HALT"||r.new_status!=="RISK_HALTED"||
-    typeof r.previous_status!=="string"||typeof r.reason!=="string"||
-    typeof r.recorded_at!=="string"||stamp(r.recorded_at)===null)return null;
-  return {id:r.id,run_id:runId,action:"PAPER_RISK_HALT",
-    previous_status:r.previous_status,new_status:"RISK_HALTED",
-    reason:r.reason,recorded_at:r.recorded_at};
+  if(!r||r["run_id"]!==runId||typeof r["id"]!=="number"||!Number.isSafeInteger(r["id"])||
+    r["action"]!=="PAPER_RISK_HALT"||r["new_status"]!=="RISK_HALTED"||
+    typeof r["previous_status"]!=="string"||typeof r["reason"]!=="string"||
+    typeof r["recorded_at"]!=="string"||stamp(r["recorded_at"])===null)return null;
+  return {id:r["id"],run_id:runId,action:"PAPER_RISK_HALT",
+    previous_status:r["previous_status"],new_status:"RISK_HALTED",
+    reason:r["reason"],recorded_at:r["recorded_at"]};
 }
 function parseFunding(x:unknown,runId:string):FundingEntry|null{
-  const f=asRecord(x),rate=number(f?.funding_rate),
-    mark=positive(f?.mark_price),cashflow=number(f?.modeled_cashflow_usd);
-  if(!f||f.run_id!==runId||typeof f.ordinal!=="number"||
-     !Number.isSafeInteger(f.ordinal)||f.ordinal<1||
-     typeof f.event_id!=="string"||!/^helix_funding_(BTC|ETH|SOL)_\\d{13}$/.test(f.event_id)||
-     typeof f.funding_time!=="string"||stamp(f.funding_time)===null||
+  const f=asRecord(x),rate=number(f?.["funding_rate"]),
+    mark=positive(f?.["mark_price"]),cashflow=number(f?.["modeled_cashflow_usd"]);
+  if(!f||f["run_id"]!==runId||typeof f["ordinal"]!=="number"||
+     !Number.isSafeInteger(f["ordinal"])||f["ordinal"]<1||
+     typeof f["event_id"]!=="string"||!/^helix_funding_(BTC|ETH|SOL)_\d{13}$/.test(f["event_id"])||
+     typeof f["funding_time"]!=="string"||stamp(f["funding_time"])===null||
      rate===null||Math.abs(rate)>.01||mark===null||cashflow===null||
-     typeof f.source_sha256!=="string"||!/^[0-9a-f]{64}$/.test(f.source_sha256))
+     typeof f["source_sha256"]!=="string"||!/^[0-9a-f]{64}$/.test(f["source_sha256"]))
     return null;
-  return {run_id:runId,ordinal:f.ordinal,event_id:f.event_id,
-    funding_time:f.funding_time,funding_rate:rate,mark_price:mark,
-    modeled_cashflow_usd:cashflow,source_sha256:f.source_sha256};
+  return {run_id:runId,ordinal:f["ordinal"],event_id:f["event_id"],
+    funding_time:f["funding_time"],funding_rate:rate,mark_price:mark,
+    modeled_cashflow_usd:cashflow,source_sha256:f["source_sha256"]};
 }
 const copy={
   ru:{
@@ -209,13 +209,13 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   },[selected,revision,reload]);
   const run=runs.find(x=>x.id===selected)??null;
   const state=run?.state_jsonb??null;
-  const open=asRecord(state?.open);
+  const open=asRecord(state?.["open"]);
   const last=ticks[0]??null;
   const closes=useMemo(()=>ticks.filter(x=>
-    asRecord(x.event_jsonb.modeledFill)?.kind==="CLOSE"),[ticks]);
+    asRecord(x.event_jsonb["modeledFill"])?.kind==="CLOSE"),[ticks]);
   const change=run&&state?(
-    number(state.balanceUsd)!==null&&number(state.initialUsd)!==null?
-      number(state.balanceUsd)!-number(state.initialUsd)!:null):null;
+    number(state["balanceUsd"])!==null&&number(state["initialUsd"])!==null?
+      number(state["balanceUsd"])!-number(state["initialUsd"])!:null):null;
   const sourceAge=last?.exchange_at?Date.now()-(stamp(last.exchange_at)??0):null;
   const fresh=sourceAge!==null&&sourceAge>=0&&sourceAge<180_000;
   const label=phase==="LOADING"?t.loading:phase==="SIGN_IN_REQUIRED"?t.signIn:
@@ -238,8 +238,8 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
       <p>{label}</p></div>:null}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
       {runs.length>1?<div className="vhc-run-picker" aria-label="HELIX runs">{runs.map(r=>
-        <button key={r.id} type="button" aria-pressed={selected===r.id}
-          onClick={()=>setSelected(r.id)}>{r.symbol} · {r.status} · {r.id.slice(0,8)}</button>)}</div>:null}
+        <button key={r["id"]} type="button" aria-pressed={selected===r["id"]}
+          onClick={()=>setSelected(r["id"])}>{r["symbol"]} · {r["status"]} · {r["id"].slice(0,8)}</button>)}</div>:null}
       <div className="vhc-stats">
         <SignalMetric label={t.last} value={dateText(run.last_exchange_at,ru)}
           note={fresh?"OBSERVED RECENTLY":"SOURCE MAY BE STALE"}/>
@@ -255,18 +255,18 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           {ticks.length===0?<p className="vhc-empty">{t.noEvents}</p>:
             <div className="vhc-timeline">
               {ticks.slice(0,14).map(e=>{
-                const fill=asRecord(e.event_jsonb.modeledFill);
-                const decision=asRecord(e.event_jsonb.decision);
+                const fill=asRecord(e.event_jsonb["modeledFill"]);
+                const decision=asRecord(e.event_jsonb["decision"]);
                 return <div className="vhc-event" key={e.ordinal}>
                   <span className="vhc-event-index">{String(e.ordinal).padStart(4,"0")}</span>
-                  <div><strong>{String(e.event_jsonb.action??"UNKNOWN")}</strong>
-                    <p>{String(e.event_jsonb.reason??decision?.reason??"NO_RECORDED_REASON").slice(0,240)}</p>
-                    {fill?.netPnlUsd!==undefined&&fill.netPnlUsd!==null?
-                      <span className="vhc-net">{usd(number(fill.netPnlUsd))} PAPER NET</span>:null}
-                    {e.event_jsonb.action==="MODELED_FUNDING"&&
-                     e.event_jsonb.actualAccountCashflow===false?
+                  <div><strong>{String(e.event_jsonb["action"]??"UNKNOWN")}</strong>
+                    <p>{String(e.event_jsonb["reason"]??decision?.["reason"]??"NO_RECORDED_REASON").slice(0,240)}</p>
+                    {fill?.["netPnlUsd"]!==undefined&&fill["netPnlUsd"]!==null?
+                      <span className="vhc-net">{usd(number(fill["netPnlUsd"]))} PAPER NET</span>:null}
+                    {e.event_jsonb["action"]==="MODELED_FUNDING"&&
+                     e.event_jsonb["actualAccountCashflow"]===false?
                       <span className="vhc-net">
-                        {usd(number(e.event_jsonb.modeledCashflowUsd))} PAPER FUNDING
+                        {usd(number(e.event_jsonb["modeledCashflowUsd"]))} PAPER FUNDING
                       </span>:null}
                   </div><time>{dateText(e.captured_at,ru)}</time>
                 </div>;
@@ -277,11 +277,11 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           <section className="vhc-panel"><div className="vhc-panel-title">
             <span><ShieldCheck size={17}/>{t.position}</span><small>{run.status}</small></div>
             {open?<dl className="vhc-position">
-              <div><dt>SIDE</dt><dd>{String(open.side??"—")}</dd></div>
-              <div><dt>ENTRY</dt><dd>{usd(positive(open.entry))}</dd></div>
-              <div><dt>QUANTITY</dt><dd>{positive(open.quantity)?.toFixed(6)??"—"}</dd></div>
-              <div><dt>INVALIDATION / STOP</dt><dd>{usd(positive(open.stop))}</dd></div>
-              <div><dt>FUNDING (PAPER)</dt><dd>{usd(number(open.fundingUsd))}</dd></div>
+              <div><dt>SIDE</dt><dd>{String(open["side"]??"—")}</dd></div>
+              <div><dt>ENTRY</dt><dd>{usd(positive(open["entry"]))}</dd></div>
+              <div><dt>QUANTITY</dt><dd>{positive(open["quantity"])?.toFixed(6)??"—"}</dd></div>
+              <div><dt>INVALIDATION / STOP</dt><dd>{usd(positive(open["stop"]))}</dd></div>
+              <div><dt>FUNDING (PAPER)</dt><dd>{usd(number(open["fundingUsd"]))}</dd></div>
             </dl>:<div className="vhc-no-position"><ShieldCheck size={24}/><span>{t.noPosition}</span></div>}
           </section>
           <section className="vhc-panel"><div className="vhc-panel-title">
@@ -299,11 +299,11 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           <small>MODELED FUNDING / NOT LIVE</small></div>
         <p className="vhc-provenance">{t.fundingSource}</p>
         <div className="vhc-operator-rows">{funding.map(f=>
-          <div key={f.event_id} className="vhc-operator-row">
-            <div><strong>{usd(f.modeled_cashflow_usd)} PAPER</strong>
-              <p>RATE {(f.funding_rate*100).toFixed(5)}% · MARK {usd(f.mark_price)}</p>
-              <span className="vhc-proof">#{f.ordinal} · {f.source_sha256.slice(0,14)}…</span></div>
-            <time>{dateText(f.funding_time,ru)}</time>
+          <div key={f["event_id"]} className="vhc-operator-row">
+            <div><strong>{usd(f["modeled_cashflow_usd"])} PAPER</strong>
+              <p>RATE {(f["funding_rate"]*100).toFixed(5)}% · MARK {usd(f["mark_price"])}</p>
+              <span className="vhc-proof">#{f["ordinal"]} · {f["source_sha256"].slice(0,14)}…</span></div>
+            <time>{dateText(f["funding_time"],ru)}</time>
           </div>)}</div>
       </section>:null}
       {interventions.length>0?<section className="vhc-operator-log" aria-label={t.interventions}>
