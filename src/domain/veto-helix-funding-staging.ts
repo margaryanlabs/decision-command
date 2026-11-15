@@ -39,10 +39,12 @@ export type HelixFundingStaging={
   cashflowUsd:number|null;
   sourceIndependentlyAttested:false;
   databaseCommitted:false;
+  fundingTimelineCompletelyVerified:false;
 };
 const invalid=(reason:string,runId:string|null=null):HelixFundingStaging=>({
   accepted:false,reason,runId,next:null,proposals:[],cashflowUsd:null,
   sourceIndependentlyAttested:false,databaseCommitted:false,
+  fundingTimelineCompletelyVerified:false,
 });
 const validFunding=(e:HelixSettledFundingObservation,run:HelixPaperRun,
   observedAt:number,previous:number):boolean=>
@@ -63,7 +65,8 @@ export function stageHelixPaperFunding(
   const runId=run?.runId??null;
   if(!run||!history||history.symbol!==run.symbol||
     history.source!=="BINANCE_USDM_PUBLIC_FUNDING_HISTORY"||
-    history.completeWithinRequestedWindow!==true||
+    history.pageExhaustedWithoutTruncation!==true||
+    history.settlementScheduleVerified!==false||
     history.actualAccountCashflow!==false||
     !Number.isSafeInteger(history.observedAt)||history.observedAt<=0||
     !Array.isArray(history.settled)||history.settled.length>99||
@@ -74,7 +77,8 @@ export function stageHelixPaperFunding(
     if(history.settled.length>0)return invalid("FUNDING_WITHOUT_OPEN_PAPER_POSITION",runId);
     return {accepted:true,reason:"NO_PAPER_POSITION",runId:run.runId,
       next:run,proposals:[],cashflowUsd:0,
-      sourceIndependentlyAttested:false,databaseCommitted:false};
+      sourceIndependentlyAttested:false,databaseCommitted:false,
+      fundingTimelineCompletelyVerified:false};
   }
   let staged=run,previous=Math.max(run.open.openedAt,run.lastFundingAt);
   const proposals:HelixFundingProposal[]=[];
@@ -114,5 +118,6 @@ export function stageHelixPaperFunding(
     reason:proposals.length?"AWAITING_ATOMIC_PAPER_COMMIT":"NO_FINALIZED_FUNDING_IN_SOURCE_PAGE",
     runId:run.runId,next:staged,proposals,
     cashflowUsd:staged.balanceUsd-run.balanceUsd,
-    sourceIndependentlyAttested:false,databaseCommitted:false};
+    sourceIndependentlyAttested:false,databaseCommitted:false,
+    fundingTimelineCompletelyVerified:false};
 }
