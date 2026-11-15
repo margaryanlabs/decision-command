@@ -440,6 +440,7 @@ export function VetoChartsExperience() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [chartMoreOpen,setChartMoreOpen] = useState(false);
+  const [chartModeOpen,setChartModeOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -1062,6 +1063,7 @@ export function VetoChartsExperience() {
     setFocus(false);
     setMoreOpen(false);
     setChartMoreOpen(false);
+    setChartModeOpen(false);
     setTimelineOpen(false);
     // Mobile sheets own the same viewport as Lens. Desktop has a separate
     // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
@@ -1160,6 +1162,9 @@ export function VetoChartsExperience() {
     // A market-object tap opens the VETO LENS explanation on the chart.
     // The complete inspector remains an explicit, secondary action.
     if (!openEvidence) {
+      setTimelineOpen(false);
+      setChartMoreOpen(false);
+      setChartModeOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
     }
@@ -1572,14 +1577,29 @@ export function VetoChartsExperience() {
     if(!researchOnlySelected || !researchDock) return;
     scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
+  // Any route to Time Machine (dock, palette, replay or chart button) must
+  // retire the floating Lens explanation on phone-sized viewports.
+  useEffect(()=>{
+    if(timelineOpen && window.matchMedia("(max-width:700px)").matches){
+      setLensOpen(false);
+      setLensExpanded(false);
+    }
+  },[timelineOpen]);
   useEffect(()=>{
     if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
       setChartMoreOpen(false);
+      setChartModeOpen(false);
     }
-  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus]);
+    // Timeline is not an app dock, but shares the same mobile sheet viewport.
+    if(timelineOpen){
+      setChartMoreOpen(false);
+      setChartModeOpen(false);
+    }
+  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus,timelineOpen]);
   const decisionHudDismissed=v197DismissDecisionHud({
     lensOpen,inspectorOpen:panelOpen,paperOpen:autoTradeOpen,
-    moreOpen:moreOpen||chartMoreOpen,paletteOpen:quickOpen,chartFocused:focus,
+    moreOpen:moreOpen||chartMoreOpen||chartModeOpen||timelineOpen,
+    paletteOpen:quickOpen,chartFocused:focus,
   });
   return (
     <div
@@ -1735,14 +1755,28 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
-              secondaryOpen={chartMoreOpen}
-              onSecondaryOpenChange={open=>{
-                setChartMoreOpen(open);
+              modeMenuOpen={chartModeOpen}
+              onModeMenuOpenChange={open=>{
+                setChartModeOpen(open);
                 if(open){
+                  setChartMoreOpen(false);
                   setLensOpen(false);
                   setLensExpanded(false);
                   setPanelOpen(false);
                   setMoreOpen(false);
+                  setTimelineOpen(false);
+                }
+              }}
+              secondaryOpen={chartMoreOpen}
+              onSecondaryOpenChange={open=>{
+                setChartMoreOpen(open);
+                if(open){
+                  setChartModeOpen(false);
+                  setLensOpen(false);
+                  setLensExpanded(false);
+                  setPanelOpen(false);
+                  setMoreOpen(false);
+                  setTimelineOpen(false);
                 }
               }}
               researchOnly={researchOnlySelected}
@@ -2252,6 +2286,7 @@ export function VetoChartsExperience() {
                   setPanelOpen(false);
                   setMoreOpen(false);
                   setChartMoreOpen(false);
+                  setChartModeOpen(false);
                 }}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
@@ -2273,6 +2308,9 @@ export function VetoChartsExperience() {
                       setLensOpen(false);
                     } else {
                       if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
+                      setTimelineOpen(false);
+                      setChartMoreOpen(false);
+                      setChartModeOpen(false);
                       setPanelOpen(false);
                       setMoreOpen(false);
                       setLensExpanded(false);

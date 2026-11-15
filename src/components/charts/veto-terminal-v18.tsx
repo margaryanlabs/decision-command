@@ -214,17 +214,25 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
   secondaryOpen=false, onSecondaryOpenChange=()=>{},
+  modeMenuOpen, onModeMenuOpenChange,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
   researchOnly?:boolean;
   secondaryOpen?:boolean;
   onSecondaryOpenChange?:(open:boolean)=>void;
+  modeMenuOpen?:boolean;
+  onModeMenuOpenChange?:(open:boolean)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
-  const [menuOpen,setMenuOpen]=useState(false);
+  // Keep standalone/research embedding functional if no parent coordinator
+  // is supplied. The chart workspace itself provides both controlled props.
+  const [localModeOpen,setLocalModeOpen]=useState(false);
+  const menuOpen=modeMenuOpen??localModeOpen;
+  const setMenuOpen=onModeMenuOpenChange??setLocalModeOpen;
   const menuRef=useRef<HTMLDivElement>(null);
+  const modeTriggerRef=useRef<HTMLButtonElement>(null);
   const moreOpen=secondaryOpen;
   const setMoreOpen=onSecondaryOpenChange;
   const moreRef=useRef<HTMLDivElement>(null);
@@ -235,7 +243,12 @@ export function VetoTerminalChartActions({
     const outside=(event:PointerEvent)=>{
       if(menuRef.current&&!menuRef.current.contains(event.target as Node))setMenuOpen(false);
     };
-    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenuOpen(false);};
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key!=="Escape")return;
+      event.preventDefault();
+      setMenuOpen(false);
+      modeTriggerRef.current?.focus({preventScroll:true});
+    };
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape);
     return()=>{document.removeEventListener("pointerdown",outside);
@@ -269,12 +282,12 @@ export function VetoTerminalChartActions({
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button"
+        <button type="button" ref={modeTriggerRef}
           data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
-          onClick={()=>{setMoreOpen(false);setMenuOpen(open=>!open);}}>
+          onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
           <Layers3 size={18}/>
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
