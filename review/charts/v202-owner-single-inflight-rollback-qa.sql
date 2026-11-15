@@ -113,7 +113,7 @@ INSERT INTO pg_temp.vc_live_exchange_accounts(id,owner_id,venue,mode,status) VAL
  ('22222222-2222-4222-8222-222222222222','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','okx','testnet','TESTNET_ACTIVE'),
  ('33333333-3333-4333-8333-333333333333','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','binance','live','LIVE_APPROVED');
 DO $qa$
-DECLARE r text;
+DECLARE r text; observation_state text;
 BEGIN
 if pg_catalog.has_function_privilege('anon',
  'pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)','EXECUTE')
@@ -136,6 +136,24 @@ r:=pg_temp.vc_live_reserve_spot_order_v202('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
 if r<>'ACCOUNT_MISSING' then raise exception 'QA cross_owner_account: expected ACCOUNT_MISSING, got %',r; end if;
 r:=pg_temp.vc_live_reserve_spot_order_v202('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'33333333-3333-4333-8333-333333333333'::uuid,'veto_ownerA000003','dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,'BTCUSDT','BUY',0.001,20000,20);
 if r<>'ACCOUNT_NOT_APPROVED' then raise exception 'QA live_rejected: expected ACCOUNT_NOT_APPROVED, got %',r; end if;
+-- Every possible unfinished state blocks even a DIFFERENT exchange account.
+FOR observation_state IN
+ SELECT unnest(ARRAY['RESERVED','DISPATCHING','ACKNOWLEDGED',
+                     'UNKNOWN','OPEN','PARTIALLY_FILLED']::text[])
+LOOP
+ update pg_temp.vc_live_order_intents set state=observation_state
+  where owner_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+   and client_order_id='veto_ownerA000001';
+ r:=pg_temp.vc_live_reserve_spot_order_v202(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+  '11111111-1111-4111-8111-111111111112'::uuid,
+  'veto_ownerA000020',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+  'ETHUSDT','BUY',0.01,2000,20);
+ if r<>'PENDING_ORDER_RECONCILIATION_REQUIRED' then
+  raise exception 'QA pending state % did not block: %',observation_state,r;
+ end if;
+END LOOP;
 update pg_temp.vc_live_order_intents set state='UNKNOWN'
  where owner_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid and client_order_id='veto_ownerA000001';
 r:=pg_temp.vc_live_reserve_spot_order_v202('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'11111111-1111-4111-8111-111111111112'::uuid,'veto_ownerA000004','dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,'BTCUSDT','BUY',0.001,20000,20);
@@ -151,8 +169,88 @@ insert into pg_temp.vc_live_exchange_incidents(owner_id,account_id,resolved_at)
 r:=pg_temp.vc_live_reserve_spot_order_v202('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'11111111-1111-4111-8111-111111111112'::uuid,'veto_ownerA000006','dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,'BTCUSDT','BUY',0.001,20000,20);
 if r<>'UNRESOLVED_EXCHANGE_INCIDENT'
  then raise exception 'QA second-account incident must block owner: %',r; end if;
+
+-- Once the incident is independently resolved and the terminal order
+-- is older than cooldown, a fresh TESTNET intent may reserve.
+update pg_temp.vc_live_exchange_incidents set resolved_at=clock_timestamp()
+ where owner_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+update pg_temp.vc_live_order_intents
+ set created_at=clock_timestamp()-interval '30 seconds'
+ where owner_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid;
+r:=pg_temp.vc_live_reserve_spot_order_v202(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+ '11111111-1111-4111-8111-111111111112'::uuid,
+ 'veto_ownerA000007',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.001,20000,20);
+if r<>'RESERVED' then
+ raise exception 'QA resolved terminal then fresh reserve expected RESERVED: %',r;
+end if;
+
+-- PAUSED accounts reject even when the owner has no unresolved incidents.
+update pg_temp.vc_live_exchange_accounts set status='PAUSED'
+ where id='11111111-1111-4111-8111-111111111112'::uuid;
+r:=pg_temp.vc_live_reserve_spot_order_v202(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+ '11111111-1111-4111-8111-111111111112'::uuid,
+ 'veto_ownerA000008',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.001,20000,20);
+if r<>'ACCOUNT_NOT_APPROVED' then
+ raise exception 'QA PAUSED account must refuse reserve: %',r;
+end if;
+update pg_temp.vc_live_exchange_accounts set status='TESTNET_ACTIVE'
+ where id='11111111-1111-4111-8111-111111111112'::uuid;
+
+-- Input guards are evaluated before any reservation/day-budget logic.
+r:=pg_temp.vc_live_reserve_spot_order_v202(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+ '11111111-1111-4111-8111-111111111112'::uuid,
+ 'veto_ownerA000009',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.001,20000,9999);
+if r<>'POLICY_DENIED' then
+ raise exception 'QA invalid notional must refuse: %',r;
+end if;
+r:=pg_temp.vc_live_reserve_spot_order_v202(
+ null,
+ '11111111-1111-4111-8111-111111111112'::uuid,
+ 'veto_ownerA000010',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.001,20000,20);
+if r<>'POLICY_DENIED' then
+ raise exception 'QA missing owner must refuse: %',r;
+end if;
+
+-- A partial-fill cancellation is terminal but still consumes daily
+-- notional. Add one synthetic previously-settled 60-USDT order and
+-- verify no more capacity exists: 20 + 20 + 60 = 100.
+update pg_temp.vc_live_order_intents
+ set state='PARTIALLY_FILLED_CANCELLED',
+     created_at=clock_timestamp()-interval '30 seconds'
+ where client_order_id='veto_ownerA000007';
+insert into pg_temp.vc_live_order_intents
+ (owner_id,account_id,venue,mode,client_order_id,decision_id,
+  symbol,side,quantity,limit_price,reserved_notional_usdt,
+  state,created_at)
+ values(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+ '11111111-1111-4111-8111-111111111111'::uuid,
+ 'binance','testnet','veto_ownerA000011',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.003,20000,60,'FILLED',
+ clock_timestamp()-interval '30 seconds');
+r:=pg_temp.vc_live_reserve_spot_order_v202(
+ 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+ '11111111-1111-4111-8111-111111111112'::uuid,
+ 'veto_ownerA000012',
+ 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
+ 'BTCUSDT','BUY',0.00025,20000,5);
+if r<>'DAILY_LIMIT' then
+ raise exception 'QA terminal partial fill must still consume daily cap: %',r;
+end if;
 END
 $qa$;
-SELECT 'PASS' AS qa_status,12 AS checked_cases,
+SELECT 'PASS' AS qa_status,23 AS checked_cases,
  (SELECT COUNT(*) FROM pg_temp.vc_live_order_intents) AS synthetic_reserved_rows;
 ROLLBACK;
