@@ -76,10 +76,26 @@ Deno.serve(async(request:Request)=>{
     try{snapshot.set(symbol,await captureBinanceHelixSnapshot(symbol,10_000));}
     catch{sourcesFailed.push(symbol);}
   }));
-  let recorded=0,duplicate=0,blocked=0,failed=0;
+  let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0;
   for(const run of approved){
     const sample=snapshot.get(run.symbol);
-    if(!sample){blocked++;continue;}
+    if(!sample){
+      blocked++;
+      // A stale/unavailable source is a safety incident, not a silent skip.
+      // The service-only operator halt locks the same run row as the CAS
+      // recorder, persists the reason and preserves any open paper position
+      // for protective close as soon as a healthy quote becomes available.
+      // No live trading keys or exchange actions exist in this worker.
+      const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
+        p_run_id:run.runId,
+        p_reason:"HELIX_QA_MARKET_DATA_UNAVAILABLE",
+      });
+      const state=(halt.data as {state?:unknown}|null)?.state;
+      if(!halt.error&&(state==="RISK_HALTED"||state==="ALREADY_HALTED"))
+        haltedOnSourceLoss++;
+      else failed++;
+      continue;
+    }
     // Fresh decision is bound to this run's own modeled equity, not a user
     // or browser-supplied capital number.
     const frame={...sample.frame,equityUsd:run.balanceUsd};
@@ -115,7 +131,7 @@ Deno.serve(async(request:Request)=>{
     else failed++;
   }
   return json({status:failed||sourcesFailed.length?"DEGRADED":"OK",
-    runs:approved.length,recorded,duplicate,blocked,failed,
+    runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
     failed||sourcesFailed.length?503:200);
 });
