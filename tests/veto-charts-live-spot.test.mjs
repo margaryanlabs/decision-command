@@ -87,3 +87,56 @@ test("live scope is spot-only, never paper proof or derivatives",()=>{
  assert.doesNotMatch(venues,/reduceOnly:true/);
  assert.deepEqual(DEFAULT_LIVE_RISK_CAPS.maxOrderUsdt,25);
 });
+
+test("V193 local exchange marks are sanitized and attributed",()=>{
+ const names=["binance","bybit","okx","kraken","hyperliquid","gate","coinbase","kucoin"];
+ for(const n of names){
+  const svg=readFileSync(new URL("../public/assets/exchanges/"+n+".svg",import.meta.url),"utf8");
+  assert.match(svg,/<svg/,"missing vector "+n);
+  assert.doesNotMatch(svg,/<script|<foreignObject|onload=|href=/i,"unsafe exchange SVG "+n);
+  assert.ok(svg.length<20000,"unexpectedly large SVG "+n);
+ }
+ const attribution=readFileSync(new URL("../public/assets/exchanges/LICENSES.md",import.meta.url),"utf8");
+ assert.match(attribution,/MIT license/);
+ assert.match(attribution,/trademark/i);
+});
+test("V193 exchange directory distinguishes 3 testnet integrations from roadmap",()=>{
+ const ui=readFileSync(new URL("../src/components/charts/veto-charts-live-trading-lab.tsx",import.meta.url),"utf8");
+ for(const name of ["binance","bybit","okx"])
+  assert.match(ui,new RegExp('id:"'+name+'".*ready:true'),name);
+ for(const name of ["hyperliquid","kraken","coinbase","kucoin","gate","bitget","mexc"])
+  assert.match(ui,new RegExp('id:"'+name+'".*ready:false'),name);
+ assert.match(ui,/disabled={!entry.ready}/);
+ assert.match(ui,/mode:"testnet"/);
+ assert.match(ui,/LIVE EXECUTION OFF/);
+ assert.doesNotMatch(ui,/VETO_CHARTS_REAL_TRADING_ENABLED/);
+});
+test("V193 credential revocation erases stored ciphertext without deleting audit rows",()=>{
+ const bridge=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../docs/charts-release/sql-proposals/V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",import.meta.url),"utf8");
+ assert.match(bridge,/encrypted_credentials:null/);
+ assert.match(sql,/status='REVOKED' and encrypted_credentials is null/);
+ assert.match(sql,/vc_live_order_intents/);
+ assert.match(sql,/enable row level security/);
+ assert.match(sql,/revoke all on public\.vc_live_exchange_accounts/);
+});
+test("V193 API enforces Charts bearer, same origin, throttling, and separate emergency revocation",()=>{
+ const api=readFileSync(new URL("../src/routes/api.charts-live.ts",import.meta.url),"utf8");
+ const bridge=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
+ const sql=readFileSync(new URL("../docs/charts-release/sql-proposals/V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",import.meta.url),"utf8");
+ assert.ok(api.indexOf('verifyVetoChartsUser(request)')<api.indexOf('const action=body["action"]'));
+ assert.match(api,/sameOrigin\(request\)/);
+ assert.match(api,/limitChartsExchangeAction\(owner.id,action\)/);
+ assert.match(api,/action==="revoke"/);
+ assert.match(api,/action==="pause"/);
+ assert.match(bridge,/data===true\?"ALLOW":data===false\?"RATE_LIMIT":"UNAVAILABLE"/);
+ assert.match(sql,/vc_live_rate_limit/);
+ assert.match(sql,/revoke all on function public\.vc_live_rate_limit/);
+});
+test("V193 account has a real exchange entry in both desktop and mobile and links Paper",()=>{
+ const account=readFileSync(new URL("../src/components/charts/veto-charts-account.tsx",import.meta.url),"utf8");
+ assert.match(account,/setTab\("exchange"\);setMobileMore\(false\)/);
+ assert.match(account,/VetoChartsLiveTradingLab key={member.user.id}/);
+ assert.match(account,/onOpenPaper={\(\)=>setTab\("bots"\)}/);
+ assert.match(account,/legacyExchangeOpen&&<VetoChartsExchangeReadOnly\/>/);
+});
