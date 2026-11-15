@@ -192,7 +192,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
         </Suspense>
           </div>
         </details>
-      </>
+      </>}
     </div>}
   </section>;
 }
