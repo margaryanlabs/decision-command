@@ -31,7 +31,7 @@ function frame(direction="up") {
     symbol:"BTC",instrument:"PERPETUAL",daily,fourHour,asOf,
     observedAt:asOf-2_000,
     book:{observedAt:asOf-2_000,bid:price-.02,ask:price+.02,depthUsd:1_000_000},
-    costs:{feeBpsPerSide:5,adverseSlippageBpsPerSide:2,fundingBpsNextInterval:1},
+    costs:{feeBpsPerSide:5,adverseSlippageBpsPerSide:2,fundingStressProxyBps:1},
     equityUsd:10_000,
   };
 }
@@ -75,8 +75,8 @@ test("HELIX refuses stale quotes and unreliable source clocks",()=>{
 });
 test("HELIX blocks funding unknown, excessive funding and unviable costs",()=>{
   const sample=frame();
-  assert.equal(evaluateHelixResearch({...sample,costs:{...sample.costs,fundingBpsNextInterval:null}}).reason,"FUNDING_UNKNOWN");
-  assert.equal(evaluateHelixResearch({...sample,costs:{...sample.costs,fundingBpsNextInterval:50}}).reason,"FUNDING_STRESS");
+  assert.equal(evaluateHelixResearch({...sample,costs:{...sample.costs,fundingStressProxyBps:null}}).reason,"FUNDING_UNKNOWN");
+  assert.equal(evaluateHelixResearch({...sample,costs:{...sample.costs,fundingStressProxyBps:50}}).reason,"FUNDING_STRESS");
   assert.equal(evaluateHelixResearch({...sample,costs:{...sample.costs,feeBpsPerSide:25}}).reason,"EXECUTION_COST_TOO_HIGH");
 });
 test("HELIX stays entirely research-only even in fully specified normal evidence",()=>{
