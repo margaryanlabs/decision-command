@@ -18,7 +18,7 @@
   `PENDING_ORDER_GATE_UNAVAILABLE`.
 
 ## Actual database execution
-- Isolated LABS2 **Charts release QA** Supabase
+- Isolated LABS2 **HELIX QA** Supabase (only ephemeral TEMP-table SQL fixture)
   `gwkuwnjwlquolcnwlxug`, NOT Charts production or VETO Intelligence.
 - Executed exact stored QA fixture against real PostgreSQL.
 - The fixture creates only `CREATE TEMP TABLE` objects and a `pg_temp`
@@ -75,3 +75,21 @@ were no persistent `vc_live_exchange_accounts` or
 5. Apply the reviewed V202 RPC to Charts production only after explicit
    release approval and verified rollback; repeat auth and quota tests.
 6. Never unlock real-money mode during this release candidate.
+
+## 16 November 2026 addendum: broader QA acceptance
+
+The 12-case result above is historical and remains valid. A subsequent
+version of the **same rollback-only QA fixture** executed on the same
+isolated HELIX QA PostgreSQL environment passed **23/23 assertions**.
+It additionally covered all six unresolved order states, PAUSED account,
+valid re-entry after cooldown, invalid input, owner-null and daily
+notional spent by terminal partial-fill cancellation.
+
+A separate V202 key-rotation SQL fixture also passed **23/23
+assertions** in the same rollback-only QA environment; the test
+functions did not survive transactions. **Combined: 46 PostgreSQL
+assertions PASS.** The HELIX QA project is NOT the Charts database:
+no HELIX business tables were queried or changed. Neither production
+migration has been applied. See the newer
+`V202_QA_DATABASE_RECOVERY_RECEIPTS_20261116.md` for up-to-date
+evidence and caveats; simultaneous-connection locking remains untested.
