@@ -2308,11 +2308,11 @@ export function VetoChartsExperience() {
                       setLensOpen(false);
                     } else {
                       if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
-                      setPanelOpen(false);
-                      setMoreOpen(false);
                       setTimelineOpen(false);
                       setChartMoreOpen(false);
                       setChartModeOpen(false);
+                      setPanelOpen(false);
+                      setMoreOpen(false);
                       setLensExpanded(false);
                       setLensOpen(true);
                     }
