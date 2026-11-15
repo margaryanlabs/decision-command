@@ -68,3 +68,16 @@ test("V203 actual Chromium hit-test must run for integrated Lens pointer changes
  assert.ok(browserIndex>installIndex,"V203 browser test must run after Chromium installation");
  assert.doesNotMatch(workflow,/node --test tests\/veto-charts-v203-lens-pointer-browser\.test\.mjs\s*\|\|\s*true/);
 });
+
+test("V204 built React Chromium suite must be a mandatory staging release step",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v204-integrated-browser\.mjs \]\]/);
+ assert.match(workflow,/npm run qa:charts-v204-staging/);
+ assert.match(workflow,/run:\s*npm run qa:charts:production/);
+ const chromium=workflow.indexOf("npx playwright install --with-deps chromium");
+ const realReact=workflow.indexOf("npm run qa:charts-v204-staging");
+ const fullGate=workflow.indexOf("npm run qa:charts:production");
+ assert.ok(chromium>=0 && chromium<realReact && realReact<fullGate,
+   "Browser install, integrated React QA, and full production QA must run in order");
+ assert.match(workflow,/docs\/charts-v204-qa\/browser-results\.json/);
+ assert.doesNotMatch(workflow,/npm run qa:charts-v204-staging\s*\|\|\s*true/);
+});

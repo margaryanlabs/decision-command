@@ -161,6 +161,16 @@ jobs:
           else
             echo "V203 Lens pointer change not present in this source revision"
           fi
+      - name: V204 integrated React Charts build and real Chromium interactions
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v204-integrated-browser.mjs ]]; then
+            # Real Vite output at /veto-charts/, no mock DOM and no fake
+            # trading or source freshness. Failure blocks release QA.
+            npm run qa:charts-v204-staging
+          else
+            echo "V204 integrated React candidate not present in this revision"
+          fi
       - name: Run mandatory VETO Charts production release gate
         # This command includes deterministic native Node tests, TS, security,
         # the real React build, V11, Watch/Now, and institutional Chromium QA.
@@ -174,6 +184,8 @@ jobs:
           path: |
             docs/charts-v11-institutional/screenshots/
             docs/charts-v11-institutional/browser-results.json
+            docs/charts-v204-qa/screenshots/
+            docs/charts-v204-qa/browser-results.json
             dist/charts-review/qa-status.json
           if-no-files-found: warn
           retention-days: 7
