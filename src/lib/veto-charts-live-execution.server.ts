@@ -197,12 +197,16 @@ export async function previewChartsSpotIntent(ownerId:string,accountId:string,ra
 }
 async function recordState(ownerId:string,clientOrderId:string,state:string,
  exchangeOrderId:string|null=null,executedQuantity:string|null=null){
- const update:Record<string,unknown>={state,updated_at:new Date().toISOString()};
- if(exchangeOrderId)update["exchange_order_id"]=exchangeOrderId;
- if(executedQuantity)update["executed_quantity"]=executedQuantity;
- const {error}=await db().from("vc_live_order_intents").update(update)
-  .eq("owner_id",ownerId).eq("client_order_id",clientOrderId);
+ // Atomic DB transition: no stale ACK may overwrite a confirmed fill, no
+ // cumulative fill may decrease, and no exchange order ID may change.
+ const {data,error}=await db().rpc("vc_live_apply_order_observation",{
+  p_owner_id:ownerId,p_client_order_id:clientOrderId,p_state:state,
+  p_exchange_order_id:exchangeOrderId,
+  p_executed_quantity:executedQuantity,
+ });
  if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
+ if(data==="UPDATED"||data==="ALREADY_TERMINAL")return;
+ throw Error("LEDGER_OBSERVATION_REJECTED");
 }
 /** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
 export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
