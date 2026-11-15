@@ -7,7 +7,7 @@ VALUES('90000000-0000-4000-8000-000000000091',
 INSERT INTO public.vc_helix_paper_runs(id,owner_user_id,symbol,status,state_jsonb)
 VALUES('a0000000-0000-4000-8000-000000000091',
  '90000000-0000-4000-8000-000000000091','BTC','RUNNING',
- '{"runId":"a0000000-0000-4000-8000-000000000091","ownerId":"90000000-0000-4000-8000-000000000091","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb);
+ pg_catalog.jsonb_set('{"runId":"a0000000-0000-4000-8000-000000000091","ownerId":"90000000-0000-4000-8000-000000000091","symbol":"BTC","source":"BINANCE_USDM_CAPTURED_BOOK","status":"RUNNING","sequence":0,"lastTickAt":0,"lastFundingAt":0,"lastEntryEvidenceAt":0,"open":null,"initialUsd":10000,"balanceUsd":10000,"dayStartEquityUsd":10000,"highWaterUsd":10000,"dayUtc":20780}'::jsonb,'{dayUtc}',pg_catalog.to_jsonb(pg_catalog.floor(pg_catalog.extract(epoch FROM pg_catalog.clock_timestamp())/86400)::bigint)));
 DO $check$
 DECLARE
   rid uuid:='a0000000-0000-4000-8000-000000000091';
