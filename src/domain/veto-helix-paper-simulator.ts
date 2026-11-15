@@ -21,7 +21,7 @@ export type HelixPaperRun={
   runId:string;ownerId:string;symbol:"BTC"|"ETH"|"SOL";
   status:HelixPaperStatus;initialUsd:number;balanceUsd:number;
   highWaterUsd:number;dayStartEquityUsd:number;dayUtc:number;
-  sequence:number;lastTickAt:number;
+  sequence:number;lastTickAt:number;lastEntryEvidenceAt:number;
   open:HelixPaperPosition|null;
   lastFundingAt:number;
   source:"BINANCE_USDM_CAPTURED_BOOK";
@@ -93,6 +93,7 @@ function boundedRun(run:HelixPaperRun):boolean{
     !finite(run.balanceUsd)||run.balanceUsd<0||!positive(run.dayStartEquityUsd)||
     !Number.isSafeInteger(run.sequence)||run.sequence<0||
     !Number.isSafeInteger(run.lastTickAt)||run.lastTickAt<0||
+    !Number.isSafeInteger(run.lastEntryEvidenceAt)||run.lastEntryEvidenceAt<0||
     !Number.isSafeInteger(run.lastFundingAt)||run.lastFundingAt<0||
     !Number.isSafeInteger(run.dayUtc)||run.dayUtc<0)return false;
   const p=run.open;
@@ -181,6 +182,7 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     !verdict.side||!validId(decisionId)||!positive(verdict.entryReference)||
     !positive(verdict.invalidation)||!positive(verdict.maximumNotionalUsd)||
     !positive(verdict.riskBudgetUsd)||!Number.isSafeInteger(verdict.evidenceTime)||
+    verdict.evidenceTime<=run.lastEntryEvidenceAt||
     verdict.evidenceTime>q.sourceAt||q.sourceAt-verdict.evidenceTime>4*3_600_000+120_000){
     const next={...run,lastTickAt:q.at,sequence:run.sequence+1,dayUtc:day,
       dayStartEquityUsd:openingEquity,highWaterUsd:high};
@@ -227,6 +229,7 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     open:{decisionId:decisionId!,side,openedAt:q.at,entry,quantity:qty,
       stop:verdict.invalidation,entryFeeUsd:fee,fundingUsd:0},
     sequence:run.sequence+1,lastTickAt:q.at,dayUtc:day,
+    lastEntryEvidenceAt:verdict.evidenceTime,
     dayStartEquityUsd:openingEquity,highWaterUsd:high};
   return returnResult(run,"RECORDED","OPEN","PAPER_ENTRY_MODELED",next,fill,run.balanceUsd-fee);
 }
