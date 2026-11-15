@@ -4,7 +4,8 @@ Branded exchange logos are used to identify external trading venues only.
 VETO Charts is not affiliated with or endorsed by these venues.
 
 - `binance.svg`, `bybit.svg`, `okx.svg`, `kraken.svg`, `hyperliquid.svg`, `gate.svg`: source [gate-crossex exchange assets](https://github.com/your-quantguy/gate-crossex/tree/main/apps/frontend/src/assets/exchanges), originally `@web3icons/react` 4.1.19, MIT license, Copyright (c) 2024 0xa3k5.
-- `bitget.svg`: source [Web3 Icons](https://github.com/0xa3k5/web3icons/blob/main/raw-svgs/exchanges/branded/bitget.svg), MIT license, Copyright (c) 2024 0xa3k5.\n- `coinbase.svg`, `kucoin.svg`: source [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0; trademark usage remains subject to trademark laws).
+- `bitget.svg`: source [Web3 Icons](https://github.com/0xa3k5/web3icons/blob/main/raw-svgs/exchanges/branded/bitget.svg), MIT license, Copyright (c) 2024 0xa3k5.
+- `coinbase.svg`, `kucoin.svg`: source [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0 1.0; trademark usage remains subject to trademark laws).
 
 MIT license for reused Web3 icons:
 
