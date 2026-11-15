@@ -93,3 +93,33 @@ key rotation. Real-money and HELIX funding remain explicitly OFF.
 
 No deployment, persistent SQL mutation, payment activation,
 GitHub Actions, Render, production key or domain change was performed.
+
+## Follow-up: source-only HELIX V12–V14 SQL QA
+
+The parallel HELIX PR #830 advanced to
+`4eec93ffbfd8e7d77e2caacc063d556fa0213fe7`
+(20 commits after the previous V20 HEAD).
+The integration branch forward-ported **10 files**, all strictly under
+`review/helix/*.sql`, after verifying their previous Git object SHA
+still matched the integration tree. No shared package, API or UI source
+was overwritten. Integration commit:
+`de78b93258f9759cc29ca8b2cef2dc788a5a1898`.
+
+The SQL review files add fail-closed `IS DISTINCT FROM` comparisons
+against JSON `NULL` for Paper event protocol fields, independent
+tick-table identity checks, and repeatable rollback-only adversarial
+smoke scripts. They are intentionally **NOT normal application
+migrations** and would modify QA functions if manually executed. None
+was run or applied by this integration.
+
+Added
+`tests/veto-charts-v202-helix-review-source.test.mjs`, with four
+source-level contract checks for owner/protocol null safety, immutable
+day-rollover accounting and no-funded-Paper gate. The tests were added
+to both the mandatory HELIX suite (**22 test files**) and the
+dependency-free V202 offline selection (**17 files**).
+These new complete suites have **NOT been executed**, so do not
+interpret test-file counts as passed-test counts.
+
+All persistent database, Render, GitHub Actions, DNS, production payment,
+real-money order and HELIX pilot states remained unchanged.
