@@ -23,7 +23,7 @@ INSERT INTO public.vc_helix_paper_risk_snapshots(
  peak_drawdown_pct,max_trades_per_day,maximum_holding_hours,
  maximum_spread_bps,minimum_book_depth_usd)
 VALUES('a0000000-0000-4000-8000-000000000041','90000000-0000-4000-8000-000000000041','BALANCED',0.1,1,12,
- ARRAY['BTC']::text[],'BOTH',clock_timestamp(),4,2,48,9,200000);
+ ARRAY['BTC']::text[],'LONG_ONLY',clock_timestamp(),4,2,48,9,200000);
 UPDATE public.vc_helix_qa_pilot_gate SET enabled=true
   WHERE id=true;
 DO $helix_verify$
@@ -75,6 +75,32 @@ BEGIN
     'modeledFill',jsonb_build_object('kind','OPEN','decisionId','helix_qa_long_001',
       'side','LONG','modeledPrice',entry,'quantity',quantity,
       'notionalUsd',notional,'feeUsd',entry_fee));
+  BEGIN
+    PERFORM public.vc_helix_paper_commit(
+      rid,1,t1,t1-interval '1 millisecond',
+      jsonb_set(next_state,'{open,stop}','90'::jsonb),
+      receipt,repeat('d',64));
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE '%HELIX_MANDATE_ENTRY_RISK_EXCEEDED%'
+    THEN RAISE EXCEPTION 'HELIX_PROFILE_STOP_VETO_FAILED: %',SQLERRM;
+    END IF;
+  END;
+  -- V10 direction-only veto: the immutable snapshot is LONG_ONLY.
+  BEGIN
+    PERFORM public.vc_helix_paper_commit(
+      rid,1,t1,t1-interval '1 millisecond',
+      jsonb_set(
+        jsonb_set(next_state,'{open,side}','"SHORT"'::jsonb),
+        '{open,stop}','105'::jsonb),
+      jsonb_set(
+        jsonb_set(receipt,'{modeledFill,side}','"SHORT"'::jsonb),
+        '{decision,state}','"CANDIDATE_SHORT"'::jsonb),
+      repeat('e',64));
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE '%HELIX_MANDATE_DIRECTION_BLOCKED%'
+    THEN RAISE EXCEPTION 'HELIX_PROFILE_DIRECTION_VETO_FAILED: %',SQLERRM;
+    END IF;
+  END;
   SELECT public.vc_helix_paper_commit(rid,1,t1,t1-interval '1 millisecond',
     next_state,receipt,repeat('b',64)) INTO outcome;
   IF outcome->>'state'<>'RECORDED' THEN
