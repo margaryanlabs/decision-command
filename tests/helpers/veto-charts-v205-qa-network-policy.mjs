@@ -12,8 +12,11 @@ export function classifyV205QaRequest(requestUrl,method,previewOrigin) {
   } catch {
     return "BLOCK";
   }
+  // The isolated preview is read-only. A POST to localhost must never be
+  // mistaken for a market-source fixture or an authorized write.
   if (request.origin===preview.origin &&
-      (request.protocol==="http:"||request.protocol==="https:")) return "LOCAL";
+      (request.protocol==="http:"||request.protocol==="https:") &&
+      (method==="GET"||method==="HEAD")) return "LOCAL";
   if (request.origin==="https://api.hyperliquid.xyz" &&
       request.pathname==="/info" && request.search==="" &&
       method==="POST") return "FIXTURE_ONLY";
