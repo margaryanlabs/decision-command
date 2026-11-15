@@ -2345,6 +2345,17 @@ export function VetoChartsExperience() {
                 })}
               />
             )}
+            {/* V191: primary chart intelligence before the optional private Paper dock. */}
+            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
+              <Suspense fallback={null}>
+                <VetoV169ResearchDesk key={symbol} symbol={symbol}
+                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
+                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                    result.lastCloseTime!=null &&
+                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+              </Suspense>}
+
+
             {memberExperienceEnabled&&memberSignedIn&&!replaying&&!researchOnlySelected&&
               (view.viewport.endTime===null||result.lastCloseTime===null||
                 view.viewport.endTime>=result.lastCloseTime)&&
@@ -2354,17 +2365,6 @@ export function VetoChartsExperience() {
                   setFocusedPaperRunId(runId);
                   setAutoTradeOpen(true);
                 }}/>}
-
-            {/* V190: keep strategies adjacent to the chart decision and Paper dock,
-                rather than buried inside the secondary research accordion. */}
-            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
-              <Suspense fallback={null}>
-                <VetoV169ResearchDesk key={symbol} symbol={symbol}
-                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
-                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
-                    result.lastCloseTime!=null &&
-                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
-              </Suspense>}
 
             {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>

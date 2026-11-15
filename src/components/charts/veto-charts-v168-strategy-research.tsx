@@ -1,7 +1,7 @@
 /** A read-only, optional research lens. Never mount as trade admission or feed it synthetic candles. */
 import type { V168ProtocolResult, V168Reason } from "@/domain/veto-charts-v168-strategy-research";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {Activity,ArrowUpRight,Check,ChevronDown,ShieldCheck,Target,TrendingUp} from "lucide-react";
+import {ArrowUpRight,Check,ChevronDown,ShieldCheck,Target,TrendingUp} from "lucide-react";
 import {useState} from "react";
 import type {V170ResearchReceipt} from "@/domain/veto-charts-v170-research-evidence";
 import "./veto-charts-v168-strategy-research.css";
@@ -93,19 +93,10 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
   const title=(result:V168ProtocolResult)=>result.protocol==="ADAPTIVE_TREND"
     ?(ru?"Адаптивный тренд":"Adaptive trend")
     :(ru?"Подтверждённый пробой":"Confirmed breakout");
-  const symbol=active?.instrumentId.includes(":ETH")?"ETH":"BTC";
 
   return <section className="v168-strategy-research v190-strategy-desk"
     aria-label={ru?"Стратегии VETO":"VETO strategies"}
     data-v168-strategy-research data-v190-integrated-strategies>
-    <div className="v190-strategy-heading">
-      <div className="v190-strategy-heading-main">
-        <span className="v190-brand-mark" aria-hidden="true"><Activity size={17}/></span>
-        <div><span className="v190-brand-label">VETO <i>/</i> {ru?"СТРАТЕГИИ":"STRATEGIES"}</span>
-          <strong>{ru?"Анализ стратегий":"Strategy analysis"}</strong></div>
-      </div>
-      <span className="v190-market-badge">{symbol} <span>·</span> 1D / 4H</span>
-    </div>
     {!results.length?<div className="v168-research-empty v190-research-empty" role="status">
       {ru?"Проверка ещё не завершена. Обновите источник рыночных данных.":
         "The review has not completed. Refresh market data."}
@@ -120,8 +111,7 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
           onClick={()=>setSelected(result.protocol)}>
           <span className="v190-tab-icon">{result.protocol==="ADAPTIVE_TREND"
             ?<TrendingUp size={18}/>:<Target size={18}/>}</span>
-          <span className="v190-tab-copy"><strong>{title(result)}</strong>
-            <small>{statusLabel(result,ru)}</small></span>
+          <span className="v190-tab-copy"><strong>{title(result)}</strong></span>
           <span className="v190-tab-status" data-status={result.status} aria-hidden="true"/>
         </button>)}
       </div>
@@ -131,7 +121,7 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
         data-v168-status={active.status} data-v188-trader-card data-v190-strategy-panel>
         <div className="v190-decision-row">
           <div>
-            <span className="v190-field-label">{ru?"ОЦЕНКА УСЛОВИЙ":"CONDITION ASSESSMENT"}</span>
+            <span className="v190-field-label">{ru?"СЕЙЧАС НА РЫНКЕ":"CURRENT MARKET"}</span>
             <strong data-v190-system-verdict>{statusLabel(active,ru)}</strong>
             <p>{labels[active.reason]?.[ru?"ru":"en"]??"—"}</p>
           </div>
@@ -155,8 +145,8 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
             {volatility===null?"—":volatility.toFixed(2)+"%"}</strong></div>
         </div>
         <div className="v190-reason">
-          <span>{isCandidate?(ru?"ЧТО ДАЛЬШЕ":"NEXT REVIEW"):
-            (ru?"ПОЧЕМУ ЖДЁМ":"WHY WAIT")}</span>
+          <span>{isCandidate?(ru?"СЛЕДУЮЩАЯ ПРОВЕРКА":"NEXT CHECK"):
+            (ru?"ЧЕГО ЖДЁМ":"WHAT WE ARE WAITING FOR")}</span>
           <p>{nextReview(active,ru)}</p>
         </div>
         {active.sizing&&<div className="v168-risk-summary v190-risk-summary">

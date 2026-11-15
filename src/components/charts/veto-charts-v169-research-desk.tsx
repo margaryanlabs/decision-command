@@ -127,7 +127,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
       <span className="v169-research-mark"><Activity size={17} aria-hidden="true"/>
         {ru?"Стратегии VETO":"VETO Strategies"}</span>
       <span className="v169-toggle-right">
-        <span>{symbol} · {ru?"анализ рынка":"market review"}</span>
+        <span>{symbol} · 1D / 4H</span>
         <ChevronDown size={15} aria-hidden="true"/>
       </span>
     </button>
@@ -137,14 +137,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           historicalViewport?(ru?"Просмотр исторического участка: текущий исследовательский срез скрыт. Вернитесь к последним свечам.":"Historical viewport: current research withheld. Return to latest bars."):
           (ru?"Поддерживаются только проверенные native BTC/ETH perpetual и Binance BTC/ETH USDT spot/perpetual.":"Only verified native BTC/ETH perpetual and Binance BTC/ETH USDT spot/perpetual supported.")}
       </p>:<>
-        <div className="v169-actions">
-          <span className="v169-source-identity">{ru?"Закрытые свечи":"Closed bars"} · {market?.venue??(ru?"Рынок":"Market")}</span>
-          <button type="button" disabled={state.status==="LOADING"}
-            onClick={()=>setRefreshKey(key=>key+1)}>
-            <RefreshCw size={14} aria-hidden="true"/>
-            {ru?"Обновить анализ":"Refresh analysis"}
-          </button>
-        </div>
+
         {state.status!=="READY"||stale?
           <p role="status" className="v169-blocked"><ShieldAlert size={15}/>
             {showStatus(state,stale,ru)}
@@ -153,9 +146,17 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           <>
             <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>
           </>}
+        <div className="v169-actions">
+          <span className="v169-source-identity">{ru?"Закрытые свечи":"Closed bars"} · {market?.venue??(ru?"Рынок":"Market")}</span>
+          <button type="button" disabled={state.status==="LOADING"}
+            onClick={()=>setRefreshKey(key=>key+1)}>
+            <RefreshCw size={14} aria-hidden="true"/>
+            {ru?"Обновить анализ":"Refresh analysis"}
+          </button>
+        </div>
         <details className="v188-research-advanced" data-v188-research-advanced>
-          <summary>{ru?"Дополнительная проверка, история и технические доказательства":
-              "Additional verification, history and technical evidence"}
+          <summary>{ru?"Данные и история решений":
+              "Data and decision history"}
             <ChevronDown size={16} aria-hidden="true"/></summary>
           <div className="v188-research-advanced-body">
         {state.receipt?.status==="READY"&&!stale&&
