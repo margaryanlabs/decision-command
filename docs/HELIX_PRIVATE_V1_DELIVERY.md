@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Four installed **QA-only** migrations:
+- Six installed **QA-only** migrations:
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -105,6 +105,14 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
      owner-bound invite AND operator gate enabled. Existing open Paper
      positions remain eligible for protective monitoring after shutdown;
      source `review/helix/qa-worker-admission-v4.sql`
+  5. `20261115132855_helix_paper_qa_atomic_modeled_funding_v5`:
+     owner-scoped historical modeled funding, one event per run/settlement,
+     atomic signed LONG/SHORT cashflow, shared Paper receipt sequence and
+     hash-chain; source `review/helix/qa-funding-ledger-v5.sql`
+  6. `20261115134355_helix_paper_qa_funding_idempotence_v6`:
+     later public source captures of the same economic event deduplicate by
+     immutable funding timestamp/rate/mark, preserving the original digest;
+     source `review/helix/qa-funding-idempotence-v6.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -125,6 +133,15 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
     it is flat. Source `review/helix/qa-worker-admission-smoke-v4.sql`
   - Full synthetic WAIT→OPEN→CLOSE integration fixture was rerun successfully
     against the new admission gate using a rolled-back consumed invite
+  - V5/v6 LONG funding synthetic QA: modeled cash 10000 → 9999.98 →
+    10000.02, duplicate rejection, re-capture from different digest,
+    identical shared ordinal/hash chain after later market MARK, and
+    two-owner funding RLS all PASS; see
+    `review/helix/qa-funding-transactional-smoke-v5.sql`
+  - V5/v6 SHORT funding synthetic QA: positive rate credits SHORT;
+    negative rate debits SHORT; mature timestamp and Regular rate required,
+    duplicate after unrelated later settlement still idempotent; see
+    `review/helix/qa-funding-short-negative-v5.sql`
   - After rollback: **0 QA Auth users, 0 runs, 0 ticks, 0 invites,
     0 operator actions**, pilot enrollment gate still disabled
   - Authenticated/anonymous cannot call service-only commit, pilot
@@ -133,11 +150,17 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version **3**, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **4**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
   The handler is pinned to QA and has `HELIX_PAPER_ENABLED` fail-closed.
+  The new server code reconciles settled public funding FIRST via
+  `vc_helix_paper_funding_commit`, reloads authoritative state after
+  each settlement, THEN fetches a fresh book snapshot. In case of
+  funding outage/conflict it marks `FUNDING_UNRECONCILED`, sends
+  service-role-only operator RISK_HALT, and preserves the protective
+  PAPER close path. This end-to-end POST has **not** been exercised in QA.
   Source disappearance triggers a service-role-only RISK_HALT audit
   and preserves protective exit eligibility on the next healthy quote.
   A second, hard-coded release gate, `HELIX_FUNDING_LEDGER_VERIFIED=false`,
@@ -148,12 +171,13 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - `src/components/charts/veto-helix-command-center.tsx` and CSS:
   authenticated Charts owner-only reads; premium research status,
   real journal and position when available, and an operator risk
-  intervention timeline using new QA RLS table, and a prominent
-  `FUNDING / UNRECONCILED` badge. Never invent PnL.
+  intervention timeline using new QA RLS table, a separate owner-scoped
+  historical funding ledger with mark/rate/cashflow and truncated SHA proof,
+  and a prominent `FUNDING / UNRECONCILED` badge. Never invent PnL.
 - `scripts/package-veto-helix-qa-edge.mjs`: reproducible QA bundle,
   source checksums and QA project pin. Static regression tests now cover
   HELIX protocol/Paper, presentation, QA ledger, pilot safety, source
-  outage, funding source and funding staging (v1-v7).
+  outage, funding source, funding staging, atomic ledger and recovery (v1-v9).
 - **Not verified**: GitHub Actions/Node typecheck/build is still blocked,
   browser/mobile visual QA and independently profitable returns are not proved.
 
@@ -164,17 +188,18 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 2. No scheduled POST or end-to-end live-source Paper trade yet:
    capture Binance quotes, evaluate strategy, submit and reconcile
    actual QA Edge→RPC events, restart/retry, and alert on source outage.
-3. Read-only settled-funding reader `src/domain/veto-helix-funding-feed.ts`
-   now uses the historical Binance USDⓈ-M `fundingRate` source (NOT the
-   current unfinalized `premiumIndex.lastFundingRate`) with point-in-time
-   checks, one-minute maturity buffer, max-seven-day backfill, strict
-   chronological event IDs, missing/special-rate refusal and pagination
-   guards. The real API has millisecond-offset funding timestamps.
-   `src/domain/veto-helix-funding-staging.ts` can validate and stage LONG/
-   SHORT modeled funding cashflows, but marks every proposal
-   `transactionCommitted:false`. These have NOT been integrated into a
-   protected atomic database funding-receipt function. No funding cashflow
-   is recorded in QA yet, and entry is explicitly blocked until it is.
+3. The public funding source reads historical Binance settlement events
+   with strict timestamp, rate, backfill and pagination checks; it DOES
+   NOT prove the completeness of the settlement schedule.
+   The isolated Paper funding DB now commits individual modeled cashflows
+   atomically and detects duplicates. The QA Worker is wired to reconcile
+   these before reading the next live book, but this actual hosted
+   worker→Binance→RPC POST loop remains UNTESTED and DISABLED.
+   No persistent funding PnL is recorded yet (all samples rolled back).
+   `HELIX_FUNDING_LEDGER_VERIFIED=false` stays hard-coded until a separate
+   complete-schedule and outage-recovery proof and independent risk review.
+   Manual fallback for greater-than-four-hour delayed settlement is not
+   complete; failure stops admission and requires operator review.
 4. Paper accounting is simplified 1x linear PnL, not a full exchange
    margin/liquidation/partial-fill emulator. These limit its claims.
 5. Membership, $149 price, founder offer, actual server HELIX
