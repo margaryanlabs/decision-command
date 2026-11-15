@@ -22,9 +22,9 @@ test("V190 exact canonical Intelligence red on real black, not invented burgundy
 });
 
 test("V190 native panel is alongside graph not nested inside secondary-research details",()=>{
- const firstMount=experience.indexOf("V190: keep strategies adjacent");
+ const firstMount=experience.indexOf("V191: primary chart intelligence before the optional private Paper dock");
  const parent=experience.indexOf('className="v137-secondary-research"');
- assert.ok(firstMount>0 && parent>firstMount,"V190 must precede secondary accordion");
+ assert.ok(firstMount>0 && parent>firstMount,"V191 strategies must precede Paper and secondary accordion");
  assert.equal((experience.match(/<VetoV169ResearchDesk key=\{symbol\}/g)||[]).length,2);
  assert.doesNotMatch(container,/data-v137-secondary-research/);
  assert.match(container,/data-v190-chart-integrated/);
