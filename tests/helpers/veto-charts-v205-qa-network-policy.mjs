@@ -20,5 +20,14 @@ export function classifyV205QaRequest(requestUrl,method,previewOrigin) {
   if (request.origin==="https://api.hyperliquid.xyz" &&
       request.pathname==="/info" && request.search==="" &&
       method==="POST") return "FIXTURE_ONLY";
+  // The Charts workspace always discovers these two *optional* catalog
+  // providers. Treat their exact read-only requests as a captured outage:
+  // Playwright returns local HTTP 503, never contacts an exchange and never
+  // misrepresents the optional catalogs as verified.
+  if (method==="GET" && request.search==="" &&
+      ((request.origin==="https://data-api.binance.vision" &&
+        request.pathname==="/api/v3/exchangeInfo") ||
+       (request.origin==="https://fapi.binance.com" &&
+        request.pathname==="/fapi/v1/exchangeInfo"))) return "FIXTURE_UNAVAILABLE";
   return "BLOCK";
 }
