@@ -347,10 +347,18 @@ export async function fetchSpotVenueRules(
    pTick=str(tick?.["tickSize"]);
   const minimum=str(notional?.["minNotional"]??min?.["minNotional"]);
   if(!minSize||!step||!pTick||!minimum)throw Error("VENUE_FILTERS_MISSING");
+  // Binance explicitly defines zero for min/max PRICE_FILTER bounds as
+  // "rule disabled"; do not mistakenly reject every valid price as > 0.
+  const bound=(value:unknown)=>{
+   const raw=str(value);
+   if(!raw)return null;
+   const numeric=Number(raw);
+   return Number.isFinite(numeric)&&numeric===0?null:raw;
+  };
   return {venue,symbol,status:"TRADING",minQuantity:minSize,quantityStep:step,
-   tickSize:pTick,maxQuantity:str(lot?.["maxQty"]),
-   minNotional:minimum,maxNotional:str(notional?.["maxNotional"]),
-   minPrice:str(tick?.["minPrice"]),maxPrice:str(tick?.["maxPrice"]),
+   tickSize:pTick,maxQuantity:bound(lot?.["maxQty"]),
+   minNotional:minimum,maxNotional:bound(notional?.["maxNotional"]),
+   minPrice:bound(tick?.["minPrice"]),maxPrice:bound(tick?.["maxPrice"]),
    observedAt:Date.now()};
  }
  if(venue==="bybit"){
