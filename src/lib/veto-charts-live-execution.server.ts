@@ -85,7 +85,7 @@ export async function connectChartsExchange(args:{
   const pending=await db().from("vc_live_order_intents")
    .select("id",{count:"exact",head:true})
    .eq("owner_id",args.ownerId).eq("account_id",existing.data.id)
-   .in("state",["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
+   .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
   if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
   if((pending.count??0)>0)
    return {ok:false,code:"KEY_ROTATION_BLOCKED_OPEN_ORDERS"} as const;
@@ -195,7 +195,7 @@ export async function revokeChartsExchange(ownerId:string,accountId:string){
  const pending=await db().from("vc_live_order_intents")
   .select("id",{count:"exact",head:true})
   .eq("owner_id",ownerId).eq("account_id",accountId)
-  .in("state",["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
+  .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
  if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
  if((pending.count??0)>0)return {
   ok:false,code:"RECONCILE_BEFORE_KEY_ERASURE",
@@ -282,6 +282,7 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  // and no accidental submit after a pause/kill switch during reservation.
  let guardCode="PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD";
  let checkedCredentials:ExchangeCredentials|null=null;
+ let sourceTimes={quote:0,rules:0,funds:0};
  try{
   const current=await readAccount(ownerId,accountId);
   if(current&&current.status===account.status&&
@@ -298,13 +299,51 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    const balance=assessSpotAvailableFunds(intent,funds,Date.now());
    guardCode=!market.ok?market.code:!filters.ok?filters.code:
     !balance.ok?balance.code:"OK";
-   if(guardCode==="OK")checkedCredentials=credentials;
+   if(guardCode==="OK"){
+    checkedCredentials=credentials;
+    sourceTimes={quote:fresh.observedAt,rules:rules.observedAt,
+     funds:funds.observedAt};
+   }
   }
  }catch{guardCode="PRE_SUBMIT_FUNDS_OR_MARKET_UNAVAILABLE";}
  if(guardCode!=="OK"||!checkedCredentials){
   // No exchange POST was made. Release notional reservation but keep audit ID.
   try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
   return {ok:false,code:guardCode} as const;
+ }
+ // This DB RPC linearizes PAUSE versus DISPATCH. A pause that wins the
+ // account row lock prevents a new exchange request; a dispatch that wins
+ // is recorded as in-flight. Neither can cancel an already-sent exchange POST.
+ let claim:string;
+ try{
+  const result=await db().rpc("vc_live_claim_spot_dispatch",{
+   p_owner_id:ownerId,p_account_id:accountId,
+   p_client_order_id:intent.clientOrderId,
+   p_credential_fingerprint:account.credential_fingerprint,
+  });
+  if(result.error)throw Error("DISPATCH_CLAIM_UNAVAILABLE");
+  claim=String(result.data??"DISPATCH_CLAIM_UNKNOWN");
+ }catch{
+  return {ok:false,code:"DISPATCH_CLAIM_UNKNOWN_RECONCILE",
+   clientOrderId:intent.clientOrderId} as const;
+ }
+ if(claim!=="CLAIMED"){
+  if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED"].includes(claim)){
+   try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  }
+  return {ok:false,code:claim,clientOrderId:intent.clientOrderId} as const;
+ }
+ // The claim itself may have been delayed by DB locks. Do not send on
+ // expired preflight evidence, even though the claim is already persisted.
+ const finalNow=Date.now();
+ if(sourceTimes.quote>finalNow||sourceTimes.rules>finalNow||
+    sourceTimes.funds>finalNow||
+    finalNow-sourceTimes.quote>3000||
+    finalNow-sourceTimes.rules>10000||
+    finalNow-sourceTimes.funds>2000){
+  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  return {ok:false,code:"PREFLIGHT_EXPIRED_AFTER_CLAIM",
+   clientOrderId:intent.clientOrderId} as const;
  }
  try{
   const ack=await submitSpotIocLimit(intent,checkedCredentials);
