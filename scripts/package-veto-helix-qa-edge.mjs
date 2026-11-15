@@ -25,6 +25,8 @@ const assets=[
   ["veto-helix-funding-staging.ts","src/domain/veto-helix-funding-staging.ts"],
   ["veto-helix-research.ts","src/domain/veto-helix-research.ts"],
   ["veto-helix-paper-simulator.ts","src/domain/veto-helix-paper-simulator.ts"],
+  ["veto-helix-risk-mandate.ts","src/domain/veto-helix-risk-mandate.ts"],
+  ["veto-helix-runtime-risk.ts","src/domain/veto-helix-runtime-risk.ts"],
 ];
 const imports=new Map([
   ["../../../src/domain/veto-helix-binance-feed.ts","./veto-helix-binance-feed.ts"],
@@ -32,6 +34,7 @@ const imports=new Map([
   ["../../../src/domain/veto-helix-funding-staging.ts","./veto-helix-funding-staging.ts"],
   ["../../../src/domain/veto-helix-research.ts","./veto-helix-research.ts"],
   ["../../../src/domain/veto-helix-paper-simulator.ts","./veto-helix-paper-simulator.ts"],
+  ["../../../src/domain/veto-helix-runtime-risk.ts","./veto-helix-runtime-risk.ts"],
 ]);
 const contents=[];
 for(const [name,location] of assets){

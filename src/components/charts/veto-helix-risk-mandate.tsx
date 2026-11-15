@@ -1,14 +1,15 @@
 /**
  * HELIX PRIVATE / local-only risk-mandate preview.
- * No credential, database mutation, orders or server profile switch.
+ * Only owner-scoped DRAFT persistence; no bot activation or order API.
  */
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {AlertTriangle,Activity,LockKeyhole,Shield,SlidersHorizontal} from "lucide-react";
 import {
   assessHelixRiskMandate,createHelixRiskSelection,HELIX_RISK_PRESETS,
   type HelixRiskMode,type HelixPaperSymbol,type HelixRiskSelection,
   type HelixDirectionFilter,
 } from "@/domain/veto-helix-risk-mandate";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-helix-risk-mandate.css";
 
 type Props={ru:boolean};
@@ -34,8 +35,15 @@ const copy={
     dailyHalt:"Порог дневной остановки",peak:"Предел общей просадки",
     warning:"Сумма у стопа не гарантирована: гэп, задержка исполнения, ликвидация и ликвидность могут увеличить убыток.",
     restriction:"Стопы и общие лимиты потерь нельзя отключить; плечо не выше 1×.",
-    unsaved:"Настройки пока существуют только на экране, не сохранены в аккаунте и не влияют на торговлю.",
+    unsaved:"Капитал и расстояние до стопа — только локальный пример расчёта и не сохраняются в профиль риска.",
     invalid:"Настройки не соответствуют правилам безопасности.",
+    save:"Сохранить черновик",saving:"Сохраняю…",
+    saved:"Сохранено в аккаунте",unsaved:"Черновик не сохранён",
+    modified:"Несохранённые изменения",checking:"Проверяем доступ к хранилищу",
+    signIn:"Войди в VETO Charts, чтобы сохранить настройки",
+    unavailable:"Хранилище HELIX пока недоступно в этой версии сайта",
+    failed:"Ошибка сохранения — параметры остались на экране",
+    noApply:"Сохранённый черновик не активирует бот и не меняет запущенный Paper.",
   },
   en:{
     eyebrow:"RISK MANDATE / 001",title:"Define your HELIX risk mandate",
@@ -55,10 +63,34 @@ const copy={
     dailyHalt:"Daily halt threshold",peak:"Peak drawdown limit",
     warning:"Planned stop loss is not guaranteed. Gaps, latency, liquidation and liquidity can increase losses.",
     restriction:"Stops and hard loss limits cannot be disabled; leverage remains at 1×.",
-    unsaved:"Changes remain on this screen, are not saved to your account and do not affect trading.",
+    unsaved:"Capital and stop distance are local illustrations, not stored as part of your risk profile.",
     invalid:"Selection exceeds the safety mandate.",
+    save:"Save account draft",saving:"Saving…",
+    saved:"Saved to account",unsaved:"Draft not saved",
+    modified:"Unsaved changes",checking:"Checking secure storage",
+    signIn:"Sign in to VETO Charts to save settings",
+    unavailable:"HELIX storage is not available on this site version",
+    failed:"Save failed — settings remain on screen only",
+    noApply:"A saved draft never activates the bot or modifies an existing Paper run.",
   },
 } as const;
+type DraftState="CHECKING"|"SIGNED_OUT"|"UNAVAILABLE"|"UNSAVED"|"MODIFIED"|"SAVING"|"SAVED"|"FAILED";
+function decodeDraft(value:unknown):HelixRiskSelection|null{
+  if(!value||typeof value!=="object"||Array.isArray(value))return null;
+  const x=value as Record<string,unknown>;
+  if(x["protocol_version"]!==1||x["status"]!=="DRAFT"||
+    x["server_enforced"]!==false||
+    !["CAPITAL_GUARD","BALANCED","DYNAMIC"].includes(String(x["mode"])))return null;
+  const selection:HelixRiskSelection={
+    mode:x["mode"] as HelixRiskMode,
+    riskPerTradePct:Number(x["risk_per_trade_pct"]),
+    dailyStopPct:Number(x["daily_stop_pct"]),
+    grossExposurePct:Number(x["gross_exposure_pct"]),
+    symbols:Array.isArray(x["symbols"])?x["symbols"] as HelixPaperSymbol[]:[],
+    direction:x["direction"] as HelixDirectionFilter,
+  };
+  return assessHelixRiskMandate(selection,10000,2).accepted?selection:null;
+}
 const usd=(n:number)=>new Intl.NumberFormat("en-US",{
   style:"currency",currency:"USD",maximumFractionDigits:2,
 }).format(n);
@@ -67,16 +99,81 @@ export function VetoHelixRiskMandate({ru}:Props){
   const [selection,setSelection]=useState<HelixRiskSelection>(()=>createHelixRiskSelection("BALANCED"));
   const [equity,setEquity]=useState("10000");
   const [stopPct,setStopPct]=useState(2);
+  const [draftStatus,setDraftStatus]=useState<DraftState>("CHECKING");
+  const [ownerId,setOwnerId]=useState<string|null>(null);
+  const edits=useRef(0);
   const preset=HELIX_RISK_PRESETS[selection.mode];
   const result=useMemo(()=>assessHelixRiskMandate(selection,Number(equity),stopPct),
     [selection,equity,stopPct]);
-  const update=(field:"riskPerTradePct"|"dailyStopPct"|"grossExposurePct",value:number)=>
-    setSelection(prev=>({...prev,[field]:Number(value.toFixed(4))}));
-  const toggleSymbol=(symbol:HelixPaperSymbol)=>setSelection(prev=>{
+  useEffect(()=>{
+    let active=true;
+    const revision=edits.current;
+    const load=async()=>{
+      const db=vetoChartsSupabase();
+      if(!db){if(active)setDraftStatus("UNAVAILABLE");return;}
+      try{
+        const auth=await db.auth.getUser();
+        const uid=auth.data.user?.id;
+        if(auth.error||!uid){
+          if(active){setDraftStatus("SIGNED_OUT");setOwnerId(null);}return;
+        }
+        const found=await db.from("vc_helix_paper_risk_drafts")
+          .select("owner_user_id,protocol_version,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,symbols,direction,status,server_enforced")
+          .eq("owner_user_id",uid).maybeSingle();
+        if(!active)return;
+        if(found.error){setDraftStatus("UNAVAILABLE");return;}
+        setOwnerId(uid);
+        if(edits.current!==revision){setDraftStatus("MODIFIED");return;}
+        if(found.data){
+          const stored=decodeDraft(found.data);
+          if(!stored){setDraftStatus("FAILED");return;}
+          setSelection(stored);setDraftStatus("SAVED");
+        }else setDraftStatus("UNSAVED");
+      }catch{if(active)setDraftStatus("UNAVAILABLE");}
+    };
+    void load();
+    return()=>{active=false;};
+  },[]);
+  const changed=()=>{
+    edits.current++;
+    setDraftStatus(s=>
+      s==="CHECKING"||s==="UNAVAILABLE"||s==="SIGNED_OUT"?s:"MODIFIED");
+  };
+  const saveDraft=async()=>{
+    if(!ownerId||!result.accepted||
+      ["CHECKING","SAVING","UNAVAILABLE","SIGNED_OUT"].includes(draftStatus))return;
+    const revision=edits.current;
+    setDraftStatus("SAVING");
+    try{
+      const db=vetoChartsSupabase();
+      if(!db){setDraftStatus("UNAVAILABLE");return;}
+      const auth=await db.auth.getUser();
+      if(auth.error||auth.data.user?.id!==ownerId){
+        setDraftStatus("SIGNED_OUT");setOwnerId(null);return;
+      }
+      const saved=await db.from("vc_helix_paper_risk_drafts").upsert({
+        owner_user_id:ownerId,protocol_version:1,
+        mode:selection.mode,risk_per_trade_pct:selection.riskPerTradePct,
+        daily_stop_pct:selection.dailyStopPct,
+        gross_exposure_pct:selection.grossExposurePct,
+        symbols:[...selection.symbols],direction:selection.direction,
+        status:"DRAFT",server_enforced:false,
+      },{onConflict:"owner_user_id"}).select("owner_user_id,status,server_enforced").single();
+      if(saved.error||!saved.data||saved.data.owner_user_id!==ownerId||
+         saved.data.status!=="DRAFT"||saved.data.server_enforced!==false){
+        setDraftStatus("FAILED");return;
+      }
+      setDraftStatus(edits.current===revision?"SAVED":"MODIFIED");
+    }catch{setDraftStatus("FAILED");}
+  };
+  const update=(field:"riskPerTradePct"|"dailyStopPct"|"grossExposurePct",value:number)=>{
+    changed();setSelection(prev=>({...prev,[field]:Number(value.toFixed(4))}));
+  };
+  const toggleSymbol=(symbol:HelixPaperSymbol)=>{changed();setSelection(prev=>{
     const symbols=prev.symbols.includes(symbol)?
       prev.symbols.filter(v=>v!==symbol):[...prev.symbols,symbol];
     return symbols.length?{...prev,symbols}:prev;
-  });
+  });};
   const parameters=([
     ["riskPerTradePct",t.risk,.01,preset.maxRiskPerTradePct,.01],
     ["dailyStopPct",t.daily,.1,preset.maxDailyStopPct,.1],
@@ -92,7 +189,7 @@ export function VetoHelixRiskMandate({ru}:Props){
       const m=HELIX_RISK_PRESETS[id];
       return <button type="button" key={id} aria-pressed={selection.mode===id}
         className={"vhr-preset"+(selection.mode===id?" is-selected":"")}
-        onClick={()=>setSelection(createHelixRiskSelection(id))}>
+        onClick={()=>{changed();setSelection(createHelixRiskSelection(id));}}>
         <span className="vhr-code">HELIX / {id.replaceAll("_"," ")}</span>
         <strong>{t.modes[id][0]}</strong><small>{t.modes[id][1]}</small>
         <span className="vhr-preset-foot">{m.maxRiskPerTradePct}% / TRADE · {m.maxDailyStopPct}% / DAY</span>
@@ -119,7 +216,7 @@ export function VetoHelixRiskMandate({ru}:Props){
             onClick={()=>toggleSymbol(m)}>{m}</button>)}</div></div>
         <div className="vhr-picker"><span>{t.direction}</span><div>{directions.map(d=>
           <button type="button" key={d} aria-pressed={selection.direction===d}
-            onClick={()=>setSelection(p=>({...p,direction:d}))}>{t.side[d]}</button>)}</div></div>
+            onClick={()=>{changed();setSelection(p=>({...p,direction:d}));}}>{t.side[d]}</button>)}</div></div>
       </div>
       <aside className="vhr-outcome">
         <div className="vhr-section-label"><Shield size={15}/>{t.preview}</div>
@@ -138,6 +235,21 @@ export function VetoHelixRiskMandate({ru}:Props){
         <p className="vhr-warning"><AlertTriangle size={16}/>{t.warning}</p>
       </aside>
     </div>
+    <div className="vhr-draft-controls">
+      <span role="status" className="vhr-draft-status">
+        {draftStatus==="SAVED"?t.saved:draftStatus==="MODIFIED"?t.modified:
+         draftStatus==="CHECKING"?t.checking:draftStatus==="SIGNED_OUT"?t.signIn:
+         draftStatus==="UNAVAILABLE"?t.unavailable:draftStatus==="FAILED"?t.failed:
+         draftStatus==="SAVING"?t.saving:t.unsaved}
+      </span>
+      <button className="vhr-save" type="button"
+        disabled={!result.accepted||!ownerId||
+          ["CHECKING","SAVING","UNAVAILABLE","SIGNED_OUT","SAVED"].includes(draftStatus)}
+        onClick={()=>void saveDraft()}>
+        <LockKeyhole size={14}/>{draftStatus==="SAVING"?t.saving:t.save}
+      </button>
+    </div>
+    <p className="vhr-draft-note">{t.noApply}</p>
     <footer className="vhr-foot"><Shield size={17}/>
       <p><strong>{t.restriction}</strong> {t.unsaved}</p>
       <span>PAPER PREVIEW ONLY</span>

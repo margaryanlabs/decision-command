@@ -45,6 +45,16 @@ export type HelixPaperTickResult={
   sourceIndependentlyAttested:false;
   liveTradingEligible:false;
 };
+export type HelixPaperRiskBounds={
+  riskPerTradePct:number;
+  dailyStopPct:number;
+  peakDrawdownPct:number;
+  grossExposurePct:number;
+  maximumHoldingHours:number;
+  maxSpreadBps:number;
+  minimumBookDepthUsd:number;
+  direction:"BOTH"|"LONG_ONLY"|"SHORT_ONLY";
+};
 export const HELIX_PAPER_POLICY=Object.freeze({
   maxTickAgeMs:20_000,maxSpreadBps:12,requiredDepthUsd:100_000,
   maximumDailyDrawdownPct:1.5,maximumPeakDrawdownPct:6,
@@ -60,15 +70,22 @@ const positive=(x:unknown):x is number=>finite(x)&&x>0;
 const validId=(x:unknown):x is string=>typeof x==="string"&&/^[A-Za-z0-9_-]{8,128}$/.test(x);
 const utcDay=(at:number)=>Math.floor(at/86_400_000);
 const directional=(side:HelixSide)=>side==="LONG"?1:-1;
-function quoteOk(q:HelixPaperQuote,run:HelixPaperRun):string|null{
+function quoteOk(q:HelixPaperQuote,run:HelixPaperRun,
+  limits:HelixPaperRiskBounds|null):string|null{
   if(!q||!Number.isSafeInteger(q.at)||q.at<=0||!Number.isSafeInteger(q.sourceAt)||
     q.sourceAt>q.at||q.at-q.sourceAt>HELIX_PAPER_POLICY.maxTickAgeMs||
     ![q.bid,q.ask,q.bidDepthUsd,q.askDepthUsd].every(finite)||
     q.bid<=0||q.ask<=q.bid||q.bidDepthUsd<=0||q.askDepthUsd<=0)
     return "UNTRUSTED_OR_STALE_BOOK";
+  // A fresh but illiquid/wide-spread quote must NEVER veto a protective
+  // exit of an already open Paper position. It is modeled at the observed
+  // adverse bid/ask, never at the ideal stop. Thin books veto NEW entries.
+  if(run.open)return null;
   const spread=(q.ask-q.bid)*10_000/((q.ask+q.bid)/2);
-  if(spread>HELIX_PAPER_POLICY.maxSpreadBps ||
-     q.bidDepthUsd+q.askDepthUsd<HELIX_PAPER_POLICY.requiredDepthUsd)
+  if(spread>Math.min(HELIX_PAPER_POLICY.maxSpreadBps,
+                   limits?.maxSpreadBps??HELIX_PAPER_POLICY.maxSpreadBps) ||
+     q.bidDepthUsd+q.askDepthUsd<Math.max(HELIX_PAPER_POLICY.requiredDepthUsd,
+                    limits?.minimumBookDepthUsd??HELIX_PAPER_POLICY.requiredDepthUsd))
     return "LIQUIDITY_OR_SPREAD_VETO";
   // Never block protective exits just because the quote gaps through a stop.
   // Caller can separately classify this as a market-stress incident.
@@ -137,11 +154,26 @@ function closePaper(run:HelixPaperRun,q:HelixPaperQuote,reason:string,
  * is deliberate: this simulator has a separate internal paper policy only.
  */
 export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
-  verdict:HelixResearchVerdict|null,decisionId:string|null):HelixPaperTickResult{
+  verdict:HelixResearchVerdict|null,decisionId:string|null,
+  risk:HelixPaperRiskBounds|null=null):HelixPaperTickResult{
+  const riskOk=!risk||(
+    Number.isFinite(risk.riskPerTradePct)&&risk.riskPerTradePct>0&&
+    risk.riskPerTradePct<=0.25&&Number.isFinite(risk.dailyStopPct)&&
+    risk.dailyStopPct>0&&risk.dailyStopPct<=1.5&&
+    Number.isFinite(risk.peakDrawdownPct)&&risk.peakDrawdownPct>0&&
+    risk.peakDrawdownPct<=6&&Number.isFinite(risk.grossExposurePct)&&
+    risk.grossExposurePct>0&&risk.grossExposurePct<=25&&
+    Number.isFinite(risk.maximumHoldingHours)&&
+    risk.maximumHoldingHours>0&&risk.maximumHoldingHours<=72&&
+    Number.isFinite(risk.maxSpreadBps)&&risk.maxSpreadBps>0&&
+    risk.maxSpreadBps<=12&&Number.isFinite(risk.minimumBookDepthUsd)&&
+    risk.minimumBookDepthUsd>=100000&&
+    ["BOTH","LONG_ONLY","SHORT_ONLY"].includes(risk.direction));
+  const activeRisk=riskOk?risk:null;
   if(!boundedRun(run))return returnResult(run,"BLOCKED","RISK_HALT","CORRUPT_RUN_STATE");
   if(!q||!Number.isSafeInteger(q.at)||q.at<=0)return returnResult(run,"BLOCKED","WAIT","INVALID_TICK");
   if(q.at<=run.lastTickAt)return returnResult(run,"DUPLICATE","WAIT","NON_MONOTONIC_OBSERVATION");
-  const badQuote=quoteOk(q,run);
+  const badQuote=quoteOk(q,run,activeRisk);
   if(badQuote)return returnResult(run,"BLOCKED","WAIT",badQuote);
   const equity=markEquity(run,q);
   if(!finite(equity))return returnResult(run,"BLOCKED","RISK_HALT","NONFINITE_MARK_EQUITY");
@@ -149,15 +181,18 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
   const high=Math.max(run.highWaterUsd,equity);
   const dailyLoss=(openingEquity-equity)/openingEquity*100;
   const peakLoss=(high-equity)/high*100;
-  const halt=dailyLoss>=HELIX_PAPER_POLICY.maximumDailyDrawdownPct||
-    peakLoss>=HELIX_PAPER_POLICY.maximumPeakDrawdownPct;
+  const halt=dailyLoss>=Math.min(HELIX_PAPER_POLICY.maximumDailyDrawdownPct,
+    activeRisk?.dailyStopPct??HELIX_PAPER_POLICY.maximumDailyDrawdownPct)||
+    peakLoss>=Math.min(HELIX_PAPER_POLICY.maximumPeakDrawdownPct,
+      activeRisk?.peakDrawdownPct??HELIX_PAPER_POLICY.maximumPeakDrawdownPct);
   const p=run.open;
   // Protective exits have priority over the strategy, and fill at observed
   // adverse bid/ask, never at the idealized stop level after a price gap.
   if(p){
     const exitQuote=p.side==="LONG"?q.bid:q.ask;
     const hitStop=p.side==="LONG"?exitQuote<=p.stop:exitQuote>=p.stop;
-    const expired=q.at-p.openedAt>=HELIX_PAPER_POLICY.maximumPositionHours*3_600_000;
+    const expired=q.at-p.openedAt>=Math.min(HELIX_PAPER_POLICY.maximumPositionHours,
+      activeRisk?.maximumHoldingHours??HELIX_PAPER_POLICY.maximumPositionHours)*3_600_000;
     const alreadyHalted=run.status==="RISK_HALTED";
     if(hitStop||halt||expired||alreadyHalted)return closePaper(run,q,
       hitStop?"STOP_AT_OBSERVED_BOOK":halt?"DRAWDOWN_POLICY_EXIT":
@@ -169,6 +204,14 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
       dayStartEquityUsd:openingEquity,highWaterUsd:high,
       lastTickAt:q.at,sequence:run.sequence+1};
     return returnResult(run,"RECORDED","RISK_HALT","DRAWDOWN_POLICY",next,null,equity);
+  }
+  // A malformed account risk input cannot grant entry; protective CLOSE
+  // above stays available under the global hard ceiling policy.
+  if(!riskOk&&!p){
+    const next={...run,lastTickAt:q.at,sequence:run.sequence+1,
+      dayUtc:day,dayStartEquityUsd:openingEquity,highWaterUsd:high};
+    return returnResult(run,"RECORDED","WAIT","INVALID_BOUND_RISK_MANDATE",
+      next,null,equity);
   }
   // Paused runs still pass through protective close above but never open.
   if(run.status!=="RUNNING"||p){
@@ -191,6 +234,13 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     return returnResult(run,"RECORDED","WAIT","NO_VERIFIED_ENTRY_CANDIDATE",next,null,equity);
   }
   const side=verdict.side;
+  if((activeRisk?.direction==="LONG_ONLY"&&side!=="LONG")||
+     (activeRisk?.direction==="SHORT_ONLY"&&side!=="SHORT")){
+    const next={...run,lastTickAt:q.at,sequence:run.sequence+1,
+      dayUtc:day,dayStartEquityUsd:openingEquity,highWaterUsd:high};
+    return returnResult(run,"RECORDED","WAIT","OWNER_DIRECTION_FILTER",
+      next,null,equity);
+  }
   if(side==="LONG"&&verdict.state!=="CANDIDATE_LONG"||
      side==="SHORT"&&verdict.state!=="CANDIDATE_SHORT"||
      side==="LONG"&&verdict.invalidation>=q.bid||
@@ -207,11 +257,13 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
   }
   const maximumNotional=Math.min(
     verdict.maximumNotionalUsd,
-    equity*HELIX_PAPER_POLICY.maximumPositionNotionalPct/100);
+    equity*Math.min(HELIX_PAPER_POLICY.maximumPositionNotionalPct,
+      activeRisk?.grossExposurePct??HELIX_PAPER_POLICY.maximumPositionNotionalPct)/100);
   const stopCostFraction=Math.abs(entry-verdict.invalidation)/entry+
     2*(HELIX_PAPER_POLICY.assumedTakerFeeBps+
       HELIX_PAPER_POLICY.assumedAdverseSlippageBps)/10_000;
-  const hardRiskCap=equity*HELIX_PROTOCOL.maxRiskPct/100;
+  const hardRiskCap=equity*Math.min(HELIX_PROTOCOL.maxRiskPct,
+    activeRisk?.riskPerTradePct??HELIX_PROTOCOL.maxRiskPct)/100;
   const notional=Math.min(maximumNotional,
     Math.min(verdict.riskBudgetUsd,hardRiskCap)/stopCostFraction);
   if(!finite(notional)||notional<HELIX_PAPER_POLICY.minimumPositionUsd){

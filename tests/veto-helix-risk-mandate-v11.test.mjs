@@ -86,7 +86,7 @@ test("HELIX manual lower risk and direction/market limits are preserved",()=>{
   assert.ok(r.estimated.maxNotionalUsd<=1400);
   assert.equal(r.estimated.dailyCircuitBreakerUsd,80);
 });
-test("HELIX premium settings UI is local-only and never claims it saved a config",()=>{
+test("HELIX premium settings UI persists owner-scoped DRAFT but never applies live Paper policy",()=>{
   const ui=readFileSync("src/components/charts/veto-helix-risk-mandate.tsx","utf8");
   const collection=readFileSync("src/components/charts/veto-helix-collection.tsx","utf8");
   assert.match(ui,/assessHelixRiskMandate/);
@@ -95,7 +95,12 @@ test("HELIX premium settings UI is local-only and never claims it saved a config
   assert.match(ui,/onChange/);
   assert.match(ui,/PREVIEW|ПРЕДПРОСМОТР/);
   assert.match(ui,/не сохранены|not saved/);
-  assert.doesNotMatch(ui,/\.rpc\(|\.insert\(|\.upsert\(|placeOrder|apiSecret|localStorage/);
+  assert.match(ui,/vc_helix_paper_risk_drafts/);
+  assert.match(ui,/\.upsert\(/);
+  assert.match(ui,/getUser\(/);
+  assert.match(ui,/status:"DRAFT",server_enforced:false/);
+  assert.match(ui,/riskDraftState|draftStatus/);
+  assert.doesNotMatch(ui,/\.rpc\(|placeOrder|apiSecret|localStorage|vc_helix_paper_qa_pilot_start/);
   assert.match(collection,/VetoHelixRiskMandate/);
   assert.match(collection,/<VetoHelixRiskMandate ru=\{ru\}\/>/);
   const css=readFileSync("src/components/charts/veto-helix-risk-mandate.css","utf8");

@@ -13,6 +13,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.111.0";
 import {captureBinanceHelixSnapshot} from "../../../src/domain/veto-helix-binance-feed.ts";
 import {captureHelixSettledFunding} from "../../../src/domain/veto-helix-funding-feed.ts";
 import {stageHelixPaperFunding} from "../../../src/domain/veto-helix-funding-staging.ts";
+import {parseHelixBoundRisk} from "../../../src/domain/veto-helix-runtime-risk.ts";
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
 
@@ -198,8 +199,9 @@ Deno.serve(async(request:Request)=>{
     catch{sourcesFailed.push(symbol);}
   }));
   let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
-    withheldForFunding=0;
-  for(const run of approved){
+    withheldForFunding=0,haltedOnRiskContract=0;
+  for(const discovered of approved){
+    let run=discovered;
     const sample=snapshot.get(run.symbol);
     if(!sample){
       blocked++;
@@ -218,19 +220,40 @@ Deno.serve(async(request:Request)=>{
       else failed++;
       continue;
     }
+    // Only a service-owned immutable snapshot can influence execution policy.
+    // Missing/invalid risk means NO new Paper entries; any open position
+    // gets an audited halt, then a protective exit on a healthy quote.
+    const mandateRow=await db.from("vc_helix_paper_risk_snapshots")
+      .select("run_id,owner_user_id,protocol_version,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,symbols,direction,peak_drawdown_pct,max_trades_per_day,maximum_holding_hours,maximum_spread_bps,minimum_book_depth_usd,leverage,paper_only")
+      .eq("run_id",run.runId).maybeSingle();
+    const bound=mandateRow.error?null:
+      parseHelixBoundRisk(mandateRow.data,run);
+    if(!bound){
+      const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
+        p_run_id:run.runId,p_reason:"HELIX_QA_BOUND_RISK_MANDATE_UNAVAILABLE",
+      });
+      const state=(halt.data as {state?:unknown}|null)?.state;
+      if(halt.error||(state!=="RISK_HALTED"&&state!=="ALREADY_HALTED")){
+        failed++;continue;
+      }
+      haltedOnRiskContract++;
+      if(!run.open){blocked++;continue;}
+      try{run=(await readTrustedRun(db,run)).run;}
+      catch{failed++;continue;}
+    }
     // Fresh decision is bound to this run's own modeled equity, not a user
     // or browser-supplied capital number.
     const frame={...sample.frame,equityUsd:run.balanceUsd};
     const verdict=evaluateHelixResearch(frame);
     const decisionId="helix_"+run.runId.replaceAll("-","")+"_"+String(verdict.evidenceTime??sample.quote.sourceAt);
-    let transition=advanceHelixPaper(run,sample.quote,verdict,decisionId);
+    let transition=advanceHelixPaper(run,sample.quote,bound?verdict:null,decisionId,bound);
     if(transition.state==="DUPLICATE"){duplicate++;continue;}
     if(transition.state==="BLOCKED"){blocked++;continue;}
     // Without an independently reconciled funding ledger, opening a
     // perpetual Paper position would produce materially incomplete PnL.
     // Record an explicit WAIT veto instead. Protective CLOSE is unaffected.
     if(transition.action==="OPEN"&&!HELIX_FUNDING_LEDGER_VERIFIED){
-      const withheld=advanceHelixPaper(run,sample.quote,null,null);
+      const withheld=advanceHelixPaper(run,sample.quote,null,null,bound);
       if(withheld.state!=="RECORDED"||withheld.action!=="WAIT"){
         failed++;continue;
       }
@@ -268,6 +291,6 @@ Deno.serve(async(request:Request)=>{
   return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     fundingRecorded,fundingFailed,
-    withheldForFunding,sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
+    withheldForFunding,haltedOnRiskContract,sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
     failed||sourcesFailed.length||fundingFailed?503:200);
 });

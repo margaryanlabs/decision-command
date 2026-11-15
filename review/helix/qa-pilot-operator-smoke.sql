@@ -19,6 +19,8 @@ INSERT INTO public.vc_helix_qa_pilot_invites(
   owner_user_id,operator_label,expires_at)
 VALUES('90000000-0000-4000-8000-000000000051',
   'QA operator acceptance test',clock_timestamp()+interval '1 hour');
+INSERT INTO public.vc_helix_paper_risk_drafts(owner_user_id,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,symbols,direction)
+VALUES('90000000-0000-4000-8000-000000000051','BALANCED',0.10,1,12,ARRAY['BTC']::text[],'BOTH');
 UPDATE public.vc_helix_qa_pilot_gate SET enabled=true,updated_at=clock_timestamp()
 WHERE id=true;
 DO $test$
