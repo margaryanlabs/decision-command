@@ -62,3 +62,19 @@ test("V197 ambiguous submission always requires reconciliation and no live-money
  assert.match(bridge,/sameSpotExecutionQuantity\(storedFill,status\.executedQuantity\)/);
  assert.match(policy,/VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false/);
 });
+
+test("V197 stale OPEN/UNKNOWN snapshots use persisted execution truth without false incident",()=>{
+ assert.match(bridge,/if\(status\.state==="UNKNOWN"\|\|status\.state==="OPEN"\)/);
+ assert.match(bridge,/previous==="PARTIALLY_FILLED"&&status\.state==="OPEN"/);
+ assert.match(bridge,/PERSISTED_NON_REGRESSING_OBSERVATION/);
+ assert.match(bridge,/sameSpotExecutionQuantity\(storedFill,status\.executedQuantity\)/);
+ assert.match(bridge,/EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED/);
+ assert.match(bridge,/INCIDENT_HALT_UNCONFIRMED/);
+});
+test("V197 owner-only API serializes unresolved incident summary, not secrets",()=>{
+ assert.match(bridge,/\.from\("vc_live_exchange_incidents"\)/);
+ assert.match(bridge,/\.select\("account_id,client_order_id,code,occurrences,first_seen,last_seen"\)/);
+ assert.match(bridge,/incidents:incidents\.data\?\?\[\]/);
+ assert.match(bridge,/\.is\("resolved_at",null\)/);
+ assert.match(ui,/executionIncidents\.slice\(0,3\)/);
+});
