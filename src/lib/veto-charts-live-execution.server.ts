@@ -52,6 +52,19 @@ function decrypt(account:AccountRow):ExchangeCredentials{
   throw Error("VAULT_INVALID_CREDENTIALS");
  return c;
 }
+export async function limitChartsExchangeAction(ownerId:string,action:string):
+ Promise<"ALLOW"|"RATE_LIMIT"|"UNAVAILABLE">{
+ if(!safeId(ownerId)||!available())return "UNAVAILABLE";
+ if(!["connect","quote","preview","submit","reconcile"].includes(action))
+  return "UNAVAILABLE";
+ try{
+  const {data,error}=await db().rpc("vc_live_rate_limit",{
+   p_owner_id:ownerId,p_action:action,
+  });
+  if(error)return "UNAVAILABLE";
+  return data===true?"ALLOW":data===false?"RATE_LIMIT":"UNAVAILABLE";
+ }catch{return "UNAVAILABLE";}
+}
 export function chartsTradingReady(mode:LiveMode){
  return available()&&liveTradingHostEnabled(mode);
 }
