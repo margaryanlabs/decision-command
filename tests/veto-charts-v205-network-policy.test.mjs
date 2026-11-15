@@ -52,6 +52,26 @@ test("V205 keeps expected Binance Spot/USD-M catalog probes offline as unavailab
     "https://data-api.binance.vision.evil.example/api/v3/exchangeInfo","GET",origin),"BLOCK");
 });
 
+test("V205 locally closes only the expected Hyperliquid public trade/book WebSocket",()=>{
+  const known="wss://api.hyperliquid.xyz/ws";
+  assert.equal(classifyV205QaRequest(known,"WEBSOCKET",origin),"FIXTURE_UNAVAILABLE");
+  for(const url of [
+    "wss://api.hyperliquid.xyz/ws?token=secret",
+    "wss://api.hyperliquid.xyz/ws/extra",
+    "wss://api.hyperliquid.xyz/info",
+    "wss://api.hyperliquid.xyz/exchange",
+    "wss://api.hyperliquid.xyz.evil.example/ws",
+    "ws://api.hyperliquid.xyz/ws",
+    "wss://api.bybit.com/v5/public/linear",
+  ]){
+    assert.equal(classifyV205QaRequest(url,"WEBSOCKET",origin),"BLOCK",url);
+  }
+  for(const method of ["GET","POST","PUT"]){
+    assert.equal(classifyV205QaRequest(known,method,origin),"BLOCK",
+      "a WebSocket fixture must never authorize an HTTP request");
+  }
+});
+
 test("V205 blocks auth, billing, unmocked exchanges and non-http destinations",()=>{
   for(const destination of [
     "https://example.supabase.co/auth/v1/otp",
@@ -77,6 +97,10 @@ test("V205 real React browser test blocks all nonfixture requests and records ex
   assert.match(browser,/context\.route\("\*\*\/\*",route=>\{/);
   assert.match(browser,/serviceWorkers:"block"/);
   assert.match(browser,/context\.routeWebSocket\("\*\*\/\*",socket=>\{/);
+  assert.match(browser,/classifyV205QaRequest\(url,"WEBSOCKET",address\)/);
+  assert.match(browser,/fixtureCalls\.marketStream\+\+/);
+  assert.match(browser,/assert\.ok\(fixtureCalls\.marketStream>0/);
+  assert.match(browser,/assert\.notEqual\(\(await stream\.innerText\(\)\)\.trim\(\),"LIVE"/);
   assert.match(browser,/socket\.close\(\)/);
   assert.match(browser,/if\(policy==="LOCAL"\)return route\.continue\(\)/);
   assert.match(browser,/if\(policy==="FIXTURE_UNAVAILABLE"\)\{/);
