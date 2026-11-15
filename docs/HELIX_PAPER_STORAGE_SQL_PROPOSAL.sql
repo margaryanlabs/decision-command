@@ -82,7 +82,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
   SELECT COALESCE(pg_catalog.jsonb_agg(state_jsonb ORDER BY updated_at,id),'[]'::jsonb)
   FROM (SELECT state_jsonb,updated_at,id
     FROM public.vc_helix_paper_runs
-    WHERE status IN ('RUNNING','PAUSED','RISK_HALTED')
+    WHERE status='RUNNING' OR
+      (status IN ('PAUSED','RISK_HALTED') AND
+       jsonb_typeof(state_jsonb->'open')='object')
     ORDER BY updated_at,id LIMIT 13) r
 $$;
 REVOKE ALL ON FUNCTION public.vc_helix_paper_worker_list()
