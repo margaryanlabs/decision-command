@@ -21,6 +21,45 @@ const labels: Record<V168Reason, {ru:string; en:string}> = {
 const at = (time: number | null) => time !== null && Number.isFinite(time) ?
   new Date(time).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "—";
 const currency = (n: number) => "$" + n.toLocaleString("en-US", {maximumFractionDigits:2});
+
+/** Trader-facing language is a projection of the existing immutable V168 verdict. */
+const regimeLabel=(regime:V168ProtocolResult["regime"],ru:boolean)=>{
+  if(regime==="UPTREND")return ru?"Восходящий":"Uptrend";
+  if(regime==="DOWNTREND")return ru?"Нисходящий":"Downtrend";
+  if(regime==="UNDETERMINED")return ru?"Без подтверждённого тренда":"No confirmed trend";
+  return ru?"Нет подтверждённых данных":"Not verified";
+};
+const statusLabel=(result:V168ProtocolResult,ru:boolean)=>{
+  if(result.status==="WITHHELD")return ru?"Данные не подтверждены":"Data not verified";
+  if(result.status==="NO_TRADE")return ru?"Нет основания для входа":"No valid entry";
+  return ru?"Гипотеза для проверки":"Research candidate";
+};
+const nextReview=(result:V168ProtocolResult,ru:boolean)=>{
+  if(result.status==="WITHHELD")return ru
+    ?"Нужно подтвердить источник, целостность истории и закрытие свечей. До этого любые выводы заблокированы."
+    :"Verify the feed, complete candle history and closed-bar timestamps before using this result.";
+  switch(result.reason){
+    case "REGIME_NOT_UPTREND":return ru
+      ?"Метод рассчитан на подтверждённый восходящий дневной тренд. Сейчас этот фильтр не пройден; дождитесь нового закрытого среза."
+      :"This method requires a confirmed daily uptrend. The filter is not met; review again after new closed bars.";
+    case "VOLATILITY_OUTSIDE_RESEARCH_RANGE":return ru
+      ?"Проверьте изменение волатильности относительно цены. Пока она вне исследовательского диапазона модели."
+      :"Monitor volatility relative to price; it currently falls outside the research model's limits.";
+    case "NO_ADAPTIVE_TREND_CONFIRMATION":return ru
+      ?"Модель ждёт закрытого 4H-восстановления выше EMA 20 с улучшением направления средней. Условия ещё не совпали."
+      :"A closed 4h recovery above EMA 20 with a rising average is required; it has not been observed.";
+    case "NO_CONFIRMED_BREAKOUT":return ru
+      ?"Не подтверждено закрытие 4H выше предыдущего диапазона с достаточным объёмом. Пробой пока не доказан."
+      :"A closed 4h bar above the prior range with sufficient volume is needed. Breakout remains unconfirmed.";
+    case "CANDIDATE_FOR_RESEARCH_ONLY":return ru
+      ?"Следующий этап — независимая проверка истории, издержек и forward-наблюдений. Это ещё не разрешение торговать."
+      :"Next: independent history, transaction costs and forward validation. This is not permission to trade.";
+    default:return ru
+      ?"Пересмотрите источник и условия модели после следующей подтверждённой закрытой свечи."
+      :"Review the source and the strategy conditions after the next verified closed bar.";
+  }
+};
+
 export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
   results: readonly V168ProtocolResult[]; ru:boolean;
   receipts?: readonly V170ResearchReceipt[];
@@ -49,57 +88,88 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
       {ru?"Проверенных результатов исследования пока нет. Ничего не дорисовываем.":
         "No verified research readout yet. Missing data is never synthesized."}
     </div>:<div className="v168-strategy-grid">
-      {results.map(result=>{
+      {results.map((result,index)=>{
         const receipt=receipts?.find(item=>item.evaluation.protocol===result.protocol)??null;
-        return <article className="v168-strategy-card" key={result.protocol}
-        data-v168-status={result.status}>
-        <div className="v168-card-top">
-          <div><span className="v168-protocol-id">{result.version}</span>
+        const candidate=result.status==="RESEARCH_CANDIDATE";
+        const eligible=result.status!=="WITHHELD";
+        return <article className="v168-strategy-card v188-strategy-card" key={result.protocol}
+          data-v168-status={result.status} data-v188-trader-card>
+          <div className="v188-card-heading">
+            <span className="v188-card-number">{ru?"МЕТОД":"METHOD"} {String(index+1).padStart(2,"0")} / 02</span>
+            <span className="v168-state" data-v188-research-state>
+              {result.status==="WITHHELD"?"WITHHELD":
+                result.status==="NO_TRADE"?"NO TRADE":"RESEARCH ONLY"}
+            </span>
+          </div>
+          <div className="v188-card-title">
             <h4>{result.protocol==="ADAPTIVE_TREND"?"Adaptive Trend":"Confirmed Breakout"}</h4>
+            <p>{result.protocol==="ADAPTIVE_TREND"
+              ?(ru?"Проверка тренда и возврата импульса":"Trend and momentum recovery review")
+              :(ru?"Проверка пробоя диапазона и объёма":"Range breakout and volume review")}</p>
           </div>
-          <span className="v168-state">{result.status==="WITHHELD"?"WITHHELD":
-            result.status==="NO_TRADE"?"NO TRADE":"RESEARCH ONLY"}</span>
-        </div>
-        <p className="v168-explanation" role="status">{labels[result.reason]?.[ru?"ru":"en"]??"—"}</p>
-        <dl className="v168-facts">
-          <div><dt>{ru?"Рыночный режим":"Regime"}</dt>
-            <dd>{result.regime??"—"}</dd></div>
-          <div><dt>{ru?"Закрытие 4H":"4H closed"}</dt>
-            <dd>{at(result.fourHourClosedAt)}</dd></div>
-          <div><dt>{ru?"Наблюдаемая цена":"Observed close"}</dt>
-            <dd>{result.observationClose===null?"—":formatVetoPrice(result.observationClose)}</dd></div>
-          <div><dt>{ru?"ATR 14 · 4H":"ATR 14 · 4H"}</dt>
-            <dd>{result.fourHourAtr14===null?"—":formatVetoPrice(result.fourHourAtr14)}</dd></div>
-          <div><dt>{ru?"Модельная граница отмены":"Model invalidation"}</dt>
-            <dd>{result.invalidationReference===null?"—":formatVetoPrice(result.invalidationReference)}</dd></div>
-          <div><dt>{ru?"Исходный рынок":"Source instrument"}</dt>
-            <dd className="v168-source-id">{result.instrumentId}</dd></div>
-        </dl>
-        {result.sizing&&<div className="v168-risk-summary">
-          <span>{ru?"Гипотетический потолок позиции":"Hypothetical position ceiling"}</span>
-          <strong>{currency(result.sizing.estimatedNotionalUsd)}</strong>
-          <small>{ru?"Издержки туда-обратно":"Round-trip modeled costs"}:
-            {" "}{result.sizing.modeledRoundTripCostBps.toFixed(0)} bps ·
-            {" "}{ru?"Без гэпов и рисков исполнения":"Excludes gap/execution risk"}</small>
-        </div>}
-        <div className="v170-local-proof" data-v170-local-proof>
-          <div>
-            <small>{ru?"Паспорт исследования · SHA-256":"Research receipt · SHA-256"}</small>
-            <strong>{receipt?receipt.decisionId:"—"}</strong>
-            <span>{receipt
-              ?(ru?"Локальная проверка целостности. Не сохранено на сервере.":
-                  "Local integrity record only. Not server-persisted.")
-              :(ru?"Паспорт недоступен. Результат не зарегистрирован.":
-                  "No integrity receipt available. Research not registered.")}</span>
+          <div className="v188-verdict" role="status" data-v188-verdict={result.status}>
+            <span>{ru?"ВЫВОД VETO":"VETO VERDICT"}</span>
+            <strong>{statusLabel(result,ru)}</strong>
+            <p className="v168-explanation">{labels[result.reason]?.[ru?"ru":"en"]??"—"}</p>
           </div>
-          {receipt&&<button type="button" onClick={()=>download(receipt)}>
-            {ru?"Экспорт JSON":"Export JSON"}
-          </button>}
-        </div>
-        <footer>{ru?
-          "Не доказательство доходности, не сигнал к ордеру и не доступ к Live. Нет PnL без реальных записей.":
-          "No proven edge, order instruction or Live eligibility. No PnL without recorded evidence."}</footer>
-      </article>})}
+          <dl className="v188-key-facts">
+            <div><dt>{ru?"Режим рынка":"Market regime"}</dt>
+              <dd>{regimeLabel(result.regime,ru)}</dd></div>
+            <div><dt>{ru?"Последняя цена закрытия":"Observed close"}</dt>
+              <dd>{result.observationClose===null?"—":formatVetoPrice(result.observationClose)}</dd></div>
+          </dl>
+          <div className="v188-next-check">
+            <span>{candidate?(ru?"ЧТО ЕЩЁ НУЖНО ДОКАЗАТЬ":"WHAT STILL NEEDS PROOF")
+              :eligible?(ru?"ПОЧЕМУ СЕЙЧАС ЖДЁМ":"WHY WE WAIT")
+              :(ru?"ЧТО НЕОБХОДИМО ПРОВЕРИТЬ":"REQUIRED VERIFICATION")}</span>
+            <p>{nextReview(result,ru)}</p>
+          </div>
+          {result.sizing&&<div className="v168-risk-summary">
+            <span>{ru?"Модельный предел позиции, не ордер":"Illustrative position ceiling, not an order"}</span>
+            <strong>{currency(result.sizing.estimatedNotionalUsd)}</strong>
+            <small>{ru?"Расчётные издержки":"Modeled round-trip costs"}:
+              {" "}{result.sizing.modeledRoundTripCostBps.toFixed(0)} bps ·
+              {" "}{ru?"Исключены гэпы и реальные риски исполнения":"Gap and live execution risk excluded"}</small>
+          </div>}
+          <details className="v188-evidence-details" data-v188-evidence-details>
+            <summary>{ru?"Данные, методика и экспорт исследования":"Evidence, method and export"}
+              <span aria-hidden="true">+</span></summary>
+            <div className="v188-evidence-body">
+              <dl className="v168-facts">
+                <div><dt>{ru?"Рыночный режим":"Regime"}</dt>
+                  <dd>{result.regime??"—"}</dd></div>
+                <div><dt>{ru?"Закрытие 4H":"4H closed"}</dt>
+                  <dd>{at(result.fourHourClosedAt)}</dd></div>
+                <div><dt>{ru?"Наблюдаемая цена":"Observed close"}</dt>
+                  <dd>{result.observationClose===null?"—":formatVetoPrice(result.observationClose)}</dd></div>
+                <div><dt>{ru?"ATR 14 · 4H":"ATR 14 · 4H"}</dt>
+                  <dd>{result.fourHourAtr14===null?"—":formatVetoPrice(result.fourHourAtr14)}</dd></div>
+                <div><dt>{ru?"Модельная граница отмены":"Model invalidation"}</dt>
+                  <dd>{result.invalidationReference===null?"—":formatVetoPrice(result.invalidationReference)}</dd></div>
+                <div><dt>{ru?"Источник и инструмент":"Source instrument"}</dt>
+                  <dd className="v168-source-id">{result.instrumentId}</dd></div>
+              </dl>
+              <div className="v170-local-proof" data-v170-local-proof>
+                <div>
+                  <small>{ru?"Технический паспорт · SHA-256":"Technical receipt · SHA-256"}</small>
+                  <strong>{receipt?receipt.decisionId:"—"}</strong>
+                  <span>{receipt
+                    ?(ru?"Подтверждена локальная целостность; не сохранено на сервере.":
+                        "Local integrity only; not server-persisted.")
+                    :(ru?"Паспорт недоступен. Результат не зарегистрирован.":
+                        "No receipt. Research not registered.")}</span>
+                </div>
+                {receipt&&<button type="button" onClick={()=>download(receipt)}>
+                  {ru?"Экспорт JSON":"Export JSON"}
+                </button>}
+              </div>
+              <p className="v188-method-code">{ru?"Версия методики":"Protocol version"}: {result.version}</p>
+            </div>
+          </details>
+          <footer>{ru?
+            "Исследовательская оценка, не торговый сигнал. Доходность не подтверждена.":
+            "Research readout, not an order signal. Profitability has not been established."}</footer>
+        </article>})}
     </div>}
   </section>;
 }

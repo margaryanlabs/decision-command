@@ -126,7 +126,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
     <button type="button" className="v169-research-toggle"
       aria-expanded={expanded} aria-controls="v169-research-panel"
       onClick={()=>setExpanded(value=>!value)}>
-      <span className="v169-research-mark">VETO <i>/</i> STRATEGY PROOF</span>
+      <span className="v169-research-mark">VETO <i>/</i> {ru?"ПРОВЕРКА СТРАТЕГИЙ":"STRATEGY PROOF"}</span>
       <span className="v169-toggle-right">
         <span>{ru?"Исследование 1D + 4H":"Research 1D + 4H"}</span>
         <ChevronDown size={15} aria-hidden="true"/>
@@ -134,8 +134,8 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
     </button>
     {expanded&&<div className="v169-research-body" id="v169-research-panel">
       <p className="v169-research-explainer">
-        {ru?"Два исследовательских протокола. Закрытые свечи из выбранного источника, без доступа к Paper и Live. Не прогноз прибыли.":
-          "Two research-only protocols from selected source closed bars. No Paper or Live authority; no profit forecast."}
+        {ru?"Что действительно подтверждено закрытыми свечами, а где стратегия советует ждать. Это проверка гипотез, не торговый сигнал.":
+          "What closed bars confirm, and why a strategy may recommend waiting. Research only, not a trading signal."}
       </p>
       {!eligible?<p role="status" className="v169-blocked"><ShieldAlert size={15}/>
         {replaying?(ru?"Replay: текущие исследовательские сигналы скрыты.":"Replay: current research signals withheld."):
@@ -143,7 +143,7 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           (ru?"Поддерживаются только проверенные native BTC/ETH perpetual и Binance BTC/ETH USDT spot/perpetual.":"Only verified native BTC/ETH perpetual and Binance BTC/ETH USDT spot/perpetual supported.")}
       </p>:<>
         <div className="v169-actions">
-          <span className="v169-source-identity">{researchV169Identity(symbol,market)?.instrumentId}</span>
+          <span className="v169-source-identity">{symbol} · {market?.venue??(ru?"Рынок":"Market")} · 1D / 4H</span>
           <button type="button" disabled={state.status==="LOADING"}
             onClick={()=>setRefreshKey(key=>key+1)}>
             <RefreshCw size={14} aria-hidden="true"/>
@@ -153,10 +153,26 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
         {state.status!=="READY"||stale?
           <p role="status" className="v169-blocked"><ShieldAlert size={15}/>
             {showStatus(state,stale,ru)}
-            {state.receipt&&<span> · {state.receipt.reason}</span>}
-            {state.error&&<span> · {state.error}</span>}
+            {/* Internal provider codes belong in optional diagnostics, not customer-facing copy. */}
           </p>:
-          <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>}
+          <>
+            <div className="v188-research-verdict" role="status" data-v188-research-verdict>
+              <span>{ru?"РЕЗУЛЬТАТ ПРОВЕРКИ":"RESEARCH READOUT"}</span>
+              <strong>{results.some(r=>r.status==="RESEARCH_CANDIDATE")
+                ?(ru?"Есть гипотеза для дальнейшей проверки":"Research candidate identified")
+                :results.every(r=>r.status==="WITHHELD")
+                  ?(ru?"Недостаточно подтверждённых данных":"Insufficient verified evidence")
+                  :(ru?"Сейчас ни одна стратегия не подтвердила вход":"No strategy confirms an entry")}</strong>
+              <p>{ru?"Два подхода проверены по одним и тем же закрытым свечам. Ни один результат не открывает сделку автоматически.":
+                  "Two methods reviewed on the same closed-bar evidence. No outcome authorizes an order."}</p>
+            </div>
+            <VetoChartsV168StrategyResearch results={results} ru={ru} receipts={state.receipts}/>
+          </>}
+        <details className="v188-research-advanced" data-v188-research-advanced>
+          <summary>{ru?"Дополнительная проверка, история и технические доказательства":
+              "Additional verification, history and technical evidence"}
+            <ChevronDown size={16} aria-hidden="true"/></summary>
+          <div className="v188-research-advanced-body">
         {state.receipt?.status==="READY"&&!stale&&
           market?.venue==="Hyperliquid"&&(symbol==="BTC"||symbol==="ETH")&&
           <Suspense fallback={null}>
@@ -174,7 +190,9 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
           <VetoV174OutcomeDesk key={symbol} symbol={symbol}
             market={market} ru={ru}/>
         </Suspense>
-      </>}
+          </div>
+        </details>
+      </>
     </div>}
   </section>;
 }
