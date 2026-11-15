@@ -1,0 +1,117 @@
+import {createFileRoute} from "@tanstack/react-router";
+import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
+import {
+ connectChartsExchange,listChartsExchanges,pauseChartsExchange,
+ previewChartsSpotIntent,submitChartsSpotIntent,reconcileChartsSpotIntent,
+} from "@/lib/veto-charts-live-execution.server";
+import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
+
+/**
+ * VETO Charts SAME-ORIGIN SSR route. Never import into a static SPA bundle.
+ * TESTNET first; LIVE requires two independent server-only feature gates,
+ * manually approved owner account and atomic DB reservation.
+ */
+const HEADERS={
+ "Cache-Control":"private, no-store, max-age=0",
+ "Pragma":"no-cache",
+ "Vary":"Authorization, Origin",
+ "X-Content-Type-Options":"nosniff",
+ "Referrer-Policy":"no-referrer",
+};
+const reply=(data:object,status:number)=>Response.json(data,{status,headers:HEADERS});
+function sameOrigin(request:Request):boolean{
+ const origin=request.headers.get("origin");
+ if(origin&&origin!==new URL(request.url).origin)return false;
+ if(request.headers.get("sec-fetch-site")==="cross-site")return false;
+ return new URL(request.url).protocol==="https:"||
+  (process.env["NODE_ENV"]!=="production" &&
+   new URL(request.url).hostname==="localhost");
+}
+async function readSmallBody(request:Request){
+ if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
+  return null;
+ const reader=request.body?.getReader();if(!reader)return null;
+ let length=0;const segments:Uint8Array[]=[];
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   length+=value.length;
+   if(length>2200){await reader.cancel();return null;}
+   segments.push(value);
+  }
+  const full=new Uint8Array(length);let index=0;
+  for(const x of segments){full.set(x,index);index+=x.length;}
+  const decoded:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(full));
+  return decoded&&typeof decoded==="object"&&!Array.isArray(decoded)
+   ?decoded as Record<string,unknown>:null;
+ }catch{return null;}
+}
+async function ownerId(request:Request){
+ try{
+  const owner=await verifyVetoChartsUser(request);
+  return {id:owner?.id??null,unavailable:false};
+ }catch{return {id:null,unavailable:true};}
+}
+export const Route=createFileRoute("/api/charts-live")({
+ server:{handlers:{
+  GET:async({request})=>{
+   const owner=await ownerId(request);
+   if(owner.unavailable)return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);
+   if(!owner.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
+   const result=await listChartsExchanges(owner.id);
+   return reply(result,result.ok?200:503);
+  },
+  POST:async({request})=>{
+   if(!sameOrigin(request))return reply({ok:false,code:"BAD_ORIGIN"},403);
+   const owner=await ownerId(request);
+   if(owner.unavailable)return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);
+   if(!owner.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
+   const body=await readSmallBody(request);
+   if(!body)return reply({ok:false,code:"INVALID_REQUEST"},400);
+   const action=body["action"];
+   if(action==="connect"){
+    const venue=body["venue"],mode=body["mode"],c=body["credentials"];
+    if((venue!=="binance"&&venue!=="bybit"&&venue!=="okx")||
+       (mode!=="testnet"&&mode!=="live")||
+       !c||typeof c!=="object"||Array.isArray(c))
+      return reply({ok:false,code:"INVALID_CONNECTION"},400);
+    const cred=c as Record<string,unknown>;
+    if(typeof cred["apiKey"]!=="string"||typeof cred["apiSecret"]!=="string"||
+       cred["apiKey"].length<8||cred["apiSecret"].length<8||
+       cred["apiKey"].length>255||cred["apiSecret"].length>255||
+       (venue==="okx"&&(typeof cred["passphrase"]!=="string"||
+        cred["passphrase"].length<4||cred["passphrase"].length>255)))
+      return reply({ok:false,code:"INVALID_CREDENTIALS"},400);
+    const credentials={apiKey:cred["apiKey"],apiSecret:cred["apiSecret"],
+     ...(typeof cred["passphrase"]==="string"?{passphrase:cred["passphrase"]}:{})};
+    const result=await connectChartsExchange({
+     ownerId:owner.id,venue:venue as LiveVenue,mode:mode as LiveMode,credentials});
+    return reply(result,result.ok?201:503);
+   }
+   const accountId=body["accountId"];
+   if(typeof accountId!=="string")
+    return reply({ok:false,code:"ACCOUNT_REQUIRED"},400);
+   if(action==="pause"){
+    const result=await pauseChartsExchange(owner.id,accountId);
+    return reply(result,result.ok?200:403);
+   }
+   if(action==="preview"||action==="submit"){
+    if(!body["intent"])
+     return reply({ok:false,code:"INTENT_REQUIRED"},400);
+    const result=action==="preview"?
+     await previewChartsSpotIntent(owner.id,accountId,body["intent"]):
+     await submitChartsSpotIntent(owner.id,accountId,body["intent"]);
+    return reply(result,result.ok?200:
+      result.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?202:409);
+   }
+   if(action==="reconcile"){
+    const id=body["clientOrderId"];
+    if(typeof id!=="string")return reply({ok:false,code:"ORDER_ID_REQUIRED"},400);
+    const result=await reconcileChartsSpotIntent(owner.id,id);
+    return reply(result,result.ok?200:503);
+   }
+   return reply({ok:false,code:"ACTION_NOT_ALLOWED"},400);
+  },
+ }},
+});
