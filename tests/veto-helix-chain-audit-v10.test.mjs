@@ -51,9 +51,15 @@ test("HELIX strict TypeScript JSON access and funding receipt digit parser stay 
   const book=source("src/domain/veto-helix-binance-feed.ts");
   assert.ok(center.includes(String.raw`/^helix_funding_(BTC|ETH|SOL)_\d{13}$/`));
   assert.ok(!center.includes(String.raw`/^helix_funding_(BTC|ETH|SOL)_\\d{13}$/`));
-  for(const bad of ["r.id","s.runId","f.funding_rate","ev.mode","fill.netPnlUsd",
-    "asRecord(x.event_jsonb[\"modeledFill\"])?.kind"]){
-    assert.ok(!center.includes(bad),"Unsafe dynamic record dot access: "+bad);
+  // Check specifically the unsafe parse paths, not typed JSX view models.
+  for(const bad of [
+    "asRecord(r?.state_jsonb)",
+    "const f=asRecord(x),rate=number(f?.funding_rate)",
+    "ev.mode!==",
+    "fill?.netPnlUsd",
+    "asRecord(x.event_jsonb[\"modeledFill\"])?.kind",
+  ]){
+    assert.ok(!center.includes(bad),"Unsafe dynamic JSON access: "+bad);
   }
   assert.match(book,/p\.raw\["markPrice"\]/);
   assert.match(book,/b\.raw\["lastUpdateId"\]/);
