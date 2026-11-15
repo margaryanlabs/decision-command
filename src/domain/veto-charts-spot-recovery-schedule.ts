@@ -13,10 +13,15 @@ export function spotRecoveryPage(
     !Number.isSafeInteger(nowMs)||nowMs<0||
     !Number.isSafeInteger(batchSize)||batchSize<1||
     !Number.isSafeInteger(windowMs)||windowMs<1)return null;
- // At most batchSize rows per worker call. Across successive windows, every
- // position within the frozen count is visited, without an offset cursor store.
+ // A simple tick % pageCount resonates with a 60s cron (four 15s ticks)
+ // and may still starve pages when pageCount divides four. A low-discrepancy
+ // irrational phase distributes periodic 15s/60s/300s runs across pages.
+ // This is a bounded starvation mitigation, NOT a durability guarantee:
+ // strict fairness at scale needs an explicit database-backed cursor.
  const pageCount=Math.ceil(total/batchSize);
- const pageIndex=Math.floor(nowMs/windowMs)%pageCount;
+ const tick=Math.floor(nowMs/windowMs);
+ const phase=((tick%1_000_003)*0.6180339887498949)%1;
+ const pageIndex=Math.min(pageCount-1,Math.floor(phase*pageCount));
  const from=pageIndex*batchSize;
  return {from,to:Math.min(total-1,from+batchSize-1)};
 }
