@@ -74,6 +74,13 @@ try {
     // leave the browser. No Supabase, billing, live orders or unknown feeds.
     const blockedExternal=[];
     const fixtureCalls={candles:0,mid:0,otherInfo:0};
+    // HTTP routing does not cover WebSocket connections. The isolated QA
+    // does not permit a real stream, not even a "read-only" one.
+    await context.routeWebSocket("**/*",socket=>{
+      const url=new URL(socket.url());
+      blockedExternal.push({host:url.hostname,method:"WEBSOCKET"});
+      socket.close();
+    });
     await context.route("**/*",route=>{
       const requestUrl=route.request().url();
       const requestMethod=route.request().method();
