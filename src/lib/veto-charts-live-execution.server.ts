@@ -336,7 +336,10 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   if(!check.ok)return {ok:false,code:check.code} as const;
   intent=validation.intent;notionalUsdt=validation.notionalUsdt;
  }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
- const {data,error}=await db().rpc("vc_live_reserve_spot_order",{
+ // The V197 RPC lacks the mandatory per-owner pending-order gate.
+ // V202 requires the new atomic variant. If its reviewed SQL is not yet
+ // installed, no TESTNET order is reserved and there is NO fallback.
+ const {data,error}=await db().rpc("vc_live_reserve_spot_order_v202",{
   p_owner_id:ownerId,p_account_id:accountId,
   p_client_order_id:intent.clientOrderId,p_decision_id:intent.decisionId,
   p_symbol:intent.symbol,p_side:intent.side,
@@ -344,7 +347,8 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   p_notional_usdt:notionalUsdt,
  });
  if(error||data!=="RESERVED")
-  return {ok:false,code:error?"LEDGER_UNAVAILABLE":String(data??"RESERVATION_DENIED")} as const;
+  return {ok:false,code:error?"PENDING_ORDER_GATE_UNAVAILABLE":
+   String(data??"RESERVATION_DENIED")} as const;
  // Re-evaluate exchange state and price AFTER DB latency. No stale quotes
  // and no accidental submit after a pause/kill switch during reservation.
  let guardCode="PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD";
