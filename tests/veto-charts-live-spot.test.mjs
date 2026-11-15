@@ -69,7 +69,7 @@ test("live-money and testnet are disabled by default without separate host flags
 });
 test("V192 requires atomic ledger reservation before provider order call",()=>{
  const bridge=readFileSync(new URL("../src/lib/veto-charts-live-execution.server.ts",import.meta.url),"utf8");
- const reserve=bridge.indexOf('db().rpc("vc_live_reserve_spot_order"');
+ const reserve=bridge.indexOf('db().rpc("vc_live_reserve_spot_order_v202"');
  const submit=bridge.indexOf("await submitSpotIocLimit(intent,checkedCredentials)");
  assert.ok(reserve>=0&&submit>reserve);
  assert.match(bridge,/SUBMISSION_UNKNOWN_RECONCILE_FIRST/);
