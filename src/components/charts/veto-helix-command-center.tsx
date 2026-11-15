@@ -24,6 +24,11 @@ type Tick={
   run_id:string;ordinal:number;captured_at:string;exchange_at:string;
   chain_hash:string;event_jsonb:SafeRecord;
 };
+type OperatorAction={
+  id:number;run_id:string;action:"PAPER_RISK_HALT";
+  previous_status:string;new_status:"RISK_HALTED";
+  reason:string;recorded_at:string;
+};
 const asRecord=(x:unknown):SafeRecord|null=>
   !!x&&typeof x==="object"&&!Array.isArray(x)?x as SafeRecord:null;
 const number=(x:unknown):number|null=>{
@@ -66,6 +71,16 @@ function parseTick(x:unknown,runId:string):Tick|null{
   return {run_id:runId,ordinal:r.ordinal as number,captured_at:r.captured_at,
     exchange_at:r.exchange_at,chain_hash:r.chain_hash,event_jsonb:ev};
 }
+function parseAction(x:unknown,runId:string):OperatorAction|null{
+  const r=asRecord(x);
+  if(!r||r.run_id!==runId||typeof r.id!=="number"||!Number.isSafeInteger(r.id)||
+    r.action!=="PAPER_RISK_HALT"||r.new_status!=="RISK_HALTED"||
+    typeof r.previous_status!=="string"||typeof r.reason!=="string"||
+    typeof r.recorded_at!=="string"||stamp(r.recorded_at)===null)return null;
+  return {id:r.id,run_id:runId,action:"PAPER_RISK_HALT",
+    previous_status:r.previous_status,new_status:"RISK_HALTED",
+    reason:r.reason,recorded_at:r.recorded_at};
+}
 const copy={
   ru:{
     eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
@@ -79,6 +94,7 @@ const copy={
     trades:"Закрытые Paper-сделки",tradesNote:"Из последних 100 событий; это не полная статистика",
     risk:"Лимит риска / решение",riskNote:"Исследовательская политика, не гарантированный максимум потерь",
     latest:"Последние решения",position:"Виртуальная позиция",
+    interventions:"Журнал защиты капитала",
     noPosition:"Нет открытой позиции",noEvents:"Событий ещё нет",
     sources:"Источники и подключения",provenance:"Хеш-последовательность записей, а не независимая биржевая аттестация.",
     data:"Нет подтверждённых данных",history:"Виртуальный журнал",
@@ -95,7 +111,8 @@ const copy={
     cash:"Virtual cash change",cashNote:"Cash vs starting value; excludes unrealized position value",
     trades:"Closed Paper fills",tradesNote:"Last 100 events only; not a complete performance scorecard",
     risk:"Risk budget / decision",riskNote:"Research policy, not a guarantee against gaps or losses",
-    latest:"Decision chronology",position:"Virtual position",noPosition:"No open position",
+    latest:"Decision chronology",position:"Virtual position",
+    interventions:"Risk intervention history",noPosition:"No open position",
     noEvents:"No events recorded",sources:"Sources & connections",
     provenance:"Hash-linked journal receipts, not independent exchange attestation.",
     data:"No verified data",history:"Paper journal",
@@ -111,13 +128,14 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   const [runs,setRuns]=useState<Run[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
   const [ticks,setTicks]=useState<Tick[]>([]);
+  const [interventions,setInterventions]=useState<OperatorAction[]>([]);
   const [revision,setRevision]=useState(0);
   const [lastChecked,setLastChecked]=useState<number|null>(null);
   const reload=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
     let current=true;
     const load=async()=>{
-      setPhase("LOADING");setRuns([]);setTicks([]);
+      setPhase("LOADING");setRuns([]);setTicks([]);setInterventions([]);
       const client=vetoChartsSupabase();
       if(!client){if(current)setPhase("LEDGER_NOT_READY");return;}
       try{
@@ -134,14 +152,24 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
         setRuns(verified);
         const active=verified.find(x=>x.id===selected)??verified[0];
         if(!active){setSelected(null);setPhase("EMPTY");setLastChecked(Date.now());return;}
-        const recent=await client.from("vc_helix_paper_ticks")
-          .select("run_id,ordinal,captured_at,exchange_at,chain_hash,event_jsonb")
-          .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100);
+        const [recent,actions]=await Promise.all([
+          client.from("vc_helix_paper_ticks")
+            .select("run_id,ordinal,captured_at,exchange_at,chain_hash,event_jsonb")
+            .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100),
+          client.from("vc_helix_operator_actions")
+            .select("id,run_id,action,previous_status,new_status,reason,recorded_at")
+            .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15)
+        ]);
         if(!current)return;
-        if(recent.error||!Array.isArray(recent.data)){setPhase("LEDGER_NOT_READY");return;}
+        if(recent.error||!Array.isArray(recent.data)||
+          actions.error||!Array.isArray(actions.data)){setPhase("LEDGER_NOT_READY");return;}
         const validated=recent.data.map(x=>parseTick(x,active.id)).filter((x):x is Tick=>x!==null);
-        if(validated.length!==recent.data.length){setPhase("LEDGER_NOT_READY");return;}
-        setTicks(validated);setSelected(active.id);setPhase("LOADED");setLastChecked(Date.now());
+        const audited=actions.data.map(x=>parseAction(x,active.id)).filter((x):x is OperatorAction=>x!==null);
+        if(validated.length!==recent.data.length||audited.length!==actions.data.length){
+          setPhase("LEDGER_NOT_READY");return;
+        }
+        setTicks(validated);setInterventions(audited);
+        setSelected(active.id);setPhase("LOADED");setLastChecked(Date.now());
       }catch{if(current)setPhase("LEDGER_NOT_READY");}
     };
     void load();
@@ -229,6 +257,16 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           </section>
         </div>
       </div>
+      {interventions.length>0?<section className="vhc-operator-log" aria-label={t.interventions}>
+        <div className="vhc-panel-title"><span><ShieldAlert size={17}/>{t.interventions}</span>
+          <small>SERVER OPERATOR / READ ONLY</small></div>
+        <div className="vhc-operator-rows">{interventions.map(item=>
+          <div className="vhc-operator-row" key={item.id}>
+            <div><strong>{item.previous_status} → {item.new_status}</strong>
+              <p>{item.reason.slice(0,240)}</p></div>
+            <time>{dateText(item.recorded_at,ru)}</time>
+          </div>)}</div>
+      </section>:null}
     </div>:null}
     <footer className="vhc-foot"><ShieldAlert size={16}/><span>{t.caution}</span></footer>
   </section>;
