@@ -65,7 +65,7 @@ test("V202 QA fixture is reproducible, role-restricted and explicitly rollback-o
  assert.match(fixture,/has_function_privilege\('anon'/);
  assert.match(fixture,/has_function_privilege\('authenticated'/);
  assert.match(fixture,/has_function_privilege\('service_role'/);
- assert.match(fixture,/12 AS checked_cases/);
+ assert.match(fixture,/23 AS checked_cases/);
  assert.match(fixture,/ROLLBACK;\s*$/);
  assert.doesNotMatch(fixture,/DROP TABLE public\.|CREATE TABLE public\.|COMMIT;/);
 });
