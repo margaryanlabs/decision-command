@@ -89,7 +89,7 @@ test("live scope is spot-only, never paper proof or derivatives",()=>{
 });
 
 test("V193 local exchange marks are sanitized and attributed",()=>{
- const names=["binance","bybit","okx","kraken","hyperliquid","gate","coinbase","kucoin"];
+ const names=["binance","bybit","okx","kraken","hyperliquid","gate","coinbase","kucoin","bitget"];
  for(const n of names){
   const svg=readFileSync(new URL("../public/assets/exchanges/"+n+".svg",import.meta.url),"utf8");
   assert.match(svg,/<svg/,"missing vector "+n);
