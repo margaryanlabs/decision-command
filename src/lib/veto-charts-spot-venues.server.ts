@@ -437,20 +437,23 @@ export async function fetchSpotAvailableFunds(
   if(!account||account["accountType"]!=="UNIFIED")throw Error("VENUE_BALANCE_INVALID");
   // The UTA walletBalance is NOT guaranteed to be freely spendable spot
   // inventory if derivatives/margin positions or unsettled liabilities exist.
+  const exactlyZero=(value:unknown):boolean=>
+   typeof value==="string"&&/^0+(?:\\.0+)?$/.test(value);
   for(const name of ["totalInitialMargin","totalMaintenanceMargin","totalPerpUPL"]){
    const value=account[name];
-   if(typeof value!=="string"||!Number.isFinite(Number(value)))
+   if(typeof value!=="string"||value.trim()==="")
     throw Error("MARGIN_STATE_UNAVAILABLE");
-   if(Number(value)!==0)throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
+   if(!exactlyZero(value))throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
   }
   const coins=list(account["coin"]).map(obj);
   for(const row of coins){
    if(!row)throw Error("ACCOUNT_BALANCE_INCOMPLETE");
    for(const name of ["borrowAmount","spotBorrow","unrealisedPnl","spotHedgingQty"]){
     const value=row[name];
-    if(typeof value!=="string"||!Number.isFinite(Number(value)))
+    if(typeof value!=="string"||value.trim()==="")
      throw Error("ACCOUNT_BALANCE_INCOMPLETE");
-    if(Number(value)!==0)
+    // Floating-point conversion can underflow a tiny nonzero liability to 0.
+    if(!exactlyZero(value))
      throw Error(name==="borrowAmount"||name==="spotBorrow"?
       "BORROWED_BALANCE_NOT_ALLOWED":"MARGIN_EXPOSURE_NOT_ALLOWED");
    }
