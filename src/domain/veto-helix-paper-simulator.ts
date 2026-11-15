@@ -116,14 +116,17 @@ function closePaper(run:HelixPaperRun,q:HelixPaperQuote,reason:string,
   const gross=(exit-p.entry)*p.quantity*directional(p.side);
   // Entry fee already debited from run.balanceUsd; net receipt reports both.
   const net=gross-p.entryFeeUsd-fee+p.fundingUsd;
-  const balance=Math.max(0,run.balanceUsd+gross-fee);
+  const rawBalance=run.balanceUsd+gross-fee;
+  const exhausted=rawBalance<0;
+  const balance=Math.max(0,rawBalance);
+  const finalReason=exhausted?"PAPER_EQUITY_EXHAUSTED | "+reason:reason;
   const fill:HelixPaperFill={kind:"CLOSE",at:q.at,decisionId:p.decisionId,side:p.side,
     referenceBid:q.bid,referenceAsk:q.ask,modeledPrice:exit,
     quantity:p.quantity,notionalUsd:exit*p.quantity,feeUsd:fee,
     grossPnlUsd:gross,fundingUsd:p.fundingUsd,netPnlUsd:net,
-    reason,source:"PAPER_MODEL"};
+    reason:finalReason,source:"PAPER_MODEL"};
   const next:HelixPaperRun={...run,balanceUsd:balance,open:null,
-    status:halt?"RISK_HALTED":run.status,highWaterUsd:Math.max(prevHigh,balance),
+    status:halt||exhausted?"RISK_HALTED":run.status,highWaterUsd:Math.max(prevHigh,balance),
     sequence:run.sequence+1,lastTickAt:q.at,dayUtc:day,dayStartEquityUsd:openingEquity};
   return returnResult(run,"RECORDED","CLOSE",reason,next,fill,balance);
 }
@@ -204,7 +207,9 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
   const stopCostFraction=Math.abs(entry-verdict.invalidation)/entry+
     2*(HELIX_PAPER_POLICY.assumedTakerFeeBps+
       HELIX_PAPER_POLICY.assumedAdverseSlippageBps)/10_000;
-  const notional=Math.min(maximumNotional,verdict.riskBudgetUsd/stopCostFraction);
+  const hardRiskCap=equity*HELIX_PROTOCOL.maxRiskPct/100;
+  const notional=Math.min(maximumNotional,
+    Math.min(verdict.riskBudgetUsd,hardRiskCap)/stopCostFraction);
   if(!finite(notional)||notional<HELIX_PAPER_POLICY.minimumPositionUsd){
     const next={...run,lastTickAt:q.at,sequence:run.sequence+1,dayUtc:day,
       dayStartEquityUsd:openingEquity,highWaterUsd:high};
