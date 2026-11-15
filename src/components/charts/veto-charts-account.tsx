@@ -31,6 +31,8 @@ import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
 
 const VetoChartsExchangeReadOnly=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsExchangeReadOnly})));
+const VetoChartsLiveTradingLab=lazy(()=>import("./veto-charts-live-trading-lab")
+  .then(x=>({default:x.VetoChartsLiveTradingLab})));
 const VetoChartsWatchCenter=lazy(()=>import("./veto-charts-v127-watch-center")
   .then(m=>({default:m.VetoChartsWatchCenter})));
 const VetoChartsPaperPulse=lazy(()=>import("./veto-charts-paper-pulse").then(m=>({default:m.VetoChartsPaperPulse})));
@@ -737,6 +739,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoChartsQuantLab/>
             </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем подключение биржи…</p>}>
               <VetoChartsExchangeReadOnly/>
+              {import.meta.env["VITE_VETO_CHARTS_LIVE_TESTNET_UI"]==="true"&&member&&
+                <VetoChartsLiveTradingLab/>}
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
                 <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
@@ -801,6 +805,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       </section>
     </div>
     <footer className="vc73-bottom"><span>© VETO CHARTS · MARGARYAN LABS</span>
-      <span>READ-ONLY RESEARCH · NO TRADE EXECUTION</span></footer>
+      <span>{import.meta.env["VITE_VETO_CHARTS_LIVE_TESTNET_UI"]==="true"
+        ?"REAL-MONEY TRADING DISABLED · TESTNET LAB":"READ-ONLY RESEARCH · NO TRADE EXECUTION"}</span></footer>
   </main>;
 }
