@@ -4,8 +4,8 @@
  * The existing independently authenticated Paper Bot stays below this collection.
  */
 import {useState} from "react";
-import {Activity,ArrowLeft,ArrowRight,ArrowUpRight,Bot,BrainCircuit,
-  CheckCircle2,CircleDot,Database,FlaskConical,KeyRound,LockKeyhole,
+import {Activity,ArrowLeft,ArrowRight,ArrowUpRight,BrainCircuit,
+  CheckCircle2,CircleDot,Database,FlaskConical,LockKeyhole,
   Radar,Shield,ShieldCheck,Signal,Wallet,Workflow} from "lucide-react";
 import {HELIX_BOT_CATALOG,HELIX_MEMBERSHIP_PROPOSAL,HELIX_VENUES} from "@/domain/veto-helix-catalog";
 import "./veto-helix-collection.css";
@@ -70,7 +70,7 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
       <article className="vhx-feature" aria-labelledby="vhx-helix-name">
         <div className="vhx-feature-copy">
           <div className="vhx-feature-top"><span className="vhx-private-code"><LockKeyhole size={13}/> VETO / PRIVATE SYSTEM 001</span><span className="vhx-stage">ACCESS NOT OPEN</span></div>
-          <div className="vhx-feature-title"><span>THE ADAPTIVE ALPHA ENGINE</span><h3 id="vhx-helix-name">HELIX<span className="vhx-trademark">®</span></h3></div>
+          <div className="vhx-feature-title"><span>THE ADAPTIVE ALPHA ENGINE</span><h3 id="vhx-helix-name">HELIX<span className="vhx-trademark">™</span></h3></div>
           <p>{t.body}</p>
           <div className="vhx-feature-foot">
             <button type="button" className="vhx-primary" onClick={()=>setView("private")}>{t.explore}<ArrowUpRight size={17}/></button>
