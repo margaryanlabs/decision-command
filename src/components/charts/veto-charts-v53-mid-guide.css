@@ -100,3 +100,58 @@
 @media(prefers-reduced-motion:reduce) {
   .v10-workspace[data-theme] .v53-price-digits {animation:none!important}
 }
+
+
+/* V195: distinguish indicative book MID from the separately timestamped
+   settled candle. These are two market observations, not conflicting quotes. */
+.v10-workspace[data-theme] .v18-quote > .v195-closed-reference {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  align-items:baseline;
+  gap:3px 8px;
+  max-width:100%;
+  font:600 10px/1.4 var(--v25-mono,ui-monospace,monospace);
+  font-variant-numeric:tabular-nums;
+  color:var(--v19-muted,#aeb2b8);
+  text-align:right;
+}
+.v10-workspace[data-theme] .v18-quote > .v195-closed-reference span {
+  color:var(--v19-subtle,#939ba4);
+  font-weight:700;
+}
+.v10-workspace[data-theme] .v18-quote > .v195-closed-reference b {
+  font-weight:700;color:var(--v19-text,#efeff1);
+}
+.v10-workspace[data-theme] .v18-quote > .v195-closed-reference time {
+  font-size:9px;color:var(--v19-muted,#aeb2b8);
+  white-space:nowrap;
+}
+.v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:right;
+}
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="stale"] > .v53-price-origin,
+.v10-workspace[data-theme] .v18-quote[data-v27-quote-state="error"] > .v53-price-origin {
+  color:var(--v19-bear,#d8898d);
+}
+@media(max-width:700px) {
+  .v10-workspace[data-theme] .v18-quote > .v195-closed-reference {
+    font-size:9px;line-height:1.3;gap:2px 6px;
+  }
+  .v10-workspace[data-theme] .v18-quote > .v195-closed-reference time {font-size:8px}
+  .v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+    font-size:9px;line-height:1.3;
+  }
+}
+
+
+/* V161 used an 8px !important glass-mode quote caption. Keep V195 readable
+   there too without modifying global navigation, market colors or charts. */
+@media(max-width:700px) {
+  html[data-veto-charts-glass="true"] .v10-workspace[data-theme] .v18-quote > .v53-price-origin {
+    font-size:9px!important;
+    line-height:1.3!important;
+  }
+}

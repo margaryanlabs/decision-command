@@ -117,7 +117,8 @@ export function VetoTerminalMarket({
         <VetoLiveMidQuote symbol={symbol}
           enabled={!replaying && receipt.state === "ready" &&
             !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
-          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}/>
+          ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
+          sourceState={receipt.state}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
           <small>{ru ? " · открытие → закрытие свечи" : " · bar open → close"}</small>

@@ -16,6 +16,7 @@ import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-contr
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
 import "./veto-auto-paper-live.css";
+import "./veto-auto-paper-v194-mobile-ledger.css";
 import "./veto-charts-v175-paper-valuation.css";
 import "./veto-charts-commerce-milestone.css";
 
@@ -587,9 +588,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <tbody>{run.fills.map(f=><tr key={f.id} role="button" tabIndex={0}
        onClick={()=>setPicked(f.id)} data-active={fill?.id===f.id}
        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setPicked(f.id);}}}>
-       <td>{clock(f.recorded_at,ru)}</td><td data-action={f.action}>{f.action}</td>
-       <td>{fmt(f.modeled_price)}</td><td>{fmt(f.notional_usd)}</td><td data-pnl={num(f.pnl_usd)>=0?"up":"down"}>{fmt(f.pnl_usd)}</td>
-       <td>{f.reason}</td></tr>)}</tbody>
+       <td data-label="UTC">{clock(f.recorded_at,ru)}</td><td data-label={ru?"Действие":"Action"} data-action={f.action}>{f.action}</td>
+       <td data-label={ru?"Цена исполнения":"Modeled fill"}>{fmt(f.modeled_price)}</td><td data-label={ru?"Объём USD":"Notional USD"}>{fmt(f.notional_usd)}</td><td data-label="P&L" data-pnl={num(f.pnl_usd)>=0?"up":"down"}>{fmt(f.pnl_usd)}</td>
+       <td data-label={ru?"Причина":"Reason"}>{f.reason}</td></tr>)}</tbody>
      </table></div>:<div className="v75-empty"><History size={21}/>
       <strong>{ru?"Пока нет зарегистрированных сделок":"No recorded Paper fills yet"}</strong>
       <span>{ru?"Бот ждёт подходящего сигнала. Результаты не подставляются.":
