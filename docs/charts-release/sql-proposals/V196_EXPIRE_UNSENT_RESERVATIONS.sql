@@ -2,7 +2,8 @@
 -- Must NEVER touch an order with DISPATCHING or later state: provider may fill it.
 -- The V195 code transitions RESERVED -> DISPATCHING DURABLY before any HTTP POST.
 -- Only safe because the Charts LABS2 order ledger had zero rows at V195 install.
--- REVIEW AND APPLY to isolated Charts project z o m t q h w b k z v g b a x f z x v s ONLY.
+-- APPLIED 2026-11-15 to LABS2 Charts z o m t q h w b k z v g b a x f z x v s ONLY.
+-- Migration: veto_charts_v196_expire_never_dispatched_orders. Do not reapply in Intelligence.
 create or replace function public.vc_live_expire_unclaimed_reservation(
  p_owner_id uuid,p_client_order_id text
 ) returns text
