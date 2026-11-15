@@ -25,7 +25,7 @@ test("V194 Paper ledger retains real server data and labels all six mobile cells
   assert.match(paper,/import "\.\/veto-auto-paper-v194-mobile-ledger\.css";/);
   const ledger=paper.split("<tbody>{run.fills.map")[1]?.split("</tbody>")[0]??"";
   assert.equal((ledger.match(/data-label=/g)??[]).length,6);
-  assert.match(ledger,/run\.fills\.map\(f=>/);
+  assert.match(paper,/<tbody>\{run\.fills\.map\(f=>/);
   assert.match(ledger,/\{f\.reason\}/);
   assert.match(ledger,/\{fmt\(f\.modeled_price\)\}/);
   assert.match(ledger,/\{fmt\(f\.pnl_usd\)\}/);
