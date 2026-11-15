@@ -6,7 +6,7 @@
 - Exchange-native HMAC signing (Binance, Bybit, OKX), spot price snapshot, IOC limit order and order-by-client-ID status queries.
 - Owner-scoped encrypted key vault (AES-256-GCM) in separate LABS2 Charts Supabase; no keys returned to UI.
 - Atomic reservation SQL proposal with owner lock, unique order ID and hard server-side $25/order, $100/day caps.
-- Testnet-only UI inside existing Charts `/account?view=exchange` behind `VITE_VETO_CHARTS_LIVE_TESTNET_UI=true`.
+- Premium Exchange Command catalog and testnet sandbox are present in the verified owner account tab `/account?view=exchange`. No separate UI flag is needed; the **server** remains fail-closed without the reviewed schema, Charts-only vault and `VETO_CHARTS_EXCHANGE_TESTNET_ENABLED=true`.
 - Separate `preview`, `submit`, `reconcile` and `pause` operations. ACK != fill. Timeout != failure: reconcile, never blindly resend.
 
 ## IMPORTANT: NOT production-ready / NOT automatic live-money trading
@@ -39,7 +39,6 @@ VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY=<Charts-only service role>
 VETO_CHARTS_PRODUCT_SITE=true
 VETO_CHARTS_EXCHANGE_VAULT_KEY_B64=<32 random bytes encoded as standard base64>
 VETO_CHARTS_EXCHANGE_TESTNET_ENABLED=true
-VITE_VETO_CHARTS_LIVE_TESTNET_UI=true
 VETO_CHARTS_REAL_TRADING_ENABLED=false
 VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED=false
 ```
@@ -74,7 +73,7 @@ Every request must include `Authorization: Bearer <consumer Charts access token>
 - `POST {action:"preview",accountId,intent}`: public quote and risk admission, no order.
 - `POST {action:"submit",accountId,intent}`: durable reservation then one signed IOC submit.
 - `POST {action:"reconcile",accountId,clientOrderId}`: provider lookup, no new order.
-- `POST {action:"pause",accountId}`: blocks new exchange orders; does not liquidate positions or cancel existing orders.
+- `POST {action:"quote",accountId,symbol}`: server-fetched public testnet bid/ask, not an order.\n- `POST {action:"revoke",accountId}`: erase stored credential, preserve audit history; cannot revoke provider key for user.\n- `POST {action:"pause",accountId}`: blocks new exchange orders; does not liquidate positions or cancel existing orders.
 
 An `intent` has exactly `venue,mode,symbol,side,quantity,limitPrice,clientOrderId,decisionId`.
 The TESTNET UI generates a manual test decision UUID. **This is NOT strategy evidence.**
@@ -104,3 +103,11 @@ Never retry such orders automatically. Testnet balances are not real-money balan
   domain/DNS remain unchanged. This branch must be integrated deliberately with parallel changes.
 
 **V192 additional live safety interlock (2026-11-15):** `VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false` is hard-coded in source; enabling both server flags cannot send real-money orders. An independent audited release must change this only after all prerequisites are implemented. Current sandbox can exercise only TESTNET.
+
+## V193 interface / actual security observations
+
+- 10 exchange tiles: Binance, Bybit and OKX are marked `TESTNET` (only when backend is configured); Hyperliquid, Kraken, Coinbase, KuCoin, Gate.io, Bitget, MEXC are visibly `PLANNED`. Nine local brand logos + one neutral MEXC initial mark.
+- Verified official testnet onboarding links added to each supported connector modal.
+- Private persistent action throttles and emergency pause / revoke bypass; credential rotation is blocked if account has unresolved orders.
+- **Charts LABS2 examined 2026-11-15**: project ACTIVE_HEALTHY, zero `public.vc_live_%` tables present. This implementation is **NOT EXECUTABLE** on current database. See `docs/charts-release/V193_EXCHANGE_COMMAND_SECURITY_GATE.md` for Supabase advisor findings and exact QA prerequisites.
+- Public launch can show the directory as a preview. Do not claim connected exchanges, verified autotrading or live-money readiness before database installation and 3-venue testnet QA.
