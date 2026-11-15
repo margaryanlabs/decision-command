@@ -117,3 +117,58 @@ grant execute on function public.vc_live_reserve_spot_order(
  to service_role;
 -- OPERATIONAL GATES before use: verify no inherited grants / exposed views,
 -- two real user A/B tests, data API schema exposure and Supabase advisors.
+
+
+-- V193 / owner-scoped persistent attempt throttling. Single row per owner/action.
+-- If unavailable, server must fail closed for risky actions rather than bypass limits.
+create table if not exists public.vc_live_request_limits (
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ action text not null check(action in ('connect','quote','preview','submit','reconcile')),
+ window_start timestamptz not null default clock_timestamp(),
+ attempts integer not null default 0 check(attempts between 0 and 10000),
+ primary key(owner_id,action)
+);
+alter table public.vc_live_request_limits enable row level security;
+revoke all on public.vc_live_request_limits from public,anon,authenticated;
+grant select,insert,update on public.vc_live_request_limits to service_role;
+
+create or replace function public.vc_live_rate_limit(p_owner_id uuid,p_action text)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare
+ window_length interval;
+ max_attempts integer;
+ current_record public.vc_live_request_limits%rowtype;
+begin
+ if p_owner_id is null then return false; end if;
+ case p_action
+  when 'connect' then window_length:=interval '1 hour'; max_attempts:=5;
+  when 'quote' then window_length:=interval '1 minute'; max_attempts:=15;
+  when 'preview' then window_length:=interval '1 minute'; max_attempts:=10;
+  when 'submit' then window_length:=interval '1 minute'; max_attempts:=6;
+  when 'reconcile' then window_length:=interval '1 minute'; max_attempts:=15;
+  else return false;
+ end case;
+ perform pg_catalog.pg_advisory_xact_lock(
+  pg_catalog.hashtext('vc_live_rate:'||p_owner_id::text||':'||p_action));
+ select * into current_record
+  from public.vc_live_request_limits
+  where owner_id=p_owner_id and action=p_action for update;
+ if not found then
+  insert into public.vc_live_request_limits(owner_id,action,attempts)
+   values(p_owner_id,p_action,1);
+  return true;
+ end if;
+ if current_record.window_start+window_length<=clock_timestamp() then
+  update public.vc_live_request_limits set attempts=1,window_start=clock_timestamp()
+  where owner_id=p_owner_id and action=p_action;
+  return true;
+ end if;
+ if current_record.attempts>=max_attempts then return false; end if;
+ update public.vc_live_request_limits set attempts=attempts+1
+  where owner_id=p_owner_id and action=p_action;
+ return true;
+end;
+$$;
+revoke all on function public.vc_live_rate_limit(uuid,text)
+ from public,anon,authenticated;
+grant execute on function public.vc_live_rate_limit(uuid,text) to service_role;
