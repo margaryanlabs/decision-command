@@ -3,7 +3,7 @@
  * Honest capability states: 3 testnet spot adapters, other venues roadmap,
  * all live-money trading source-disabled. No paper/live bridge by implication.
  */
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {Activity,AlertCircle,ArrowRight,Check,CheckCircle2,ChevronDown,
  CircleHelp,Clock3,Copy,KeyRound,Link2,Lock,LockKeyhole,PauseCircle,
  PlugZap,RefreshCw,Search,Shield,ShieldAlert,ShieldCheck,ShieldOff,Trash2,
@@ -80,7 +80,7 @@ async function requestExchange(body?:Record<string,unknown>):Promise<ApiResult>{
  return payload as ApiResult;
 }
 function VenueMark({entry}:{entry:CatalogEntry}){
- return <span className="vc-ex-mark" style={{"--vc-ex-accent":entry.accent} as React.CSSProperties}>
+ return <span className="vc-ex-mark" style={{"--vc-ex-accent":entry.accent} as CSSProperties}>
   {entry.mark?<img src={`/assets/exchanges/${entry.mark}.svg`} alt="" width={29} height={29}
    loading="lazy" decoding="async"/>:<b aria-hidden="true">{entry.short}</b>}
  </span>;
