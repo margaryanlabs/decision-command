@@ -368,3 +368,86 @@
 @media(prefers-reduced-motion:reduce){
  .v190-strategy-desk *{animation:none!important;transition:none!important}
 }
+
+
+/* V191 — visually integrated under the chart, no nested card-in-card feel.
+   Reuse exact institutional VETO tokens; reserve red for action/selection. */
+.v168-strategy-research.v190-strategy-desk{
+  gap:0;background:#000;
+  --v190-red:var(--veto-red,#ff553d);
+}
+.v190-strategy-desk .v190-strategy-tabs{
+  gap:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  border-bottom:1px solid rgba(255,255,255,.11);
+}
+.v190-strategy-desk .v190-strategy-tabs button{
+  background:#000;border:0;border-bottom:2px solid transparent;border-radius:0;
+  box-shadow:none;min-height:60px;padding:13px 12px;
+}
+.v190-strategy-desk .v190-strategy-tabs button[data-active="true"]{
+  background:#050505;border:0;border-bottom:2px solid var(--v190-red);box-shadow:none;
+}
+.v190-strategy-desk .v190-strategy-tabs button:hover{
+  background:#080808;border-color:transparent;
+}
+.v190-strategy-desk .v190-strategy-tabs button[data-active="true"]:hover{
+  border-bottom-color:var(--v190-red);
+}
+.v190-strategy-desk .v190-tab-icon{
+  width:27px;height:27px;flex-basis:27px;background:none;
+  color:#828282;
+}
+.v190-strategy-desk .v190-tab-copy strong{font-size:13px;font-weight:710}
+.v190-strategy-desk .v190-strategy-panel{
+  padding:16px 0 9px;border:0;background:#000;border-radius:0;
+  box-shadow:none;gap:15px;
+}
+.v190-strategy-desk .v190-decision-row{
+  border:1px solid rgba(255,255,255,.1);border-left:3px solid var(--v190-red);
+  border-radius:8px;background:#080808;padding:15px 14px;
+}
+.v190-strategy-desk .v190-field-label{
+  color:#a6a6a6;letter-spacing:.06em;font-size:10px;
+}
+.v190-strategy-desk .v190-decision-row strong{
+  color:#fff;font-size:clamp(18px,2.35vw,23px);
+}
+.v190-strategy-desk .v190-state-badge{
+  background:#030303;border:1px solid rgba(255,85,61,.32);
+  color:var(--v190-red);
+}
+.v190-strategy-desk .v190-proof-track{
+  background:#000;border:0;border-bottom:1px solid rgba(255,255,255,.1);
+  border-radius:0;padding:0 0 14px;
+}
+.v190-strategy-desk .v190-data-strip{
+  border:0;padding:1px 0 8px;
+}
+.v190-strategy-desk .v190-data-strip>div>span{font-size:10px;color:#999}
+.v190-strategy-desk .v190-data-strip strong{font-size:14px}
+.v190-strategy-desk .v190-reason{
+  background:#050505;border-left:2px solid var(--v190-red);
+  padding:11px 13px;border-radius:0 7px 7px 0;
+}
+.v190-strategy-desk .v190-reason p{font-size:12px;color:#c4c4c4}
+.v190-strategy-desk .v190-evidence-details,
+.v190-strategy-desk .v190-risk-summary{
+  background:#030303;border:1px solid rgba(255,255,255,.1);
+}
+.v190-strategy-desk .v190-strategy-footer{
+  border-top:1px solid rgba(255,255,255,.08);margin-top:3px;padding:13px 0 0;
+}
+.v190-strategy-desk .v190-strategy-footer>a{
+  color:var(--v190-red);font-size:12px;font-weight:750;
+}
+@media(max-width:640px){
+  .v190-strategy-desk .v190-strategy-tabs button{
+    min-height:54px;padding:10px 6px;gap:6px;
+  }
+  .v190-strategy-desk .v190-tab-copy strong{font-size:12px}
+  .v190-strategy-desk .v190-strategy-panel{padding-top:12px;gap:12px}
+  .v190-strategy-desk .v190-decision-row{padding:12px 11px;gap:8px}
+  .v190-strategy-desk .v190-data-strip>div>span{font-size:9px}
+  .v190-strategy-desk .v190-data-strip strong{font-size:12px}
+  .v190-strategy-desk .v190-reason{padding:9px 11px}
+}
