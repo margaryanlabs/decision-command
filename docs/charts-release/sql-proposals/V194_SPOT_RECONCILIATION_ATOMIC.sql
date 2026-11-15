@@ -1,6 +1,7 @@
 -- VETO Charts V194 · LABS2 owner-only order reconciliation hardening.
--- Target ONLY z o m t q h w b k z v g b a x f z x v s (without spaces)
--- Previously installed V193 exchange tables required.
+-- APPLIED 2026-11-15 via Supabase migration veto_charts_v194_atomic_order_observation.
+-- Target ONLY LABS2 Charts (zomtqhwbkzvgbaxfzxvs); NEVER institutional VETO.
+-- Previously installed V193 exchange tables required. Do not auto-reapply.
 -- This migration does not enable real-money trading or touch institutional VETO.
 -- No client grants. Do not apply to any other project.
 begin;
