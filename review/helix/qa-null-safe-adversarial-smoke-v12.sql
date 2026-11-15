@@ -174,6 +174,26 @@ BEGIN
   IF result->>'state'<>'BROKEN_HASH_OR_PROTOCOL'
     THEN RAISE EXCEPTION 'V12_AUDITOR_ACCEPTED_REHASHED_NULL_PROTOCOL: %',result; END IF;
 
+  -- Restore the valid receipt and head before testing a *different*
+  -- cash-only corruption. Otherwise the first protocol failure correctly
+  -- masks the later, independent financial mutation in the verifier.
+  UPDATE public.vc_helix_paper_ticks
+    SET event_jsonb=pg_catalog.jsonb_set(
+      event_jsonb,'{mode}','"FORWARD_PAPER_ONLY"'::jsonb)
+    WHERE run_id=rid AND ordinal=1;
+  UPDATE public.vc_helix_paper_ticks
+    SET chain_hash=pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
+      prev_chain_hash||':'||source_sha256||':'||ordinal::text||':'||
+      captured_at::text||':'||event_jsonb::text||':'||
+      state_after_jsonb::text,'UTF8')),'hex')
+    WHERE run_id=rid AND ordinal=1;
+  UPDATE public.vc_helix_paper_runs
+    SET chain_hash=(SELECT chain_hash FROM public.vc_helix_paper_ticks
+      WHERE run_id=rid AND ordinal=1) WHERE id=rid;
+  SELECT public.vc_helix_paper_qa_verify_chain(rid) INTO result;
+  IF result->>'state'<>'CHAIN_VERIFIED' THEN
+    RAISE EXCEPTION 'V12_RESTORED_VALID_CHAIN_FAILED: %',result; END IF;
+
   -- Unauthorized cash mutation (without append-only tick) must be caught
   -- even if an otherwise valid halt receipt is present.
   UPDATE public.vc_helix_paper_runs SET
