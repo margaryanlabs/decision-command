@@ -1162,6 +1162,7 @@ export function VetoChartsExperience() {
     // A market-object tap opens the VETO LENS explanation on the chart.
     // The complete inspector remains an explicit, secondary action.
     if (!openEvidence) {
+      setTimelineOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
     }
@@ -1574,6 +1575,14 @@ export function VetoChartsExperience() {
     if(!researchOnlySelected || !researchDock) return;
     scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
+  // Any route to Time Machine (dock, palette, replay or chart button) must
+  // retire the floating Lens explanation on phone-sized viewports.
+  useEffect(()=>{
+    if(timelineOpen && window.matchMedia("(max-width:700px)").matches){
+      setLensOpen(false);
+      setLensExpanded(false);
+    }
+  },[timelineOpen]);
   useEffect(()=>{
     if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus||timelineOpen){
       setChartMoreOpen(false);
@@ -2294,6 +2303,7 @@ export function VetoChartsExperience() {
                       if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
                       setPanelOpen(false);
                       setMoreOpen(false);
+                      setTimelineOpen(false);
                       setLensExpanded(false);
                       setLensOpen(true);
                     }
