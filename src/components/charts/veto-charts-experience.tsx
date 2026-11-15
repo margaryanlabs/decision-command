@@ -1163,6 +1163,8 @@ export function VetoChartsExperience() {
     // The complete inspector remains an explicit, secondary action.
     if (!openEvidence) {
       setTimelineOpen(false);
+      setChartMoreOpen(false);
+      setChartModeOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
     }
@@ -2309,6 +2311,8 @@ export function VetoChartsExperience() {
                       setPanelOpen(false);
                       setMoreOpen(false);
                       setTimelineOpen(false);
+                      setChartMoreOpen(false);
+                      setChartModeOpen(false);
                       setLensExpanded(false);
                       setLensOpen(true);
                     }
