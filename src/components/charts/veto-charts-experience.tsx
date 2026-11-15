@@ -1584,7 +1584,12 @@ export function VetoChartsExperience() {
     }
   },[timelineOpen]);
   useEffect(()=>{
-    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus||timelineOpen){
+    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
+      setChartMoreOpen(false);
+      setChartModeOpen(false);
+    }
+    // Timeline is not an app dock, but shares the same mobile sheet viewport.
+    if(timelineOpen){
       setChartMoreOpen(false);
       setChartModeOpen(false);
     }
