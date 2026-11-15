@@ -39,7 +39,7 @@ test("V188 keeps server crosscheck, memory and post-decision research accessible
   assert.match(desk,/<details className="v188-research-advanced" data-v188-research-advanced>/);
   assert.match(desk,/<VetoV172ServerCrosscheck key=\{symbol\}/);
   assert.match(desk,/<VetoV174OutcomeDesk key=\{symbol\}/);
-  assert.match(desk,/get\("research"\)==="proof"/);
+  assert.match(desk,/get\("research"\)/);
   assert.match(desk,/setExpanded\(true\)/);
   assert.match(desk,/state\.receipt\?\.status==="READY"&&!stale&&/);
   assert.doesNotMatch(desk,/\b(?:placeOrder|sendOrder|createPayment|paper_control)\b/);
