@@ -78,7 +78,7 @@ export async function connectChartsExchange(args:{
  // Rotating keys while an order is unresolved can permanently lose the
  // ability to reconcile it. Check before validating or replacing a key.
  const existing=await db().from("vc_live_exchange_accounts")
-  .select("id").eq("owner_id",args.ownerId)
+  .select("id,status,updated_at").eq("owner_id",args.ownerId)
   .eq("venue",args.venue).eq("mode",args.mode).maybeSingle();
  if(existing.error)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
  if(existing.data){
@@ -94,13 +94,22 @@ export async function connectChartsExchange(args:{
   return {ok:false,code:"EXCHANGE_CREDENTIALS_NOT_VERIFIED"} as const;
  const fingerprint=createHash("sha256").update(args.credentials.apiKey).digest("hex");
  const encrypted=encrypt(args.ownerId,args.venue,args.mode,args.credentials);
- const {data,error}=await db().from("vc_live_exchange_accounts").upsert({
+ const row={
   owner_id:args.ownerId,venue:args.venue,mode:args.mode,
   status:args.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_PENDING",
   encrypted_credentials:encrypted,credential_fingerprint:fingerprint,
   updated_at:new Date().toISOString(),
- },{onConflict:"owner_id,venue,mode"}).select("id,venue,mode,status").single();
- if(error||!data)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
+ };
+ // Never blindly UPSERT over a concurrently paused/revoked key. Match the
+ // precise row version observed before remote credential verification.
+ const query=existing.data?
+  db().from("vc_live_exchange_accounts").update(row)
+   .eq("owner_id",args.ownerId).eq("id",existing.data.id)
+   .eq("status",existing.data.status)
+   .eq("updated_at",existing.data.updated_at):
+  db().from("vc_live_exchange_accounts").insert(row);
+ const {data,error}=await query.select("id,venue,mode,status").maybeSingle();
+ if(error||!data)return {ok:false,code:"CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE"} as const;
  return {ok:true,account:data} as const;
 }
 export async function listChartsExchanges(ownerId:string){
