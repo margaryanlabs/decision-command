@@ -31,7 +31,8 @@ test("V187 preserves existing owner-scoped Paper, journal, profile and pricing f
 test("V187 Strategy Proof link opens the existing gated source-bound research panel",()=>{
   assert.match(research,/get\("research"\)/);
   assert.match(research,/setExpanded\(true\)/);
-  assert.match(research,/data-v137-secondary-research/);
+  // V190 fixes V187's accidental nested-accordion UX: source-gated research is chart-adjacent.
+  assert.match(research,/data-v190-chart-integrated/);
   assert.match(research,/data-v169-research-desk/);
   assert.match(research,/researchV169Identity/);
   assert.match(research,/!replaying&&!historicalViewport/);
