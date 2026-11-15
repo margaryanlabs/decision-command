@@ -26,6 +26,10 @@
   font:700 9px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.065em}
 .vhc-workmode{padding:5px 7px;border:1px solid #70494e;border-radius:3px;
   color:#d7b2b6;background:#261b1e}
+.vhc-funding-gate{display:inline-flex;align-items:center;gap:7px;
+  color:#d6a9a7;font:700 9px/1.5 ui-monospace,Consolas,monospace;
+  letter-spacing:.06em;border:1px solid #654448;border-radius:3px;
+  background:#251b1e;padding:5px 7px}
 .vhc-source{color:#aa9da2}
 .vhc-last{margin-left:auto;color:#77787f}
 .vhc-state{min-height:225px;border:1px dashed #474044;border-radius:10px;
