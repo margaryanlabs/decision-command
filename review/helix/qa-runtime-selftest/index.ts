@@ -260,6 +260,6 @@ Deno.serve(async request=>{
     protocol:"HELIX_QA_PURE_TS_SELFTEST_V2",scope:"NO_DB_NO_MARKET_NO_ORDERS",
     ...outcome,
     result:outcome.failures.length===0?"PASS":"FAIL"
-  }),{status:outcome.failures.length===0?200:500,
+  }),{status:outcome.failures.length===0?200:207,
     headers:{"content-type":"application/json","cache-control":"no-store"}});
 });
