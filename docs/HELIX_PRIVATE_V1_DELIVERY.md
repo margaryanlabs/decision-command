@@ -39,6 +39,46 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 6. `tests/veto-helix-private-v1.test.mjs`: negative/positive safety gates;
    npm script `test:helix`, build precheck.
 
+## P2 preliminary implementation (Nov 15, separate commits)
+- `src/domain/veto-helix-paper-simulator.ts`: deterministic one-position
+  forward Paper LONG/SHORT state transitions, observed adverse book execution,
+  hard 0.25% per-decision risk cap, portfolio drawdown halt, protective
+  exits on price gaps and operator-halt, stale quote refusal, identical 4H
+  evidence anti-reentry, separate explicit modeled funding settlement.
+  This is a **simulator**, not an exchange / margin engine.
+- `src/domain/veto-helix-binance-feed.ts`: read-only Binance USDⓈ-M
+  open REST data adapter; 1D/4H closed bars, real depth timestamps, published
+  last funding-rate proxy and modeled cost assumptions; geo-block/rate-limit
+  failures fail closed. Never claims futures account connectivity.
+- `supabase/functions/veto-helix-paper-worker/index.ts`: separate
+  operator-only *disabled-by-default* prospective runner with Charts project
+  pin, a private scheduler token and planned atomic compare-and-swap RPCs.
+  Not scheduled/deployed. Does not invoke the current spot-only Paper worker.
+- `docs/HELIX_PAPER_STORAGE_SQL_PROPOSAL.sql`: **review-only SQL** for
+  owner-scoped Charts-only events + server-only CAS and hash chain. It is
+  deliberately NOT placed in a migrations folder or applied to any DB.
+- `tests/veto-helix-paper-runner-v2.test.mjs`: point-in-time Binance fixture,
+  stale sources, SHORT/stop/funding, risk, reentry and project-isolation checks.
+- Supabase read-only verification: Charts project `zomtqhwbkzvgbaxfzxvs`
+  has existing Paper and billing tables, but no `vc_helix%` tables yet.
+- **Unverified**: CI on this PR currently reports GitHub Actions
+  `startup_failure`, not a passing Node/TS/build. No UX browser QA or
+  independent strategy backtest has been executed.
+
+### Necessary before the P2 engine is real
+1. Independently review `docs/HELIX_PAPER_STORAGE_SQL_PROPOSAL.sql`,
+   including integration of an atomic settled funding ledger, SQL risks,
+   source timestamps and user access; generate a proper migration via CLI.
+2. Apply and QA on the separate Charts QA database only, with two-owner
+   isolation and restart/replay tests; do NOT touch the production Charts DB.
+3. Enable a secure private scheduler, worker health alerts, paper pilot
+   provisioning and outage recovery only after QA. Test API/clock/fee
+   semantics, funding completeness and portfolio limits.
+4. Design the actual autonomous HELIX operator dashboard; currently the
+   collection is research-only and shows no invented performance history.
+5. 6-month independent forward proof is still in the future. No claim of
+   realized/live profitability is permitted.
+
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
   migrations, existing 2026-10 Memory SQL or open release candidates.
@@ -116,4 +156,4 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    HELIX can be offered for money. No claim of six months of results until six
    months have actually elapsed.
 
-The history replay is a pure calculation over already-supplied records, not a\nserver paper runner. It cannot manufacture evidence or certify a trading strategy.\n\nNo production deployment or merge is authorized by this charter.
+The history replay is a pure calculation over already-supplied records, not a\nserver paper runner. It cannot manufacture evidence or certify a trading strategy.\n\nNo production deployment or merge is authorized by this charter.\nThe new server coordinator is NOT ACTIVE without the reviewed migration,\nScheduler, owner allowlist, and private runtime secrets.
