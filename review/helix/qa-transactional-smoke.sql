@@ -58,6 +58,38 @@ BEGIN
   IF outcome->>'state'<>'DUPLICATE' THEN
     RAISE EXCEPTION 'HELIX_DUPLICATE_NOT_REJECTED';
   END IF;
+  -- A new semantic event MUST NOT receive a false DUPLICATE just
+  -- because an attacker reuses the original source hash and capture.
+  BEGIN
+    PERFORM public.vc_helix_paper_commit(rid,0,t0,t0-interval '1 second',
+      next_state,
+      jsonb_set(receipt,'{reason}','"FORGED_WAIT_REASON"'::jsonb),
+      repeat('a',64));
+    RAISE EXCEPTION 'QA_CHANGED_EVENT_FALSE_DUPLICATE';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM IS DISTINCT FROM 'HELIX_SEQUENCE_CONFLICT' THEN
+      RAISE EXCEPTION 'QA_CHANGED_EVENT_NOT_REJECTED: %',SQLERRM;
+    END IF;
+  END;
+  BEGIN
+    PERFORM public.vc_helix_paper_commit(rid,0,t0,t0-interval '1 second',
+      jsonb_set(next_state,'{highWaterUsd}','15000'::jsonb),
+      receipt,repeat('a',64));
+    RAISE EXCEPTION 'QA_CHANGED_STATE_FALSE_DUPLICATE';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM IS DISTINCT FROM 'HELIX_SEQUENCE_CONFLICT' THEN
+      RAISE EXCEPTION 'QA_CHANGED_STATE_NOT_REJECTED: %',SQLERRM;
+    END IF;
+  END;
+  BEGIN
+    PERFORM public.vc_helix_paper_commit(rid,0,t0,t0-interval '2 seconds',
+      next_state,receipt,repeat('a',64));
+    RAISE EXCEPTION 'QA_CHANGED_EXCHANGE_CLOCK_FALSE_DUPLICATE';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM IS DISTINCT FROM 'HELIX_SEQUENCE_CONFLICT' THEN
+      RAISE EXCEPTION 'QA_CHANGED_EXCHANGE_CLOCK_NOT_REJECTED: %',SQLERRM;
+    END IF;
+  END;
   state:=next_state;
   next_state:=jsonb_set(jsonb_set(jsonb_set(jsonb_set(state,
     '{sequence}',to_jsonb(2)),
