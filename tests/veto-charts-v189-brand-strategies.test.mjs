@@ -35,8 +35,9 @@ test("Real outcome state, observed regime and ATR/close cannot become fake confi
  assert.match(engine,/authorizesPaperOrder: false/);
 });
 test("Russian and English strategy labels are user-facing, protocols remain intact",()=>{
- for(const name of ["Адаптивный тренд","Подтверждённый пробой","ЖДАТЬ","РЕЖИМ","СТРАТЕГИИ"])
+ for(const name of ["Адаптивный тренд","Подтверждённый пробой","ЖДАТЬ","РЕЖИМ"])
    assert.ok(research.includes(name),name);
+ assert.match(desk,/Стратегии VETO/);
  assert.match(research,/ru\?"Подтверждённый пробой":"Confirmed breakout"/);
  assert.match(research,/statusLabel\(active,ru\)/);
  assert.match(research,/nextReview\(active,ru\)/);

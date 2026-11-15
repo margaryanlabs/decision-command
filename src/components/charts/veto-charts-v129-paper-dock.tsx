@@ -80,18 +80,18 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
  const change=run?run.equity-run.initial:null;
  return <section className="v129-paper-dock" data-v129-paper-dock data-v129-paper-state={state.kind}
   aria-label={ru?"Мой Paper Bot на графике":"Owner Paper Bot on chart"}>
-  <header><div><Bot size={15}/><span>VETO / PAPER DOCK</span></div>
-    <span className="v129-paper-flag">PAPER · NO REAL ORDERS</span></header>
+  <header><div><Bot size={15}/><span>{ru?"Paper Bot":"Paper Bot"}</span></div>
+    <span className="v129-paper-flag">{ru?"Виртуальная торговля":"Paper trading"}</span></header>
   {state.kind==="loading"?<p role="status">{ru?"Проверяем серверный журнал…":"Verifying server ledger…"}</p>:
    state.kind==="error"?<p role="status"><ShieldAlert size={15}/>
      {ru?"Сервер недоступен. Состояние ботов неизвестно.":"Server unavailable. Bot status unknown."}</p>:
    state.kind==="signed-out"?<p role="status">{ru?"Войдите для просмотра личных ботов.":"Sign in for personal bots."}</p>:
    !run?<div className="v129-paper-empty" data-v189-paper-start>
      <div>
-       <strong>{ru?"Начните с Paper Lab":"Start with Paper Lab"}</strong>
+       <strong>{ru?"Тренируйтесь на реальном рынке":"Practice on live market data"}</strong>
        <p>{ru
-         ?"Выберите виртуальную стратегию для этого рынка и отслеживайте реальные по времени наблюдения без риска для капитала."
-         :"Choose a virtual strategy for this market and follow forward observations without capital risk."}</p>
+         ?"Запустите стратегию в Paper Bot. Реальные сделки не совершаются."
+         :"Run a strategy in Paper Bot. No real orders."}</p>
      </div>
      <a href="/account/?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowUpRight size={14}/></a>
    </div>:
