@@ -73,12 +73,18 @@ try {
     // except this local build and the exact pinned public info endpoint can
     // leave the browser. No Supabase, billing, live orders or unknown feeds.
     const blockedExternal=[];
-    const fixtureCalls={candles:0,mid:0,otherInfo:0,binanceSpot:0,binanceUsdm:0};
-    // HTTP routing does not cover WebSocket connections. The isolated QA
-    // does not permit a real stream, not even a "read-only" one.
+    const fixtureCalls={candles:0,mid:0,otherInfo:0,binanceSpot:0,binanceUsdm:0,marketStream:0};
+    // The real V54 market strip opens this exact public Hyperliquid socket.
+    // Route it as a locally unavailable stream. Unknown WebSockets still
+    // count as forbidden egress and block QA; no live data is invented.
     await context.routeWebSocket("**/*",socket=>{
-      const url=new URL(socket.url());
-      blockedExternal.push({host:url.hostname,method:"WEBSOCKET"});
+      const url=socket.url();
+      const policy=classifyV205QaRequest(url,"WEBSOCKET",address);
+      if(policy==="FIXTURE_UNAVAILABLE"){
+        fixtureCalls.marketStream++;
+        return socket.close();
+      }
+      blockedExternal.push({host:new URL(url).hostname,method:"WEBSOCKET"});
       socket.close();
     });
     await context.route("**/*",route=>{
@@ -230,6 +236,13 @@ try {
       assert.ok(fixtureCalls.mid>0,"the MID outage must actually be exercised");
       assert.ok(fixtureCalls.binanceSpot>0 && fixtureCalls.binanceUsdm>0,
         "optional Binance source outages must be handled locally, not leaked to the network");
+      assert.ok(fixtureCalls.marketStream>0,
+        "the real V54 market strip's known public stream must be observed as unavailable");
+      // Offline market stream must NEVER become a LIVE executions/L2 signal.
+      const stream=page.locator("[data-v54-live-market] .v54-indicator");
+      await stream.waitFor({state:"attached",timeout:12000});
+      assert.notEqual((await stream.innerText()).trim(),"LIVE",
+        "a closed fixture-only socket cannot certify live trades and order book");
       assert.deepEqual(blockedExternal,[],
         "no unmocked external browser egress is allowed in source-pinned QA");
       assert.deepEqual(exceptions,[],"uncaught React errors on integrated Charts");
