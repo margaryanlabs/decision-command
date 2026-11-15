@@ -1,0 +1,205 @@
+import "@tanstack/react-start/server-only";
+import {createHmac} from "node:crypto";
+import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
+
+export type ExchangeCredentials = {
+  apiKey:string; apiSecret:string; passphrase?:string;
+};
+export type ExchangeAck = {
+  venue:LiveVenue; clientOrderId:string; exchangeOrderId:string|null;
+  state:"ACCEPTED_NOT_FILLED"|"REJECTED"|"UNKNOWN";
+};
+export type ExchangeStatus = {
+  venue:LiveVenue; clientOrderId:string; exchangeOrderId:string|null;
+  state:"OPEN"|"PARTIALLY_FILLED"|"FILLED"|"CANCELLED"|"REJECTED"|"UNKNOWN";
+  executedQuantity:string|null;
+};
+type Fetcher=typeof fetch;
+const BASES:Record<LiveVenue,Record<LiveMode,string>>={
+ binance:{testnet:"https://testnet.binance.vision",live:"https://api.binance.com"},
+ bybit:{testnet:"https://api-testnet.bybit.com",live:"https://api.bybit.com"},
+ okx:{testnet:"https://www.okx.com",live:"https://www.okx.com"},
+};
+const text=(v:unknown,max=120)=>typeof v==="string"&&v.length<=max?v:null;
+const obj=(v:unknown):Record<string,unknown>|null=>
+ v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:null;
+const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
+const safeDecimal=(v:unknown):string|null=>
+ typeof v==="string"&&/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)?v:null;
+const validCredential=(c:ExchangeCredentials,venue:LiveVenue)=>
+ typeof c.apiKey==="string"&&c.apiKey.length>=8&&c.apiKey.length<256&&
+ typeof c.apiSecret==="string"&&c.apiSecret.length>=8&&c.apiSecret.length<256&&
+ (venue!=="okx"||(typeof c.passphrase==="string"&&c.passphrase.length>=4&&c.passphrase.length<256));
+
+export function signBinance(secret:string,query:string):string{
+ return createHmac("sha256",secret).update(query).digest("hex");
+}
+export function signBybit(secret:string,timestamp:string,key:string,window:string,bodyOrQuery:string):string{
+ return createHmac("sha256",secret).update(timestamp+key+window+bodyOrQuery).digest("hex");
+}
+export function signOkx(secret:string,timestamp:string,method:"GET"|"POST",path:string,body:string):string{
+ return createHmac("sha256",secret).update(timestamp+method+path+body).digest("base64");
+}
+export function okxInstrument(symbol:string):string{
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
+ return symbol.slice(0,-4)+"-USDT";
+}
+async function requestJson(fetcher:Fetcher,url:string,init:RequestInit={}):Promise<Record<string,unknown>>{
+ const response=await fetcher(url,{...init,cache:"no-store",redirect:"error",
+  signal:AbortSignal.timeout(8500)});
+ if(!response.ok)throw Error("VENUE_HTTP_UNAVAILABLE");
+ const raw=await response.text();
+ if(raw.length>64_000)throw Error("VENUE_RESPONSE_OVERSIZE");
+ let payload:unknown;
+ try{payload=JSON.parse(raw);}catch{throw Error("VENUE_INVALID_RESPONSE");}
+ const data=obj(payload);
+ if(!data)throw Error("VENUE_INVALID_RESPONSE");
+ return data;
+}
+function checkedBidAsk(bid:unknown,ask:unknown,symbol:string,observedAt:number):SpotQuote{
+ const b=Number(bid),a=Number(ask);
+ if(!Number.isFinite(a)||!Number.isFinite(b)||b<=0||a<=b)
+  throw Error("VENUE_INVALID_QUOTE");
+ return {bid:b,ask:a,symbol,observedAt};
+}
+
+/** Fetch on server immediately before a trade. Do not accept client quotes. */
+export async function fetchSpotQuote(venue:LiveVenue,mode:LiveMode,symbol:string,
+ fetcher:Fetcher=fetch):Promise<SpotQuote>{
+ if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
+ const base=BASES[venue][mode];
+ if(venue==="binance"){
+  const j=await requestJson(fetcher,base+"/api/v3/ticker/bookTicker?symbol="+symbol);
+  if(j["symbol"]!==symbol)throw Error("VENUE_SYMBOL_MISMATCH");
+  return checkedBidAsk(j["bidPrice"],j["askPrice"],symbol,Date.now());
+ }
+ if(venue==="bybit"){
+  const j=await requestJson(fetcher,base+"/v5/market/tickers?category=spot&symbol="+symbol);
+  if(j["retCode"]!==0)throw Error("VENUE_QUOTE_REJECTED");
+  const item=obj(list(obj(j["result"])?.["list"])[0]);
+  if(item?.["symbol"]!==symbol)throw Error("VENUE_SYMBOL_MISMATCH");
+  return checkedBidAsk(item["bid1Price"],item["ask1Price"],symbol,Date.now());
+ }
+ const j=await requestJson(fetcher,base+"/api/v5/market/ticker?instId="+okxInstrument(symbol),
+  mode==="testnet"?{headers:{"x-simulated-trading":"1"}}:{});
+ if(j["code"]!=="0")throw Error("VENUE_QUOTE_REJECTED");
+ const item=obj(list(j["data"])[0]);
+ if(item?.["instId"]!==okxInstrument(symbol))throw Error("VENUE_SYMBOL_MISMATCH");
+ return checkedBidAsk(item["bidPx"],item["askPx"],symbol,Date.now());
+}
+async function privateRequest(
+ venue:LiveVenue,mode:LiveMode,credentials:ExchangeCredentials,
+ method:"GET"|"POST",path:string,body:Record<string,string>,
+ fetcher:Fetcher,
+):Promise<Record<string,unknown>>{
+ if(!validCredential(credentials,venue))throw Error("VENUE_CREDENTIALS_INVALID");
+ const base=BASES[venue][mode];
+ if(venue==="binance"){
+  const params=new URLSearchParams({...body,recvWindow:"5000",timestamp:String(Date.now())});
+  const query=params.toString();
+  const signature=signBinance(credentials.apiSecret,query);
+  return requestJson(fetcher,base+path+"?"+query+"&signature="+signature,{
+   method,headers:{"X-MBX-APIKEY":credentials.apiKey},
+  });
+ }
+ if(venue==="bybit"){
+  const ts=String(Date.now()),win="5000";
+  const payload=method==="POST"?JSON.stringify(body):new URLSearchParams(body).toString();
+  const signature=signBybit(credentials.apiSecret,ts,credentials.apiKey,win,payload);
+  return requestJson(fetcher,base+path+(method==="GET"?"?"+payload:""),{
+   method,headers:{"X-BAPI-API-KEY":credentials.apiKey,"X-BAPI-SIGN":signature,
+    "X-BAPI-TIMESTAMP":ts,"X-BAPI-RECV-WINDOW":win,"Content-Type":"application/json"},
+   ...(method==="POST"?{body:payload}:{}),
+  });
+ }
+ const ts=new Date().toISOString();
+ const payload=method==="POST"?JSON.stringify(body):"";
+ const query=method==="GET"?"?"+new URLSearchParams(body).toString():"";
+ const signature=signOkx(credentials.apiSecret,ts,method,path+query,payload);
+ return requestJson(fetcher,base+path+query,{
+  method,headers:{"OK-ACCESS-KEY":credentials.apiKey,"OK-ACCESS-SIGN":signature,
+   "OK-ACCESS-TIMESTAMP":ts,"OK-ACCESS-PASSPHRASE":credentials.passphrase!,
+   "Content-Type":"application/json",
+   ...(mode==="testnet"?{"x-simulated-trading":"1"}:{})},
+  ...(method==="POST"?{body:payload}:{}),
+ });
+}
+
+/** An exchange ACK is never a fill. Caller MUST reconcile by client order ID. */
+export async function submitSpotIocLimit(
+ intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
+):Promise<ExchangeAck>{
+ const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId}=intent;
+ let path:string;let payload:Record<string,string>;
+ if(venue==="binance"){
+  path="/api/v3/order";
+  payload={symbol,side,type:"LIMIT",timeInForce:"IOC",quantity,price:limitPrice,
+   newClientOrderId:clientOrderId,newOrderRespType:"ACK"};
+ }else if(venue==="bybit"){
+  path="/v5/order/create";
+  payload={category:"spot",symbol,side:side==="BUY"?"Buy":"Sell",
+   orderType:"Limit",qty:quantity,price:limitPrice,timeInForce:"IOC",
+   isLeverage:"0",orderLinkId:clientOrderId};
+ }else{
+  path="/api/v5/trade/order";
+  payload={instId:okxInstrument(symbol),tdMode:"cash",clOrdId:clientOrderId,
+   side:side.toLowerCase(),ordType:"ioc",px:limitPrice,sz:quantity};
+ }
+ const data=await privateRequest(venue,mode,credentials,"POST",path,payload,fetcher);
+ if(venue==="binance"){
+  if(data["clientOrderId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+  return {venue,clientOrderId,exchangeOrderId:String(data["orderId"]??"")||null,state:"ACCEPTED_NOT_FILLED"};
+ }
+ if(venue==="bybit"){
+  if(data["retCode"]!==0)return {venue,clientOrderId,exchangeOrderId:null,state:"REJECTED"};
+  const row=obj(data["result"]);
+  if(row?.["orderLinkId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+  return {venue,clientOrderId,exchangeOrderId:text(row["orderId"])??null,state:"ACCEPTED_NOT_FILLED"};
+ }
+ const row=obj(list(data["data"])[0]);
+ if(data["code"]!=="0"||row?.["sCode"]!=="0")
+  return {venue,clientOrderId,exchangeOrderId:null,state:"REJECTED"};
+ if(row["clOrdId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+ return {venue,clientOrderId,exchangeOrderId:text(row["ordId"])??null,state:"ACCEPTED_NOT_FILLED"};
+}
+
+/** Query provider truth after an ACK/timeout. Never blindly resend an order. */
+export async function querySpotOrder(
+ intent:Pick<SpotIntent,"venue"|"mode"|"symbol"|"clientOrderId">,
+ credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
+):Promise<ExchangeStatus>{
+ const {venue,mode,symbol,clientOrderId}=intent;
+ let path:string;let query:Record<string,string>;
+ if(venue==="binance"){
+  path="/api/v3/order";query={symbol,origClientOrderId:clientOrderId};
+ }else if(venue==="bybit"){
+  path="/v5/order/realtime";query={category:"spot",symbol,orderLinkId:clientOrderId};
+ }else{
+  path="/api/v5/trade/order";query={instId:okxInstrument(symbol),clOrdId:clientOrderId};
+ }
+ const data=await privateRequest(venue,mode,credentials,"GET",path,query,fetcher);
+ let row:Record<string,unknown>|null=null,rawStatus:unknown,filled:unknown;
+ if(venue==="binance"){
+  if(data["clientOrderId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
+  row=data;rawStatus=row["status"];filled=row["executedQty"];
+ }else if(venue==="bybit"){
+  if(data["retCode"]!==0)throw Error("ORDER_LOOKUP_FAILED");
+  row=obj(list(obj(data["result"])?.["list"])[0]);
+  if(row&&row["orderLinkId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
+  rawStatus=row?.["orderStatus"];filled=row?.["cumExecQty"];
+ }else{
+  if(data["code"]!=="0")throw Error("ORDER_LOOKUP_FAILED");
+  row=obj(list(data["data"])[0]);
+  if(row&&row["clOrdId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
+  rawStatus=row?.["state"];filled=row?.["accFillSz"];
+ }
+ const key=String(rawStatus??"").toUpperCase();
+ const state:ExchangeStatus["state"]=
+  ["FILLED","FULLYFILLED"].includes(key)?"FILLED":
+  ["PARTIALLY_FILLED","PARTIALLYFILLED","PARTIALLY_FILLED_CANCELED"].includes(key)?"PARTIALLY_FILLED":
+  ["NEW","LIVE","CREATED","UNTRIGGERED"].includes(key)?"OPEN":
+  ["CANCELED","CANCELLED","DEACTIVATED","MMP_CANCELED"].includes(key)?"CANCELLED":
+  ["REJECTED"].includes(key)?"REJECTED":"UNKNOWN";
+ return {venue,clientOrderId,exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
+  state,executedQuantity:safeDecimal(filled)};
+}
