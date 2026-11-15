@@ -151,6 +151,16 @@ jobs:
           console.log("CHROMIUM_LAUNCHED " + browser.version());
           await browser.close();
           JS
+      - name: Chromium hit-test of mobile VETO Lens and chart click-through
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v203-lens-pointer-contract.test.mjs ]]; then
+            # The V203 source change requires a real browser hit-test, not a
+            # CSS selector or static test substituted for pointer behavior.
+            node --test tests/veto-charts-v203-lens-pointer-browser.test.mjs
+          else
+            echo "V203 Lens pointer change not present in this source revision"
+          fi
       - name: Run mandatory VETO Charts production release gate
         # This command includes deterministic native Node tests, TS, security,
         # the real React build, V11, Watch/Now, and institutional Chromium QA.
