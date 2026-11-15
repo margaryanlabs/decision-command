@@ -26,7 +26,11 @@ To unblock authorized QA: in **Render Labs Workspace → Billing**, inspect rema
 
 ## Release ancestry gap discovered
 
-The V205 feature candidate before this handoff was `dfef0e7a3145d7d6033c3acb853e64e2181d14d2`. GitHub comparison **live V190 → V205** returned `diverged`: **98 commits ahead, 2 behind**. Comparison of QA V183 → V205 returned **ahead 83, behind 0**. Do not treat a feature branch based on QA V183 as having automatically incorporated the **actual V190 live commit**.
+The first V205 draft before release reconciliation was `dfef0e7a3145d7d6033c3acb853e64e2181d14d2`. GitHub comparison **live V190 → original V205** returned `diverged` (98 commits ahead, 2 behind), as expected for its V183-based ancestry.
+
+**Resolved in this Draft PR only, not in production:** Merge commit `518ed6e31ef98f8f5e2042dae3d40d5131d7e228` has two verified parents: the pre-merge V205 head `69fabd7debf16e3ad1349dc8034adbe9825525a1` and the successful Render live V190 commit `ae8af9f2b96d5c1312aa348df656500392744882`. The sole production-only tree difference was a **comment in a V187 test**; the merge resolution preserves the exact V190 production blob SHA `510f320a1927a9e4d3cf3997808b851eadea896b`. GitHub comparison **live V190 → merged V205** is now `ahead`, with **103 commits ahead and 0 behind**; previous V205 → merged V205 is `ahead` with 3 commits and no behind commits. No runtime, market, Paper Bot, SQL or trading change was necessary to reconcile the tree.
+
+**Ancestry is now aligned, but the release gate remains NO-GO.** The exact current live deployment SHA must be re-read just before final release; a new deploy by another agent could invalidate this acceptance.
 
 The inspected production-only difference between the V183 QA and V190 live trees was in the comment of `tests/veto-charts-v187-product-workspace.test.mjs`. No production-only trading logic change was evident in that specific comparison; nonetheless **source ancestry is not aligned** and GitHub/Render live versions can move after this observation.
 
@@ -40,7 +44,7 @@ VETO_LIVE_BASELINE_SHA=ae8af9f2b96d5c1312aa348df656500392744882 \
 
 The new script requires full 40-character SHA inputs, verifies that both are actual commits in the **local complete repository**, and checks `git merge-base --is-ancestor`. A divergent candidate returns **BLOCKED**, exit 1. Missing/invalid history returns **INVALID_INPUT**, exit 2. A descendant returns **REVIEW_REQUIRED**, exit 0 — **never “production ready”**. No production changes are made. There are **five native Node tests** for the gate, added to the standard staging test suite.
 
-The exact live SHA must be refreshed from Render just before use. Do not hardcode it in a deploy workflow or let an operator substitute a Git branch name. The current V205 lineage check **will block** until the production ancestry is deliberately reconciled by the central release manager.
+The exact live SHA must be refreshed from Render just before use. Do not hardcode it in a deploy workflow or let an operator substitute a Git branch name. The current merged V205 Draft head passes the **V190 ancestry condition**; this only returns `REVIEW_REQUIRED`, never production approval. Other release gates remain blocked until authorized QA, exact-HEAD reconciliation and Render pipeline capacity are confirmed.
 
 ## Overall current release status: NO-GO
 
