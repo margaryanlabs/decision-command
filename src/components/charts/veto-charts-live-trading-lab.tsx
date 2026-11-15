@@ -61,6 +61,12 @@ const RU_ERRORS:Record<string,string>={
  PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD:"Цена изменилась или подключение остановлено. Ордер не отправлен.",
  REVOCATION_UNAVAILABLE:"Не удалось отозвать сохранённый ключ. Повторите позднее.",
  RECONCILE_BEFORE_KEY_ERASURE:"Аккаунт поставлен на паузу. Остались незавершённые ордера — сначала сверьте их, затем удалите ключ.",
+ ACCOUNT_PAUSED_OR_NOT_APPROVED:"Подключение остановлено до отправки ордера. Биржевой запрос не выполнен.",
+ DISPATCH_CLAIM_UNKNOWN_RECONCILE:"Неизвестен статус резервирования. Повторная отправка запрещена — откройте журнал и проверьте.",
+ ORDER_ALREADY_DISPATCHED_OR_TERMINAL:"Операция уже отправлялась или завершена. Используйте журнал и сверку.",
+ PREFLIGHT_EXPIRED_AFTER_CLAIM:"Котировка или баланс устарели до отправки. Ордер не отправлен.",
+ EXCHANGE_KEY_CHANGED:"Ключ изменился — отправка заблокирована.",
+ LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY:"Реальные ключи можно будет подключить только после серверной проверки и допуска.",
  KEY_ROTATION_BLOCKED_OPEN_ORDERS:"Сначала сверьте все неопределённые ордера, затем меняйте ключ.",
  ORDER_STATE_UNAVAILABLE:"Нельзя проверить незавершённые ордера. Замена ключа заблокирована.",
  RATE_LIMITED:"Слишком много запросов. Повторите позже.",
@@ -247,9 +253,10 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   // Do not lose the durable ID on a rejected or uncertain submission.
   // Ledger recovery remains available after a browser restart.
   try{await refresh();}catch{/** error still handled above; journal can be reloaded */}
-  if(!r.ok&&r.code!=="SUBMISSION_UNKNOWN_RECONCILE_FIRST")
+  if(!r.ok&&r.code!=="SUBMISSION_UNKNOWN_RECONCILE_FIRST"&&
+     r.code!=="DISPATCH_CLAIM_UNKNOWN_RECONCILE")
    throw Error(r.code??"SUBMISSION_FAILED");
-  setMessage(r.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?
+  setMessage((r.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"||r.code==="DISPATCH_CLAIM_UNKNOWN_RECONCILE")?
    t(ru,"Неизвестен статус. Не повторяйте отправку — нажмите «Сверить».",
     "Submission unknown. Do not retry — reconcile first."):
    t(ru,"Биржа приняла запрос. Исполнение ещё не подтверждено.",
@@ -462,7 +469,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
       {t(ru,"Здесь появятся подтверждённые записи тестового журнала.",
        "Verified sandbox ledger records will appear here.")}</p>:
       <div className="vc-ex-order-rows">{orderHistory.slice(0,30).map(order=>{
-       const pending=["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"].includes(order.state);
+       const pending=["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"].includes(order.state);
        const connection=readyConnections.find(c=>c.id===order.account_id);
        return <article key={order.client_order_id} className="vc-ex-order-row">
         <div className="vc-ex-order-row-primary"><strong>{order.side} · {order.quantity} {order.symbol}</strong>
