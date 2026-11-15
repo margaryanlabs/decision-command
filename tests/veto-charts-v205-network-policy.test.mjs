@@ -12,6 +12,9 @@ test("V205 permits only the exact compiled local preview origin",()=>{
   }
   assert.equal(classifyV205QaRequest("http://127.0.0.1:4475/assets/chunk.js","GET",origin),"BLOCK");
   assert.equal(classifyV205QaRequest("http://localhost:4474/veto-charts/","GET",origin),"BLOCK");
+  assert.equal(classifyV205QaRequest(origin+"/veto-charts/","HEAD",origin),"LOCAL");
+  assert.equal(classifyV205QaRequest(origin+"/api/order","POST",origin),"BLOCK",
+    "even the local QA server is strictly read-only");
 });
 
 test("V205 permits only POST to the exact captured Hyperliquid info endpoint",()=>{
@@ -53,6 +56,9 @@ test("V205 real React browser test blocks all nonfixture requests and records ex
   const browser=readFileSync(new URL("./veto-charts-v204-integrated-browser.mjs",import.meta.url),"utf8");
   assert.match(browser,/classifyV205QaRequest\(requestUrl,requestMethod,address\)/);
   assert.match(browser,/context\.route\("\*\*\/\*",route=>\{/);
+  assert.match(browser,/serviceWorkers:"block"/);
+  assert.match(browser,/context\.routeWebSocket\("\*\*\/\*",socket=>\{/);
+  assert.match(browser,/socket\.close\(\)/);
   assert.match(browser,/if\(policy==="LOCAL"\)return route\.continue\(\)/);
   assert.match(browser,/if\(policy!=="FIXTURE_ONLY"\)\{/);
   assert.match(browser,/route\.abort\("blockedbyclient"\)/);
