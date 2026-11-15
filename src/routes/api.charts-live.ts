@@ -3,7 +3,7 @@ import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {
  connectChartsExchange,listChartsExchanges,pauseChartsExchange,
  previewChartsSpotIntent,submitChartsSpotIntent,reconcileChartsSpotIntent,
- quoteChartsSpot,revokeChartsExchange,
+ quoteChartsSpot,chartsSpotBalance,revokeChartsExchange,
  limitChartsExchangeAction,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
@@ -76,7 +76,7 @@ export const Route=createFileRoute("/api/charts-live")({
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
    if(typeof action==="string"&&
-      ["connect","quote","preview","submit","reconcile"].includes(action)){
+      ["connect","quote","balance","preview","submit","reconcile"].includes(action)){
     const allowed=await limitChartsExchangeAction(owner.id,action);
     if(allowed!=="ALLOW")return reply({ok:false,
      code:allowed==="RATE_LIMIT"?"RATE_LIMITED":"RATE_LIMIT_UNAVAILABLE"},
@@ -114,6 +114,10 @@ export const Route=createFileRoute("/api/charts-live")({
    }
    if(action==="quote"){
     const result=await quoteChartsSpot(owner.id,accountId,body["symbol"]);
+    return reply(result,result.ok?200:503);
+   }
+   if(action==="balance"){
+    const result=await chartsSpotBalance(owner.id,accountId,body["symbol"]);
     return reply(result,result.ok?200:503);
    }
    if(action==="preview"||action==="submit"){
