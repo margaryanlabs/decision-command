@@ -172,36 +172,108 @@ BEGIN
      p_next_state->>'initialUsd' IS NULL THEN
      RAISE EXCEPTION 'HELIX_STATE_TRANSITION_INVALID';
   END IF;
-  -- Freeze financial identity and ownership for the entire paper run.
+  -- Immutable owner and seed capital for every Paper tick.
+  -- Funding is handled by a DIFFERENT future verified settlement ledger.
   IF p_next_state->'initialUsd' IS DISTINCT FROM r.state_jsonb->'initialUsd'
      OR p_next_state->>'lastEntryEvidenceAt' IS NULL
      OR p_next_state->>'lastFundingAt' IS NULL
-     OR p_next_state->'lastFundingAt' IS DISTINCT FROM
-          r.state_jsonb->'lastFundingAt'
+     OR p_next_state->'lastFundingAt' IS DISTINCT FROM r.state_jsonb->'lastFundingAt'
      OR p_next_state->>'balanceUsd' IS NULL
-     OR p_next_state->>'dayStartEquityUsd' IS NULL THEN
+     OR p_next_state->>'dayStartEquityUsd' IS NULL
+     OR (p_next_state->>'balanceUsd')::numeric < 0
+     OR (p_next_state->>'dayStartEquityUsd')::numeric <= 0
+     OR (p_next_state->>'highWaterUsd')::numeric <= 0 THEN
     RAISE EXCEPTION 'HELIX_IMMUTABLE_FINANCIAL_STATE';
   END IF;
-  -- No settlement is admitted by the regular market-tick route.
+
   IF v_action='OPEN' THEN
     IF r.status<>'RUNNING' OR
        (r.state_jsonb->'open') IS DISTINCT FROM 'null'::jsonb OR
        jsonb_typeof(p_next_state->'open')<>'object' OR
        p_event->'modeledFill'->>'kind'<>'OPEN' OR
+       p_event->'decision'->>'state' NOT IN ('CANDIDATE_LONG','CANDIDATE_SHORT') OR
        p_next_state->'open'->>'decisionId'<>p_event->'decision'->>'id' OR
-       p_event->'modeledFill'->>'decisionId'<>p_event->'decision'->>'id'
-    THEN RAISE EXCEPTION 'HELIX_OPEN_TRANSITION_INVALID'; END IF;
+       p_event->'modeledFill'->>'decisionId'<>p_event->'decision'->>'id' OR
+       p_next_state->'open'->>'side'<>p_event->'modeledFill'->>'side' OR
+       (p_next_state->>'lastEntryEvidenceAt')::bigint <=
+         (r.state_jsonb->>'lastEntryEvidenceAt')::bigint THEN
+      RAISE EXCEPTION 'HELIX_OPEN_TRANSITION_INVALID';
+    END IF;
+    -- Internal double-entry control: the modeled opening fee must equal
+    -- the cash debit; notional and position dimensions must reconcile.
+    IF (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
+       (p_event->'modeledFill'->>'quantity')::numeric<=0 OR
+       (p_event->'modeledFill'->>'notionalUsd')::numeric<20 OR
+       (p_event->'modeledFill'->>'feeUsd')::numeric<0 OR
+       (p_next_state->'open'->>'stop')::numeric<=0 OR
+       abs((p_next_state->'open'->>'entry')::numeric -
+           (p_event->'modeledFill'->>'modeledPrice')::numeric)>0.000001 OR
+       abs((p_next_state->'open'->>'quantity')::numeric -
+           (p_event->'modeledFill'->>'quantity')::numeric)>0.000000001 OR
+       abs((p_next_state->'open'->>'entryFeeUsd')::numeric -
+           (p_event->'modeledFill'->>'feeUsd')::numeric)>0.000001 OR
+       abs((p_event->'modeledFill'->>'notionalUsd')::numeric -
+           (p_event->'modeledFill'->>'modeledPrice')::numeric *
+           (p_event->'modeledFill'->>'quantity')::numeric)>0.0001 OR
+       abs((p_event->'modeledFill'->>'feeUsd')::numeric -
+           (p_event->'modeledFill'->>'notionalUsd')::numeric*0.0007)>0.0001 OR
+       abs((r.state_jsonb->>'balanceUsd')::numeric -
+           (p_next_state->>'balanceUsd')::numeric -
+           (p_event->'modeledFill'->>'feeUsd')::numeric)>0.0001 OR
+       (p_event->'modeledFill'->>'notionalUsd')::numeric >
+         (r.state_jsonb->>'balanceUsd')::numeric*0.25+0.0001 OR
+       (abs((p_next_state->'open'->>'entry')::numeric -
+            (p_next_state->'open'->>'stop')::numeric) *
+         (p_next_state->'open'->>'quantity')::numeric +
+         (p_event->'modeledFill'->>'notionalUsd')::numeric*0.002) >
+           (r.state_jsonb->>'balanceUsd')::numeric*0.0025+0.0001 THEN
+      RAISE EXCEPTION 'HELIX_OPEN_FINANCIAL_INVARIANT';
+    END IF;
   ELSIF v_action='CLOSE' THEN
     IF jsonb_typeof(r.state_jsonb->'open')<>'object' OR
        p_next_state->'open' IS DISTINCT FROM 'null'::jsonb OR
        p_event->'modeledFill'->>'kind'<>'CLOSE' OR
        p_event->'modeledFill'->>'decisionId'<>
-          r.state_jsonb->'open'->>'decisionId'
-    THEN RAISE EXCEPTION 'HELIX_CLOSE_TRANSITION_INVALID'; END IF;
+          r.state_jsonb->'open'->>'decisionId' OR
+       p_next_state->'lastEntryEvidenceAt' IS DISTINCT FROM
+          r.state_jsonb->'lastEntryEvidenceAt' THEN
+      RAISE EXCEPTION 'HELIX_CLOSE_TRANSITION_INVALID';
+    END IF;
+    IF (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
+       (p_event->'modeledFill'->>'quantity')::numeric<=0 OR
+       (p_event->'modeledFill'->>'feeUsd')::numeric<0 OR
+       abs((p_event->'modeledFill'->>'quantity')::numeric -
+           (r.state_jsonb->'open'->>'quantity')::numeric)>0.000000001 OR
+       abs((p_event->'modeledFill'->>'feeUsd')::numeric -
+          (p_event->'modeledFill'->>'modeledPrice')::numeric *
+          (r.state_jsonb->'open'->>'quantity')::numeric*0.0007)>0.0001 OR
+       abs((p_event->'modeledFill'->>'grossPnlUsd')::numeric -
+          ((p_event->'modeledFill'->>'modeledPrice')::numeric -
+           (r.state_jsonb->'open'->>'entry')::numeric) *
+           (r.state_jsonb->'open'->>'quantity')::numeric *
+           CASE WHEN r.state_jsonb->'open'->>'side'='LONG' THEN 1 ELSE -1 END
+          )>0.0001 OR
+       abs((p_event->'modeledFill'->>'netPnlUsd')::numeric -
+           ((p_event->'modeledFill'->>'grossPnlUsd')::numeric -
+            (r.state_jsonb->'open'->>'entryFeeUsd')::numeric -
+            (p_event->'modeledFill'->>'feeUsd')::numeric +
+            (r.state_jsonb->'open'->>'fundingUsd')::numeric))>0.0001 OR
+       abs((p_next_state->>'balanceUsd')::numeric -
+         greatest(0,(r.state_jsonb->>'balanceUsd')::numeric+
+             (p_event->'modeledFill'->>'grossPnlUsd')::numeric -
+             (p_event->'modeledFill'->>'feeUsd')::numeric))>0.0001 THEN
+      RAISE EXCEPTION 'HELIX_CLOSE_FINANCIAL_INVARIANT';
+    END IF;
   ELSE
+    -- A WAIT, MARK, or HALT must NEVER mint/erase virtual capital or
+    -- silently change the research-entry evidence or a position.
     IF p_next_state->'open' IS DISTINCT FROM r.state_jsonb->'open' OR
-       p_event->'modeledFill' IS DISTINCT FROM 'null'::jsonb
-    THEN RAISE EXCEPTION 'HELIX_NONFILL_POSITION_MUTATION'; END IF;
+       p_event->'modeledFill' IS DISTINCT FROM 'null'::jsonb OR
+       p_next_state->'balanceUsd' IS DISTINCT FROM r.state_jsonb->'balanceUsd' OR
+       p_next_state->'lastEntryEvidenceAt' IS DISTINCT FROM
+          r.state_jsonb->'lastEntryEvidenceAt' THEN
+      RAISE EXCEPTION 'HELIX_NONFILL_FINANCIAL_MUTATION';
+    END IF;
   END IF;
   IF v_action='RISK_HALT' AND v_status<>'RISK_HALTED' THEN
     RAISE EXCEPTION 'HELIX_HALT_NOT_ENFORCED';
