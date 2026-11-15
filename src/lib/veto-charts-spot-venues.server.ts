@@ -220,13 +220,46 @@ export async function verifySpotCredentials(
  try{
   if(venue==="binance"){
    const j=await privateRequest(venue,mode,credentials,"GET","/api/v3/account",{},fetcher);
-   return typeof j["accountType"]==="string"&&Array.isArray(j["balances"]);
+   if(j["canTrade"]!==true||!Array.isArray(j["balances"]))return false;
+   // The account-level canWithdraw field is NOT the API key permission!
+   // The signed permission endpoint is available for MAINNET keys only.
+   if(mode==="live"){
+    const p=await privateRequest(venue,mode,credentials,"GET",
+     "/sapi/v1/account/apiRestrictions",{},fetcher);
+    if(p["enableReading"]!==true||p["enableSpotAndMarginTrading"]!==true||
+       p["ipRestrict"]!==true)return false;
+    for(const flag of ["enableWithdrawals","enableInternalTransfer",
+     "permitsUniversalTransfer","enableMargin","enableFutures",
+     "enableVanillaOptions","enablePortfolioMarginTrading"]){
+      if(p[flag]!==false)return false;
+    }
+   }
+   return true;
   }
   if(venue==="bybit"){
+   const k=await privateRequest(venue,mode,credentials,"GET","/v5/user/query-api",{},fetcher);
+   if(k["retCode"]!==0)return false;
+   const key=obj(k["result"]);if(!key||key["readOnly"]!==0)return false;
+   const permissions=obj(key["permissions"]);if(!permissions)return false;
+   const spot=list(permissions["Spot"]);
+   if(!spot.includes("SpotTrade"))return false;
+   for(const category of ["Wallet","ContractTrade","Options","Derivatives"]){
+    if(list(permissions[category]).some(item=>typeof item==="string"&&item.length>0))
+     return false;
+   }
+   if(mode==="live"&&list(key["ips"]).length<1)return false;
    const j=await privateRequest(venue,mode,credentials,"GET","/v5/account/wallet-balance",
     {accountType:"UNIFIED"},fetcher);
    return j["retCode"]===0&&list(obj(j["result"])?.["list"]).length>0;
   }
+  const cfg=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/config",{},fetcher);
+  if(cfg["code"]!=="0")return false;
+  const details=obj(list(cfg["data"])[0]);
+  if(!details||typeof details["perm"]!=="string")return false;
+  const perms=details["perm"].split(",").map((x:string)=>x.trim());
+  if(!perms.includes("trade")||perms.includes("withdraw")||
+     details["enableSpotBorrow"]===true)return false;
+  if(mode==="live"&&(typeof details["ip"]!=="string"||!details["ip"].trim()))return false;
   const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",{},fetcher);
   return j["code"]==="0"&&Array.isArray(j["data"]);
  }catch{return false;}
