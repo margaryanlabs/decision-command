@@ -212,7 +212,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   const open=asRecord(state?.["open"]);
   const last=ticks[0]??null;
   const closes=useMemo(()=>ticks.filter(x=>
-    asRecord(x.event_jsonb["modeledFill"])?.kind==="CLOSE"),[ticks]);
+    asRecord(x.event_jsonb["modeledFill"])?.["kind"]==="CLOSE"),[ticks]);
   const change=run&&state?(
     number(state["balanceUsd"])!==null&&number(state["initialUsd"])!==null?
       number(state["balanceUsd"])!-number(state["initialUsd"])!:null):null;
