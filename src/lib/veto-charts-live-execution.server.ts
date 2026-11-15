@@ -105,11 +105,18 @@ export async function connectChartsExchange(args:{
 }
 export async function listChartsExchanges(ownerId:string){
  if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
- const {data,error}=await db().from("vc_live_exchange_accounts")
-  .select("id,venue,mode,status,created_at,updated_at")
-  .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20);
- if(error)return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
- return {ok:true,accounts:data??[]} as const;
+ // Owner-scoped metadata only. No ciphertext, no API key fingerprints or
+ // secret material. Durable order history enables reconciliation after refresh.
+ const [accounts,orders]=await Promise.all([
+  db().from("vc_live_exchange_accounts")
+   .select("id,venue,mode,status,created_at,updated_at")
+   .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20),
+  db().from("vc_live_order_intents")
+   .select("account_id,client_order_id,venue,mode,symbol,side,quantity,limit_price,state,executed_quantity,created_at,updated_at")
+   .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(50),
+ ]);
+ if(accounts.error||orders.error)return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ return {ok:true,accounts:accounts.data??[],orders:orders.data??[]} as const;
 }
 async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
  if(!available()||!safeId(ownerId)||!safeId(accountId))return null;
