@@ -54,6 +54,15 @@ BEGIN
   UPDATE public.vc_helix_paper_risk_drafts
    SET risk_per_trade_pct=0.1, daily_stop_pct=1, direction='BOTH'
    WHERE owner_user_id='90000000-0000-4000-8000-000000000111';
+  UPDATE public.vc_helix_paper_risk_drafts
+   SET last_edited_at='2099-01-01T00:00:00Z'::timestamptz
+   WHERE owner_user_id='90000000-0000-4000-8000-000000000111';
+  IF EXISTS (
+    SELECT 1 FROM public.vc_helix_paper_risk_drafts
+    WHERE owner_user_id='90000000-0000-4000-8000-000000000111'
+      AND (last_edited_at>clock_timestamp() OR
+           last_edited_at<clock_timestamp()-interval '5 minutes')
+  ) THEN RAISE EXCEPTION 'HELIX_QA_USER_FORGED_RISK_EDIT_TIMESTAMP'; END IF;
   IF NOT EXISTS (
    SELECT 1 FROM public.vc_helix_paper_risk_snapshots
    WHERE run_id=rid AND risk_per_trade_pct=0.08
