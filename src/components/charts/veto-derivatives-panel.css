@@ -22,3 +22,28 @@
 .v67-funding-insight strong{font-size:10px;letter-spacing:.11em}
 .v67-funding-insight p{font-weight:600;color:inherit}
 .v67-funding-insight small{color:#a3b0bc;line-height:1.5}
+
+
+/* V189: source limitations remain discoverable without covering live market facts. */
+.v67-derivatives-sources,.v67-derivatives-source-detail{
+  border-top:1px solid rgba(160,180,200,.13);padding-top:8px;min-width:0
+}
+.v67-derivatives-sources summary,.v67-derivatives-source-detail summary{
+  cursor:pointer;color:#a9afb7;font-size:10px;line-height:1.5
+}
+.v67-derivatives-sources p{margin:7px 0;color:#a9afb7;font-size:10px}
+.v67-derivatives-source-detail code{display:block;white-space:normal;overflow-wrap:anywhere;margin-top:6px;font-size:10px;color:#a9afb7}
+.v67-derivatives-head span{font-weight:650;color:#d7dce3}
+.v67-derivatives-row{border-color:rgba(134,52,62,.28);background:linear-gradient(145deg,#15171a,#101114)}
+@media(max-width:430px){.v67-derivatives-stats b{font-size:12px}}
+
+.v67-derivatives-recovery{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.v67-derivatives-recovery button{border:1px solid rgba(165,74,83,.5);border-radius:8px;background:#20171b;color:#f0e6e8;
+  padding:8px 12px;cursor:pointer;font:inherit;font-size:11px;font-weight:650;min-height:36px}
+.v67-derivatives-recovery button:disabled{opacity:.5;cursor:wait}
+.v67-derivatives-recovery button:focus-visible{outline:2px solid #c75b63;outline-offset:2px}
+
+/* Keep the documented light theme usable without changing financial color semantics. */
+[data-theme="light"] .v67-derivatives-row{background:#fbfbfc;border-color:#e5cdd1;color:#20242d}
+[data-theme="light"] .v67-derivatives-head span{color:#3a424e}
+[data-theme="light"] .v67-derivatives-recovery button{background:#fff7f8;color:#742f3d;border-color:#cb9ca6}

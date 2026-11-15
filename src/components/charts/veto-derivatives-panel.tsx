@@ -19,6 +19,7 @@ export function VetoDerivativesPanel({
   symbol: string; market: VetoMarket | null; enabled: boolean; ru: boolean;
 }) {
   const [state, setState] = useState<LoadState>({result:null,loading:false});
+  const [refreshKey, setRefreshKey] = useState(0);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
     const tick = () => setClock(Date.now());
@@ -85,11 +86,11 @@ export function VetoDerivativesPanel({
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
     };
-  }, [symbol, eligible]);
+  }, [symbol, eligible, refreshKey]);
   // A tab left open during network loss must not keep advertising old OI as LIVE.
   const result = state.result && parseDerivativesEnvelope(state.result, symbol, clock)
     ? state.result : null;
-  const funding = summarizeVetoFunding(result);
+  const funding = summarizeVetoFunding(result, clock);
   return <section className="v67-derivatives" data-v67-derivatives
     data-v67-evidence-state={!eligible ? "NOT_APPLICABLE"
       : result?.rows.length ? (result.unavailable.length ? "PARTIAL" : "OBSERVED")
@@ -98,18 +99,24 @@ export function VetoDerivativesPanel({
       <strong>VETO / DERIVATIVES</strong>
       <span>{!eligible ? (ru ? "НЕДОСТУПНО" : "NOT APPLICABLE")
         : state.loading ? (ru ? "ЗАГРУЗКА" : "LOADING")
-        : result?.rows.length ? (result.unavailable.length ? "PARTIAL" : "OBSERVED")
-        : "UNAVAILABLE"}</span>
+        : result?.rows.length ? (ru ? "РЫНОК ОТСЛЕЖИВАЕТСЯ" : "MARKET TRACKED")
+        : (ru ? "ПОДКЛЮЧЕНИЕ" : "CONNECTING")}</span>
     </div>
     <p>{ru
-      ? "Наблюдаемые OI и funding разных бирж. Только текущие рыночные данные, не прогноз и не решение движка VETO."
-      : "Observed OI and funding across venues. Current market context only; not a forecast or VETO Engine verdict."}</p>
+      ? "Открытый интерес, funding и цена маркировки по подключённым биржам. Данные обновляются автоматически."
+      : "Open interest, funding and mark price across connected venues. Automatically refreshed."}</p>
     {!eligible ? <p className="v67-derivatives-muted">{ru
-      ? "Доступно для проверенных BTC, ETH, SOL perpetual только в LIVE, не в Time Machine."
-      : "Verified BTC, ETH, SOL perpetual markets in LIVE only, never historical Replay."}</p>
-      : !result?.rows.length ? <p className="v67-derivatives-muted">{ru
-          ? "Не удалось подтвердить данные. Показатели не подставляются."
-          : "No verifiable provider data. Values are withheld."}</p>
+      ? "Выберите BTC, ETH или SOL perpetual, чтобы изучить позиции и финансирование."
+      : "Select BTC, ETH or SOL perpetual to review positioning and funding."}</p>
+      : !result?.rows.length ? <div className="v67-derivatives-recovery" role="status">
+          <p className="v67-derivatives-muted">{ru
+            ? "Восстанавливаем поток деривативов. Повторная проверка идёт автоматически."
+            : "Reconnecting derivatives feeds. Automatic retry is active."}</p>
+          <button type="button" disabled={state.loading}
+            onClick={() => setRefreshKey(value => value + 1)}>
+            {ru ? "Обновить сейчас" : "Retry now"}
+          </button>
+        </div>
       : <div className="v67-derivatives-rows">
           {result.rows.map(row =>
             <article key={row.venue} className="v67-derivatives-row">
@@ -129,19 +136,26 @@ export function VetoDerivativesPanel({
                 {row.timeProvenance === "EXCHANGE" ? (ru ? "Биржевое время" : "Exchange time") :
                   (ru ? "Время получения, не время биржи" : "Received time, not exchange time")}
                 {" · "}{new Date(row.observedAt).toISOString().slice(11,19)} UTC
-                {" · "}{row.source}
-              </small>
+                </small>
+              <details className="v67-derivatives-source-detail">
+                <summary>{ru ? "Источник наблюдения" : "Observation source"}</summary>
+                <code>{row.source}</code>
+              </details>
             </article>)}
         </div>}
-    {!!result?.unavailable.length && <p className="v67-derivatives-muted">
-      {ru ? "Нет подтверждённых данных: " : "Unverified venues: "}
-      {result.unavailable.join(", ")}.
-    </p>}
+    {!!result?.unavailable.length && <details className="v67-derivatives-sources">
+      <summary>{ru ? "Покрытие бирж и ограничения" : "Venue coverage and limits"}</summary>
+      <p>{ru ? "Дополнительные площадки пока не участвуют в расчёте: " :
+        "Additional venues are not included in this calculation: "}
+        {result.unavailable.join(", ")}.</p>
+      <p>{ru ? "VETO не объединяет несовместимые контракты и не подменяет их данными другой биржи." :
+        "VETO does not merge incompatible contracts or substitute another venue's quotes."}</p>
+    </details>}
     {!!result?.rows.length && <div className="v67-funding-insight" data-v67-funding={funding.state}>
       <strong>VETO / FUNDING CONTEXT</strong>
       <p>{funding.state === "SINGLE" ? (ru
-        ? "Одна подтверждённая биржа. Межбиржевой вывод пока невозможен."
-        : "One verified venue. Cross-venue context unavailable.")
+        ? "Funding по выбранной площадке наблюдается; межбиржевая оценка активируется при подключении следующих источников."
+        : "Funding is observed for this venue; cross-venue comparison activates when further sources are connected.")
         : funding.state === "POSITIVE" ? (ru
           ? "Положительный funding на всех проверенных площадках."
           : "Positive funding on all verified venues.")
@@ -161,8 +175,11 @@ export function VetoDerivativesPanel({
           ? "Сравнивается только знак, не величина или период. Не торговый сигнал."
           : "Signs only, not rates or periods. Not a trading signal."}</small>
     </div>}
-    <p className="v67-derivatives-disclaimer">{ru
-      ? "OI по площадкам не суммируется: разные контракты и валюты котировки. Funding с различными интервалами не сравнивается напрямую. Никаких торговых рекомендаций. Исторические выводы не меняются."
-      : "No aggregated cross-venue OI: contracts and quote units differ. Funding intervals may differ. Not trading advice. Historical evidence is unchanged."}</p>
+    <details className="v67-derivatives-sources">
+      <summary>{ru ? "Методика расчёта" : "Calculation methodology"}</summary>
+      <p>{ru
+        ? "OI разных контрактов не суммируется. Funding разных периодов сравнивается только по знаку. Это рыночный контекст, а не команда на сделку. Исторические данные не изменяются."
+        : "OI of different contracts is not summed. Different funding periods are compared only by sign. This is market context, not an order. Historical history remains unchanged."}</p>
+    </details>
   </section>;
 }

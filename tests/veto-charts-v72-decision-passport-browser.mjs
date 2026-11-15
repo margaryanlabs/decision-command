@@ -75,6 +75,8 @@ try{
     const panel=rail.locator("[data-v72-decision-passport]");
     await panel.waitFor();
     assert.equal(await panel.getAttribute("data-v72-passport-state"),"WITHHELD");
+    const ledger=panel.locator("[data-v189-observation-ledger]");
+    await ledger.locator("summary").click();
     const record=panel.getByRole("button",{name:"Зафиксировать наблюдение"});
     assert.equal(await record.isDisabled(),true);
     await page.waitForFunction(()=>window.__v72Sockets?.some(s=>s.sent.length===2),
@@ -102,7 +104,8 @@ try{
     assert.equal(await panel.locator(".v72-ledger-record").count(),1);
     assert.equal(await panel.locator('[data-v72-outcome-state="PENDING"]').count(),1);
     assert.equal(await record.isDisabled(),true,"duplicate candle snapshots cannot be recorded");
-    assert.match(await panel.innerText(),/НЕ ПОДКЛЮЧЕНО/);
+    assert.match(await panel.innerText(),/ПОТОК И СТАКАН СВЕРЕНЫ/);
+    assert.doesNotMatch(await panel.innerText(),/НЕ ПОДКЛЮЧЕНО/);
     const bounds=await panel.boundingBox();
     assert.ok(bounds && bounds.x>=0 && bounds.x+bounds.width<=width+4,
       "V72 passport must not overflow mobile viewport");
