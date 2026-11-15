@@ -121,7 +121,7 @@ test("HELIX corrupt risk limits block new Paper entry but never block protective
   assert.equal(protect.action,"CLOSE");
   assert.equal(protect.fill.reason,"STOP_AT_OBSERVED_BOOK");
 });
-test("HELIX protective CLOSE ignores entry-only spread/depth veto on a fresh quote",()=>{
+test("HELIX protective exit needs observed book-side depth; wide spread alone is not an exit veto",()=>{
   const base=parseHelixBoundRisk(snapshot(),run());
   assert.ok(base);
   const open={decisionId:"decision_protection_001",side:"LONG",
@@ -135,11 +135,21 @@ test("HELIX protective CLOSE ignores entry-only spread/depth veto on a fresh quo
     "decision_entry_001",base);
   assert.equal(entry.state,"BLOCKED");
   assert.equal(entry.reason,"LIQUIDITY_OR_SPREAD_VETO");
-  // But a fresh adverse bid must be used to exit an EXISTING Paper long.
-  const exit=advanceHelixPaper(run({open}),stressed,null,null,base);
+  // A $1 observed book CANNOT justify a full $97 modeled close.
+  const pending=run({open});
+  const unfillable=advanceHelixPaper(pending,stressed,null,null,base);
+  assert.equal(unfillable.state,"BLOCKED");
+  assert.equal(unfillable.action,"RISK_HALT");
+  assert.equal(unfillable.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH");
+  assert.equal(unfillable.fill,null);
+  assert.equal(unfillable.next,pending);
+  // A wide spread by itself doesn't suppress a protective modeled exit,
+  // provided observed aggregate side depth covers the entire notional.
+  const covered={...stressed,bidDepthUsd:500,askDepthUsd:500};
+  const exit=advanceHelixPaper(run({open}),covered,null,null,base);
   assert.equal(exit.action,"CLOSE");
   assert.equal(exit.reason,"STOP_AT_OBSERVED_BOOK");
-  assert.ok(exit.fill.modeledPrice<stressed.bid);
+  assert.ok(exit.fill.modeledPrice<covered.bid);
   assert.equal(exit.next.open,null);
   // Invalid/stale source remains a hard block even for protective exits.
   const stale=advanceHelixPaper(run({open}),{...stressed,sourceAt:T-100_000},null,null,base);
