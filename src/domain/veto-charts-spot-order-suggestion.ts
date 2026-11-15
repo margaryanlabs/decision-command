@@ -45,6 +45,11 @@ export function suggestManualSpotOrder(
  const nominal=20n*10n**BigInt(priceScale+qtyScale);
  const quantized=((nominal/price)/step)*step;
  if(quantized<=0n)return null;
+ const actualNotional=quantized*price;
+ const denom=10n**BigInt(priceScale+qtyScale);
+ if(actualNotional<5n*denom||actualNotional>25n*denom)return null;
+ if(Math.abs(Number(price)/10**priceScale-referencePrice)/referencePrice*10000>30)
+  return null;
  const suggested={quantity:formatted(quantized,qtyScale),
   limitPrice:formatted(price,priceScale),targetUsdt:"20" as const};
  const admission=assessSpotVenueRules({
