@@ -17,8 +17,18 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const safeId=(v:unknown):v is string=>typeof v==="string"&&UUID.test(v);
 const db=()=>chartsServiceClient();
 function available(){
- return chartsServiceReady()&&!!vetoChartsOwnerStorageConfig()&&!!vaultKey();
+ const ownerConfig=vetoChartsOwnerStorageConfig();
+ // Billing and Charts Auth historically supported two Supabase secret env
+ // names. Refuse exchange access if they resolve to different credentials.
+ // This prevents accidental mixing of identity and service-role boundaries.
+ const effectiveSecret=process.env["VETO_CHARTS_SUPABASE_SECRET_KEY"]||
+  process.env["VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY"]||"";
+ return chartsServiceReady()&&!!ownerConfig&&
+  effectiveSecret.length>=24&&effectiveSecret===ownerConfig.secret&&
+  !!vaultKey();
 }
+/** Internal service check used by the passive reconciliation worker. */
+export function chartsExchangeBackendReady(){return available();}
 function vaultKey():Buffer|null{
  const raw=process.env["VETO_CHARTS_EXCHANGE_VAULT_KEY_B64"];
  if(!raw||!/^[A-Za-z0-9+/]{43}=$/.test(raw))return null;
