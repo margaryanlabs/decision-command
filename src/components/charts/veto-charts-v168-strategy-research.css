@@ -54,3 +54,104 @@
 .v170-local-proof button:hover{background:#31201e}
 .v170-local-proof button:focus-visible{outline:2px solid #ee938a;outline-offset:2px}
 @media(max-width:480px){.v170-local-proof{flex-direction:column}.v170-local-proof button{width:100%}}
+
+
+/* V188 / The first read is for a trader. Audit fields remain available on demand.
+   Fully scoped: no global chart, account, theme or other product changes. */
+.v168-strategy-research .v188-strategy-card{
+  background:linear-gradient(145deg,#1a1b1e 0%,#111214 86%);
+  border:1px solid #34363b;border-radius:16px;gap:14px;
+  padding:clamp(17px,2.2vw,26px);min-height:0;
+}
+.v168-strategy-research .v188-card-heading{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0;
+}
+.v168-strategy-research .v188-card-number{
+  font:730 10px/1.3 ui-monospace,Consolas,monospace;
+  color:#ba817a;letter-spacing:.13em;
+}
+.v168-strategy-research .v188-card-title h4{
+  margin:3px 0 5px;font-weight:730;font-size:clamp(21px,2.4vw,27px);letter-spacing:-.04em;line-height:1.12;
+}
+.v168-strategy-research .v188-card-title p{
+  color:#a3a4a9;font-size:12px;line-height:1.55;margin:0;
+}
+.v168-strategy-research .v188-verdict{
+  display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  padding:18px;border:1px solid #4b3d38;border-radius:13px;
+  background:linear-gradient(125deg,#261e1a,#171719);
+}
+.v168-strategy-research .v188-verdict[data-v188-verdict="RESEARCH_CANDIDATE"]{
+  border-color:#40564a;background:linear-gradient(125deg,#1c2822,#17191a);
+}
+.v168-strategy-research .v188-verdict[data-v188-verdict="WITHHELD"]{
+  border-color:#3b3e42;background:#191a1d;
+}
+.v168-strategy-research .v188-verdict>span,
+.v168-strategy-research .v188-next-check>span{
+  color:#c9a39b;font:720 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.12em;
+}
+.v168-strategy-research .v188-verdict strong{
+  font-size:clamp(17px,2vw,22px);font-weight:740;color:#f1ebe8;line-height:1.25;
+}
+.v168-strategy-research .v188-verdict[data-v188-verdict="RESEARCH_CANDIDATE"] strong{color:#bed9c5}
+.v168-strategy-research .v188-verdict .v168-explanation{
+  margin:0;font-size:13px;line-height:1.5;color:#bbb4b1;min-height:0;
+}
+.v168-strategy-research .v188-key-facts{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  margin:0;
+}
+.v168-strategy-research .v188-key-facts>div{
+  display:flex;flex-direction:column;gap:7px;padding:13px 14px;
+  border:1px solid #303236;border-radius:11px;background:#151618;min-width:0;
+}
+.v168-strategy-research .v188-key-facts dt{
+  color:#9b9ea3;font-size:11px;line-height:1.4;
+}
+.v168-strategy-research .v188-key-facts dd{
+  margin:0;color:#f2f3f4;font-size:clamp(12px,1.5vw,16px);
+  font-weight:720;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.v168-strategy-research .v188-next-check{
+  display:flex;flex-direction:column;gap:7px;
+  border-left:2px solid #b57870;padding:0 1px 0 13px;
+}
+.v168-strategy-research .v188-next-check p{font-size:12px;line-height:1.62;color:#d0ced0;margin:0}
+.v168-strategy-research .v188-evidence-details{
+  border:1px solid #35363a;border-radius:11px;background:#121416;
+  overflow:hidden;
+}
+.v168-strategy-research .v188-evidence-details summary{
+  cursor:pointer;min-height:45px;padding:11px 13px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-weight:650;font-size:12px;color:#cccdd1;list-style:none;
+}
+.v168-strategy-research .v188-evidence-details summary::-webkit-details-marker{display:none}
+.v168-strategy-research .v188-evidence-details summary span{font-size:22px;line-height:1;font-weight:400;color:#b7786f}
+.v168-strategy-research .v188-evidence-details[open] summary span{transform:rotate(45deg)}
+.v168-strategy-research .v188-evidence-details summary:focus-visible{
+  outline:2px solid #ec9188;outline-offset:-2px;
+}
+.v168-strategy-research .v188-evidence-body{padding:13px;border-top:1px solid #34363a;display:grid;gap:13px}
+.v168-strategy-research .v188-evidence-body .v168-facts{gap:9px}
+.v168-strategy-research .v188-method-code{
+  color:#909398;font:560 10px/1.4 ui-monospace,Consolas,monospace;
+  overflow-wrap:anywhere;margin:0;
+}
+.v168-strategy-research .v188-strategy-card footer{
+  border-top:0;padding:0;margin:0;color:#898d91;font-size:11px;line-height:1.5;
+}
+.v168-strategy-research .v188-strategy-card .v168-state{
+  font-size:9px;line-height:1.2;padding:7px 9px;letter-spacing:.055em;
+}
+@media(max-width:620px){
+  .v168-strategy-research .v188-strategy-card{padding:16px;gap:13px}
+  .v168-strategy-research .v188-card-title h4{font-size:23px}
+  .v168-strategy-research .v188-key-facts>div{padding:12px}
+  .v168-strategy-research .v188-key-facts dd{font-size:13px}
+  .v168-strategy-research .v188-verdict{padding:15px}
+}
+@media(max-width:370px){
+  .v168-strategy-research .v188-key-facts{grid-template-columns:1fr}
+}
