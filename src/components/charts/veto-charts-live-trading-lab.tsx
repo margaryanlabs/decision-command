@@ -19,6 +19,7 @@ type ApiResult={ok:boolean;code?:string;accounts?:Connection[];
  exchangeOrderId?:string|null;notionalUsdt?:number;
  quotedBid?:number;quotedAsk?:number;note?:string;
  quote?:{symbol:string;bid:number;ask:number;observedAt:number};
+ balances?:{venue:Venue;symbol:string;freeBase:string;freeUsdt:string;observedAt:number};
  status?:{state:string;executedQuantity:string|null}};
 type Intent={venue:Venue;mode:"testnet";symbol:string;side:"BUY"|"SELL";
  quantity:string;limitPrice:string;clientOrderId:string;decisionId:string};
@@ -57,6 +58,19 @@ const RU_ERRORS:Record<string,string>={
  ORDER_STATE_UNAVAILABLE:"Нельзя проверить незавершённые ордера. Замена ключа заблокирована.",
  RATE_LIMITED:"Слишком много запросов. Повторите позже.",
  RATE_LIMIT_UNAVAILABLE:"Защита частоты запросов недоступна. Операция заблокирована.",
+ ACCOUNT_BALANCE_UNAVAILABLE:"Биржа не подтвердила свободный спотовый баланс. Ордер блокируется.",
+ ACCOUNT_BALANCE_STALE:"Баланс устарел. Запросите его заново.",
+ INSUFFICIENT_USDT_BALANCE:"Недостаточно свободных USDT с резервом на комиссии.",
+ INSUFFICIENT_BASE_BALANCE:"Недостаточно свободной базовой валюты.",
+ MARKET_RULES_INVALID:"Биржа вернула некорректные ограничения инструмента.",
+ MARKET_RULES_STALE:"Ограничения рынка устарели, повторите проверку.",
+ VENUE_FILTERS_MISSING:"Биржа не вернула обязательные параметры размера и цены.",
+ INVALID_PRICE_TICK:"Цена не соответствует шагу цены биржи.",
+ INVALID_QUANTITY_STEP:"Количество не соответствует шагу объёма биржи.",
+ BELOW_MIN_QUANTITY:"Объём ниже минимума биржи.",
+ ABOVE_MAX_QUANTITY:"Объём выше максимума биржи.",
+ BELOW_VENUE_MIN_NOTIONAL:"Сумма ниже минимальной суммы ордера на бирже.",
+ ABOVE_VENUE_MAX_NOTIONAL:"Сумма выше максимума биржи.",
  AUTH_REQUIRED:"Войдите в подтверждённый Charts-аккаунт.",
  AUTH_UNAVAILABLE:"Не удалось проверить сессию Charts.",
  LEDGER_UNAVAILABLE:"Журнал ордеров не готов. Торговля заблокирована.",
@@ -111,6 +125,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [qty,setQty]=useState("0.001");
  const [limitPrice,setLimitPrice]=useState("");
  const [marketQuote,setMarketQuote]=useState<ApiResult["quote"]|null>(null);
+ const [accountBalances,setAccountBalances]=useState<ApiResult["balances"]|null>(null);
  const [preview,setPreview]=useState<Intent|null>(null);
  const [confirm,setConfirm]=useState(false);
  const [lastOrderId,setLastOrderId]=useState("");
@@ -184,6 +199,15 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   setMarketQuote(r.quote);setLimitPrice(String(side==="BUY"?r.quote.ask:r.quote.bid));
   setMessage(t(ru,"Котировка загружена, проверьте количество.",
    "Quote received. Check the quantity."));
+ });
+ const getBalances=()=>void perform(async()=>{
+  if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
+  setAccountBalances(null);
+  const r=await requestExchange({action:"balance",accountId:active.id,symbol});
+  if(!r.ok||!r.balances)throw Error(r.code??"ACCOUNT_BALANCE_UNAVAILABLE");
+  setAccountBalances(r.balances);
+  setMessage(t(ru,"Свободный спотовый баланс получен от биржи.",
+   "Available spot balance received from exchange."));
  });
  const verifyOrder=()=>void perform(async()=>{
   if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
@@ -339,14 +363,14 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
      <div className="vc-ex-field-card"><header><span>01</span><strong>{t(ru,"Параметры теста","Test parameters")}</strong></header>
       <label>{t(ru,"Тестовый аккаунт","Testnet account")}
        <select value={accountId} disabled={busy||!readyConnections.length}
-        onChange={e=>{setAccountId(e.target.value);clearPreview();setLastOrderId("");}}>
+        onChange={e=>{setAccountId(e.target.value);clearPreview();setAccountBalances(null);setLastOrderId("");}}>
         {!readyConnections.some(c=>c.status==="TESTNET_ACTIVE")&&<option value="">{t(ru,"Нет активных ключей","No active keys")}</option>}
         {readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").map(c=>
          <option key={c.id} value={c.id}>{CATALOG.find(e=>e.id===c.venue)?.name} · TESTNET</option>)}
        </select></label>
       <div className="vc-ex-two">
        <label>{t(ru,"Рынок","Market")}
-        <select value={symbol} onChange={e=>{setSymbol(e.target.value);clearPreview();setLimitPrice("");}}>
+        <select value={symbol} onChange={e=>{setSymbol(e.target.value);clearPreview();setAccountBalances(null);setLimitPrice("");}}>
          <option value="BTCUSDT">BTC / USDT</option>
          <option value="ETHUSDT">ETH / USDT</option>
          <option value="SOLUSDT">SOL / USDT</option>
@@ -366,6 +390,14 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
         {money?symbol+" / "+money+" USDT":t(ru,"Цена ещё не загружена","No quote loaded")}</span>
        <button type="button" disabled={busy||!active} onClick={getQuote}><RefreshCw size={14}/>
         {t(ru,"Котировка","Get quote")}</button></div>
+      <div className="vc-ex-funds">
+       <span><Wallet size={14}/>{accountBalances
+         ?<>{t(ru,"Свободно","Available")}: {accountBalances.freeUsdt} USDT
+           · {accountBalances.freeBase} {symbol.slice(0,-4)}</>
+         :t(ru,"Баланс не запрошен","Balance not requested")}</span>
+       <button type="button" disabled={busy||!active} onClick={getBalances}>
+        <RefreshCw size={14}/>{t(ru,"Проверить баланс","Check balance")}</button>
+      </div>
       <button type="button" className="vc-ex-primary" disabled={busy||!active||!limitPrice||!qty}
        onClick={verifyOrder}><ShieldCheck size={16}/>{t(ru,"Проверить риск и цену","Preview risk and price")}</button>
      </div>
