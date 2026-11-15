@@ -12,6 +12,7 @@ import {sameSpotExecutionQuantity} from "../domain/veto-charts-spot-order-state"
 import {suggestManualSpotOrder} from "../domain/veto-charts-spot-order-suggestion";
 import {isStaleSpotObservation,normalizeSpotIncidentCode,
  spotLedgerObservationError} from "../domain/veto-charts-ledger-observation";
+import {mergeExchangeLedgerForDisplay,PENDING_EXCHANGE_STATES} from "../domain/veto-charts-pending-ledger";
 
 type AccountRow={
  id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
@@ -171,8 +172,7 @@ export async function listChartsExchanges(ownerId:string){
   db().from("vc_live_order_intents")
    .select(orderColumns)
    .eq("owner_id",ownerId).eq("mode","testnet")
-   .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED",
-    "UNKNOWN","OPEN","PARTIALLY_FILLED"])
+   .in("state",[...PENDING_EXCHANGE_STATES])
    .order("created_at",{ascending:true})
    .order("client_order_id",{ascending:true}).limit(200),
   db().from("vc_live_exchange_incidents")
@@ -182,14 +182,11 @@ export async function listChartsExchanges(ownerId:string){
  ]);
  if(accounts.error||orders.error||pendingOrders.error||incidents.error)
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
- const merged=new Map<string,NonNullable<typeof pendingOrders.data>[number]>();
- // Pending first, oldest first: every reconciliation blockage is surfaced,
- // then recent history is appended without duplicating the same client ID.
- for(const item of pendingOrders.data??[])merged.set(item.client_order_id,item);
- for(const item of orders.data??[])if(!merged.has(item.client_order_id))
-  merged.set(item.client_order_id,item);
- return {ok:true,accounts:accounts.data??[],orders:[...merged.values()],
-  pendingHistoryTruncated:(pendingOrders.data?.length??0)>=200,
+ const visible=mergeExchangeLedgerForDisplay(
+  pendingOrders.data??[],orders.data??[],200);
+ return {ok:true,accounts:accounts.data??[],
+  orders:visible.orders,
+  pendingHistoryTruncated:visible.pendingHistoryTruncated,
   incidents:incidents.data??[]} as const;
 }
 async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
