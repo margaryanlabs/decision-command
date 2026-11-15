@@ -408,23 +408,37 @@ export async function fetchSpotAvailableFunds(
   };
   freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
  }else if(venue==="bybit"){
+  // Query the COMPLETE unified wallet, not only BTC/ETH/SOL+USDT:
+  // borrowing in another coin can still encumber unified collateral.
   const j=await privateRequest(venue,mode,credentials,"GET","/v5/account/wallet-balance",
-   {accountType:"UNIFIED",coin:baseCurrency+",USDT"},fetcher);
+   {accountType:"UNIFIED"},fetcher);
   if(j["retCode"]!==0)throw Error("VENUE_BALANCE_REJECTED");
   const account=obj(list(obj(j["result"])?.["list"])[0]);
   if(!account||account["accountType"]!=="UNIFIED")throw Error("VENUE_BALANCE_INVALID");
+  // The UTA walletBalance is NOT guaranteed to be freely spendable spot
+  // inventory if derivatives/margin positions or unsettled liabilities exist.
+  for(const name of ["totalInitialMargin","totalMaintenanceMargin","totalPerpUPL"]){
+   const value=account[name];
+   if(typeof value!=="string"||!Number.isFinite(Number(value)))
+    throw Error("MARGIN_STATE_UNAVAILABLE");
+   if(Number(value)!==0)throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
+  }
   const coins=list(account["coin"]).map(obj);
+  for(const row of coins){
+   if(!row)throw Error("ACCOUNT_BALANCE_INCOMPLETE");
+   for(const name of ["borrowAmount","spotBorrow","unrealisedPnl","spotHedgingQty"]){
+    const value=row[name];
+    if(typeof value!=="string"||!Number.isFinite(Number(value)))
+     throw Error("ACCOUNT_BALANCE_INCOMPLETE");
+    if(Number(value)!==0)
+     throw Error(name==="borrowAmount"||name==="spotBorrow"?
+      "BORROWED_BALANCE_NOT_ALLOWED":"MARGIN_EXPOSURE_NOT_ALLOWED");
+   }
+  }
   const balance=(coin:string)=>{
    const row=coins.find(x=>x?.["coin"]===coin);
    if(!row)return "0";
-   if(typeof row["borrowAmount"]!=="string"||
-      typeof row["spotBorrow"]!=="string")
-    throw Error("ACCOUNT_BALANCE_INCOMPLETE");
-   if(Number(row["borrowAmount"])!==0||Number(row["spotBorrow"])!==0)
-    throw Error("BORROWED_BALANCE_NOT_ALLOWED");
-   if(row["unrealisedPnl"]!==undefined&&Number(row["unrealisedPnl"])!==0)
-    throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
-   return nonnegSubtract(row["walletBalance"],row["locked"]??"0",row["spotBorrow"]??"0");
+   return nonnegSubtract(row["walletBalance"],row["locked"]??"0");
   };
   freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
  }else{
