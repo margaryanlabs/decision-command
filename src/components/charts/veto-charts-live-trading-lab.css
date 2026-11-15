@@ -177,3 +177,6 @@
 .vc-ex-order-row-state[data-pending=true] strong{color:#d4a7b0}
 .vc-ex-order-row-state small{color:#949ba3;font-size:10px}
 @media(max-width:740px){.vc-ex-order-history-head{align-items:flex-start;flex-direction:column}.vc-ex-order-row{flex-wrap:wrap}.vc-ex-order-row-state{min-width:95px}.vc-ex-order-row>button{margin-left:auto}}
+
+.vc-ex-modal-warning{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.55;color:#f0b6c0;background:#2b1b24;border:1px solid #764a59;border-radius:9px;padding:10px 12px;margin:0}
+.vc-ex-modal-warning svg{flex:none;margin-top:1px}
