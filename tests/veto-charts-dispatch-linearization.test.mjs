@@ -42,7 +42,11 @@ test("V195 post-claim state transitions accept ACK, unknown and rejection",()=>{
 });
 test("V195 keeps in-flight orders safely reconciliable and keys retained",()=>{
  const matches=bridge.match(/\["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"\]/g)??[];
- assert.ok(matches.length>=2,"both key rotation and revocation block during dispatch");
+ assert.ok(matches.length>=1,"existing-key rotation precheck blocks pending dispatch");
+ assert.match(bridge,/vc_live_rotate_exchange_credentials/,
+  "rotation must also recheck pending orders under an account row lock");
+ assert.match(bridge,/vc_live_revoke_exchange_account/,
+  "revocation is a separate atomic RPC, not an unlocked status update");
  assert.match(ui,/\["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"\]/);
  assert.match(ui,/orderHistory\.slice\(0,visibleOrders\)/);
  assert.match(ui,/reconcile\(order\.client_order_id,order\.account_id\)/);
