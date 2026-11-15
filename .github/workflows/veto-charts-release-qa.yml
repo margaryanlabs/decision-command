@@ -123,6 +123,17 @@ jobs:
         run: npm run test:charts-v179-access
       - name: Verify Paper Free three-trade / Pro backend SQL proposal (source only)
         run: npm run test:charts-v180-paper
+      - name: V202 unified UX, HELIX Paper and Exchange TESTNET source gates
+        shell: bash
+        run: |
+          if [[ -f tests/veto-charts-v202-unified-integration.test.mjs ]]; then
+            npm run test:charts-v202-integration
+            npm run test:charts-ux-staging
+            npm run test:helix
+            npm run test:charts-live-spot
+          else
+            echo "V202 integration absent; retaining original isolated gate"
+          fi
       - name: Install Chromium and Linux system libraries
         # --with-deps explicitly provides libnspr4.so and related runtime
         # dependencies missing in the non-blocking Vercel preview probe.
