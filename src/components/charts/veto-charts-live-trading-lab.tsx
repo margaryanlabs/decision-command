@@ -66,6 +66,10 @@ const RU_ERRORS:Record<string,string>={
  SUBMISSION_UNKNOWN_RECONCILE_FIRST:"Статус неизвестен. Не отправляйте повторно — сначала сверка.",
  PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD:"Цена изменилась или подключение остановлено. Ордер не отправлен.",
  REVOCATION_UNAVAILABLE:"Не удалось отозвать сохранённый ключ. Повторите позднее.",
+ PAUSE_REQUIRED:"Подключение изменило состояние. Сначала остановите торговлю, затем удалите ключ.",
+ CONCURRENT_STATE_CHANGED:"Состояние подключения изменилось во время проверки. Повторите после сверки.",
+ ACCOUNT_NOT_FOUND:"Подключение отсутствует. Обновите список.",
+ ALREADY_REVOKED:"Ключ уже удалён из VETO. Проверьте его отзыв на самой бирже.",
  RECONCILE_BEFORE_KEY_ERASURE:"Аккаунт поставлен на паузу. Остались незавершённые ордера — сначала сверьте их, затем удалите ключ.",
  ACCOUNT_PAUSED_OR_NOT_APPROVED:"Подключение остановлено до отправки ордера. Биржевой запрос не выполнен.",
  DISPATCH_CLAIM_UNKNOWN_RECONCILE:"Неизвестен статус резервирования. Повторная отправка запрещена — откройте журнал и проверьте.",
@@ -221,7 +225,9 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   const r=await requestExchange({action:"revoke",accountId:id});
   if(!r.ok){
    // The server paused the account and retained its key for reconciliation.
-   if(r.code==="RECONCILE_BEFORE_KEY_ERASURE")await refresh();
+   if(["RECONCILE_BEFORE_KEY_ERASURE",
+       "UNRESOLVED_INCIDENT_REQUIRES_REVIEW"].includes(r.code??""))
+    await refresh();
    throw Error(r.code??"REVOCATION_UNAVAILABLE");
   }
   setRevokeId(null);clearPreview();await refresh();
