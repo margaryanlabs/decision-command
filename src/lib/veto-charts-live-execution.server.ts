@@ -415,7 +415,12 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  try{
   const ack=await submitSpotIocLimit(intent,checkedCredentials);
   const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
-  await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
+  const receipt=await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
+  // Reconciliation may have persisted a terminal state while the venue ACK
+  // was still in flight. Never report a stale acknowledgment as new progress.
+  if(receipt==="ALREADY_TERMINAL")
+   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+    clientOrderId:intent.clientOrderId} as const;
   // A malformed or ambiguous venue ACK is an UNKNOWN outcome. It is never
   // a rejection confirmation and must not permit automatic resubmission.
   if(ack.state==="UNKNOWN")
@@ -552,6 +557,15 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
    if(["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"].includes(previous)||
       (previous==="PARTIALLY_FILLED"&&status.state==="OPEN")||
        (previous==="PARTIALLY_FILLED"&&status.state==="UNKNOWN")){
+    // Stale venue states must not conceal a different immutable provider ID.
+    // The initial order lookup can predate this newer persisted order ID.
+    if(prior.data.exchange_order_id!==null&&status.exchangeOrderId!==null&&
+       String(prior.data.exchange_order_id)!==status.exchangeOrderId){
+     const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
+      clientOrderId,"EXCHANGE_ORDER_ID_MISMATCH");
+     return {ok:false,code:halted?
+      "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED"} as const;
+    }
     const savedQuantity=prior.data.executed_quantity===null?null:
      String(prior.data.executed_quantity);
     return {ok:true,status:{
