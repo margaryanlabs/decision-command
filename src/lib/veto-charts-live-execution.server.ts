@@ -209,9 +209,10 @@ export async function chartsSpotBalance(ownerId:string,accountId:string,symbol:u
    observedAt:snapshot.observedAt},source:"SIGNED_ACCOUNT_SNAPSHOT_NOT_A_FILL"} as const;
  }catch{return {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"} as const;}
 }
-/** Pause first, then only erase keys if no order needs reconciliation.
- * Revoking with unresolved IOC execution permanently destroys lookup ability.
- * The user's exchange-side key must also be revoked separately.
+/** Account-scoped, transactionally safe credential deletion.
+ * A pause becomes effective BEFORE erasure; the DB RPC then locks this exact
+ * account and checks pending orders/incidents under that same row lock.
+ * This cannot revoke the user's remote key; the user must revoke at the venue.
  */
 export async function revokeChartsExchange(ownerId:string,accountId:string){
  if(!available()||!safeId(ownerId)||!safeId(accountId))
@@ -219,38 +220,23 @@ export async function revokeChartsExchange(ownerId:string,accountId:string){
  const current=await readAccount(ownerId,accountId);
  if(!current||current.status==="REVOKED")
   return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
- // Force PAUSED before checking the pending ledger. The reserve RPC obtains
- // a row lock on this same account: reservations cannot sneak in after pause.
  if(current.status==="TESTNET_ACTIVE"||current.status==="LIVE_APPROVED"){
   const stopped=await pauseChartsExchange(ownerId,accountId);
   if(!stopped.ok)return {ok:false,code:"PAUSE_BEFORE_REVOCATION_FAILED"} as const;
  }else if(current.status!=="PAUSED"&&current.status!=="LIVE_PENDING"){
   return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
  }
- const pending=await db().from("vc_live_order_intents")
-  .select("id",{count:"exact",head:true})
-  .eq("owner_id",ownerId).eq("account_id",accountId)
-  .in("state",["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
- if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
- if((pending.count??0)>0)return {
-  ok:false,code:"RECONCILE_BEFORE_KEY_ERASURE",
-  pendingOrders:pending.count,account:{id:accountId,status:"PAUSED"},
- } as const;
- const incidents=await db().from("vc_live_exchange_incidents")
-  .select("id",{count:"exact",head:true}).eq("owner_id",ownerId)
-  .eq("account_id",accountId).is("resolved_at",null);
- if(incidents.error)return {ok:false,code:"INCIDENT_LEDGER_UNAVAILABLE"} as const;
- if((incidents.count??0)>0)
-  return {ok:false,code:"UNRESOLVED_INCIDENT_REQUIRES_REVIEW",
-   incidents:incidents.count,account:{id:accountId,status:"PAUSED"}} as const;
- const {data,error}=await db().from("vc_live_exchange_accounts")
-  .update({status:"REVOKED",encrypted_credentials:null,
-   updated_at:new Date().toISOString()})
-  .eq("owner_id",ownerId).eq("id",accountId)
-  .in("status",["PAUSED","LIVE_PENDING"])
-  .select("id,status").maybeSingle();
- if(error||!data)return {ok:false,code:"REVOCATION_UNAVAILABLE"} as const;
- return {ok:true,account:data,warning:"REVOKE_KEY_ON_EXCHANGE_TOO"} as const;
+ // No unlocked read-then-update: pause, reservation, dispatch, incident
+ // reporter and revocation all serialize on the same account row lock.
+ const {data,error}=await db().rpc("vc_live_revoke_exchange_account",{
+  p_owner_id:ownerId,p_account_id:accountId,
+ });
+ if(error)return {ok:false,code:"REVOCATION_UNAVAILABLE"} as const;
+ if(data!=="KEY_ERASED_AUDIT_RETAINED")
+  return {ok:false,code:String(data??"REVOCATION_UNAVAILABLE"),
+   account:{id:accountId,status:"PAUSED"}} as const;
+ return {ok:true,account:{id:accountId,status:"REVOKED"},
+  warning:"REVOKE_KEY_ON_EXCHANGE_TOO"} as const;
 }
 export async function previewChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
  const account=await readAccount(ownerId,accountId);
