@@ -58,6 +58,11 @@ const RU_ERRORS:Record<string,string>={
  LEDGER_UNAVAILABLE:"Журнал ордеров не готов. Торговля заблокирована.",
 };
 const VENUE=(v:string):v is Venue=>v==="binance"||v==="bybit"||v==="okx";
+const TESTNET_HELP:Record<Venue,{url:string;label:string}>={
+ binance:{url:"https://testnet.binance.vision/",label:"Binance Spot Testnet"},
+ bybit:{url:"https://testnet.bybit.com/app/user/api-management",label:"Bybit Testnet API"},
+ okx:{url:"https://www.okx.com/docs-v5/en/",label:"OKX Demo Trading guide"},
+};
 const client=vetoChartsSupabase();
 const t=(ru:boolean,a:string,b:string)=>ru?a:b;
 const safeError=(v:unknown,ru:boolean)=>{
@@ -406,6 +411,11 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
     {chosenConnection&&<div className="vc-ex-existing">
       <CheckCircle2 size={17}/>{t(ru,"Тестовый аккаунт уже есть. Повторное подключение заменит сохранённый ключ.",
        "Existing testnet account detected. Reconnecting replaces its stored key.")}</div>}
+    <a className="vc-ex-testnet-help" href={TESTNET_HELP[selected].url}
+      target="_blank" rel="noopener noreferrer">
+      <KeyRound size={14}/> {t(ru,"Создать тестовый API-ключ","Create testnet API key")} ·
+      {TESTNET_HELP[selected].label} <ArrowRight size={13}/>
+    </a>
     <div className="vc-ex-modal-fields">
      <label>API KEY<input value={key} type="text" name="veto-testnet-api-key"
        autoComplete="off" spellCheck={false} maxLength={255}
