@@ -89,7 +89,7 @@ const copy={
     unavailable:"HELIX Ledger ещё не опубликован в основной базе Charts. Режим просмотра готов; виртуальные результаты не подменяются демонстрационными.",
     empty:"У вашего аккаунта пока нет подтверждённых серверных Paper-запусков HELIX.",
     loading:"Проверяем собственный журнал HELIX…",
-    paper:"VIRTUAL PAPER / NOT LIVE",basis:"Данные журнала",last:"Последнее наблюдение",
+    paper:"VIRTUAL PAPER / NOT LIVE",fundingGate:"FUNDING / НЕ СВЕРЕН",basis:"Данные журнала",last:"Последнее наблюдение",
     cash:"Изменение виртуального баланса",cashNote:"Баланс относительно начального, не полная стоимость позиции",
     trades:"Закрытые Paper-сделки",tradesNote:"Из последних 100 событий; это не полная статистика",
     risk:"Лимит риска / решение",riskNote:"Исследовательская политика, не гарантированный максимум потерь",
@@ -107,7 +107,7 @@ const copy={
     unavailable:"The independent HELIX ledger is not published in the main Charts database. This view does not fabricate paper performance.",
     empty:"No confirmed server HELIX Paper runs belong to this account yet.",
     loading:"Reading your HELIX journal…",
-    paper:"VIRTUAL PAPER / NOT LIVE",basis:"Journal evidence",last:"Last observed",
+    paper:"VIRTUAL PAPER / NOT LIVE",fundingGate:"FUNDING / UNRECONCILED",basis:"Journal evidence",last:"Last observed",
     cash:"Virtual cash change",cashNote:"Cash vs starting value; excludes unrealized position value",
     trades:"Closed Paper fills",tradesNote:"Last 100 events only; not a complete performance scorecard",
     risk:"Risk budget / decision",riskNote:"Research policy, not a guarantee against gaps or losses",
@@ -198,6 +198,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
     </header>
     <div className="vhc-statusline">
       <span className="vhc-workmode"><LockKeyhole size={13}/>{t.paper}</span>
+      <span className="vhc-funding-gate"><ShieldAlert size={13}/>{t.fundingGate}</span>
       <span className="vhc-source"><Activity size={13}/>{run?run.symbol+" / "+run.status:"NO ACTIVE HELIX PAPER"}</span>
       {lastChecked!==null?<span className="vhc-last">CHECKED {new Date(lastChecked).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</span>:null}
     </div>
