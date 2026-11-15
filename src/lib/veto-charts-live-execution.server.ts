@@ -8,6 +8,7 @@ import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIoc
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
+import {sameSpotExecutionQuantity} from "../domain/veto-charts-spot-order-state";
 import {suggestManualSpotOrder} from "../domain/veto-charts-spot-order-suggestion";
 
 type AccountRow={
@@ -394,10 +395,25 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   const ack=await submitSpotIocLimit(intent,checkedCredentials);
   const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
   await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
+  // A malformed or ambiguous venue ACK is an UNKNOWN outcome. It is never
+  // a rejection confirmation and must not permit automatic resubmission.
+  if(ack.state==="UNKNOWN")
+   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+    clientOrderId:intent.clientOrderId} as const;
   return {ok:ack.state==="ACCEPTED_NOT_FILLED",code:ack.state,
    clientOrderId:intent.clientOrderId,exchangeOrderId:ack.exchangeOrderId,
    filled:false,note:"ACKNOWLEDGEMENT_NOT_A_FILL"} as const;
- }catch{
+ }catch(e){
+  const message=e instanceof Error?e.message:"";
+  if(["EXCHANGE_ORDER_ID_MISMATCH","INVALID_EXECUTED_QUANTITY",
+    "FILL_REGRESSION","TERMINAL_FILL_CONFLICT",
+    "LEDGER_OBSERVATION_REJECTED"].includes(message)){
+   const halted=await haltOnExchangeIncident(ownerId,accountId,
+    intent.clientOrderId,message);
+   return {ok:false,code:halted?
+    "EXECUTION_INCONSISTENCY_ACCOUNT_PAUSED":"INCIDENT_HALT_UNCONFIRMED",
+    clientOrderId:intent.clientOrderId} as const;
+  }
   // Includes upstream timeout and DB write uncertainty: DO NOT resubmit.
   try{await recordState(ownerId,intent.clientOrderId,"UNKNOWN");}catch{/** operator alert */ }
   return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
@@ -484,7 +500,8 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
       storedOrder!==status.exchangeOrderId)||
       (terminalStates.has(status.state)&&status.state!==finalState)||
       (terminalStates.has(status.state)&&storedFill!==null&&
-       status.executedQuantity!==null&&storedFill!==status.executedQuantity);
+       status.executedQuantity!==null&&
+       !sameSpotExecutionQuantity(storedFill,status.executedQuantity));
     if(contradiction){
      const halted=await haltOnExchangeIncident(ownerId,String(order.account_id),
       clientOrderId,"INCONSISTENT_TERMINAL_RESULT");
