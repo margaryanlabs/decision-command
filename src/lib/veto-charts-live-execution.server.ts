@@ -254,7 +254,8 @@ async function recordState(ownerId:string,clientOrderId:string,state:string,
   p_executed_quantity:executedQuantity,
  });
  if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
- if(data==="UPDATED"||data==="ALREADY_TERMINAL")return;
+ if(data==="UPDATED"||data==="ALREADY_TERMINAL")
+  return data as "UPDATED"|"ALREADY_TERMINAL";
  throw Error("LEDGER_OBSERVATION_REJECTED");
 }
 /** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
@@ -384,9 +385,31 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
    clientOrderId,exchangeOrderId:typeof order.exchange_order_id==="string"?
     order.exchange_order_id:null,
   },decrypt(account));
-  if(status.state!=="UNKNOWN")
-   await recordState(ownerId,clientOrderId,status.state,status.exchangeOrderId,
-    status.executedQuantity);
-  return {ok:true,status} as const;
+  if(status.state!=="UNKNOWN"){
+   const result=await recordState(ownerId,clientOrderId,status.state,
+    status.exchangeOrderId,status.executedQuantity);
+   if(result==="ALREADY_TERMINAL"){
+    // An older venue snapshot must never be displayed as newer than a
+    // previously persisted terminal fill. The DB is our order-event ledger,
+    // but only exchange evidence can originally establish terminal status.
+    const persisted=await db().from("vc_live_order_intents")
+     .select("state,executed_quantity,exchange_order_id")
+     .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).single();
+    if(persisted.error||!persisted.data)
+     return {ok:false,code:"LEDGER_VERIFICATION_UNAVAILABLE"} as const;
+    const finalState=String(persisted.data.state);
+    if(!["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"]
+      .includes(finalState))
+     return {ok:false,code:"LEDGER_TERMINAL_STATE_INVALID"} as const;
+    return {ok:true,status:{
+     ...status,state:finalState,
+     executedQuantity:persisted.data.executed_quantity===null?null:
+      String(persisted.data.executed_quantity),
+     exchangeOrderId:persisted.data.exchange_order_id===null?null:
+      String(persisted.data.exchange_order_id),
+    },source:"PERSISTED_TERMINAL_OBSERVATION"} as const;
+   }
+  }
+  return {ok:true,status,source:"EXCHANGE_OBSERVATION"} as const;
  }catch{return {ok:false,code:"RECONCILIATION_UNAVAILABLE"} as const;}
 }
