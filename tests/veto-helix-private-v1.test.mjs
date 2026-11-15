@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {replayHelixPaperEvidence} from "../src/domain/veto-helix-history.ts";
 import {evaluateHelixResearch,HELIX_PROTOCOL} from "../src/domain/veto-helix-research.ts";
 import {HELIX_VENUES,HELIX_BOT_CATALOG,HELIX_MEMBERSHIP_PROPOSAL,
   helixVenuePreflight} from "../src/domain/veto-helix-catalog.ts";
@@ -113,4 +114,63 @@ test("HELIX CSS avoids off-brand purple and account does not replace Paper Bot",
   const component=readFileSync("src/components/charts/veto-helix-collection.tsx","utf8");
   assert.match(component,/No independently validated returns|Доходность не подтверждена/);
   assert.doesNotMatch(component,/executeOrder|placeOrder|apiKey|secretKey/);
+});
+
+function journal(side="LONG",exit=110){
+  const f=frame();
+  const runId="run_helix_001",decisionId="decision_alpha_001";
+  const start=f.asOf-90_000;
+  const base={runId};
+  const entries=[
+    {...base,kind:"DECISION",eventId:"receipt_0001",ordinal:1,at:start,
+      decisionId,side,sourceObservedAt:start-1000,protocolVersion:"HELIX_RESEARCH_V1"},
+    {...base,kind:"OPEN",eventId:"receipt_0002",ordinal:2,at:start+1000,
+      decisionId,side,price:100,qty:5,feeUsd:.5},
+    {...base,kind:"MARK",eventId:"receipt_0003",ordinal:3,at:start+2000,
+      price:105,sourceObservedAt:start+1000},
+    {...base,kind:"FUNDING",eventId:"receipt_0004",ordinal:4,at:start+3000,
+      signedCashflowUsd:.25},
+    {...base,kind:"CLOSE",eventId:"receipt_0005",ordinal:5,at:start+5000,
+      price:exit,qty:5,feeUsd:.55},
+  ];
+  return {entries,runId,at:f.asOf};
+}
+test("HELIX journal reconciles genuine supplied long and short research receipts",()=>{
+  const long=journal();
+  const result=replayHelixPaperEvidence(long.entries,long.runId,10000,long.at);
+  assert.equal(result.accepted,true);
+  assert.equal(result.closed.length,1);
+  assert.ok(Math.abs(result.realizedNetUsd-49.2)<1e-8);
+  assert.equal(result.liveTradingEligible,false);
+  assert.equal(result.orderExecutedOnExchange,false);
+  assert.equal(result.sourceIndependentlyAttested,false);
+  const short=journal("SHORT",90);
+  const s=replayHelixPaperEvidence(short.entries,short.runId,10000,short.at);
+  assert.equal(s.accepted,true);
+  assert.ok(Math.abs(s.realizedNetUsd-49.2)<1e-8);
+});
+test("HELIX journal never invents PnL without a confirmed close receipt",()=>{
+  const r=journal();
+  const result=replayHelixPaperEvidence(r.entries.slice(0,4),r.runId,10000,r.at);
+  assert.equal(result.accepted,true);
+  assert.equal(result.realizedNetUsd,0);
+  assert.equal(result.closed.length,0);
+  assert.equal(result.openPosition.unrealizedGrossUsd,25);
+});
+test("HELIX journal rejects cross-run, duplicates, future and unmatched closes",()=>{
+  const r=journal();
+  const mismatch=[...r.entries];
+  mismatch[1]={...mismatch[1],runId:"other_run_001"};
+  assert.equal(replayHelixPaperEvidence(mismatch,r.runId,10000,r.at).accepted,false);
+  const duplicate=[...r.entries];
+  duplicate[2]={...duplicate[2],eventId:"receipt_0002"};
+  assert.equal(replayHelixPaperEvidence(duplicate,r.runId,10000,r.at).accepted,false);
+  const future=[...r.entries];
+  future[4]={...future[4],at:r.at+60_000};
+  assert.equal(replayHelixPaperEvidence(future,r.runId,10000,r.at).accepted,false);
+  const partial=[...r.entries];
+  partial[4]={...partial[4],qty:4};
+  assert.equal(replayHelixPaperEvidence(partial,r.runId,10000,r.at).reason,"CLOSE_NOT_RECONCILED");
+  const noDecision=r.entries.slice(1);
+  assert.equal(replayHelixPaperEvidence(noDecision,r.runId,10000,r.at).accepted,false);
 });
