@@ -47,7 +47,9 @@ test("V197 DB blocks both order reservation and dispatch if an incident is unres
 });
 test("V197 browser cannot silently reactivate a halted connection or erase evidence",()=>{
  assert.match(bridge,/UNRESOLVED_EXCHANGE_INCIDENT/);
- assert.match(bridge,/UNRESOLVED_INCIDENT_REQUIRES_REVIEW/);
+ const revokeSql=source("../docs/charts-release/sql-proposals/V199_ATOMIC_EXCHANGE_KEY_REVOCATION.sql");
+ assert.match(revokeSql,/UNRESOLVED_INCIDENT_REQUIRES_REVIEW/);
+ assert.match(bridge,/vc_live_revoke_exchange_account/);
  assert.match(bridge,/vc_live_exchange_incidents/);
  assert.match(ui,/vc-ex-incident-banner/);
  assert.match(ui,/executionIncidents\.length>0/);
