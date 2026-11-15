@@ -125,7 +125,8 @@ const safeError=(v:unknown,ru:boolean)=>{
  const candidate=v instanceof Error?v.message:"SERVICE_UNAVAILABLE";
  // Remote/API failures must never be rendered verbatim: unexpected messages
  // can contain upstream URLs, identifiers or internal error details.
- const code=/^[A-Z][A-Z0-9_]{2,79}$/.test(candidate)?candidate:"SERVICE_UNAVAILABLE";
+ const code=Object.prototype.hasOwnProperty.call(RU_ERRORS,candidate)?
+  candidate:"SERVICE_UNAVAILABLE";
  return ru?(RU_ERRORS[code]??"Операция недоступна. Проверьте статус подключения и повторите позже."):
   code==="SERVICE_UNAVAILABLE"?"The exchange request is unavailable.":
   code.replaceAll("_"," ").toLowerCase();
