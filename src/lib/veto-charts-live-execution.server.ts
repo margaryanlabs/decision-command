@@ -157,6 +157,20 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  });
  if(error||data!=="RESERVED")
   return {ok:false,code:error?"LEDGER_UNAVAILABLE":String(data??"RESERVATION_DENIED")} as const;
+ // Re-evaluate exchange state and price AFTER DB latency. No stale quotes
+ // and no accidental submit after a pause/kill switch during reservation.
+ let readyForVenue=false;
+ try{
+  const current=await readAccount(ownerId,accountId);
+  if(current&&current.status===account.status&&chartsTradingReady(account.mode)){
+   const fresh=await fetchSpotQuote(account.venue,account.mode,intent.symbol);
+   readyForVenue=admitSpotLimitOrder(intent,fresh,Date.now()).ok;
+  }
+ }catch{readyForVenue=false;}
+ if(!readyForVenue){
+  try{await recordState(ownerId,intent.clientOrderId,"REJECTED");}catch{}
+  return {ok:false,code:"PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD"} as const;
+ }
  try{
   const credentials=decrypt(account);
   const ack=await submitSpotIocLimit(intent,credentials);
