@@ -22,7 +22,7 @@ export function v195QuoteSourceCaption(input: {
     case "insufficient": return ru?"Недостаточно данных · не live":"Insufficient data · not live";
     case "ready":
       return midEnabled
-        ? (ru?"MID недоступен · закрытая свеча":"MID unavailable · closed bar")
+        ? (ru?"MID недоступен · закрытая свеча (не live)":"MID unavailable · closed bar (not live)")
         : (ru?"Закрытая свеча · не live":"Closed bar · not live");
   }
 }
