@@ -61,8 +61,8 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
      <div className="v137-hud-title"><ShieldAlert size={14}/>
        <strong>{ru?"ПОЧЕМУ БЕЗ СДЕЛКИ":"WHY NO TRADE"}</strong></div>
      <p>{readout.explanation}</p>
-     <div className="v196-decision-checks" data-v196-checks aria-label={ru?"Проверки торгового решения":"Decision verification checks"}>
-       {readout.checks.map(check=><div key={check.id} className="v196-decision-check"
+     <div className="v196-decision-checks" data-v196-checks role="list" aria-label={ru?"Проверки торгового решения":"Decision verification checks"}>
+       {readout.checks.map(check=><div key={check.id} role="listitem" className="v196-decision-check"
          data-v196-check={check.id} data-v196-status={check.status}>
          <span className="v196-check-dot" aria-hidden="true"/>
          <div>
