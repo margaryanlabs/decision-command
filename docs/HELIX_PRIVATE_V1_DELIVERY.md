@@ -86,49 +86,77 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 ## QA deployment record / 2026-11-15 (verified)
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
-  `zomtqhwbkzvgbaxfzxvs` and separate from institutional Intelligence.
-- QA migration `20261115115126_helix_paper_qa_owner_rls_receipt_v1`
-  **applied successfully** via connected Supabase migration API.
-  The exact QA SQL is mirrored at
-  `review/helix/qa-migration-20261115115126.sql`.
-  This mirror is outside the auto-production migrations directory.
-- QA read-only confirmation: 2 new HELIX tables, 2 owner-read RLS policies,
-  no anonymous/authenticated INSERT, no anonymous/authenticated execute on
-  `vc_helix_paper_commit`, service-role execute and write allowed.
-  Zero stored QA HELIX runs and zero QA ticks. Security advisors surfaced
-  no new HELIX-specific findings.
+  `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
+- Three installed **QA-only** migrations:
+  1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
+     owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
+     mirrored at `review/helix/qa-migration-20261115115126.sql`
+  2. `20261115124105_helix_paper_qa_financial_invariants_v2`:
+     financial double-entry checks for OPEN/CLOSE, no capital mutation on
+     WAIT/MARK/HALT, anti-reentry; mirrored at
+     `review/helix/qa-financial-invariants-v2-20261115124105.sql`
+  3. `20261115124859_helix_paper_qa_operator_pilot_gate_v3`:
+     disabled-by-default operator-invited pilot, 12-run QA cap,
+     verified user and owner scopes, service-only risk halt with
+     separate owner-visible operator audit;
+     source `review/helix/qa-operator-pilot-v3.sql`
+  None is in the production autodeploy migration folder.
+- **Actual transaction QA proof (all rolled back)**:
+  - Two independent synthesized user identities each saw only their own
+    run and tick; a third identity saw neither; anonymous access blocked
+  - CAS first WAIT was recorded, replay recognized as DUPLICATE,
+    cross-owner state substitution rejected, hash continuity checked
+  - Full SQL journal `WAIT → OPEN → CLOSE` was recorded/reconciled
+    with actual Postgres calculation, sequence=3, coherent account cash
+    and hash chain. Test is reproducible in
+    `review/helix/qa-transactional-smoke.sql`
+  - Disabled QA pilot gate rejected enrollment; a temporary, invite-approved
+    Paper run was created, duplicate enrollment blocked, service halt and
+    one append-only operator intervention confirmed. Repeating halt was
+    idempotent. Test in `review/helix/qa-pilot-operator-smoke.sql`
+  - After rollback: **0 QA Auth users, 0 runs, 0 ticks, 0 invites,
+    0 operator actions**, pilot enrollment gate still disabled
+  - Authenticated/anonymous cannot call service-only commit, pilot
+    start, or operator halt functions
+- Supabase security advisors show INFO-only RLS enabled without a
+  client-facing policy on the 2 intentionally service-only control tables.
+  This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
 - QA Edge function `veto-helix-paper-worker-qa`, version 1, deployed and
-  reported `ACTIVE` by Supabase. Code is pinned to QA URL and uploaded with
-  its domain modules bundled; `verify_jwt=false` because it uses an own
-  private scheduler token **after** a disabled-by-default environment gate.
-  No scheduler, token or `HELIX_PAPER_ENABLED=true` was configured.
-  Therefore the worker service is deployed, **trading/Paper processing OFF**.
+  reported `ACTIVE` by Supabase. A real external GET smoke call returned
+  HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
+  but this does not test a scheduled POST or Binance fetch.
+  The handler is pinned to QA and has `HELIX_PAPER_ENABLED` fail-closed.
+  No scheduler, token or pilot-run enablement was configured.
+  The hosted *function* is active; **Paper processing remains OFF**.
 - `src/components/charts/veto-helix-command-center.tsx` and CSS:
-  premium read-only owner-scoped research desk, authenticated Charts RLS
-  queries, evidence and empty-state handling, no fake equity/win-rate.
-  The current production site has no HELIX schema and will show unavailability.
-- `scripts/package-veto-helix-qa-edge.mjs`: deterministic local QA worker
-  packaging with 4 files, source checksums, project pin and environment gate.
-- Static test contracts: `tests/veto-helix-command-center-v3.test.mjs`
-  plus paper suite; tests written, **not yet successfully executed by CI**.
+  authenticated Charts owner-only reads; premium research status,
+  real journal and position when available, and an operator risk
+  intervention timeline using new QA RLS table. Never invent PnL.
+- `scripts/package-veto-helix-qa-edge.mjs`: reproducible QA bundle,
+  source checksums and QA project pin. Static regression tests now cover
+  HELIX protocol/Paper, presentation, QA ledger and pilot safety (v1-v4).
+- **Not verified**: GitHub Actions/Node typecheck/build is still blocked,
+  browser/mobile visual QA and independently profitable returns are not proved.
 
 ## Outstanding quality gates after QA installation
-1. QA has zero Auth users; mandatory independent **two-owner RLS tests**
-   and a real authorized pilot operator are not yet performed.
-2. No scheduled worker invocation and no end-to-end Paper open/close:
-   actual source acquisition, commit RPC and restart/recovery need QA proof.
-3. Funding is simulated in domain logic but independent settlement capture
-   is not wired to the QA ledger; avoid claims of funding-complete results.
-4. Current Paper model is 1x linear P&L and has no full margin, liquidation,
-   partial-fill or cross-venue slippage dynamics. Risk math is preliminary.
-5. HELIX tier is not in actual payment entitlements; the $149 preview does
-   NOT permit checkout or grant bot access. No 500-seat sale logic is deployed.
-6. GitHub Actions startup and Vercel build-rate limit issues prevent
-   CI/typecheck success claims; resolve before making PR ready.
-7. QA Edge deployment is an active hosted *function* but has no enabled
-   strategy run or secrets. It has not been live-invoked for a smoke check.
-8. Production deployment, exchange keys and live orders remain prohibited.
+1. QA has zero persistent Auth users. The two-owner **RLS tests passed**
+   with rolled-back identities; the first real consenting QA pilot
+   still needs a proper Auth login and operator approval.
+2. No scheduled POST or end-to-end live-source Paper trade yet:
+   capture Binance quotes, evaluate strategy, submit and reconcile
+   actual QA Edge→RPC events, restart/retry, and alert on source outage.
+3. Settled exchange funding cashflows are not recorded in the protected
+   QA ledger; the isolated model supports them but proof is incomplete.
+4. Paper accounting is simplified 1x linear PnL, not a full exchange
+   margin/liquidation/partial-fill emulator. These limit its claims.
+5. Membership, $149 price, founder offer, actual server HELIX
+   entitlements, checkout and first-year 500 unique paid seats are
+   NOT implemented. The exclusive UI is a research preview only.
+6. GitHub Actions startup and Vercel build-rate limit prevent CI claims;
+   the PR stays Draft, isolated from current production and concurrent work.
+7. No paid HELIX access, live trading, exchange API keys, or user money
+   may be enabled until separate audited release gates pass.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
