@@ -24,7 +24,9 @@ export function normalizedExecutionQuantity(value:unknown):string|null{
  */
 export function sameSpotExecutionQuantity(left:unknown,right:unknown):boolean{
  const x=normalizedExecutionQuantity(left),y=normalizedExecutionQuantity(right);
- if(x===null||y===null)return x===y;
+ if(left===null&&right===null)return true;
+ // Two malformed non-null strings are NEVER equal exchange fill proofs.
+ if(x===null||y===null)return false;
  const canonical=(value:string)=>{
   const [whole,fraction=""]=value.split(".");
   const cleanFraction=fraction.replace(/0+$/,"");
