@@ -35,7 +35,8 @@ const ms=(x:unknown)=>Number.isSafeInteger(x)&&Number(x)>0?Number(x):null;
 const record=(x:unknown):x is Record<string,unknown>=>!!x&&
   typeof x==="object"&&!Array.isArray(x);
 export class HelixFeedError extends Error{
-  constructor(public readonly code:string){super(code);this.name="HelixFeedError";}
+  readonly code:string;
+  constructor(code:string){super(code);this.name="HelixFeedError";this.code=code;}
 }
 async function read(url:string,clock:()=>number,fetcher:FetchLike):Promise<Captured>{
   let response:Response;
