@@ -102,3 +102,5 @@ Never retry such orders automatically. Testnet balances are not real-money balan
 - Existing `veto-chart-paper-worker` remains paper-only.
 - Existing `/veto-charts/`, standalone account, V155/V191 research work, and V109 production
   domain/DNS remain unchanged. This branch must be integrated deliberately with parallel changes.
+
+**V192 additional live safety interlock (2026-11-15):** `VETO_CHARTS_LIVE_EXECUTION_CERTIFIED=false` is hard-coded in source; enabling both server flags cannot send real-money orders. An independent audited release must change this only after all prerequisites are implemented. Current sandbox can exercise only TESTNET.
