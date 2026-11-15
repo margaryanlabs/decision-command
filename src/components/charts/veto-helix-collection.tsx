@@ -8,6 +8,7 @@ import {Activity,ArrowLeft,ArrowRight,ArrowUpRight,BrainCircuit,
   CheckCircle2,CircleDot,Database,FlaskConical,LockKeyhole,
   Radar,Shield,ShieldCheck,Signal,Wallet,Workflow} from "lucide-react";
 import {HELIX_BOT_CATALOG,HELIX_MEMBERSHIP_PROPOSAL,HELIX_VENUES} from "@/domain/veto-helix-catalog";
+import {VetoHelixCommandCenter} from "./veto-helix-command-center";
 import "./veto-helix-collection.css";
 
 type View="collection"|"private";
@@ -116,6 +117,7 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
             <button type="button" className="vhx-quiet" onClick={onExchange}>{t.connect}<ArrowRight size={14}/></button>
           </div>
         </div>
+        <VetoHelixCommandCenter ru={ru}/>
       </div>
     </>}
     <footer className="vhx-disclosure"><CheckCircle2 size={16}/><p><strong>{t.warning}</strong> {t.footer}</p></footer>
