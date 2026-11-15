@@ -440,6 +440,7 @@ export function VetoChartsExperience() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [chartMoreOpen,setChartMoreOpen] = useState(false);
+  const [chartModeOpen,setChartModeOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -1062,6 +1063,7 @@ export function VetoChartsExperience() {
     setFocus(false);
     setMoreOpen(false);
     setChartMoreOpen(false);
+    setChartModeOpen(false);
     setTimelineOpen(false);
     // Mobile sheets own the same viewport as Lens. Desktop has a separate
     // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
@@ -1573,13 +1575,15 @@ export function VetoChartsExperience() {
     scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
   useEffect(()=>{
-    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
+    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus||timelineOpen){
       setChartMoreOpen(false);
+      setChartModeOpen(false);
     }
-  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus]);
+  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus,timelineOpen]);
   const decisionHudDismissed=v197DismissDecisionHud({
     lensOpen,inspectorOpen:panelOpen,paperOpen:autoTradeOpen,
-    moreOpen:moreOpen||chartMoreOpen,paletteOpen:quickOpen,chartFocused:focus,
+    moreOpen:moreOpen||chartMoreOpen||chartModeOpen||timelineOpen,
+    paletteOpen:quickOpen,chartFocused:focus,
   });
   return (
     <div
@@ -1735,14 +1739,28 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
-              secondaryOpen={chartMoreOpen}
-              onSecondaryOpenChange={open=>{
-                setChartMoreOpen(open);
+              modeMenuOpen={chartModeOpen}
+              onModeMenuOpenChange={open=>{
+                setChartModeOpen(open);
                 if(open){
+                  setChartMoreOpen(false);
                   setLensOpen(false);
                   setLensExpanded(false);
                   setPanelOpen(false);
                   setMoreOpen(false);
+                  setTimelineOpen(false);
+                }
+              }}
+              secondaryOpen={chartMoreOpen}
+              onSecondaryOpenChange={open=>{
+                setChartMoreOpen(open);
+                if(open){
+                  setChartModeOpen(false);
+                  setLensOpen(false);
+                  setLensExpanded(false);
+                  setPanelOpen(false);
+                  setMoreOpen(false);
+                  setTimelineOpen(false);
                 }
               }}
               researchOnly={researchOnlySelected}
@@ -2252,6 +2270,7 @@ export function VetoChartsExperience() {
                   setPanelOpen(false);
                   setMoreOpen(false);
                   setChartMoreOpen(false);
+                  setChartModeOpen(false);
                 }}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
