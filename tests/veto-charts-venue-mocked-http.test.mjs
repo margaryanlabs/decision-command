@@ -247,3 +247,52 @@ test("Bybit missing unborrowed quota is fail-closed, never falls back to margin 
    return serverResponse(sell);
   }),/ACCOUNT_BALANCE_INVALID/);
 });
+
+test("V202 Binance reconciliation keeps exact safe numeric order ID and rejects rounded JSON IDs",async()=>{
+ const intent={...order,venue:"binance"};
+ const status=await venue.querySpotOrder(intent,credentials,
+  fakeFetch({symbol:"BTCUSDT",clientOrderId:id,orderId:123456789012,
+   status:"FILLED",executedQty:"0.0002"},[]));
+ assert.equal(status.state,"FILLED");
+ assert.equal(status.exchangeOrderId,"123456789012");
+ await assert.rejects(venue.querySpotOrder(intent,credentials,
+  fakeFetch({symbol:"BTCUSDT",clientOrderId:id,
+   orderId:Number.MAX_SAFE_INTEGER+4,status:"FILLED",executedQty:"0.0002"},[])),
+  /VENUE_ORDER_ID_INVALID/);
+});
+
+test("V202 Binance undated quote cannot become fresh through slow HTTP response",async()=>{
+ const nativeNow=Date.now;
+ let clock=1_800_000_000_000;
+ try{
+  Date.now=()=>clock;
+  const quote=await venue.fetchSpotQuote("binance","testnet","BTCUSDT",
+   async()=>{clock+=4_500;return serverResponse({
+    symbol:"BTCUSDT",bidPrice:"59999.99",askPrice:"60000.01",
+   });});
+  assert.equal(quote.bid,59999.99);
+  assert.equal(quote.ask,60000.01);
+  assert.equal(quote.observedAt,1_800_000_000_000);
+  assert.equal(Date.now()-quote.observedAt,4_500,
+   "the 3s trading freshness gate MUST see the actual network delay");
+ }finally{Date.now=nativeNow;}
+});
+
+test("V202 signed Binance spot funds retain first-request timestamp, never response completion",async()=>{
+ const nativeNow=Date.now;
+ let clock=1_800_000_000_000;
+ try{
+  Date.now=()=>clock;
+  const funds=await venue.fetchSpotAvailableFunds("binance","testnet",
+   "BTCUSDT",credentials,async()=>{
+    clock+=3_500;
+    return serverResponse({canTrade:true,balances:[
+     {asset:"BTC",free:"0.2"},{asset:"USDT",free:"100"},
+    ]});
+   });
+  assert.equal(funds.freeBase,"0.2");
+  assert.equal(funds.freeUsdt,"100");
+  assert.equal(funds.observedAt,1_800_000_000_000);
+  assert.equal(Date.now()-funds.observedAt,3_500);
+ }finally{Date.now=nativeNow;}
+});
