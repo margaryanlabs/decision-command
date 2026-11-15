@@ -76,3 +76,33 @@ test("live spot executor must recheck venue rules, funds and block browser real 
  assert.match(venue,/\/api\/v5\/account\/config/);
  assert.match(route,/LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY/);
 });
+
+test("V202 adversarial wallet decimals cannot exhaust BigInt or fabricate funds",()=>{
+ const adversarial=[
+  "9".repeat(60_000),"9".repeat(51),"9".repeat(33),
+  "0."+"9".repeat(19),"1e9999","1".repeat(32)+".1",
+  "-1","Infinity","NaN","","0001",
+ ];
+ for(const value of adversarial){
+  assert.deepEqual(assessSpotAvailableFunds(order,{...funds,freeUsdt:value},now),
+   {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"},`USDT=${value.slice(0,32)}`);
+  assert.deepEqual(assessSpotAvailableFunds({...order,side:"SELL"},
+   {...funds,freeBase:value},now),
+   {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"},`base=${value.slice(0,32)}`);
+ }
+ assert.deepEqual(assessSpotAvailableFunds({...order,quantity:"1".repeat(55)},funds,now),
+  {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"});
+ assert.deepEqual(assessSpotAvailableFunds({...order,limitPrice:"9".repeat(55)},funds,now),
+  {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"});
+});
+
+test("V202 bounded exact funds preserve valid 18-place decimals and account equality",()=>{
+ assert.deepEqual(assessSpotAvailableFunds({...order,quantity:"0.001000000000000000",
+  limitPrice:"20000.000000000000000000"},funds,now),{ok:true});
+ assert.deepEqual(assessSpotAvailableFunds(order,{
+  ...funds,freeBase:"0.001000000000000000",freeUsdt:"20.400000000000000000",
+ },now),{ok:true});
+ assert.deepEqual(assessSpotAvailableFunds(order,{
+  ...funds,freeUsdt:"20.399999999999999999",
+ },now),{ok:false,code:"INSUFFICIENT_USDT_BALANCE"});
+});
