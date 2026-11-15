@@ -32,7 +32,11 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    research-only evaluator, risk and cost veto, long/short research candidates.
 2. `src/domain/veto-helix-catalog.ts`: unique HELIX identity, proposed
    membership, venue connector readiness with all order routing blocked.
-3. `src/domain/veto-helix-history.ts`: deterministic replay of separately recorded\n   HELIX paper receipts (candidate/entry/mark/funding/close). Rejects duplicate,\n   future, out-of-order, cross-run or partially unreconciled events; does NOT\n   claim independent source attestation or actual exchange execution.\n4. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
+3. `src/domain/veto-helix-history.ts`: deterministic replay of separately recorded
+   HELIX paper receipts (candidate/entry/mark/funding/close). Rejects duplicate,
+   future, out-of-order, cross-run or partially unreconciled events; does NOT
+   claim independent source attestation or actual exchange execution.
+4. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
    research collection, HELIX detail view, capacity proposal, venue states.
 5. `src/components/charts/veto-charts-account.tsx`: minimal account insert
    in existing Bots tab with actual Paper Bot and journal left unchanged.
@@ -78,6 +82,53 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    collection is research-only and shows no invented performance history.
 5. 6-month independent forward proof is still in the future. No claim of
    realized/live profitability is permitted.
+
+## QA deployment record / 2026-11-15 (verified)
+- Isolated QA project: `veto-charts-release-qa` /
+  `gwkuwnjwlquolcnwlxug`; distinct from production Charts
+  `zomtqhwbkzvgbaxfzxvs` and separate from institutional Intelligence.
+- QA migration `20261115115126_helix_paper_qa_owner_rls_receipt_v1`
+  **applied successfully** via connected Supabase migration API.
+  The exact QA SQL is mirrored at
+  `review/helix/qa-migration-20261115115126.sql`.
+  This mirror is outside the auto-production migrations directory.
+- QA read-only confirmation: 2 new HELIX tables, 2 owner-read RLS policies,
+  no anonymous/authenticated INSERT, no anonymous/authenticated execute on
+  `vc_helix_paper_commit`, service-role execute and write allowed.
+  Zero stored QA HELIX runs and zero QA ticks. Security advisors surfaced
+  no new HELIX-specific findings.
+- Production Charts remains unchanged: zero `vc_helix%` tables.
+- QA Edge function `veto-helix-paper-worker-qa`, version 1, deployed and
+  reported `ACTIVE` by Supabase. Code is pinned to QA URL and uploaded with
+  its domain modules bundled; `verify_jwt=false` because it uses an own
+  private scheduler token **after** a disabled-by-default environment gate.
+  No scheduler, token or `HELIX_PAPER_ENABLED=true` was configured.
+  Therefore the worker service is deployed, **trading/Paper processing OFF**.
+- `src/components/charts/veto-helix-command-center.tsx` and CSS:
+  premium read-only owner-scoped research desk, authenticated Charts RLS
+  queries, evidence and empty-state handling, no fake equity/win-rate.
+  The current production site has no HELIX schema and will show unavailability.
+- `scripts/package-veto-helix-qa-edge.mjs`: deterministic local QA worker
+  packaging with 4 files, source checksums, project pin and environment gate.
+- Static test contracts: `tests/veto-helix-command-center-v3.test.mjs`
+  plus paper suite; tests written, **not yet successfully executed by CI**.
+
+## Outstanding quality gates after QA installation
+1. QA has zero Auth users; mandatory independent **two-owner RLS tests**
+   and a real authorized pilot operator are not yet performed.
+2. No scheduled worker invocation and no end-to-end Paper open/close:
+   actual source acquisition, commit RPC and restart/recovery need QA proof.
+3. Funding is simulated in domain logic but independent settlement capture
+   is not wired to the QA ledger; avoid claims of funding-complete results.
+4. Current Paper model is 1x linear P&L and has no full margin, liquidation,
+   partial-fill or cross-venue slippage dynamics. Risk math is preliminary.
+5. HELIX tier is not in actual payment entitlements; the $149 preview does
+   NOT permit checkout or grant bot access. No 500-seat sale logic is deployed.
+6. GitHub Actions startup and Vercel build-rate limit issues prevent
+   CI/typecheck success claims; resolve before making PR ready.
+7. QA Edge deployment is an active hosted *function* but has no enabled
+   strategy run or secrets. It has not been live-invoked for a smoke check.
+8. Production deployment, exchange keys and live orders remain prohibited.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
@@ -156,4 +207,9 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
    HELIX can be offered for money. No claim of six months of results until six
    months have actually elapsed.
 
-The history replay is a pure calculation over already-supplied records, not a\nserver paper runner. It cannot manufacture evidence or certify a trading strategy.\n\nNo production deployment or merge is authorized by this charter.\nThe new server coordinator is NOT ACTIVE without the reviewed migration,\nScheduler, owner allowlist, and private runtime secrets.
+The history replay is a pure calculation over already-supplied records, not a
+server paper runner. It cannot manufacture evidence or certify a trading strategy.
+
+No production deployment or merge is authorized by this charter.
+The QA Edge function is deployed but its PAPER strategy run is DISABLED;
+production has no HELIX tables, worker, scheduler, or entitlement.
