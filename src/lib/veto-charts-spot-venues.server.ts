@@ -3,6 +3,7 @@ import {createHmac} from "node:crypto";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
 import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state";
+import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/veto-charts-spot-order-create-outcome";
 import type {SpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 export type ExchangeCredentials = {
@@ -169,16 +170,25 @@ export async function submitSpotIocLimit(
   return {venue,clientOrderId,exchangeOrderId:providerId,state:"ACCEPTED_NOT_FILLED"};
  }
  if(venue==="bybit"){
-  if(data["retCode"]!==0)return {venue,clientOrderId,exchangeOrderId:null,state:"REJECTED"};
+  const outcome=classifyBybitSpotCreateCode(data["retCode"]);
+  if(outcome!=="ACK_CANDIDATE")
+   return {venue,clientOrderId,exchangeOrderId:null,state:outcome};
   const row=obj(data["result"]);
-  if(row?.["orderLinkId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
-  return {venue,clientOrderId,exchangeOrderId:text(row["orderId"])??null,state:"ACCEPTED_NOT_FILLED"};
+  const orderId=text(row?.["orderId"]);
+  if(row?.["orderLinkId"]!==clientOrderId||!orderId||
+     !/^[A-Za-z0-9_-]{1,128}$/.test(orderId))
+   return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+  return {venue,clientOrderId,exchangeOrderId:orderId,state:"ACCEPTED_NOT_FILLED"};
  }
  const row=obj(list(data["data"])[0]);
- if(data["code"]!=="0"||row?.["sCode"]!=="0")
-  return {venue,clientOrderId,exchangeOrderId:null,state:"REJECTED"};
- if(row["clOrdId"]!==clientOrderId)return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
- return {venue,clientOrderId,exchangeOrderId:text(row["ordId"])??null,state:"ACCEPTED_NOT_FILLED"};
+ const outcome=classifyOkxSpotCreateCode(data["code"],row?.["sCode"]);
+ if(outcome!=="ACK_CANDIDATE")
+  return {venue,clientOrderId,exchangeOrderId:null,state:outcome};
+ const orderId=text(row?.["ordId"]);
+ if(row?.["clOrdId"]!==clientOrderId||!orderId||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(orderId))
+  return {venue,clientOrderId,exchangeOrderId:null,state:"UNKNOWN"};
+ return {venue,clientOrderId,exchangeOrderId:orderId,state:"ACCEPTED_NOT_FILLED"};
 }
 
 /** Query provider truth after an ACK/timeout. Never blindly resend an order. */
