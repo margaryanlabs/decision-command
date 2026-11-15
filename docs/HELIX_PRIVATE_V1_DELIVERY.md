@@ -87,7 +87,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - Isolated QA project: `veto-charts-release-qa` /
   `gwkuwnjwlquolcnwlxug`; distinct from production Charts
   `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
-- Eleven installed **QA-only** migrations:
+- Sixteen installed **QA-only** migrations as of the QA snapshot (other active development may add more):
   1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
      owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
      mirrored at `review/helix/qa-migration-20261115115126.sql`
@@ -138,6 +138,24 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   11. `20261115160058_helix_paper_qa_server_risk_draft_timestamp_v11`:
       server-owned `last_edited_at` ignores forged owner/client timestamps;
       source `review/helix/qa-risk-draft-stamp-v11.sql`
+  12. `20261115230312_helix_paper_qa_risk_accounting_head_v12`:
+      parallel QA accounting-head/UTC rollovers;
+      source `review/helix/qa-risk-accounting-head-v12.sql`
+  13. `20261115230343_helix_qa_null_safe_paper_protocol_and_hash_v12`:
+      nullable event/sequence protocol checks and independent verifier;
+      source `review/helix/qa-null-safe-protocol-v12.sql`
+  14. `20261115230505_helix_paper_qa_open_equity_day_and_peak_v13`:
+      parallel risk accounting correction distinguishing modeled open
+      equity vs cash, updating the Paper commit RPC; source
+      `review/helix/qa-risk-accounting-open-equity-v13.sql`
+  15. `20261115230750_helix_qa_independent_tick_insert_protocol_v14`:
+      **independent BEFORE INSERT table trigger**, rejects missing
+      protocol, event action, owner/run/symbol, state sequence, market clock;
+      persists across concurrent CREATE OR REPLACE of commit RPC; source
+      `review/helix/qa-independent-tick-protocol-trigger-v14.sql`
+  16. `20261115230858_helix_paper_qa_exact_tick_replay_v14`:
+      parallel exact tick replay/idempotence commit RPC enhancement;
+      source `review/helix/qa-exact-paper-idempotence-v14.sql`
   None is in the production autodeploy migration folder.
 - **Actual transaction QA proof (all rolled back)**:
   - Two independent synthesized user identities each saw only their own
@@ -490,6 +508,47 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   remain untouched. Paper entries are still disabled by
   `HELIX_FUNDING_LEDGER_VERIFIED=false`; Binance QA HTTP 451
   remains a separate source-access blocker.
+
+## Concurrent QA migration compatibility / null-safe ledger security — 2026-11-16
+- **Found a real fail-open protocol defect**: JSON fields absent from
+  a hypothetical journal event return SQL NULL. The old comparison
+  `p_event->>'mode' <> 'FORWARD_PAPER_ONLY'` does NOT reject null
+  in PL/pgSQL IF, nor do `<> v_sequence` and some ownership checks.
+- A null-safe QA-only RPC/verifier replacement V12 was applied, but
+  another actively developing research branch later applied a V13
+  accounting function to the same QA RPC and overwrote part of it.
+  This was **detected by an actual adversarial SQL failure**;
+  we did not revert the concurrent risk accounting upgrade.
+- Installed separate table-level `BEFORE INSERT` guard
+  `vc_helix_tick_protocol_insertion_v14` in Charts QA.
+  It enforces event protocol/action, owner/run/symbol/source identity,
+  explicit run-state ordinal, allowed status and market capture time;
+  `MODELED_FUNDING` retains its historical settlement clock.
+  This trigger is independent of the Paper commit RPC and remains
+  in effect after other `CREATE OR REPLACE FUNCTION` migrations.
+- Actual QA PostgreSQL adversarial proof
+  `review/helix/qa-null-safe-adversarial-smoke-v12.sql`
+  passed: **10 null/missing JSON field cases rejected**; a tampered
+  event whose SHA-256 chain was recomputed was still rejected by the
+  null-safe verifier, and rebuilding a valid protocol restored
+  chain verification. Separately, unlogged balance edits remained
+  detectable. Entire fixture ROLLBACK, zero persistent users/ticks.
+- Replayed four earlier QA transaction fixtures successfully after
+  the independent guard: `qa-transactional-smoke.sql`,
+  `qa-chain-operator-smoke-v8.sql`,
+  `qa-funding-transactional-smoke-v5.sql`, and
+  `qa-bound-risk-mandate-smoke-v10.sql`; all ROLLBACK.
+  Read-only metadata confirms the guard is enabled, the newer
+  `HELIX_QA_RISK_ACCOUNTING_HEAD_INVALID` protection remains
+  in the current commit RPC, and the independent chain verifier
+  uses `IS DISTINCT FROM` protocol comparisons.
+- New source-contract suite
+  `tests/veto-helix-qa-protocol-trigger-v21.test.mjs`
+  is registered in `npm run test:helix` (21 suites).
+  These file-contract tests are **authored, not executed in Node**;
+  no full TypeScript/React build or live pilot was performed.
+  Binance QA HTTP 451 and funding-completeness gates still block
+  new Paper admissions; no Render production or trading changes.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
