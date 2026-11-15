@@ -203,3 +203,26 @@ export async function querySpotOrder(
  return {venue,clientOrderId,exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
   state,executedQuantity:safeDecimal(filled)};
 }
+
+/** Signed account read: confirms the supplied key authenticates to the chosen environment.
+ * It does not verify that the key has no withdrawal rights: operators must
+ * require withdraw OFF, scoped trade-only keys and IP whitelisting manually.
+ */
+export async function verifySpotCredentials(
+ venue:LiveVenue,mode:LiveMode,credentials:ExchangeCredentials,
+ fetcher:Fetcher=fetch,
+):Promise<boolean>{
+ try{
+  if(venue==="binance"){
+   const j=await privateRequest(venue,mode,credentials,"GET","/api/v3/account",{},fetcher);
+   return typeof j["accountType"]==="string"&&Array.isArray(j["balances"]);
+  }
+  if(venue==="bybit"){
+   const j=await privateRequest(venue,mode,credentials,"GET","/v5/account/wallet-balance",
+    {accountType:"UNIFIED"},fetcher);
+   return j["retCode"]===0&&list(obj(j["result"])?.["list"]).length>0;
+  }
+  const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",{},fetcher);
+  return j["code"]==="0"&&Array.isArray(j["data"]);
+ }catch{return false;}
+}
