@@ -31,6 +31,8 @@ test("HELIX reads historical confirmed Binance funding, not a future proxy",asyn
   assert.equal(result.settled[0].markPrice,63988.60882309);
   assert.equal(result.settled[0].fundingTime%1000,2);
   assert.equal(result.source,"BINANCE_USDM_PUBLIC_FUNDING_HISTORY");
+  assert.equal(result.pageExhaustedWithoutTruncation,true);
+  assert.equal(result.settlementScheduleVerified,false);
   assert.equal(result.actualAccountCashflow,false);
   assert.equal(result.settled[0].actualAccountCashflow,false);
   assert.equal(result.settled[0].sourceIndependentlyAttested,false);
