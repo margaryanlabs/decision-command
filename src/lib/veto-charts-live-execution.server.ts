@@ -158,15 +158,38 @@ export async function chartsSpotBalance(ownerId:string,accountId:string,symbol:u
    observedAt:snapshot.observedAt},source:"SIGNED_ACCOUNT_SNAPSHOT_NOT_A_FILL"} as const;
  }catch{return {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"} as const;}
 }
-/** Credentials are wiped from persistent storage, audit orders are kept. */
+/** Pause first, then only erase keys if no order needs reconciliation.
+ * Revoking with unresolved IOC execution permanently destroys lookup ability.
+ * The user's exchange-side key must also be revoked separately.
+ */
 export async function revokeChartsExchange(ownerId:string,accountId:string){
  if(!available()||!safeId(ownerId)||!safeId(accountId))
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const current=await readAccount(ownerId,accountId);
+ if(!current||current.status==="REVOKED")
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ // Force PAUSED before checking the pending ledger. The reserve RPC obtains
+ // a row lock on this same account: reservations cannot sneak in after pause.
+ if(current.status==="TESTNET_ACTIVE"||current.status==="LIVE_APPROVED"){
+  const stopped=await pauseChartsExchange(ownerId,accountId);
+  if(!stopped.ok)return {ok:false,code:"PAUSE_BEFORE_REVOCATION_FAILED"} as const;
+ }else if(current.status!=="PAUSED"&&current.status!=="LIVE_PENDING"){
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ }
+ const pending=await db().from("vc_live_order_intents")
+  .select("id",{count:"exact",head:true})
+  .eq("owner_id",ownerId).eq("account_id",accountId)
+  .in("state",["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
+ if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
+ if((pending.count??0)>0)return {
+  ok:false,code:"RECONCILE_BEFORE_KEY_ERASURE",
+  pendingOrders:pending.count,account:{id:accountId,status:"PAUSED"},
+ } as const;
  const {data,error}=await db().from("vc_live_exchange_accounts")
   .update({status:"REVOKED",encrypted_credentials:null,
    updated_at:new Date().toISOString()})
   .eq("owner_id",ownerId).eq("id",accountId)
-  .neq("status","REVOKED")
+  .in("status",["PAUSED","LIVE_PENDING"])
   .select("id,status").maybeSingle();
  if(error||!data)return {ok:false,code:"REVOCATION_UNAVAILABLE"} as const;
  return {ok:true,account:data,warning:"REVOKE_KEY_ON_EXCHANGE_TOO"} as const;
