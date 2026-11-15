@@ -37,6 +37,7 @@
   }
   .v10-workspace[data-theme] .v17-lens-explanation{
     box-sizing:border-box;
+    bottom:calc(80px + env(safe-area-inset-bottom,0px));
     max-height:min(44dvh,calc(100dvh - 140px));
     overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
     scroll-padding-top:55px;
