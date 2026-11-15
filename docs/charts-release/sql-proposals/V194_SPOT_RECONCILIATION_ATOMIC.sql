@@ -27,7 +27,7 @@ declare
  prior public.vc_live_order_intents%rowtype;
  terminal boolean;
 begin
- if p_owner_id is null or
+ if p_owner_id is null or p_state is null or
     p_client_order_id is null or
     p_client_order_id !~ '^veto_[A-Za-z0-9_-]{8,24}$' or
     p_state not in ('REJECTED','UNKNOWN','ACKNOWLEDGED','OPEN',
@@ -61,9 +61,14 @@ begin
  if p_state='FILLED' and
     (p_executed_quantity is null or p_executed_quantity<=0)
  then return 'MISSING_FILL_QUANTITY'; end if;
+ if p_state='FILLED' and p_executed_quantity<>prior.quantity
+ then return 'FILL_QUANTITY_MISMATCH'; end if;
  if p_state in ('PARTIALLY_FILLED','PARTIALLY_FILLED_CANCELLED') and
     (p_executed_quantity is null or p_executed_quantity<=0)
  then return 'MISSING_PARTIAL_FILL'; end if;
+ if p_state='PARTIALLY_FILLED_CANCELLED' and
+    p_executed_quantity>=prior.quantity
+ then return 'PARTIAL_TERMINAL_QUANTITY_MISMATCH'; end if;
  if p_state in ('REJECTED','CANCELLED') and
     coalesce(p_executed_quantity,prior.executed_quantity,0)>0
  then return 'TERMINAL_FILL_CONFLICT'; end if;
