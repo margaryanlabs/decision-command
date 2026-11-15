@@ -9,7 +9,7 @@ const sql=read("../docs/charts-release/sql-proposals/V195_ATOMIC_SPOT_DISPATCH_C
 const ui=read("../src/components/charts/veto-charts-live-trading-lab.tsx");
 
 test("V195 dispatch claim executes after preflight and before exactly one exchange POST",()=>{
- const reserve=bridge.indexOf('db().rpc("vc_live_reserve_spot_order"');
+ const reserve=bridge.indexOf('db().rpc("vc_live_reserve_spot_order_v202"');
  const preflight=bridge.indexOf('assessSpotAvailableFunds(intent,funds,Date.now())');
  const claim=bridge.indexOf('db().rpc("vc_live_claim_spot_dispatch"');
  const order=bridge.indexOf('await submitSpotIocLimit(intent,checkedCredentials)');
