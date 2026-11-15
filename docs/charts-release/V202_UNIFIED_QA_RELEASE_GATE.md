@@ -120,3 +120,40 @@ There is **no production deployment, Supabase write or order** in this work.
 
 Evidence:
 `V202_OWNER_ATOMIC_RESERVATION_QA_RECEIPT_20261115.md`.
+
+## 16 November — expanded database and unsent-release QA
+
+- Fixed three swallowed `recordState(REJECTED)` errors after a pre-submit
+  safety rejection. `closeUnsentSpotReservation` only confirms a local
+  release when PostgreSQL returns `UPDATED`. Any failure or unexpected
+  terminal state returns `RESERVATION_RELEASE_UNCONFIRMED` together with
+  the same `clientOrderId`; no duplicate provider POST is performed.
+- Fixed Exchange Command receipt language: journal-only, never-dispatched
+  and stale-provider outcomes are no longer reported as if they were
+  freshly confirmed by the exchange.
+- Added source-regression cases to the mandatory spot suite, and an
+  exact TEMP + ROLLBACK PostgreSQL QA fixture for the rotation RPC.
+- **Owner-wide reserve SQL: 23/23 real PostgreSQL assertions PASS** after
+  expanding coverage of six unfinished states, pause/cooldown, daily limit.
+- **Key-rotation SQL: 23/23 real PostgreSQL assertions PASS**, including
+  failed-rotation ciphertext preservation, all six unfinished states,
+  version checks, other-user/real-money denials and function ACLs.
+- Both executed in the **isolated HELIX QA Supabase**, project
+  `gwkuwnjwlquolcnwlxug`, as *temporary SQL fixtures only* — not
+  the commercial Charts production DB. Independent catalog checks
+  showed zero residual tested functions after explicit ROLLBACK.
+  There were no changes to HELIX business data.
+- **46 total database assertions PASS**, but true simultaneous-session
+  contention is unproven. A separate advisory-lock overlap probe via
+  the SQL connector was inconclusive because independent overlapping
+  backend sessions could not be established reliably; it is NOT
+  counted as a concurrency PASS.
+
+The 12/12 result above is the preserved historical earlier run, not the
+latest maximum coverage. See
+`V202_QA_DATABASE_RECOVERY_RECEIPTS_20261116.md`.
+
+**Still NO-GO:** full TypeScript/SSR, full Node test suite, disposable
+Charts schema QA, owner A/B auth, signed exchange TESTNET fills,
+payment activation and real-money risk certification. GitHub Actions
+and Render remain deferred at owner request.
