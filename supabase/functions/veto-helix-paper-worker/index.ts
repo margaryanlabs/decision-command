@@ -11,6 +11,8 @@
  */
 import {createClient} from "npm:@supabase/supabase-js@2.111.0";
 import {captureBinanceHelixSnapshot} from "../../../src/domain/veto-helix-binance-feed.ts";
+import {captureHelixSettledFunding} from "../../../src/domain/veto-helix-funding-feed.ts";
+import {stageHelixPaperFunding} from "../../../src/domain/veto-helix-funding-staging.ts";
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
 import {advanceHelixPaper,type HelixPaperRun} from "../../../src/domain/veto-helix-paper-simulator.ts";
 
@@ -49,6 +51,33 @@ function parseRun(value:unknown):HelixPaperRun|null{
     x.source!=="BINANCE_USDM_CAPTURED_BOOK")return null;
   return x as HelixPaperRun;
 }
+type TrustedRunRecord={run:HelixPaperRun;lastCaptureAtMs:number|null};
+async function readTrustedRun(
+  db:ReturnType<typeof createClient>,
+  expected:HelixPaperRun,
+):Promise<TrustedRunRecord>{
+  const result=await db.from("vc_helix_paper_runs")
+    .select("id,owner_user_id,symbol,status,sequence,last_capture_at,state_jsonb")
+    .eq("id",expected.runId).maybeSingle();
+  if(result.error||!result.data)
+    throw new Error("HELIX_QA_RUN_RECOVERY_UNAVAILABLE");
+  const row=result.data;
+  const restored=parseRun(row.state_jsonb);
+  if(!restored||row.id!==expected.runId||
+    row.owner_user_id!==expected.ownerId||
+    row.symbol!==expected.symbol||
+    row.status!==restored.status||
+    row.sequence!==restored.sequence||
+    restored.ownerId!==expected.ownerId||
+    restored.symbol!==expected.symbol)
+    throw new Error("HELIX_QA_RUN_RECOVERY_IDENTITY_CONFLICT");
+  const lastCaptureAtMs=row.last_capture_at===null?null:
+    Date.parse(String(row.last_capture_at));
+  if(lastCaptureAtMs!==null&&(!Number.isSafeInteger(lastCaptureAtMs)||
+    lastCaptureAtMs<=0))
+    throw new Error("HELIX_QA_RUN_RECOVERY_CLOCK_INVALID");
+  return {run:restored,lastCaptureAtMs};
+}
 Deno.serve(async(request:Request)=>{
   if(request.method!=="POST")return json({error:"METHOD_NOT_ALLOWED"},405);
   const origin=Deno.env.get("SUPABASE_URL")??"";
@@ -71,8 +100,96 @@ Deno.serve(async(request:Request)=>{
   if(list.data.length>12)return json({error:"HELIX_PILOT_CAP_EXCEEDED"},503);
   const runs=list.data.map(parseRun);
   if(runs.some(x=>!x))return json({error:"HELIX_RUN_RECORD_CORRUPT"},503);
-  const approved=runs as HelixPaperRun[];
-  if(!approved.length)return json({status:"IDLE",runs:0,recorded:0});
+  const discovered=runs as HelixPaperRun[];
+  if(!discovered.length)return json({status:"IDLE",runs:0,recorded:0});
+  // Funding must be journaled BEFORE the next market snapshot, otherwise
+  // historical receipts could advance last_capture_at beyond the earlier
+  // book snapshot and cause a false non-monotonic market CAS failure.
+  // This remains QA-only and starts ONLY behind the private scheduler gate.
+  const approved:HelixPaperRun[]=[];
+  const fundingUnreconciled=new Set<string>();
+  let fundingRecorded=0,fundingFailed=0;
+  for(const discoveredRun of discovered){
+    if(!discoveredRun.open){approved.push(discoveredRun);continue;}
+    try{
+      const since=Math.max(discoveredRun.open.openedAt,
+        discoveredRun.lastFundingAt);
+      const history=await captureHelixSettledFunding(discoveredRun.symbol,since);
+      const staging=stageHelixPaperFunding(discoveredRun,history);
+      if(!staging.accepted||staging.proposals.length>6)
+        throw new Error("HELIX_QA_FUNDING_STAGING_REFUSED");
+      let authoritative=await readTrustedRun(db,discoveredRun);
+      for(const proposed of staging.proposals){
+        if(!authoritative.run.open||
+           authoritative.run.ownerId!==discoveredRun.ownerId||
+           authoritative.run.open.decisionId!==proposed.decisionId)
+          throw new Error("HELIX_QA_FUNDING_POSITION_CHANGED");
+        if(authoritative.run.lastFundingAt>=proposed.fundingTime){
+          // Another scheduler may have committed this event. Do not assume
+          // consistency: verify the immutable public economic event via SQL.
+          const existing=await db.from("vc_helix_paper_funding_events")
+            .select("event_id,funding_rate,mark_price")
+            .eq("run_id",discoveredRun.runId).eq("event_id",proposed.eventId)
+            .maybeSingle();
+          if(existing.error||!existing.data||
+             existing.data.event_id!==proposed.eventId||
+             Number(existing.data.funding_rate)!==proposed.fundingRate||
+             Number(existing.data.mark_price)!==proposed.markPrice)
+            throw new Error("HELIX_QA_FUNDING_RECOVERY_MISMATCH");
+          continue;
+        }
+        const captureMs=Math.max(Date.now(),
+          (authoritative.lastCaptureAtMs??0)+1,
+          history.observedAt+1);
+        if(captureMs>Date.now()+3000)
+          throw new Error("HELIX_QA_FUNDING_CAPTURE_CLOCK_INVALID");
+        const digest=await sha256({
+          source:"BINANCE_USDM_PUBLIC_FUNDING_HISTORY",
+          eventId:proposed.eventId,sourceObservedAt:history.observedAt,
+          symbol:discoveredRun.symbol,fundingTime:proposed.fundingTime,
+          fundingRate:proposed.fundingRate,markPrice:proposed.markPrice,
+          decisionId:proposed.decisionId,quantity:proposed.positionQuantity,
+        });
+        const saved=await db.rpc("vc_helix_paper_funding_commit",{
+          p_run_id:discoveredRun.runId,
+          p_expected_sequence:authoritative.run.sequence,
+          p_funding_time:new Date(proposed.fundingTime).toISOString(),
+          p_funding_rate:proposed.fundingRate,
+          p_mark_price:proposed.markPrice,
+          p_rate_type:"Regular",
+          p_event_id:proposed.eventId,
+          p_source_observed_at:new Date(history.observedAt).toISOString(),
+          p_capture_at:new Date(captureMs).toISOString(),
+          p_source_sha256:digest,
+        });
+        const settlementState=(saved.data as {state?:unknown}|null)?.state;
+        if(saved.error||(settlementState!=="RECORDED"&&
+                         settlementState!=="DUPLICATE"))
+          throw new Error("HELIX_QA_FUNDING_TRANSACTION_UNAVAILABLE");
+        authoritative=await readTrustedRun(db,discoveredRun);
+        if(authoritative.run.lastFundingAt<proposed.fundingTime)
+          throw new Error("HELIX_QA_FUNDING_TRANSACTION_NOT_REFLECTED");
+        if(settlementState==="RECORDED")fundingRecorded++;
+      }
+      approved.push(authoritative.run);
+    }catch{
+      fundingFailed++;
+      fundingUnreconciled.add(discoveredRun.runId);
+      // Explicit protection and owner-visible operator event. Never
+      // treat unknown settlement history as permission to open trades.
+      await db.rpc("vc_helix_paper_qa_operator_halt",{
+        p_run_id:discoveredRun.runId,
+        p_reason:"HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
+      });
+      try{
+        // Continue protective CLOSE on a healthy market quote with a
+        // disclosed funding gap. This is PAPER; no exchange orders exist.
+        approved.push((await readTrustedRun(db,discoveredRun)).run);
+      }catch{
+        // The run is not authoritative: never fabricate follow-up marks.
+      }
+    }
+  }
   const symbols=[...new Set(approved.map(r=>r.symbol))];
   const snapshot=new Map<string,Awaited<ReturnType<typeof captureBinanceHelixSnapshot>>>();
   const sourcesFailed:string[]=[];
@@ -127,7 +244,9 @@ Deno.serve(async(request:Request)=>{
       fourHour:sample.frame.fourHour,book:sample.frame.book,
       fundingProxy:sample.frame.costs.fundingStressProxyBps});
     const event={
-      protocol:"HELIX_PAPER_V1",action:transition.action,reason:transition.reason,
+      protocol:"HELIX_PAPER_V1",action:transition.action,
+      reason:fundingUnreconciled.has(run.runId)?
+        "FUNDING_UNRECONCILED | "+transition.reason:transition.reason,
       decision:{id:decisionId,state:verdict.state,reason:verdict.reason,
         version:verdict.version,evidenceTime:verdict.evidenceTime},
       modeledFill:transition.fill,estimatedEquityUsd:transition.estimatedEquityUsd,
@@ -146,8 +265,9 @@ Deno.serve(async(request:Request)=>{
     else if(state==="DUPLICATE")duplicate++;
     else failed++;
   }
-  return json({status:failed||sourcesFailed.length?"DEGRADED":"OK",
+  return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
+    fundingRecorded,fundingFailed,
     withheldForFunding,sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
-    failed||sourcesFailed.length?503:200);
+    failed||sourcesFailed.length||fundingFailed?503:200);
 });
