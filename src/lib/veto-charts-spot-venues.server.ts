@@ -438,7 +438,7 @@ export async function fetchSpotAvailableFunds(
   // The UTA walletBalance is NOT guaranteed to be freely spendable spot
   // inventory if derivatives/margin positions or unsettled liabilities exist.
   const exactlyZero=(value:unknown):boolean=>
-   typeof value==="string"&&/^0+(?:\\.0+)?$/.test(value);
+   typeof value==="string"&&/^0+(?:\.0+)?$/.test(value);
   for(const name of ["totalInitialMargin","totalMaintenanceMargin","totalPerpUPL"]){
    const value=account[name];
    if(typeof value!=="string"||value.trim()==="")
