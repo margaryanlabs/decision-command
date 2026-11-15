@@ -86,9 +86,15 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
    state.kind==="error"?<p role="status"><ShieldAlert size={15}/>
      {ru?"Сервер недоступен. Состояние ботов неизвестно.":"Server unavailable. Bot status unknown."}</p>:
    state.kind==="signed-out"?<p role="status">{ru?"Войдите для просмотра личных ботов.":"Sign in for personal bots."}</p>:
-   !run?<div className="v129-paper-empty">
-     {ru?"Для этого рынка личный Paper-бот не найден.":"No personal Paper run for this market."}
-     <a href="/account/?view=bots">{ru?"Мои боты":"My bots"}<ArrowUpRight size={14}/></a></div>:
+   !run?<div className="v129-paper-empty" data-v189-paper-start>
+     <div>
+       <strong>{ru?"Начните с Paper Lab":"Start with Paper Lab"}</strong>
+       <p>{ru
+         ?"Выберите виртуальную стратегию для этого рынка и отслеживайте реальные по времени наблюдения без риска для капитала."
+         :"Choose a virtual strategy for this market and follow forward observations without capital risk."}</p>
+     </div>
+     <a href="/account/?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowUpRight size={14}/></a>
+   </div>:
    <div className="v129-paper-body">
     {sameMarket.length>1&&<div className="v131-paper-switcher" data-v131-paper-switcher>
       <span>{ru?"МОИ СТРАТЕГИИ":"MY STRATEGIES"} · {sameMarket.length}</span>
