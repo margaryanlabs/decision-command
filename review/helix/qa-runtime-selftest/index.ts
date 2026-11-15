@@ -205,6 +205,35 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
       check((x.fill?.modeledPrice??100)<q.bid,"adverse modeled exit price");
       eq(x.next.open,null,"position removed only on modeled fill");
     }],
+    ["long-exit-requires-bid-side-depth-not-ask",()=>{
+      const q=quote({bid:97,ask:97.1,bidDepthUsd:1,askDepthUsd:100000});
+      const x=advanceHelixPaper(run({open:openPosition()}),q,null,null,bound());
+      eq(x.state,"BLOCKED","cannot sell into illiquid bid book");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","only bid capacity counts");
+      eq(x.fill,null,"no phantom long fill");
+    }],
+    ["short-exit-requires-ask-side-depth-not-bid",()=>{
+      const q=quote({bid:108,ask:108.5,bidDepthUsd:100000,askDepthUsd:1});
+      const x=advanceHelixPaper(run({open:openPosition("SHORT")}),q,null,null,bound());
+      eq(x.state,"BLOCKED","cannot buy back into illiquid ask book");
+      eq(x.reason,"PROTECTIVE_EXIT_UNFILLABLE_DEPTH","only ask capacity counts");
+      eq(x.fill,null,"no phantom short fill");
+    }],
+    ["halted-position-closes-when-book-side-depth-recovers",()=>{
+      const halted=run({status:"RISK_HALTED",open:openPosition()});
+      const thin=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:500});
+      const pending=advanceHelixPaper(halted,thin,null,null,bound());
+      eq(pending.state,"BLOCKED","blocked until depth recovers");
+      eq(pending.next.open,halted.open,"do not erase position");
+      const recovered=quote({
+        at:T+60000,sourceAt:T+59000,bid:96,ask:96.5,
+        bidDepthUsd:500,askDepthUsd:500
+      });
+      const outcome=advanceHelixPaper(halted,recovered,null,null,bound());
+      eq(outcome.action,"CLOSE","protective modeled close after recovery");
+      eq(outcome.next.status,"RISK_HALTED","operator halt stays latched");
+      eq(outcome.next.open,null,"position closed only after covered book");
+    }],
     ["stale-book-blocks-protective-close",()=>{
       const q=quote({bid:97,ask:98.5,bidDepthUsd:1,askDepthUsd:1,sourceAt:T-100000});
       const x=advanceHelixPaper(run({open:openPosition()}),q,null,null,bound());
