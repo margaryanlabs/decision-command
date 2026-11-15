@@ -1,196 +1,445 @@
-import {useCallback,useEffect,useMemo,useState} from "react";
-import {AlertTriangle,CheckCircle2,KeyRound,LockKeyhole,RefreshCw,
-  ShieldCheck,ShieldOff,Wallet,Send,FlaskConical} from "lucide-react";
+/**
+ * VETO Charts · Exchange Command.
+ * Honest capability states: 3 testnet spot adapters, other venues roadmap,
+ * all live-money trading source-disabled. No paper/live bridge by implication.
+ */
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {Activity,AlertCircle,ArrowRight,Check,CheckCircle2,ChevronDown,
+ CircleHelp,Clock3,Copy,KeyRound,Link2,Lock,LockKeyhole,PauseCircle,
+ PlugZap,RefreshCw,Search,Shield,ShieldAlert,ShieldCheck,ShieldOff,Trash2,
+ Wallet,Waypoints,X,FlaskConical} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import "./veto-charts-live-trading-lab.css";
 
 type Venue="binance"|"bybit"|"okx";
-type Connection={id:string;venue:Venue;mode:"testnet"|"live";status:string;created_at:string};
-type ApiResponse={
- ok:boolean;code?:string;accounts?:Connection[];
+type Connection={id:string;venue:Venue;mode:"testnet"|"live";status:string;
+ created_at:string;updated_at?:string};
+type ApiResult={ok:boolean;code?:string;accounts?:Connection[];
  account?:{id:string;status:string};clientOrderId?:string;
- exchangeOrderId?:string|null;filled?:boolean;notionalUsdt?:number;
- quotedBid?:number;quotedAsk?:number;
- status?:{state:string;executedQuantity:string|null};
-};
+ exchangeOrderId?:string|null;notionalUsdt?:number;
+ quotedBid?:number;quotedAsk?:number;note?:string;
+ quote?:{symbol:string;bid:number;ask:number;observedAt:number};
+ status?:{state:string;executedQuantity:string|null}};
 type Intent={venue:Venue;mode:"testnet";symbol:string;side:"BUY"|"SELL";
  quantity:string;limitPrice:string;clientOrderId:string;decisionId:string};
-const LABELS:Record<Venue,string>={binance:"Binance",bybit:"Bybit",okx:"OKX"};
+type CatalogEntry={id:string;name:string;description:string;mark:string;
+ ready:boolean;accent:string;short:string};
+const CATALOG:CatalogEntry[]=[
+ {id:"binance",name:"Binance",description:"Spot · IOC",mark:"binance",ready:true,accent:"#F0B90B",short:"BN"},
+ {id:"bybit",name:"Bybit",description:"Spot · IOC",mark:"bybit",ready:true,accent:"#F6A500",short:"BY"},
+ {id:"okx",name:"OKX",description:"Spot · IOC",mark:"okx",ready:true,accent:"#F4F4F5",short:"OK"},
+ {id:"hyperliquid",name:"Hyperliquid",description:"On-chain execution",mark:"hyperliquid",ready:false,accent:"#50D2C1",short:"HL"},
+ {id:"kraken",name:"Kraken",description:"Spot API",mark:"kraken",ready:false,accent:"#8B75FF",short:"KR"},
+ {id:"coinbase",name:"Coinbase",description:"Advanced Trade",mark:"coinbase",ready:false,accent:"#4C89FF",short:"CB"},
+ {id:"kucoin",name:"KuCoin",description:"Spot API",mark:"kucoin",ready:false,accent:"#24AE8F",short:"KU"},
+ {id:"gate",name:"Gate.io",description:"Spot API",mark:"gate",ready:false,accent:"#477CF7",short:"GT"},
+ {id:"bitget",name:"Bitget",description:"Spot API",mark:"",ready:false,accent:"#6EE7DE",short:"BG"},
+ {id:"mexc",name:"MEXC",description:"Spot API",mark:"",ready:false,accent:"#4C9CFF",short:"MX"},
+];
+const RU_ERRORS:Record<string,string>={
+ VAULT_UNAVAILABLE:"Безопасное хранилище пока не настроено на сервере Charts.",
+ TRADING_DISABLED:"Testnet исполнение выключено сервером.",
+ ACCOUNT_NOT_AVAILABLE:"Тестовый аккаунт недоступен или приостановлен.",
+ ACCOUNT_NOT_APPROVED:"Подключение не разрешено для исполнения.",
+ EXCHANGE_CREDENTIALS_NOT_VERIFIED:"Ключи не прошли проверку на тестовой бирже. Проверьте testnet-окружение и права.",
+ VAULT_STORE_UNAVAILABLE:"Не удалось надёжно сохранить защищённое подключение.",
+ QUOTE_UNAVAILABLE:"Нет свежей котировки выбранной биржи.",
+ QUOTE_STALE_OR_INVALID:"Котировка устарела — обновите цену.",
+ PRICE_OUTSIDE_GUARD:"Цена вышла за допустимое отклонение — обновите котировку.",
+ ORDER_NOTIONAL_OUTSIDE_LIMIT:"Допустимый объём теста: от $5 до $25 на ордер.",
+ DAILY_LIMIT:"Дневной лимит тестов $100 достигнут.",
+ COOLDOWN:"Подождите не менее 20 секунд между ордерами.",
+ DUPLICATE:"Этот идентификатор ордера уже использован. Проверьте историю.",
+ SUBMISSION_UNKNOWN_RECONCILE_FIRST:"Статус неизвестен. Не отправляйте повторно — сначала сверка.",
+ PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD:"Цена изменилась или подключение остановлено. Ордер не отправлен.",
+ REVOCATION_UNAVAILABLE:"Не удалось отозвать сохранённый ключ. Повторите позднее.",
+ AUTH_REQUIRED:"Войдите в подтверждённый Charts-аккаунт.",
+ AUTH_UNAVAILABLE:"Не удалось проверить сессию Charts.",
+ LEDGER_UNAVAILABLE:"Журнал ордеров не готов. Торговля заблокирована.",
+};
+const VENUE=(v:string):v is Venue=>v==="binance"||v==="bybit"||v==="okx";
 const client=vetoChartsSupabase();
-
-async function chartsExchangeRequest(body?:Record<string,unknown>):Promise<ApiResponse>{
- if(!client)throw Error("CHARTS_AUTH_UNAVAILABLE");
- const {data:{session}}=await client.auth.getSession();
- if(!session?.access_token)throw Error("SIGN_IN_REQUIRED");
+const t=(ru:boolean,a:string,b:string)=>ru?a:b;
+const safeError=(v:unknown,ru:boolean)=>{
+ const code=v instanceof Error?v.message:"SERVICE_UNAVAILABLE";
+ return ru?(RU_ERRORS[code]??code):code.replaceAll("_"," ").toLowerCase();
+};
+async function requestExchange(body?:Record<string,unknown>):Promise<ApiResult>{
+ if(!client)throw Error("AUTH_UNAVAILABLE");
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session?.access_token)throw Error("AUTH_REQUIRED");
  const response=await fetch("/api/charts-live",{
   method:body?"POST":"GET",credentials:"same-origin",cache:"no-store",
   headers:{"Authorization":"Bearer "+session.access_token,
    ...(body?{"Content-Type":"application/json"}:{})},
   ...(body?{body:JSON.stringify(body)}:{}),
  });
- const result:unknown=await response.json().catch(()=>null);
- if(!result||typeof result!=="object"||Array.isArray(result))
+ const payload:unknown=await response.json().catch(()=>null);
+ if(!payload||typeof payload!=="object"||Array.isArray(payload))
   throw Error("EXCHANGE_API_UNAVAILABLE");
- return result as ApiResponse;
+ return payload as ApiResult;
 }
-const err=(v:unknown)=>v instanceof Error?v.message:"EXCHANGE_OPERATION_FAILED";
-export function VetoChartsLiveTradingLab(){
- const [venue,setVenue]=useState<Venue>("binance");
- const [apiKey,setApiKey]=useState("");
- const [apiSecret,setApiSecret]=useState("");
- const [passphrase,setPassphrase]=useState("");
+function VenueMark({entry}:{entry:CatalogEntry}){
+ return <span className="vc-ex-mark" style={{"--vc-ex-accent":entry.accent} as React.CSSProperties}>
+  {entry.mark?<img src={`/assets/exchanges/${entry.mark}.svg`} alt="" width={29} height={29}
+   loading="lazy" decoding="async"/>:<b aria-hidden="true">{entry.short}</b>}
+ </span>;
+}
+export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOpenPaper?:()=>void}){
+ const [section,setSection]=useState<"connections"|"orders">("connections");
+ const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
+ const [listState,setListState]=useState<"loading"|"ready"|"unavailable">("loading");
+ const [search,setSearch]=useState("");
+ const [panelOpen,setPanelOpen]=useState(false);
+ const [key,setKey]=useState("");
+ const [secret,setSecret]=useState("");
+ const [passphrase,setPassphrase]=useState("");
+ const [revokeId,setRevokeId]=useState<string|null>(null);
  const [accountId,setAccountId]=useState("");
  const [symbol,setSymbol]=useState("BTCUSDT");
  const [side,setSide]=useState<"BUY"|"SELL">("BUY");
  const [qty,setQty]=useState("0.001");
  const [limitPrice,setLimitPrice]=useState("");
- const [intent,setIntent]=useState<Intent|null>(null);
+ const [marketQuote,setMarketQuote]=useState<ApiResult["quote"]|null>(null);
+ const [preview,setPreview]=useState<Intent|null>(null);
+ const [confirm,setConfirm]=useState(false);
+ const [lastOrderId,setLastOrderId]=useState("");
+ const [lastStatus,setLastStatus]=useState<ApiResult["status"]|null>(null);
  const [busy,setBusy]=useState(false);
- const [error,setError]=useState("");
  const [message,setMessage]=useState("");
- const [status,setStatus]=useState<ApiResponse["status"]|null>(null);
- const [submissionId,setSubmissionId]=useState("");
- const [confirmed,setConfirmed]=useState(false);
- const active=useMemo(()=>connections.find(c=>c.id===accountId&&c.mode==="testnet"),[connections,accountId]);
+ const [error,setError]=useState("");
+ const lock=useRef(false);
+ const selectedEntry=CATALOG.find(e=>e.id===selected)!;
+ const readyConnections=useMemo(()=>connections.filter(c=>c.mode==="testnet"&&c.status!=="REVOKED"),[connections]);
+ const active=readyConnections.find(c=>c.id===accountId&&c.status==="TESTNET_ACTIVE")??null;
+ const visible=CATALOG.filter(c=>c.name.toLowerCase().includes(search.trim().toLowerCase()));
+ const clearSensitive=()=>{setKey("");setSecret("");setPassphrase("");};
+ const clearPreview=()=>{setPreview(null);setConfirm(false);setMarketQuote(null);};
  const refresh=useCallback(async()=>{
-  const data=await chartsExchangeRequest();
-  if(!data.ok)throw Error(data.code??"VAULT_UNAVAILABLE");
-  const next=(data.accounts??[]).filter(c=>c.mode==="testnet");
-  setConnections(next);
-  setAccountId(previous=>next.some(c=>c.id===previous)?previous:next[0]?.id??"");
+  const result=await requestExchange();
+  if(!result.ok)throw Error(result.code??"VAULT_UNAVAILABLE");
+  const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&c.mode==="testnet");
+  setConnections(list);setListState("ready");
+  setAccountId(previous=>list.some(c=>c.id===previous&&c.status==="TESTNET_ACTIVE")
+   ?previous:list.find(c=>c.status==="TESTNET_ACTIVE")?.id??"");
  },[]);
- useEffect(()=>{void refresh().catch(e=>setError(err(e)));},[refresh]);
- const perform=async(fn:()=>Promise<void>)=>{
-  setBusy(true);setError("");setMessage("");
-  try{await fn();}catch(e){setError(err(e));}
-  finally{setBusy(false);}
+ useEffect(()=>{
+  let current=true;
+  void refresh().catch(e=>{if(current){setListState("unavailable");setError(safeError(e,ru));}});
+  return()=>{current=false;};
+ },[refresh,ru]);
+ const perform=async(cb:()=>Promise<void>)=>{
+  if(lock.current)return;
+  lock.current=true;setBusy(true);setError("");setMessage("");
+  try{await cb();}catch(e){setError(safeError(e,ru));}
+  finally{lock.current=false;setBusy(false);}
+ };
+ const openVenue=(entry:CatalogEntry)=>{
+  if(!entry.ready)return;
+  setSelected(entry.id as Venue);clearSensitive();setPanelOpen(true);setError("");setMessage("");
  };
  const connect=()=>void perform(async()=>{
   try{
-   const data=await chartsExchangeRequest({
-    action:"connect",venue,mode:"testnet",
-    credentials:{apiKey,apiSecret,...(venue==="okx"?{passphrase}:{})},
-   });
-   if(!data.ok)throw Error(data.code??"CONNECT_FAILED");
-   setMessage("Тестовый аккаунт подключён. Реальная торговля не активирована.");
+   if(!key||!secret||(selected==="okx"&&!passphrase))
+    throw Error("CREDENTIALS_REQUIRED");
+   const result=await requestExchange({action:"connect",venue:selected,mode:"testnet",
+    credentials:{apiKey:key,apiSecret:secret,
+     ...(selected==="okx"?{passphrase}:{}),
+    }});
+   if(!result.ok)throw Error(result.code??"CONNECT_FAILED");
    await refresh();
-  }finally{
-   setApiKey("");setApiSecret("");setPassphrase("");
-  }
+   setPanelOpen(false);
+   setMessage(t(ru,"Тестовое подключение успешно сохранено.","Testnet connection saved."));
+  }finally{clearSensitive();}
  });
- const preview=()=>void perform(async()=>{
-  if(!active)throw Error("SELECT_TESTNET_ACCOUNT");
-  const next:Intent={venue:active.venue,mode:"testnet",symbol,side,
+ const pause=(id:string)=>void perform(async()=>{
+  const r=await requestExchange({action:"pause",accountId:id});
+  if(!r.ok)throw Error(r.code??"PAUSE_DENIED");
+  clearPreview();await refresh();
+  setMessage(t(ru,"Новые ордера заблокированы. Уже отправленные ордера не отменены.",
+   "New orders blocked. Existing orders were not cancelled."));
+ });
+ const revoke=(id:string)=>void perform(async()=>{
+  const r=await requestExchange({action:"revoke",accountId:id});
+  if(!r.ok)throw Error(r.code??"REVOCATION_UNAVAILABLE");
+  setRevokeId(null);clearPreview();await refresh();
+  setMessage(t(ru,"Ключ удалён из VETO. Отзовите его также на бирже.",
+   "Credential removed from VETO. Revoke it at the exchange too."));
+ });
+ const getQuote=()=>void perform(async()=>{
+  if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
+  clearPreview();
+  const r=await requestExchange({action:"quote",accountId:active.id,symbol});
+  if(!r.ok||!r.quote)throw Error(r.code??"QUOTE_UNAVAILABLE");
+  setMarketQuote(r.quote);setLimitPrice(String(side==="BUY"?r.quote.ask:r.quote.bid));
+  setMessage(t(ru,"Котировка загружена, проверьте количество.",
+   "Quote received. Check the quantity."));
+ });
+ const verifyOrder=()=>void perform(async()=>{
+  if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
+  const intent:Intent={venue:active.venue,mode:"testnet",symbol,side,
    quantity:qty,limitPrice,
    clientOrderId:"veto_"+crypto.randomUUID().replaceAll("-","").slice(0,20),
-   // Manual test intent ID, NOT a VETO strategy proof or Paper Bot signal.
-   decisionId:crypto.randomUUID(),
-  };
-  const data=await chartsExchangeRequest({action:"preview",accountId,intent:next});
-  if(!data.ok)throw Error(data.code??"PREVIEW_DENIED");
-  setIntent(next);setConfirmed(false);
-  setMessage("PREVIEW ONLY · объём "+data.notionalUsdt?.toFixed(2)+
-   " USDT · bid "+data.quotedBid+" / ask "+data.quotedAsk);
+   // Manual test only. NOT a server-certified research decision.
+   decisionId:crypto.randomUUID()};
+  const r=await requestExchange({action:"preview",accountId:active.id,intent});
+  if(!r.ok)throw Error(r.code??"PREVIEW_DENIED");
+  setPreview(intent);setConfirm(false);
+  setMessage(t(ru,"Риск-проверка пройдена. Это только предварительный просмотр.",
+   "Risk preview passed. No order has been sent."));
  });
  const submit=()=>void perform(async()=>{
-  if(!confirmed||!intent||!active||intent.venue!==active.venue)
-   throw Error("PREVIEW_AND_CONFIRM_REQUIRED");
-  // One user click only. Any uncertain outcome MUST be reconciled, not retried.
-  setConfirmed(false);setIntent(null);
-  setSubmissionId(intent.clientOrderId);
-  const data=await chartsExchangeRequest({action:"submit",accountId,intent});
-  if(!data.ok&&data.code!=="SUBMISSION_UNKNOWN_RECONCILE_FIRST")
-   throw Error(data.code??"SUBMISSION_FAILED");
-  setMessage(data.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"
-   ?"Статус отправки неизвестен. НЕ повторяйте ордер, выполните сверку."
-   :"Запрос принят биржей. Это ещё НЕ подтверждение исполнения.");
+  if(!confirm||!preview||!active||preview.venue!==active.venue)
+   throw Error("CONFIRMATION_REQUIRED");
+  const intent=preview;setPreview(null);setConfirm(false);
+  // ID retained even on timeout. Never auto-retry.
+  setLastOrderId(intent.clientOrderId);setLastStatus(null);
+  const r=await requestExchange({action:"submit",accountId:active.id,intent});
+  if(!r.ok&&r.code!=="SUBMISSION_UNKNOWN_RECONCILE_FIRST")
+   throw Error(r.code??"SUBMISSION_FAILED");
+  setMessage(r.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?
+   t(ru,"Неизвестен статус. Не повторяйте отправку — нажмите «Сверить».",
+    "Submission unknown. Do not retry — reconcile first."):
+   t(ru,"Биржа приняла запрос. Исполнение ещё не подтверждено.",
+    "Exchange acknowledged the request. Fill not confirmed."));
  });
  const reconcile=()=>void perform(async()=>{
-  if(!submissionId)throw Error("ORDER_ID_REQUIRED");
-  const data=await chartsExchangeRequest({
-   action:"reconcile",accountId,clientOrderId:submissionId,
-  });
-  if(!data.ok)throw Error(data.code??"RECONCILIATION_UNAVAILABLE");
-  setStatus(data.status??null);
-  setMessage("Статус ордера: "+(data.status?.state??"UNKNOWN")+
-   ". Исполненный объём: "+(data.status?.executedQuantity??"не подтверждён"));
+  if(!active||!lastOrderId)throw Error("ORDER_ID_REQUIRED");
+  const r=await requestExchange({action:"reconcile",accountId:active.id,
+   clientOrderId:lastOrderId});
+  if(!r.ok)throw Error(r.code??"RECONCILIATION_UNAVAILABLE");
+  setLastStatus(r.status??null);
+  setMessage(t(ru,"Статус получен напрямую от биржи.","Status fetched from exchange."));
  });
- const pause=()=>void perform(async()=>{
-  const data=await chartsExchangeRequest({action:"pause",accountId});
-  if(!data.ok)throw Error(data.code??"PAUSE_DENIED");
-  setIntent(null);setConfirmed(false);setMessage("Новые ордера для аккаунта заблокированы.");
-  await refresh();
- });
- return <section className="veto-live-lab" aria-label="VETO Exchange Sandbox">
-  <header className="veto-live-lab-heading">
-   <span className="veto-live-lab-icon"><FlaskConical size={21}/></span>
-   <div><small>EXCHANGE EXECUTION · PRIVATE TESTNET</small>
-    <h3>VETO Trading Sandbox</h3>
-    <p>Тестируем подключение и реальные API ордеров биржи на виртуальных тестовых средствах.
-      Это ещё не автономная торговля и не доступ к основному балансу.</p></div>
+ const chosenConnection=readyConnections.find(c=>c.venue===selected);
+ const money=marketQuote?new Intl.NumberFormat("en-US",{maximumFractionDigits:5}).format(
+  side==="BUY"?marketQuote.ask:marketQuote.bid):null;
+ return <div className="vc-exchange-hub" data-veto-exchange-hub>
+  <header className="vc-ex-hero">
+   <div className="vc-ex-hero-top"><span className="vc-ex-eyebrow"><Waypoints size={15}/> VETO / EXCHANGE COMMAND</span>
+    <span className="vc-ex-live-off"><Lock size={12}/> LIVE EXECUTION OFF</span></div>
+   <div className="vc-ex-hero-main"><div>
+    <h2>{t(ru,"Все биржи. Один центр управления.","Every exchange. One command center.")}</h2>
+    <p>{t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Сейчас доступны только тестовые Spot API для трёх площадок; реальная автоторговля заблокирована.",
+     "Connections, access and execution controls in one place. Three testnet spot APIs are available for integration testing; real-money automation is locked.")}</p>
+   </div><div className="vc-ex-orbit" aria-hidden="true"><span/><span/><span/><Shield size={30}/></div></div>
+   <div className="vc-ex-metrics">
+    <div><strong>03</strong><span>{t(ru,"Тестовых адаптера","Testnet adapters")}</span></div>
+    <div><strong>{listState==="ready"?readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").length:"—"}</strong><span>{t(ru,"Активных подключений","Active testnet accounts")}</span></div>
+    <div><strong>OFF</strong><span>{t(ru,"Реальные средства","Real-money trading")}</span></div>
+   </div>
   </header>
-  <div className="veto-live-lab-warning"><ShieldCheck size={17}/>
-   <span>LIVE выключен на сервере. Только Spot / IOC; без плеча.
-    Никогда не используйте ключи основного аккаунта в testnet.</span></div>
-  <div className="veto-live-lab-grid">
-   <div className="veto-live-lab-panel">
-    <div className="veto-live-lab-title"><KeyRound size={17}/><strong>Подключить testnet API</strong></div>
-    <label>Биржа
-     <select value={venue} onChange={e=>setVenue(e.target.value as Venue)}>
-      {Object.entries(LABELS).map(([key,name])=><option value={key} key={key}>{name}</option>)}
-     </select></label>
-    <label>Testnet API Key<input type="text" autoComplete="off" value={apiKey}
-      onChange={e=>setApiKey(e.target.value)} placeholder="Только тестовый ключ"/></label>
-    <label>Testnet API Secret<input type="password" autoComplete="new-password" value={apiSecret}
-      onChange={e=>setApiSecret(e.target.value)} placeholder="Не сохраняется в браузере"/></label>
-    {venue==="okx"&&<label>OKX Passphrase<input type="password" autoComplete="new-password"
-      value={passphrase} onChange={e=>setPassphrase(e.target.value)}/></label>}
-    <button type="button" disabled={busy||!apiKey||!apiSecret||(venue==="okx"&&!passphrase)}
-      onClick={connect}><LockKeyhole size={16}/> Проверить и подключить</button>
-    <p className="veto-live-lab-footnote">Ключи передаются в сервер Charts по HTTPS,
-      проверяются на бирже и шифруются в отдельном vault. Вывод средств должен быть запрещён;
-      используйте IP allowlist, когда площадка её поддерживает.</p>
-   </div>
-   <div className="veto-live-lab-panel">
-    <div className="veto-live-lab-title"><Wallet size={17}/><strong>Тестовый ордер</strong></div>
-    <label>Подключение
-     <select value={accountId} onChange={e=>{setAccountId(e.target.value);setIntent(null);}}
-      disabled={busy||!connections.length}>
-      {!connections.length&&<option value="">Нет подключений</option>}
-      {connections.map(c=><option key={c.id} value={c.id}>{LABELS[c.venue]} · {c.status}</option>)}
-     </select></label>
-    <div className="veto-live-lab-inline">
-     <label>Пара<select value={symbol} onChange={e=>setSymbol(e.target.value)}>
-      <option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option>
-     </select></label>
-     <label>Сторона<select value={side} onChange={e=>setSide(e.target.value as "BUY"|"SELL")}>
-      <option value="BUY">BUY</option><option value="SELL">SELL</option>
-     </select></label>
-    </div>
-    <div className="veto-live-lab-inline">
-     <label>Количество<input inputMode="decimal" value={qty}
-      onChange={e=>setQty(e.target.value)}/></label>
-     <label>Лимитная цена (USDT)<input inputMode="decimal" value={limitPrice}
-      onChange={e=>setLimitPrice(e.target.value)} placeholder="Цена рядом с рынком"/></label>
-    </div>
-    <button type="button" className="secondary" disabled={busy||!active||!limitPrice}
-      onClick={preview}><ShieldCheck size={16}/> Проверить риск и цену</button>
-    {intent&&<div className="veto-live-lab-confirm">
-      <label><input type="checkbox" checked={confirmed}
-       onChange={e=>setConfirmed(e.target.checked)}/>
-       Я подтверждаю именно тестовый IOC-ордер {intent.side} {intent.quantity} {intent.symbol}</label>
-      <button type="button" disabled={busy||!confirmed} onClick={submit}>
-       <Send size={16}/> Отправить только в testnet</button>
-    </div>}
-    {submissionId&&<button type="button" className="secondary" disabled={busy}
-      onClick={reconcile}><RefreshCw size={16}/> Проверить исполнение</button>}
-    {active?.status==="TESTNET_ACTIVE"&&<button type="button" className="danger"
-      disabled={busy} onClick={pause}><ShieldOff size={16}/> Пауза / Kill switch</button>}
-    {status&&<p>Ордер: <strong>{status.state}</strong></p>}
-   </div>
+  <div className="vc-ex-toolbar">
+   <nav className="vc-ex-switch" aria-label="Exchange areas">
+    <button type="button" data-active={section==="connections"} aria-pressed={section==="connections"}
+     onClick={()=>setSection("connections")}><Link2 size={16}/>{t(ru,"Подключения","Connections")}</button>
+    <button type="button" data-active={section==="orders"} aria-pressed={section==="orders"}
+     onClick={()=>setSection("orders")}><FlaskConical size={16}/>{t(ru,"Тест исполнения","Order sandbox")}</button>
+   </nav>
+   <span className="vc-ex-secure"><ShieldCheck size={15}/> {t(ru,"Изолировано от VETO Intelligence","Isolated from VETO Intelligence")}</span>
   </div>
-  {message&&<p className="veto-live-lab-success"><CheckCircle2 size={16}/>{message}</p>}
-  {error&&<p className="veto-live-lab-error"><AlertTriangle size={16}/>{error}</p>}
- </section>;
+  {section==="connections"?<>
+   <div className="vc-ex-heading">
+    <div><span className="vc-ex-eyebrow">01 / VENUE DIRECTORY</span>
+     <h3>{t(ru,"Выберите биржу","Choose your exchange")}</h3>
+     <p>{t(ru,"Интеграции с тестовой торговлей отмечены отдельно. Остальные — в планах, подключение ключей для них не предлагается.",
+      "Testnet execution adapters are marked separately. Other venues are planned, with no credential collection.")}</p>
+    </div>
+    <label className="vc-ex-search"><Search size={16}/><input type="search"
+     placeholder={t(ru,"Поиск биржи","Search exchanges")} value={search}
+     onChange={e=>setSearch(e.target.value)} aria-label={t(ru,"Поиск биржи","Search exchanges")}/></label>
+   </div>
+   <div className="vc-ex-directory">
+    {visible.map(entry=>{
+      const connection=readyConnections.find(c=>c.venue===entry.id);
+      const enabled=entry.ready&&listState==="ready";
+      return <button type="button" className="vc-ex-venue" key={entry.id} disabled={!entry.ready}
+       onClick={()=>openVenue(entry)} aria-label={entry.name+" — "+(entry.ready?"Testnet":"Planned")}>
+       <span className="vc-ex-venue-top"><VenueMark entry={entry}/>
+        {entry.ready?<span className="vc-ex-mini-dot" aria-label="Testnet API supported"/>:
+         <Clock3 size={14} className="vc-ex-dim"/>}</span>
+       <strong>{entry.name}</strong>
+       <small>{entry.description}</small>
+       <span className={"vc-ex-venue-status "+(connection?.status==="TESTNET_ACTIVE"?"linked":"")}>
+        {connection?.status==="TESTNET_ACTIVE"
+         ?<><Check size={12}/>{t(ru,"Подключено","Connected")}</>:
+         connection?.status==="PAUSED"
+         ?<><PauseCircle size={12}/>{t(ru,"Пауза","Paused")}</>:
+         entry.ready
+         ?<>{enabled?t(ru,"Testnet · подключить","Testnet · connect"):
+           t(ru,"Testnet · настройка","Testnet · setup")}<ArrowRight size={12}/></>
+         :t(ru,"Скоро","Planned")}
+       </span>
+      </button>;
+    })}
+   </div>
+   {visible.length===0&&<p className="vc-ex-empty">{t(ru,"Таких бирж в каталоге нет.","No matching venues.")}</p>}
+   <section className="vc-ex-connections">
+    <div className="vc-ex-heading"><div><span className="vc-ex-eyebrow">02 / YOUR CONNECTIONS</span>
+     <h3>{t(ru,"Мои подключения","My connections")}</h3>
+     <p>{t(ru,"Здесь отображаются только подтверждённые тестовые подключения из вашего Charts-аккаунта.",
+      "Only your verified testnet accounts from the Charts server are shown.")}</p>
+    </div><button className="vc-ex-refresh" type="button" disabled={busy||listState==="loading"}
+     onClick={()=>void perform(refresh)}><RefreshCw size={15}/> {t(ru,"Обновить","Refresh")}</button></div>
+    {listState==="unavailable"?<div className="vc-ex-notice">
+      <AlertCircle size={18}/><span>{t(ru,"Хранилище подключений сейчас не настроено или недоступно. Каталог виден, но подключение заблокировано.",
+       "Secure vault is not configured or unavailable. The directory remains visible, but connections are disabled.")}</span></div>:
+     listState==="loading"?<div className="vc-ex-placeholder">{t(ru,"Проверяем защищённое хранилище…","Checking encrypted vault…")}</div>:
+     readyConnections.length===0?<div className="vc-ex-empty-card"><PlugZap size={25}/>
+       <strong>{t(ru,"Пока нет подключений","No connections yet")}</strong>
+       <p>{t(ru,"Выберите Binance, Bybit или OKX выше, чтобы подключить только тестовый API.",
+        "Select Binance, Bybit or OKX above to connect a testnet API key.")}</p></div>:
+     <div className="vc-ex-account-list">{readyConnections.map(c=>{
+      const meta=CATALOG.find(v=>v.id===c.venue)!;
+      return <article className="vc-ex-account" key={c.id}>
+       <VenueMark entry={meta}/>
+       <div className="vc-ex-account-name"><strong>{meta.name}</strong><small>Spot API · Testnet · {c.status==="TESTNET_ACTIVE"?
+        t(ru,"ключ проверен","key verified"):t(ru,"приостановлено","paused")}</small></div>
+       <span className={"vc-ex-account-state "+(c.status==="TESTNET_ACTIVE"?"on":"")}>
+        <span/>{c.status==="TESTNET_ACTIVE"?t(ru,"Активно","Active"):t(ru,"Пауза","Paused")}</span>
+       <div className="vc-ex-account-actions">
+        {c.status==="TESTNET_ACTIVE"&&<button type="button" disabled={busy}
+          onClick={()=>{setAccountId(c.id);setSection("orders");clearPreview();}}>
+          <FlaskConical size={15}/>{t(ru,"Тест","Test")}</button>}
+        {c.status==="TESTNET_ACTIVE"&&<button type="button" disabled={busy}
+          className="vc-ex-quiet" onClick={()=>pause(c.id)} aria-label={"Pause "+meta.name}>
+          <PauseCircle size={17}/></button>}
+        <button type="button" className="vc-ex-quiet vc-ex-delete" disabled={busy}
+         onClick={()=>setRevokeId(c.id)} aria-label={"Revoke "+meta.name}><Trash2 size={16}/></button>
+       </div>
+      </article>;
+     })}</div>}
+   </section>
+   <section className="vc-ex-bot-bridge"><div className="vc-ex-bot-bridge-icon"><Waypoints size={24}/></div>
+    <div><span className="vc-ex-eyebrow">03 / BOT INTEGRATION</span>
+     <h3>{t(ru,"Paper Bot → Real Trading","Paper Bot → Real Trading")}</h3>
+     <p>{t(ru,"Paper Bot продолжает работать только с виртуальными средствами. Для автоматических реальных ордеров ещё потребуются подтверждённые сигналы, лимиты по капиталу и полноценная сверка позиций.",
+      "Paper Bot remains virtual only. Automated real-money orders still require independently verified strategies, capital risk limits and position reconciliation.")}</p>
+    </div>
+    {onOpenPaper&&<button type="button" onClick={onOpenPaper}>
+      {t(ru,"Открыть Paper Bot","Open Paper Bot")}<ArrowRight size={16}/></button>}
+   </section>
+  </>:<section className="vc-ex-order-workspace">
+    <div className="vc-ex-heading"><div><span className="vc-ex-eyebrow">TESTNET EXECUTION LAB</span>
+     <h3>{t(ru,"Проверка исполнения","Execution sandbox")}</h3>
+     <p>{t(ru,"Подключение к тестовой бирже, котировка, предварительный контроль и одноразовый IOC-ордер. Здесь нет реальных денег.",
+      "Test exchange access, fresh quotes, risk checks and a one-shot IOC order. No real funds.")}</p></div>
+    <span className="vc-ex-workspace-state"><Lock size={14}/> SANDBOX ONLY</span></div>
+    <div className="vc-ex-order-columns">
+     <div className="vc-ex-field-card"><header><span>01</span><strong>{t(ru,"Параметры теста","Test parameters")}</strong></header>
+      <label>{t(ru,"Тестовый аккаунт","Testnet account")}
+       <select value={accountId} disabled={busy||!readyConnections.length}
+        onChange={e=>{setAccountId(e.target.value);clearPreview();setLastOrderId("");}}>
+        {!readyConnections.some(c=>c.status==="TESTNET_ACTIVE")&&<option value="">{t(ru,"Нет активных ключей","No active keys")}</option>}
+        {readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").map(c=>
+         <option key={c.id} value={c.id}>{CATALOG.find(e=>e.id===c.venue)?.name} · TESTNET</option>)}
+       </select></label>
+      <div className="vc-ex-two">
+       <label>{t(ru,"Рынок","Market")}
+        <select value={symbol} onChange={e=>{setSymbol(e.target.value);clearPreview();setLimitPrice("");}}>
+         <option value="BTCUSDT">BTC / USDT</option>
+         <option value="ETHUSDT">ETH / USDT</option>
+         <option value="SOLUSDT">SOL / USDT</option>
+        </select></label>
+       <label>{t(ru,"Действие","Side")}
+        <select value={side} onChange={e=>{setSide(e.target.value as "BUY"|"SELL");clearPreview();setLimitPrice("");}}>
+         <option value="BUY">BUY</option><option value="SELL">SELL</option>
+        </select></label></div>
+      <div className="vc-ex-two">
+       <label>{t(ru,"Количество","Quantity")}
+        <input inputMode="decimal" value={qty} onChange={e=>{setQty(e.target.value);setPreview(null);setConfirm(false);}}
+         aria-label="Quantity" autoComplete="off" spellCheck={false}/></label>
+       <label>{t(ru,"Лимитная цена (USDT)","Limit price (USDT)")}
+        <input inputMode="decimal" value={limitPrice} onChange={e=>{setLimitPrice(e.target.value);setPreview(null);setConfirm(false);}}
+         placeholder="0.00" autoComplete="off" spellCheck={false}/></label></div>
+      <div className="vc-ex-quote-bar"><span><Activity size={14}/>
+        {money?symbol+" / "+money+" USDT":t(ru,"Цена ещё не загружена","No quote loaded")}</span>
+       <button type="button" disabled={busy||!active} onClick={getQuote}><RefreshCw size={14}/>
+        {t(ru,"Котировка","Get quote")}</button></div>
+      <button type="button" className="vc-ex-primary" disabled={busy||!active||!limitPrice||!qty}
+       onClick={verifyOrder}><ShieldCheck size={16}/>{t(ru,"Проверить риск и цену","Preview risk and price")}</button>
+     </div>
+     <div className="vc-ex-field-card vc-ex-review-card"><header><span>02</span><strong>{t(ru,"Контроль исполнения","Execution controls")}</strong></header>
+      <div className="vc-ex-risk-row"><span><Check size={15}/> Spot / IOC</span><strong>$25 / {t(ru,"ордер","order")}</strong></div>
+      <div className="vc-ex-risk-row"><span><Check size={15}/> {t(ru,"Дневной лимит","Daily cap")}</span><strong>$100</strong></div>
+      <div className="vc-ex-risk-row"><span><Lock size={15}/> {t(ru,"Реальные средства","Real funds")}</span><strong>OFF</strong></div>
+      {!preview?<div className="vc-ex-preview-empty"><Shield size={32}/>
+       <strong>{t(ru,"Ожидание проверки","Awaiting risk preview")}</strong>
+       <p>{t(ru,"Перед отправкой система запрашивает новую котировку, проверяет лимиты и отказывает при устаревших данных.",
+        "Before order submission, VETO checks fresh quotes and limits; stale data is rejected.")}</p></div>:
+       <div className="vc-ex-order-confirm"><span className="vc-ex-confirm-label"><CheckCircle2 size={15}/>
+        {t(ru,"Предварительная проверка пройдена","Risk preview passed")}</span>
+        <strong>{preview.side} · {preview.quantity} · {preview.symbol}</strong>
+        <small>{t(ru,"Только тестовая биржа. При отправке проверка выполняется заново.",
+         "Test exchange only. Risk checks run again at submission.")}</small>
+        <label className="vc-ex-checkline"><input type="checkbox" checked={confirm}
+         onChange={e=>setConfirm(e.target.checked)}/>
+         <span>{t(ru,"Подтверждаю отправку одного тестового ордера.",
+          "I confirm one TESTNET order only.")}</span></label>
+        <button type="button" className="vc-ex-primary" disabled={busy||!confirm}
+         onClick={submit}><FlaskConical size={16}/>{t(ru,"Отправить тестовый ордер","Submit test order")}</button>
+       </div>}
+      {lastOrderId&&<div className="vc-ex-reconcile"><span><strong>{t(ru,"Последний ордер","Latest order")}</strong>
+       <small>{lastOrderId}</small></span><button type="button" disabled={busy}
+        onClick={reconcile}><RefreshCw size={14}/>{t(ru,"Сверить","Reconcile")}</button>
+       {lastStatus&&<p>{lastStatus.state} · {lastStatus.executedQuantity??"—"}</p>}
+       </div>}
+     </div>
+    </div>
+   </section>}
+  <footer className="vc-ex-foot"><div><LockKeyhole size={15}/>
+   <span>{t(ru,"Ключи шифруются на сервере. В VETO Charts нет разрешений на вывод средств, но права самих ключей необходимо ограничивать на бирже.",
+    "Credentials are encrypted server-side. Restrict exchange key permissions and disable withdrawals at the venue.")}</span></div>
+   <span>VETO · SAFETY FIRST</span></footer>
+  {message&&<div className="vc-ex-alert success" role="status"><CheckCircle2 size={17}/>{message}
+    <button aria-label="Dismiss" type="button" onClick={()=>setMessage("")}><X size={15}/></button></div>}
+  {error&&<div className="vc-ex-alert error" role="alert"><ShieldAlert size={17}/>{error}
+    <button aria-label="Dismiss" type="button" onClick={()=>setError("")}><X size={15}/></button></div>}
+  {panelOpen&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
+   <div className="vc-ex-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-modal-title">
+    <header><div className="vc-ex-modal-venue"><VenueMark entry={selectedEntry}/><div>
+     <small>TESTNET API CONNECTION</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
+     <button type="button" onClick={()=>{setPanelOpen(false);clearSensitive();}} aria-label="Close"><X size={18}/></button></header>
+    <p>{t(ru,"Только тестовые API-ключи. Никогда не вводите секреты от основного торгового счёта.",
+     "Use testnet API keys only. Never enter keys from your main trading account.")}</p>
+    {chosenConnection&&<div className="vc-ex-existing">
+      <CheckCircle2 size={17}/>{t(ru,"Тестовый аккаунт уже есть. Повторное подключение заменит сохранённый ключ.",
+       "Existing testnet account detected. Reconnecting replaces its stored key.")}</div>}
+    <div className="vc-ex-modal-fields">
+     <label>API KEY<input value={key} type="text" name="veto-testnet-api-key"
+       autoComplete="off" spellCheck={false} maxLength={255}
+       onChange={e=>setKey(e.target.value)} placeholder="Testnet API Key"/></label>
+     <label>API SECRET<input value={secret} type="password" name="veto-testnet-api-secret"
+       autoComplete="new-password" spellCheck={false} maxLength={255}
+       onChange={e=>setSecret(e.target.value)} placeholder="••••••••••••"/></label>
+     {selected==="okx"&&<label>OKX PASSPHRASE<input value={passphrase} type="password"
+       autoComplete="new-password" spellCheck={false} maxLength={255}
+       onChange={e=>setPassphrase(e.target.value)} placeholder="API passphrase"/></label>}
+    </div>
+    <div className="vc-ex-modal-rules"><ShieldCheck size={17}/><span>
+      {t(ru,"Сервер проверит ключ и сохранит его в отдельном зашифрованном хранилище Charts. Не выдавайте разрешения на вывод средств.",
+       "Server will verify and encrypt the key in Charts-only storage. Disable exchange withdrawal privileges.")}</span></div>
+    <button type="button" className="vc-ex-primary" disabled={busy||listState!=="ready"||
+      key.length<8||secret.length<8||(selected==="okx"&&passphrase.length<4)}
+     onClick={connect}><KeyRound size={16}/>{busy?t(ru,"Проверяем…","Verifying…"):
+      t(ru,"Проверить и подключить","Verify and connect")}</button>
+    {listState!=="ready"&&<small className="vc-ex-modal-disabled">{t(ru,"Сначала нужен настроенный серверный vault.",
+     "Server vault must be configured first.")}</small>}
+   </div>
+  </div>}
+  {revokeId&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setRevokeId(null);}}>
+   <div className="vc-ex-modal vc-ex-revoke-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-revoke-title">
+    <header><div className="vc-ex-modal-venue"><span className="vc-ex-revoke-icon"><ShieldAlert size={20}/></span>
+     <div><small>SECURITY</small><h3 id="vc-ex-revoke-title">{t(ru,"Удалить API-ключ?","Remove API key?")}</h3></div></div>
+     <button type="button" aria-label="Close" onClick={()=>setRevokeId(null)}><X size={18}/></button></header>
+    <p>{t(ru,"Сохранённый ключ будет уничтожен в VETO. Это не отменяет уже отправленные ордера и не отзывает ключ на самой бирже.",
+     "Stored credentials will be erased from VETO. Existing exchange orders remain, and you must also revoke the key at the exchange.")}</p>
+    <div className="vc-ex-modal-actions"><button type="button" onClick={()=>setRevokeId(null)}>
+      {t(ru,"Отмена","Cancel")}</button>
+     <button type="button" className="vc-ex-revoke-button" disabled={busy}
+      onClick={()=>revoke(revokeId)}><Trash2 size={15}/>{t(ru,"Удалить из VETO","Erase from VETO")}</button></div>
+   </div>
+  </div>}
+ </div>;
 }
