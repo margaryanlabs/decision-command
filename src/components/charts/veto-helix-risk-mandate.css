@@ -63,6 +63,16 @@
 .vhr-warning{display:flex;align-items:flex-start;gap:9px;margin:auto 0 0;
  color:#b2a4a7;font-size:10px;line-height:1.64}
 .vhr-warning svg{flex:none;color:#bc8c96}
+.vhr-draft-controls{display:flex;align-items:center;justify-content:space-between;
+ gap:14px;flex-wrap:wrap;padding:12px 15px;border:1px solid #453b3f;
+ border-radius:7px;background:#161317}
+.vhr-draft-status{color:#c8b6bb;font-size:11px;line-height:1.5}
+.vhr-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-height:37px;padding:8px 15px;border:1px solid #a2747b;border-radius:5px;
+ background:#60353e;color:#fff0f2;cursor:pointer;font-size:11px;font-weight:750}
+.vhr-save:hover:not(:disabled){background:#73404b;border-color:#d09fa7}
+.vhr-save:disabled{cursor:not-allowed;opacity:.42}
+.vhr-draft-note{margin:-12px 0 0;color:#988d91;font-size:10px;line-height:1.6}
 .vhr-foot{display:flex;align-items:flex-start;gap:11px;padding-top:16px;
  border-top:1px solid #393437}
 .vhr-foot svg{flex:none;color:#bc8a92}
