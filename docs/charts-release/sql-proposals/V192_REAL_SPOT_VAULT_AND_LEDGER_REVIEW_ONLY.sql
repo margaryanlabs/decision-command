@@ -10,7 +10,10 @@ create table if not exists public.vc_live_exchange_accounts (
  mode text not null check(mode in ('testnet','live')),
  status text not null default 'LIVE_PENDING'
   check(status in ('TESTNET_ACTIVE','LIVE_PENDING','LIVE_APPROVED','PAUSED','REVOKED')),
- encrypted_credentials text not null check(length(encrypted_credentials) between 70 and 4000),
+ encrypted_credentials text check(
+  (status='REVOKED' and encrypted_credentials is null) or
+  (status<>'REVOKED' and encrypted_credentials is not null and
+   length(encrypted_credentials) between 70 and 4000)),
  credential_fingerprint text not null check(length(credential_fingerprint)=64),
  created_at timestamptz not null default clock_timestamp(),
  updated_at timestamptz not null default clock_timestamp(),
