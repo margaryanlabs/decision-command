@@ -492,3 +492,17 @@
 @media(prefers-reduced-motion:reduce){
   .v189-strategy-research *{transition:none!important;animation:none!important}
 }
+
+
+/* V189 polish: legacy V168 amber NO_TRADE must not override VETO ruby language. */
+.v189-strategy-research .v189-strategy-card[data-v168-status="NO_TRADE"] .v189-status{
+ color:#f3adb1;border-color:rgba(222,80,96,.44);
+ background:rgba(171,35,56,.16);border-radius:999px;
+}
+.v189-strategy-research .v189-strategy-card[data-v168-status="NO_TRADE"] .v189-status-dot{
+ background:#de505f;box-shadow:0 0 10px rgba(228,74,91,.45);
+}
+.v189-strategy-research .v188-evidence-details summary strong{
+ font:690 12px/1.45 Inter,system-ui,sans-serif;color:#e4d3d8;
+ min-width:0;
+}
