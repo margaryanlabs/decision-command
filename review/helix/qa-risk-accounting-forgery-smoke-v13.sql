@@ -5,6 +5,12 @@ INSERT INTO auth.users(id,email,aud,role,email_confirmed_at)
 VALUES('90000000-0000-4000-8000-000000000141',
        'qa-helix-risk-head@invalid.example','authenticated',
        'authenticated',clock_timestamp());
+INSERT INTO auth.users(id,email,aud,role,email_confirmed_at)
+VALUES
+ ('90000000-0000-4000-8000-000000000142','qa-helix-risk-day@invalid.example',
+ 'authenticated','authenticated',clock_timestamp()),
+ ('90000000-0000-4000-8000-000000000143','qa-helix-risk-mark@invalid.example',
+ 'authenticated','authenticated',clock_timestamp());
 INSERT INTO public.vc_helix_paper_runs(
  id,owner_user_id,symbol,status,state_jsonb)
 SELECT 'a0000000-0000-4000-8000-000000000141'::uuid,
@@ -20,10 +26,10 @@ SELECT 'a0000000-0000-4000-8000-000000000141'::uuid,
 INSERT INTO public.vc_helix_paper_runs(
  id,owner_user_id,symbol,status,state_jsonb)
 SELECT 'a0000000-0000-4000-8000-000000000142'::uuid,
- '90000000-0000-4000-8000-000000000141'::uuid,'BTC','RUNNING',
+ '90000000-0000-4000-8000-000000000142'::uuid,'BTC','RUNNING',
  pg_catalog.jsonb_build_object(
    'runId','a0000000-0000-4000-8000-000000000142',
-   'ownerId','90000000-0000-4000-8000-000000000141',
+   'ownerId','90000000-0000-4000-8000-000000000142',
    'symbol','BTC','source','BINANCE_USDM_CAPTURED_BOOK',
    'status','RUNNING','sequence',0,'lastTickAt',0,'lastFundingAt',0,
    'lastEntryEvidenceAt',0,'open',null,'initialUsd',10000,
@@ -32,10 +38,10 @@ SELECT 'a0000000-0000-4000-8000-000000000142'::uuid,
 INSERT INTO public.vc_helix_paper_runs(
  id,owner_user_id,symbol,status,state_jsonb)
 SELECT 'a0000000-0000-4000-8000-000000000143'::uuid,
- '90000000-0000-4000-8000-000000000141'::uuid,'BTC','RUNNING',
+ '90000000-0000-4000-8000-000000000143'::uuid,'BTC','RUNNING',
  pg_catalog.jsonb_build_object(
    'runId','a0000000-0000-4000-8000-000000000143',
-   'ownerId','90000000-0000-4000-8000-000000000141',
+   'ownerId','90000000-0000-4000-8000-000000000143',
    'symbol','BTC','source','BINANCE_USDM_CAPTURED_BOOK',
    'status','RUNNING','sequence',0,'lastTickAt',0,'lastFundingAt',0,
    'lastEntryEvidenceAt',0,
