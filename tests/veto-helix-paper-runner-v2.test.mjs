@@ -7,7 +7,7 @@ const run=(over={})=>({
   runId:"run_helix_001",ownerId:"owner_helix_001",symbol:"BTC",
   status:"RUNNING",initialUsd:10_000,balanceUsd:10_000,
   highWaterUsd:10_000,dayStartEquityUsd:10_000,
-  dayUtc:Math.floor(t/86_400_000),sequence:0,lastTickAt:t-60_000,
+  dayUtc:Math.floor(t/86_400_000),sequence:0,lastTickAt:t-60_000,lastEntryEvidenceAt:0,
   open:null,lastFundingAt:0,source:"BINANCE_USDM_CAPTURED_BOOK",...over,
 });
 const quote=(at=t,bid=99.99,ask=100.01)=>({
@@ -155,4 +155,21 @@ test("HELIX Binance feed fails closed for stale depth and gapped candles",async(
     return new Response(JSON.stringify(payload),{status:200});
   };
   await assert.rejects(captureBinanceHelixSnapshot("BTC",10_000,()=>t,fetcher));
+});
+
+test("HELIX refuses a second fill on the same confirmed 4h signal after exit",()=>{
+  const opened=advanceHelixPaper(run(),quote(),verdict(),"decision_alpha_001");
+  const closed=advanceHelixPaper(opened.next,quote(t+60_000,89.99,90.01),null,null);
+  const restart=advanceHelixPaper(closed.next,quote(t+120_000),verdict(),"decision_alpha_002");
+  assert.equal(restart.action,"WAIT");
+  assert.equal(restart.next.open,null);
+});
+test("HELIX paper risk budget is capped independently of an inflated research verdict",()=>{
+  const inflated={...verdict(),riskBudgetUsd:100_000,maximumNotionalUsd:100_000};
+  const output=advanceHelixPaper(run(),quote(),inflated,"decision_alpha_001");
+  assert.equal(output.action,"OPEN");
+  const maxLossFraction=Math.abs(output.fill.modeledPrice-95)/output.fill.modeledPrice+
+    2*(HELIX_PAPER_POLICY.assumedTakerFeeBps+
+       HELIX_PAPER_POLICY.assumedAdverseSlippageBps)/10_000;
+  assert.ok(output.fill.notionalUsd*maxLossFraction<=25.01);
 });
