@@ -18,3 +18,8 @@
 .v69-details p{line-height:1.6;color:#a8b9c9;font-size:11px}
 @media(max-width:380px){.v69-row{padding:8px}.v69-row-head{align-items:flex-start}.v69-row-head span{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.v69-research *{animation:none!important;transition:none!important}}
+
+/* V189: show denominators rather than misleading 0% for thin holdout samples. */
+.v69-row-head span[data-v189-sample-state="COLLECTING"]{font-size:12px;color:#b9bec6}
+.v69-row-head span[data-v189-sample-state="REPORTABLE"]{color:#f0e8e9}
+.v69-row{border-color:rgba(140,58,68,.25);background:linear-gradient(120deg,#141517,#101113)}
