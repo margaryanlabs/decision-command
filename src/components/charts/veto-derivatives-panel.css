@@ -36,3 +36,9 @@
 .v67-derivatives-head span{font-weight:650;color:#d7dce3}
 .v67-derivatives-row{border-color:rgba(134,52,62,.28);background:linear-gradient(145deg,#15171a,#101114)}
 @media(max-width:430px){.v67-derivatives-stats b{font-size:12px}}
+
+.v67-derivatives-recovery{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.v67-derivatives-recovery button{border:1px solid rgba(165,74,83,.5);border-radius:8px;background:#20171b;color:#f0e6e8;
+  padding:8px 12px;cursor:pointer;font:inherit;font-size:11px;font-weight:650;min-height:36px}
+.v67-derivatives-recovery button:disabled{opacity:.5;cursor:wait}
+.v67-derivatives-recovery button:focus-visible{outline:2px solid #c75b63;outline-offset:2px}
