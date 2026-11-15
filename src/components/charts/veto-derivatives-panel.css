@@ -42,3 +42,8 @@
   padding:8px 12px;cursor:pointer;font:inherit;font-size:11px;font-weight:650;min-height:36px}
 .v67-derivatives-recovery button:disabled{opacity:.5;cursor:wait}
 .v67-derivatives-recovery button:focus-visible{outline:2px solid #c75b63;outline-offset:2px}
+
+/* Keep the documented light theme usable without changing financial color semantics. */
+[data-theme="light"] .v67-derivatives-row{background:#fbfbfc;border-color:#e5cdd1;color:#20242d}
+[data-theme="light"] .v67-derivatives-head span{color:#3a424e}
+[data-theme="light"] .v67-derivatives-recovery button{background:#fff7f8;color:#742f3d;border-color:#cb9ca6}
