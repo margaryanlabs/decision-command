@@ -29,6 +29,11 @@ type OperatorAction={
   previous_status:string;new_status:"RISK_HALTED";
   reason:string;recorded_at:string;
 };
+type FundingEntry={
+  run_id:string;ordinal:number;event_id:string;funding_time:string;
+  funding_rate:number;mark_price:number;modeled_cashflow_usd:number;
+  source_sha256:string;
+};
 const asRecord=(x:unknown):SafeRecord|null=>
   !!x&&typeof x==="object"&&!Array.isArray(x)?x as SafeRecord:null;
 const number=(x:unknown):number|null=>{
@@ -81,6 +86,20 @@ function parseAction(x:unknown,runId:string):OperatorAction|null{
     previous_status:r.previous_status,new_status:"RISK_HALTED",
     reason:r.reason,recorded_at:r.recorded_at};
 }
+function parseFunding(x:unknown,runId:string):FundingEntry|null{
+  const f=asRecord(x),rate=number(f?.funding_rate),
+    mark=positive(f?.mark_price),cashflow=number(f?.modeled_cashflow_usd);
+  if(!f||f.run_id!==runId||typeof f.ordinal!=="number"||
+     !Number.isSafeInteger(f.ordinal)||f.ordinal<1||
+     typeof f.event_id!=="string"||!/^helix_funding_(BTC|ETH|SOL)_\\d{13}$/.test(f.event_id)||
+     typeof f.funding_time!=="string"||stamp(f.funding_time)===null||
+     rate===null||Math.abs(rate)>.01||mark===null||cashflow===null||
+     typeof f.source_sha256!=="string"||!/^[0-9a-f]{64}$/.test(f.source_sha256))
+    return null;
+  return {run_id:runId,ordinal:f.ordinal,event_id:f.event_id,
+    funding_time:f.funding_time,funding_rate:rate,mark_price:mark,
+    modeled_cashflow_usd:cashflow,source_sha256:f.source_sha256};
+}
 const copy={
   ru:{
     eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
@@ -94,7 +113,8 @@ const copy={
     trades:"Закрытые Paper-сделки",tradesNote:"Из последних 100 событий; это не полная статистика",
     risk:"Лимит риска / решение",riskNote:"Исследовательская политика, не гарантированный максимум потерь",
     latest:"Последние решения",position:"Виртуальная позиция",
-    interventions:"Журнал защиты капитала",
+    interventions:"Журнал защиты капитала",fundingTitle:"Funding / расчётный журнал",
+    fundingSource:"Модель по опубликованным ставкам; НЕ зачисление биржи",
     noPosition:"Нет открытой позиции",noEvents:"Событий ещё нет",
     sources:"Источники и подключения",provenance:"Хеш-последовательность записей, а не независимая биржевая аттестация.",
     data:"Нет подтверждённых данных",history:"Виртуальный журнал",
@@ -112,7 +132,9 @@ const copy={
     trades:"Closed Paper fills",tradesNote:"Last 100 events only; not a complete performance scorecard",
     risk:"Risk budget / decision",riskNote:"Research policy, not a guarantee against gaps or losses",
     latest:"Decision chronology",position:"Virtual position",
-    interventions:"Risk intervention history",noPosition:"No open position",
+    interventions:"Risk intervention history",fundingTitle:"Funding / settlement ledger",
+    fundingSource:"Modeled from public rates; NOT an exchange account payment",
+    noPosition:"No open position",
     noEvents:"No events recorded",sources:"Sources & connections",
     provenance:"Hash-linked journal receipts, not independent exchange attestation.",
     data:"No verified data",history:"Paper journal",
@@ -129,13 +151,14 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
   const [selected,setSelected]=useState<string|null>(null);
   const [ticks,setTicks]=useState<Tick[]>([]);
   const [interventions,setInterventions]=useState<OperatorAction[]>([]);
+  const [funding,setFunding]=useState<FundingEntry[]>([]);
   const [revision,setRevision]=useState(0);
   const [lastChecked,setLastChecked]=useState<number|null>(null);
   const reload=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
     let current=true;
     const load=async()=>{
-      setPhase("LOADING");setRuns([]);setTicks([]);setInterventions([]);
+      setPhase("LOADING");setRuns([]);setTicks([]);setInterventions([]);setFunding([]);
       const client=vetoChartsSupabase();
       if(!client){if(current)setPhase("LEDGER_NOT_READY");return;}
       try{
@@ -152,23 +175,31 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
         setRuns(verified);
         const active=verified.find(x=>x.id===selected)??verified[0];
         if(!active){setSelected(null);setPhase("EMPTY");setLastChecked(Date.now());return;}
-        const [recent,actions]=await Promise.all([
+        const [recent,actions,fundingRows]=await Promise.all([
           client.from("vc_helix_paper_ticks")
             .select("run_id,ordinal,captured_at,exchange_at,chain_hash,event_jsonb")
             .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100),
           client.from("vc_helix_operator_actions")
             .select("id,run_id,action,previous_status,new_status,reason,recorded_at")
-            .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15)
+            .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15),
+          client.from("vc_helix_paper_funding_events")
+            .select("run_id,ordinal,event_id,funding_time,funding_rate,mark_price,modeled_cashflow_usd,source_sha256")
+            .eq("run_id",active.id).order("funding_time",{ascending:false}).limit(20)
         ]);
         if(!current)return;
         if(recent.error||!Array.isArray(recent.data)||
-          actions.error||!Array.isArray(actions.data)){setPhase("LEDGER_NOT_READY");return;}
-        const validated=recent.data.map(x=>parseTick(x,active.id)).filter((x):x is Tick=>x!==null);
-        const audited=actions.data.map(x=>parseAction(x,active.id)).filter((x):x is OperatorAction=>x!==null);
-        if(validated.length!==recent.data.length||audited.length!==actions.data.length){
+          actions.error||!Array.isArray(actions.data)||
+          fundingRows.error||!Array.isArray(fundingRows.data)){
           setPhase("LEDGER_NOT_READY");return;
         }
-        setTicks(validated);setInterventions(audited);
+        const validated=recent.data.map(x=>parseTick(x,active.id)).filter((x):x is Tick=>x!==null);
+        const audited=actions.data.map(x=>parseAction(x,active.id)).filter((x):x is OperatorAction=>x!==null);
+        const settled=fundingRows.data.map(x=>parseFunding(x,active.id)).filter((x):x is FundingEntry=>x!==null);
+        if(validated.length!==recent.data.length||audited.length!==actions.data.length||
+           settled.length!==fundingRows.data.length){
+          setPhase("LEDGER_NOT_READY");return;
+        }
+        setTicks(validated);setInterventions(audited);setFunding(settled);
         setSelected(active.id);setPhase("LOADED");setLastChecked(Date.now());
       }catch{if(current)setPhase("LEDGER_NOT_READY");}
     };
@@ -263,6 +294,18 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           </section>
         </div>
       </div>
+      {funding.length>0?<section className="vhc-operator-log" aria-label={t.fundingTitle}>
+        <div className="vhc-panel-title"><span><Database size={17}/>{t.fundingTitle}</span>
+          <small>MODELED FUNDING / NOT LIVE</small></div>
+        <p className="vhc-provenance">{t.fundingSource}</p>
+        <div className="vhc-operator-rows">{funding.map(f=>
+          <div key={f.event_id} className="vhc-operator-row">
+            <div><strong>{usd(f.modeled_cashflow_usd)} PAPER</strong>
+              <p>RATE {(f.funding_rate*100).toFixed(5)}% · MARK {usd(f.mark_price)}</p>
+              <span className="vhc-proof">#{f.ordinal} · {f.source_sha256.slice(0,14)}…</span></div>
+            <time>{dateText(f.funding_time,ru)}</time>
+          </div>)}</div>
+      </section>:null}
       {interventions.length>0?<section className="vhc-operator-log" aria-label={t.interventions}>
         <div className="vhc-panel-title"><span><ShieldAlert size={17}/>{t.interventions}</span>
           <small>SERVER OPERATOR / READ ONLY</small></div>
