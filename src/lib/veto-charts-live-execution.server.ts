@@ -1,0 +1,194 @@
+import "@tanstack/react-start/server-only";
+import {createCipheriv,createDecipheriv,createHash,randomBytes} from "node:crypto";
+import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
+import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
+import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
+ type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
+import {fetchSpotQuote,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
+ type ExchangeCredentials} from "./veto-charts-spot-venues.server";
+
+type AccountRow={
+ id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
+ encrypted_credentials:string;created_at:string;
+};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const safeId=(v:unknown):v is string=>typeof v==="string"&&UUID.test(v);
+const db=()=>chartsServiceClient();
+function available(){
+ return chartsServiceReady()&&!!vetoChartsOwnerStorageConfig()&&!!vaultKey();
+}
+function vaultKey():Buffer|null{
+ const raw=process.env["VETO_CHARTS_EXCHANGE_VAULT_KEY_B64"];
+ if(!raw||!/^[A-Za-z0-9+/]{43}=$/.test(raw))return null;
+ const key=Buffer.from(raw,"base64");
+ return key.length===32?key:null;
+}
+function aad(ownerId:string,venue:LiveVenue,mode:LiveMode){
+ return Buffer.from("VETO_CHARTS_SPOT_V1:"+ownerId+":"+venue+":"+mode);
+}
+/** AES-256-GCM envelope per Charts owner/venue/mode; never sent to browser. */
+function encrypt(ownerId:string,venue:LiveVenue,mode:LiveMode,value:ExchangeCredentials){
+ const key=vaultKey();if(!key)throw Error("VAULT_UNAVAILABLE");
+ const nonce=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key,nonce);
+ cipher.setAAD(aad(ownerId,venue,mode));
+ const encoded=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);
+ return Buffer.concat([Buffer.from([1]),nonce,cipher.getAuthTag(),encoded]).toString("base64");
+}
+function decrypt(account:AccountRow):ExchangeCredentials{
+ const key=vaultKey();if(!key)throw Error("VAULT_UNAVAILABLE");
+ const raw=Buffer.from(account.encrypted_credentials,"base64");
+ if(raw.length<45||raw[0]!==1)throw Error("VAULT_INVALID_ENVELOPE");
+ const cipher=createDecipheriv("aes-256-gcm",key,raw.subarray(1,13));
+ cipher.setAAD(aad(account.owner_id,account.venue,account.mode));
+ cipher.setAuthTag(raw.subarray(13,29));
+ let value:unknown;
+ try{value=JSON.parse(Buffer.concat([
+  cipher.update(raw.subarray(29)),cipher.final(),
+ ]).toString("utf8"));}catch{throw Error("VAULT_DECRYPT_FAILED");}
+ if(!value||typeof value!=="object"||Array.isArray(value))
+  throw Error("VAULT_INVALID_CREDENTIALS");
+ const c=value as ExchangeCredentials;
+ if(typeof c.apiKey!=="string"||typeof c.apiSecret!=="string")
+  throw Error("VAULT_INVALID_CREDENTIALS");
+ return c;
+}
+export function chartsTradingReady(mode:LiveMode){
+ return available()&&liveTradingHostEnabled(mode);
+}
+export async function connectChartsExchange(args:{
+ ownerId:string;venue:LiveVenue;mode:LiveMode;credentials:ExchangeCredentials;
+}){
+ if(!safeId(args.ownerId)||!chartsTradingReady(args.mode))
+  return {ok:false,code:"TRADING_DISABLED"} as const;
+ if(!await verifySpotCredentials(args.venue,args.mode,args.credentials))
+  return {ok:false,code:"EXCHANGE_CREDENTIALS_NOT_VERIFIED"} as const;
+ const fingerprint=createHash("sha256").update(args.credentials.apiKey).digest("hex");
+ const encrypted=encrypt(args.ownerId,args.venue,args.mode,args.credentials);
+ const {data,error}=await db().from("vc_live_exchange_accounts").upsert({
+  owner_id:args.ownerId,venue:args.venue,mode:args.mode,
+  status:args.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_PENDING",
+  encrypted_credentials:encrypted,credential_fingerprint:fingerprint,
+  updated_at:new Date().toISOString(),
+ },{onConflict:"owner_id,venue,mode"}).select("id,venue,mode,status").single();
+ if(error||!data)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
+ return {ok:true,account:data} as const;
+}
+export async function listChartsExchanges(ownerId:string){
+ if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .select("id,venue,mode,status,created_at,updated_at")
+  .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(20);
+ if(error)return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ return {ok:true,accounts:data??[]} as const;
+}
+async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
+ if(!available()||!safeId(ownerId)||!safeId(accountId))return null;
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .select("id,owner_id,venue,mode,status,encrypted_credentials,created_at")
+  .eq("owner_id",ownerId).eq("id",accountId).maybeSingle();
+ return error?null:data as AccountRow|null;
+}
+export async function pauseChartsExchange(ownerId:string,accountId:string){
+ if(!available()||!safeId(ownerId)||!safeId(accountId))
+  return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const {data,error}=await db().from("vc_live_exchange_accounts")
+  .update({status:"PAUSED",updated_at:new Date().toISOString()})
+  .eq("owner_id",ownerId).eq("id",accountId)
+  .in("status",["TESTNET_ACTIVE","LIVE_APPROVED"])
+  .select("id,status").maybeSingle();
+ if(error||!data)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ return {ok:true,account:data} as const;
+}
+export async function previewChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
+ const account=await readAccount(ownerId,accountId);
+ if(!account||!chartsTradingReady(account.mode))
+  return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ if(account.status!==(account.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_APPROVED"))
+  return {ok:false,code:"ACCOUNT_NOT_APPROVED"} as const;
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))
+  return {ok:false,code:"INVALID_INTENT"} as const;
+ const intent=raw as Partial<SpotIntent>;
+ if(intent.venue!==account.venue||intent.mode!==account.mode)
+  return {ok:false,code:"ACCOUNT_INTENT_MISMATCH"} as const;
+ try{
+  const quote=await fetchSpotQuote(account.venue,account.mode,String(intent.symbol??""));
+  const admission=admitSpotLimitOrder(raw,quote,Date.now(),DEFAULT_LIVE_RISK_CAPS);
+  if(!admission.ok)return {ok:false,code:admission.code} as const;
+  return {ok:true,notionalUsdt:admission.notionalUsdt,venue:account.venue,
+   mode:account.mode,side:admission.intent.side,symbol:admission.intent.symbol,
+   quotedBid:quote.bid,quotedAsk:quote.ask,
+   note:"PREVIEW_ONLY_NOT_EXECUTED"} as const;
+ }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+}
+async function recordState(ownerId:string,clientOrderId:string,state:string,
+ exchangeOrderId:string|null=null,executedQuantity:string|null=null){
+ const update:Record<string,unknown>={state,updated_at:new Date().toISOString()};
+ if(exchangeOrderId)update["exchange_order_id"]=exchangeOrderId;
+ if(executedQuantity)update["executed_quantity"]=executedQuantity;
+ const {error}=await db().from("vc_live_order_intents").update(update)
+  .eq("owner_id",ownerId).eq("client_order_id",clientOrderId);
+ if(error)throw Error("LEDGER_UPDATE_UNAVAILABLE");
+}
+/** Reserve a durable unique ID BEFORE touching exchange. Never auto-retry. */
+export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw:unknown){
+ const account=await readAccount(ownerId,accountId);
+ if(!account||!chartsTradingReady(account.mode))
+  return {ok:false,code:"TRADING_DISABLED"} as const;
+ if(account.status!==(account.mode==="testnet"?"TESTNET_ACTIVE":"LIVE_APPROVED"))
+  return {ok:false,code:"ACCOUNT_NOT_APPROVED"} as const;
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))
+  return {ok:false,code:"INVALID_INTENT"} as const;
+ const partial=raw as Partial<SpotIntent>;
+ if(partial.venue!==account.venue||partial.mode!==account.mode)
+  return {ok:false,code:"ACCOUNT_INTENT_MISMATCH"} as const;
+ let intent:SpotIntent,notionalUsdt:number;
+ try{
+  const quote=await fetchSpotQuote(account.venue,account.mode,String(partial.symbol??""));
+  const validation=admitSpotLimitOrder(raw,quote,Date.now());
+  if(!validation.ok)return {ok:false,code:validation.code} as const;
+  intent=validation.intent;notionalUsdt=validation.notionalUsdt;
+ }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+ const {data,error}=await db().rpc("vc_live_reserve_spot_order",{
+  p_owner_id:ownerId,p_account_id:accountId,
+  p_client_order_id:intent.clientOrderId,p_decision_id:intent.decisionId,
+  p_symbol:intent.symbol,p_side:intent.side,
+  p_quantity:intent.quantity,p_limit_price:intent.limitPrice,
+  p_notional_usdt:notionalUsdt,
+ });
+ if(error||data!=="RESERVED")
+  return {ok:false,code:error?"LEDGER_UNAVAILABLE":String(data??"RESERVATION_DENIED")} as const;
+ try{
+  const credentials=decrypt(account);
+  const ack=await submitSpotIocLimit(intent,credentials);
+  const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
+  await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
+  return {ok:ack.state==="ACCEPTED_NOT_FILLED",code:ack.state,
+   clientOrderId:intent.clientOrderId,exchangeOrderId:ack.exchangeOrderId,
+   filled:false,note:"ACKNOWLEDGEMENT_NOT_A_FILL"} as const;
+ }catch{
+  // Includes upstream timeout and DB write uncertainty: DO NOT resubmit.
+  try{await recordState(ownerId,intent.clientOrderId,"UNKNOWN");}catch{/** operator alert */ }
+  return {ok:false,code:"SUBMISSION_UNKNOWN_RECONCILE_FIRST",
+   clientOrderId:intent.clientOrderId} as const;
+ }
+}
+export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:string){
+ if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
+  return {ok:false,code:"INVALID_REQUEST"} as const;
+ const {data:order,error}=await db().from("vc_live_order_intents")
+  .select("account_id,symbol,client_order_id,mode,venue")
+  .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).maybeSingle();
+ if(error||!order)return {ok:false,code:"ORDER_UNAVAILABLE"} as const;
+ const account=await readAccount(ownerId,String(order.account_id));
+ if(!account)return {ok:false,code:"ACCOUNT_UNAVAILABLE"} as const;
+ try{
+  const status=await querySpotOrder({
+   venue:account.venue,mode:account.mode,symbol:String(order.symbol),
+   clientOrderId,
+  },decrypt(account));
+  if(status.state!=="UNKNOWN")
+   await recordState(ownerId,clientOrderId,status.state,status.exchangeOrderId,
+    status.executedQuantity);
+  return {ok:true,status} as const;
+ }catch{return {ok:false,code:"RECONCILIATION_UNAVAILABLE"} as const;}
+}
