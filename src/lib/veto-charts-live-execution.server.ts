@@ -373,7 +373,7 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
  if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
   return {ok:false,code:"INVALID_REQUEST"} as const;
  const {data:order,error}=await db().from("vc_live_order_intents")
-  .select("account_id,symbol,client_order_id,mode,venue")
+  .select("account_id,symbol,client_order_id,mode,venue,exchange_order_id")
   .eq("owner_id",ownerId).eq("client_order_id",clientOrderId).maybeSingle();
  if(error||!order)return {ok:false,code:"ORDER_UNAVAILABLE"} as const;
  const account=await readAccount(ownerId,String(order.account_id));
@@ -381,7 +381,8 @@ export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:str
  try{
   const status=await querySpotOrder({
    venue:account.venue,mode:account.mode,symbol:String(order.symbol),
-   clientOrderId,
+   clientOrderId,exchangeOrderId:typeof order.exchange_order_id==="string"?
+    order.exchange_order_id:null,
   },decrypt(account));
   if(status.state!=="UNKNOWN")
    await recordState(ownerId,clientOrderId,status.state,status.exchangeOrderId,
