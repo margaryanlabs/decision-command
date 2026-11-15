@@ -14,7 +14,13 @@ import "./veto-charts-live-trading-lab.css";
 type Venue="binance"|"bybit"|"okx";
 type Connection={id:string;venue:Venue;mode:"testnet"|"live";status:string;
  created_at:string;updated_at?:string};
-type ApiResult={ok:boolean;code?:string;accounts?:Connection[];
+type LedgerOrder={
+ account_id:string;client_order_id:string;venue:Venue;mode:"testnet"|"live";
+ symbol:string;side:"BUY"|"SELL";quantity:string|number;
+ limit_price:string|number;state:string;executed_quantity:string|number|null;
+ created_at:string;updated_at:string;
+};
+type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
  account?:{id:string;status:string};clientOrderId?:string;
  exchangeOrderId?:string|null;notionalUsdt?:number;
  quotedBid?:number;quotedAsk?:number;note?:string;
@@ -54,6 +60,7 @@ const RU_ERRORS:Record<string,string>={
  SUBMISSION_UNKNOWN_RECONCILE_FIRST:"Статус неизвестен. Не отправляйте повторно — сначала сверка.",
  PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD:"Цена изменилась или подключение остановлено. Ордер не отправлен.",
  REVOCATION_UNAVAILABLE:"Не удалось отозвать сохранённый ключ. Повторите позднее.",
+ RECONCILE_BEFORE_KEY_ERASURE:"Аккаунт поставлен на паузу. Остались незавершённые ордера — сначала сверьте их, затем удалите ключ.",
  KEY_ROTATION_BLOCKED_OPEN_ORDERS:"Сначала сверьте все неопределённые ордера, затем меняйте ключ.",
  ORDER_STATE_UNAVAILABLE:"Нельзя проверить незавершённые ордера. Замена ключа заблокирована.",
  RATE_LIMITED:"Слишком много запросов. Повторите позже.",
@@ -112,6 +119,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [section,setSection]=useState<"connections"|"orders">("connections");
  const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
+ const [orderHistory,setOrderHistory]=useState<LedgerOrder[]>([]);
  const [listState,setListState]=useState<"loading"|"ready"|"unavailable">("loading");
  const [search,setSearch]=useState("");
  const [panelOpen,setPanelOpen]=useState(false);
@@ -144,9 +152,12 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   const result=await requestExchange();
   if(!result.ok)throw Error(result.code??"VAULT_UNAVAILABLE");
   const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&c.mode==="testnet");
-  setConnections(list);setListState("ready");
-  setAccountId(previous=>list.some(c=>c.id===previous&&c.status==="TESTNET_ACTIVE")
-   ?previous:list.find(c=>c.status==="TESTNET_ACTIVE")?.id??"");
+  setConnections(list);
+  setOrderHistory((result.orders??[]).filter(o=>o.mode==="testnet"&&VENUE(o.venue)));
+  setListState("ready");
+  setAccountId(previous=>list.some(c=>c.id===previous&&c.status!=="REVOKED")
+   ?previous:list.find(c=>c.status==="TESTNET_ACTIVE")?.id??
+    list.find(c=>c.status==="PAUSED")?.id??"");
  },[]);
  useEffect(()=>{
   let current=true;
@@ -186,7 +197,11 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  });
  const revoke=(id:string)=>void perform(async()=>{
   const r=await requestExchange({action:"revoke",accountId:id});
-  if(!r.ok)throw Error(r.code??"REVOCATION_UNAVAILABLE");
+  if(!r.ok){
+   // The server paused the account and retained its key for reconciliation.
+   if(r.code==="RECONCILE_BEFORE_KEY_ERASURE")await refresh();
+   throw Error(r.code??"REVOCATION_UNAVAILABLE");
+  }
   setRevokeId(null);clearPreview();await refresh();
   setMessage(t(ru,"Ключ удалён из VETO. Отзовите его также на бирже.",
    "Credential removed from VETO. Revoke it at the exchange too."));
@@ -237,12 +252,16 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
    t(ru,"Биржа приняла запрос. Исполнение ещё не подтверждено.",
     "Exchange acknowledged the request. Fill not confirmed."));
  });
- const reconcile=()=>void perform(async()=>{
-  if(!active||!lastOrderId)throw Error("ORDER_ID_REQUIRED");
-  const r=await requestExchange({action:"reconcile",accountId:active.id,
-   clientOrderId:lastOrderId});
+ const reconcile=(orderId:string,sourceAccountId:string)=>void perform(async()=>{
+  if(!orderId||!readyConnections.some(c=>c.id===sourceAccountId))
+   throw Error("ORDER_ID_REQUIRED");
+  // Paused accounts remain eligible for reconciliation.
+  const r=await requestExchange({action:"reconcile",accountId:sourceAccountId,
+   clientOrderId:orderId});
   if(!r.ok)throw Error(r.code??"RECONCILIATION_UNAVAILABLE");
+  setLastOrderId(orderId);
   setLastStatus(r.status??null);
+  await refresh();
   setMessage(t(ru,"Статус получен напрямую от биржи.","Status fetched from exchange."));
  });
  const chosenConnection=readyConnections.find(c=>c.venue===selected);
@@ -423,11 +442,39 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
        </div>}
       {lastOrderId&&<div className="vc-ex-reconcile"><span><strong>{t(ru,"Последний ордер","Latest order")}</strong>
        <small>{lastOrderId}</small></span><button type="button" disabled={busy}
-        onClick={reconcile}><RefreshCw size={14}/>{t(ru,"Сверить","Reconcile")}</button>
+        onClick={()=>reconcile(lastOrderId,accountId)}><RefreshCw size={14}/>{t(ru,"Сверить","Reconcile")}</button>
        {lastStatus&&<p>{lastStatus.state} · {lastStatus.executedQuantity??"—"}</p>}
        </div>}
      </div>
     </div>
+    <section className="vc-ex-order-history" aria-label="Persistent exchange order ledger">
+     <div className="vc-ex-order-history-head"><div>
+      <span className="vc-ex-eyebrow">03 / PERSISTENT EXECUTION LEDGER</span>
+      <h3>{t(ru,"История и восстановление ордеров","Order history & recovery")}</h3>
+      <p>{t(ru,"История хранится на сервере и восстанавливается после перезагрузки. Не повторяйте ордер при неизвестном статусе.",
+       "History is stored on the server across reloads. Never repeat an order while its status is unknown.")}</p>
+     </div><button type="button" disabled={busy} onClick={()=>void perform(refresh)}>
+      <RefreshCw size={15}/>{t(ru,"Обновить","Refresh")}</button></div>
+     {orderHistory.length===0?<p className="vc-ex-order-history-empty">
+      {t(ru,"Здесь появятся подтверждённые записи тестового журнала.",
+       "Verified sandbox ledger records will appear here.")}</p>:
+      <div className="vc-ex-order-rows">{orderHistory.slice(0,30).map(order=>{
+       const pending=["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"].includes(order.state);
+       const connection=readyConnections.find(c=>c.id===order.account_id);
+       return <article key={order.client_order_id} className="vc-ex-order-row">
+        <div className="vc-ex-order-row-primary"><strong>{order.side} · {order.quantity} {order.symbol}</strong>
+         <small>{CATALOG.find(e=>e.id===order.venue)?.name} · {order.client_order_id}</small>
+        </div>
+        <div className="vc-ex-order-row-state" data-pending={pending}>
+         <strong>{order.state.replaceAll("_"," ")}</strong>
+         <small>{t(ru,"Исполнено","Executed")}: {order.executed_quantity??"—"}</small>
+        </div>
+        {pending&&connection&&<button type="button" disabled={busy}
+         onClick={()=>reconcile(order.client_order_id,order.account_id)}>
+         <RefreshCw size={14}/>{t(ru,"Сверить","Reconcile")}</button>}
+       </article>;
+      })}</div>}
+    </section>
    </section>}
   <footer className="vc-ex-foot"><div><LockKeyhole size={15}/>
    <span>{t(ru,"Ключи шифруются на сервере. В VETO Charts нет разрешений на вывод средств, но права самих ключей необходимо ограничивать на бирже.",
