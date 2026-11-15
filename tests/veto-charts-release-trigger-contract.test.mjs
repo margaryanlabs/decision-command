@@ -58,3 +58,13 @@ test("V202 combined UX candidate cannot silently skip its eight regression suite
  assert.doesNotMatch(workflow,/npm run test:charts-ux-staging\s*\|\|\s*true/);
  assert.match(workflow,/run:\s*npm run qa:charts:production/);
 });
+
+test("V203 actual Chromium hit-test must run for integrated Lens pointer changes",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v203-lens-pointer-contract\.test\.mjs \]\]/);
+ assert.match(workflow,/node --test tests\/veto-charts-v203-lens-pointer-browser\.test\.mjs/);
+ assert.match(workflow,/run:\s*npx playwright install --with-deps chromium/);
+ const browserIndex=workflow.indexOf("node --test tests/veto-charts-v203-lens-pointer-browser.test.mjs");
+ const installIndex=workflow.indexOf("npx playwright install --with-deps chromium");
+ assert.ok(browserIndex>installIndex,"V203 browser test must run after Chromium installation");
+ assert.doesNotMatch(workflow,/node --test tests\/veto-charts-v203-lens-pointer-browser\.test\.mjs\s*\|\|\s*true/);
+});
