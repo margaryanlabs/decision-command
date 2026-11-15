@@ -57,7 +57,7 @@ function decrypt(account:AccountRow):ExchangeCredentials{
 export async function limitChartsExchangeAction(ownerId:string,action:string):
  Promise<"ALLOW"|"RATE_LIMIT"|"UNAVAILABLE">{
  if(!safeId(ownerId)||!available())return "UNAVAILABLE";
- if(!["connect","quote","preview","submit","reconcile"].includes(action))
+ if(!["connect","quote","balance","preview","submit","reconcile"].includes(action))
   return "UNAVAILABLE";
  try{
   const {data,error}=await db().rpc("vc_live_rate_limit",{
@@ -142,6 +142,21 @@ export async function quoteChartsSpot(ownerId:string,accountId:string,symbol:unk
   return {ok:true,quote:{symbol,bid:quote.bid,ask:quote.ask,
    observedAt:quote.observedAt},note:"PUBLIC_TESTNET_QUOTE_NOT_EXECUTION"} as const;
  }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
+}
+/** Owner-only signed account snapshot. Not a portfolio valuation or trading approval. */
+export async function chartsSpotBalance(ownerId:string,accountId:string,symbol:unknown){
+ if(typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
+  return {ok:false,code:"SYMBOL_NOT_ALLOWED"} as const;
+ const account=await readAccount(ownerId,accountId);
+ if(!account||account.mode!=="testnet"||!chartsTradingReady("testnet")||
+    account.status!=="TESTNET_ACTIVE")
+  return {ok:false,code:"ACCOUNT_NOT_AVAILABLE"} as const;
+ try{
+  const snapshot=await fetchSpotAvailableFunds(account.venue,"testnet",symbol,decrypt(account));
+  return {ok:true,balances:{venue:account.venue,symbol,
+   freeBase:snapshot.freeBase,freeUsdt:snapshot.freeUsdt,
+   observedAt:snapshot.observedAt},source:"SIGNED_ACCOUNT_SNAPSHOT_NOT_A_FILL"} as const;
+ }catch{return {ok:false,code:"ACCOUNT_BALANCE_UNAVAILABLE"} as const;}
 }
 /** Credentials are wiped from persistent storage, audit orders are kept. */
 export async function revokeChartsExchange(ownerId:string,accountId:string){
