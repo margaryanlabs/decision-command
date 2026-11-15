@@ -109,6 +109,8 @@ const RU_ERRORS:Record<string,string>={
  ABOVE_VENUE_MAX_NOTIONAL:"Сумма выше максимума биржи.",
  AUTH_REQUIRED:"Войдите в подтверждённый Charts-аккаунт.",
  AUTH_UNAVAILABLE:"Не удалось проверить сессию Charts.",
+ EXCHANGE_API_UNAVAILABLE:"Сервис подключения бирж временно не отвечает. Повторите запрос позже.",
+ SERVICE_UNAVAILABLE:"Не удалось выполнить операцию. Попробуйте позже.",
  LEDGER_UNAVAILABLE:"Журнал ордеров не готов. Торговля заблокирована.",
 };
 const VENUE=(v:string):v is Venue=>v==="binance"||v==="bybit"||v==="okx";
@@ -120,8 +122,13 @@ const TESTNET_HELP:Record<Venue,{url:string;label:string}>={
 const client=vetoChartsSupabase();
 const t=(ru:boolean,a:string,b:string)=>ru?a:b;
 const safeError=(v:unknown,ru:boolean)=>{
- const code=v instanceof Error?v.message:"SERVICE_UNAVAILABLE";
- return ru?(RU_ERRORS[code]??code):code.replaceAll("_"," ").toLowerCase();
+ const candidate=v instanceof Error?v.message:"SERVICE_UNAVAILABLE";
+ // Remote/API failures must never be rendered verbatim: unexpected messages
+ // can contain upstream URLs, identifiers or internal error details.
+ const code=/^[A-Z][A-Z0-9_]{2,79}$/.test(candidate)?candidate:"SERVICE_UNAVAILABLE";
+ return ru?(RU_ERRORS[code]??"Операция недоступна. Проверьте статус подключения и повторите позже."):
+  code==="SERVICE_UNAVAILABLE"?"The exchange request is unavailable.":
+  code.replaceAll("_"," ").toLowerCase();
 };
 async function requestExchange(body?:Record<string,unknown>):Promise<ApiResult>{
  if(!client)throw Error("AUTH_UNAVAILABLE");
@@ -536,7 +543,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
     </section>
    </section>}
   <footer className="vc-ex-foot"><div><LockKeyhole size={15}/>
-   <span>{t(ru,"Ключи шифруются на сервере. В VETO Charts нет разрешений на вывод средств, но права самих ключей необходимо ограничивать на бирже.",
+   <span>{t(ru,"Ключи шифруются на сервере. Не давайте API-ключам права на вывод средств; особенно внимательно проверьте разрешения TESTNET-ключа на бирже.",
     "Credentials are encrypted server-side. Restrict exchange key permissions and disable withdrawals at the venue.")}</span></div>
    <span>VETO · SAFETY FIRST</span></footer>
   {message&&<div className="vc-ex-alert success" role="status"><CheckCircle2 size={17}/>{message}
