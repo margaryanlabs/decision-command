@@ -178,10 +178,16 @@ export async function submitSpotIocLimit(
  * No second POST, no optimistic execution states.
  */
 export async function querySpotOrder(
- intent:Pick<SpotIntent,"venue"|"mode"|"symbol"|"clientOrderId">,
+ intent:Pick<SpotIntent,"venue"|"mode"|"symbol"|"clientOrderId">&{
+  exchangeOrderId?:string|null;
+ },
  credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
 ):Promise<ExchangeStatus>{
  const {venue,mode,symbol,clientOrderId}=intent;
+ const knownExchangeId=intent.exchangeOrderId??null;
+ if(knownExchangeId!==null&&
+    (typeof knownExchangeId!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(knownExchangeId)))
+  throw Error("VENUE_ORDER_ID_INVALID");
  let row:Record<string,unknown>|null=null;
  let rawStatus:unknown,filled:unknown;
  if(venue==="binance"){
@@ -190,13 +196,17 @@ export async function querySpotOrder(
   if(data["clientOrderId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
   row=data;rawStatus=row["status"];filled=row["executedQty"];
  }else if(venue==="bybit"){
-  const q={category:"spot",symbol,orderLinkId:clientOrderId};
+  const q=knownExchangeId?
+   {category:"spot",symbol,orderId:knownExchangeId,orderLinkId:clientOrderId}:
+   {category:"spot",symbol,orderLinkId:clientOrderId};
   const current=await privateRequest(venue,mode,credentials,
    "GET","/v5/order/realtime",q,fetcher);
   if(current["retCode"]!==0)throw Error("ORDER_LOOKUP_FAILED");
   const active=list(obj(current["result"])?.["list"]).map(obj);
   // Fail closed if the provider unexpectedly returns more than one order.
-  if(active.some(x=>x&&x["orderLinkId"]!==clientOrderId))
+  if(active.some(x=>x&&(
+     x["orderLinkId"]!==clientOrderId||
+     (knownExchangeId!==null&&x["orderId"]!==knownExchangeId))))
    throw Error("ORDER_ID_MISMATCH");
   if(active.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
   row=active[0]??null;
@@ -207,23 +217,35 @@ export async function querySpotOrder(
     "GET","/v5/order/history",q,fetcher);
    if(history["retCode"]!==0)throw Error("ORDER_HISTORY_UNAVAILABLE");
    const records=list(obj(history["result"])?.["list"]).map(obj);
-   if(records.some(x=>x&&x["orderLinkId"]!==clientOrderId))
+   if(records.some(x=>x&&(
+      x["orderLinkId"]!==clientOrderId||
+      (knownExchangeId!==null&&x["orderId"]!==knownExchangeId))))
     throw Error("ORDER_ID_MISMATCH");
    if(records.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
    row=records[0]??null;
   }
   rawStatus=row?.["orderStatus"];filled=row?.["cumExecQty"];
  }else{
+  // OKX can recycle clOrdId once an order has closed. When the exchange
+  // order ID is known, request by immutable ordId instead of clOrdId.
+  const lookup=knownExchangeId?
+   {instId:okxInstrument(symbol),ordId:knownExchangeId}:
+   {instId:okxInstrument(symbol),clOrdId:clientOrderId};
   const data=await privateRequest(venue,mode,credentials,"GET","/api/v5/trade/order",
-   {instId:okxInstrument(symbol),clOrdId:clientOrderId},fetcher);
+   lookup,fetcher);
   if(data["code"]!=="0")throw Error("ORDER_LOOKUP_FAILED");
   const records=list(data["data"]).map(obj);
-  if(records.some(x=>x&&x["clOrdId"]!==clientOrderId))
+  if(records.some(x=>x&&(
+     x["clOrdId"]!==clientOrderId||
+     (knownExchangeId!==null&&x["ordId"]!==knownExchangeId))))
    throw Error("ORDER_ID_MISMATCH");
   if(records.length>1)throw Error("ORDER_LOOKUP_AMBIGUOUS");
   row=records[0]??null;
   rawStatus=row?.["state"];filled=row?.["accFillSz"];
  }
+ if(row&&knownExchangeId!==null&&
+    row[venue==="okx"?"ordId":"orderId"]!==knownExchangeId)
+  throw Error("EXCHANGE_ORDER_ID_MISMATCH");
  const normalized=normalizeSpotOrderProgress(rawStatus,filled);
  return {venue,clientOrderId,
   exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
