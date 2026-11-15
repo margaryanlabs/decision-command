@@ -1,5 +1,5 @@
 /** V137: compact, source-bound on-chart status. Never a trading command. */
-import {useRef} from "react";
+import {useEffect,useRef} from "react";
 import {ChevronDown,Compass,ArrowUpRight,ShieldAlert,X} from "lucide-react";
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
@@ -10,11 +10,20 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,paperEnabled}:{
+export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
+ dismissForOtherSurface?:boolean;
+ onExpandedChange?:(expanded:boolean)=>void;
 }){
  const detailsRef=useRef<HTMLDetailsElement>(null);
+ // Native details: closing conflicting panels must not reset chart state,
+ // scenario, risk inputs or the evidence/paper comparison.
+ useEffect(()=>{
+   if(dismissForOtherSurface && detailsRef.current?.open){
+     detailsRef.current.open=false;
+   }
+ },[dismissForOtherSurface]);
  const data=buildV125DecisionSurface(context);
  const readout=buildV196DecisionReadout(data,ru);
  const valid=data.state==="READY";
@@ -47,6 +56,10 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
    </div>;
  };
  return <details ref={detailsRef} className="v137-chart-hud" data-v137-chart-hud
+   onToggle={e=>{
+     // Ignore nested Risk Budget <details> toggle events.
+     if(e.target===e.currentTarget)onExpandedChange?.(e.currentTarget.open);
+   }}
    data-v196-decision-readout="conditional-only"
    onKeyDown={e=>{if(e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>

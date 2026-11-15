@@ -1,0 +1,76 @@
+/*
+ * V197: mobile chart overlay collision guard.
+ * Decision HUD / Lens / inspector share one active interaction layer in React.
+ * This file only bounds the two compact chart triggers and the opt-in Lens
+ * explanation sheet; the SVG, pointer handlers and candle calculations stay intact.
+ */
+@media(max-width:700px){
+  /* Closed triggers occupy independent half-width slots. V196 makes its
+     content a fixed sheet, so its parent can remain compact even when open. */
+  .v10-workspace[data-theme] .v17-lens-overlay{
+    left:8px;top:8px;max-width:calc(50% - 13px);min-width:0;
+  }
+  .v10-workspace[data-theme] .v137-chart-hud,
+  .v10-workspace[data-theme] .v137-chart-hud[open]{
+    right:8px;top:8px;
+    width:max-content;max-width:calc(50% - 13px);min-width:0;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger{
+    box-sizing:border-box;min-width:0;max-width:100%;min-height:42px;
+    gap:5px;padding:8px 9px;
+    touch-action:manipulation;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger>span{
+    display:none;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger>strong{
+    font-size:10px;line-height:1.1;letter-spacing:0;
+    white-space:nowrap;
+  }
+  .v10-workspace[data-theme] .v137-chart-hud>summary{
+    box-sizing:border-box;max-width:100%;min-width:0;min-height:42px;
+    padding:8px 9px;gap:5px;touch-action:manipulation;
+  }
+  /* The buttons don't stretch across the center and swallow chart touches. */
+  .v10-workspace[data-theme] .v17-lens-overlay:not([data-v46-lens-state="open"]){
+    pointer-events:none;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation{
+    box-sizing:border-box;
+    bottom:calc(80px + env(safe-area-inset-bottom,0px));
+    max-height:min(44dvh,calc(100dvh - 140px));
+    overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+    scroll-padding-top:55px;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation[data-v65-lens-expanded="true"]{
+    max-height:min(64dvh,calc(100dvh - 126px));
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation-head{
+    position:sticky;top:-19px;z-index:2;
+    padding:7px 0 8px;
+    background:var(--v19-panel,#161518);
+    border-bottom:1px solid var(--v19-line,#39353b);
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation-head>button{
+    min-width:42px;min-height:42px;
+  }
+  .v10-workspace[data-theme] .v17-lens-explanation :is(
+    .v46-lens-invalidation,.v70-proof p,.v17-lens-explanation-title strong
+  ){
+    overflow-wrap:anywhere;
+  }
+  .v10-workspace[data-theme] .v17-lens-trigger:focus-visible,
+  .v10-workspace[data-theme] .v17-lens-explanation-head>button:focus-visible{
+    outline:2px solid var(--v19-accent,#be6b76);outline-offset:2px;
+  }
+}
+@media(max-width:350px){
+  .v10-workspace[data-theme] .v137-chart-hud>summary>span{display:none}
+  .v10-workspace[data-theme] .v17-lens-trigger>strong{font-size:9px}
+  .v10-workspace[data-theme] .v137-chart-hud>summary{padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .v10-workspace[data-theme] :is(
+    .v17-lens-trigger,.v17-lens-explanation,.v137-chart-hud>summary
+  ){animation:none!important;transition:none!important}
+}
