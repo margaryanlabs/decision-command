@@ -80,3 +80,13 @@ test("V197 owner-only API serializes unresolved incident summary, not secrets",(
  assert.match(bridge,/\.is\("resolved_at",null\)/);
  assert.match(ui,/executionIncidents\.slice\(0,3\)/);
 });
+
+test("V200 emergency fall-back pauses before inserting an unresolved incident",()=>{
+ const initial=bridge.indexOf('db().rpc("vc_live_report_exchange_incident"');
+ const fallback=bridge.indexOf('db().from("vc_live_exchange_accounts")',initial);
+ const insert=bridge.indexOf('db().from("vc_live_exchange_incidents").upsert(',fallback);
+ assert.ok(initial>0&&fallback>initial&&insert>fallback);
+ assert.match(bridge,/existing\.data\?\.status!=="PAUSED"/);
+ assert.match(bridge,/resolved_at:null/);
+ assert.match(bridge,/INCIDENT_HALT_UNCONFIRMED/);
+});

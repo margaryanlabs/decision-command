@@ -422,7 +422,28 @@ async function haltOnExchangeIncident(ownerId:string,accountId:string,
    p_owner_id:ownerId,p_account_id:accountId,
    p_client_order_id:clientOrderId,p_code:safeCode,
   });
-  return !error&&data==="INCIDENT_RECORDED_ACCOUNT_PAUSED";
+  if(!error&&data==="INCIDENT_RECORDED_ACCOUNT_PAUSED")return true;
+ }catch{/** invoke fallback stop; never assume the RPC succeeded */}
+ // Break-glass path if the incident function is unavailable after a
+ // deployment mismatch. First PAUSE; then persist the unresolved incident.
+ // The normal path remains the single-transaction V197 server-only RPC.
+ try{
+  const stopped=await db().from("vc_live_exchange_accounts")
+   .update({status:"PAUSED",updated_at:new Date().toISOString()})
+   .eq("owner_id",ownerId).eq("id",accountId)
+   .in("status",["TESTNET_ACTIVE","LIVE_APPROVED"]);
+  if(stopped.error)return false;
+  const existing=await db().from("vc_live_exchange_accounts")
+   .select("status").eq("owner_id",ownerId).eq("id",accountId)
+   .single();
+  if(existing.error||existing.data?.status!=="PAUSED")return false;
+  const stamp=new Date().toISOString();
+  const incident=await db().from("vc_live_exchange_incidents").upsert({
+   owner_id:ownerId,account_id:accountId,
+   client_order_id:clientOrderId,code:safeCode,
+   last_seen:stamp,resolved_at:null,
+  },{onConflict:"owner_id,account_id,client_order_id,code"});
+  return !incident.error;
  }catch{return false;}
 }
 export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:string){

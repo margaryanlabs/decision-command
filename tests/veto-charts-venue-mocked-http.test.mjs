@@ -190,3 +190,60 @@ test("OKX reconciliation locates known immutable ordId and enforces linked clOrd
    ordId:"555000",clOrdId:"another_order",state:"filled",accFillSz:"0.0002",
   }]},[])),/ORDER_ID_MISMATCH/);
 });
+
+test("Bybit UTA wallet is clamped to actual SPOT unborrowed quota, never margin borrowing",async()=>{
+ const calls=[];
+ const wallet={retCode:0,result:{list:[{
+  accountType:"UNIFIED",totalInitialMargin:"0",totalMaintenanceMargin:"0",
+  totalPerpUPL:"0",coin:[
+   {coin:"BTC",walletBalance:"0.50000000",locked:"0.10000000",
+    borrowAmount:"0",spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+   {coin:"USDT",walletBalance:"400.00",locked:"100.00",
+    borrowAmount:"0.0000",spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+  ],
+ }]}};
+ const buy={retCode:0,result:{
+  symbol:"BTCUSDT",side:"Buy",spotMaxTradeAmount:"19.30",
+  maxTradeAmount:"999999.0",
+ }};
+ const sell={retCode:0,result:{
+  symbol:"BTCUSDT",side:"Sell",spotMaxTradeQty:"0.0001",
+  maxTradeQty:"99.9999",
+ }};
+ const snapshot=await venue.fetchSpotAvailableFunds(
+  "bybit","testnet","BTCUSDT",credentials,async(url,init)=>{
+   calls.push({url,init});
+   if(url.includes("/v5/account/wallet-balance"))return serverResponse(wallet);
+   if(url.includes("side=Buy"))return serverResponse(buy);
+   if(url.includes("side=Sell"))return serverResponse(sell);
+   throw Error("UNEXPECTED_HTTP_PATH");
+  });
+ assert.equal(snapshot.freeUsdt,"19.30");
+ assert.equal(snapshot.freeBase,"0.0001");
+ assert.equal(calls.length,3);
+ assert.equal(calls.every(c=>c.init.method==="GET"),true);
+ assert.equal(calls.every(c=>c.init.headers["X-BAPI-SIGN"]?.length>0),true);
+});
+test("Bybit missing unborrowed quota is fail-closed, never falls back to margin capacity",async()=>{
+ const wallet={retCode:0,result:{list:[{
+  accountType:"UNIFIED",totalInitialMargin:"0",totalMaintenanceMargin:"0",
+  totalPerpUPL:"0",coin:[
+   {coin:"BTC",walletBalance:"0.1",locked:"0",borrowAmount:"0",
+    spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+   {coin:"USDT",walletBalance:"100",locked:"0",borrowAmount:"0",
+    spotBorrow:"0",unrealisedPnl:"0",spotHedgingQty:"0"},
+  ],
+ }]}};
+ const buy={retCode:0,result:{
+  symbol:"BTCUSDT",side:"Buy",maxTradeAmount:"1000.0",
+ }};
+ const sell={retCode:0,result:{
+  symbol:"BTCUSDT",side:"Sell",spotMaxTradeQty:"0.1",
+ }};
+ await assert.rejects(venue.fetchSpotAvailableFunds("bybit","testnet",
+  "BTCUSDT",credentials,async url=>{
+   if(url.includes("wallet-balance"))return serverResponse(wallet);
+   if(url.includes("side=Buy"))return serverResponse(buy);
+   return serverResponse(sell);
+  }),/ACCOUNT_BALANCE_INVALID/);
+});
