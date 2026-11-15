@@ -8,6 +8,7 @@ import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIoc
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
+import {suggestManualSpotOrder} from "../domain/veto-charts-spot-order-suggestion";
 
 type AccountRow={
  id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
@@ -156,17 +157,28 @@ export async function pauseChartsExchange(ownerId:string,accountId:string){
  return {ok:true,account:data} as const;
 }
 /** A server-fetched quote for the manual TESTNET price picker, never an execution authorization. */
-export async function quoteChartsSpot(ownerId:string,accountId:string,symbol:unknown){
+export async function quoteChartsSpot(ownerId:string,accountId:string,
+ symbol:unknown,side:unknown){
  if(typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))
   return {ok:false,code:"SYMBOL_NOT_ALLOWED"} as const;
+ if(side!=="BUY"&&side!=="SELL")
+  return {ok:false,code:"SIDE_NOT_ALLOWED"} as const;
  const account=await readAccount(ownerId,accountId);
  if(!account||account.mode!=="testnet"||!chartsTradingReady("testnet")||
     account.status!=="TESTNET_ACTIVE")
   return {ok:false,code:"ACCOUNT_NOT_AVAILABLE"} as const;
  try{
-  const quote=await fetchSpotQuote(account.venue,"testnet",symbol);
+  const [quote,rules]=await Promise.all([
+   fetchSpotQuote(account.venue,"testnet",symbol),
+   fetchSpotVenueRules(account.venue,"testnet",symbol),
+  ]);
+  const now=Date.now();
+  const suggestion=quote.observedAt<=now&&
+   now-quote.observedAt<=3000?
+   suggestManualSpotOrder(rules,side,side==="BUY"?quote.ask:quote.bid,now):null;
   return {ok:true,quote:{symbol,bid:quote.bid,ask:quote.ask,
-   observedAt:quote.observedAt},note:"PUBLIC_TESTNET_QUOTE_NOT_EXECUTION"} as const;
+   observedAt:quote.observedAt},suggestion,
+   note:"PUBLIC_TESTNET_QUOTE_NOT_EXECUTION"} as const;
  }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
 }
 /** Owner-only signed account snapshot. Not a portfolio valuation or trading approval. */
