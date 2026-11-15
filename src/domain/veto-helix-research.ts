@@ -26,7 +26,7 @@ export type HelixFrame = {
   };
   costs: {
     feeBpsPerSide: number; adverseSlippageBpsPerSide: number;
-    fundingBpsNextInterval: number | null;
+    fundingStressProxyBps: number | null;
   };
   equityUsd: number;
 };
@@ -131,16 +131,16 @@ export function evaluateHelixResearch(frame: HelixFrame): HelixResearchVerdict {
       costs.feeBpsPerSide>100 || costs.adverseSlippageBpsPerSide>100 ||
       !validNumber(frame.equityUsd) || frame.equityUsd<100)
     return deny("UNVERIFIED_COSTS_OR_CAPITAL");
-  // Unknown funding fails closed for perps: do not pretend settlement is free.
+  // This is the observed published funding-rate proxy, NOT a prediction or settled cashflow.\n  // Unknown funding fails closed for perps: do not pretend settlement is free.
   if (frame.instrument==="PERPETUAL" &&
-      (costs.fundingBpsNextInterval===null ||
-       !validNumber(costs.fundingBpsNextInterval))) return deny("FUNDING_UNKNOWN");
-  if (costs.fundingBpsNextInterval!==null &&
-      (!validNumber(costs.fundingBpsNextInterval) ||
-       Math.abs(costs.fundingBpsNextInterval)>HELIX_PROTOCOL.maxFundingAbsoluteBps))
+      (costs.fundingStressProxyBps===null ||
+       !validNumber(costs.fundingStressProxyBps))) return deny("FUNDING_UNKNOWN");
+  if (costs.fundingStressProxyBps!==null &&
+      (!validNumber(costs.fundingStressProxyBps) ||
+       Math.abs(costs.fundingStressProxyBps)>HELIX_PROTOCOL.maxFundingAbsoluteBps))
     return deny("FUNDING_STRESS");
   const grossCost=2*(costs.feeBpsPerSide+costs.adverseSlippageBpsPerSide)+spread+
-    Math.max(0, costs.fundingBpsNextInterval??0);
+    Math.abs(costs.fundingStressProxyBps??0);
   if (grossCost>HELIX_PROTOCOL.maxCostBps) return deny("EXECUTION_COST_TOO_HIGH");
   const daily=frame.daily.map(b=>b.close),hourly=frame.fourHour.map(b=>b.close);
   const fast=mean(daily.slice(-50)),slow=mean(daily.slice(-200));
