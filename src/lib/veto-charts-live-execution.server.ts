@@ -4,8 +4,9 @@ import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.serv
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
 import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
-import {fetchSpotQuote,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
+import {fetchSpotQuote,fetchSpotVenueRules,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
+import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 
 type AccountRow={
  id:string;owner_id:string;venue:LiveVenue;mode:LiveMode;status:string;
@@ -169,6 +170,9 @@ export async function previewChartsSpotIntent(ownerId:string,accountId:string,ra
   const quote=await fetchSpotQuote(account.venue,account.mode,String(intent.symbol??""));
   const admission=admitSpotLimitOrder(raw,quote,Date.now(),DEFAULT_LIVE_RISK_CAPS);
   if(!admission.ok)return {ok:false,code:admission.code} as const;
+  const rules=await fetchSpotVenueRules(account.venue,account.mode,admission.intent.symbol);
+  const filter=assessSpotVenueRules(admission.intent,rules,Date.now());
+  if(!filter.ok)return {ok:false,code:filter.code} as const;
   return {ok:true,notionalUsdt:admission.notionalUsdt,venue:account.venue,
    mode:account.mode,side:admission.intent.side,symbol:admission.intent.symbol,
    quotedBid:quote.bid,quotedAsk:quote.ask,
@@ -201,6 +205,9 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   const quote=await fetchSpotQuote(account.venue,account.mode,String(partial.symbol??""));
   const validation=admitSpotLimitOrder(raw,quote,Date.now());
   if(!validation.ok)return {ok:false,code:validation.code} as const;
+  const rules=await fetchSpotVenueRules(account.venue,account.mode,validation.intent.symbol);
+  const check=assessSpotVenueRules(validation.intent,rules,Date.now());
+  if(!check.ok)return {ok:false,code:check.code} as const;
   intent=validation.intent;notionalUsdt=validation.notionalUsdt;
  }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
  const {data,error}=await db().rpc("vc_live_reserve_spot_order",{
@@ -218,8 +225,12 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  try{
   const current=await readAccount(ownerId,accountId);
   if(current&&current.status===account.status&&chartsTradingReady(account.mode)){
-   const fresh=await fetchSpotQuote(account.venue,account.mode,intent.symbol);
-   readyForVenue=admitSpotLimitOrder(intent,fresh,Date.now()).ok;
+   const [fresh,rules]=await Promise.all([
+    fetchSpotQuote(account.venue,account.mode,intent.symbol),
+    fetchSpotVenueRules(account.venue,account.mode,intent.symbol),
+   ]);
+   readyForVenue=admitSpotLimitOrder(intent,fresh,Date.now()).ok&&
+    assessSpotVenueRules(intent,rules,Date.now()).ok;
   }
  }catch{readyForVenue=false;}
  if(!readyForVenue){
