@@ -8,6 +8,8 @@ test("HELIX Command Center shows server-bound active-run risk, not global fixed 
   assert.match(ui,/\.eq\("run_id",active\.id\)\.maybeSingle\(\)/);
   assert.match(ui,/parseBoundRisk\(mandateRow\.data,owner,active\.id\)/);
   assert.match(ui,/r\["owner_user_id"\]!==owner/);
+  assert.match(ui,/s\["status"\]!==r\["status"\]/);
+  assert.match(ui,/s\["sequence"\]!==r\["sequence"\]/);
   assert.match(ui,/r\["paper_only"\]!==true/);
   assert.match(ui,/r\["leverage"\]!==1/);
   assert.match(ui,/risk_per_trade_pct\.toFixed\(3\)/);
