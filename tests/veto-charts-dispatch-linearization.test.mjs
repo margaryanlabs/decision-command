@@ -44,7 +44,7 @@ test("V195 keeps in-flight orders safely reconciliable and keys retained",()=>{
  const matches=bridge.match(/\["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"\]/g)??[];
  assert.ok(matches.length>=2,"both key rotation and revocation block during dispatch");
  assert.match(ui,/\["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"\]/);
- assert.match(ui,/orderHistory\.slice\(0,30\)/);
+ assert.match(ui,/orderHistory\.slice\(0,visibleOrders\)/);
  assert.match(ui,/reconcile\(order\.client_order_id,order\.account_id\)/);
 });
 test("V195 browser cannot submit real-money orders or enroll live keys",()=>{
