@@ -30,6 +30,10 @@ const obj=(v:unknown):Record<string,unknown>|null=>
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const safeDecimal=(v:unknown):string|null=>
  typeof v==="string"&&/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)?v:null;
+/** Reject order identities that JSON has already rounded beyond safe integers. */
+const safeBinanceOrderId=(raw:unknown):string|null=>
+ typeof raw==="string"&&/^\d{1,20}$/.test(raw)?raw:
+ typeof raw==="number"&&Number.isSafeInteger(raw)&&raw>=0?String(raw):null;
 const validCredential=(c:ExchangeCredentials,venue:LiveVenue)=>
  typeof c.apiKey==="string"&&c.apiKey.length>=8&&c.apiKey.length<256&&
  typeof c.apiSecret==="string"&&c.apiSecret.length>=8&&c.apiSecret.length<256&&
@@ -73,9 +77,12 @@ export async function fetchSpotQuote(venue:LiveVenue,mode:LiveMode,symbol:string
  if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
  const base=BASES[venue][mode];
  if(venue==="binance"){
+  // bookTicker has no provider timestamp. Stamp request START: a slow
+  // response must not masquerade as a freshly observed 0ms quote.
+  const requestedAt=Date.now();
   const j=await requestJson(fetcher,base+"/api/v3/ticker/bookTicker?symbol="+symbol);
   if(j["symbol"]!==symbol)throw Error("VENUE_SYMBOL_MISMATCH");
-  return checkedBidAsk(j["bidPrice"],j["askPrice"],symbol,Date.now());
+  return checkedBidAsk(j["bidPrice"],j["askPrice"],symbol,requestedAt);
  }
  if(venue==="bybit"){
   const j=await requestJson(fetcher,base+"/v5/market/tickers?category=spot&symbol="+symbol);
@@ -271,9 +278,13 @@ export async function querySpotOrder(
  if(row&&knownExchangeId!==null&&
     String(row[venue==="okx"?"ordId":"orderId"]??"")!==knownExchangeId)
   throw Error("EXCHANGE_ORDER_ID_MISMATCH");
+ // Never persist a lossy/rounded numeric Binance order identity.
+ if(venue==="binance"&&row&&!safeBinanceOrderId(row["orderId"]))
+  throw Error("VENUE_ORDER_ID_INVALID");
  const normalized=normalizeSpotOrderProgress(rawStatus,filled);
  return {venue,clientOrderId,
-  exchangeOrderId:text(row?.["orderId"]??row?.["ordId"])??null,
+  exchangeOrderId:venue==="binance"?safeBinanceOrderId(row?.["orderId"]):
+   text(row?.["orderId"]??row?.["ordId"])??null,
   state:normalized.state,executedQuantity:normalized.executedQuantity};
 }
 
@@ -345,6 +356,8 @@ export async function fetchSpotVenueRules(
 ):Promise<VenueSpotRules>{
  if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
  const base=BASES[venue][mode];
+ // Metadata is undated; stamp first outbound-request time, not final response.
+ const requestedAt=Date.now();
  const str=(x:unknown)=>typeof x==="string"&&x.length<=36?x:null;
  if(venue==="binance"){
   const j=await requestJson(fetcher,base+"/api/v3/exchangeInfo?symbol="+symbol);
@@ -372,7 +385,7 @@ export async function fetchSpotVenueRules(
    tickSize:pTick,maxQuantity:bound(lot?.["maxQty"]),
    minNotional:minimum,maxNotional:bound(notional?.["maxNotional"]),
    minPrice:bound(tick?.["minPrice"]),maxPrice:bound(tick?.["maxPrice"]),
-   observedAt:Date.now()};
+   observedAt:requestedAt};
  }
  if(venue==="bybit"){
   const j=await requestJson(fetcher,base+"/v5/market/instruments-info?category=spot&symbol="+symbol);
@@ -388,7 +401,7 @@ export async function fetchSpotVenueRules(
    quantityStep:step,tickSize:tick,
    maxQuantity:str(lot?.["maxLimitOrderQty"]??lot?.["maxOrderQty"]),
    minNotional:min,maxNotional:null,minPrice:null,maxPrice:null,
-   observedAt:Date.now()};
+   observedAt:requestedAt};
  }
  const j=await requestJson(fetcher,base+"/api/v5/public/instruments?instType=SPOT&instId="+okxInstrument(symbol),
   mode==="testnet"?{headers:{"x-simulated-trading":"1"}}:{});
@@ -401,7 +414,7 @@ export async function fetchSpotVenueRules(
  return {venue,symbol,status:"TRADING",minQuantity:minimum,
   quantityStep:step,tickSize:tick,maxQuantity:null,
   minNotional:"0",maxNotional:null,minPrice:null,maxPrice:null,
-  observedAt:Date.now()};
+  observedAt:requestedAt};
 }
 
 /** Recent auth-protected SPOT currency balances. Never use a browser balance.
@@ -413,6 +426,9 @@ export async function fetchSpotAvailableFunds(
  credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
 ):Promise<SpotAvailableFunds>{
  if(!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol))throw Error("SYMBOL_NOT_ALLOWED");
+ // A multi-request wallet / unborrowed quota sequence must be aged from
+ // its FIRST signed snapshot, not the timestamp of its last response.
+ const requestedAt=Date.now();
  const baseCurrency=symbol.slice(0,-4);
  const decimal=(x:unknown):string=>{
   if(typeof x!=="string"||!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(x))
@@ -519,5 +535,5 @@ export async function fetchSpotAvailableFunds(
   };
   freeBase=balance(baseCurrency);freeUsdt=balance("USDT");
  }
- return {venue,mode,symbol,freeBase,freeUsdt,observedAt:Date.now()};
+ return {venue,mode,symbol,freeBase,freeUsdt,observedAt:requestedAt};
 }
