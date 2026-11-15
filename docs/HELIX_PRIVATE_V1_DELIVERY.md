@@ -183,7 +183,7 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   client-facing policy on the 2 intentionally service-only control tables.
   This is expected: both tables have revoked anon/auth privileges.
 - Production Charts remains unchanged: zero `vc_helix%` tables.
-- QA Edge function `veto-helix-paper-worker-qa`, version **6**, deployed and
+- QA Edge function `veto-helix-paper-worker-qa`, version **7**, deployed and
   reported `ACTIVE` by Supabase. A real external GET smoke call returned
   HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
   but this does not test a scheduled POST or Binance fetch.
@@ -304,13 +304,13 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   matched service-read snapshots; `advanceHelixPaper` now uses
   per-owner limits for modeled position sizing, tighter daily and peak
   drawdown stops, maximum holding, spread, depth and side filtering.
-  QA Edge V6 loads the snapshot for each authorized run; if missing or
+  QA Edge V7 loads the snapshot for each authorized run; if missing or
   corrupt, it service-halts the run and preserves a protective Paper
   exit path. No client draft can directly authorize OPEN.
 - **Still blocked**: QA has zero persistent approved users, so
   authenticated browser save/reload was NOT exercised in a live browser;
   only actual PostgreSQL/RLS transaction fixtures were tested.
-  Model sizing and protective-exit regression tests v13-v15 are authored
+  Model sizing and protective-exit regression tests v13-v17 are authored
   but have NOT run in Node
   CI, and actual hosted POST Binance→funding→Paper remains untested
   and disabled. The `HELIX_FUNDING_LEDGER_VERIFIED=false` hard gate
@@ -349,6 +349,56 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
 - `npm run test:helix` now registers v15 (safe-exit, owner upsert,
   TSX literal comma contracts), but **Node/React build still unverified**.
   Main Render Labs host, Supabase production and real orders untouched.
+
+## Executed QA TypeScript / live public source outcome — 2026-11-15
+- Existing GitHub Actions runs on HELIX commits still fail at
+  `startup_failure` without executing Node jobs, and legacy Vercel
+  check hits a build-rate limit. **Render Labs is the intended host;
+  Vercel is NOT a HELIX release dependency.**
+- To establish more than static SQL/text assertions, deployed a
+  **pure Deno/TypeScript QA selftest** importing the actual HELIX domain
+  modules: research policy, paper simulator, risk presets/snapshots,
+  funding staging and Binance market/funding readers. Source:
+  `review/helix/qa-runtime-selftest/index.ts`.
+- **EXECUTED result: 22 / 22 PASS** on Supabase Charts RELEASE QA
+  `veto-helix-runtime-selftest-qa` version 4, by live HTTP GET.
+  Cases include risk modes, fake identity/leverage, position-size limits,
+  direction filter, stressed-book protective closes and stale-source
+  refusal, modeled funding debit/credit, duplicate/stale settlement,
+  closed-bar safety buffers, millisecond-offset historical funding, bad
+  `rateType`, and rejected 100-row truncated funding history.
+  One initial fixture incorrectly expected exactly 74 four-hour bars
+  at a boundary (actual 73 after a conservative 1500ms safety buffer);
+  updated the **test**, not the source policy. It then passed 22/22.
+  The QA selftest is **now JWT-protected, v5**, to prevent unattended
+  public execution. This is runtime unit coverage, NOT a full
+  `npm run test:helix`, React TSX build or browser E2E.
+- **LIVE public Binance network smoke from the actual Supabase QA
+  environment** was performed as a separate one-time read-only GET:
+  `veto-helix-public-source-smoke-qa` v1, source
+  `review/helix/qa-public-binance-source-smoke/index.ts`.
+  Both Binance USDⓈ-M market book/candles and settled funding history
+  returned **HTTP 451** (`PUBLIC_SOURCE_HTTP_451`,
+  `PUBLIC_FUNDING_HTTP_451`). No account keys, orders, DB activity,
+  user data or scheduler. This is an **active release blocker** for
+  direct Binance Futures market sourcing from this QA environment.
+  It does NOT establish the Render Labs or user-region result.
+  Do not evade regional/terms restrictions with uncontrolled proxies;
+  use an appropriately authorized data provider or verify eligible
+  intended hosting/market-data arrangement before re-enabling Paper.
+  The one-shot probe was replaced with inert HTTP 410,
+  JWT-protected QA version 2:
+  `review/helix/qa-public-binance-source-smoke/disabled.ts`.
+- HELIX QA Paper Worker **V7 deployed** with explicit provider
+  restriction classification and service-role risk-halt reason
+  `HELIX_QA_MARKET_SOURCE_RESTRICTED_451` or
+  `HELIX_QA_FUNDING_SOURCE_RESTRICTED_451`, rather than silently
+  inferring zero market data or settled funding. No new OPEN authority.
+  `HELIX_FUNDING_LEDGER_VERIFIED=false` stays hard-coded.
+  No worker POST run has been performed and no pilot/scheduler enabled.
+- Added test contracts v16 and v17 to `npm run test:helix`
+  (17 registered test files, still **NOT Node CI green**).
+  Source restrictions must be resolved before any integration pilot.
 
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI

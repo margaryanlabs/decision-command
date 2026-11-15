@@ -10,8 +10,8 @@
  * - NO user API keys, NO payment operations, NO real exchange orders.
  */
 import {createClient} from "npm:@supabase/supabase-js@2.111.0";
-import {captureBinanceHelixSnapshot} from "../../../src/domain/veto-helix-binance-feed.ts";
-import {captureHelixSettledFunding} from "../../../src/domain/veto-helix-funding-feed.ts";
+import {captureBinanceHelixSnapshot,HelixFeedError} from "../../../src/domain/veto-helix-binance-feed.ts";
+import {captureHelixSettledFunding,HelixFundingFeedError} from "../../../src/domain/veto-helix-funding-feed.ts";
 import {stageHelixPaperFunding} from "../../../src/domain/veto-helix-funding-staging.ts";
 import {parseHelixBoundRisk} from "../../../src/domain/veto-helix-runtime-risk.ts";
 import {evaluateHelixResearch} from "../../../src/domain/veto-helix-research.ts";
@@ -109,6 +109,7 @@ Deno.serve(async(request:Request)=>{
   // This remains QA-only and starts ONLY behind the private scheduler gate.
   const approved:HelixPaperRun[]=[];
   const fundingUnreconciled=new Set<string>();
+  const fundingAccessRestricted=new Set<string>();
   let fundingRecorded=0,fundingFailed=0;
   for(const discoveredRun of discovered){
     if(!discoveredRun.open){approved.push(discoveredRun);continue;}
@@ -173,14 +174,18 @@ Deno.serve(async(request:Request)=>{
         if(settlementState==="RECORDED")fundingRecorded++;
       }
       approved.push(authoritative.run);
-    }catch{
+    }catch(error){
       fundingFailed++;
+      const isRestricted=error instanceof HelixFundingFeedError&&
+        error.code==="PUBLIC_FUNDING_HTTP_451";
+      if(isRestricted)fundingAccessRestricted.add(discoveredRun.runId);
       fundingUnreconciled.add(discoveredRun.runId);
       // Explicit protection and owner-visible operator event. Never
       // treat unknown settlement history as permission to open trades.
       await db.rpc("vc_helix_paper_qa_operator_halt",{
         p_run_id:discoveredRun.runId,
-        p_reason:"HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
+        p_reason:isRestricted?"HELIX_QA_FUNDING_SOURCE_RESTRICTED_451":
+          "HELIX_QA_FUNDING_RECONCILIATION_UNAVAILABLE",
       });
       try{
         // Continue protective CLOSE on a healthy market quote with a
@@ -194,9 +199,18 @@ Deno.serve(async(request:Request)=>{
   const symbols=[...new Set(approved.map(r=>r.symbol))];
   const snapshot=new Map<string,Awaited<ReturnType<typeof captureBinanceHelixSnapshot>>>();
   const sourcesFailed:string[]=[];
+  const sourceRestrictedSymbols:string[]=[];
+  const restrictedMarket=new Set<string>();
   await Promise.all(symbols.map(async symbol=>{
     try{snapshot.set(symbol,await captureBinanceHelixSnapshot(symbol,10_000));}
-    catch{sourcesFailed.push(symbol);}
+    catch(error){
+      sourcesFailed.push(symbol);
+      if(error instanceof HelixFeedError&&
+         error.code==="PUBLIC_SOURCE_HTTP_451"){
+        restrictedMarket.add(symbol);
+        sourceRestrictedSymbols.push(symbol);
+      }
+    }
   }));
   let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
     withheldForFunding=0,haltedOnRiskContract=0;
@@ -212,7 +226,9 @@ Deno.serve(async(request:Request)=>{
       // No live trading keys or exchange actions exist in this worker.
       const halt=await db.rpc("vc_helix_paper_qa_operator_halt",{
         p_run_id:run.runId,
-        p_reason:"HELIX_QA_MARKET_DATA_UNAVAILABLE",
+        p_reason:restrictedMarket.has(run.symbol)?
+          "HELIX_QA_MARKET_SOURCE_RESTRICTED_451":
+          "HELIX_QA_MARKET_DATA_UNAVAILABLE",
       });
       const state=(halt.data as {state?:unknown}|null)?.state;
       if(!halt.error&&(state==="RISK_HALTED"||state==="ALREADY_HALTED"))
@@ -291,6 +307,9 @@ Deno.serve(async(request:Request)=>{
   return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     fundingRecorded,fundingFailed,
-    withheldForFunding,haltedOnRiskContract,sourcesFailed,policy:"PAPER_ONLY",liveOrders:false},
+    withheldForFunding,haltedOnRiskContract,sourcesFailed,
+    sourceRestrictedSymbols,
+    fundingAccessRestrictedRuns:fundingAccessRestricted.size,
+    policy:"PAPER_ONLY",liveOrders:false},
     failed||sourcesFailed.length||fundingFailed?503:200);
 });
