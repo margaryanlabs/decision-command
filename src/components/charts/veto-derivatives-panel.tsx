@@ -19,6 +19,7 @@ export function VetoDerivativesPanel({
   symbol: string; market: VetoMarket | null; enabled: boolean; ru: boolean;
 }) {
   const [state, setState] = useState<LoadState>({result:null,loading:false});
+  const [refreshKey, setRefreshKey] = useState(0);
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
     const tick = () => setClock(Date.now());
@@ -85,7 +86,7 @@ export function VetoDerivativesPanel({
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
     };
-  }, [symbol, eligible]);
+  }, [symbol, eligible, refreshKey]);
   // A tab left open during network loss must not keep advertising old OI as LIVE.
   const result = state.result && parseDerivativesEnvelope(state.result, symbol, clock)
     ? state.result : null;
@@ -107,9 +108,15 @@ export function VetoDerivativesPanel({
     {!eligible ? <p className="v67-derivatives-muted">{ru
       ? "Выберите BTC, ETH или SOL perpetual, чтобы изучить позиции и финансирование."
       : "Select BTC, ETH or SOL perpetual to review positioning and funding."}</p>
-      : !result?.rows.length ? <p className="v67-derivatives-muted">{ru
-          ? "Восстанавливаем поток деривативов. Повторная проверка идёт автоматически."
-          : "Reconnecting derivatives feeds. Automatic retry is active."}</p>
+      : !result?.rows.length ? <div className="v67-derivatives-recovery" role="status">
+          <p className="v67-derivatives-muted">{ru
+            ? "Восстанавливаем поток деривативов. Повторная проверка идёт автоматически."
+            : "Reconnecting derivatives feeds. Automatic retry is active."}</p>
+          <button type="button" disabled={state.loading}
+            onClick={() => setRefreshKey(value => value + 1)}>
+            {ru ? "Обновить сейчас" : "Retry now"}
+          </button>
+        </div>
       : <div className="v67-derivatives-rows">
           {result.rows.map(row =>
             <article key={row.venue} className="v67-derivatives-row">
