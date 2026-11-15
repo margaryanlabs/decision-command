@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchChartMidQuote } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
+import {v195QuoteSourceCaption,type V195SourceState} from "@/domain/veto-charts-v195-quote-presentation";
 
 type MidObservation = {
   symbol: string; value: number; at: number;
@@ -13,9 +14,10 @@ const MAX_MID_AGE_MS = INTERVAL_MS + REQUEST_LIMIT_MS;
 
 /** Independent tiny renderer: a mid update must never cause the huge candle
  * SVG and its intelligence overlays to rerender eight times per minute. */
-export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }: {
+export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, sourceState }: {
   symbol: string; enabled: boolean; ru: boolean;
   closedPrice: number | null; closedAt: number | null;
+  sourceState: V195SourceState;
 }) {
   const [quote, setQuote] = useState<MidObservation | null>(null);
   const [clock, setClock] = useState(0);
@@ -91,11 +93,18 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
   const rising = mid?.change === "up";
   const falling = mid?.change === "down";
   const displayPrice = mid?.value ?? closedPrice;
+  const closedUtc = closedAt != null && Number.isFinite(closedAt)
+    ? new Date(closedAt).toISOString() : null;
+  const caption = v195QuoteSourceCaption({
+    state:sourceState,midAvailable:!!mid,midEnabled:enabled,ru,
+  });
+  const hasClosedReference = mid != null &&
+    typeof closedPrice === "number" && Number.isFinite(closedPrice) && closedUtc != null;
   return <>
     <strong data-v18-last-price data-v53-mid-state={mid ? "fresh" : "unavailable"}
       data-v53-movement={mid?.change ?? "flat"}
       aria-label={mid ? (ru ? "Ориентировочная mid-цена " : "Indicative mid price ") + formatVetoPrice(mid.value) :
-        (ru ? "Последняя закрытая свеча " : "Last closed candle ") + formatVetoPrice(closedPrice)}>
+        caption + " " + formatVetoPrice(closedPrice)}>
       <span key={mid && (rising || falling) ? mid.at : symbol + ":static"}
         className={"v53-price-digits" + (rising ? " is-up" : falling ? " is-down" : "")}>
         {formatVetoPrice(displayPrice)}
@@ -110,13 +119,17 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt }:
         : (ru ? "Не получено подтверждённой mid-котировки. Число из закрытой свечи." :
             "No verified mid quote. Value comes from last closed candle.")}>
       <i aria-hidden="true"/>
-      {mid && ageMs != null ? "MID · Hyperliquid · " + Math.floor(ageMs / 1000) + (ru ? " с назад" : "s ago")
-        : (ru ? "Закрытая свеча · не live" : "Closed bar · not live")}
+      {caption}{mid && ageMs != null ? " · " + Math.floor(ageMs / 1000) + (ru ? " с назад" : "s ago") : null}
     </small>
-    <small className="v25-quote-clock" title={closedAt != null ? new Date(closedAt).toISOString() : ""}>
-      {closedAt != null && Number.isFinite(closedAt)
-        ? new Date(closedAt).toISOString().slice(5, 16).replace("T", " · ") + " UTC"
+    {hasClosedReference && <small className="v195-closed-reference"
+      data-v195-price-kind="closed" title={closedUtc ?? ""}>
+      <span>{ru?"СВЕЧА":"CLOSED"}</span>
+      <b>{formatVetoPrice(closedPrice)}</b>
+      <time dateTime={closedUtc ?? undefined}>{closedUtc?.slice(5,16).replace("T"," ") + " UTC"}</time>
+    </small>}
+    {!mid && <small className="v25-quote-clock" title={closedUtc ?? ""}>
+      {closedUtc ? closedUtc.slice(5,16).replace("T"," · ") + " UTC"
         : (ru ? "НЕТ ЗАКРЫТОЙ СВЕЧИ" : "NO CLOSED BAR")}
-    </small>
+    </small>}
   </>;
 }
