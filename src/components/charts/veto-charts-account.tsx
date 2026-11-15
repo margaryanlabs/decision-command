@@ -20,6 +20,7 @@ import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import {VetoChartsV187ProductWorkspace} from "./veto-charts-v187-product-workspace";
+import {VetoHelixCollection} from "./veto-helix-collection";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -717,10 +718,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p>Управление виртуальными стратегиями на основе подлинных серверных наблюдений. Реальных ордеров нет.</p></div>
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
+              <VetoHelixCollection ru={member?.locale!=="en"}
+                onMembership={()=>setTab("membership")} onExchange={()=>setTab("exchange")}
+                onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
+              <div id="vc-helix-existing-paper">
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
                   initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
+              </div>
             </section>:tab==="membership"?<section className="vc172-membership" aria-label="Подписка">
               <div className="vc111-panel-heading"><span><CreditCard size={21}/></span>
                 <div><small>VETO / MEMBERSHIP</small><h3>Подписка</h3>
