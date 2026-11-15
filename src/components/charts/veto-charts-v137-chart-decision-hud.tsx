@@ -1,8 +1,11 @@
 /** V137: compact, source-bound on-chart status. Never a trading command. */
-import {ChevronDown,Compass,ArrowUpRight,ShieldAlert} from "lucide-react";
+import {useRef} from "react";
+import {ChevronDown,Compass,ArrowUpRight,ShieldAlert,X} from "lucide-react";
 import type {ChartContext} from "@/domain/chart-intelligence";
 import type {ChartScenario} from "@/domain/chart-scenarios";
 import {buildV125DecisionSurface} from "@/domain/veto-charts-v125-decision-surface";
+import {buildV196DecisionReadout} from "@/domain/veto-charts-v196-decision-readout";
+import "./veto-charts-v196-decision-checks.css";
 import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
@@ -11,7 +14,9 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
 }){
+ const detailsRef=useRef<HTMLDetailsElement>(null);
  const data=buildV125DecisionSurface(context);
+ const readout=buildV196DecisionReadout(data,ru);
  const valid=data.state==="READY";
  const candidates=valid?[data.above,data.below].filter((s):s is ChartScenario=>
    !!s&&s.state==="CONDITIONAL"&&s.trigger!==null&&Number.isFinite(s.trigger)):[];
@@ -23,29 +28,54 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
    data.regime==="DOWN"?(ru?"Снижение":"Down"):
    data.regime==="RANGE"?(ru?"Диапазон":"Range"):"—"):"—";
- const reason=data.reason==="REPLAY"?(ru?"Историческая реконструкция":"Historical replay"):
-   data.reason==="HISTORICAL_PAN"?(ru?"Исторический участок":"Historical viewport"):
-   !valid?(ru?"Данные не подтверждены":"Source not verified"):
-   primary?(ru?"Есть условия, нет допуска к сделке":"Conditions exist; no trade approval"):
-   (ru?"Нет проверенных условий":"No verified conditions");
+ const closeHud=()=>{
+   detailsRef.current?.removeAttribute("open");
+   detailsRef.current?.querySelector("summary")?.focus();
+ };
  const renderCase=(s:ChartScenario|null,label:string)=>{
    const trigger=s?.trigger;
    return <div className="v137-hud-case" key={label}>
      <small>{label}</small>
      <strong>{trigger!=null&&valid?
        (s?.direction==="ABOVE"?"↑ ":"↓ ")+formatVetoPrice(trigger):"—"}</strong>
+     {s&&valid&&s.invalidation!==null&&Number.isFinite(s.invalidation)&&s.invalidation>0&&
+       <small className="v196-case-invalidation" title={ru?"Отмена сценария, не стоп-лосс":"Scenario invalidation, not stop-loss"}>
+         {ru?"Отмена гипотезы":"Scenario invalidation"}: {formatVetoPrice(s.invalidation)}
+       </small>}
      {s&&valid&&<button type="button" onClick={()=>onScenario(s)}>
        {ru?"На график":"On chart"}<ArrowUpRight size={12}/></button>}
    </div>;
  };
- return <details className="v137-chart-hud" data-v137-chart-hud
+ return <details ref={detailsRef} className="v137-chart-hud" data-v137-chart-hud
+   data-v196-decision-readout="conditional-only"
+   onKeyDown={e=>{if(e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>
    <summary><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
      <span>{regime}</span><ChevronDown size={13}/></summary>
    <div className="v137-chart-hud-panel">
+     <div className="v196-hud-panel-head">
+       <span>{ru?"РЕШЕНИЕ · ДОКАЗАТЕЛЬСТВА":"DECISION · EVIDENCE"}</span>
+       <button type="button" className="v196-hud-close" aria-label={ru?"Закрыть объяснение":"Close explanation"}
+         onClick={closeHud}><X size={15} aria-hidden="true"/></button>
+     </div>
      <div className="v137-hud-title"><ShieldAlert size={14}/>
        <strong>{ru?"ПОЧЕМУ БЕЗ СДЕЛКИ":"WHY NO TRADE"}</strong></div>
-     <p>{reason}</p>
+     <p>{readout.explanation}</p>
+     <div className="v196-decision-checks" data-v196-checks aria-label={ru?"Проверки торгового решения":"Decision verification checks"}>
+       {readout.checks.map(check=><div key={check.id} className="v196-decision-check"
+         data-v196-check={check.id} data-v196-status={check.status}>
+         <span className="v196-check-dot" aria-hidden="true"/>
+         <div>
+           <strong>{check.label}</strong>
+           <small>{check.detail}</small>
+         </div>
+         <b>{check.status==="observed"?(ru?"Срез есть":"Observed"):
+           check.status==="conditional"?(ru?"Условно":"Conditional"):
+           check.status==="pending"?(ru?"Требуется":"Required"):
+           check.status==="not_assessed"?(ru?"Нет допуска":"Not approved"):
+           (ru?"Недоступно":"Withheld")}</b>
+       </div>)}
+     </div>
      <div className="v137-hud-cases">
        {renderCase(primary,ru?"Ближайшее условие":"Nearest condition")}
        {renderCase(secondary,ru?"Альтернатива":"Alternative")}
@@ -71,7 +101,7 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
      </div>}
      <VetoChartsV138RiskBudget key={context.symbol+":"+context.interval}
        ru={ru} sourceReady={valid} above={data.above} below={data.below}/>
-     <div className="v137-hud-veto">WAIT · NO TRADE
+     <div className="v137-hud-veto">{readout.headline}
        <span>{ru?"Допуск к торговле не установлен":"Trade admission not established"}</span></div>
    </div>
  </details>;
