@@ -80,14 +80,20 @@ export async function fetchSpotQuote(venue:LiveVenue,mode:LiveMode,symbol:string
   if(j["retCode"]!==0)throw Error("VENUE_QUOTE_REJECTED");
   const item=obj(list(obj(j["result"])?.["list"])[0]);
   if(item?.["symbol"]!==symbol)throw Error("VENUE_SYMBOL_MISMATCH");
-  return checkedBidAsk(item["bid1Price"],item["ask1Price"],symbol,Date.now());
+  const observedAt=Number(j["time"]),now=Date.now();
+  if(!Number.isSafeInteger(observedAt)||observedAt>now+1000||now-observedAt>3000)
+   throw Error("VENUE_QUOTE_STALE");
+  return checkedBidAsk(item["bid1Price"],item["ask1Price"],symbol,observedAt);
  }
  const j=await requestJson(fetcher,base+"/api/v5/market/ticker?instId="+okxInstrument(symbol),
   mode==="testnet"?{headers:{"x-simulated-trading":"1"}}:{});
  if(j["code"]!=="0")throw Error("VENUE_QUOTE_REJECTED");
  const item=obj(list(j["data"])[0]);
  if(item?.["instId"]!==okxInstrument(symbol))throw Error("VENUE_SYMBOL_MISMATCH");
- return checkedBidAsk(item["bidPx"],item["askPx"],symbol,Date.now());
+ const observedAt=Number(item["ts"]),now=Date.now();
+ if(!Number.isSafeInteger(observedAt)||observedAt>now+1000||now-observedAt>3000)
+  throw Error("VENUE_QUOTE_STALE");
+ return checkedBidAsk(item["bidPx"],item["askPx"],symbol,observedAt);
 }
 async function privateRequest(
  venue:LiveVenue,mode:LiveMode,credentials:ExchangeCredentials,
@@ -371,9 +377,10 @@ export async function fetchSpotAvailableFunds(
   const balance=(coin:string)=>{
    const row=coins.find(x=>x?.["coin"]===coin);
    if(!row)return "0";
-   if(row["borrowAmount"]!==undefined&&Number(row["borrowAmount"])!==0)
-    throw Error("BORROWED_BALANCE_NOT_ALLOWED");
-   if(row["spotBorrow"]!==undefined&&Number(row["spotBorrow"])!==0)
+   if(typeof row["borrowAmount"]!=="string"||
+      typeof row["spotBorrow"]!=="string")
+    throw Error("ACCOUNT_BALANCE_INCOMPLETE");
+   if(Number(row["borrowAmount"])!==0||Number(row["spotBorrow"])!==0)
     throw Error("BORROWED_BALANCE_NOT_ALLOWED");
    if(row["unrealisedPnl"]!==undefined&&Number(row["unrealisedPnl"])!==0)
     throw Error("MARGIN_EXPOSURE_NOT_ALLOWED");
