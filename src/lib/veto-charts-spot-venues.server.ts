@@ -122,14 +122,17 @@ async function privateRequest(
    ...(method==="POST"?{body:payload}:{}),
   });
  }
- const ts=new Date().toISOString();
+ const now=Date.now(),ts=new Date(now).toISOString();
  const payload=method==="POST"?JSON.stringify(body):"";
  const query=method==="GET"?"?"+new URLSearchParams(body).toString():"";
  const signature=signOkx(credentials.apiSecret,ts,method,path+query,payload);
+ // OKX expTime prevents a delayed POST from matching after its deadline.
+ const expiry=method==="POST"&&path==="/api/v5/trade/order"?
+  {"expTime":String(now+2000)}:{};
  return requestJson(fetcher,base+path+query,{
   method,headers:{"OK-ACCESS-KEY":credentials.apiKey,"OK-ACCESS-SIGN":signature,
    "OK-ACCESS-TIMESTAMP":ts,"OK-ACCESS-PASSPHRASE":credentials.passphrase!,
-   "Content-Type":"application/json",
+   "Content-Type":"application/json",...expiry,
    ...(mode==="testnet"?{"x-simulated-trading":"1"}:{})},
   ...(method==="POST"?{body:payload}:{}),
  });
