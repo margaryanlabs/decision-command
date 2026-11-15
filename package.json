@@ -9,7 +9,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc --noEmit --pretty false",
-    "test:charts-live-spot": "node --experimental-strip-types --test tests/veto-charts-live-spot.test.mjs tests/veto-charts-spot-gates.test.mjs tests/veto-charts-order-reconciliation.test.mjs tests/veto-charts-dispatch-linearization.test.mjs tests/veto-charts-recovery-worker.test.mjs tests/veto-charts-order-suggestion.test.mjs tests/veto-charts-v196-recovery.test.mjs tests/veto-charts-v197-execution-incident.test.mjs tests/veto-charts-venue-ack-errors.test.mjs tests/veto-charts-venue-mocked-http.test.mjs",
+    "test:charts-live-spot": "node --experimental-strip-types --test tests/veto-charts-live-spot.test.mjs tests/veto-charts-spot-gates.test.mjs tests/veto-charts-order-reconciliation.test.mjs tests/veto-charts-dispatch-linearization.test.mjs tests/veto-charts-recovery-worker.test.mjs tests/veto-charts-order-suggestion.test.mjs tests/veto-charts-v196-recovery.test.mjs tests/veto-charts-v197-execution-incident.test.mjs tests/veto-charts-venue-ack-errors.test.mjs tests/veto-charts-venue-mocked-http.test.mjs tests/veto-charts-v199-atomic-revoke.test.mjs",
     "test:worker-syntax": "node scripts/check-veto-worker-python-syntax.mjs",
     "test:worker-ingestion": "node scripts/test-veto-ingestion-python.mjs",
     "test:firewall": "node --experimental-strip-types --test tests/decision-firewall.test.mjs",
