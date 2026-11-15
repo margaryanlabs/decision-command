@@ -187,21 +187,43 @@ BEGIN
   END IF;
 
   IF v_action='OPEN' THEN
-    IF r.status<>'RUNNING' OR
+    IF jsonb_typeof(p_event->'modeledFill') IS DISTINCT FROM 'object' OR
+       jsonb_typeof(p_event->'decision') IS DISTINCT FROM 'object' OR
+       r.status<>'RUNNING' OR
        (r.state_jsonb->'open') IS DISTINCT FROM 'null'::jsonb OR
        jsonb_typeof(p_next_state->'open')<>'object' OR
-       p_event->'modeledFill'->>'kind'<>'OPEN' OR
+       p_event->'modeledFill'->>'kind' IS DISTINCT FROM 'OPEN' OR
+       p_event->'decision'->>'state' IS NULL OR
        p_event->'decision'->>'state' NOT IN ('CANDIDATE_LONG','CANDIDATE_SHORT') OR
        p_next_state->'open'->>'decisionId'<>p_event->'decision'->>'id' OR
        p_event->'modeledFill'->>'decisionId'<>p_event->'decision'->>'id' OR
-       p_next_state->'open'->>'side'<>p_event->'modeledFill'->>'side' OR
+       p_next_state->'open'->>'side' IS DISTINCT FROM p_event->'modeledFill'->>'side' OR
+       p_next_state->'open'->>'side' NOT IN ('LONG','SHORT') OR
+       p_next_state->'open'->>'fundingUsd' IS DISTINCT FROM '0' OR
        (p_next_state->>'lastEntryEvidenceAt')::bigint <=
          (r.state_jsonb->>'lastEntryEvidenceAt')::bigint THEN
       RAISE EXCEPTION 'HELIX_OPEN_TRANSITION_INVALID';
     END IF;
     -- Internal double-entry control: the modeled opening fee must equal
     -- the cash debit; notional and position dimensions must reconcile.
-    IF (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
+    IF p_event->'modeledFill'->>'modeledPrice' IS NULL OR
+       p_event->'modeledFill'->>'quantity' IS NULL OR
+       p_event->'modeledFill'->>'notionalUsd' IS NULL OR
+       p_event->'modeledFill'->>'feeUsd' IS NULL OR
+       p_next_state->'open'->>'stop' IS NULL OR
+       p_next_state->'open'->>'entry' IS NULL OR
+       p_next_state->'open'->>'quantity' IS NULL OR
+       p_next_state->'open'->>'entryFeeUsd' IS NULL OR
+       p_next_state->'open'->>'openedAt' IS NULL OR
+       (p_next_state->'open'->>'openedAt')::bigint<>
+         (extract(epoch FROM p_capture_at)*1000)::bigint OR
+       ((p_next_state->'open'->>'side'='LONG' AND
+          (p_next_state->'open'->>'stop')::numeric>=
+          (p_next_state->'open'->>'entry')::numeric) OR
+        (p_next_state->'open'->>'side'='SHORT' AND
+          (p_next_state->'open'->>'stop')::numeric<=
+          (p_next_state->'open'->>'entry')::numeric)) OR
+       (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
        (p_event->'modeledFill'->>'quantity')::numeric<=0 OR
        (p_event->'modeledFill'->>'notionalUsd')::numeric<20 OR
        (p_event->'modeledFill'->>'feeUsd')::numeric<0 OR
@@ -230,16 +252,24 @@ BEGIN
       RAISE EXCEPTION 'HELIX_OPEN_FINANCIAL_INVARIANT';
     END IF;
   ELSIF v_action='CLOSE' THEN
-    IF jsonb_typeof(r.state_jsonb->'open')<>'object' OR
+    IF jsonb_typeof(p_event->'modeledFill') IS DISTINCT FROM 'object' OR
+       jsonb_typeof(r.state_jsonb->'open')<>'object' OR
        p_next_state->'open' IS DISTINCT FROM 'null'::jsonb OR
-       p_event->'modeledFill'->>'kind'<>'CLOSE' OR
+       p_event->'modeledFill'->>'kind' IS DISTINCT FROM 'CLOSE' OR
+       p_event->'modeledFill'->>'side' IS DISTINCT FROM
+         r.state_jsonb->'open'->>'side' OR
        p_event->'modeledFill'->>'decisionId'<>
           r.state_jsonb->'open'->>'decisionId' OR
        p_next_state->'lastEntryEvidenceAt' IS DISTINCT FROM
           r.state_jsonb->'lastEntryEvidenceAt' THEN
       RAISE EXCEPTION 'HELIX_CLOSE_TRANSITION_INVALID';
     END IF;
-    IF (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
+    IF p_event->'modeledFill'->>'modeledPrice' IS NULL OR
+       p_event->'modeledFill'->>'quantity' IS NULL OR
+       p_event->'modeledFill'->>'feeUsd' IS NULL OR
+       p_event->'modeledFill'->>'grossPnlUsd' IS NULL OR
+       p_event->'modeledFill'->>'netPnlUsd' IS NULL OR
+       (p_event->'modeledFill'->>'modeledPrice')::numeric<=0 OR
        (p_event->'modeledFill'->>'quantity')::numeric<=0 OR
        (p_event->'modeledFill'->>'feeUsd')::numeric<0 OR
        abs((p_event->'modeledFill'->>'quantity')::numeric -
