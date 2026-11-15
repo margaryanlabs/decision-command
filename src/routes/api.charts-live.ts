@@ -84,8 +84,12 @@ export const Route=createFileRoute("/api/charts-live")({
    }
    if(action==="connect"){
     const venue=body["venue"],mode=body["mode"],c=body["credentials"];
+    // Public browser requests may enroll TESTNET keys only.
+    // Live onboarding requires a distinct, audited server-approved workflow.
+    if(mode!=="testnet")
+     return reply({ok:false,code:"LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY"},403);
     if((venue!=="binance"&&venue!=="bybit"&&venue!=="okx")||
-       (mode!=="testnet"&&mode!=="live")||
+       mode!=="testnet"||
        !c||typeof c!=="object"||Array.isArray(c))
       return reply({ok:false,code:"INVALID_CONNECTION"},400);
     const cred=c as Record<string,unknown>;
