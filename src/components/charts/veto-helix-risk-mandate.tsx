@@ -35,7 +35,7 @@ const copy={
     dailyHalt:"Порог дневной остановки",peak:"Предел общей просадки",
     warning:"Сумма у стопа не гарантирована: гэп, задержка исполнения, ликвидация и ликвидность могут увеличить убыток.",
     restriction:"Стопы и общие лимиты потерь нельзя отключить; плечо не выше 1×.",
-    unsaved:"Настройки пока существуют только на экране, не сохранены в аккаунте и не влияют на торговлю.",
+    unsaved:"Капитал и расстояние до стопа — только локальный пример расчёта и не сохраняются в профиль риска."
     invalid:"Настройки не соответствуют правилам безопасности.",
     save:"Сохранить черновик",saving:"Сохраняю…",
     saved:"Сохранено в аккаунте",unsaved:"Черновик не сохранён",
@@ -63,7 +63,7 @@ const copy={
     dailyHalt:"Daily halt threshold",peak:"Peak drawdown limit",
     warning:"Planned stop loss is not guaranteed. Gaps, latency, liquidation and liquidity can increase losses.",
     restriction:"Stops and hard loss limits cannot be disabled; leverage remains at 1×.",
-    unsaved:"Changes remain on this screen, are not saved to your account and do not affect trading.",
+    unsaved:"Capital and stop distance are local illustrations, not stored as part of your risk profile."
     invalid:"Selection exceeds the safety mandate.",
     save:"Save account draft",saving:"Saving…",
     saved:"Saved to account",unsaved:"Draft not saved",
@@ -158,7 +158,6 @@ export function VetoHelixRiskMandate({ru}:Props){
         gross_exposure_pct:selection.grossExposurePct,
         symbols:[...selection.symbols],direction:selection.direction,
         status:"DRAFT",server_enforced:false,
-        last_edited_at:new Date().toISOString(),
       },{onConflict:"owner_user_id"}).select("owner_user_id,status,server_enforced").single();
       if(saved.error||!saved.data||saved.data.owner_user_id!==ownerId||
          saved.data.status!=="DRAFT"||saved.data.server_enforced!==false){
