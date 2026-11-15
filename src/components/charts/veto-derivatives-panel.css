@@ -22,3 +22,17 @@
 .v67-funding-insight strong{font-size:10px;letter-spacing:.11em}
 .v67-funding-insight p{font-weight:600;color:inherit}
 .v67-funding-insight small{color:#a3b0bc;line-height:1.5}
+
+
+/* V189: source limitations remain discoverable without covering live market facts. */
+.v67-derivatives-sources,.v67-derivatives-source-detail{
+  border-top:1px solid rgba(160,180,200,.13);padding-top:8px;min-width:0
+}
+.v67-derivatives-sources summary,.v67-derivatives-source-detail summary{
+  cursor:pointer;color:#a9afb7;font-size:10px;line-height:1.5
+}
+.v67-derivatives-sources p{margin:7px 0;color:#a9afb7;font-size:10px}
+.v67-derivatives-source-detail code{display:block;white-space:normal;overflow-wrap:anywhere;margin-top:6px;font-size:10px;color:#a9afb7}
+.v67-derivatives-head span{font-weight:650;color:#d7dce3}
+.v67-derivatives-row{border-color:rgba(134,52,62,.28);background:linear-gradient(145deg,#15171a,#101114)}
+@media(max-width:430px){.v67-derivatives-stats b{font-size:12px}}
