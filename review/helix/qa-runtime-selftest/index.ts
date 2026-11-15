@@ -259,6 +259,20 @@ async function runChecks():Promise<{total:number;passed:number;failures:{name:st
         null,null,{...bound(),riskPerTradePct:50});
       eq(x.action,"CLOSE","protective close despite bad profile");
     }],
+    ["unverified-funding-schedule-never-authorizes-cash-ledger",()=>{
+      const position=run({open:{...openPosition(),openedAt:T-5*H,quantity:2}});
+      const withOne=stageHelixPaperFunding(position,fundingPage("LONG"));
+      eq(withOne.accepted,true,"raw settlement model can be staged");
+      eq(withOne.proposals.length,1,"one hypothetical cashflow");
+      eq(withOne.fundingTimelineCompletelyVerified,false,
+        "one settlement is not independently complete history");
+      eq(withOne.databaseCommitted,false,"staged is never a journal write");
+      const emptyPage={...fundingPage("LONG"),settled:[]};
+      const withoutAny=stageHelixPaperFunding(position,emptyPage);
+      eq(withoutAny.fundingTimelineCompletelyVerified,false,
+        "empty public page is not independent schedule attestation");
+      eq(withoutAny.databaseCommitted,false,"no commit on empty page");
+    }],
     ["paper-funding-not-exchange-cash-long",()=>{
       const r=run({open:{...openPosition(),openedAt:T-5*H,stop:95,quantity:2}});
       const staged=stageHelixPaperFunding(r,fundingPage("LONG"));
