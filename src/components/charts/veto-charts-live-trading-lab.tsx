@@ -25,6 +25,7 @@ type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrd
  exchangeOrderId?:string|null;notionalUsdt?:number;
  quotedBid?:number;quotedAsk?:number;note?:string;
  quote?:{symbol:string;bid:number;ask:number;observedAt:number};
+ suggestion?:{quantity:string;limitPrice:string;targetUsdt:"20"}|null;
  balances?:{venue:Venue;symbol:string;freeBase:string;freeUsdt:string;observedAt:number};
  status?:{state:string;executedQuantity:string|null}};
 type Intent={venue:Venue;mode:"testnet";symbol:string;side:"BUY"|"SELL";
@@ -136,7 +137,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [accountId,setAccountId]=useState("");
  const [symbol,setSymbol]=useState("BTCUSDT");
  const [side,setSide]=useState<"BUY"|"SELL">("BUY");
- const [qty,setQty]=useState("0.001");
+ const [qty,setQty]=useState("");
  const [limitPrice,setLimitPrice]=useState("");
  const [marketQuote,setMarketQuote]=useState<ApiResult["quote"]|null>(null);
  const [accountBalances,setAccountBalances]=useState<ApiResult["balances"]|null>(null);
@@ -215,11 +216,22 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const getQuote=()=>void perform(async()=>{
   if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
   clearPreview();
-  const r=await requestExchange({action:"quote",accountId:active.id,symbol});
+  const r=await requestExchange({action:"quote",accountId:active.id,symbol,side});
   if(!r.ok||!r.quote)throw Error(r.code??"QUOTE_UNAVAILABLE");
-  setMarketQuote(r.quote);setLimitPrice(String(side==="BUY"?r.quote.ask:r.quote.bid));
-  setMessage(t(ru,"Котировка загружена, проверьте количество.",
-   "Quote received. Check the quantity."));
+  setMarketQuote(r.quote);
+  if(r.suggestion){
+   setQty(r.suggestion.quantity);
+   setLimitPrice(r.suggestion.limitPrice);
+   setMessage(t(ru,
+    "Биржа подтвердила шаг цены и объёма. Предложен тестовый ордер примерно на $20; проверьте перед отправкой.",
+    "Venue tick and lot sizes checked. A ~$20 test order is suggested; review before sending."));
+  }else{
+   setQty("");
+   setLimitPrice(String(side==="BUY"?r.quote.ask:r.quote.bid));
+   setMessage(t(ru,
+    "Котировка получена, но биржа не позволила подобрать безопасный объём. Ордер не подготовлен.",
+    "Quote received, but no safe quantity could be suggested. Order is not prepared."));
+  }
  });
  const getBalances=()=>void perform(async()=>{
   if(!active)throw Error("ACCOUNT_NOT_AVAILABLE");
@@ -392,20 +404,20 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
      <div className="vc-ex-field-card"><header><span>01</span><strong>{t(ru,"Параметры теста","Test parameters")}</strong></header>
       <label>{t(ru,"Тестовый аккаунт","Testnet account")}
        <select value={accountId} disabled={busy||!readyConnections.length}
-        onChange={e=>{setAccountId(e.target.value);clearPreview();setAccountBalances(null);setLastOrderId("");}}>
+        onChange={e=>{setAccountId(e.target.value);clearPreview();setQty("");setLimitPrice("");setAccountBalances(null);setLastOrderId("");}}>
         {!readyConnections.some(c=>c.status==="TESTNET_ACTIVE")&&<option value="">{t(ru,"Нет активных ключей","No active keys")}</option>}
         {readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").map(c=>
          <option key={c.id} value={c.id}>{CATALOG.find(e=>e.id===c.venue)?.name} · TESTNET</option>)}
        </select></label>
       <div className="vc-ex-two">
        <label>{t(ru,"Рынок","Market")}
-        <select value={symbol} onChange={e=>{setSymbol(e.target.value);clearPreview();setAccountBalances(null);setLimitPrice("");}}>
+        <select value={symbol} onChange={e=>{setSymbol(e.target.value);clearPreview();setAccountBalances(null);setQty("");setLimitPrice("");}}>
          <option value="BTCUSDT">BTC / USDT</option>
          <option value="ETHUSDT">ETH / USDT</option>
          <option value="SOLUSDT">SOL / USDT</option>
         </select></label>
        <label>{t(ru,"Действие","Side")}
-        <select value={side} onChange={e=>{setSide(e.target.value as "BUY"|"SELL");clearPreview();setLimitPrice("");}}>
+        <select value={side} onChange={e=>{setSide(e.target.value as "BUY"|"SELL");clearPreview();setQty("");setLimitPrice("");}}>
          <option value="BUY">BUY</option><option value="SELL">SELL</option>
         </select></label></div>
       <div className="vc-ex-two">
