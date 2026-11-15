@@ -56,8 +56,40 @@ async function requestJson(fetcher:Fetcher,url:string,init:RequestInit={}):Promi
  const response=await fetcher(url,{...init,cache:"no-store",redirect:"error",
   signal:AbortSignal.timeout(8500)});
  if(!response.ok)throw Error("VENUE_HTTP_UNAVAILABLE");
- const raw=await response.text();
- if(raw.length>64_000)throw Error("VENUE_RESPONSE_OVERSIZE");
+ // Reject oversized bodies before buffering them. Exchange endpoints are
+ // untrusted network boundaries, including when a provider returns HTTP 200.
+ const advertised=response.headers?.get("content-length");
+ if(advertised!==null&&advertised!==undefined){
+  if(!/^\d{1,12}$/.test(advertised)||Number(advertised)>64_000)
+   throw Error("VENUE_RESPONSE_OVERSIZE");
+ }
+ let raw:string;
+ if(response.body&&typeof response.body.getReader==="function"){
+  // Stream in bounded chunks. Chunked Transfer-Encoding has no
+  // Content-Length and must not force unbounded response.text() allocation.
+  const reader=response.body.getReader(),chunks:Uint8Array[]=[];
+  let total=0;
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    total+=value.byteLength;
+    if(total>64_000){
+     await reader.cancel().catch(()=>{});
+     throw Error("VENUE_RESPONSE_OVERSIZE");
+    }
+    chunks.push(value);
+   }
+  }finally{reader.releaseLock();}
+  const bytes=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  try{raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+  catch{throw Error("VENUE_INVALID_RESPONSE");}
+ }else{
+  // Legacy fixture fetchers without a native stream remain supported.
+  raw=await response.text();
+  if(raw.length>64_000)throw Error("VENUE_RESPONSE_OVERSIZE");
+ }
  let payload:unknown;
  try{payload=JSON.parse(raw);}catch{throw Error("VENUE_INVALID_RESPONSE");}
  const data=obj(payload);
