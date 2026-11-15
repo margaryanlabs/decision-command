@@ -102,6 +102,11 @@ begin
  return 'RESERVED';
 end;
 $$;
+-- Exact versioned function ACL, also rolled back.
+REVOKE ALL ON FUNCTION pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)
+ FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)
+ TO service_role;
 INSERT INTO pg_temp.vc_live_exchange_accounts(id,owner_id,venue,mode,status) VALUES
  ('11111111-1111-4111-8111-111111111111','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','binance','testnet','TESTNET_ACTIVE'),
  ('11111111-1111-4111-8111-111111111112','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bybit','testnet','TESTNET_ACTIVE'),
@@ -110,6 +115,15 @@ INSERT INTO pg_temp.vc_live_exchange_accounts(id,owner_id,venue,mode,status) VAL
 DO $qa$
 DECLARE r text;
 BEGIN
+if pg_catalog.has_function_privilege('anon',
+ 'pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)','EXECUTE')
+ then raise exception 'QA ANON may execute restricted function'; end if;
+if pg_catalog.has_function_privilege('authenticated',
+ 'pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)','EXECUTE')
+ then raise exception 'QA authenticated may execute restricted function'; end if;
+if not pg_catalog.has_function_privilege('service_role',
+ 'pg_temp.vc_live_reserve_spot_order_v202(uuid,uuid,text,uuid,text,text,numeric,numeric,numeric)','EXECUTE')
+ then raise exception 'QA service_role lacks function EXECUTE'; end if;
 r:=pg_temp.vc_live_reserve_spot_order_v202('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'11111111-1111-4111-8111-111111111111'::uuid,'veto_ownerA000001','dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,'BTCUSDT','BUY',0.001,20000,20);
 if r<>'RESERVED' then raise exception 'QA owner_a_initial: expected RESERVED, got %',r; end if;
 r:=pg_temp.vc_live_reserve_spot_order_v202('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,'11111111-1111-4111-8111-111111111111'::uuid,'veto_ownerA000001','dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,'BTCUSDT','BUY',0.001,20000,20);
@@ -139,6 +153,6 @@ if r<>'UNRESOLVED_EXCHANGE_INCIDENT'
  then raise exception 'QA second-account incident must block owner: %',r; end if;
 END
 $qa$;
-SELECT 'PASS' AS qa_status,9 AS checked_cases,
+SELECT 'PASS' AS qa_status,12 AS checked_cases,
  (SELECT COUNT(*) FROM pg_temp.vc_live_order_intents) AS synthetic_reserved_rows;
 ROLLBACK;
