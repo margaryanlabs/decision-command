@@ -16,6 +16,13 @@ VALUES('90000000-0000-4000-8000-000000000061',
   'QA admission circuit proof',clock_timestamp()+interval '1 hour',
   'CONSUMED',clock_timestamp(),'a0000000-0000-4000-8000-000000000061');
 
+INSERT INTO public.vc_helix_paper_risk_snapshots(
+ run_id,owner_user_id,mode,risk_per_trade_pct,daily_stop_pct,
+ gross_exposure_pct,symbols,direction,source_draft_edited_at,
+ peak_drawdown_pct,max_trades_per_day,maximum_holding_hours,
+ maximum_spread_bps,minimum_book_depth_usd)
+VALUES('a0000000-0000-4000-8000-000000000061','90000000-0000-4000-8000-000000000061','BALANCED',0.1,1,12,
+ ARRAY['BTC']::text[],'BOTH',clock_timestamp(),4,2,48,9,200000);
 DO $guard$
 DECLARE
   rid uuid:='a0000000-0000-4000-8000-000000000061';
