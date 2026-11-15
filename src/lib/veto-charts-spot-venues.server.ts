@@ -353,7 +353,7 @@ export async function fetchSpotAvailableFunds(
  let freeBase:string,freeUsdt:string;
  if(venue==="binance"){
   const j=await privateRequest(venue,mode,credentials,"GET","/api/v3/account",{},fetcher);
-  if(j["canTrade"]!==true||j["canWithdraw"]===true)
+  if(j["canTrade"]!==true)
    throw Error("EXCHANGE_ACCOUNT_PERMISSION_DENIED");
   const assets=list(j["balances"]).map(obj);
   const balance=(coin:string)=>{
