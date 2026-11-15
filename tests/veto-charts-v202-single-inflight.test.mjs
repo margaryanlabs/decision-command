@@ -54,3 +54,18 @@ test("V202 one-inflight safety lock is owner-wide, not per venue or session",()=
  assert.match(sql,/COOLDOWN/);
  assert.match(sql,/on conflict\(owner_id,client_order_id\) do nothing/);
 });
+
+test("V202 QA fixture is reproducible, role-restricted and explicitly rollback-only",()=>{
+ const fixture=read("../review/charts/v202-owner-single-inflight-rollback-qa.sql");
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_exchange_accounts/);
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_order_intents/);
+ assert.match(fixture,/CREATE TEMP TABLE vc_live_exchange_incidents/);
+ assert.match(fixture,/REVOKE ALL ON FUNCTION pg_temp\.vc_live_reserve_spot_order_v202/);
+ assert.match(fixture,/GRANT EXECUTE ON FUNCTION pg_temp\.vc_live_reserve_spot_order_v202/);
+ assert.match(fixture,/has_function_privilege\('anon'/);
+ assert.match(fixture,/has_function_privilege\('authenticated'/);
+ assert.match(fixture,/has_function_privilege\('service_role'/);
+ assert.match(fixture,/12 AS checked_cases/);
+ assert.match(fixture,/ROLLBACK;\s*$/);
+ assert.doesNotMatch(fixture,/DROP TABLE public\.|CREATE TABLE public\.|COMMIT;/);
+});
