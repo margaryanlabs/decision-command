@@ -12,6 +12,12 @@ test("HELIX Command Center reads authenticated Charts owner rows, never fake per
   assert.match(source,/eq\("run_id",active\.id\)/);
   assert.match(source,/vc_helix_paper_runs/);
   assert.match(source,/vc_helix_paper_ticks/);
+  assert.match(source,/\^helix_funding_\(BTC\|ETH\|SOL\)_\\d\{13\}\$/);
+  assert.doesNotMatch(source,/helix_funding_\(BTC\|ETH\|SOL\)_\\\\d\{13\}/);
+  for(const variable of ["r","s","ev","f","fill","decision","open","state"]){
+    const unsafe=new RegExp("\\\\b"+variable+"\\\\.(?:id|runId|ownerId|symbol|modeledFill|funding_rate|rateType|sequence)");
+    assert.doesNotMatch(source,unsafe,"Unsafe dynamic JSON dot access: "+variable);
+  }
   assert.match(source,/LEDGER_NOT_READY/);
   assert.match(source,/sourceIndependentlyAttested|Hash-linked journal|Хеш-последовательность/);
   assert.doesNotMatch(source,/placeOrder|executeOrder|localStorage|service_role|secretKey/);
