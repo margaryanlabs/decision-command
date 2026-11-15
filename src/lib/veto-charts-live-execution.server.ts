@@ -73,6 +73,21 @@ export async function connectChartsExchange(args:{
 }){
  if(!safeId(args.ownerId)||!chartsTradingReady(args.mode))
   return {ok:false,code:"TRADING_DISABLED"} as const;
+ // Rotating keys while an order is unresolved can permanently lose the
+ // ability to reconcile it. Check before validating or replacing a key.
+ const existing=await db().from("vc_live_exchange_accounts")
+  .select("id").eq("owner_id",args.ownerId)
+  .eq("venue",args.venue).eq("mode",args.mode).maybeSingle();
+ if(existing.error)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
+ if(existing.data){
+  const pending=await db().from("vc_live_order_intents")
+   .select("id",{count:"exact",head:true})
+   .eq("owner_id",args.ownerId).eq("account_id",existing.data.id)
+   .in("state",["RESERVED","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"]);
+  if(pending.error)return {ok:false,code:"ORDER_STATE_UNAVAILABLE"} as const;
+  if((pending.count??0)>0)
+   return {ok:false,code:"KEY_ROTATION_BLOCKED_OPEN_ORDERS"} as const;
+ }
  if(!await verifySpotCredentials(args.venue,args.mode,args.credentials))
   return {ok:false,code:"EXCHANGE_CREDENTIALS_NOT_VERIFIED"} as const;
  const fingerprint=createHash("sha256").update(args.credentials.apiKey).digest("hex");
