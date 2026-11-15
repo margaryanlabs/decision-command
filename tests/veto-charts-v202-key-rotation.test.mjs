@@ -56,3 +56,10 @@ test("V202 real-money release remains closed during credential handling",()=>{
  assert.match(api,/LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY/);
  assert.match(api,/LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY/);
 });
+
+test("V202 unexpected exchange exception strings never appear in the UI",()=>{
+ assert.match(ui,/Object\.prototype\.hasOwnProperty\.call\(RU_ERRORS,candidate\)/);
+ assert.match(ui,/code=Object\.prototype\.hasOwnProperty/);
+ assert.doesNotMatch(ui,/RU_ERRORS\[code\]\?\?code/);
+ assert.match(ui,/SERVICE_UNAVAILABLE/);
+});
