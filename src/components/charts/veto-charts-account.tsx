@@ -2,7 +2,7 @@ import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "@tanstack/react-router";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
@@ -20,6 +20,7 @@ import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import {VetoChartsV187ProductWorkspace} from "./veto-charts-v187-product-workspace";
+import {VetoHelixCollection} from "./veto-helix-collection";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -31,6 +32,8 @@ import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
 
 const VetoChartsExchangeReadOnly=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsExchangeReadOnly})));
+const VetoChartsLiveTradingLab=lazy(()=>import("./veto-charts-live-trading-lab")
+  .then(x=>({default:x.VetoChartsLiveTradingLab})));
 const VetoChartsWatchCenter=lazy(()=>import("./veto-charts-v127-watch-center")
   .then(m=>({default:m.VetoChartsWatchCenter})));
 const VetoChartsPaperPulse=lazy(()=>import("./veto-charts-paper-pulse").then(m=>({default:m.VetoChartsPaperPulse})));
@@ -120,7 +123,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const params=new URLSearchParams(window.location.search);
     if(params.getAll("view").length!==1)return "overview";
     const tab=params.get("view");
-    return tab==="bots"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
+    return tab==="bots"||tab==="exchange"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
   });
   const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
     // Untrusted run query is merely a selection request: the existing
@@ -132,6 +135,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       ids.length===1&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?id:null;
   });
   const [mobileMore,setMobileMore]=useState(false);
+  const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
 
@@ -632,6 +636,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
               <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
               <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
+              <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Биржи · API</button>
               <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite</Link>
                <Link to="/academy"><BookOpen size={18}/>Академия</Link>
               <Link to="/community"><Users size={18}/>Сообщество</Link>
@@ -717,10 +722,21 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <p>Управление виртуальными стратегиями на основе подлинных серверных наблюдений. Реальных ордеров нет.</p></div>
                 <span><LockKeyhole size={15}/> Real trading закрыт</span>
               </header>
+              <div className="vc-ex-bot-integration-cta">
+                <span><Link2 size={18}/> Real Trading · Exchange Connections</span>
+                <p>Подключения Binance, Bybit, OKX и подготовка перехода Paper → Real.
+                  Реальное исполнение до отдельной сертификации выключено.</p>
+                <button type="button" onClick={()=>setTab("exchange")}>Мои биржи <ArrowRight size={15}/></button>
+              </div>
+              <VetoHelixCollection ru={member?.locale!=="en"}
+                onMembership={()=>setTab("membership")} onExchange={()=>setTab("exchange")}
+                onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
+              <div id="vc-helix-existing-paper">
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
                   initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
               </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
+              </div>
             </section>:tab==="membership"?<section className="vc172-membership" aria-label="Подписка">
               <div className="vc111-panel-heading"><span><CreditCard size={21}/></span>
                 <div><small>VETO / MEMBERSHIP</small><h3>Подписка</h3>
@@ -735,8 +751,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <div className="vc111-empty-hint">Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
               <VetoChartsQuantLab/>
-            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем подключение биржи…</p>}>
-              <VetoChartsExchangeReadOnly/>
+            </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
+              {member?<VetoChartsLiveTradingLab key={member.user.id} ru={member.locale!=="en"}
+                 onOpenPaper={()=>setTab("bots")}/>:
+                <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
+              <details className="vc-ex-legacy-readonly" onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>
+                <summary>Legacy / Read-only portfolio view <ChevronRight size={14}/></summary>
+                {legacyExchangeOpen&&<VetoChartsExchangeReadOnly/>}
+              </details>
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
                 <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
@@ -801,6 +823,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       </section>
     </div>
     <footer className="vc73-bottom"><span>© VETO CHARTS · MARGARYAN LABS</span>
-      <span>READ-ONLY RESEARCH · NO TRADE EXECUTION</span></footer>
+      <span>{import.meta.env["VITE_VETO_CHARTS_LIVE_TESTNET_UI"]==="true"
+        ?"REAL-MONEY TRADING DISABLED · TESTNET LAB":"READ-ONLY RESEARCH · NO TRADE EXECUTION"}</span></footer>
   </main>;
 }

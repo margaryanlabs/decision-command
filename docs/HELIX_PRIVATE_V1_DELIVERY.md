@@ -1,0 +1,316 @@
+# VETO HELIX PRIVATE / V1 — Isolated delivery charter
+Date: 2026-11-15
+Branch: `feat/helix-private-bot-collection-v1-20261115`
+Base: `feat/veto-charts-v191-terminal-density-and-paper-brand-20261115`
+Status: **RESEARCH + UI PREVIEW; NOT PRODUCTION / NOT FOR SALE**
+
+## Product contract
+HELIX PRIVATE is one premium, independently verifiable trading research product,
+not a cosmetic rename of the existing VETO_GUARDED Paper protocol.
+
+- Standard VETO bot collection: Velocity, Range Break, Mean Return, Guarded Fusion.
+  They keep their existing server Paper provenance and their actual history.
+- HELIX: a separate adaptive candidate evaluator using prior closed 1d/4h bars,
+  deterministic regime classification, potential long/short **candidates**,
+  spread/depth/funding/cost checks, position risk sizing and a reasoned WAIT.
+- HELIX has no independently proven edge, authorizes no paper fill, sends no order.
+- $149/month is **proposed** total membership (including Pro); $129/month for first
+  100 Founding Members for first 12 uninterrupted months is a **proposal**.
+- First-year cap: **500 unique paid people, not 500 concurrent sessions**.
+  Neither sold seats nor remaining seats may be invented. The trial-first cohort
+  of 50 is a planned subgroup of the same cap, not an additional 50.
+
+## Visual direction — immutable for this delivery
+Carbon #0c0d0f; panels #151619; oxblood #632b32 / #934b4d; steel #a3a4ab;
+warm white #f4f3f1. No purple, neon, orange, gold or fake profitable charts.
+Use restrained typescale, usable mobile hierarchy, real disclosure text.
+HELIX gets a distinct editorial hero and double-helix line motif.
+Bot Collection is embedded above the existing Paper Bot: do not replace it.
+
+## Delivered in this isolated branch
+1. `src/domain/veto-helix-research.ts`: deterministic point-in-time
+   research-only evaluator, risk and cost veto, long/short research candidates.
+2. `src/domain/veto-helix-catalog.ts`: unique HELIX identity, proposed
+   membership, venue connector readiness with all order routing blocked.
+3. `src/domain/veto-helix-history.ts`: deterministic replay of separately recorded
+   HELIX paper receipts (candidate/entry/mark/funding/close). Rejects duplicate,
+   future, out-of-order, cross-run or partially unreconciled events; does NOT
+   claim independent source attestation or actual exchange execution.
+4. `src/components/charts/veto-helix-collection.tsx` and CSS: premium
+   research collection, HELIX detail view, capacity proposal, venue states.
+5. `src/components/charts/veto-charts-account.tsx`: minimal account insert
+   in existing Bots tab with actual Paper Bot and journal left unchanged.
+6. `tests/veto-helix-private-v1.test.mjs`: negative/positive safety gates;
+   npm script `test:helix`, build precheck.
+
+## P2 preliminary implementation (Nov 15, separate commits)
+- `src/domain/veto-helix-paper-simulator.ts`: deterministic one-position
+  forward Paper LONG/SHORT state transitions, observed adverse book execution,
+  hard 0.25% per-decision risk cap, portfolio drawdown halt, protective
+  exits on price gaps and operator-halt, stale quote refusal, identical 4H
+  evidence anti-reentry, separate explicit modeled funding settlement.
+  This is a **simulator**, not an exchange / margin engine.
+- `src/domain/veto-helix-binance-feed.ts`: read-only Binance USDⓈ-M
+  open REST data adapter; 1D/4H closed bars, real depth timestamps, published
+  last funding-rate proxy and modeled cost assumptions; geo-block/rate-limit
+  failures fail closed. Never claims futures account connectivity.
+- `supabase/functions/veto-helix-paper-worker/index.ts`: separate
+  operator-only *disabled-by-default* prospective runner with Charts project
+  pin, a private scheduler token and planned atomic compare-and-swap RPCs.
+  Not scheduled/deployed. Does not invoke the current spot-only Paper worker.
+- `docs/HELIX_PAPER_STORAGE_SQL_PROPOSAL.sql`: **review-only SQL** for
+  owner-scoped Charts-only events + server-only CAS and hash chain. It is
+  deliberately NOT placed in a migrations folder or applied to any DB.
+- `tests/veto-helix-paper-runner-v2.test.mjs`: point-in-time Binance fixture,
+  stale sources, SHORT/stop/funding, risk, reentry and project-isolation checks.
+- Supabase read-only verification: Charts project `zomtqhwbkzvgbaxfzxvs`
+  has existing Paper and billing tables, but no `vc_helix%` tables yet.
+- **Unverified**: CI on this PR currently reports GitHub Actions
+  `startup_failure`, not a passing Node/TS/build. No UX browser QA or
+  independent strategy backtest has been executed.
+
+### Necessary before the P2 engine is real
+1. Independently review `docs/HELIX_PAPER_STORAGE_SQL_PROPOSAL.sql`,
+   including integration of an atomic settled funding ledger, SQL risks,
+   source timestamps and user access; generate a proper migration via CLI.
+2. Apply and QA on the separate Charts QA database only, with two-owner
+   isolation and restart/replay tests; do NOT touch the production Charts DB.
+3. Enable a secure private scheduler, worker health alerts, paper pilot
+   provisioning and outage recovery only after QA. Test API/clock/fee
+   semantics, funding completeness and portfolio limits.
+4. Design the actual autonomous HELIX operator dashboard; currently the
+   collection is research-only and shows no invented performance history.
+5. 6-month independent forward proof is still in the future. No claim of
+   realized/live profitability is permitted.
+
+## QA deployment record / 2026-11-15 (verified)
+- Isolated QA project: `veto-charts-release-qa` /
+  `gwkuwnjwlquolcnwlxug`; distinct from production Charts
+  `zomtqhwbkzvgbaxfzxvs` and institutional Intelligence.
+- Eight installed **QA-only** migrations:
+  1. `20261115115126_helix_paper_qa_owner_rls_receipt_v1`:
+     owner-scoped runs/ticks, service-role-only atomic receipt and hash chain;
+     mirrored at `review/helix/qa-migration-20261115115126.sql`
+  2. `20261115124105_helix_paper_qa_financial_invariants_v2`:
+     financial double-entry checks for OPEN/CLOSE, no capital mutation on
+     WAIT/MARK/HALT, anti-reentry; mirrored at
+     `review/helix/qa-financial-invariants-v2-20261115124105.sql`
+  3. `20261115124859_helix_paper_qa_operator_pilot_gate_v3`:
+     disabled-by-default operator-invited pilot, 12-run QA cap,
+     verified user and owner scopes, service-only risk halt with
+     separate owner-visible operator audit;
+     source `review/helix/qa-operator-pilot-v3.sql`
+  4. `20261115130109_helix_paper_qa_worker_admission_v4`:
+     both worker run selection and every new Paper OPEN require a consumed
+     owner-bound invite AND operator gate enabled. Existing open Paper
+     positions remain eligible for protective monitoring after shutdown;
+     source `review/helix/qa-worker-admission-v4.sql`
+  5. `20261115132855_helix_paper_qa_atomic_modeled_funding_v5`:
+     owner-scoped historical modeled funding, one event per run/settlement,
+     atomic signed LONG/SHORT cashflow, shared Paper receipt sequence and
+     hash-chain; source `review/helix/qa-funding-ledger-v5.sql`
+  6. `20261115134355_helix_paper_qa_funding_idempotence_v6`:
+     later public source captures of the same economic event deduplicate by
+     immutable funding timestamp/rate/mark, preserving the original digest;
+     source `review/helix/qa-funding-idempotence-v6.sql`
+  7. `20261115143550_helix_paper_qa_chain_integrity_v7`:
+     read-only service-role verifier recalculates SHA-256 chains across
+     ordinary Paper and modeled funding ticks, checks funding math,
+     event chronology and both run/funding head counts;
+     source `review/helix/qa-chain-integrity-v7.sql`
+  8. `20261115143802_helix_paper_qa_run_head_audit_v8`:
+     detects unreceipted current balance/status mutation, allowing only
+     owner-linked and audited operator RISK_HALT after the latest tick;
+     source `review/helix/qa-chain-run-head-v8.sql`
+  None is in the production autodeploy migration folder.
+- **Actual transaction QA proof (all rolled back)**:
+  - Two independent synthesized user identities each saw only their own
+    run and tick; a third identity saw neither; anonymous access blocked
+  - CAS first WAIT was recorded, replay recognized as DUPLICATE,
+    cross-owner state substitution rejected, hash continuity checked
+  - Full SQL journal `WAIT → OPEN → CLOSE` was recorded/reconciled
+    with actual Postgres calculation, sequence=3, coherent account cash
+    and hash chain. Test is reproducible in
+    `review/helix/qa-transactional-smoke.sql`
+  - Disabled QA pilot gate rejected enrollment; a temporary, invite-approved
+    Paper run was created, duplicate enrollment blocked, service halt and
+    one append-only operator intervention confirmed. Repeating halt was
+    idempotent. Test in `review/helix/qa-pilot-operator-smoke.sql`
+  - New V4 rollback-only test proved disabled gate bars both queue selection
+    and direct RPC Paper OPEN, enabled+invited RUNNING appears in queue,
+    and disabled gate still retains an OPEN or RISK_HALTED position until
+    it is flat. Source `review/helix/qa-worker-admission-smoke-v4.sql`
+  - Full synthetic WAIT→OPEN→CLOSE integration fixture was rerun successfully
+    against the new admission gate using a rolled-back consumed invite
+  - V5/v6 LONG funding synthetic QA: modeled cash 10000 → 9999.98 →
+    10000.02, duplicate rejection, re-capture from different digest,
+    identical shared ordinal/hash chain after later market MARK, and
+    two-owner funding RLS all PASS; see
+    `review/helix/qa-funding-transactional-smoke-v5.sql`
+  - V5/v6 SHORT funding synthetic QA: positive rate credits SHORT;
+    negative rate debits SHORT; mature timestamp and Regular rate required,
+    duplicate after unrelated later settlement still idempotent; see
+    `review/helix/qa-funding-short-negative-v5.sql`
+  - V7/v8 independent run replay: two funding events plus a normal
+    market tick passed `CHAIN_VERIFIED`. Edited payload with unchanged
+    digest returned `BROKEN_HASH_OR_PROTOCOL` at ordinal 3; unreceipted
+    status mutation returned `UNLOGGED_RUN_STATE_MUTATION`. An audited
+    service-role operator RISK_HALT was correctly accepted by the verifier.
+    Both QA fixtures end in ROLLBACK:
+    `review/helix/qa-funding-transactional-smoke-v5.sql` and
+    `review/helix/qa-chain-operator-smoke-v8.sql`
+  - After rollback: **0 QA Auth users, 0 runs, 0 ticks, 0 invites,
+    0 operator actions**, pilot enrollment gate still disabled
+  - Authenticated/anonymous cannot call service-only commit, pilot
+    start, or operator halt functions
+- Supabase security advisors show INFO-only RLS enabled without a
+  client-facing policy on the 2 intentionally service-only control tables.
+  This is expected: both tables have revoked anon/auth privileges.
+- Production Charts remains unchanged: zero `vc_helix%` tables.
+- QA Edge function `veto-helix-paper-worker-qa`, version **4**, deployed and
+  reported `ACTIVE` by Supabase. A real external GET smoke call returned
+  HTTP **405 METHOD_NOT_ALLOWED** from the QA function; its runtime loaded,
+  but this does not test a scheduled POST or Binance fetch.
+  The handler is pinned to QA and has `HELIX_PAPER_ENABLED` fail-closed.
+  The new server code reconciles settled public funding FIRST via
+  `vc_helix_paper_funding_commit`, reloads authoritative state after
+  each settlement, THEN fetches a fresh book snapshot. In case of
+  funding outage/conflict it marks `FUNDING_UNRECONCILED`, sends
+  service-role-only operator RISK_HALT, and preserves the protective
+  PAPER close path. This end-to-end POST has **not** been exercised in QA.
+  Source disappearance triggers a service-role-only RISK_HALT audit
+  and preserves protective exit eligibility on the next healthy quote.
+  A second, hard-coded release gate, `HELIX_FUNDING_LEDGER_VERIFIED=false`,
+  prevents any NEW perpetual Paper OPEN from posting to the database:
+  it records an explicit `FUNDING_LEDGER_NOT_READY` WAIT instead.
+  No scheduler, token or pilot-run enablement was configured.
+  The hosted *function* is active; **Paper processing remains OFF**.
+- `src/components/charts/veto-helix-command-center.tsx` and CSS:
+  authenticated Charts owner-only reads; premium research status,
+  real journal and position when available, and an operator risk
+  intervention timeline using new QA RLS table, a separate owner-scoped
+  historical funding ledger with mark/rate/cashflow and truncated SHA proof,
+  and a prominent `FUNDING / UNRECONCILED` badge. Never invent PnL.
+- `scripts/package-veto-helix-qa-edge.mjs`: reproducible QA bundle,
+  source checksums and QA project pin. Static regression tests now cover
+  HELIX protocol/Paper, presentation, QA ledger, pilot safety, source
+  outage, funding source, funding staging, atomic ledger, recovery,
+  cryptographic receipt consistency and strict dynamic JSON access (v1-v10).
+  Two concrete frontend/source defects were repaired: unsafe dotted
+  access to JSON index-signature properties under strict TypeScript flags,
+  and an incorrectly double-escaped funding event-ID digit matcher.
+- **Not verified**: GitHub Actions/Node typecheck/build is still blocked,
+  browser/mobile visual QA and independently profitable returns are not proved.
+
+## Outstanding quality gates after QA installation
+1. QA has zero persistent Auth users. The two-owner **RLS tests passed**
+   with rolled-back identities; the first real consenting QA pilot
+   still needs a proper Auth login and operator approval.
+2. No scheduled POST or end-to-end live-source Paper trade yet:
+   capture Binance quotes, evaluate strategy, submit and reconcile
+   actual QA Edge→RPC events, restart/retry, and alert on source outage.
+3. The public funding source reads historical Binance settlement events
+   with strict timestamp, rate, backfill and pagination checks; it DOES
+   NOT prove the completeness of the settlement schedule.
+   The isolated Paper funding DB now commits individual modeled cashflows
+   atomically and detects duplicates. The QA Worker is wired to reconcile
+   these before reading the next live book, but this actual hosted
+   worker→Binance→RPC POST loop remains UNTESTED and DISABLED.
+   No persistent funding PnL is recorded yet (all samples rolled back).
+   `HELIX_FUNDING_LEDGER_VERIFIED=false` stays hard-coded until a separate
+   complete-schedule and outage-recovery proof and independent risk review.
+   Manual fallback for greater-than-four-hour delayed settlement is not
+   complete; failure stops admission and requires operator review.
+4. Paper accounting is simplified 1x linear PnL, not a full exchange
+   margin/liquidation/partial-fill emulator. These limit its claims.
+5. Membership, $149 price, founder offer, actual server HELIX
+   entitlements, checkout and first-year 500 unique paid seats are
+   NOT implemented. The exclusive UI is a research preview only.
+6. GitHub Actions startup and Vercel build-rate limit prevent CI claims;
+   the PR stays Draft, isolated from current production and concurrent work.
+7. No paid HELIX access, live trading, exchange API keys, or user money
+   may be enabled until separate audited release gates pass.
+
+## Non-negotiable architecture boundaries
+- Never change the production domain, main, V124 SSR branch, external CI
+  migrations, existing 2026-10 Memory SQL or open release candidates.
+- Never mix Charts customer Auth/data with institutional Intelligence Supabase.
+- HELIX UI and browser data cannot grant subscription, promotion or execution.
+- Never receive/store exchange secret keys in JSX, localStorage or client RPCs.
+- Existing Hyperliquid public-address observer is READ ONLY. Binance, Bybit and
+  OKX order/credential integrations are NOT present.
+- Paper and LIVE must be separate privileges; user-consented live order authority
+  stays OFF. Paper results must never be described as real fills.
+- No paywall/checkout until verified NOWPayments callback, pricing, refund,
+  jurisdictional compliance and an independently audited billing authority.
+
+## Remaining engineering stages, in dependency order
+### P1 — validated source + research evidence
+- Freeze protocol version, instrument universe, timeframe windows, costs,
+  and test dates before reading out-of-sample returns.
+- Import exchange-specific raw snapshots with source timestamps and validity
+  windows; compare venues; record spread/slippage/funding/latency lineage.
+- Build walk-forward and untouched OOS backtests with realistic fees, borrow,
+  margin, funding, volatility, adverse selection and capacity stress.
+- Require independent review and record negative outcomes; no alpha claims.
+
+### P2 — prospective HELIX Paper state machine
+- New owner-scoped tables in **Charts-only Supabase** for HELIX protocol, candidate,
+  admission, execution requests, fills, position marks, outcomes and evidence chain.
+- Correlation-safe capital authority; monotonic server sequence, locking,
+  idempotent instructions and verified scheduler, 24/7 heartbeat, expiry, restart.
+- Correct simulation of long and short positions, perpetual funding, margin,
+  stop triggers, partial fills, liquidation and order-book market impact.
+- Server-only kill switch, daily risk halt, order reconciliation and immutable
+  comparison with baseline during six-month prospective testing.
+- Do not retroactively attribute existing V140 Paper results to HELIX.
+
+### P3 — exchange adapters (separate security review)
+- Exchange capability matrix: Binance USDⓈ-M / Bybit Linear / OKX Swap /
+  Hyperliquid Perp, symbols, testnet availability, API key restrictions.
+- Read-only account balance and positions first, with owner auth and vault
+  isolation; never expose private keys to the browser.
+- Separate paper, sandbox and real connectors; require exchange testnet,
+  signing/version pinning, clock synchronization, precision, minimum notional,
+  fees, retry/idempotency, order/fill reconciliation, rate limits and circuit
+  breakers; prove protective close on disconnect and fail-closed behavior.
+- Real order activation is a separately approved, jurisdiction-appropriate stage.
+
+### P4 — membership + 500-seat server quota
+- One transactional reservation/enrollment service with a unique person
+  identity policy and fraud/duplicate controls; reservation TTL; atomic,
+  idempotent webhook confirm; not client-supplied seat counts.
+- Access exclusively through active, verified HELIX_PRIVATE memberships.
+- Real count shown publicly only after server confirmation. Waitlist consent,
+  access revocation, refunds and renewal scheduling have explicit states.
+- Cancellation does not destroy evidence; protective position handling and
+  emergency close policy must be defined before any real trading rollout.
+
+### P5 — HELIX Command Center and operator desk
+- Private account: source freshness, strategy selections + versions,
+  paused/waiting/blocked, reasons, risk heat, open trades, chronology,
+  drawdown, per-venue execution state, operator changes and cost attribution.
+- Dedicated user history with only recorded server events; no illustrative
+  performance metrics presented as real.
+- 24/7 automated checks and alerting; define realistic human support SLA,
+  response ownership and escalation before selling that promise.
+
+## Release gates
+1. `npm run test:helix` and existing account/Paper tests pass.
+2. `npm run typecheck` and `npm run typecheck:charts` pass.
+3. Visual QA desktop (1440 / 1280), tablet, Fold/mobile 360-430, dark mode,
+   keyboard focus, reduced motion, RU/EN, account refresh and navigation.
+4. Cross-branch conflict review before cherry-picking anything; release manager
+   compares V191 branch against newer Charts work and keeps no unrelated changes.
+5. Demonstrable Paper ledger source authority + funding/liquidation correctness
+   before HELIX changes from `RESEARCH_ONLY`.
+6. Verified capacity, payments, legal terms, opt-in / cancellations before
+   HELIX can be offered for money. No claim of six months of results until six
+   months have actually elapsed.
+
+The history replay is a pure calculation over already-supplied records, not a
+server paper runner. It cannot manufacture evidence or certify a trading strategy.
+
+No production deployment or merge is authorized by this charter.
+The QA Edge function is deployed but its PAPER strategy run is DISABLED;
+production has no HELIX tables, worker, scheduler, or entitlement.
