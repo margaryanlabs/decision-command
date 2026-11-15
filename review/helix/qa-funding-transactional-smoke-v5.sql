@@ -155,6 +155,30 @@ BEGIN
   THEN RAISE EXCEPTION 'QA_HELIX_FUNDING_CHAIN_VERIFY_FAILED: %',v; END IF;
 END $verified$;
 
+-- Tampering with the current RUN status without an operator audit
+-- must be detected even when the tick hashes are still intact.
+UPDATE public.vc_helix_paper_runs SET
+  status='PAUSED',
+  state_jsonb=pg_catalog.jsonb_set(
+    state_jsonb,'{status}','"PAUSED"'::jsonb
+  )
+WHERE id='a0000000-0000-4000-8000-000000000071';
+DO $head_tamper$
+DECLARE v jsonb;
+BEGIN
+  SELECT public.vc_helix_paper_qa_verify_chain(
+    'a0000000-0000-4000-8000-000000000071') INTO v;
+  IF v->>'state'<>'UNLOGGED_RUN_STATE_MUTATION' THEN
+    RAISE EXCEPTION 'QA_HELIX_RUN_HEAD_TAMPER_UNDETECTED: %',v;
+  END IF;
+END $head_tamper$;
+UPDATE public.vc_helix_paper_runs SET
+  status='RISK_HALTED',
+  state_jsonb=pg_catalog.jsonb_set(
+    state_jsonb,'{status}','"RISK_HALTED"'::jsonb
+  )
+WHERE id='a0000000-0000-4000-8000-000000000071';
+
 -- Simulate database receipt tampering within this rollback-only transaction.
 -- The independent verifier must reject unchanged hash with modified payload.
 UPDATE public.vc_helix_paper_ticks
