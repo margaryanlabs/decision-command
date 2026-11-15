@@ -1,0 +1,29 @@
+.veto-live-lab{margin-top:22px;padding:22px;border:1px solid #282b30;border-radius:19px;background:#090b0e;color:#f0f1f3}
+.veto-live-lab-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:15px}
+.veto-live-lab-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#251215;color:#b86169;border:1px solid #4a2228;border-radius:13px}
+.veto-live-lab-heading h3{margin:4px 0 6px;font-size:23px;font-weight:650;letter-spacing:-.5px}
+.veto-live-lab-heading small{color:#b96b71;font-size:10px;letter-spacing:2px}
+.veto-live-lab-heading p{margin:0;color:#9a9fa7;font-size:13px;line-height:1.65;max-width:680px}
+.veto-live-lab-warning{display:flex;align-items:flex-start;gap:9px;background:#14171b;border:1px solid #30343a;padding:11px 14px;border-radius:12px;font-size:12px;line-height:1.6;color:#c7cad0;margin:14px 0 18px}
+.veto-live-lab-warning svg{flex:none;color:#9ba4af;margin-top:1px}
+.veto-live-lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.veto-live-lab-panel{padding:18px;border:1px solid #282b30;border-radius:14px;background:#0f1215;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0}
+.veto-live-lab-title{display:flex;align-items:center;gap:8px;font-size:14px;color:#ececef;margin-bottom:3px}
+.veto-live-lab-title svg{color:#b96b71}
+.veto-live-lab-panel label{font-size:11px;color:#a2a7af;font-weight:550;display:flex;flex-direction:column;gap:6px}
+.veto-live-lab-panel input:not([type=checkbox]),.veto-live-lab-panel select{width:100%;height:40px;min-width:0;box-sizing:border-box;padding:9px 11px;background:#080a0d;border:1px solid #333841;color:#eef0f2;border-radius:9px;outline:none;font-size:12px}
+.veto-live-lab-panel input:focus-visible,.veto-live-lab-panel select:focus-visible{border-color:#a54d57;box-shadow:0 0 0 2px #a54d5733}
+.veto-live-lab-inline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.veto-live-lab-panel button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #784047;background:#722f3a;color:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font-size:12px;font-weight:650;min-height:40px}
+.veto-live-lab-panel button.secondary{background:#1b1e23;border-color:#383e47;color:#e0e3e7}
+.veto-live-lab-panel button.danger{background:transparent;border-color:#62343a;color:#dc8b92}
+.veto-live-lab-panel button:disabled{opacity:.35;cursor:not-allowed}
+.veto-live-lab-panel .veto-live-lab-footnote{font-size:11px;line-height:1.65;color:#898f99;margin:4px 0 0}
+.veto-live-lab-confirm{border:1px solid #52353b;background:#171113;padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.veto-live-lab-confirm label{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-size:11px;line-height:1.5}
+.veto-live-lab-confirm input{margin-top:3px;accent-color:#922f3f}
+.veto-live-lab-error,.veto-live-lab-success{display:flex;align-items:center;gap:9px;margin:15px 0 0;font-size:12px;line-height:1.55}
+.veto-live-lab-error{color:#e59ea3}.veto-live-lab-success{color:#a8cbbb}
+.veto-live-lab-error svg,.veto-live-lab-success svg{flex:none}
+@media(max-width:820px){.veto-live-lab{padding:15px}.veto-live-lab-grid{grid-template-columns:minmax(0,1fr)}.veto-live-lab-heading h3{font-size:20px}}
+@media(max-width:420px){.veto-live-lab-panel{padding:12px}.veto-live-lab-inline{grid-template-columns:1fr}}
