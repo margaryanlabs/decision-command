@@ -7,7 +7,7 @@
 import {Link} from "@tanstack/react-router";
 import {
   ArrowRight,BookOpen,Bot,ChartCandlestick,Clock3,
-  CreditCard,LockKeyhole,Radar,ShieldCheck,Wallet,
+  LockKeyhole,Radar,ShieldCheck,Wallet,
 } from "lucide-react";
 import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import "./veto-charts-member-command.css";
