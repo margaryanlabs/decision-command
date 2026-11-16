@@ -51,3 +51,21 @@ test("account Paper constrains wide content without discarding server ledger cel
  assert.match(css,/@media\(max-width:360px\)/);
  assert.match(css,/\.v75-embedded \.v75-engine-metrics,\s*\n\s*\.vc73-auth\.vc111-auth \.v75-embedded \.v75-stat-grid/);
 });
+
+test("Paper does not claim structured confidence from free-text server reason",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.doesNotMatch(paper,/const evidenceQuality=Number\(/);
+ assert.doesNotMatch(paper,/const evidenceConfidence=Number\(/);
+ assert.doesNotMatch(paper,/evidenceQuality\+"\/100"/);
+ assert.doesNotMatch(paper,/evidenceConfidence\+"\/100"/);
+ assert.match(paper,/Нет структурированного доказательства/);
+ assert.match(paper,/Недостаточно данных/);
+ assert.match(paper,/No verified scoring method/);
+ assert.match(paper,/run\?\.last_reason/);
+});
+
+test("Paper settings and auth close controls meet mobile 44px minimum",()=>{
+ const rule=selectorBlock(".v75-drawer-header button,.v75-login .close");
+ assert.match(rule,/width:44px;height:44px/);
+ assert.match(rule,/min-width:44px;min-height:44px/);
+});
