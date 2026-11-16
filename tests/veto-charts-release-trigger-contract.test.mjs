@@ -40,3 +40,44 @@ test("Chromium and full production gate must execute; cannot be informational",(
  assert.match(workflow,/run:\s*node --test tests\/veto-charts-branch-integration-gate.test.mjs/);
  assert.match(workflow,/run:\s*npx playwright install --with-deps chromium/);
 });
+
+test("V202 active charts PR bases must trigger exact-commit QA",()=>{
+ for(const base of [
+   '"feat/veto-charts-*"',
+   '"integration/veto-charts-*"',
+ ]){
+   assert.ok(workflow.includes(base),"missing active staging PR base "+base);
+ }
+ // Keep the release/qa patterns; do not replace old protected release gates.
+ assert.ok(workflow.includes('"release/veto-charts-*"'));
+ assert.ok(workflow.includes('"qa/veto-charts-*"'));
+});
+test("V202 combined UX candidate cannot silently skip its eight regression suites",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v201-overlay-mode\.test\.mjs \]\]/);
+ assert.match(workflow,/npm run test:charts-ux-staging/);
+ assert.doesNotMatch(workflow,/npm run test:charts-ux-staging\s*\|\|\s*true/);
+ assert.match(workflow,/run:\s*npm run qa:charts:production/);
+});
+
+test("V203 actual Chromium hit-test must run for integrated Lens pointer changes",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v203-lens-pointer-contract\.test\.mjs \]\]/);
+ assert.match(workflow,/node --test tests\/veto-charts-v203-lens-pointer-browser\.test\.mjs/);
+ assert.match(workflow,/run:\s*npx playwright install --with-deps chromium/);
+ const browserIndex=workflow.indexOf("node --test tests/veto-charts-v203-lens-pointer-browser.test.mjs");
+ const installIndex=workflow.indexOf("npx playwright install --with-deps chromium");
+ assert.ok(browserIndex>installIndex,"V203 browser test must run after Chromium installation");
+ assert.doesNotMatch(workflow,/node --test tests\/veto-charts-v203-lens-pointer-browser\.test\.mjs\s*\|\|\s*true/);
+});
+
+test("V204 built React Chromium suite must be a mandatory staging release step",()=>{
+ assert.match(workflow,/if \[\[ -f tests\/veto-charts-v204-integrated-browser\.mjs \]\]/);
+ assert.match(workflow,/npm run qa:charts-v204-staging/);
+ assert.match(workflow,/run:\s*npm run qa:charts:production/);
+ const chromium=workflow.indexOf("npx playwright install --with-deps chromium");
+ const realReact=workflow.indexOf("npm run qa:charts-v204-staging");
+ const fullGate=workflow.indexOf("npm run qa:charts:production");
+ assert.ok(chromium>=0 && chromium<realReact && realReact<fullGate,
+   "Browser install, integrated React QA, and full production QA must run in order");
+ assert.match(workflow,/docs\/charts-v204-qa\/browser-results\.json/);
+ assert.doesNotMatch(workflow,/npm run qa:charts-v204-staging\s*\|\|\s*true/);
+});
