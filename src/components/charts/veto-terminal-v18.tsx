@@ -6,7 +6,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Globe2, Layers3, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Globe2, Layers3, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, X,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -249,9 +249,11 @@ export function VetoTerminalChartActions({
       setMenuOpen(false);
       modeTriggerRef.current?.focus({preventScroll:true});
     };
-    document.addEventListener("pointerdown",outside);
+    // Capture outside touches before chart/canvas controls can stop bubbling.
+    // The menu also has an explicit close control for narrow/mobile layouts.
+    document.addEventListener("pointerdown",outside,true);
     document.addEventListener("keydown",escape);
-    return()=>{document.removeEventListener("pointerdown",outside);
+    return()=>{document.removeEventListener("pointerdown",outside,true);
       document.removeEventListener("keydown",escape);};
   },[menuOpen]);
   useEffect(()=>{
@@ -293,7 +295,14 @@ export function VetoTerminalChartActions({
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
           hidden={!menuOpen} data-v60-mode-menu>
-          <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+          <div className="v60-mode-menu-heading">
+            <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+            <button type="button" className="v60-mode-close"
+              aria-label={ru?"Закрыть меню графика":"Close chart menu"}
+              onClick={()=>{setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
+              <X size={16} aria-hidden="true"/>
+            </button>
+          </div>
           {(["clean","smart","pro"] as V60VisualMode[]).map(choice=>(
             <button key={choice} type="button" data-v60-option={choice}
               aria-pressed={mode===choice}
