@@ -16,6 +16,7 @@ assert.ok(start >= 0 && end > start, "real market polling effect must be located
 const pollingEffect = source.slice(start, end + endMarker.length)
   // Only TypeScript type syntax is removed; the effect's behavior is unchanged.
   .replace("let controller: AbortController | null = null;", "let controller = null;")
+  .replace("let timer: number | undefined;", "let timer;")
   .replace("let timeout: number | undefined;", "let timeout;")
   .replace("let lastCloseTime: number | null = null;", "let lastCloseTime = null;")
   .replace("new Promise<never>", "new Promise");
