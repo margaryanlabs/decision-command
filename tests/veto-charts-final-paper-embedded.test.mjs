@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+const source=(path)=>readFileSync(resolve(root,path),"utf8");
+const css=source("src/components/charts/veto-auto-paper-live.css");
+const base=source("src/components/charts/veto-autotrade.css");
+const mobile=source("src/components/charts/veto-auto-paper-v194-mobile-ledger.css");
+const selectorBlock=(selector)=>{
+ const index=css.indexOf(selector+"{");
+ assert.ok(index>=0,"Missing scoped selector: "+selector);
+ return css.slice(index+selector.length+1,css.indexOf("}",index));
+};
+
+test("account embeds the existing server Paper Bot, not another trading engine",()=>{
+ const account=source("src/components/charts/veto-charts-account.tsx");
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(account,/<VetoAutoPaperLive\b[^>]*\bembedded\b/);
+ assert.match(paper,/embedded\?"v74-at-overlay v75-embedded":"v74-at-overlay"/);
+ assert.match(paper,/import "\.\/veto-auto-paper-live\.css"/);
+ assert.match(paper,/import "\.\/veto-auto-paper-v194-mobile-ledger\.css"/);
+});
+
+test("embedded Paper is in account document flow and is not the fixed viewport modal",()=>{
+ const rootRule=selectorBlock(".vc73-auth.vc111-auth .v74-at-overlay.v75-embedded");
+ assert.match(rootRule,/position:relative/);
+ assert.match(rootRule,/inset:auto/);
+ assert.match(rootRule,/width:100%;max-width:100%;min-width:0/);
+ assert.doesNotMatch(rootRule,/position:fixed/);
+ const panelRule=selectorBlock(".vc73-auth.vc111-auth .v75-embedded>.v74-at-panel");
+ assert.match(panelRule,/height:auto;max-height:none/);
+ assert.match(panelRule,/margin:0;overflow:visible/);
+ const scrollRule=selectorBlock(".vc73-auth.vc111-auth .v75-embedded .v74-at-scroll");
+ assert.match(scrollRule,/overflow:visible/);
+ // The standalone chart terminal still uses its original accessible modal.
+ assert.match(base,/\.v74-at-overlay\s*\{\s*position:fixed/);
+ assert.match(base,/\.v74-at-scroll\s*\{[^}]*overflow-y:auto/);
+});
+
+test("account Paper constrains wide content without discarding server ledger cells",()=>{
+ const runs=selectorBlock(".vc73-auth.vc111-auth .v75-embedded .v75-select-run");
+ assert.match(runs,/max-width:100%;overflow-x:auto/);
+ const table=selectorBlock(".vc73-auth.vc111-auth .v75-embedded .v75-scroll-x");
+ assert.match(table,/max-width:100%;min-width:0/);
+ assert.match(mobile,/@media \(max-width:660px\)/);
+ assert.match(mobile,/content:attr\(data-label\)/);
+ assert.match(mobile,/\.v75-scroll-x tbody\s*\{\s*display:grid/);
+ assert.match(css,/@media\(max-width:360px\)/);
+ assert.match(css,/\.v75-embedded \.v75-engine-metrics,\s*\n\s*\.vc73-auth\.vc111-auth \.v75-embedded \.v75-stat-grid/);
+});
