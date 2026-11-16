@@ -1,6 +1,7 @@
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
-import {Link,useNavigate} from "@tanstack/react-router";
+import {Link} from "@tanstack/react-router";
+import {readAccountTab,readAccountRun,accountHref,safeAuthReturn,type ChartsAccountTab} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
@@ -43,7 +44,7 @@ const VetoChartsPaperJournal=lazy(()=>import("./veto-charts-v112-trading-lab")
 const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsQuantLab})));
 type Mode="register"|"login";
-type AccountTab="overview"|"bots"|"watch"|"profile"|"watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership";
+type AccountTab=ChartsAccountTab;
 type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
@@ -84,8 +85,7 @@ function telegramError(code:string):string{
 }
 
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
-  const navigate=useNavigate();
-  // V132: an explicit QA frontend with a real public Charts key must never
+   // V132: an explicit QA frontend with a real public Charts key must never
   // *offer* self-signup; only pre-existing Charts accounts can request OTP.
   // This is a UI safety gate, not server enforcement of Supabase signups.
   const existingUserQa=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
@@ -117,24 +117,35 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const [name,setName]=useState("");
   const [symbol,setSymbol]=useState("");
   const [telegramReady,setTelegramReady]=useState(false);
-  const [tab,setTab]=useState<AccountTab>(()=>{
-    // Direct navigation from a Paper bot opens the exact section, not a second app.
-    if(typeof window==="undefined")return "overview";
-    const params=new URLSearchParams(window.location.search);
-    if(params.getAll("view").length!==1)return "overview";
-    const tab=params.get("view");
-    return tab==="bots"||tab==="exchange"||tab==="watch"||tab==="membership"||tab==="quant"?tab:"overview";
-  });
-  const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
-    // Untrusted run query is merely a selection request: the existing
-    // Paper dashboard can only select runs it returns for this owner.
-    if(typeof window==="undefined")return null;
-    const params=new URLSearchParams(window.location.search);
-    const ids=params.getAll("run"),id=ids[0]??"";
-    return params.getAll("view").length===1&&params.get("view")==="bots"&&
-      ids.length===1&&/^[A-Za-z0-9_-]{1,128}$/.test(id)?id:null;
-  });
-  const [mobileMore,setMobileMore]=useState(false);
+  const [tab,setTabState]=useState<AccountTab>(()=>{
+  if(typeof window==="undefined")return "overview";
+  return readAccountTab(window.location.search);
+ });
+ const [selectedBotRunId,setSelectedBotRunId]=useState<string|null>(()=>{
+  if(typeof window==="undefined")return null;
+  // URL selects only; server-side owner checks remain mandatory.
+  return readAccountRun(window.location.search);
+ });
+ const [mobileMore,setMobileMore]=useState(false);
+ // Account sections keep stable deep links. Back/Forward restores the section.
+ const setTab=(next:AccountTab)=>{
+  if(typeof window!=="undefined"&&window.location.pathname==="/account"){
+   const href=accountHref(next);
+   if(href!==window.location.pathname+window.location.search)
+    window.history.pushState(window.history.state,"",href);
+  }
+  if(next!=="bots")setSelectedBotRunId(null);
+  setTabState(next);
+ };
+ useEffect(()=>{
+  const onPop=()=>{
+   setTabState(readAccountTab(window.location.search));
+   setSelectedBotRunId(readAccountRun(window.location.search));
+   setMobileMore(false);
+  };
+  window.addEventListener("popstate",onPop);
+  return()=>window.removeEventListener("popstate",onPop);
+ },[]);
   const [legacyExchangeOpen,setLegacyExchangeOpen]=useState(false);
   const [recentChart,setRecentChart]=useState<VetoCloudChartPreset|null>(null);
   const otpSeconds=otpRetrySeconds(otpRetryAt,otpClock);
@@ -322,7 +333,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           shouldCreateUser:!existingUserOnly&&mode==="register",
           // The default Supabase SITE_URL can still point at localhost.
           // Return to the exact HTTPS origin that initiated this login.
-          emailRedirectTo:new URL("/account",window.location.origin).toString(),
+          emailRedirectTo:new URL(safeAuthReturn(window.location.pathname,window.location.search),window.location.origin).toString(),
         },
       });
       if(authError)throw authError;
@@ -345,10 +356,17 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       if(authError)throw authError;
       if(!data.user)throw Error("Не удалось подтвердить пользователя.");
       await loadMember(data.user);
-      setTab("overview");
-      setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
-      await navigate({to:"/account"});
-      setCode("");
+       setNotice("Email подтверждён. Добро пожаловать в личный кабинет VETO.");
+       setCode("");
+       const destination=safeAuthReturn(window.location.pathname,window.location.search);
+       if(destination!==window.location.pathname+window.location.search){
+        // Authentication is already verified. Only local allowlisted destinations
+        // can be reloaded; the destination fetches its own server entitlements.
+        window.location.assign(destination);
+       }else{
+        setTabState(readAccountTab(window.location.search));
+        setSelectedBotRunId(readAccountRun(window.location.search));
+       }
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -684,7 +702,9 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?<Suspense fallback={<section className="vc125-pulse">Проверяем серверный Paper Ledger…</section>}>
                 <VetoChartsPaperPulse key={member.user.id} userId={member.user.id}
                   onOpenBots={()=>setTab("bots")}
-                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");}}/>
+                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
+                    if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
+                     window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
               </Suspense>:<p className="vc111-empty-hint">Личный Paper Bot доступен после входа по email.</p>}
               <div className="vc110-stats">
                 <div><Bookmark size={19}/><small>Мои рынки</small>
