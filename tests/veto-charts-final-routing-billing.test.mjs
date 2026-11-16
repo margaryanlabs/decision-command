@@ -58,3 +58,16 @@ test("premium HELIX renewal is never downgraded to PRO or sold on generic readin
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
  assert.match(pricing,/returnTo=/);
 });
+
+test("standard bot cards cannot impersonate four live strategies or overflow narrow phones",()=>{
+ const component=read("src/components/charts/veto-helix-collection.tsx");
+ const css=read("src/components/charts/veto-helix-collection.css");
+ assert.match(component,/setSelectedStandardBot\(old=>old===b\.id\?null:b\.id\)/);
+ assert.match(component,/selectedProtocol\?\<section/);
+ assert.match(component,/aria-expanded=\{selectedStandardBot===b\.id\}/);
+ assert.match(component,/t\.standardNote/);
+ assert.doesNotMatch(component,/key=\{b\.id\} onClick=\{onPaper\}/);
+ assert.match(css,/@media \(max-width:460px\)/);
+ assert.match(css,/\.vhx-bot-grid\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(css,/\.vhx-selected-strategy/);
+});
