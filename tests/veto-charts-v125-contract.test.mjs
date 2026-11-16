@@ -51,7 +51,10 @@ test("V126 Radar is source derived, expires on a timer, and opens real Flow evid
 test("Paper workspace deep-links to the same authenticated account tab",()=>{
  const account=read("../src/components/charts/veto-charts-account.tsx");
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
- assert.match(account,/tab==="bots"\|\|tab==="exchange"\|\|tab==="watch"\|\|tab==="membership"\|\|tab==="quant"/);
+ const routes=read("../src/domain/veto-charts-account-route.ts");
+ assert.match(account,/readAccountTab\(window\.location\.search\)/);
+ assert.match(routes,/"bots","watch","profile","watchlist","cloud","journal"/);
+ assert.match(routes,/"exchange","quant","membership"/);
  assert.match(paper,/\/account\/\?view=bots/);
  assert.doesNotMatch(paper,/exchange\.order|placeOrder/);
 });
@@ -69,7 +72,7 @@ test("V127 Watch Center reads validated device archive only; no phantom backgrou
  assert.doesNotMatch(center,/fetchCandles|setInterval\(|\.rpc\(|writeWatchArchive/);
  assert.match(archive,/VETO_WATCH_STORAGE_KEY = "veto-charts-scenario-watches-v1"/);
  assert.match(watch,/const STORAGE_KEY = VETO_WATCH_STORAGE_KEY/);
- assert.match(account,/params\.get\("view"\)/);
+ assert.match(account,/readAccountTab\(window\.location\.search\)/);
 });
 
 test("V128 personal Paper cards show per-run equity without implied portfolio P&L",()=>{
@@ -94,7 +97,7 @@ test("V129 Paper Dock never exposes a user-unverified paper run on the chart",()
  assert.match(chart,/memberSignedIn&&!replaying&&/);
  assert.match(chart,/VetoChartsV129PaperDock/);
  assert.match(chart,/initialRunId=\{focusedPaperRunId\}/);
- assert.match(account,/params\.getAll\("run"\)/);
+ assert.match(account,/readAccountRun\(window\.location\.search\)/);
  assert.match(dock,/veto_chart_paper_dashboard/);
  assert.match(dock,/verify\.data\.user\?\.id!==ownerId/);
  assert.match(dock,/paperDockRunStatus\(run,now\)/);
