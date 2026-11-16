@@ -137,7 +137,7 @@
 .v75-drawer-header small{font:740 9px ui-monospace,monospace;color:var(--v19-muted)}
 .v75-drawer-header h2{font-size:21px;letter-spacing:-.035em;margin:6px 0 0}
 .v75-drawer-header button,.v75-login .close{display:grid;place-items:center;
- width:36px;height:36px;background:var(--v19-control);border:1px solid var(--v19-line-strong);
+ width:44px;height:44px;min-width:44px;min-height:44px;background:var(--v19-control);border:1px solid var(--v19-line-strong);
  color:var(--v19-text);border-radius:7px}
 .v75-drawer label{display:block;margin:16px 0}
 .v75-drawer label>span{display:block;font-size:11px;font-weight:680;margin-bottom:9px}
