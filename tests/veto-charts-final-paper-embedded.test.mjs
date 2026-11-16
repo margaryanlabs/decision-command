@@ -69,3 +69,14 @@ test("Paper settings and auth close controls meet mobile 44px minimum",()=>{
  assert.match(rule,/width:44px;height:44px/);
  assert.match(rule,/min-width:44px;min-height:44px/);
 });
+
+test("Paper discloses unknown venue and separate 5m visualization instead of invented execution provenance",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/fetchCandles\(asset,"5m"/);
+ assert.match(paper,/data-veto-paper-market-identity/);
+ assert.match(paper,/Spot или perpetual не подтверждены/);
+ assert.match(paper,/Independent 5m candles/);
+ assert.match(paper,/Виртуальный Paper · без биржевых ордеров/);
+ assert.match(css,/\.veto-final-paper-market-identity\{/);
+ assert.match(css,/@media\(max-width:900px\)\{\.veto-final-paper-market-identity\{grid-template-columns:minmax\(0,1fr\)/);
+});
