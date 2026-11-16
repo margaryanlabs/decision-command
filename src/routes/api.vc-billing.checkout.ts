@@ -16,7 +16,7 @@ export const Route=createFileRoute("/api/vc-billing/checkout")({
    const plan=body["plan"];
    const cycle=body["cycle"];
    const currency=body["payCurrency"];
-   if((plan!=="PLUS"&&plan!=="PRO"&&plan!=="RESEARCH")||
+   if((plan!=="PLUS"&&plan!=="PRO"&&plan!=="RESEARCH"&&plan!=="HELIX")||
       (cycle!=="monthly"&&cycle!=="annual")||
       typeof currency!=="string"||!PAY_CURRENCIES.includes(currency as ChartsPayCurrency))
     return billingJSON({ok:false,code:"INVALID_PLAN_SELECTION"},400);

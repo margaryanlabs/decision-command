@@ -3,8 +3,9 @@
  * This file never grants entitlements and never initiates a payment.
  * VETO Intelligence /pricing and $99 My VETO Pro are a separate product.
  */
+import {HELIX_MEMBERSHIP_PROPOSAL} from "./veto-helix-catalog.ts";
 export type ChartsBillingCycle = "monthly" | "annual";
-export type ChartsPlanId = "FREE" | "PLUS" | "PRO" | "RESEARCH";
+export type ChartsPlanId = "FREE" | "PLUS" | "PRO" | "RESEARCH" | "HELIX";
 export type ChartsLocale = "ru" | "en";
 
 export const CHARTS_COMMERCE = {
@@ -51,6 +52,14 @@ export const CHARTS_PLANS: Record<ChartsPlanId, {
     annualUsd: 1990,
     available: false,
     features: ["pro", "advanced_research", "extended_limits", "api_future"],
+  },
+  // A real $149 HELIX SKU, but not purchasable until the service, merchant,
+  // schema, owner access and delivery gates are independently certified.
+  HELIX: {
+    monthlyUsd: HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd,
+    annualUsd: null,
+    available: false,
+    features: ["pro", "helix_private", "helix_research_paper", "helix_risk_command"],
   },
 } as const;
 

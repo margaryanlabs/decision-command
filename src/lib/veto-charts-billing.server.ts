@@ -9,6 +9,7 @@
  * No recurring merchant charge is created: renewals are manual.
  */
 import {createHash,randomUUID} from "node:crypto";
+import {HELIX_MEMBERSHIP_PROPOSAL} from "../domain/veto-helix-catalog.ts";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
 import {
@@ -22,7 +23,7 @@ export const CHARTS_SUPABASE_URL="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
 export const CHARTS_SITE_ORIGIN="https://vetointelligence.com";
 export const PAY_CURRENCIES=["usdttrc20","usdterc20","btc","eth"] as const;
 export type ChartsPayCurrency=typeof PAY_CURRENCIES[number];
-export type ChartsBillablePlan="PLUS"|"PRO"|"RESEARCH";
+export type ChartsBillablePlan="PLUS"|"PRO"|"RESEARCH"|"HELIX";
 export type ChartsOrder= {
  order_id:string;user_id:string;plan_code:ChartsBillablePlan;
  billing_cycle:ChartsBillingCycle;price_usd_cents:number;price_currency:"usd";
@@ -56,6 +57,14 @@ export function chartsBillingEnabled():boolean{
    env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
    env("VETO_CHARTS_NOWPAYMENTS_API_KEY").length>=12&&
    env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
+}
+/** HELIX cannot accept money merely because the Charts merchant is enabled. */
+export function chartsHelixCheckoutEnabled():boolean{
+ return chartsBillingEnabled()&&CHARTS_PLANS.HELIX.available&&
+  HELIX_MEMBERSHIP_PROPOSAL.checkoutEnabled&&
+  HELIX_MEMBERSHIP_PROPOSAL.paymentProviderIntegrated&&
+  env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")==="true"&&
+  env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true";
 }
 export function chartsProviderCallback(){
  return CHARTS_SITE_ORIGIN+"/api/vc-billing/nowpayments/ipn";
@@ -185,7 +194,7 @@ export async function chartsAccountSnapshot(userId:string){
    recurring:false};
 }
 async function getOwnOrder(userId:string,orderId:string){
- if(!/^vc_(plus|pro|research)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId))
+ if(!/^vc_(plus|pro|research|helix)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId))
   throw Error("INVALID_CHARTS_ORDER_ID");
  const q=await db().from("vc_billing_orders").select("*")
   .eq("order_id",orderId).eq("user_id",userId).maybeSingle();
@@ -211,12 +220,14 @@ export async function beginChartsPayment(input:{
 }){
  if(!chartsBillingEnabled())throw Error("CHARTS_BILLING_DISABLED");
  if(!await chartsStorageReady())throw Error("CHARTS_STORAGE_NOT_READY");
- if(!["PLUS","PRO","RESEARCH"].includes(input.plan)||
+ if(!["PLUS","PRO","RESEARCH","HELIX"].includes(input.plan)||
    (input.cycle!=="monthly"&&input.cycle!=="annual")||
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
  if(input.plan==="RESEARCH"&&
     (!CHARTS_PLANS.RESEARCH.available||env("VETO_CHARTS_RESEARCH_ENABLED")!=="true"))
    throw Error("RESEARCH_NOT_LAUNCHED");
+ if(input.plan==="HELIX"&&(!chartsHelixCheckoutEnabled()||input.cycle!=="monthly"))
+  throw Error("HELIX_NOT_LAUNCHED");
  const client=db();
  // An interrupted provider API call can leave an unbound intent. No wallet
  // was ever released. Unlock only those aged >=15 minutes, never a real
@@ -341,7 +352,7 @@ export async function verifiedChartsIpn(payload:unknown,signature:string|null){
  const p=payload as Record<string,unknown>;
  const orderId=p["order_id"],paymentId=String(p["payment_id"]??"");
  if(typeof orderId!=="string"||
-    !/^vc_(plus|pro|research)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId)||
+    !/^vc_(plus|pro|research|helix)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId)||
     !/^[0-9]{1,32}$/.test(paymentId))throw Error("INVALID_IPN_IDENTITY");
  const lookup=await db().from("vc_billing_orders").select("*").eq("order_id",orderId).maybeSingle();
  if(lookup.error||!lookup.data)throw Error("ORDER_NOT_FOUND");

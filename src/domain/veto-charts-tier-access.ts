@@ -58,7 +58,8 @@ export function resolveChartsOwnerTier(
    const start=typeof current.active_from==="string"?Date.parse(current.active_from):NaN;
    if((current.status==="active"||current.status==="cancel_at_period_end")&&
       Number.isFinite(start)&&start<=nowMs&&futureExpiry(current.active_until,nowMs)&&
-      (current.plan_code==="PLUS"||current.plan_code==="PRO")) return current.plan_code;
+      (current.plan_code==="PLUS"||current.plan_code==="PRO"||current.plan_code==="HELIX"))
+     return current.plan_code==="HELIX"?"PRO":current.plan_code;
    return "FREE";
  }
  const prior=isRecord(legacy)?legacy as LegacyRow:null;
