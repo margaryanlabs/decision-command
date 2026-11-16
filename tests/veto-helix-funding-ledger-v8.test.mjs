@@ -66,8 +66,8 @@ test("HELIX source truth labels an API page unverified for coverage and refuses 
   const cockpit=src("src/components/charts/veto-helix-command-center.tsx");
   assert.match(cockpit,/MODELED_FUNDING/);
   assert.match(cockpit,/vc_helix_paper_funding_events/);
-  assert.match(cockpit,/eq\\("run_id",active\\.id\\)/);
-  assert.match(cockpit,/MODELED FUNDING \\/ NOT LIVE/);
+  assert.match(cockpit,/\.eq\("run_id",active\.id\)/);
+  assert.match(cockpit,/MODELED FUNDING \/ NOT LIVE/);
   assert.match(cockpit,/funding\\.map/);
   assert.match(cockpit,/source_sha256/);
 });
