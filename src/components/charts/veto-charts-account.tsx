@@ -20,7 +20,7 @@ import "./veto-charts-v110-account.css";
 import "./veto-charts-command-center.css";
 import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
-import {VetoChartsV187ProductWorkspace} from "./veto-charts-v187-product-workspace";
+import {VetoChartsMemberCommand} from "./veto-charts-member-command";
 import {VetoHelixCollection} from "./veto-helix-collection";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
@@ -670,14 +670,24 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <span className="vc73-tier">{member?.plan??"FREE"}</span>
             </div>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
-              <VetoChartsV187ProductWorkspace
+              <VetoChartsMemberCommand
                 ru={member?.locale!=="en"}
+                email={member?.user.email??null}
+                plan={member?.plan??"FREE"}
                 lastSymbol={recentChart?.symbol??null}
                 lastInterval={recentChart?.interval??null}
                 favoriteCount={favoriteItems.length}
-                signedIn={!!member}
                 onSection={section=>setTab(section)}
               />
+              {member?<Suspense fallback={<section className="vc125-pulse" role="status">
+                Проверяем серверный Paper Ledger…
+              </section>}>
+                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id}
+                  onOpenBots={()=>setTab("bots")}
+                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
+                    if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
+                     window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
+              </Suspense>:<p className="vc111-empty-hint">Личный серверный Paper Ledger доступен после входа по email.</p>}
               <details className="v187-account-details" data-v187-account-details>
                 <summary>{member?.locale==="en"?"My activity, saved markets and account details":"Моя история, рынки и детали кабинета"}</summary>
                 <div className="v187-account-details-content">
@@ -699,13 +709,6 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   Открыть график <ArrowRight size={17}/>
                 </Link>
               </section>
-              {member?<Suspense fallback={<section className="vc125-pulse">Проверяем серверный Paper Ledger…</section>}>
-                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id}
-                  onOpenBots={()=>setTab("bots")}
-                  onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
-                    if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
-                     window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
-              </Suspense>:<p className="vc111-empty-hint">Личный Paper Bot доступен после входа по email.</p>}
               <div className="vc110-stats">
                 <div><Bookmark size={19}/><small>Мои рынки</small>
                   <strong>{favoriteItems.length}</strong><span>В избранном</span></div>
