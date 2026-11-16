@@ -21,20 +21,10 @@
   box-shadow:0 14px 36px #0009;
 }
 .v18-chart-buttons .v60-mode-menu[hidden]{display:none!important}
-.v18-chart-buttons .v60-mode-menu-heading{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-}
-.v18-chart-buttons .v60-mode-menu-heading>strong{
+.v18-chart-buttons .v60-mode-menu>strong{
   font:750 10px/1.3 var(--v25-mono,ui-monospace,monospace);
   letter-spacing:.1em;color:var(--v19-muted,#a8b7c8);
 }
-.v18-chart-buttons .v60-mode-menu .v60-mode-close{
-  display:inline-flex!important;align-items:center;justify-content:center;
-  margin:0;padding:0;flex:0 0 44px;height:44px;min-height:44px;
-  width:44px;border-radius:8px;background:transparent;
-  border:1px solid var(--v19-line,#33414e);
-}
-
 .v18-chart-buttons .v60-mode-menu button{
   display:flex!important;flex-direction:column;align-items:stretch;
   gap:4px;min-height:55px;height:auto;width:100%;padding:9px 10px;

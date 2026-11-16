@@ -135,7 +135,6 @@ import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
 import { VetoChartsV129PaperDock } from "./veto-charts-v129-paper-dock";
 import { VetoChartsV137DecisionHud } from "./veto-charts-v137-chart-decision-hud";
-import {v197DismissDecisionHud} from "@/domain/veto-charts-v197-overlay-policy";
 import type {ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import { VetoChartsV102MobileQa } from "./veto-charts-v102-mobile-qa";
 import { preserveViewportForScenarioSwitch } from "@/domain/veto-charts-v101-viewport-intent";
@@ -202,9 +201,6 @@ import "./veto-autotrade.css";
 import "./veto-charts-v161-mobile-polish.css";
 import "./veto-charts-v166-mobile-scroll-sources.css";
 import "./veto-charts-v167-market-overview.css";
-import "./veto-charts-v194-mobile-clarity.css";
-import "./veto-charts-v197-overlay-arbitration.css";
-import "./veto-charts-v198-mobile-command-bar.css";
 
 // Separate public observer / owner-scoped server Paper Engine; never real orders.
 // Lazy loading keeps the main chart bundle and first fold unchanged.
@@ -439,8 +435,6 @@ export function VetoChartsExperience() {
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
-  const [chartMoreOpen,setChartMoreOpen] = useState(false);
-  const [chartModeOpen,setChartModeOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -505,7 +499,6 @@ export function VetoChartsExperience() {
   const inspectorToggleRef = useRef<HTMLButtonElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
   const morePanelRef = useRef<HTMLDivElement>(null);
-  const lensTriggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!moreOpen) return;
     // The popup precedes the dock in document order; move keyboard focus
@@ -524,18 +517,6 @@ export function VetoChartsExperience() {
     window.addEventListener("keydown", onShortcut);
     return () => window.removeEventListener("keydown", onShortcut);
   }, []);
-  useEffect(() => {
-    if (!lensOpen) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      setLensOpen(false);
-      setLensExpanded(false);
-      lensTriggerRef.current?.focus({preventScroll:true});
-    };
-    document.addEventListener("keydown",onEscape);
-    return () => document.removeEventListener("keydown",onEscape);
-  },[lensOpen]);
   const closePanel = useCallback(() => {
     setAnalysisFullscreen(false);
     setPanelOpen(false);
@@ -565,8 +546,6 @@ export function VetoChartsExperience() {
     } else {
       setFocus(true);
       setPanelOpen(false);
-      setLensOpen(false);
-      setLensExpanded(false);
       setAnalysisFullscreen(false);
       // iOS/WebView may not expose the API. In-app Focus remains usable.
       try {
@@ -1062,8 +1041,6 @@ export function VetoChartsExperience() {
     setInspectorCollapsed(false);
     setFocus(false);
     setMoreOpen(false);
-    setChartMoreOpen(false);
-    setChartModeOpen(false);
     setTimelineOpen(false);
     // Mobile sheets own the same viewport as Lens. Desktop has a separate
     // inspector, and existing V58 desktop tap-to-prove keeps Lens visible.
@@ -1162,9 +1139,6 @@ export function VetoChartsExperience() {
     // A market-object tap opens the VETO LENS explanation on the chart.
     // The complete inspector remains an explicit, secondary action.
     if (!openEvidence) {
-      setTimelineOpen(false);
-      setChartMoreOpen(false);
-      setChartModeOpen(false);
       setLensExpanded(false);
       setLensOpen(true);
     }
@@ -1577,30 +1551,6 @@ export function VetoChartsExperience() {
     if(!researchOnlySelected || !researchDock) return;
     scrollToVenueResearch();
   },[researchDock,researchOnlySelected]);
-  // Any route to Time Machine (dock, palette, replay or chart button) must
-  // retire the floating Lens explanation on phone-sized viewports.
-  useEffect(()=>{
-    if(timelineOpen && window.matchMedia("(max-width:700px)").matches){
-      setLensOpen(false);
-      setLensExpanded(false);
-    }
-  },[timelineOpen]);
-  useEffect(()=>{
-    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
-      setChartMoreOpen(false);
-      setChartModeOpen(false);
-    }
-    // Timeline is not an app dock, but shares the same mobile sheet viewport.
-    if(timelineOpen){
-      setChartMoreOpen(false);
-      setChartModeOpen(false);
-    }
-  },[lensOpen,panelOpen,autoTradeOpen,moreOpen,quickOpen,focus,timelineOpen]);
-  const decisionHudDismissed=v197DismissDecisionHud({
-    lensOpen,inspectorOpen:panelOpen,paperOpen:autoTradeOpen,
-    moreOpen:moreOpen||chartMoreOpen||chartModeOpen||timelineOpen,
-    paletteOpen:quickOpen,chartFocused:focus,
-  });
   return (
     <div
       ref={workspaceRef}
@@ -1755,30 +1705,6 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
-              modeMenuOpen={chartModeOpen}
-              onModeMenuOpenChange={open=>{
-                setChartModeOpen(open);
-                if(open){
-                  setChartMoreOpen(false);
-                  setLensOpen(false);
-                  setLensExpanded(false);
-                  setPanelOpen(false);
-                  setMoreOpen(false);
-                  setTimelineOpen(false);
-                }
-              }}
-              secondaryOpen={chartMoreOpen}
-              onSecondaryOpenChange={open=>{
-                setChartMoreOpen(open);
-                if(open){
-                  setChartModeOpen(false);
-                  setLensOpen(false);
-                  setLensExpanded(false);
-                  setPanelOpen(false);
-                  setMoreOpen(false);
-                  setTimelineOpen(false);
-                }
-              }}
               researchOnly={researchOnlySelected}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
               mode={v60VisualMode(view.mode)}
@@ -2278,16 +2204,6 @@ export function VetoChartsExperience() {
               />
             </VetoChartsErrorBoundary>
               {view.mode!=="clean" && !researchOnlySelected && <VetoChartsV137DecisionHud context={context} ru={ru}
-                dismissForOtherSurface={decisionHudDismissed}
-                onExpandedChange={expanded=>{
-                  if(!expanded)return;
-                  setLensOpen(false);
-                  setLensExpanded(false);
-                  setPanelOpen(false);
-                  setMoreOpen(false);
-                  setChartMoreOpen(false);
-                  setChartModeOpen(false);
-                }}
                 onScenario={showScenarioOnChart} paperEnabled={memberExperienceEnabled}
                 onReviewPaper={receipt=>{
                   if(!memberExperienceEnabled||receipt.symbol!==symbol||
@@ -2300,7 +2216,7 @@ export function VetoChartsExperience() {
                   setTimelineOpen(false);
                 }}/>}
               <div className="v17-lens-overlay" data-veto-lens data-v46-lens-state={lensOpen ? "open" : "closed"}>
-                <button type="button" ref={lensTriggerRef} className="v17-lens-trigger"
+                <button type="button" className="v17-lens-trigger"
                   aria-expanded={lensOpen}
                   aria-label={ru ? "Открыть объяснение VETO LENS" : "Open VETO LENS explanation"}
                   onClick={() => {
@@ -2308,11 +2224,6 @@ export function VetoChartsExperience() {
                       setLensOpen(false);
                     } else {
                       if (!selected && discoveryObject) inspect(discoveryObject.id, false, false);
-                      setTimelineOpen(false);
-                      setChartMoreOpen(false);
-                      setChartModeOpen(false);
-                      setPanelOpen(false);
-                      setMoreOpen(false);
                       setLensExpanded(false);
                       setLensOpen(true);
                     }
@@ -2330,7 +2241,7 @@ export function VetoChartsExperience() {
                     <div className="v17-lens-explanation-head">
                       <span>{ru ? "ОБЪЯСНЕНИЕ РЫНКА" : "MARKET EXPLANATION"}</span>
                       <button type="button" aria-label={ru ? "Закрыть объяснение" : "Close explanation"}
-                        onClick={() => {setLensOpen(false);lensTriggerRef.current?.focus({preventScroll:true});}}><X size={15} /></button>
+                        onClick={() => setLensOpen(false)}><X size={15} /></button>
                     </div>
                     {selected && selectedExplanation ? (
                       <>
@@ -2434,17 +2345,6 @@ export function VetoChartsExperience() {
                 })}
               />
             )}
-            {/* V191: primary chart intelligence before the optional private Paper dock. */}
-            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
-              <Suspense fallback={null}>
-                <VetoV169ResearchDesk key={symbol} symbol={symbol}
-                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
-                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
-                    result.lastCloseTime!=null &&
-                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
-              </Suspense>}
-
-
             {memberExperienceEnabled&&memberSignedIn&&!replaying&&!researchOnlySelected&&
               (view.viewport.endTime===null||result.lastCloseTime===null||
                 view.viewport.endTime>=result.lastCloseTime)&&
@@ -2454,6 +2354,17 @@ export function VetoChartsExperience() {
                   setFocusedPaperRunId(runId);
                   setAutoTradeOpen(true);
                 }}/>}
+
+            {/* V190: keep strategies adjacent to the chart decision and Paper dock,
+                rather than buried inside the secondary research accordion. */}
+            {view.mode!=="clean" && !researchOnlySelected && !replaying &&
+              <Suspense fallback={null}>
+                <VetoV169ResearchDesk key={symbol} symbol={symbol}
+                  market={selectedVerifiedMarket??null} ru={ru} replaying={replaying}
+                  historicalViewport={context.visibleWindow?.lastCloseTime!=null &&
+                    result.lastCloseTime!=null &&
+                    context.visibleWindow.lastCloseTime<result.lastCloseTime}/>
+              </Suspense>}
 
             {!researchOnlySelected && <details className="v137-secondary-research" data-v137-secondary-research>
               <summary><span>{ru?"Дополнительный анализ рынка":"Additional market research"}</span>
