@@ -10,19 +10,19 @@ const source = fs.readFileSync(
   "utf8",
 );
 const start = source.indexOf("  useEffect(() => {\n    let cancelled = false,");
-const endMarker = "  }, [key, symbol, interval, reload]);";
+const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);";
 const end = source.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "real market polling effect must be located");
 const pollingEffect = source.slice(start, end + endMarker.length)
   // Only TypeScript type syntax is removed; the effect's behavior is unchanged.
   .replace("let controller: AbortController | null = null;", "let controller = null;")
   .replace("let timeout: number | undefined;", "let timeout;")
+  .replace("let lastCloseTime: number | null = null;", "let lastCloseTime = null;")
   .replace("new Promise<never>", "new Promise");
 
 function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }) {
   const timers = new Map();
   let nextId = 0;
-  let intervalTick;
   let cleanup;
   let requests = 0;
   let state = { ...initialState };
@@ -33,8 +33,7 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
       return id;
     },
     clearTimeout(id) { timers.delete(id); },
-    setInterval(fn) { intervalTick = fn; return 101; },
-    clearInterval() { intervalTick = undefined; },
+
   };
   class FakeAbortController {
     signal = { aborted: false };
@@ -54,23 +53,33 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
   new Function(
     "useEffect", "AbortController", "window", "fetchCandles",
     "setSource", "setClock", "Date", "key", "symbol", "interval",
-    "reload", "EMPTY", "closedAutoChartCandles", pollingEffect,
+    "reload", "EMPTY", "closedAutoChartCandles", "document", "navigator",
+    "nextChartCandlePollDelay", "binanceSelected", "selectedIdentityReady",
+    "selectedBinanceCatalogStatus", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
     FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
     "BTC:4h", "BTC", "4h", 0,
     { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
+    { visibilityState: "visible" }, { onLine: true }, () => 60_000,
+    false, true, "ready",
   );
   return {
     get state() { return state; },
     get requests() { return requests; },
     get activeTimers() { return timers.size; },
     deadline() {
-      const entry = [...timers.values()].find((item) => item.delay === 15_000);
-      assert.ok(entry, "an active 15-second deadline must exist");
-      entry.fn();
+      const match = [...timers].find(([,item]) => item.delay === 15_000);
+      assert.ok(match, "an active 15-second deadline must exist");
+      timers.delete(match[0]); // Native setTimeout expires before invoking fn.
+      match[1].fn();
     },
-    refresh() { assert.ok(intervalTick); intervalTick(); },
+    refresh() {
+      const match = [...timers].find(([,item]) => item.delay === 60_000);
+      assert.ok(match, "a deadline/receipt must schedule the next closed-bar poll");
+      timers.delete(match[0]);
+      match[1].fn();
+    },
     unmount() { cleanup(); },
   };
 }
@@ -83,7 +92,7 @@ test("a never-settling transport cannot keep the chart loading or poll busy fore
   await flush();
   assert.equal(poll.state.failed, true);
   assert.equal(poll.state.pending, false);
-  assert.equal(poll.activeTimers, 0);
+  assert.equal(poll.activeTimers, 1, "next poll is scheduled after fail-closed timeout");
   poll.refresh();
   assert.equal(poll.requests, 2, "the next 60-second refresh must be allowed");
   poll.unmount();
@@ -110,8 +119,9 @@ test("a healthy source finishes before deadline and releases its timer", async (
   assert.equal(poll.state.failed, false);
   assert.deepEqual(poll.state.rows, rows);
   assert.ok(poll.state.fetchedAt > 0);
-  assert.equal(poll.activeTimers, 0);
+  assert.equal(poll.activeTimers, 1, "healthy response schedules the next poll");
   poll.unmount();
+  assert.equal(poll.activeTimers, 0, "cleanup removes the refresh timer");
 });
 
 test("unmount/market switch cannot publish an old request's late resolution", async () => {
