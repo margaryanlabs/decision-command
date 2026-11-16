@@ -10,7 +10,8 @@ const style=read("src/components/charts/veto-charts-v94-inspector.css");
 test("V94 preserves existing source-backed inspector while exposing navigable chapters",()=>{
   assert.match(terminal,/import "\.\/veto-charts-v94-inspector\.css"/);
   assert.match(inspector,/data-v94-inspector="chapter-clarity"/);
-  assert.match(inspector,/v94-inspector-edition">V94/);
+  assert.match(inspector,/v94-inspector-edition">RESEARCH/,
+    "inspector no longer exposes an internal version code in the heading");
   assert.match(inspector,/ref=\{tabsRef\}/);
   assert.match(inspector,/useLayoutEffect\(\(\) => \{\s*if \(!open \|\| !mobile \|\| space !== "charts"\) return;/);
   assert.match(inspector,/strip\.scrollLeft = Math\.max\(0, strip\.scrollLeft \+ offset\)/);

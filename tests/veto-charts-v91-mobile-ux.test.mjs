@@ -32,6 +32,10 @@ test("V91 landing reveals all capability cards on demand for narrow screens",()=
 
 test("V91 preview still keeps all private account routes and research chart",()=>{
   const script=read("scripts/prepare-charts-render-preview.mjs");
-  assert.match(script,/"veto-charts", "register", "login", "account"/);
+  const routes=script.match(/const publicPaths = (\[[^;]+\]);/);
+  assert.ok(routes,"public route pre-render list is present");
+  const paths=JSON.parse(routes[1]);
+  for(const name of ["veto-charts","register","login","account"])
+    assert.ok(paths.includes(name),"public preview missing "+name);
   assert.match(script,/copyFile\(index, new URL\("index.html", dir\)\)/);
 });
