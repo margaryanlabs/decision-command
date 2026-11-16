@@ -37,7 +37,7 @@ test("V198 overflow exposes native buttons with labels and independent dismissal
   assert.match(component,/hidden=\{!moreOpen\}/);
   assert.match(component,/disabled=\{!action\.enabled\}/);
   assert.match(component,/data-v198-action=\{action\.id\}/);
-  assert.match(component,/event\.key==="Escape"/);
+  assert.match(component,/if\(event\.key!=="Escape"\)return;/);
   assert.match(component,/moreTriggerRef\.current\?\.focus/);
   assert.match(component,/document\.addEventListener\("pointerdown",outside\)/);
   assert.match(component,/mobile\.addEventListener\("change",resize\)/);
