@@ -21,7 +21,7 @@ test("V204 source data are recorded bars, MID outage is disclosed, never fabrica
   assert.match(browser,/charts-hyperliquid-btc-4h\.json/);
   assert.match(browser,/charts-hyperliquid-request\.json/);
   assert.match(browser,/recorded\.req\.endTime/);
-  assert.match(browser,/request\?\.type==="allMids"\)return route\.fulfill\(\{/);
+  assert.match(browser,/if\(request\?\.type==="allMids"\)\{\s*fixtureCalls\.mid\+\+;\s*return route\.fulfill\(\{/);
   assert.match(browser,/status:503,body:"MID deliberately unavailable/);
   assert.match(browser,/data-v53-quote-kind="CLOSED"/);
   assert.match(browser,/data-v53-mid-state/);

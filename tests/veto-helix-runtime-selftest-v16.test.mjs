@@ -7,7 +7,7 @@ test("HELIX deterministic live-TypeScript selftest source retains 27 distinct ca
   const names=[...source.matchAll(/^\s+\["([a-z0-9-]+)",(?:async\s*)?\(\)=>/gm)]
     .map(match=>match[1]);
   assert.equal(names.length,27);
-  assert.equal(new Set(names).size,22);
+  assert.equal(new Set(names).size,27);
   assert.match(source,/HELIX_QA_PURE_TS_SELFTEST_V2/);
   assert.match(source,/NO_DB_NO_MARKET_NO_ORDERS/);
   for(const name of [

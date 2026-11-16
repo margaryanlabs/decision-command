@@ -82,10 +82,16 @@ function quoteOk(q:HelixPaperQuote,run:HelixPaperRun,
   // adverse bid/ask, never at the ideal stop. Thin books veto NEW entries.
   if(run.open)return null;
   const spread=(q.ask-q.bid)*10_000/((q.ask+q.bid)/2);
+  const requiredDepthUsd=Math.max(HELIX_PAPER_POLICY.requiredDepthUsd,
+    limits?.minimumBookDepthUsd??HELIX_PAPER_POLICY.requiredDepthUsd);
+  // Never accept one-sided book liquidity for a NEW position: e.g. an
+  // apparently liquid ask with $1 bid cannot support a protective LONG exit.
+  // The book is aggregated and still not a guarantee of executable depth.
   if(spread>Math.min(HELIX_PAPER_POLICY.maxSpreadBps,
                    limits?.maxSpreadBps??HELIX_PAPER_POLICY.maxSpreadBps) ||
-     q.bidDepthUsd+q.askDepthUsd<Math.max(HELIX_PAPER_POLICY.requiredDepthUsd,
-                    limits?.minimumBookDepthUsd??HELIX_PAPER_POLICY.requiredDepthUsd))
+     q.bidDepthUsd+q.askDepthUsd<requiredDepthUsd ||
+     q.bidDepthUsd<requiredDepthUsd/2 ||
+     q.askDepthUsd<requiredDepthUsd/2)
     return "LIQUIDITY_OR_SPREAD_VETO";
   // Never block protective exits just because the quote gaps through a stop.
   // Caller can separately classify this as a market-stress incident.
@@ -239,7 +245,8 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     verdict.validatedProfitability!==false||
     !verdict.side||!validId(decisionId)||!positive(verdict.entryReference)||
     !positive(verdict.invalidation)||!positive(verdict.maximumNotionalUsd)||
-    !positive(verdict.riskBudgetUsd)||!Number.isSafeInteger(verdict.evidenceTime)||
+    !positive(verdict.riskBudgetUsd)||
+     typeof verdict.evidenceTime!=="number"||!Number.isSafeInteger(verdict.evidenceTime)||
     verdict.evidenceTime<=run.lastEntryEvidenceAt||
     verdict.evidenceTime>q.sourceAt||q.sourceAt-verdict.evidenceTime>4*3_600_000+120_000){
     const next={...run,lastTickAt:q.at,sequence:run.sequence+1,dayUtc:day,

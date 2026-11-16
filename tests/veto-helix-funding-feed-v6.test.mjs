@@ -76,6 +76,7 @@ test("HELIX funding feed is public GET with no exchange secrets or user balances
   const src=readFileSync("src/domain/veto-helix-funding-feed.ts","utf8");
   assert.match(src,/method:"GET"/);
   assert.match(src,/PUBLIC_FUNDING_HISTORY_PAGINATION_REQUIRED/);
-  assert.match(src,/completeWithinRequestedWindow/);
+  assert.match(src,/pageExhaustedWithoutTruncation:true/);
+  assert.match(src,/settlementScheduleVerified:false/);
   assert.doesNotMatch(src,/placeOrder|privateKey|secretKey|API_SECRET|fapi\/v1\/order/);
 });

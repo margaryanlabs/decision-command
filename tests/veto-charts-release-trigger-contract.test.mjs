@@ -53,7 +53,8 @@ test("V202 active charts PR bases must trigger exact-commit QA",()=>{
  assert.ok(workflow.includes('"qa/veto-charts-*"'));
 });
 test("V202 combined UX candidate cannot silently skip its eight regression suites",()=>{
- assert.match(workflow,/if \[\[ -f tests\/veto-charts-v201-overlay-mode\.test\.mjs \]\]/);
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.match(pkg.scripts["test:charts-ux-staging"],/tests\/veto-charts-v201-overlay-mode\.test\.mjs/);
  assert.match(workflow,/npm run test:charts-ux-staging/);
  assert.doesNotMatch(workflow,/npm run test:charts-ux-staging\s*\|\|\s*true/);
  assert.match(workflow,/run:\s*npm run qa:charts:production/);

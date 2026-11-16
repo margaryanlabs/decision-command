@@ -38,7 +38,8 @@ test("V195 post-claim state transitions accept ACK, unknown and rejection",()=>{
  assert.match(sql,/\('RESERVED','DISPATCHING','UNKNOWN','ACKNOWLEDGED','OPEN'\)/);
  assert.match(sql,/PARTIALLY_FILLED_CANCELLED/);
  assert.match(bridge,/recordState\(ownerId,intent\.clientOrderId,"UNKNOWN"\)/);
- assert.match(bridge,/recordState\(ownerId,intent\.clientOrderId,"REJECTED"\)/);
+ assert.match(bridge,/closeUnsentSpotReservation\(ownerId,intent\.clientOrderId\)/);
+ assert.match(bridge,/recordState\(ownerId,clientOrderId,"REJECTED"\)/);
 });
 test("V195 keeps in-flight orders safely reconciliable and keys retained",()=>{
  const matches=bridge.match(/\["RESERVED","DISPATCHING","ACKNOWLEDGED","UNKNOWN","OPEN","PARTIALLY_FILLED"\]/g)??[];

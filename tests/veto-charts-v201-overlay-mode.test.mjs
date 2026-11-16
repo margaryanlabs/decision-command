@@ -33,7 +33,10 @@ test("V201 mode Escape and outside dismissal return keyboard to trigger",()=>{
   assert.match(c,/ref=\{modeTriggerRef\}/);
   assert.match(c,/modeTriggerRef\.current\?\.focus\(\{preventScroll:true\}\)/);
   assert.match(c,/menuRef\.current\.contains\(event\.target as Node\)/);
-  assert.match(c,/document\.addEventListener\("pointerdown",outside\)/);
+  assert.match(c,/document\.addEventListener\("pointerdown",outside,true\)/);
+  assert.match(c,/document\.removeEventListener\("pointerdown",outside,true\)/);
+  assert.match(c,/aria-label=\{ru\?"Закрыть меню графика"/);
+  assert.match(c,/className="v60-mode-close"/);
   assert.match(c,/aria-expanded=\{menuOpen\}/);
   assert.match(c,/hidden=\{!menuOpen\}/);
 });

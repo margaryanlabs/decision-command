@@ -16,8 +16,29 @@ const VetoChartsExperience = lazy(() =>
   import("@/components/charts/veto-charts-experience").then(module => ({
     default: module.VetoChartsExperience,
   })));
-const VetoEyeLitePage = lazy(() =>
+const EyeLiteReviewSource = lazy(() =>
   import("@/components/charts/veto-eye-lite").then(m => ({default:m.VetoEyeLitePage})));
+// The V207 static artifact cannot serve its own /api/eye-lite-* routes.
+// Never masquerade it as the working, server-backed observatory. Only this
+// exact isolated QA hostname bridges to the real SSR QA. Production untouched.
+function VetoEyeLitePage(){
+  const isolatedStaticQA=typeof window!=="undefined"&&
+    window.location.hostname==="veto-charts-v207-helix-commercial-qa.onrender.com";
+  useEffect(()=>{
+    if(isolatedStaticQA)window.location.replace(
+      "https://veto-charts-v207-ssr-release-qa.onrender.com/eye-lite"+
+      window.location.search+window.location.hash);
+  },[isolatedStaticQA]);
+  if(isolatedStaticQA)return <main role="status" style={{
+    background:"#050608",color:"#eef0f2",minHeight:"100dvh",
+    padding:32,fontFamily:"system-ui"}}>
+    <h1>VETO Eye Lite</h1>
+    <p>Открываем серверную QA-версию с настоящими источниками.</p>
+    <a href="https://veto-charts-v207-ssr-release-qa.onrender.com/eye-lite"
+       style={{color:"#f3f3f3"}}>Открыть Eye Lite</a>
+  </main>;
+  return <EyeLiteReviewSource/>;
+}
 const VetoChartsMembership = lazy(() =>
   import("@/components/charts/veto-charts-membership").then(m => ({default:m.VetoChartsMembership})));
 const VetoChartsBillingCheckout = lazy(() =>

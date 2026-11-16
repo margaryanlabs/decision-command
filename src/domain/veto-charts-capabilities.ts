@@ -22,6 +22,10 @@ const PLAN_CAPABILITIES:Record<ChartsPlanId,readonly ChartsCapability[]>={
   "decision_cards_extended","risk_budget_extended","journal_extended","alerts_basic",
   "ai_context_extended","challenge_engine","strategy_lab_extended","paper_bot_extended",
   "research_extended","api_future"],
+  // HELIX inherits ordinary Charts PRO features, not research API or live orders.
+  HELIX:["charts_public","academy_public","community_public","paper_demo",
+   "decision_cards_extended","risk_budget_extended","journal_extended","alerts_basic",
+   "ai_context_extended","challenge_engine","strategy_lab_extended","paper_bot_extended"],
 };
 export type BillingMembershipFacts={
  plan_code:unknown;
@@ -34,6 +38,7 @@ export function effectiveChartsTier(input:BillingMembershipFacts|null,nowMs=Date
  if(!Number.isFinite(nowMs)||Date.parse(input.active_until)<=nowMs)return "FREE";
  if(input.plan_code==="PLUS"||input.plan_code==="PRO"||input.plan_code==="RESEARCH")
   return input.plan_code;
+ if(input.plan_code==="HELIX")return "PRO";
  return "FREE";
 }
 export function canUseChartsCapability(tier:ChartsPlanId,feature:ChartsCapability):boolean{

@@ -35,7 +35,7 @@ const copy={
     dailyHalt:"Порог дневной остановки",peak:"Предел общей просадки",
     warning:"Сумма у стопа не гарантирована: гэп, задержка исполнения, ликвидация и ликвидность могут увеличить убыток.",
     restriction:"Стопы и общие лимиты потерь нельзя отключить; плечо не выше 1×.",
-    unsaved:"Капитал и расстояние до стопа — только локальный пример расчёта и не сохраняются в профиль риска.",
+    illustrationNote:"Капитал и расстояние до стопа — только локальный пример расчёта и не сохраняются в профиль риска.",
     invalid:"Настройки не соответствуют правилам безопасности.",
     save:"Сохранить черновик",saving:"Сохраняю…",
     saved:"Сохранено в аккаунте",unsaved:"Черновик не сохранён",
@@ -63,7 +63,7 @@ const copy={
     dailyHalt:"Daily halt threshold",peak:"Peak drawdown limit",
     warning:"Planned stop loss is not guaranteed. Gaps, latency, liquidation and liquidity can increase losses.",
     restriction:"Stops and hard loss limits cannot be disabled; leverage remains at 1×.",
-    unsaved:"Capital and stop distance are local illustrations, not stored as part of your risk profile.",
+    illustrationNote:"Capital and stop distance are local illustrations, not stored as part of your risk profile.",
     invalid:"Selection exceeds the safety mandate.",
     save:"Save account draft",saving:"Saving…",
     saved:"Saved to account",unsaved:"Draft not saved",
@@ -251,7 +251,7 @@ export function VetoHelixRiskMandate({ru}:Props){
     </div>
     <p className="vhr-draft-note">{t.noApply}</p>
     <footer className="vhr-foot"><Shield size={17}/>
-      <p><strong>{t.restriction}</strong> {t.unsaved}</p>
+      <p><strong>{t.restriction}</strong> {t.illustrationNote}</p>
       <span>PAPER PREVIEW ONLY</span>
     </footer>
   </section>;

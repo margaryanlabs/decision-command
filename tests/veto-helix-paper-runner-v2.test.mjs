@@ -207,3 +207,16 @@ test("HELIX SQL proposal is Charts-only, service role writer and owner-scoped RL
   assert.doesNotMatch(sql,/cron\.schedule\(/);
   assert.doesNotMatch(sql,/veto_chart_paper_agents|veto_chart_paper_fills|vc_billing_orders/);
 });
+
+test("HELIX never opens into one-sided depth even if combined book appears deep",()=>{
+ const oneSidedAsk={...quote(),bidDepthUsd:1,askDepthUsd:300_000};
+ const oneSidedBid={...quote(),bidDepthUsd:300_000,askDepthUsd:1};
+ for(const snapshot of [oneSidedAsk,oneSidedBid]){
+  const result=advanceHelixPaper(run(),snapshot,verdict(),"decision_side_depth_qa_001");
+  assert.equal(result.state,"BLOCKED");
+  assert.equal(result.action,"WAIT");
+  assert.equal(result.reason,"LIQUIDITY_OR_SPREAD_VETO");
+  assert.equal(result.fill,null);
+  assert.equal(result.next.open,null);
+ }
+});

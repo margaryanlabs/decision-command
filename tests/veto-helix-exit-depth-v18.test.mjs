@@ -27,8 +27,8 @@ test("HELIX deterministic QA proves both sides, a missing fill, and later recove
   const suite=src("review/helix/qa-runtime-selftest/index.ts");
   const names=[...suite.matchAll(/^\s+\["([a-z0-9-]+)",(?:async\s*)?\(\)=>/gm)]
     .map(m=>m[1]);
-  assert.equal(names.length,26);
-  assert.equal(new Set(names).size,26);
+  assert.equal(names.length,27);
+  assert.equal(new Set(names).size,27);
   for(const name of [
     "no-new-entry-on-thin-wide-book",
     "protective-exit-refuses-unfillable-book",
