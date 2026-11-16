@@ -172,7 +172,7 @@ export function VetoChartsBillingCheckout(){
   const timer=window.setInterval(()=>void check(),9000);
   return()=>{alive=false;window.clearInterval(timer);};
  },[order?.orderId,order?.status,membershipConfirmed]);
- const amount=chartsPriceUsd(plan,cycle);
+ const amount=chartsPriceUsd(plan,plan==="HELIX"?"monthly":cycle);
  const paid=order?.status==="finished"&&membershipConfirmed;
  const currentStep=order?(paid?3:2):1;
  return <main className="vc-billing" lang={ru?"ru":"en"}>
@@ -224,7 +224,7 @@ export function VetoChartsBillingCheckout(){
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период для просмотра":"Preview period"}>
        <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
-       <button type="button" disabled={plan==="HELIX"} disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+       <button type="button" disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
       </div>
       <div className="vc-billing-preview-price">
        <small>{ru?"СТОИМОСТЬ ТАРИФА":"PLAN PRICE"} / {plan}</small>
@@ -247,7 +247,7 @@ export function VetoChartsBillingCheckout(){
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период":"Period"}>
        <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
-       <button type="button" aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+       <button type="button" disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
       </div>
       <label htmlFor="vc-billing-currency">{ru?"Монета и сеть":"Coin and network"}</label>
       <select id="vc-billing-currency" value={coin} onChange={e=>setCoin(e.target.value as Coin)}>
