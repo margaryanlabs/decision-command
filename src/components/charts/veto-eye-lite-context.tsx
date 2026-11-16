@@ -9,7 +9,8 @@ const empty:EyeLiveContext={asOf:0,news:[],social:[],sentiment:null,
 function cleanData(raw:unknown):EyeLiveContext{
   if(!raw||typeof raw!=="object")throw Error("INVALID_CONTEXT");
   const obj=raw as EyeLiveContext;
-  if(!Array.isArray(obj.news)||!Array.isArray(obj.social)||typeof obj.sources!=="object")throw Error("INVALID_CONTEXT");
+  if(!Array.isArray(obj.news)||!Array.isArray(obj.social)||!obj.sources||typeof obj.sources!=="object"||
+     !Number.isSafeInteger(obj.asOf)||obj.asOf<=0||obj.asOf>Date.now()+300_000)throw Error("INVALID_CONTEXT");
   return obj;
 }
 export function useVetoEyeLiveContext(){
@@ -18,19 +19,30 @@ export function useVetoEyeLiveContext(){
   const [nonce,refresh]=useState(0);
   useEffect(()=>{
     const controller=new AbortController();
+    let requestVersion=0;
     const load=async()=>{
+      const request=++requestVersion;
+      // Never keep an old headline or claim current-source readiness while
+      // the server's next refresh is unverified or unavailable.
+      setData(empty);setState("loading");
       try{
         const response=await fetch("/api/eye-lite-context",{signal:controller.signal,cache:"no-store"});
         if(!response.ok)throw Error("UPSTREAM");
         const payload=cleanData(await response.json());
-        if(!controller.signal.aborted){setData(payload);setState("ready");}
-      }catch{if(!controller.signal.aborted)setState("error");}
+        if(!controller.signal.aborted&&request===requestVersion){
+          setData(payload);setState("ready");
+        }
+      }catch{
+        if(!controller.signal.aborted&&request===requestVersion){
+          setData(empty);setState("error");
+        }
+      }
     };
     void load();
     const interval=window.setInterval(()=>{void load();},4*60*1000);
-    return()=>{controller.abort();window.clearInterval(interval);};
+    return()=>{requestVersion++;controller.abort();window.clearInterval(interval);};
   },[nonce]);
-  return {data,state,reload:()=>{setState("loading");refresh(x=>x+1);}};
+  return {data,state,reload:()=>{setData(empty);setState("loading");refresh(x=>x+1);}};
 }
 const fmt=(at:number,ru:boolean)=>{
   if(!Number.isFinite(at)||at<=0)return "—";
@@ -118,7 +130,7 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         <h2>{ru?"Контекст вокруг рынка":"Context around the market"}</h2>
         <p>{ru?"Новости, открытые обсуждения и наблюдаемое настроение крипторынка. Факты отдельно от гипотез.":
           "Public headlines, discussion and observed crypto sentiment. Facts and hypotheses kept separate."}</p></div>
-      <div className="vel-context-updated"><span><Clock3 size={13} aria-hidden="true"/>{state==="ready"?sourceTime:(ru?"Проверяем источники":"Checking sources")}</span>
+      <div className="vel-context-updated"><span><Clock3 size={13} aria-hidden="true"/>{state==="ready"?sourceTime:state==="error"?(ru?"Источник недоступен":"Source unavailable"):(ru?"Проверяем источники":"Checking sources")}</span>
         <button type="button" onClick={reload} title={ru?"Обновить":"Refresh"} aria-label={ru?"Обновить данные":"Refresh context"}><RefreshCw size={16}/></button></div>
     </div>
     <div className="vel-context-top">
