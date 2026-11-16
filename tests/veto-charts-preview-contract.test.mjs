@@ -243,7 +243,8 @@ test("VETO Charts V43 market explorer and theme are release-gated", () => {
   assert.match(browser, /data-v43-theme-toggle/);
   assert.match(browser, /Recorded fixture has no candles for this market/);
   assert.match(browser, /Time Machine/);
-  assert.match(experience, /fetchChartMarkets\(controller[.]signal\)/);
+  assert.match(experience, /fetchChartMarkets\(controller[.]signal(?:,|\))/,
+    "market catalog fetch must continue to receive its abort signal");
   assert.match(terminal, /<VetoMarketPicker/);
   assert.match(style, /\.v18-tabs \{display:none\}/);
   assert.doesNotMatch(experience, /data-v19-theme-switch/);
