@@ -12,6 +12,7 @@ on:
       - "feature/veto-charts-*"
       - "feat/veto-charts-*"
       - "integration/veto-charts-*"
+      - "audit/veto-charts-*"
       # Active consumer release candidates, not only historical feature stacks.
       - "release/veto-charts-*"
       - "release-candidate/veto-charts-*"
