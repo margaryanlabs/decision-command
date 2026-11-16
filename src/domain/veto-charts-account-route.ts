@@ -13,14 +13,18 @@ const ACCOUNT_VIEWS:ReadonlyArray<ChartsAccountTab>=[
 const RUN_ID=/^[A-Za-z0-9_-]{1,128}$/;
 export function readAccountTab(search:string):ChartsAccountTab{
  const views=new URLSearchParams(search).getAll("view");
- return views.length===1&&ACCOUNT_VIEWS.includes(views[0] as ChartsAccountTab)
-  ?views[0] as ChartsAccountTab:"overview";
+ const candidate=views[0];
+ return views.length===1&&candidate!==undefined&&
+  ACCOUNT_VIEWS.includes(candidate as ChartsAccountTab)
+  ?candidate as ChartsAccountTab:"overview";
 }
 export function readAccountRun(search:string):string|null{
  const query=new URLSearchParams(search);
  const runs=query.getAll("run");
- return readAccountTab(search)==="bots"&&runs.length===1&&RUN_ID.test(runs[0])
-  ?runs[0]:null;
+ const candidate=runs[0];
+ return readAccountTab(search)==="bots"&&runs.length===1&&
+  candidate!==undefined&&RUN_ID.test(candidate)
+  ?candidate:null;
 }
 export function accountHref(view:ChartsAccountTab,run?:string|null):string{
  const query=new URLSearchParams();
@@ -35,8 +39,8 @@ export function accountHref(view:ChartsAccountTab,run?:string|null):string{
 export function safeAuthReturn(pathname:string,search:string):string{
  const params=new URLSearchParams(search);
  const requested=params.getAll("returnTo");
- if(requested.length===1){
-  const raw=requested[0];
+ const raw=requested[0];
+ if(requested.length===1&&raw!==undefined){
   if(raw.startsWith("/")&&!raw.startsWith("//")&&!raw.includes("\\")&&!raw.includes("#")){
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
