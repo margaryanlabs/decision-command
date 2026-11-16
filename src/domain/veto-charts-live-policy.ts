@@ -3,6 +3,11 @@
  * The Paper Bot is NOT a live order authority.
  * No promise of profitability; all conditions fail closed.
  */
+// Shared domain policy is typechecked both in SSR and the browser-only Charts
+// project. Its process.env reads are only executed by the server-side engine.
+// This ambient type declaration emits no runtime code and exposes no secrets.
+declare const process: {readonly env: Readonly<Record<string,string|undefined>>};
+
 export type LiveVenue = "binance" | "bybit" | "okx";
 export type LiveMode = "testnet" | "live";
 export type SpotSide = "BUY" | "SELL";
