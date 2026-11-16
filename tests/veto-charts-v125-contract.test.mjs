@@ -51,7 +51,7 @@ test("V126 Radar is source derived, expires on a timer, and opens real Flow evid
 test("Paper workspace deep-links to the same authenticated account tab",()=>{
  const account=read("../src/components/charts/veto-charts-account.tsx");
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
- assert.match(account,/tab==="bots"\|\|tab==="watch"/);
+ assert.match(account,/tab==="bots"\|\|tab==="exchange"\|\|tab==="watch"\|\|tab==="membership"\|\|tab==="quant"/);
  assert.match(paper,/\/account\/\?view=bots/);
  assert.doesNotMatch(paper,/exchange\.order|placeOrder/);
 });
