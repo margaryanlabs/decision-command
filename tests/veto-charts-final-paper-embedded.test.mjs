@@ -80,3 +80,20 @@ test("Paper discloses unknown venue and separate 5m visualization instead of inv
  assert.match(css,/\.veto-final-paper-market-identity\{/);
  assert.match(css,/@media\(max-width:900px\)\{\.veto-final-paper-market-identity\{grid-template-columns:minmax\(0,1fr\)/);
 });
+
+test("Paper modal traps keyboard focus within the active dialog and restores trigger",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/paperPanelRef=useRef<HTMLElement\|null>/);
+ assert.match(paper,/settingsDialogRef=useRef<HTMLElement\|null>/);
+ assert.match(paper,/authDialogRef=useRef<HTMLElement\|null>/);
+ assert.match(paper,/event\.key!=="Tab"/);
+ assert.match(paper,/event\.shiftKey/);
+ assert.match(paper,/last\.focus\(\)/);
+ assert.match(paper,/first\.focus\(\)/);
+ assert.match(paper,/document\.addEventListener\("keydown",trap\)/);
+ assert.match(paper,/document\.removeEventListener\("keydown",trap\)/);
+ assert.match(paper,/previouslyFocused\?\.isConnected/);
+ assert.match(paper,/aria-label=\{ru\?"Закрыть настройки":"Close settings"\}/);
+ assert.match(paper,/aria-label=\{ru\?"Закрыть вход":"Close sign-in"\}/);
+ assert.match(css,/\.v75-drawer :is\(button,input,select,textarea\):focus-visible/);
+});

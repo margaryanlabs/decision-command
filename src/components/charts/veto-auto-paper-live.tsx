@@ -188,6 +188,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const [loading,setLoading]=useState(true);
  const [valuationNow,setValuationNow]=useState(()=>Date.now());
  const [authRevision,setAuthRevision]=useState(0);
+ const paperPanelRef=useRef<HTMLElement|null>(null);
+ const settingsDialogRef=useRef<HTMLElement|null>(null);
+ const authDialogRef=useRef<HTMLElement|null>(null);
  const generation=useRef(0);
  const formerOwner=useRef<string|null>(null);
  const refresh=useCallback(async(silent=false)=>{
@@ -297,6 +300,36 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   window.addEventListener("keydown",exit);
   return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
  },[authDialog,settings,onClose,embedded]);
+ // P0: contain keyboard focus in the active Paper dialog; restore the trigger
+ // on dismiss. This is browser-level focus behavior, not a trading control.
+ useEffect(()=>{
+  const dialog=authDialog?authDialogRef.current:
+   settings?settingsDialogRef.current:embedded?null:paperPanelRef.current;
+  if(!dialog)return;
+  const previouslyFocused=document.activeElement instanceof HTMLElement?
+   document.activeElement:null;
+  const focusable=()=>Array.from(dialog.querySelectorAll<HTMLElement>(
+   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+  )).filter(node=>node.getClientRects().length>0);
+  (focusable()[0]??dialog).focus();
+  const trap=(event:KeyboardEvent)=>{
+   if(event.key!=="Tab")return;
+   const elements=focusable();
+   if(!elements.length){event.preventDefault();dialog.focus();return;}
+   const first=elements[0]!,last=elements[elements.length-1]!;
+   const active=document.activeElement;
+   if(event.shiftKey&&(active===first||!dialog.contains(active))){
+    event.preventDefault();last.focus();
+   }else if(!event.shiftKey&&(active===last||!dialog.contains(active))){
+    event.preventDefault();first.focus();
+   }
+  };
+  document.addEventListener("keydown",trap);
+  return()=>{
+   document.removeEventListener("keydown",trap);
+   if(previouslyFocused?.isConnected)previouslyFocused.focus();
+  };
+ },[authDialog,settings,embedded]);
  const isMyBot=Boolean(owner&&run&&run.public_observer===false&&runs.some(r=>r.id===run.id));
  const pnl=run?num(run.equity)-num(run.initial):0;
  const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
@@ -362,7 +395,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  return <div className={embedded?"v74-at-overlay v75-embedded":"v74-at-overlay"} data-v75-forward-paper>
   {!embedded&&<button className="v74-at-backdrop" type="button" onClick={onClose} tabIndex={-1}
    aria-label={ru?"Закрыть":"Close"}/>}
-  <section className="v74-at-panel" role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
+  <section className="v74-at-panel" ref={paperPanelRef} tabIndex={-1} role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
      <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
     </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
@@ -624,11 +657,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    </div>
   </section>
   {settings&&<div className="v75-shade" onClick={()=>setSettings(false)}>
-   <section className="v75-drawer" role="dialog" aria-modal="true" aria-label="Paper Bot settings"
+   <section className="v75-drawer" ref={settingsDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Настройки Paper Bot":"Paper Bot settings"}
     onClick={e=>e.stopPropagation()}>
     <div className="v75-drawer-header"><div><small>VETO / STRATEGY CONTROL</small>
       <h2>{ru?"Новый Paper Bot":"New Paper Bot"}</h2></div>
-      <button type="button" onClick={()=>setSettings(false)}><X size={19}/></button></div>
+      <button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setSettings(false)}><X size={19}/></button></div>
     <label><span>{ru?"Рынок":"Market"}</span><div className="v75-choice">
      {(["BTC","ETH","SOL"] as const).map(m=><button type="button" key={m}
       aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div></label>
@@ -655,8 +688,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      "Runs on a server schedule. Modeled Paper fills are not exchange executions."}</p>
    </section></div>}
   {authDialog&&<div className="v75-shade" onClick={()=>setAuthDialog(false)}>
-   <section className="v75-login" role="dialog" aria-modal="true" aria-label="Paper account sign-in" onClick={e=>e.stopPropagation()}>
-    <button className="close" type="button" onClick={()=>setAuthDialog(false)}><X size={18}/></button>
+   <section className="v75-login" ref={authDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Вход в Paper-аккаунт":"Paper account sign-in"} onClick={e=>e.stopPropagation()}>
+    <button className="close" type="button" aria-label={ru?"Закрыть вход":"Close sign-in"} onClick={()=>setAuthDialog(false)}><X size={18}/></button>
     <KeyRound size={27}/><h2>{ru?"Вход в Paper-аккаунт":"Paper account sign-in"}</h2>
     <p>{controlledAccountAccess?
       (ru?"Выполните вход существующего пользователя в кабинете VETO по коду из письма. Отдельные magic-link переходы здесь временно закрыты.":

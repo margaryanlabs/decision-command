@@ -412,3 +412,10 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
  font:730 9px/1.3 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;
 }
 @media(max-width:900px){.veto-final-paper-market-identity{grid-template-columns:minmax(0,1fr)}}
+
+/* P0 PAPER-MODAL-10: visible focus for keyboard and assistive technology. */
+.v75-drawer :is(button,input,select,textarea):focus-visible,
+.v75-login :is(button,input,select,textarea):focus-visible,
+.v74-at-panel :is(button,a,input):focus-visible{
+ outline:2px solid #D7A8B5;outline-offset:3px;
+}
