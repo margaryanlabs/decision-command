@@ -121,7 +121,7 @@ export function VetoChartsBillingCheckout(){
   return result;
  }
  async function create(){
-  if(!ready||busy)return;
+  if(!ready||busy||(plan==="HELIX"&&cycle!=="monthly"))return;
   setBusy(true);setError("");
   try{
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
