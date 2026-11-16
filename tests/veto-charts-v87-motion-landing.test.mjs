@@ -54,8 +54,11 @@ test("animation is bounded, pauses when offscreen, and respects accessibility",(
 });
 
 test("new visual keeps VETO identity and strong links to auth and genuine terminal",()=>{
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
-  assert.match(landing,/signedIn\?"\/account":"\/login"/);
+  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
+    "landing account CTA must honor the existing-user-only gate");
+  assert.match(landing,/to=\{memberLink\(signedIn\)\}/);
+  assert.match(landing,/to=\{signedIn\?"\/account":"\/login"\}/,
+    "direct login remains available regardless of registration readiness");
   assert.match(landing,/<Link to="\/veto-charts"/);
   assert.match(landing,/Вход по email с одноразовым кодом/);
   assert.match(style,/--vc87-accent:#ff553d/);
