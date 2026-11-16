@@ -322,7 +322,6 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  // Do not promote quality/confidence numbers parsed from a note to verified scores.
  // Preserve the raw reason in the server decision log until a validated receipt exists.
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
- const evidenceStatus=!run?.last_observed_at?"AWAITING":/VETO|EVIDENCE_GAP|INVALID/i.test(rationale)?"WITHHELD":"OBSERVED";
  const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary['balanced']!;
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy)return;
