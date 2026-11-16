@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Clock3,
   MessageSquare,
-  Search,
   X,
 } from "lucide-react";
 import {
