@@ -318,8 +318,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
  const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta['VETO_GUARDED']!;
  const rationale=run?.last_reason??"";
- const evidenceQuality=Number(/quality=(\d+)/.exec(rationale)?.[1]??NaN);
- const evidenceConfidence=Number(/confidence=(\d+)/.exec(rationale)?.[1]??NaN);
+ // Free-text reason strings are not signed, versioned evidence receipts.
+ // Do not promote quality/confidence numbers parsed from a note to verified scores.
+ // Preserve the raw reason in the server decision log until a validated receipt exists.
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
  const evidenceStatus=!run?.last_observed_at?"AWAITING":/VETO|EVIDENCE_GAP|INVALID/i.test(rationale)?"WITHHELD":"OBSERVED";
  const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary['balanced']!;
@@ -520,15 +521,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        </div>
        <div><span>{ru?"Рыночный режим":"Market regime"}</span>
         <strong>{evidenceRegime.replaceAll("_"," ")}</strong>
-        <small>{ru?"Наблюдения с сервера":"Observed by server"}</small>
+        <small>{ru?"Из заметки сервера · без отдельного паспорта":"From server note · no independent receipt"}</small>
        </div>
        <div><span>{ru?"Качество данных":"Evidence quality"}</span>
-        <strong>{Number.isFinite(evidenceQuality)?evidenceQuality+"/100":"—"}</strong>
-        <small>{evidenceStatus}</small>
+        <strong>{ru?"Недостаточно данных":"Not verified"}</strong>
+        <small>{ru?"Нет структурированного доказательства":"No structured evidence receipt"}</small>
        </div>
-       <div><span>{ru?"Уверенность сигнала":"Signal confidence"}</span>
-        <strong>{Number.isFinite(evidenceConfidence)?evidenceConfidence+"/100":"—"}</strong>
-        <small>{ru?"Не вероятность прибыли":"Not profit probability"}</small>
+       <div><span>{ru?"Уверенность · исследование":"Confidence · research"}</span>
+        <strong>{ru?"Недостаточно данных":"Not verified"}</strong>
+        <small>{ru?"Без подтверждённого метода расчёта":"No verified scoring method"}</small>
        </div>
        <div><span>{ru?"Риск и экспозиция":"Risk budget"}</span>
         <strong>{ru?riskProfile.ru:riskProfile.en} · {risks[run?.risk_mode??"balanced"]}</strong>
