@@ -1965,7 +1965,7 @@ test("chart polling must reject a late resolved response after the 15s abort dea
   const experience = fs.readFileSync(
     new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url), "utf8");
   const start = experience.indexOf("  useEffect(() => {\n    let cancelled = false,");
-  const end = experience.indexOf("  }, [key, symbol, interval, reload]);", start);
+  const end = experience.indexOf("  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);", start);
   assert.ok(start >= 0 && end > start, "the real chart polling effect must be found");
   const poll = experience.slice(start, end);
   assert.match(poll, /const requestController = new AbortController\(\)/,
