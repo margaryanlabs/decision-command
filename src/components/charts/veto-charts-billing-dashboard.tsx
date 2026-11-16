@@ -26,6 +26,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [error,setError]=useState(false);
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
+ const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<"PLUS"|"PRO"|"HELIX">>([]);
  const ru=locale==="ru";
  const fetchMembership=useCallback(async()=>{
   const client=vetoChartsSupabase();if(!client)throw Error("AUTH_NOT_CONFIGURED");
@@ -45,6 +46,15 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    .finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
  },[fetchMembership]);
+ useEffect(()=>{
+  let alive=true;
+  void fetch("/api/vc-billing/availability",{cache:"no-store"})
+   .then(async response=>response.ok?await response.json() as {ready?:boolean;plans?:string[]}:null)
+   .then(result=>{if(alive)setAvailablePlans(result?.ready===true&&Array.isArray(result.plans)
+     ?result.plans.filter((p):p is "PLUS"|"PRO"|"HELIX"=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);})
+   .catch(()=>{if(alive)setAvailablePlans([]);});
+  return()=>{alive=false;};
+ },[]);
  if(!snapshot?.ready)return <section className="vc-paid" aria-label={ru?"Проверка подписки":"Membership verification"}>
   <div className="vc-paid-top">
    <span><ShieldCheck size={16}/> VETO / MEMBERSHIP</span>
@@ -61,7 +71,10 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const m=snapshot.membership;
  const active=snapshot.active&&m;
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
- const renewalAvailable=!!active&&m?.status!=="legacy"&&m?.tier!=="RESEARCH"&&days<=7&&!m?.cancelAtPeriodEnd;
+ const renewalTier=m?.tier==="PLUS"||m?.tier==="PRO"||m?.tier==="HELIX"?m.tier:null;
+ const renewalAvailable=!!active&&m?.status!=="legacy"&&renewalTier!==null&&
+  availablePlans.includes(renewalTier)&&days<=7&&!m?.cancelAtPeriodEnd;
+ const chooseAvailable=!!snapshot.paymentsReady&&availablePlans.length>0;
  const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
@@ -102,16 +115,22 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   </div>:<div className="vc-paid-inactive">
    <LockKeyhole size={18}/>{ru?"Нет активной оплаченной подписки.":"No active paid membership."}
   </div>}
+  <p className="vc-paid-message">{ru
+    ?"Разовая оплата за выбранный период. Автоматических списаний нет."
+    :"One-time payment per period. No automatic charges."}</p>
   {m?.cancelAtPeriodEnd?<p className="vc-paid-message">
    {ru?"Продление отключено. Доступ сохраняется до окончания оплаченного периода.":
     "Renewal preference cancelled. Access remains until the end of your paid period."}
   </p>:null}
   <div className="vc-paid-actions">
-   {snapshot.paymentsReady&&(!active||renewalAvailable)?<a href={"/billing?plan="+(m?.tier==="PLUS"?"PLUS":"PRO")+"&cycle="+(m?.cycle??"monthly")}>
-     <CalendarClock size={15}/>{active?(ru?"Продлить подписку":"Renew membership"):(ru?"Выбрать подписку":"Choose membership")}<ArrowRight size={15}/>
-   </a>:null}
+   {renewalAvailable&&renewalTier?<a href={"/billing?plan="+renewalTier+"&cycle="+(renewalTier==="HELIX"?"monthly":m!.cycle)}>
+     <CalendarClock size={15}/>{ru?"Продлить этот тариф":"Renew this membership"}<ArrowRight size={15}/>
+    </a>:null}
+    {!active&&chooseAvailable?<a href="/pricing">
+     <CalendarClock size={15}/>{ru?"Выбрать доступный тариф":"Choose an available plan"}<ArrowRight size={15}/>
+    </a>:null}
    {active&&m!.status!=="legacy"&&!m!.cancelAtPeriodEnd?<button type="button" onClick={()=>void cancel()} disabled={busy}>
-    {ru?"Закончить доступ по окончании срока":"End at paid period expiration"}</button>:null}
+    {ru?"Завершить доступ по окончании оплаченного периода":"End at paid period expiration"}</button>:null}
   </div>
   {!snapshot.paymentsReady?<p role="status" className="vc-paid-message">
    {ru?"Новые платежи временно недоступны. Подтверждённая подписка действует до указанной даты."
