@@ -59,7 +59,7 @@ test("V105 has one scoped, last-loaded accent theme for the entire terminal, bot
   assert.match(theme,/--veto-red-soft:var\(--v105-faint\)/);
   assert.ok(app.lastIndexOf('import "./veto-charts-v105-muted-red.css"') >
     app.lastIndexOf('import "./veto-charts-v104-scenario-visibility.css"'));
-  assert.match(app,/V105 · RESEARCH/);
+  assert.match(app,/VETO CHARTS · RESEARCH/);
   assert.doesNotMatch(theme,/\.vc86-landing|\.vc73-auth|body\s*\{/);
 });
 

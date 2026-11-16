@@ -94,7 +94,7 @@ test("V107 replaced passive steps with a three-part interactive methodology, not
   assert.match(landing,/AutoCharts/);
   assert.match(landing,/Чего это не даёт/);
   assert.match(landing,/<Link to="\/veto-charts" className="vc107-method-cta"/);
-  assert.match(landing,/V109 · RESEARCH CINEMA/);
+  assert.match(landing,/RESEARCH · EVIDENCE FIRST/);
   assert.match(landing,/import "\.\/veto-charts-v107-research-motion.css";/);
   assert.doesNotMatch(landing,/guaranteed return|\$\d+[,.]\d+M|прибыль \d+%/i);
 });
