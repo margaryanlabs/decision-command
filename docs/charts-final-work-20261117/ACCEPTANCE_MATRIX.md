@@ -1,0 +1,83 @@
+# VETO Charts — acceptance and continuation ledger (17 Nov 2026)
+
+**Authoritative contract:** owner's Library file `VETO_CHARTS_FINAL_WORK_BRIEF_2026-11-16.md`, sections A–H and original production video `1000069130.mp4` (98.26 s). Full Work session video frames were not available in this connector runtime: do not invent screenshots, visual acceptance, or exact rendered behavior.
+
+**Repo:** margaryanlabs/decision-command  
+**Draft PR:** https://github.com/margaryanlabs/decision-command/pull/847  
+**Working branch:** `fix/veto-charts-final-work-20261117`  
+**Base:** `release/veto-charts-v134-production-candidate-20261111` at `8814d80543ef4700df2cfb4bf09b7aec2cc38141`  
+**Latest reviewed pre-ledger SHA:** `6bf55762e57cb22c4b00c162625552c6672c2cbf`  
+**Production evidence:** at video time Nov 16, Render LABS service `srv-dbqctpl6e07s73eri20g`, deploy `dep-dbthenp5efls73cn32lg`, source `8814d805`. This is historical evidence, **not** current Render verification.
+**Brand lock:** #0A0A0C / #F5F5F6 / #681A2B, market-only green/red. Distinct Charts and Intelligence Auth/DB.
+
+## Status vocabulary
+
+- `SOURCE_CHANGED / QA_BLOCKED`: committed targeted repair, but no exact-SHA Node/typecheck/build/browser proof. **Not PASS.**
+- `PARTIAL / QA_BLOCKED`: some related repairs committed, important acceptance criteria still missing.
+- `OPEN`: not yet implemented or proven on this working branch.
+- `OWNER_GATE`: explicit owner visual/commercial permission required.
+- `NO-GO`: any P0 open, failed or QA-blocked precludes production.
+
+## Required audit-to-code traceability
+
+| Contract ID | Priority | Source-backed status | Commit/files / essential next acceptance |
+|---|---|---|---|
+| NAV-01 | P0 | PARTIAL / QA_BLOCKED | Account deep-link and mobile nav: `veto-charts-account.tsx` and `veto-charts-v172-account-workspace.css`; verify Fold page-global double dock/header all routes |
+| PAPER-OVERFLOW-01 | P0 | SOURCE_CHANGED / QA_BLOCKED | `veto-auto-paper-live.css`: root embedded overlay switched to normal flow, local run/table scroll, nested min-width; check actual 320,360,375,390,430,600,700,820px scrollWidth and text clipping |
+| PAPER-LAYOUT-02 | P0 | PARTIAL / QA_BLOCKED | Scoped paper grid/mobile fixes; screenshot metrics/ledger one column and portrait/landscape Fold; no semantic data loss |
+| PAPER-STATE-03 | P0 | PARTIAL / QA_BLOCKED | Server valuation stale state pre-existed, virtual mode made explicit; prove costs and heartbeat, quote timings and no fake balance |
+| BOT-01 | P0 | SOURCE_CHANGED / QA_BLOCKED | Existing PR #847 changed HELIX four cards to honest research protocols; verify distinct plan actions/status on phone |
+| ACCT-01 | P0 | OPEN | Signed-in user workspace still has large V187 hero; replace with **real** member status/runs/alerts, not generic landing or unverified sample |
+| STYLE-01 | P0 | PARTIAL / QA_BLOCKED | Paper embedded account tokens scoped (#0A0A0C/#681A2B/#F5F5F6), V139 purple fallbacks cleaned; billing/account/landing/terminal computed CSS and visual diff still required |
+| BILL-UI-01 | P0 | OPEN | Pricing cards repeat/oversize; one clear price matrix plus independent HELIX, no ambiguous checkout |
+| BILL-CATALOG-02 | P0 | OWNER_GATE | Founding Pro $29 and Founding HELIX $129 separate proposals, not merged or activated. HELIX Private $149/month independent and server disabled |
+| BILL-ENGINE-03 | P0 | SOURCE_CHANGED / QA_BLOCKED | PR #847 exact HELIX renewal SKU guard; check period validity/expiry and per-plan API |
+| BILL-ENGINE-04 | P0 | PARTIAL / QA_BLOCKED | One-time payment no recurring label corrected; IPN/refund/RLS/idempotency two-user tests remain blocked; merchant OFF |
+| SHEET-01 | P0 | PARTIAL / QA_BLOCKED | Evidence no-selection replaced with source-bound snapshot `veto-charts-context-panel.tsx`; 20 Fold open/close cycles, Escape/Back/focus/keyboard not QA |
+| DATA-01 | P0 | OPEN | Investigate provider 402 upstream, Eye Lite partial/stale/recovery, source/retry/UTC without demo fallback |
+| CHART-01 | P0 | OPEN | Chart-first condensed HUD, scenario and overlay arbitration visual/gesture acceptance still missing; no execution expansion |
+| LOGIN-01 | P0 | PARTIAL / QA_BLOCKED | PR #847 returnTo allowlist; verify actual register→email→OTP→account, no localhost, separate Supabase, two identities |
+| EXCHANGE-01 | P0 | OPEN | Server/private credential and isolated RLS, fail-closed real trading, status icons, testnet gating require QA, no real trade enabled |
+| MICRO-02 | P0 | PARTIAL / QA_BLOCKED | Account routing helper improved; error/refresh/back matrix across all routes pending |
+| ROUTE-01 | P0 | SOURCE_CHANGED / QA_BLOCKED | `src/domain/veto-charts-account-route.ts`, 10 allowed tabs + browser history, persisted allowed run hint; browser refresh/back not verified |
+| ROUTE-02 | P0 | SOURCE_CHANGED / QA_BLOCKED | Same route helper and account OTP returnTo; invalid/external redirects remain blocked in source; real email QA needed |
+| BILL-SEMANTICS-05 | P0 | SOURCE_CHANGED / QA_BLOCKED | `veto-charts-billing-dashboard.tsx`: pay per period, no automatic card charge; expiry/renewal/refund QA pending |
+| BILL-AVAILABILITY-06 | P0 | SOURCE_CHANGED / QA_BLOCKED | `veto-charts-membership.tsx`: per-SKU server plans[] guard; missing/wrong plan must fail closed |
+| PAPER-IDENTITY-07 | P0 | PARTIAL / QA_BLOCKED | `veto-auto-paper-live.tsx`: source plot 5m independent, Paper is virtual, venue/spot/perp not verified by existing run fields. Server venue/contract receipt still missing |
+| PAPER-PROOF-08 | P0 | PARTIAL / QA_BLOCKED | `veto-auto-paper-live.tsx`: removed text-regex scores /100, shows Not Verified instead; structured signed/versioned receipt NOT YET IMPLEMENTED |
+| BOT-CARD-09 | P0 | SOURCE_CHANGED / QA_BLOCKED | `veto-helix-collection.css/.tsx`: mobile grid single column per PR #847; real Fold QA needed |
+| PAPER-MODAL-10 | P0 | PARTIAL / QA_BLOCKED | `veto-auto-paper-live.css` Paper drawer/login close controls >=44px; ESC pre-existed. Focus trap, return, Android Back, keyboard and scroll lock unverified |
+| ONBOARDING-11 | P0 | OPEN | Two real users/new+existing OTP, failed/expired, Auth owner isolation, membership |
+| PLAN-CONTINUITY-12 | P0 | SOURCE_CHANGED / QA_BLOCKED | PR #847 HELIX cannot fall to PRO; cross-route SKU/receipt consistency unverified |
+| LIVE-01 | P1 | OPEN | L2 and flow provenance readable details, stale source states, mobile table |
+| EYE-01 | P1 | OPEN | Eye Lite explainable event + timestamp + provenance/relevance, recovery, no news-trade equivalence |
+| LAND-01 | P1 | OWNER_GATE | Explicit approved storyboard and visual before rewriting landing. No current rewrite authorized |
+| MICRO-01 | P1 | PARTIAL / QA_BLOCKED | Paper dialog close targets 44px; whole app typography, CTA size, WCAG focus/contrast still needs screen QA |
+| COPY-13 | P1 | OPEN | Translate technical jargon in main Paper/Bot UI; retain details in diagnosic section |
+| CHART-TIME-14 | P1 | OPEN | ACTIVE structural object must show reassessment time and validity, not historical age alone |
+| PRICING-CTA-15 | P1 | PARTIAL / QA_BLOCKED | Per-SKU guard exists; pricing CTA copy across marketing/account/checkout still needs visual+server QA |
+| UI-COMPONENT-16 | P1 | PARTIAL / QA_BLOCKED | Source-specific CSS overrides added only for Paper/Evidence; consolidate global mauve CSS layers after approved visual reference |
+| RAW-INTERNALS-17 | P1 | OPEN | Move VP-01/V75/ENGINE BUILD and internal jargon to optional diagnostics |
+| QA-SCREEN-18 | P0 release gate | OPEN | No authenticated two-user recordings, original video does NOT show signed-in behavior |
+| COMMUNITY-01 | P2 | OPEN | Demo vs real posts, security review, responsive layout |
+| ACADEMY-01 | P2 | OPEN | Preserve lessons/readability; verify progress, i18n, exercises, accessibility |
+
+## Exact changed modules in continuation
+
+1. `src/components/charts/veto-auto-paper-live.css` — embed geometry; burgundy theme; close target 44; market provenance display (Paper terminal modal retained).
+2. `src/components/charts/veto-auto-paper-live.tsx` — score claims fail closed; Paper market mode disclaimer. Server RPC, all fill arithmetic, risk logic unchanged.
+3. `src/components/charts/veto-charts-context-panel.tsx` — source-bound Evidence no-selection flow and as-of object drilldown.
+4. `src/components/charts/veto-charts-final-evidence-default.css` — scoped Evidence UI.
+5. `tests/veto-charts-final-paper-embedded.test.mjs`, `tests/veto-charts-final-evidence-default.test.mjs`; included in existing `package.json` command `test:charts-ux-staging`.
+
+**Checked:** 23/23 manually-run source read-back assertions on connected GitHub files (read-only verification). **Not run:** Node test runner, TS typecheck, build, integration/SSR, screenshot QA, RLS/IPN and Render. GitHub Actions on earlier head ca73e54f was startup_failure with zero jobs; no green release gate. Do not represent source assertions as executable suite results.
+
+## Next exact work in same PR (do not open a replacement project)
+
+1. Finish remaining P0 code (especially signed-in account status, Paper structured provenance & source/market identity, source 402 recovery, unified CSS and responsive dimensions). Read latest branch HEAD before every write to avoid parallel-editor overwrite.
+2. In an actual clone with working Node dependencies: `npm run test:charts-ux-staging`, `npm run test:charts-commerce`, `npm run typecheck:charts`, `npm run build:charts-review` and existing integrated browser test; never call a test PASS without its output and exact SHA.
+3. Source-preserving browser acceptance on the **same exact commit**: 320,360,375,390,430,600,700,820,1024,1440px and Samsung Fold narrow/wide; screenshots of landing, terminal, Evidence, Paper/Bots, authenticated account, pricing/checkout, exchange, Eye Lite, Academy and Community. Real scrollWidth tests and keyboard/Escape/Android Back.
+4. Two separate Charts-only test users: register→OTP→protected returnTo, owner-checked Paper, subscription history, source provenance, RLS; test one-time payment only through approved simulator/fixtures. No actual money or orders.
+5. Record exact PR head, existing QA Render deploy (only after workspace and cost/permission confirmed), resulting screenshots, PASS/FAIL/BLOCKED matrix, rollback. **Keep Draft/NO-GO until all P0 pass and owner signs off visually.**
+
+**Absolutely unchanged:** production domain/deploy, Render services/plans, Supabase DDL and live data, merchant activation, real trading, broker keys, institutional Intelligence, independent HELIX risk floors.
