@@ -546,6 +546,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <div><strong>{valuation.hasRecordedMark?fmt(run?.last_price):"—"}</strong>
         <small>{alive?"SERVER PAPER MARK · RECENT":"LAST PAPER MARK · NOT LIVE"}</small></div>
      </div>
+     <div className="veto-final-paper-market-identity" data-veto-paper-market-identity
+       aria-label={ru?"Идентичность рынка Paper Bot":"Paper Bot market identity"}>
+       <span><strong>{ru?"Режим":"Mode"}</strong>
+         {ru?"Виртуальный Paper · без биржевых ордеров":"Virtual Paper · no exchange orders"}</span>
+       <span><strong>{ru?"График-сравнение":"Reference chart"}</strong>
+         {ru?"Отдельные свечи 5м; не таймфрейм серверной стратегии":
+          "Independent 5m candles; not the server strategy timeframe"}</span>
+       <span><strong>{ru?"Площадка / контракт":"Venue / contract"}</strong>
+         {ru?"Spot или perpetual не подтверждены записью Paper":
+          "Spot or perpetual not verified by this Paper record"}</span>
+     </div>
      {run?<MarketPlot run={run} bars={bars} onSelect={setPicked} selected={fill?.id??null} ru={ru}/>:
        <div className="v75-no-market">{ru?"Нет подтверждённых серверных данных":"No confirmed server data"}</div>}
      <div className="v75-market-bottom"><span><i className="buy"/>BUY</span><span><i className="sell"/>CLOSE</span>
