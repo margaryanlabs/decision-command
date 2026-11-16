@@ -394,3 +394,21 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
   grid-column:auto;
  }
 }
+
+/* P0 PAPER-IDENTITY-07: distinguish 5m reference candles from server Paper.
+ * No venue, contract type or strategy timeframe may be inferred from a symbol. */
+.veto-final-paper-market-identity{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+ padding:0 0 12px;color:var(--v19-text,#F5F5F6);
+}
+.veto-final-paper-market-identity>span{
+ display:grid;align-content:start;gap:5px;min-width:0;
+ border:1px solid var(--v19-line,#313139);border-radius:8px;
+ padding:10px;background:var(--v19-control,#1C1D21);
+ font:570 11px/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+}
+.veto-final-paper-market-identity strong{
+ display:block;color:var(--v19-muted,#AAAAB1);
+ font:730 9px/1.3 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;
+}
+@media(max-width:900px){.veto-final-paper-market-identity{grid-template-columns:minmax(0,1fr)}}
