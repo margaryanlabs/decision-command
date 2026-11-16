@@ -19,7 +19,7 @@ type Translation={ru:string;en:string};
 export type ChartsContextDimension={
  id:"source"|"market"|"derivatives"|"decision"|"risk"|"paper"|"proof"|"memory"|"alerts";
  label:Translation;
- tiers:Record<ChartsPlanId,Translation>;
+ tiers:Record<Exclude<ChartsPlanId,"HELIX">,Translation>;
 };
 
 /**
@@ -98,12 +98,13 @@ export const CHARTS_CONTEXT_LAUNCH_STATE={
  PLUS:"PROPOSED_NOT_ENTITLED",
  PRO:"PROPOSED_NOT_ENTITLED",
  RESEARCH:"FUTURE_NOT_AVAILABLE",
+ HELIX:"FUTURE_NOT_AVAILABLE",
 } as const satisfies Record<ChartsPlanId,string>;
 
 export function chartsContextCopy(
  plan:ChartsPlanId,locale:ChartsLocale,
 ):readonly {id:ChartsContextDimension["id"];label:string;description:string}[]{
  return CHARTS_CONTEXT_DIMENSIONS.map(item=>({
-  id:item.id,label:item.label[locale],description:item.tiers[plan][locale],
+  id:item.id,label:item.label[locale],description:item.tiers[plan==="HELIX"?"PRO":plan][locale],
  }));
 }

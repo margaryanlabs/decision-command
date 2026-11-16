@@ -239,7 +239,8 @@ export function advanceHelixPaper(run:HelixPaperRun,q:HelixPaperQuote,
     verdict.validatedProfitability!==false||
     !verdict.side||!validId(decisionId)||!positive(verdict.entryReference)||
     !positive(verdict.invalidation)||!positive(verdict.maximumNotionalUsd)||
-    !positive(verdict.riskBudgetUsd)||!Number.isSafeInteger(verdict.evidenceTime)||
+    !positive(verdict.riskBudgetUsd)||
+     typeof verdict.evidenceTime!=="number"||!Number.isSafeInteger(verdict.evidenceTime)||
     verdict.evidenceTime<=run.lastEntryEvidenceAt||
     verdict.evidenceTime>q.sourceAt||q.sourceAt-verdict.evidenceTime>4*3_600_000+120_000){
     const next={...run,lastTickAt:q.at,sequence:run.sequence+1,dayUtc:day,
