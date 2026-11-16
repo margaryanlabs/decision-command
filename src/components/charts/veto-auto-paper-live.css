@@ -324,3 +324,64 @@ background:#3e2733;color:#f5e5ef;font:710 11px system-ui;cursor:pointer}
 @media(max-width:700px){.v139-paper-review{margin:8px 10px 12px;padding:11px}
 .v139-paper-review-columns{grid-template-columns:1fr}.v139-paper-review-columns>div{padding:9px}}
 @media(prefers-reduced-motion:reduce){.v139-paper-review *{animation:none!important;transition:none!important}}
+
+/* VETO FINAL / embedded Paper geometry: account content, never a viewport overlay.
+ * Fixes the full-screen fixed .v74-at-overlay base leaking into /account Bots.
+ * Overlay mode in the trading terminal is intentionally unchanged.
+ */
+.vc73-auth.vc111-auth .v74-at-overlay.v75-embedded{
+ position:relative;inset:auto;z-index:auto;display:block;
+ width:100%;max-width:100%;min-width:0;overflow:visible;
+}
+.vc73-auth.vc111-auth .v75-embedded>.v74-at-panel{
+ width:100%;max-width:100%;min-width:0;min-height:0;
+ height:auto;max-height:none;margin:0;overflow:visible;
+ box-shadow:none;
+}
+.vc73-auth.vc111-auth .v75-embedded .v74-at-scroll{
+ flex:none;min-width:0;min-height:0;overflow:visible;
+}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-title-bar,.v75-market-top,.v75-live-command,.v75-live-balance,
+ .v75-engine-panel,.v75-engine-title,.v75-market-panel,.v75-stat-grid,
+ .v75-panels,.v75-ledger,.v75-status-line,.v75-page-footer
+){min-width:0;max-width:100%}
+.vc73-auth.vc111-auth .v75-embedded .v75-select-run{
+ min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;
+}
+.vc73-auth.vc111-auth .v75-embedded .v75-select-run>button{flex:0 0 auto}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-market-top>div,.v75-engine-title>div,.v75-stat-grid>div,.v75-panels>section
+){min-width:0}
+.vc73-auth.vc111-auth .v75-embedded :is(
+ .v75-market-top strong,.v75-live-balance strong,.v75-engine-title strong,
+ .v75-status-line span,.v75-panel-title
+){overflow-wrap:anywhere}
+.vc73-auth.vc111-auth .v75-embedded .v75-scroll-x{
+ max-width:100%;min-width:0;overscroll-behavior-x:contain;
+}
+@media(max-width:700px){
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-header{
+  height:auto;min-height:46px;padding:9px 12px;flex-wrap:wrap;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-breadcrumb{
+  min-width:0;flex-wrap:wrap;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v74-at-private{white-space:normal}
+ .vc73-auth.vc111-auth .v75-embedded .v75-market-top{flex-wrap:wrap}
+ .vc73-auth.vc111-auth .v75-embedded .v75-market-top>div:nth-child(2){
+  align-items:flex-start;
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v75-type-tabs>span{
+  min-width:0;white-space:normal;
+ }
+}
+@media(max-width:360px){
+ .vc73-auth.vc111-auth .v75-embedded .v75-engine-metrics,
+ .vc73-auth.vc111-auth .v75-embedded .v75-stat-grid{
+  grid-template-columns:minmax(0,1fr);
+ }
+ .vc73-auth.vc111-auth .v75-embedded .v75-engine-metrics>div:last-child{
+  grid-column:auto;
+ }
+}
