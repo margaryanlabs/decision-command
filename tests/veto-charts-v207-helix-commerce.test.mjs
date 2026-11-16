@@ -81,3 +81,15 @@ test("review-only SQL constrains HELIX to $149 monthly, preserves RLS and Pro mi
  assert.match(sql,/review-only/i);
  assert.match(sql,/vc_billing_orders_plan_code_check/);
 });
+
+test("HELIX checkout preview cannot bypass server plan availability or annual lock",()=>{
+ const ui=source("../src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(ui,/type Plan="PLUS"\|"PRO"\|"HELIX"/);
+ assert.match(ui,/availablePlans\.includes\(plan\)/);
+ assert.match(ui,/gatewayReady&&availablePlans\.includes\(plan\)/);
+ assert.match(ui,/\["PLUS","PRO","HELIX"\] as const/);
+ assert.match(ui,/disabled=\{plan==="HELIX"\}/);
+ assert.match(ui,/plan==="HELIX"&&cycle!=="monthly"/);
+ assert.match(ui,/order\.plan==="HELIX"\?result\.membership\?\.tier==="HELIX"/);
+ assert.match(ui,/HELIX_NOT_LAUNCHED/);
+});
