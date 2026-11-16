@@ -34,7 +34,7 @@ test("HELIX QA Paper worker halts on any lost public market source, never opens 
   assert.match(edge,/haltedOnSourceLoss/);
   assert.match(edge,/const HELIX_FUNDING_LEDGER_VERIFIED=false as const/);
   assert.match(edge,/FUNDING_LEDGER_NOT_READY/);
-  assert.match(edge,/advanceHelixPaper\(run,sample.quote,null,null\)/);
+  assert.match(edge,/advanceHelixPaper\(run,sample.quote,null,null,bound\)/);
   assert.match(edge,/withheldForFunding/);
   assert.match(edge,/Deno\.env\.get\("HELIX_PAPER_ENABLED"\)!=="true"/);
   assert.match(edge,/Deno\.env\.get\("HELIX_PAPER_MODE"\)!=="PROSPECTIVE_PAPER"/);

@@ -24,7 +24,7 @@ test("HELIX v14 uses real UTC day, immutable same-day baseline and monotonic equ
   assert.match(sql,/HELIX_QA_INTRADAY_RISK_RESET_FORBIDDEN/);
   assert.match(sql,/HELIX_QA_ROLLOVER_MARK_SOURCE_MISSING/);
   assert.match(sql,/HELIX_QA_DAY_ROLLOVER_EQUITY_MISMATCH/);
-  assert.match(sql,/v_exit_price.*0\.9997/);
+  assert.match(sql,/v_exit_price:=[\s\S]{0,180}0\.9997/);
   assert.match(sql,/v_marked_equity/);
   assert.match(sql,/0\.0007/);
 });

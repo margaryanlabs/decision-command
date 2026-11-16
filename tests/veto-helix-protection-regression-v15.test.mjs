@@ -5,8 +5,8 @@ const file=path=>readFileSync(path,"utf8");
 
 test("HELIX risk JSX both locales have legal commas between unsaved and invalid copy",()=>{
   const ui=file("src/components/charts/veto-helix-risk-mandate.tsx");
-  assert.match(ui,/unsaved:"Капитал[^\n]+",\n\s+invalid:/);
-  assert.match(ui,/unsaved:"Capital[^\n]+",\n\s+invalid:/);
+  assert.match(ui,/illustrationNote:"Капитал[^\n]+",\n\s+invalid:/);
+  assert.match(ui,/illustrationNote:"Capital[^\n]+",\n\s+invalid:/);
   assert.match(ui,/getUser\(\)/);
   assert.match(ui,/status:"DRAFT",server_enforced:false/);
   assert.doesNotMatch(ui,/\.rpc\(|placeOrder|vc_helix_paper_qa_pilot_start\(/);

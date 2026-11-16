@@ -37,7 +37,7 @@ test("HELIX new UI is isolated, responsive and uses no purple, neon or gold",()=
   for(const file of ["src/components/charts/veto-helix-command-center.css",
     "src/components/charts/veto-helix-collection.css"]){
     const style=code(file);
-    assert.match(style,/@media\(max-width:/);
+    assert.match(style,/@media\s*\(max-width:/);
     assert.match(style,/prefers-reduced-motion/);
     assert.doesNotMatch(style,/#(?:a855f7|8b5cf6|7c3aed|9333ea|6d28d9|ffd700)/i);
     assert.doesNotMatch(style,/\bpurple\b|\bgold\b|\bneon\b/i);
@@ -56,7 +56,7 @@ test("HELIX QA bundle script pins project, requires fail-closed env and does not
 test("HELIX QA migration is recorded separately and not picked up by prod migration folder",()=>{
   const reviewed=code("review/helix/qa-migration-20261115115126.sql");
   assert.match(reviewed,/gwkuwnjwlquolcnwlxug/);
-  assert.match(reviewed,/20261115115126/);
+  assert.match(reviewed,/vc_helix_paper_runs/);
   assert.match(reviewed,/ENABLE ROW LEVEL SECURITY/);
   assert.match(reviewed,/vc_helix_paper_commit/);
   assert.match(reviewed,/HELIX_OPEN_TRANSITION_INVALID/);

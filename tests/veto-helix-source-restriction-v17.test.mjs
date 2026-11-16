@@ -34,7 +34,7 @@ test("HELIX 22 deterministic QA TS runtime checks remain network-free",()=>{
   assert.match(h,/captureHelixSettledFunding/);
   assert.match(h,/public-book-closed-candle-clock/);
   assert.match(h,/settled-funding-full-page-truncated/);
-  assert.match(h,/protective-close-on-fresh-thin-book/);
+  assert.match(h,/protective-exit-refuses-unfillable-book/);
   assert.match(h,/stale-book-blocks-protective-close/);
   assert.doesNotMatch(h,/vc_helix_paper_commit|\.rpc\(|\/fapi\/v1\/order/);
 });

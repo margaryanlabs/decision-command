@@ -82,7 +82,7 @@ test("HELIX manual lower risk and direction/market limits are preserved",()=>{
   assert.equal(r.accepted,true);
   assert.equal(r.mandate.direction,"LONG_ONLY");
   assert.deepEqual(r.mandate.symbols,["ETH"]);
-  assert.equal(r.estimated.riskBudgetUsd,14);
+  assert.ok(Math.abs(r.estimated.riskBudgetUsd-14)<1e-10);
   assert.ok(r.estimated.maxNotionalUsd<=1400);
   assert.equal(r.estimated.dailyCircuitBreakerUsd,80);
 });
