@@ -96,7 +96,8 @@ test("no historical projection, stops, unsupported extra feeds, or privileged en
   const ui=read("src/components/charts/veto-live-market-strip.tsx");
   const css=read("src/components/charts/veto-charts-v71-liquidity.css");
   assert.match(stream,/bookHistory=\[\.\.\.bookHistory,nextBook\]\.slice\(-3\)/);
-  assert.match(stream,/book=null;bookHistory=\[\];bookAt=null/);
+  assert.match(stream,/const disconnect=\(\)=>\{[\s\S]*?resetFlow\(\);[\s\S]*?publish\(\);/,
+    "disconnect must clear the last order book and invalidate its history before publishing");
   assert.match(stream,/tradesAt=null;bookAt=null;book=null;bookHistory=\[\]/);
   assert.match(stream,/bookHistory:bookCurrent\?\[\.\.\.bookHistory\]:\[\]/);
   assert.match(ui,/deriveVetoLiquidity/);
