@@ -39,7 +39,7 @@ test("V101 highlights real source without changing pan, zoom, or replay cursor",
   assert.match(term,/scenario\.evidenceObjectId !== id/);
   assert.match(term,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.match(term,/onSelectScenario=\{showScenarioOnChart\}/);
-  assert.match(term,/const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
+  assert.match(term,/const scenario = marketCapabilities\.conditionalScenarios[\s\S]*?\?\s*resolveChartScenarioSelection\(context, selectedScenario\)\s*:\s*null;/);
   assert.match(term,/VETO CHARTS · RESEARCH/);
 });
 

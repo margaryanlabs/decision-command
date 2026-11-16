@@ -56,7 +56,7 @@ test("V100 compact actions reuse current verified scenario, source highlight and
   assert.match(focus,/if \(evidenceObject\) onFocusEvidence\(evidenceObject\.id\)/);
   assert.match(focus,/disabled=\{!evidenceObject\}/);
   assert.match(focus,/aria-pressed=\{sourceHighlighted\}/);
-  assert.match(terminal,/const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
+  assert.match(terminal,/const scenario = marketCapabilities\.conditionalScenarios[\s\S]*?\?\s*resolveChartScenarioSelection\(context, selectedScenario\)\s*:\s*null;/);
   assert.match(terminal,/onFocusEvidence=\{focusScenarioLevel\}/);
   assert.ok(packageInfo.scripts["test:charts-intelligence-v91"].includes("veto-charts-v100-compact-scenario.test.mjs"));
 });
