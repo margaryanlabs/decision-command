@@ -146,3 +146,27 @@
 @media(prefers-reduced-motion:reduce){
   .vc73-auth.vc111-auth .vc-final-member *{transition:none!important;animation:none!important}
 }
+
+/* Legacy personal settings are intentionally preserved in a secondary disclosure.
+ * These rules previously came from the abandoned V187 marketing component. */
+.vc73-auth.vc111-auth .v187-account-details{
+ border:1px solid #333439;border-radius:12px;background:#101113;overflow:hidden;
+}
+.vc73-auth.vc111-auth .v187-account-details>summary{
+ cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:15px 17px;color:#CBCBCF;font-size:13px;font-weight:700;list-style:none;
+}
+.vc73-auth.vc111-auth .v187-account-details>summary::-webkit-details-marker{display:none}
+.vc73-auth.vc111-auth .v187-account-details>summary::after{
+ content:"+";font-size:22px;font-weight:480;line-height:1;color:#D1A5B0;
+}
+.vc73-auth.vc111-auth .v187-account-details[open]>summary{border-bottom:1px solid #343439}
+.vc73-auth.vc111-auth .v187-account-details[open]>summary::after{content:"−"}
+.vc73-auth.vc111-auth .v187-account-details-content{
+ padding:18px;display:flex;flex-direction:column;gap:18px;
+}
+.vc73-auth.vc111-auth .v187-account-details-content .vc110-welcome{display:none}
+@media(max-width:760px){
+ .vc73-auth.vc111-auth .v187-account-details-content{padding:12px;gap:13px}
+ .vc73-auth.vc111-auth .v187-account-details>summary{min-height:46px;padding:13px}
+}
