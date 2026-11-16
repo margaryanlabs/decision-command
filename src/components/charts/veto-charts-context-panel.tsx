@@ -61,6 +61,7 @@ const VetoChartsProspectiveMemory = lazy(() =>
 import type { AutoChartLevel } from "@/domain/auto-chart-analysis";
 import { resolveChartScenarioWatchPrefill } from "@/domain/veto-charts-watch-center";
 import "./veto-charts-intelligence-panel.css";
+import "./veto-charts-final-evidence-default.css";
 
 export type ContextTab = "overview" | "structure" | "scenarios" | "evidence" | "ask";
 export type ChartSpace = "charts" | "radar" | "memory" | "research";
@@ -1213,15 +1214,72 @@ export function VetoChartsContextPanel({
               <p className="v10-note">{describeChartObject(selected, ru).limitation}</p>
             </>
           ) : (
-            <div className="v10-panel-empty">
-              <Search size={25} />
-              <h3>{ru ? "Выберите линию или зону" : "Select a line or zone"}</h3>
-              <p>
+            <section className="veto-final-evidence-default" data-veto-evidence-default
+              data-source-ready={ready ? "true" : "false"}
+              aria-label={ru ? "Доказательства текущего среза графика" : "Evidence for the current chart slice"}>
+              <header className="veto-final-evidence-default__header">
+                <span>VETO / EVIDENCE · CHART CONTEXT</span>
+                <h3>{ru ? "Что подтверждают данные сейчас" : "What the data can establish now"}</h3>
+                <p>{ru
+                  ? "Доступный срез рынка — без обязательного выбора линии. Отдельные построения и их опоры можно проверить ниже."
+                  : "The available market slice, without needing to select a line. Inspect individual constructions and their anchors below."}</p>
+              </header>
+              <div className="veto-final-evidence-default__status" role="status">
+                <ShieldCheck size={17} aria-hidden="true"/>
+                <div>
+                  <strong>{ready && typeof context.result.lastCloseTime === "number" &&
+                    Number.isFinite(context.result.lastCloseTime)
+                      ? (ru ? "Закрытые свечи доступны для анализа" : "Closed candles available for analysis")
+                      : (ru ? "Доказательства пока не подтверждены" : "Evidence is not available yet")}</strong>
+                  <small>{ru ? "Источник / состояние: " : "Source / state: "}{context.result.status}
+                    {" · "}{context.replaying
+                      ? (ru ? "Историческая реконструкция" : "Historical reconstruction")
+                      : (ru ? "Текущий срез" : "Current chart slice")}</small>
+                </div>
+              </div>
+              <dl className="veto-final-evidence-default__facts">
+                <div><dt>{ru ? "РЫНОК" : "MARKET"}</dt><dd>{context.symbol}</dd></div>
+                <div><dt>{ru ? "ТАЙМФРЕЙМ" : "TIMEFRAME"}</dt><dd>{context.interval.toUpperCase()}</dd></div>
+                <div><dt>{ru ? "ПОСЛЕДНЯЯ ЗАКРЫТАЯ СВЕЧА" : "LAST CLOSED CANDLE"}</dt>
+                  <dd>{ready && typeof context.result.lastCloseTime === "number" &&
+                    Number.isFinite(context.result.lastCloseTime)
+                      ? date(context.result.lastCloseTime, ru) : "—"}</dd></div>
+                <div><dt>{ru ? "СВЕЧЕЙ В СРЕЗЕ" : "CANDLES IN SLICE"}</dt>
+                  <dd>{ready ? context.result.rows.length : "—"}</dd></div>
+              </dl>
+              <p className="veto-final-evidence-default__boundary">
                 {ru
-                  ? "Нажмите на объект графика или выберите его в разделе «Структура»."
-                  : "Click a chart object or choose one under Structure."}
+                  ? "Наличие свечей не доказывает торгового преимущества, прогноз, реальную цену исполнения или разрешение открыть сделку. При неполных данных VETO не создаёт доказательства."
+                  : "Available candles do not prove a trading edge, prediction, executable price or permission to trade. Missing evidence is never invented."}
+                {context.replaying
+                  ? (ru ? " Воспроизведение не является ранее записанным прогнозом." :
+                      " Replay is not a previously recorded forecast.")
+                  : ""}
               </p>
-            </div>
+              <div className="veto-final-evidence-default__objects">
+                <div>
+                  <strong>{ru ? "Проверить конкретное построение" : "Inspect a specific construction"}</strong>
+                  <small>{ru ? "Источники и опоры · открыть паспорт" : "Sources and anchors · open passport"}</small>
+                </div>
+                {ready && context.objects
+                  .filter(object=>object.state!=="CANDIDATE" &&
+                    object.state!=="BROKEN" && object.confirmedAt<=context.asOf)
+                  .sort((a,b)=>b.confirmedAt-a.confirmedAt || a.id.localeCompare(b.id))
+                  .slice(0,5)
+                  .map(object=><button type="button" key={object.id}
+                    onClick={()=>onSelect(object.id)}>
+                    <span>{chartObjectLabel(object,ru)}</span>
+                    <small>{date(object.confirmedAt,ru)}</small>
+                    <ChevronRight size={16} aria-hidden="true"/>
+                  </button>)}
+                {(!ready || !context.objects.some(object=>
+                  object.state!=="CANDIDATE" && object.state!=="BROKEN" &&
+                  object.confirmedAt<=context.asOf)) &&
+                  <p>{ru
+                    ? "Подтверждённых построений в этом срезе нет. Выберите другой срез или дождитесь проверяемых данных."
+                    : "No confirmed constructions for this slice. Select another slice or wait for verifiable observations."}</p>}
+              </div>
+            </section>
           ))}
         {space === "charts" && tab === "scenarios" && (
           <VetoChartsScenarioLab
