@@ -58,7 +58,8 @@ test("V90 mobile presentation remains functional, honest and reduced-motion-safe
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-charts-v88-brand.css");
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
+  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
+    "landing registration remains gated in existing-user-only QA mode");
   assert.match(landing,/<Link to="\/veto-charts"/);
   assert.match(landing,/Вход по email с одноразовым кодом/);
   assert.match(css,/@media\(max-width:550px\)/);

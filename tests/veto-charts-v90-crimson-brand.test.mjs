@@ -42,7 +42,8 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  assert.match(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
- assert.match(landing,/signedIn\?"\/account":"\/register"/);
+ assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
+    "landing registration remains gated in existing-user-only QA mode");
  assert.match(landing,/<Link to="\/veto-charts"/);
 });
 

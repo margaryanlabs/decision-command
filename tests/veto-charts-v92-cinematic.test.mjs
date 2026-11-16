@@ -16,8 +16,8 @@ test("V92 preview is visually distinct and preserves the real interactive chart"
   assert.ok(landing.includes("vc92-visual-shell"));
   assert.ok(landing.includes('<VetoV87MotionChart ru={ru}/>'));
   assert.ok(landing.includes('to="/veto-charts"'));
-  assert.ok(landing.includes('signedIn?"/account":"/register"'));
-  assert.ok(landing.includes('signedIn?"/account":"/login"'));
+  assert.ok(landing.includes('const memberLink=(signedIn:boolean)=>signedIn?"/account":existingUserOnly?"/login":"/register"'));
+  assert.ok(landing.includes('to={signedIn?"/account":"/login"}'));
   assert.ok(heroCSS.includes(".vc92-cinematic .vc92-visual-shell"));
   assert.ok(heroCSS.includes(".vc92-cinematic .vc92-scene"));
   assert.ok(heroCSS.includes("#ff553d"));
