@@ -146,12 +146,17 @@ export function VetoChartsMembership(){
  const [contextPlan,setContextPlan]=useState<ChartsPlanId>("FREE");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
+ const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<"PLUS"|"PRO"|"HELIX">>([]);
  useEffect(()=>{
   let active=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
-   .then(async r=>r.ok?await r.json() as {ready?:boolean}:null)
-   .then(r=>{if(active)setPaymentsReady(r?.ready===true);})
-   .catch(()=>{if(active)setPaymentsReady(false);});
+   .then(async r=>r.ok?await r.json() as {ready?:boolean;plans?:string[]}:null)
+    .then(r=>{if(active){
+     setPaymentsReady(r?.ready===true);
+     setAvailablePlans(r?.ready===true&&Array.isArray(r.plans)
+      ?r.plans.filter((p):p is "PLUS"|"PRO"|"HELIX"=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);
+    }})
+    .catch(()=>{if(active){setPaymentsReady(false);setAvailablePlans([]);}});
   return()=>{active=false;};
  },[]);
  const existingOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
@@ -235,9 +240,10 @@ export function VetoChartsMembership(){
     </div>
     <div className="vc-money-grid">{t.plans.map((plan,i)=>{
      const amount=chartsPriceUsd(plan.id,cycle),free=plan.id==="FREE",pro=plan.id==="PRO";
-     const canCheckout=paymentsReady&&(plan.id==="PLUS"||plan.id==="PRO");
-     const next=canCheckout&&signedIn
-       ?"/billing?plan="+plan.id+"&cycle="+cycle
+     const canCheckout=paymentsReady&&availablePlans.includes(plan.id as "PLUS"|"PRO"|"HELIX");
+     const checkoutPath="/billing?plan="+plan.id+"&cycle="+cycle;
+      const next=canCheckout
+       ?signedIn?checkoutPath:accountPath+"?returnTo="+encodeURIComponent(checkoutPath)
        :accountPath;
      const monthlyEquivalent=cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
      return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")}>
