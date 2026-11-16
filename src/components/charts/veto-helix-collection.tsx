@@ -7,7 +7,7 @@ import {useState} from "react";
 import {Activity,ArrowLeft,ArrowRight,ArrowUpRight,BrainCircuit,
   CheckCircle2,CircleDot,Database,FlaskConical,LockKeyhole,
   Radar,Shield,ShieldCheck,Signal,Wallet,Workflow} from "lucide-react";
-import {HELIX_BOT_CATALOG,HELIX_MEMBERSHIP_PROPOSAL,HELIX_VENUES} from "@/domain/veto-helix-catalog";
+import {HELIX_BOT_CATALOG,HELIX_MEMBERSHIP_PROPOSAL,HELIX_VENUES,type HelixBotId} from "@/domain/veto-helix-catalog";
 import {VetoHelixCommandCenter} from "./veto-helix-command-center";
 import {VetoHelixRiskMandate} from "./veto-helix-risk-mandate";
 import "./veto-helix-collection.css";
@@ -28,8 +28,8 @@ function HelixMotif(){return <svg className="vhx-helix-art" viewBox="0 0 364 170
   </svg>;}
 
 const en={
-  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"Distinct paper protocols. One private research system.",
-  paper:"Open Paper Bot",explore:"Explore HELIX",back:"Back to collection",
+  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"Research protocols, one private system. Your actual Paper Bot is below.",
+  paper:"Open general Paper Bot",details:"About the strategy",standardNote:"This is a research protocol, not a separately running bot. Returns have not been independently validated. The action below opens your existing general Paper Bot.",explore:"Explore HELIX",back:"Back to collection",
   private:"HELIX / PRIVATE PROGRAM",heading:"The system behind every decision.",
   body:"Multiple research hypotheses, one risk policy, and a complete chain from evidence to outcome.",
   research:"Research preview",monthly:"per month · proposed",
@@ -40,8 +40,8 @@ const en={
   footer:"Your existing server Paper Bot and actual recorded results remain available below this catalogue.",
 };
 const ruCopy={
-  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"Отдельные Paper-стратегии. Одна закрытая исследовательская система.",
-  paper:"К существующему Paper Bot",explore:"Исследовать HELIX",back:"Назад в коллекцию",
+  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"Каталог исследовательских протоколов и HELIX Private. Действующий Paper Bot — ниже.",
+  paper:"Открыть общий Paper Bot",details:"О стратегии",standardNote:"Это исследовательский протокол, а не отдельный запущенный бот. Доходность не подтверждена. Кнопка ниже открывает существующий общий Paper Bot.",explore:"Исследовать HELIX",back:"Назад в коллекцию",
   private:"HELIX / ЗАКРЫТАЯ ПРОГРАММА",heading:"За каждым решением — система.",
   body:"Несколько исследовательских гипотез, единая политика риска и проверяемая цепочка от данных до результата.",
   research:"Исследовательский прототип",monthly:"в месяц · планируемая цена",
@@ -59,6 +59,8 @@ const stages=[
 ];
 export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
   const [view,setView]=useState<View>("collection");
+  const [selectedStandardBot,setSelectedStandardBot]=useState<HelixBotId|null>(null);
+  const selectedProtocol=HELIX_BOT_CATALOG.find(b=>b.id===selectedStandardBot&&b.category==="STANDARD_PAPER");
   const t=ru?ruCopy:en;
   return <section className="vhx-root" aria-label={t.collection} data-helix-research-preview>
     <header className="vhx-topline">
@@ -85,13 +87,21 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
       <div className="vhx-section-head"><div><span>01 / PROTOCOLS</span><h3>{t.legacy}</h3></div><span>PAPER ONLY</span></div>
       <div className="vhx-bot-grid">
         {HELIX_BOT_CATALOG.filter(b=>b.category==="STANDARD_PAPER").map((b,i)=><button className="vhx-bot" type="button"
-          key={b.id} onClick={onPaper} aria-label={b.label+" — "+t.paper}>
+          key={b.id} onClick={()=>setSelectedStandardBot(old=>old===b.id?null:b.id)}
+          aria-expanded={selectedStandardBot===b.id} aria-controls="vhx-standard-strategy-info"
+          aria-label={b.label+" — "+t.details}>
           <span className="vhx-bot-top"><span className="vhx-bot-num">VP — {String(i+1).padStart(2,"0")}</span>
             {i===3?<Shield size={19}/>:i===2?<Workflow size={19}/>:i===1?<Signal size={19}/>:<Activity size={19}/>}</span>
           <strong>{b.label}</strong><small>{b.subtitle}</small>
-          <span className="vhx-bot-bottom">{t.paper}<ArrowRight size={13}/></span>
+          <span className="vhx-bot-bottom">{t.details}<ArrowRight size={13}/></span>
         </button>)}
       </div>
+      {selectedProtocol?<section className="vhx-selected-strategy" id="vhx-standard-strategy-info" aria-live="polite">
+        <span>{ru?"ИССЛЕДОВАТЕЛЬСКИЙ ПРОТОКОЛ":"RESEARCH PROTOCOL"} · {selectedProtocol.protocol}</span>
+        <h4>{selectedProtocol.label}</h4>
+        <p>{t.standardNote}</p>
+        <button type="button" className="vhx-primary" onClick={onPaper}>{t.paper}<ArrowRight size={15}/></button>
+      </section>:<span id="vhx-standard-strategy-info" hidden/>}
     </>:<>
       <button className="vhx-back" type="button" onClick={()=>setView("collection")}><ArrowLeft size={15}/>{t.back}</button>
       <div className="vhx-private-detail">
