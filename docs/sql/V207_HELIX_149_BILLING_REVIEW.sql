@@ -17,7 +17,14 @@ begin
       conname='vc_billing_memberships_plan_code_check')) <> 4 then
   raise exception 'V207_BILLING_CONSTRAINT_LAYOUT_DIFFERS_REVIEW_REQUIRED';
  end if;
-end $$;
+ -- Prevent this reviewed baseline from overwriting any later settlement fix.
+ -- Digest measured from the READ-ONLY Charts LABS2 pg_get_functiondef on 2026-11-16.
+ if md5(pg_get_functiondef(
+   'public.vc_billing_commit_verified_payment(text,text,text,text)'::regprocedure
+ ))<>'26d49d64eb5ac265328c2767273642bb' then
+   raise exception 'V207_EXISTING_SETTLEMENT_FUNCTION_DRIFT_REVIEW_REQUIRED';
+ end if;
+end $;
 alter table public.vc_billing_orders
  drop constraint vc_billing_orders_order_id_check,
  drop constraint vc_billing_orders_plan_code_check,
