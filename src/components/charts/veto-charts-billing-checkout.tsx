@@ -7,14 +7,15 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
 import "./veto-charts-billing.css";
 import "./veto-charts-billing-glass.css";
-type Plan="PLUS"|"PRO";
+type Plan="PLUS"|"PRO"|"HELIX";
 type Coin="usdttrc20"|"usdterc20"|"btc"|"eth";
 type Order={
  orderId:string;plan:Plan;cycle:ChartsBillingCycle;status:string;
  amountUsdCents:number;payCurrency:Coin;payAddress:string|null;
  payAmount:string|null;payExtraId:string|null;createdAt:string;paidAt:string|null;
 };
-type Api={ok?:boolean;ready?:boolean;order?:Order;active?:boolean;tier?:string;code?:string};
+type Api={ok?:boolean;ready?:boolean;plans?:Plan[];order?:Order;active?:boolean;tier?:string;
+ membership?:{tier?:string|null}|null;code?:string};
 const COINS:ReadonlyArray<{id:Coin;name:string}>=[
  {id:"usdttrc20",name:"USDT · TRON (TRC20)"},
  {id:"usdterc20",name:"USDT · Ethereum (ERC20)"},
@@ -24,11 +25,13 @@ const COINS:ReadonlyArray<{id:Coin;name:string}>=[
 const finalStates=new Set(["finished","failed","expired","refunded"]);
 function startPlan():Plan{
  if(typeof window==="undefined")return "PRO";
- return new URLSearchParams(location.search).get("plan")==="PLUS"?"PLUS":"PRO";
+ const selected=new URLSearchParams(location.search).get("plan");
+ return selected==="PLUS"?"PLUS":selected==="HELIX"?"HELIX":"PRO";
 }
 function startCycle():ChartsBillingCycle{
  if(typeof window==="undefined")return "monthly";
- return new URLSearchParams(location.search).get("cycle")==="annual"?"annual":"monthly";
+ const query=new URLSearchParams(location.search);
+ return query.get("plan")==="HELIX"?"monthly":query.get("cycle")==="annual"?"annual":"monthly";
 }
 function message(code:string,ru:boolean){
  const messages:Record<string,[string,string]>={
@@ -40,6 +43,7 @@ function message(code:string,ru:boolean){
   CHECKOUT_ALREADY_IN_PROGRESS:["Есть незавершённый заказ. Проверьте его в кабинете.","You have a pending order. Check your account."],
   RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
   ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
+  HELIX_NOT_LAUNCHED:["HELIX пока не принимает оплату. Доступ откроем после проверки сервиса.","HELIX checkout is not open until the service is certified."],
  };
  return messages[code]?.[ru?0:1]??(ru?"Операция временно недоступна. Не переводите средства повторно.":"Temporarily unavailable. Do not resend funds.");
 }
@@ -49,7 +53,9 @@ export function VetoChartsBillingCheckout(){
  const [plan,setPlan]=useState<Plan>(startPlan);
  const [cycle,setCycle]=useState<ChartsBillingCycle>(startCycle);
  const [coin,setCoin]=useState<Coin>("usdttrc20");
- const [ready,setReady]=useState(false);
+ const [gatewayReady,setGatewayReady]=useState(false);
+ const [availablePlans,setAvailablePlans]=useState<Plan[]>([]);
+ const ready=gatewayReady&&availablePlans.includes(plan);
  const [checking,setChecking]=useState(true);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -87,11 +93,16 @@ export function VetoChartsBillingCheckout(){
   let alive=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
    .then(async r=>r.ok?await r.json() as Api:null)
-   .then(x=>{if(alive)setReady(x?.ready===true);})
-   .catch(()=>{if(alive)setReady(false);})
+   .then(x=>{if(alive){
+    setGatewayReady(x?.ready===true);
+    setAvailablePlans(Array.isArray(x?.plans)?x.plans.filter(p=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);
+   }})
+   .catch(()=>{if(alive){setGatewayReady(false);setAvailablePlans([]);}})
    .finally(()=>{if(alive)setChecking(false);});
   return()=>{alive=false;};
  },[]);
+ // HELIX has no annual SKU. A stale annual selection is reset to monthly.
+ useEffect(()=>{if(plan==="HELIX"&&cycle==="annual")setCycle("monthly");},[plan,cycle]);
  async function sessionToken(){
   const client=vetoChartsSupabase();
   if(!client)return null;
@@ -129,7 +140,9 @@ export function VetoChartsBillingCheckout(){
    setOrder(state.order);
    if(state.order.status==="finished"){
     const membership=await api("/api/vc-billing/membership","GET");
-    setMembershipConfirmed(membership.active===true&&membership.tier===state.order.plan);
+    setMembershipConfirmed(membership.active===true&&(
+      state.order.plan==="HELIX"?membership.membership?.tier==="HELIX":
+      membership.tier===state.order.plan));
    }
    if(force)setError("");
   }catch(e){if(force)setError(message(e instanceof Error?e.message:"",ru));}
@@ -150,7 +163,8 @@ export function VetoChartsBillingCheckout(){
   const check=async()=>{
    try{
     const result=await api("/api/vc-billing/membership","GET");
-    if(alive&&result.active===true&&result.tier===order.plan)
+    if(alive&&result.active===true&&(
+      order.plan==="HELIX"?result.membership?.tier==="HELIX":result.tier===order.plan))
       setMembershipConfirmed(true);
    }catch{/* fail closed; never infer paid access locally */}
   };
@@ -199,17 +213,18 @@ export function VetoChartsBillingCheckout(){
     {checking?<p role="status">{ru?"Проверяем платежный сервис…":"Checking payment availability…"}</p>:
      !ready?<div className="vc-billing-locked" role="status">
       <div className="vc-billing-gate"><LockKeyhole size={13}/>{ru?"ОПЛАТА В ПОДГОТОВКЕ":"CHECKOUT NOT LIVE"}</div>
-      <h2>{ru?"Оплата ещё не открыта":"Payments aren't live yet"}</h2>
+      <h2>{plan==="HELIX"?(ru?"HELIX — доступ пока закрыт":"HELIX — access not open"):
+        (ru?"Оплата ещё не открыта":"Payments aren't live yet")}</h2>
       <p className="vc-billing-preview-lead">{ru
        ?"Но тарифы уже можно посмотреть. Создание заказа и перевод средств закрыты до завершения проверки NOWPayments."
        :"You can explore the plans below. Creating an order or sending funds remains disabled until NOWPayments verification is complete."}</p>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Тариф для просмотра":"Preview plan"}>
-       {(["PLUS","PRO"] as const).map(p=><button type="button" key={p}
+       {(["PLUS","PRO","HELIX"] as const).map(p=><button type="button" key={p}
         aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период для просмотра":"Preview period"}>
        <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
-       <button type="button" aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+       <button type="button" disabled={plan==="HELIX"} disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
       </div>
       <div className="vc-billing-preview-price">
        <small>{ru?"СТОИМОСТЬ ТАРИФА":"PLAN PRICE"} / {plan}</small>
@@ -227,7 +242,7 @@ export function VetoChartsBillingCheckout(){
      !order?<>
       <h2>{ru?"Ваш тариф":"Your membership"}</h2>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Тариф":"Plan"}>
-       {(["PLUS","PRO"] as const).map(p=><button type="button" key={p}
+       {availablePlans.map(p=><button type="button" key={p}
         aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период":"Period"}>
