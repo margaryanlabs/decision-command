@@ -27,7 +27,7 @@
 | PAPER-LAYOUT-02 | P0 | PARTIAL / QA_BLOCKED | Scoped paper grid/mobile fixes; screenshot metrics/ledger one column and portrait/landscape Fold; no semantic data loss |
 | PAPER-STATE-03 | P0 | PARTIAL / QA_BLOCKED | Server valuation stale state pre-existed, virtual mode made explicit; prove costs and heartbeat, quote timings and no fake balance |
 | BOT-01 | P0 | SOURCE_CHANGED / QA_BLOCKED | Existing PR #847 changed HELIX four cards to honest research protocols; verify distinct plan actions/status on phone |
-| ACCT-01 | P0 | OPEN | Signed-in user workspace still has large V187 hero; replace with **real** member status/runs/alerts, not generic landing or unverified sample |
+| ACCT-01 | P0 | SOURCE_CHANGED / QA_BLOCKED | `veto-charts-member-command.tsx/.css` replaces V187 marketing hero in the signed-in account; uses actual member plan/email, locally saved markets and direct quick actions; one owner-scoped `VetoChartsPaperPulse` is now visible before optional legacy details. Authenticated mobile screenshots/2-owner browser QA and detailed alerts/Risk Mandate remain open |
 | STYLE-01 | P0 | PARTIAL / QA_BLOCKED | Paper embedded account tokens scoped (#0A0A0C/#681A2B/#F5F5F6), V139 purple fallbacks cleaned; billing/account/landing/terminal computed CSS and visual diff still required |
 | BILL-UI-01 | P0 | OPEN | Pricing cards repeat/oversize; one clear price matrix plus independent HELIX, no ambiguous checkout |
 | BILL-CATALOG-02 | P0 | OWNER_GATE | Founding Pro $29 and Founding HELIX $129 separate proposals, not merged or activated. HELIX Private $149/month independent and server disabled |
@@ -70,7 +70,7 @@
 4. `src/components/charts/veto-charts-final-evidence-default.css` — scoped Evidence UI.
 5. `tests/veto-charts-final-paper-embedded.test.mjs`, `tests/veto-charts-final-evidence-default.test.mjs`; included in existing `package.json` command `test:charts-ux-staging`.
 
-**Checked:** 23/23 manually-run source read-back assertions on connected GitHub files (read-only verification). **Not run:** Node test runner, TS typecheck, build, integration/SSR, screenshot QA, RLS/IPN and Render. GitHub Actions on earlier head ca73e54f was startup_failure with zero jobs; no green release gate. Do not represent source assertions as executable suite results.
+**Checked earlier:** 23/23 manually-run source read-back assertions on connected GitHub files (read-only verification). **Not run:** Node test runner, TS typecheck, build, integration/SSR, screenshot QA, RLS/IPN and Render. GitHub Actions on earlier head ca73e54f was startup_failure with zero jobs; no green release gate. Do not represent source assertions as executable suite results.
 
 ## Next exact work in same PR (do not open a replacement project)
 
@@ -81,3 +81,14 @@
 5. Record exact PR head, existing QA Render deploy (only after workspace and cost/permission confirmed), resulting screenshots, PASS/FAIL/BLOCKED matrix, rollback. **Keep Draft/NO-GO until all P0 pass and owner signs off visually.**
 
 **Absolutely unchanged:** production domain/deploy, Render services/plans, Supabase DDL and live data, merchant activation, real trading, broker keys, institutional Intelligence, independent HELIX risk floors.
+
+
+## Second continuation: member command and build evidence
+
+- **Hosting verified read-only on 17 Nov:** Render LABS `srv-dbqctpl6e07s73eri20g` (veto-charts-live, free, autoDeploy off) latest live deployment `dep-dbthenp5efls73cn32lg` from exact `8814d805`. The connected Vercel project `veto-charts-v28-isolated-qa` is **not** the production hosting target; its automatic preview builds are failing and should not be used as a sign-off preview. No new project or deployment intentionally triggered.
+- **Real build evidence** via Vercel build events on `405e8b8`: `npm ci` succeeded, `typecheck:charts` failed on unsafe optional URL array indices in `src/domain/veto-charts-account-route.ts` (TS2345, TS2322, TS18048).
+- **Fix** `28f73bbe5ae37085116d189f5a9f8df5d4c81514`: explicit `candidate!==undefined` and `raw!==undefined` guards preserve exact safe returnTo/allowlist semantics. Later Vercel builds reach actual Node tests, demonstrating that earlier route TypeScript errors are gone.
+- **New signed-in dashboard:** `src/components/charts/veto-charts-member-command.tsx/.css` `20b4fc9b` and `9b6bffcf`; account mount moved to `6e0bf23b`, one real owner-scoped PaperPulse promoted above legacy disclosure. `fca1a7fc` restores disclosure CSS without old marketing hero.
+- **New source regression:** `tests/veto-charts-final-member-command.test.mjs` wired into existing `test:charts-ux-staging` (`8ef71d13`, `888b2a02`). New test execution not independently confirmed.
+- **Vercel build evidence after TS guard:** Node test segment reported **285 passed, 3 failed of 288**, one failure explicitly `chart polling must reject a late resolved response after the 15s abort deadline` (test expects to locate an effect). Do not treat 285 passes as a successful build; identify other two failures from full logs and inspect expectations against actual implementation, without simply disabling tests.
+- **Stage:** still **NO-GO**. No working Draft PR preview / no signed-in visual acceptance / no new Render deploy. Continue exact branch SHA; main domain remains previous production release.
