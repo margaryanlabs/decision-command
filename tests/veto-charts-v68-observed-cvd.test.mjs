@@ -64,8 +64,10 @@ test("stream resets session on disconnect and offline; CVD never reaches Decisio
     "a disconnect must invalidate the previous browser-session CVD baseline");
   assert.match(stream,/current\.onopen=\(\)=>\{[\s\S]*?lastFrameAt=Date\.now\(\);[\s\S]*?sessionStartedAt=lastFrameAt;/,
     "the receipt-time baseline must be set only for an actual opened socket");
-  assert.match(stream,/buckets=\[\];resetSession\(\)/);
-  assert.match(stream,/resetSession\(\);\s*publish\(\)/);
+  assert.match(stream,/const resetFlow=\(\)=>\{[\s\S]*?buckets=\[\];[\s\S]*?resetSession\(\);/,
+    "resetting feed flow also discards the session CVD state");
+  assert.match(stream,/const disconnect=\(\)=>\{[\s\S]*?clearConnection\(\);[\s\S]*?resetFlow\(\);[\s\S]*?publish\(\);/,
+    "socket loss must clear market history and publish the disconnected state");
   assert.match(stream,/sessionCount\+\+/);
   assert.match(stream,/if\(seen\.has\(trade\.id\)\)continue/);
   assert.match(stream,/payload.*parseVetoLiveTrades/s);
