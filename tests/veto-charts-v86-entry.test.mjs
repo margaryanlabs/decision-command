@@ -21,7 +21,8 @@ test("V86 has one coherent landing/signup/login/chart navigation",()=>{
   assert.match(router,/path:"\/register"/);
   assert.match(router,/path:"\/login"/);
   assert.match(router,/path:"\/account"/);
-  assert.match(router,/routeTree: root\.addChildren\(\[index, charts, account, register, login/);
+  assert.match(router,/routeTree: root\.addChildren\(\[[^\]]*\baccount, register, login\b/,
+    "existing account/auth routes must remain together even as public routes are added");
 });
 
 test("previous public chart deep-links do not get mistaken for the landing",()=>{
@@ -42,7 +43,9 @@ test("previous public chart deep-links do not get mistaken for the landing",()=>
 test("landing provides truthful product features and working signup/chart CTAs",()=>{
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   assert.match(landing,/data-v86-landing="true"/);
-  assert.match(landing,/signedIn\?"\/account":"\/register"/);
+  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
+    "account CTA must not advertise registration in existing-user-only QA mode");
+  assert.match(landing,/to=\{memberLink\(signedIn\)\}/);
   assert.match(landing,/signedIn\?"\/account":"\/login"/);
   assert.match(landing,/Кабинет/);
   assert.match(landing,/<Link to="\/veto-charts"/);
@@ -67,10 +70,12 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
   assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
-  assert.match(account,/emailRedirectTo:new URL\("\/account",window\.location\.origin\)\.toString\(\)/);
+  assert.match(account,/emailRedirectTo:new URL\(safeAuthReturn\(window\.location\.pathname,window\.location\.search\),window\.location\.origin\)\.toString\(\)/,
+    "OTP callback preserves only allowlisted account/billing return destinations");
   assert.match(account,/<Link to="\/veto-charts" className="vc73-primary"/);
   assert.match(chart,/className="v18-signin vc86-terminal-signup"/);
-  assert.match(chart,/to=\{memberSignedIn\?"\/account":"\/register"\} data-v73-account-link/);
+  assert.match(chart,/to=\{memberSignedIn\?"\/account":existingUserOnly\?"\/login":"\/register"\} data-v73-account-link/,
+    "terminal CTA must not offer self-signup in existing-user-only QA mode");
   assert.match(chart,/standaloneReview/);
 });
 
