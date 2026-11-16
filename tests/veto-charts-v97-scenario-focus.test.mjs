@@ -18,13 +18,16 @@ test("V97 mounts a real, independently source-verified focus bridge next to the 
   assert.match(terminal, /data-v97-scenario-ux="chart-bridge"/);
   assert.match(terminal, /VETO CHARTS · RESEARCH/,
     "terminal shows product identity, not an internal release version");
-  assert.ok(terminal.indexOf('<VetoChartsV97ScenarioFocus') <
-    terminal.indexOf('<div className="v17-lens-stage"'));
+  const focusAt=terminal.indexOf("<VetoChartsV97ScenarioFocus");
+  const dockAt=terminal.indexOf("<VetoChartsV129PaperDock");
+  assert.ok(focusAt>=0&&dockAt>focusAt,
+    "verified chart scenario focus must remain in the chart flow before the Paper dock");
   assert.match(terminal,/import "\.\/veto-charts-v97-scenario-focus.css"/);
 });
 
 test("V97 selected scenario must match the current closed-candle slice before presenting", () => {
-  assert.match(terminal, /const scenario = resolveChartScenarioSelection\(context, selectedScenario\)/);
+  assert.match(terminal, /const scenario = marketCapabilities\.conditionalScenarios[\s\S]*?\?\s*resolveChartScenarioSelection\(context, selectedScenario\)\s*:\s*null;/,
+    "only venue-compatible markets may mount an active scenario focus");
   assert.match(terminal, /candidate.contextKey !== activeChartSliceKey/);
   assert.match(terminal, /candidate.state !== "CONDITIONAL"/);
   assert.match(terminal, /record.id === candidate.id/);
