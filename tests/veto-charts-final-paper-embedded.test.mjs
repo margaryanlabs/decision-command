@@ -293,3 +293,28 @@ test("live Paper callback checks owner before clearing and aborting generation",
  assert.ok(verify>0&&assign>verify);
  assert.match(paper.slice(verify,assign),/verifiedUser\.data\.user\?\.id!==userId/);
 });
+
+
+test("public agents RPC failure hides stale agent options without revoking verified personal Paper",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const begin=paper.indexOf('const publicResult=await supabase.rpc("veto_chart_paper_public_runs")');
+ const end=paper.indexOf("if(userId){",begin);
+ assert.ok(begin>0&&end>begin);
+ const handler=paper.slice(begin,end);
+ assert.match(paper,/const \[publicRunsUnavailable,setPublicRunsUnavailable\]=useState\(false\)/);
+ assert.match(handler,/if\(publicResult\.error\)/);
+ assert.match(handler,/setPublicRuns\(\[\]\)/);
+ assert.match(handler,/setPublicRunsUnavailable\(true\)/);
+ assert.match(handler,/previous\.startsWith\("public:"\)\?"observer":previous/);
+ assert.match(handler,/setPublicRunsUnavailable\(false\)/);
+ assert.doesNotMatch(handler,/throw publicResult\.error/);
+ assert.doesNotMatch(handler,/setRuns\(\[\]\)/);
+ assert.doesNotMatch(handler,/setReadUnavailable\(true\)/);
+ assert.match(paper,/publicRunsUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"/);
+ assert.match(paper,/data-paper-public-list="unverified"/);
+ assert.match(paper,/Your private ledger is verified separately/);
+ const css=source("src/components/charts/veto-auto-paper-live.css");
+ assert.match(css,/\.veto-paper-public-unavailable\{/);
+ assert.match(css,/border-left:3px solid #8C5264/);
+ assert.match(css,/@media\(max-width:660px\)/);
+});
