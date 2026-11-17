@@ -667,7 +667,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
               <button type="button" aria-pressed={tab==="bots"} onClick={()=>{setTab("bots");setMobileMore(false);}}><Bot size={20}/><span>Боты</span></button>
               <button type="button" aria-pressed={tab==="journal"} onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={20}/><span>Дневник</span></button>
-              <button type="button" ref={mobileMoreButtonRef} aria-expanded={mobileMore} aria-controls="vc112-mobile-more" aria-haspopup="true" onClick={()=>setMobileMore(x=>!x)}>
+              <button type="button" ref={mobileMoreButtonRef} aria-expanded={mobileMore} aria-controls="vc112-mobile-more" onClick={()=>setMobileMore(x=>!x)}>
                 {mobileMore?<X size={20}/>:<Menu size={20}/>}<span>Ещё</span></button>
             </nav>
             {mobileMore&&<div className="vc112-mobile-more" ref={mobileMorePanelRef} id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
@@ -772,7 +772,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </div>
               <VetoHelixCollection ru={member?.locale!=="en"}
                 onMembership={()=>setTab("membership")} onExchange={()=>setTab("exchange")}
-                onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
+                onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({
+                   behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",
+                   block:"start"
+                 })}/>
               <div id="vc-helix-existing-paper">
               {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
