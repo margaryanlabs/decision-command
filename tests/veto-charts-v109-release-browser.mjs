@@ -314,7 +314,7 @@ try{
         window.localStorage.setItem("veto-charts-scenario-watches-v1",raw);
       },originalDeviceWatch);
       // Public and private Paper responses are isolated in QA; no real runs are touched.
-      const qaFill={id:"qa-paper-fill",action:"CLOSE",
+      const qaFill={id:"qa-paper-fill",action:"CLOSE",market_price:100,
         recorded_at:"2026-11-02T12:00:00Z",observed_at:"2026-11-02T12:00:00Z",
         modeled_price:100,notional_usd:100,fee_usd:.5,pnl_usd:-1,reason:"QA_VERIFIED_PAPER"};
       const qaRun={id:"qa-paper-run",public_observer:false,symbol:"BTC",
@@ -331,12 +331,16 @@ try{
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_observer(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({...qaPublic,id:"qa-primary-observer"})}));
+      // A private RPC must never include public observer rows and must
+      // carry the explicit mode discriminator. The old V109 fixture did
+      // neither, so the current fail-closed implementation rightly rejected
+      // it. Keep the browser smoke's success path source-accurate.
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaRun,qaPublic]})}));
+          body:JSON.stringify({mode:"FORWARD_PAPER",runs:[qaRun]})}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({runs:[qaPublic,qaRun]})}));
+          body:JSON.stringify({runs:[qaPublic]})}));
       // V115 server receipts: synthetic, strict owner/public visibility and
       // two cursor pages. This fixture is NEVER used in production code.
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_evidence(?:\?.*)?$/,async route=>{
