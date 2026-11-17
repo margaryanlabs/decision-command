@@ -992,3 +992,32 @@ test("Paper owner transition revokes controls synchronously before exposing the 
   paper.indexOf("subscription.unsubscribe();"));
  assert.match(callback,/formerOwner\.current=null;\s*controlReviewEpochRef\.current\+\+;[\s\S]*?controlNeedsReviewRef\.current=true;\s*setRuns\(\[\]\)/);
 });
+
+test("Paper START cannot run under a new owner before B ledger verification",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const end=paper.indexOf("async function sendMagicLink()",start);
+ const control=paper.slice(start,end);
+ const begin=control.indexOf("if(formerOwner.current!==owner){");
+ const stop=control.indexOf('if(action==="START"&&!validAmount)',begin);
+ assert.ok(start>=0&&end>start&&begin>=0&&stop>begin);
+ const preflight=new Function("formerOwner","owner","controlNeedsReviewRef",
+  "readUnavailable","setReadUnavailable","setError","ru",
+  control.slice(begin,stop)+'return "ALLOWED";');
+ const check=(last,rendered,latched,stale)=>{
+  let error="",unavailable=false;
+  const result=preflight({current:last},rendered,{current:latched},stale,
+   v=>{unavailable=v;},v=>{error=v;},false);
+  return {result,error,unavailable};
+ };
+ const switched=check("A","B",false,false);
+ assert.equal(switched.result,undefined,"stale owner's UI must not send START");
+ assert.equal(switched.unavailable,true,"mismatched owners must be marked unverified");
+ const pending=check("B","B",true,false);
+ assert.equal(pending.result,undefined,
+  "even a matching rendered B owner cannot act before B's private ledger verifies");
+ assert.match(pending.error,/unverified/i);
+ const ready=check("B","B",false,false);
+ assert.equal(ready.result,"ALLOWED",
+  "only verified new owner may proceed to the separately checked auth/RPC path");
+});
