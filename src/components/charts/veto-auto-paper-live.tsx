@@ -86,8 +86,12 @@ const riskSummary:Record<string,{ru:string;en:string;stop:string;target:string}>
 
 function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
  onSelect:(s:string)=>void;selected:string|null;ru:boolean}){
- const candles=bars.filter(c=>Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)).slice(-56);
- const fallback=[...run.ticks].reverse().filter(t=>Number.isFinite(Number(t.market_price)));
+ const candles=bars.filter(c=>[c.open,c.high,c.low,c.close,c.openTime,c.closeTime]
+   .every(Number.isFinite)&&c.low>0&&c.high>=c.low&&
+   c.open>0&&c.close>0).slice(-56);
+ const fallback=[...run.ticks].reverse().filter(t=>
+   hasPaperNumber(t.market_price)&&Number(t.market_price)>0&&
+   Number.isFinite(Date.parse(t.observed_at)));
  if(candles.length<3&&fallback.length<2)return <div className="v75-no-market">
   <Activity size={23}/><b>{ru?"Ожидаем серверные котировки":"Awaiting verified server quotes"}</b>
   <span>{ru?"Без реальных наблюдений график и сделки не подставляются.":
@@ -109,8 +113,9 @@ function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
  };
  const visibleFills=run.fills.filter(f=>{
   const t=Date.parse(f.observed_at);
-  return Number.isFinite(t)&&t>=points[0]!.t &&
-   t<=points.at(-1)!.t+(hasCandles?300000:60000);
+  return Number.isFinite(t)&&hasPaperNumber(f.market_price)&&Number(f.market_price)>0
+   &&hasPaperNumber(f.modeled_price)&&Number(f.modeled_price)>0
+   &&t>=points[0]!.t&&t<=points.at(-1)!.t+(hasCandles?300000:60000);
  });
  return <svg className="v75-market-svg" viewBox="0 0 960 320" role="img"
   aria-label={ru?"Рыночные свечи и зарегистрированные Paper-сделки":"Public candles and recorded Paper fills"}>
@@ -153,8 +158,17 @@ function MarketPlot({run,bars,onSelect,selected,ru}:{run:BotRun;bars:Candle[];
   })}
  </svg>;
 }
-function EquityPlot({run}:{run:BotRun}){
- const values=[num(run.initial),...[...run.ticks].reverse().map(t=>num(t.equity_usd))];
+function EquityPlot({run,ru}:{run:BotRun;ru:boolean}){
+ const points=[...run.ticks].reverse()
+   .filter(t=>hasPaperNumber(t.equity_usd))
+   .map(t=>Number(t.equity_usd));
+ if(!hasPaperNumber(run.initial)||points.length<1)return <div className="v75-no-market">
+  <Activity size={21} aria-hidden="true"/>
+  <b>{ru?"Ожидание подтверждённой оценки капитала":"Awaiting verified equity marks"}</b>
+  <span>{ru?"Без зарегистрированной оценки серверный график не строится.":
+    "No fabricated equity curve without server-recorded marks."}</span>
+ </div>;
+ const values=[Number(run.initial),...points];
  const lo=Math.min(...values),hi=Math.max(...values);
  const p=Math.max(.01,(hi-lo)*.18);
  const x=(i:number)=>12+455*i/Math.max(1,values.length-1);
@@ -350,7 +364,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  },[authDialog,settings,embedded]);
  const isMyBot=Boolean(owner&&run&&run.public_observer===false&&runs.some(r=>r.id===run.id));
  const pnl=run?num(run.equity)-num(run.initial):0;
- const closed=run?.fills.filter(f=>f.action==="CLOSE")??[];
+ const closed=run?.fills.filter(f=>f.action==="CLOSE"&&hasPaperNumber(f.pnl_usd))??[];
  const wins=closed.filter(f=>num(f.pnl_usd)>0).length;
  const rate=closed.length?100*wins/closed.length:null;
  const dd=run&&num(run.high_water)>0?
@@ -645,7 +659,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <time>{clock(run?.last_observed_at,ru)} UTC</time>
     </div>
     <div className="v75-stat-grid">
-     <div><small>REALIZED P&L</small><b data-pnl={run?(num(run.realized)>=0?"up":"down"):undefined}>
+     <div><small>REALIZED P&L</small><b data-pnl={run&&hasPaperNumber(run.realized)?(num(run.realized)>=0?"up":"down"):undefined}>
        {run&&hasPaperNumber(run.realized)?fmt(run.realized):"—"}</b></div>
      <div><small>{ru?"WIN RATE · ЗАГРУЖЕНО":"WIN RATE · LOADED"}</small>
       <b>{rate===null?"—":rate.toFixed(1)+"%"}</b></div>
@@ -657,13 +671,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     {run&&<p className="veto-final-paper-metric-method" data-paper-metric-scope="recorded">
       <ShieldCheck size={14} aria-hidden="true"/>
       {ru?
-       "Win rate рассчитан по загруженным закрытым виртуальным исполнениям, не обязательно за всю историю. Просадка — текущее изменение относительно серверного максимума капитала, а не максимальная историческая просадка.":
-       "Win rate uses loaded closed virtual fills, not necessarily the full history. Drawdown is the current distance from recorded peak equity, not the maximum historical drawdown."}
+       "Win rate рассчитан по загруженным закрытым виртуальным исполнениям с записанным P&L, не обязательно за всю историю. Просадка — текущее изменение относительно серверного максимума капитала, а не максимальная историческая просадка.":
+       "Win rate uses loaded closed virtual fills with recorded P&L, not necessarily the full history. Drawdown is the current distance from recorded peak equity, not the maximum historical drawdown."}
     </p>}
     <div className="v75-panels">
      <section><div className="v75-panel-title">01 / EQUITY <Activity size={15}/></div>
       <h3>{ru?"Кривая серверного капитала":"Observed Paper equity"}</h3>
-      {run?<EquityPlot run={run}/>:<p>—</p>}
+      {run?<EquityPlot run={run} ru={ru}/>:<p>—</p>}
       <p>{ru?"Только записанные сервером значения. Без задним числом созданных сделок.":
        "Forward-only server snapshots. No backdated fills."}</p>
      </section>
@@ -685,7 +699,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        onClick={()=>setPicked(f.id)} data-active={fill?.id===f.id}
        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setPicked(f.id);}}}>
        <td data-label="UTC">{clock(f.recorded_at,ru)}</td><td data-label={ru?"Действие":"Action"} data-action={f.action}>{f.action}</td>
-       <td data-label={ru?"Цена исполнения":"Modeled fill"}>{fmt(f.modeled_price)}</td><td data-label={ru?"Объём USD":"Notional USD"}>{fmt(f.notional_usd)}</td><td data-label="P&L" data-pnl={num(f.pnl_usd)>=0?"up":"down"}>{fmt(f.pnl_usd)}</td>
+       <td data-label={ru?"Цена исполнения":"Modeled fill"}>{fmt(f.modeled_price)}</td><td data-label={ru?"Объём USD":"Notional USD"}>{fmt(f.notional_usd)}</td><td data-label="P&L" data-pnl={hasPaperNumber(f.pnl_usd)?(num(f.pnl_usd)>=0?"up":"down"):undefined}>{fmt(f.pnl_usd)}</td>
        <td data-label={ru?"Причина":"Reason"}>{f.reason}</td></tr>)}</tbody>
      </table></div>:<div className="v75-empty"><History size={21}/>
       <strong>{ru?"Пока нет зарегистрированных сделок":"No recorded Paper fills yet"}</strong>
