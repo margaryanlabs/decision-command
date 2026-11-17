@@ -183,4 +183,6 @@ test("Charts billing readout rejects malformed paid claims and tolerates corrupt
  assert.match(dashboard,/readVerifiedChartsBillingSnapshot\(body\)/);
  assert.match(dashboard,/if\(raw\["ready"\]===false\)return \{ok:true,ready:false\} as const/);
  assert.match(dashboard,/MEMBERSHIP_READOUT_INVALID/);
+ assert.match(dashboard,/event.kind==="payment_confirmed"\|\|event.kind==="payment_finished"/);
+ assert.match(dashboard,/"VERIFIED":"EVENT"/);
 });
