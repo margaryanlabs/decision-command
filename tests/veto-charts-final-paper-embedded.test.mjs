@@ -492,4 +492,12 @@ test("overview Paper pulse keeps same-owner token refresh and redacts backend de
  assert.match(pulse,/reason:ownerChanged\?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"/);
  assert.doesNotMatch(pulse,/reason:e instanceof Error\?e\.message/);
  assert.doesNotMatch(pulse,/\{state\.reason\}/);
+ assert.match(pulse,/\[userId,retryRevision\]/);
+ assert.match(pulse,/setRetryRevision\(current=>current\+1\)/);
+ assert.match(pulse,/className="vc125-pulse-retry"/);
+ const workspace=source("src/components/charts/veto-charts-v172-account-workspace.css");
+ assert.match(workspace,/PAPER PULSE \/ VERIFIED RETRY/);
+ assert.match(workspace,/\.vc73-auth\.vc111-auth \.vc125-pulse-retry\{/);
+ assert.match(workspace,/min-height:44px/);
+ assert.match(workspace,/:focus-visible/);
 });
