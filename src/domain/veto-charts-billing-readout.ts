@@ -26,6 +26,7 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
    (m['cycle']!=='monthly'&&m['cycle']!=='annual'&&m['cycle']!=='legacy')||
    !isText(m['status'])||!isDate(m['activeFrom'])||!isDate(m['activeUntil'])||
    typeof m['cancelAtPeriodEnd']!=='boolean')return null;
+  if(m['tier']==='HELIX'&&m['cycle']!=='monthly')return null;
   // Legacy grants are Pro-only, not an alternate way to buy HELIX.
   if((m['cycle']==='legacy'||m['status']==='legacy')&&
      !(tier==='PRO'&&m['cycle']==='legacy'&&m['status']==='legacy'))return null;
