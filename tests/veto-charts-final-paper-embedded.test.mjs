@@ -749,3 +749,37 @@ test("Paper client rejects duplicate owner/private/public IDs and ambiguous nest
  assert.match(paper,/!hasUniquePaperRunIds\(values\)/);
  assert.match(dock,/!hasUniquePaperRunIds\(data\.runs\)/);
 });
+
+
+test("release-browser Paper fixtures obey the same strict RPC contracts as production decoders",()=>{
+ const browser=source("tests/veto-charts-v109-release-browser.mjs");
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(browser,/const qaFill=\{id:"qa-paper-fill",action:"CLOSE",market_price:100/);
+ assert.match(browser,/privatePaperResponse==="verified"[\s\S]*?\{mode:"FORWARD_PAPER",runs:\[qaRun\]\}/);
+ assert.match(browser,/body:JSON\.stringify\(\{runs:\[qaPublic\]\}\)/);
+ assert.match(browser,/privatePaperResponse="mixed"/);
+ assert.match(browser,/\{mode:"FORWARD_PAPER",runs:\[qaRun,qaPublic\]\}/);
+ assert.match(browser,/\[data-v125-pulse="error"\]/);
+ assert.match(browser,/Состояние ботов неизвестно/);
+ assert.match(browser,/Повторить проверку/);
+ assert.match(browser,/\[data-v125-pulse="ready"\]/);
+ assert.match(paper,/hasUniquePaperRunIds\(values\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data\)/);
+ // Historical V109 fixture had an invalid private envelope and omitted the
+ // modeled fill's market price, so it could not validate the current app.
+ assert.doesNotMatch(browser,/body:JSON\.stringify\(\{runs:\[qaRun,qaPublic\]\}\)/);
+});
+
+test("release-browser measures the real embedded Paper account at Fold widths",()=>{
+ const browser=source("tests/veto-charts-v109-release-browser.mjs");
+ assert.match(browser,/for\(const deviceWidth of \[320,360,375,390,430\]\)/);
+ assert.match(browser,/page\.setViewportSize\(\{width:deviceWidth,height:900\}\)/);
+ assert.match(browser,/document\.documentElement\.scrollWidth/);
+ assert.match(browser,/document\.body\.scrollWidth/);
+ assert.match(browser,/\.v75-embedded\[data-v75-forward-paper\]/);
+ assert.match(browser,/paperRight<=deviceWidth\+3/);
+ assert.match(browser,/geometry\.mobileNavVisible,true/);
+ assert.match(browser,/VETO_CHARTS_QA_SCREENSHOTS/);
+ assert.match(browser,/await page\.screenshot\(/);
+});
