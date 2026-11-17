@@ -1038,3 +1038,22 @@ test("embedded Paper transport types and valuation agree on SQL numeric strings"
   "tests/veto-charts-paper-valuation-freshness.test.mjs"),
   "real numeric SQL valuation tests must be part of mandatory staging gate");
 });
+
+
+test("Paper owner control UI never resumes an unknown or risk-halted server status",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const helper=source("src/domain/veto-charts-paper-control-confirmation.ts");
+ const packageFile=JSON.parse(source("package.json"));
+ assert.match(paper,/import \{confirmPaperVirtualControl,canRequestPaperVirtualControl\} from "@\/domain\/veto-charts-paper-control-confirmation"/);
+ assert.match(paper,/if\(!canRequestPaperVirtualControl\(action,id,runs\)\)\{/);
+ assert.match(paper,/const action=run\.status==="RUNNING"\?"PAUSE":run\.status==="PAUSED"\?"RESUME":null/);
+ assert.match(paper,/if\(action\)void control\(action,run\.id\)/);
+ assert.match(paper,/disabled=\{busy\|\|readUnavailable\|\|!\["RUNNING","PAUSED"\]\.includes\(run\.status\)\}/);
+ assert.match(paper,/ru\?"Проверить статус бота":"Review bot status"/);
+ assert.doesNotMatch(paper,/control\(run\.status==="RUNNING"\?"PAUSE":"RESUME",run\.id\)/);
+ assert.match(helper,/export function canRequestPaperVirtualControl\(/);
+ assert.match(helper,/const sameId=verifiedPrivateRuns\.filter\(run=>run\.id===requestedRunId\)/);
+ assert.ok(packageFile.scripts["test:charts-ux-staging"].includes(
+  "tests/veto-charts-paper-control-state.test.mjs"),
+  "native owner-status tests must execute in release staging");
+});
