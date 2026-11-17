@@ -61,34 +61,53 @@ export function VetoChartsBillingCheckout(){
  const [error,setError]=useState("");
  const [order,setOrder]=useState<Order|null>(null);
  const [membershipConfirmed,setMembershipConfirmed]=useState(false);
- // A browser refresh must NOT create another charge. Restore the one pending
- // server order, if present, directly from the authenticated Charts ledger.
+ const [restoreAttempt,setRestoreAttempt]=useState(0);
+ const [orderRecovery,setOrderRecovery]=useState<"checking"|"ready"|"sign-in"|"failed">("checking");
+ // Never enable new checkout while the owner-scoped ledger might contain
+ // a pending invoice. Recovery also works if acceptance of *new* orders stops.
  useEffect(()=>{
-  if(!ready||order)return;
+  if(order)return;
   let active=true;
+  setOrderRecovery("checking");
   const restore=async()=>{
    try{
     const client=vetoChartsSupabase();
-    const {data}=await client?.auth.getSession()??{data:{session:null}};
+    if(!client){if(active)setOrderRecovery("sign-in");return;}
+    const {data,error:sessionError}=await client.auth.getSession();
+    if(sessionError)throw Error("SESSION_CHECK_UNAVAILABLE");
     const token=data.session?.access_token;
-    if(!token)return;
-    const response=await fetch("/api/vc-billing/membership",{
-     headers:{Authorization:"Bearer "+token},cache:"no-store"});
-    if(!response.ok)return;
-    const dataBody=await response.json() as {ok?:boolean;orders?:Array<{order_id:string;status:string}>};
-    const candidate=dataBody.orders?.find(x=>
-      ["created","waiting","confirming","confirmed","sending","partially_paid"].includes(x.status));
-    if(!candidate||!active)return;
-    const status=await fetch("/api/vc-billing/status?orderId="+encodeURIComponent(candidate.order_id),{
-     headers:{Authorization:"Bearer "+token},cache:"no-store"});
-    if(!status.ok)return;
-    const result=await status.json() as {ok?:boolean;order?:Order};
-    if(active&&result.ok&&result.order?.orderId===candidate.order_id)setOrder(result.order);
-   }catch{/* Never create an additional order merely to restore a browser tab. */}
+    if(!token){if(active)setOrderRecovery("sign-in");return;}
+    const headers={Authorization:"Bearer "+token};
+    const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store"});
+    if(!response.ok)throw Error("ORDER_LEDGER_UNAVAILABLE");
+    const body=await response.json() as {ok?:unknown;ready?:unknown;orders?:unknown};
+    if(body.ok!==true||body.ready!==true||!Array.isArray(body.orders))
+     throw Error("ORDER_LEDGER_UNVERIFIED");
+    const pending=["created","waiting","confirming","confirmed","sending","partially_paid"];
+    const candidate=body.orders.find((item:unknown)=>{
+     if(!item||typeof item!=="object")return false;
+     const row=item as Record<string,unknown>;
+     return typeof row["order_id"]==="string"&&
+       typeof row["status"]==="string"&&pending.includes(row["status"]);
+    }) as {order_id:string;status:string}|undefined;
+    if(candidate){
+     const status=await fetch("/api/vc-billing/status?orderId="+encodeURIComponent(candidate.order_id),{
+      headers,cache:"no-store"});
+     if(!status.ok)throw Error("ORDER_STATUS_UNAVAILABLE");
+     const result=await status.json() as {ok?:unknown;order?:Order};
+     if(result.ok!==true||!result.order||
+        result.order.orderId!==candidate.order_id)throw Error("ORDER_STATUS_UNVERIFIED");
+     if(active)setOrder(result.order);
+    }
+    if(active)setOrderRecovery("ready");
+   }catch{
+    // A failed ledger/status read must never permit a second payment attempt.
+    if(active)setOrderRecovery("failed");
+   }
   };
   void restore();
   return()=>{active=false;};
- },[ready]);
+ },[order?.orderId,restoreAttempt]);
  useEffect(()=>{
   let alive=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
@@ -121,7 +140,7 @@ export function VetoChartsBillingCheckout(){
   return result;
  }
  async function create(){
-  if(!ready||busy||(plan==="HELIX"&&cycle!=="monthly"))return;
+  if(!ready||busy||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
   setBusy(true);setError("");
   try{
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
@@ -134,7 +153,7 @@ export function VetoChartsBillingCheckout(){
   if(!order||busy)return;
   if(force)setBusy(true);
   try{
-   if(force)await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
+   if(force&&ready)await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
    const state=await api("/api/vc-billing/status?orderId="+encodeURIComponent(order.orderId),"GET");
    if(!state.order||state.order.orderId!==order.orderId)throw Error("ORDER_MISMATCH");
    setOrder(state.order);
@@ -211,7 +230,7 @@ export function VetoChartsBillingCheckout(){
    <section className="vc-billing-card">
     <div className="vc-billing-kicker">VETO / {order?"PAYMENT STATUS":"PLAN SELECTION"}</div>
     {checking?<p role="status">{ru?"Проверяем платежный сервис…":"Checking payment availability…"}</p>:
-     !ready?<div className="vc-billing-locked" role="status">
+     !ready&&!order?<div className="vc-billing-locked" role="status">
       <div className="vc-billing-gate"><LockKeyhole size={13}/>{ru?"ОПЛАТА В ПОДГОТОВКЕ":"CHECKOUT NOT LIVE"}</div>
       <h2>{plan==="HELIX"?(ru?"HELIX — доступ пока закрыт":"HELIX — access not open"):
         (ru?"Оплата ещё не открыта":"Payments aren't live yet")}</h2>
@@ -258,10 +277,27 @@ export function VetoChartsBillingCheckout(){
       <p className="vc-billing-muted">{ru
        ?"Сначала создайте заказ. Отправляйте монеты только после появления проверенного адреса и сети."
        :"Create an order first. Send coins only after you see the verified payment address and network."}</p>
-      <button type="button" className="vc-billing-primary" disabled={busy}
+      {orderRecovery!=="ready"?<div className="vc-billing-muted" role="status">
+       {orderRecovery==="checking"
+        ?(ru?"Проверяем незавершённые заказы перед новой оплатой…":"Checking existing orders before a new payment…")
+        :orderRecovery==="sign-in"
+         ?<a href={"/login?returnTo="+encodeURIComponent("/billing?plan="+plan+"&cycle="+cycle)}>
+            {ru?"Войти в Charts, чтобы проверить заказы":"Sign in to Charts to check your orders"}
+           </a>
+         :<><span>{ru
+           ?"Не удалось проверить незавершённые заказы. Новый платёж заблокирован."
+           :"Existing orders could not be verified. New checkout is blocked."}</span>
+           <button type="button" className="vc-billing-check" onClick={()=>setRestoreAttempt(v=>v+1)}>
+            {ru?"Повторить проверку":"Retry order check"}
+           </button></>}
+      </div>:null}
+      <button type="button" className="vc-billing-primary" disabled={busy||orderRecovery!=="ready"}
        onClick={()=>void create()}>{busy?(ru?"Создаём…":"Creating…"):(ru?"Создать защищённый платёж":"Create secure payment")}<ArrowRight size={16}/></button>
       <p className="vc-billing-muted">{ru?"Продление вручную. Смена плана после окончания периода.":"Manual renewal. Change plan after your current period."}</p>
      </>:<>
+      {!ready?<p className="vc-billing-warning" role="status">{ru
+       ?"Приём новых платежей приостановлен. Старый заказ показан только для проверки статуса — не отправляйте средства."
+       :"New payments are paused. This existing order is shown for status tracking only — do not send funds."}</p>:null}
       <div className="vc-billing-status">
        <small>{order.plan} / {order.cycle.toUpperCase()}</small>
        <h2>{paid?(ru?"Доступ активирован":"Access activated"):
@@ -276,7 +312,7 @@ export function VetoChartsBillingCheckout(){
        <p>{ru?"Ваша подписка записана в серверной базе Charts. Добро пожаловать!":"Your paid access is recorded in the Charts server. Welcome!"}</p>
        <a href="/account">{ru?"Перейти в кабинет":"Open account"}<ArrowRight size={16}/></a>
       </div>:
-      order.payAddress&&!finalStates.has(order.status)?<>
+      ready&&order.payAddress&&!finalStates.has(order.status)?<>
        <div className="vc-billing-detail"><small>{ru?"Сеть":"Network"}</small><strong>{order.payCurrency.toUpperCase()}</strong></div>
        <div className="vc-billing-detail"><small>{ru?"Точная сумма":"Exact amount"}</small><strong>{order.payAmount??"—"}</strong></div>
        <div className="vc-billing-address"><small>{ru?"Адрес NOWPayments":"NOWPayments address"}</small>
