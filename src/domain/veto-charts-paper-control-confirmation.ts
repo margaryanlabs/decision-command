@@ -28,9 +28,9 @@ export function canRequestPaperVirtualControl(
  if(typeof requestedRunId!=="string"||
    !/^[A-Za-z0-9_-]{1,128}$/.test(requestedRunId))return false;
  const expected=action==="PAUSE"?"RUNNING":"PAUSED";
- return verifiedPrivateRuns.filter(run=>
-  run.id===requestedRunId&&run.public_observer===false&&
-  run.status===expected).length===1;
+ const sameId=verifiedPrivateRuns.filter(run=>run.id===requestedRunId);
+ return sameId.length===1&&sameId[0]!.public_observer===false&&
+   sameId[0]!.status===expected;
 }
 
 export function confirmPaperVirtualControl(
