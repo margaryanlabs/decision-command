@@ -8,6 +8,8 @@ const moduleText=stripTypeScriptTypes(read("src/domain/veto-charts-account-route
 const routes=await import("data:text/javascript,"+encodeURIComponent(moduleText));
 const saleText=stripTypeScriptTypes(read("src/domain/veto-charts-billing-availability.ts"),{mode:"strip"});
 const sale=await import("data:text/javascript,"+encodeURIComponent(saleText));
+const readoutText=stripTypeScriptTypes(read("src/domain/veto-charts-billing-readout.ts"),{mode:"strip"});
+const readout=await import("data:text/javascript,"+encodeURIComponent(readoutText));
 
 test("VETO account ten tabs are stable links; untrusted views are rejected",()=>{
  const views=["overview","bots","watch","profile","watchlist","cloud",
@@ -153,4 +155,32 @@ test("renewal links must preserve exact SKU, validated cycle, and server allowli
  assert.match(dash,/parseChartsCheckoutAvailability\(result\)/);
  assert.match(dash,/verifiedChartsRenewalHref\(m\?\.tier,m\?\.cycle,availablePlans\)/);
  assert.match(dash,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
+});
+
+test("Charts billing readout rejects malformed paid claims and tolerates corrupt history items",()=>{
+ const verify=readout.readVerifiedChartsBillingSnapshot;
+ const date="2026-11-17T12:00:00Z";
+ const free={ok:true,ready:true,recurring:false,paymentsReady:false,tier:"FREE",
+   active:false,membership:null,orders:[],notifications:[]};
+ const paid={...free,tier:"PRO",active:true,paymentsReady:true,
+  membership:{tier:"PRO",cycle:"annual",status:"active",
+    activeFrom:date,activeUntil:"2027-11-17T12:00:00Z",cancelAtPeriodEnd:false}};
+ const legacy={...paid,membership:{...paid.membership,cycle:"legacy",status:"legacy"}};
+ for(const accepted of [free,paid,legacy])assert.ok(verify(accepted));
+ for(const rejected of [
+  null,{}, {...paid,recurring:true}, {...paid,orders:null},
+  {...paid,notifications:undefined}, {...paid,membership:null},
+  {...paid,active:false,membership:null}, {...free,tier:"PRO"},
+  {...free,membership:paid.membership},
+  {...paid,membership:{...paid.membership,tier:"HELIX"}},
+  {...paid,membership:{...paid.membership,cycle:"legacy",status:"active"}},
+  {...paid,membership:{...paid.membership,activeUntil:"not-a-date"}},
+ ] )assert.equal(verify(rejected),null);
+ const malformed={...paid,orders:[null,{order_id:"x",plan_code:"PRO",billing_cycle:"annual",
+  price_usd_cents:NaN,status:"finished",created_at:date,completed_at:date}]};
+ assert.deepEqual(verify(malformed)?.orders,[]);
+ const dashboard=read("src/components/charts/veto-charts-billing-dashboard.tsx");
+ assert.match(dashboard,/readVerifiedChartsBillingSnapshot\(body\)/);
+ assert.match(dashboard,/if\(raw\["ready"\]===false\)return \{ok:true,ready:false\} as const/);
+ assert.match(dashboard,/MEMBERSHIP_READOUT_INVALID/);
 });
