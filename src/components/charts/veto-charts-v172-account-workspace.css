@@ -405,3 +405,20 @@
   border-color:#494b52;
   color:#f1f2f3;
 }
+
+
+/* Final account: accessible mobile navigation and consistent burgundy selection.
+ * Preserve the existing menu positioning and account/paper data boundaries. */
+.vc73-auth.vc111-auth .vc111-mobile-nav button[aria-pressed="true"]{
+ color:#F5F5F6;background:rgba(104,26,43,.36);
+}
+.vc73-auth.vc111-auth .vc111-mobile-nav :is(button,a):focus-visible,
+.vc73-auth.vc111-auth .vc112-mobile-more :is(button,a):focus-visible{
+ outline:2px solid #D3A0AF;outline-offset:2px;
+}
+.vc73-auth.vc111-auth .vc112-mobile-more :is(button,a){
+ min-height:44px;overflow-wrap:anywhere;
+}
+.vc73-auth.vc111-auth .vc112-mobile-more>div>button{
+ min-width:44px;min-height:44px;
+}
