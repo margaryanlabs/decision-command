@@ -15,6 +15,24 @@ export type VerifiedOwnerPaperRun={
  public_observer:boolean;
 };
 
+/** Only a verified private RUNNING run can pause; only PAUSED may resume.
+ * An unknown/research/risk-halted status must never be turned into RESUME.
+ * UI checks are advisory; the authenticated SQL RPC remains authoritative.
+ */
+export function canRequestPaperVirtualControl(
+ action:PaperVirtualControlAction,
+ requestedRunId:string|undefined,
+ verifiedPrivateRuns:readonly VerifiedOwnerPaperRun[],
+):boolean{
+ if(action==="START")return requestedRunId===undefined;
+ if(typeof requestedRunId!=="string"||
+   !/^[A-Za-z0-9_-]{1,128}$/.test(requestedRunId))return false;
+ const expected=action==="PAUSE"?"RUNNING":"PAUSED";
+ return verifiedPrivateRuns.filter(run=>
+  run.id===requestedRunId&&run.public_observer===false&&
+  run.status===expected).length===1;
+}
+
 export function confirmPaperVirtualControl(
  action:PaperVirtualControlAction,
  receipt:unknown,
