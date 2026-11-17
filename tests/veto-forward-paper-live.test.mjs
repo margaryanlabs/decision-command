@@ -55,5 +55,11 @@ test("paper UI reports stale state honestly and never animates fake ledger entri
  assert.match(paper,/No recorded Paper fills yet/);
  assert.match(paper,/run\.fills\.map/);
  assert.match(paper,/run\?\.ticks\.slice/);
- assert.match(paper,/Date\.now\(\)-Date\.parse\(run\.last_observed_at\)/);
+ // Verified server valuation distinguishes historical equity, risk-halted open
+ // positions and genuinely fresh Paper marks rather than guessing by UI clock.
+ assert.match(paper,/assessVetoPaperValuation\(run,valuationNow\)/);
+ assert.match(paper,/const alive=valuation\.isCurrent/);
+ assert.match(paper,/data-paper-valuation=\{valuation\.state\}/);
+ assert.match(paper,/data-v175-valuation-state=\{valuation\.state\}/);
+ assert.match(paper,/valuation\.hasRecordedMark/);
 });
