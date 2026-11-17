@@ -108,4 +108,16 @@ test("missing and malformed SQL numerics never become fabricated Paper values",(
  }
  assert.equal(assessVetoPaperValuation(run({equity:"-1"}),now)
   .state,"UNVERIFIED_SNAPSHOT");
+ // A fresh heartbeat cannot make an impossible account or invalid SQL
+ // price a valid mark. Flat no-mark snapshots remain legitimate.
+ for(const initial of [0,"0","0.0"]){
+  assert.equal(assessVetoPaperValuation(run({initial}),now)
+   .state,"UNVERIFIED_SNAPSHOT");
+ }
+ for(const last_price of ["-1","0","  ",undefined,"NaN","Infinity",{}]){
+  assert.equal(assessVetoPaperValuation(run({qty:"0",last_price}),now)
+   .hasRecordedMark,false,"bad flat last mark");
+ }
+ assert.equal(assessVetoPaperValuation(run({qty:"0",last_price:null}),now)
+  .hasRecordedMark,true,"flat bot may await its first recorded market mark");
 });
