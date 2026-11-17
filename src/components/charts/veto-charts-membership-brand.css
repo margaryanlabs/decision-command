@@ -296,3 +296,54 @@ html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro{
     font-size:11px;
   }
 }
+
+
+/* BILL-UI-01 / one compact, independent HELIX membership summary.
+ * No checkout is enabled by this CSS. Mobile and expanded Fold remain in flow. */
+.vc-money .vc-money-helix-separate{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:clamp(18px,3vw,36px);
+  margin:0 clamp(16px,4.3vw,72px) 62px;
+  padding:clamp(22px,2.9vw,35px);
+  border:1px solid #41363D;border-radius:16px;
+  background:linear-gradient(135deg,#17171A,#0D0D0F);
+  color:#F5F5F6;
+}
+.vc-money .vc-money-helix-copy{min-width:0;max-width:920px}
+.vc-money .vc-money-helix-copy h2{
+  display:flex;flex-wrap:wrap;align-items:baseline;column-gap:20px;row-gap:4px;
+  margin:12px 0 10px;font-size:clamp(23px,3vw,34px);
+  line-height:1.25;letter-spacing:-.04em;
+}
+.vc-money .vc-money-helix-price{font-size:clamp(22px,2.5vw,30px);white-space:nowrap}
+.vc-money .vc-money-helix-price small{
+  color:#C4C4C9;font-size:13px;letter-spacing:0;font-weight:600;
+}
+.vc-money .vc-money-helix-copy>p{
+  max-width:780px;margin:0 0 14px;color:#C4C4C9;font-size:14px;line-height:1.65;
+}
+.vc-money .vc-money-helix-status{
+  display:flex;gap:8px;align-items:flex-start;
+  color:#C9C9CE;font-size:12px;line-height:1.55;
+}
+.vc-money .vc-money-helix-status svg{color:#C89AAA;flex:none;margin-top:1px}
+.vc-money .vc-money-helix-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  min-height:48px;max-width:100%;padding:11px 18px;
+  border:1px solid #865163;border-radius:10px;
+  background:#681A2B;color:#F5F5F6!important;
+  font-size:13px;font-weight:750;white-space:normal;text-align:center;
+}
+.vc-money .vc-money-helix-link:hover{background:#7F3045;border-color:#AF7688}
+.vc-money .vc-money-helix-link svg{flex:none}
+@media(max-width:700px){
+  .vc-money .vc-money-helix-separate{
+    grid-template-columns:minmax(0,1fr);
+    margin:0 16px 48px;padding:21px 18px;gap:17px;
+  }
+  .vc-money .vc-money-helix-link{width:100%}
+}
+@media(max-width:370px){
+  .vc-money .vc-money-helix-separate{margin-inline:13px;padding:18px 15px}
+  .vc-money .vc-money-helix-copy h2{column-gap:12px}
+}
