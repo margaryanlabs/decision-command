@@ -28,7 +28,7 @@ test("V90: the actual logo assets are red, not the previous orange emblem",()=>{
  assert.match(publicMark,/fill="#f5f6f8"/);
 });
 
-test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
+test("V90: hero remains on the supported legacy route while replay chrome adopts burgundy",()=>{
  const main=read("src/components/charts/veto-charts-v88-brand.css");
  const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
@@ -39,7 +39,9 @@ test("V90: hero, chart, playback and CTA share one red-black brand",()=>{
  assert.match(main,/\.vc87-controller/);
  assert.match(main,/\.vc87-periods button\[aria-pressed="true"\]/);
  assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
- assert.match(chart,/stroke="#ff553d"/);
+ // Down candles are semantically red; decorative replay cursor is Burgundy.
+ assert.match(chart,/stroke="#A36A7B"/);
+ assert.doesNotMatch(chart,/stroke="#ff553d"/);
  assert.match(chart,/v89ConfirmedDemoPivots/);
  assert.match(chart,/data-v89-scrubber="true"/);
  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
