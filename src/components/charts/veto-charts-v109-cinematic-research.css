@@ -529,3 +529,99 @@
   transition:none!important;
  }
 }
+
+
+/* FINAL / public landing brand reconciliation.
+ * Loaded last, overrides legacy V91 coral decorative highlights only.
+ * Trading candles, bullish/bearish semantics and verified data are untouched.
+ */
+.vc86-landing[data-v106-landing]{
+ --vc91-red:#B97C8C;
+ --vc91-red-bright:#D5A5B2;
+ --vc91-red-on:#F5F5F6;
+ --vc86-accent:#681A2B;
+ --vc88-accent:#681A2B;
+ --vc88-focus:#D5A5B2;
+}
+.vc86-landing[data-v106-landing]::before{
+ background:
+  radial-gradient(ellipse 38% 38% at 76% 36%,rgba(104,26,43,.10),transparent 77%),
+  radial-gradient(ellipse 25% 32% at 7% 27%,rgba(104,26,43,.06),transparent 82%);
+}
+.vc86-landing[data-v106-landing] .vc86-header{
+ box-shadow:0 1px 0 rgba(104,26,43,.20);
+}
+.vc86-landing[data-v106-landing] .vc86-hero::before{
+ background:radial-gradient(circle,rgba(104,26,43,.13),transparent 68%);
+}
+.vc86-landing[data-v106-landing] .vc88-brand-symbol>span{
+ text-shadow:0 0 25px rgba(104,26,43,.18);
+}
+.vc86-landing[data-v106-landing] .vc86-live-dot,
+.vc86-landing[data-v106-landing] .vc87-chart-top-label i{
+ background:#681A2B;box-shadow:0 0 12px rgba(104,26,43,.24);
+}
+.vc86-landing[data-v106-landing] .vc86-head-cta,
+.vc86-landing[data-v106-landing] .vc86-cta-primary{
+ background:#681A2B!important;
+ border:1px solid #92576A!important;
+ color:#F5F5F6!important;
+ box-shadow:0 7px 23px rgba(37,12,20,.30)!important;
+}
+.vc86-landing[data-v106-landing] .vc86-head-cta:hover,
+.vc86-landing[data-v106-landing] .vc86-cta-primary:hover{
+ background:#7E3044!important;
+ border-color:#A86C7D!important;
+ box-shadow:0 9px 27px rgba(37,12,20,.35)!important;
+}
+.vc86-landing[data-v106-landing] .vc86-cta-secondary:hover{
+ background:#21191D;border-color:#7A4B5A;
+}
+.vc86-landing[data-v106-landing] .vc86-card:hover{
+ border-color:rgba(104,26,43,.65);
+ box-shadow:0 20px 48px rgba(0,0,0,.60),0 0 23px rgba(104,26,43,.08);
+}
+.vc86-landing[data-v106-landing] .vc87-terminal{
+ border-color:rgba(104,26,43,.52);
+ box-shadow:0 29px 72px rgba(0,0,0,.70),0 0 57px rgba(104,26,43,.08);
+}
+.vc86-landing[data-v106-landing] .vc87-terminal:hover,
+.vc86-landing[data-v106-landing] .vc87-terminal:focus-within{
+ border-color:rgba(151,76,99,.75);
+ box-shadow:0 31px 82px rgba(0,0,0,.76),0 0 65px rgba(104,26,43,.12);
+}
+.vc86-landing[data-v106-landing] .vc87-chart-stage{
+ background:
+  radial-gradient(ellipse 60% 50% at 52% 43%,rgba(104,26,43,.035),transparent 90%),
+  linear-gradient(180deg,#09090B,#0A0A0C);
+}
+.vc86-landing[data-v106-landing] .vc87-chart-stage::before{
+ background:radial-gradient(220px circle at var(--vc91-pointer-x,70%) var(--vc91-pointer-y,45%),rgba(104,26,43,.065),transparent 75%);
+}
+.vc86-landing[data-v106-landing] .vc87-chart-stage::after{
+ background:linear-gradient(90deg,transparent,rgba(104,26,43,.035),transparent);
+}
+.vc86-landing[data-v106-landing] .vc87-replay-actions button.vc87-play-btn{
+ background:#681A2B;border-color:#92576A;color:#F5F5F6;
+}
+.vc86-landing[data-v106-landing] .vc87-periods button[aria-pressed="true"],
+.vc86-landing[data-v106-landing] .vc87-switches button[aria-pressed="true"]{
+ background:rgba(104,26,43,.25);
+ border-color:#754052;box-shadow:0 0 0 1px rgba(104,26,43,.10);
+}
+.vc86-landing[data-v106-landing] .vc87-periods,
+.vc86-landing[data-v106-landing] .vc87-terminal-mark{
+ background:#171013;border-color:#50323C;color:#D0A1B0;
+}
+.vc86-landing[data-v106-landing] .vc89-chart-atmosphere i{
+ background:#681A2B;box-shadow:0 0 12px rgba(104,26,43,.30);
+}
+.vc86-landing[data-v106-landing] :is(a,button,input):focus-visible{
+ outline:2px solid #D5A5B2;outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+ .vc86-landing[data-v106-landing] .vc86-hero::before,
+ .vc86-landing[data-v106-landing] .vc87-chart-stage::after{
+  animation:none!important;
+ }
+}
