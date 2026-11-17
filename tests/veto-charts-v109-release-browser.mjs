@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {readFileSync} from "node:fs";
+import {mkdir} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 
@@ -477,6 +478,45 @@ try{
         .waitFor({state:"visible",timeout:15000});
       assert.match(await focusedPaper.innerText(),/QA_WAIT/,
         "V128 owner bot-card navigation selects a real owner run");
+      // Actual responsive UI geometry on the signed-in *React* account/Paper
+      // screen, not a CSS-only screenshot. The Paper ledger's table may have
+      // intentional internal horizontal scrolling; the DOCUMENT must not.
+      // These widths include the narrow Galaxy Fold portrait state.
+      for(const deviceWidth of [320,360,375,390,430]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const geometry=await page.evaluate(()=>{
+          const paper=document.querySelector(".v75-embedded[data-v75-forward-paper]");
+          const account=document.querySelector(".vc111-content");
+          const menu=document.querySelector(".vc111-mobile-nav");
+          const b=paper?.getBoundingClientRect();
+          return {
+            innerWidth:window.innerWidth,
+            documentWidth:document.documentElement.scrollWidth,
+            bodyWidth:document.body.scrollWidth,
+            paperX:b?.left??null,paperRight:b?.right??null,
+            accountWidth:account?.clientWidth??null,
+            tableScroll:Array.from(document.querySelectorAll(".v75-scroll-x"))
+              .some(table=>table.scrollWidth>table.clientWidth),
+            mobileNavVisible:!!menu&&getComputedStyle(menu).display!=="none",
+          };
+        });
+        assert.ok(geometry.documentWidth<=deviceWidth+3&&geometry.bodyWidth<=deviceWidth+3,
+          "Account/Paper spills beyond "+deviceWidth+"px: "+JSON.stringify(geometry));
+        assert.ok(geometry.paperX!==null&&geometry.paperX>=-3&&
+          geometry.paperRight<=deviceWidth+3,
+          "embedded Paper must stay inside viewport: "+JSON.stringify(geometry));
+        assert.equal(geometry.mobileNavVisible,true,
+          "signed-in mobile navigation stays visible at "+deviceWidth+"px");
+        const qaScreenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
+        if(qaScreenshots){
+          await mkdir(qaScreenshots,{recursive:true});
+          await page.screenshot({path:qaScreenshots+"/paper-account-"+deviceWidth+".png",
+            fullPage:true,animations:"disabled"});
+        }
+        console.log("PASS Account/Paper responsive geometry "+deviceWidth+"px: "+
+          JSON.stringify(geometry));
+      }
+      await page.setViewportSize({width,height:900});
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
