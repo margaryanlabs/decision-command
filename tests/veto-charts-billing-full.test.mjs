@@ -215,7 +215,8 @@ test("New checkout waits for verified owner pending-order recovery",()=>{
  assert.match(checkout,/body\.ok!==true\|\|body\.ready!==true\|\|!Array\.isArray\(body\.orders\)/);
  assert.match(checkout,/\/api\/vc-billing\/status\?orderId=/);
  assert.match(checkout,/result\.order\.orderId!==candidate\.order_id/);
- assert.match(checkout,/if\(active\)setOrderRecovery\("failed"\)/);
+ assert.match(checkout,/if\(valid\(\)\)setOrderRecovery\("failed"\)/);
+ assert.match(checkout,/const valid=\(\)=>active&&ownerGenerationRef\.current===generation/);
  assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
  assert.match(checkout,/setRestoreAttempt\(v=>v\+1\)/);
  assert.match(checkout,/\/login\?returnTo=/);
