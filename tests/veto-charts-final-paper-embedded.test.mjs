@@ -543,7 +543,7 @@ test("overview Paper pulse keeps same-owner token refresh and redacts backend de
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
  assert.match(pulse,/verifiedOwnerRef\.current=userId/);
  assert.match(pulse,/vetoPaperSessionAction\(verifiedOwnerRef\.current,event,nextOwnerId\)==="KEEP"/);
- assert.match(pulse,/verifiedOwnerRef\.current=null;\s*version\+\+;\s*setState/);
+ assert.match(pulse,/verifiedOwnerRef\.current=null;\s*version\+\+;\s*activeRequest=null;\s*setState/);
  assert.match(pulse,/if\(!active\|\|request!==version\)return/);
  assert.match(pulse,/second\.data\.user\?\.id!==userId/);
  assert.match(pulse,/reason:ownerChanged\?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"/);
@@ -683,7 +683,7 @@ test("Paper control timeout blocks uncertain repeat START and serializes rapid t
  assert.match(control,/if\(formerOwner\.current!==commandOwner\)return/);
  assert.match(control,/const verifiedControlUser=await withPaperReadDeadline\(/);
  assert.match(control,/\(\)=>supabase\.auth\.getUser\(\),12000/);
- assert.match(control,/if\(formerOwner\.current!==commandOwner\)return;\s*setReadUnavailable\(true\)/);
+ assert.match(control,/if\(formerOwner\.current!==commandOwner\)return;\s*controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
  assert.match(control,/e\.message==="PAPER_READ_TIMED_OUT"/);
  assert.match(control,/Do not repeat START; refresh the ledger first/);
  assert.match(control,/controlInFlightRef\.current=false;\s*setBusy\(false\)/);
@@ -715,7 +715,7 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  assert.match(refresh,/if\(ownerChanged\)controlNeedsReviewRef\.current=false/);
  assert.match(refresh,/if\(manualReview\)controlNeedsReviewRef\.current=false/);
  assert.match(refresh,/setReadUnavailable\(controlNeedsReviewRef\.current\)/);
- assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\("")/);
+ assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\(""\)/);
  assert.doesNotMatch(refresh,/setReadUnavailable\(false\)/);
  assert.match(control,/controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
  assert.match(control,/if\(readUnavailable\)\{/);
