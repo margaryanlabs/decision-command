@@ -76,3 +76,26 @@ test("mobile five-tab dock fits translated labels inside each Fold viewport cell
  assert.match(css,/\.vc111-mobile-nav :is\(button,a\)\{[\s\S]*?overflow-wrap:anywhere;line-height:1\.2/);
  assert.match(css,/\.vc112-mobile-more button svg,[\s\S]*?color:#D7A9B7/);
 });
+
+test("Fold Paper diagnostics are stacked without hiding equity, reasons or status",()=>{
+ assert.match(paperCss,/P0 PAPER-LAYOUT-02 \/ source-readable Fold/);
+ assert.match(paperCss,/@media\(max-width:430px\)\{/);
+ assert.match(paperCss,/\.v75-engine-metrics\{\s*grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(paperCss,/\.v75-engine-metrics>div:last-child\{\s*border-bottom:0/);
+ assert.match(paperCss,/\.v75-live-chip>span\{[\s\S]*?overflow-wrap:anywhere;white-space:normal/);
+ assert.match(paperCss,/\.v75-live-balance>div:nth-child\(3\)>strong,[\s\S]*?text-overflow:clip/);
+ assert.match(paperCss,/\.v75-status-line>span\{\s*overflow:visible;text-overflow:clip;white-space:normal/);
+ assert.match(paperCss,/@media\(max-width:375px\)\{\s*\[data-v75-forward-paper\] \.v75-stat-grid\{/);
+});
+test("Paper risk controls remain single-column throughout 440px settings drawer",()=>{
+ assert.match(paperCss,/P0 PAPER-SETTINGS-03 \/ 440px drawer/);
+ assert.match(paperCss,/\.v75-drawer \.v75-risk-choice\{\s*grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(paperCss,/\.v75-drawer \.v75-risk-choice>button\{[\s\S]*?min-width:0;min-height:52px/);
+ assert.match(paperCss,/\.v75-drawer \.v75-risk-choice>button b\{[\s\S]*?overflow-wrap:anywhere;white-space:normal/);
+ assert.match(paperCss,/@media\(max-width:360px\)\{\s*\[data-v75-forward-paper\] \.v75-drawer \.v75-risk-choice>button\{/);
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/riskOptions\.map\(r=><button/);
+ assert.match(paper,/onClick=\{\(\)=>setRisk\(r\)\}/);
+ assert.match(paper,/aria-pressed=\{risk===r\}/);
+ assert.match(paper,/p_risk:risk/);
+});
