@@ -43,6 +43,7 @@ function message(code:string,ru:boolean){
   EXISTING_PRO_ACCESS:["Ваш Pro ещё активен. Повторная оплата заблокирована.","You already have Pro. Duplicate checkout is blocked."],
   CHECKOUT_ALREADY_IN_PROGRESS:["Есть незавершённый заказ. Проверьте его в кабинете.","You have a pending order. Check your account."],
   CHECKOUT_PREPARING:["Предыдущий заказ ещё формируется. Подождите и повторите проверку позже — новую оплату не создавайте.","An earlier invoice is still preparing. Check again later; do not initiate another payment."],
+  PAYMENTS_NOT_OPEN:["Приём платежей сейчас выключен. Не переводите средства.","Checkout is currently paused. Do not send any funds."],
   RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
   ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
   HELIX_NOT_LAUNCHED:["HELIX пока не принимает оплату. Доступ откроем после проверки сервиса.","HELIX checkout is not open until the service is certified."],
@@ -136,18 +137,47 @@ export function VetoChartsBillingCheckout(){
   void restore();
   return()=>{active=false;};
  },[order?.orderId,restoreAttempt]);
+ // Availability can change while checkout is open. A former merchant-ready
+ // response must not keep showing a payable wallet after a tab resumes.
  useEffect(()=>{
   let alive=true;
-  void fetch("/api/vc-billing/availability",{cache:"no-store"})
-   .then(async r=>r.ok?await r.json() as Api:null)
-   .then(x=>{if(alive){
-    const allowed=parseChartsCheckoutAvailability(x);
+  let requestId=0;
+  const refreshAvailability=async()=>{
+   const thisRequest=++requestId;
+   try{
+    const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
+    const allowed=response.ok
+      ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+    if(!alive||thisRequest!==requestId)return;
     setGatewayReady(allowed.length>0);
     setAvailablePlans([...allowed]);
-   }})
-   .catch(()=>{if(alive){setGatewayReady(false);setAvailablePlans([]);}})
-   .finally(()=>{if(alive)setChecking(false);});
-  return()=>{alive=false;};
+   }catch{
+    if(alive&&thisRequest===requestId){
+     setGatewayReady(false);setAvailablePlans([]);
+    }
+   }finally{
+    if(alive&&thisRequest===requestId)setChecking(false);
+   }
+  };
+  const onVisibility=()=>{
+   if(document.visibilityState==="hidden"){
+    // A hidden tab loses permission to present a payable wallet.
+    requestId++;
+    setGatewayReady(false);setAvailablePlans([]);
+   }else void refreshAvailability();
+  };
+  const onFocus=()=>void refreshAvailability();
+  void refreshAvailability();
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState==="visible")void refreshAvailability();
+  },15000);
+  document.addEventListener("visibilitychange",onVisibility);
+  window.addEventListener("focus",onFocus);
+  return()=>{
+   alive=false;requestId++;window.clearInterval(timer);
+   document.removeEventListener("visibilitychange",onVisibility);
+   window.removeEventListener("focus",onFocus);
+  };
  },[]);
  // HELIX has no annual SKU. A stale annual selection is reset to monthly.
  useEffect(()=>{if(plan==="HELIX"&&cycle==="annual")setCycle("monthly");},[plan,cycle]);
@@ -174,6 +204,15 @@ export function VetoChartsBillingCheckout(){
   const generation=ownerGenerationRef.current;
   setBusy(true);setError("");
   try{
+   // Recheck immediately before creating any provider order; UI freshness is
+   // not authorization, but stale or unreachable merchant state fails closed.
+   const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
+   const allowed=response.ok
+    ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+   if(generation!==ownerGenerationRef.current)return;
+   setGatewayReady(allowed.length>0);
+   setAvailablePlans([...allowed]);
+   if(!allowed.includes(plan))throw Error("PAYMENTS_NOT_OPEN");
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
    if(!r.order)throw Error("ORDER_MISSING");
    if(generation===ownerGenerationRef.current)setOrder(r.order);
