@@ -498,6 +498,29 @@ try{
             tableScroll:Array.from(document.querySelectorAll(".v75-scroll-x"))
               .some(table=>table.scrollWidth>table.clientWidth),
             mobileNavVisible:!!menu&&getComputedStyle(menu).display!=="none",
+            paperDetails:(()=>{
+              const panel=paper?.querySelector(".v75-engine-panel");
+              const cells=Array.from(panel?.querySelectorAll(".v75-engine-metrics>div")??[]);
+              const bounds=panel?.getBoundingClientRect();
+              const chip=paper?.querySelector(".v75-live-chip");
+              const live=paper?.querySelector(".v75-live-command");
+              const statCards=Array.from(paper?.querySelectorAll(".v75-stat-grid>div")??[]);
+              const inside=(e,container)=>{
+                const rect=e.getBoundingClientRect();
+                return !!container&&rect.left>=container.left-2&&rect.right<=container.right+2;
+              };
+              return {
+                evidenceCards:cells.length,
+                evidenceSingleColumn:cells.length===5&&cells.every((cell,i)=>
+                  i===0||cell.getBoundingClientRect().top>=
+                    cells[i-1].getBoundingClientRect().bottom-2),
+                evidenceInside:cells.every(e=>inside(e,bounds)),
+                evidenceNoContentClip:cells.every(e=>e.scrollWidth<=e.clientWidth+2),
+                chipNoOverflow:!!chip&&chip.scrollWidth<=chip.clientWidth+2,
+                liveNoOverflow:!!live&&live.scrollWidth<=live.clientWidth+2,
+                statsNoClip:statCards.every(e=>e.scrollWidth<=e.clientWidth+2),
+              };
+            })(),
           };
         });
         assert.ok(geometry.documentWidth<=deviceWidth+3&&geometry.bodyWidth<=deviceWidth+3,
@@ -507,6 +530,15 @@ try{
           "embedded Paper must stay inside viewport: "+JSON.stringify(geometry));
         assert.equal(geometry.mobileNavVisible,true,
           "signed-in mobile navigation stays visible at "+deviceWidth+"px");
+        assert.equal(geometry.paperDetails.evidenceCards,5,
+          "all five Paper evidence diagnostics are present: "+JSON.stringify(geometry));
+        assert.equal(geometry.paperDetails.evidenceSingleColumn,true,
+          "Fold evidence must be one readable column: "+JSON.stringify(geometry));
+        for(const measure of ["evidenceInside","evidenceNoContentClip",
+                              "chipNoOverflow","liveNoOverflow","statsNoClip"]){
+          assert.equal(geometry.paperDetails[measure],true,
+            "Fold Paper "+measure+" fails: "+JSON.stringify(geometry));
+        }
         const qaScreenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
         if(qaScreenshots){
           await mkdir(qaScreenshots,{recursive:true});
@@ -515,6 +547,23 @@ try{
         }
         console.log("PASS Account/Paper responsive geometry "+deviceWidth+"px: "+
           JSON.stringify(geometry));
+      }
+      // Check expanded Fold/tablet widths without requiring the mobile dock
+      // at 820px. These are actual React elements, not isolated HTML fixtures.
+      for(const deviceWidth of [600,700,820]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const layout=await page.evaluate(()=>{
+          const host=document.querySelector(".v75-embedded[data-v75-forward-paper]");
+          const b=host?.getBoundingClientRect();
+          return {width:window.innerWidth,
+            documentWidth:document.documentElement.scrollWidth,
+            bodyWidth:document.body.scrollWidth,
+            paperLeft:b?.left??null,paperRight:b?.right??null};
+        });
+        assert.ok(layout.documentWidth<=deviceWidth+3&&layout.bodyWidth<=deviceWidth+3&&
+          layout.paperLeft!==null&&layout.paperLeft>=-3&&layout.paperRight<=deviceWidth+3,
+          "expanded Fold/Tablet Paper overflow: "+JSON.stringify(layout));
+        console.log("PASS Paper expanded viewport "+deviceWidth+"px: "+JSON.stringify(layout));
       }
       // Actual browser QA for the Paper settings used by Fold owners:
       // do not submit START, mutate SQL, or fake an exchange execution.
