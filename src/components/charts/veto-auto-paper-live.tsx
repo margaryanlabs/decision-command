@@ -222,8 +222,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     // Re-check authenticated identity before displaying any private bot.
     const verifiedUser=await supabase.auth.getUser();
     if(request!==generation.current)return;
-    if(verifiedUser.error||verifiedUser.data.user?.id!==userId)
+    if(verifiedUser.error||verifiedUser.data.user?.id!==userId){
+      // A->B session switches may outlive an RPC. Never leave the old
+      // private owner record visible while waiting for the auth callback.
+      formerOwner.current=null;
+      setOwner(null);setRuns([]);setSelected("observer");setPicked(null);
       throw Error("PAPER_OWNER_CHANGED");
+    }
     const values=(result.data as {runs?:unknown}|null)?.runs;
     const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
     setRuns(personal);
@@ -240,9 +245,19 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     });
    }else setRuns([]);
    setError("");
-  }catch(e){if(request===generation.current)setError(e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE");}
+  }catch(e){
+    if(request===generation.current){
+      // Public UI must not expose raw PostgREST, owner IDs or SQL errors.
+      const ownerChanged=e instanceof Error&&e.message==="PAPER_OWNER_CHANGED";
+      setError(ownerChanged?
+        (ru?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова.":
+            "Session changed. Private Paper records are hidden; sign in again."):
+        (ru?"Не удалось подтвердить данные Paper-сервера. Обновите журнал; новых исполнений не подтверждено.":
+            "Could not verify Paper server data. Refresh the ledger; no new executions are confirmed."));
+    }
+  }
   finally{if(request===generation.current)setLoading(false);}
- },[embedded,initialRunId]);
+ },[embedded,initialRunId,ru]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
   let active=true;
