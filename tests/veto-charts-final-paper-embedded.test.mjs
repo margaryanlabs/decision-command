@@ -289,7 +289,7 @@ test("live Paper callback checks owner before clearing and aborting generation",
    'setSelected("observer")',"setPicked(null)","setAuthRevision(x=>x+1)"]){
   assert.ok(callback.includes(revoke),revoke+" must be retained on owner change");
  }
- assert.match(paper,/if\(ownerChanged\)\{formerOwner\.current=userId;setRuns\(\[\]\);setSelected\("observer"\);setPicked\(null\);\}/);
+ assert.match(paper,/if\(ownerChanged\)\{[\s\S]*?formerOwner\.current=userId;[\s\S]*?controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\);\s*setRuns\(\[\]\)/);
  // Actual private ledger return still rechecks getUser before setRuns.
  const verify=paper.indexOf("const verifiedUser=await withPaperReadDeadline(");
  const assign=paper.indexOf("setRuns(personal)",verify);
@@ -715,10 +715,11 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  const control=paper.slice(controlStart,controlEnd);
  assert.match(paper,/const controlNeedsReviewRef=useRef\(false\)/);
  assert.match(refresh,/async\(silent=false,manualReview=false\)/);
- assert.match(refresh,/if\(ownerChanged\)controlNeedsReviewRef\.current=false/);
+ assert.match(refresh,/if\(ownerChanged\)\{[\s\S]*?controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\);/);
+ assert.doesNotMatch(refresh,/if\(ownerChanged\)controlNeedsReviewRef\.current=false/);
  assert.match(refresh,/const reviewEligibleAtStart=manualReview&&!controlInFlightRef\.current/);
  assert.match(refresh,/const reviewEpochAtStart=controlReviewEpochRef\.current/);
- assert.match(refresh,/if\(reviewEligibleAtStart&&verifiedPrivate!==null&&\s*!controlInFlightRef\.current&&\s*reviewEpochAtStart===controlReviewEpochRef\.current\)\s*controlNeedsReviewRef\.current=false/);
+ assert.match(refresh,/if\(verifiedPrivate!==null&&!controlInFlightRef\.current&&\s*\(\(ownerChanged&&userId!==null\)\|\|\s*\(reviewEligibleAtStart&&\s*reviewEpochAtStart===controlReviewEpochRef\.current\)\)\)\s*controlNeedsReviewRef\.current=false/);
  assert.match(refresh,/setReadUnavailable\(controlNeedsReviewRef\.current\)/);
  assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\(""\)/);
  assert.doesNotMatch(refresh,/setReadUnavailable\(false\)/);
@@ -729,7 +730,7 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
  const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
  assert.match(paper.slice(authStart,authEnd),
-   /formerOwner\.current=null;\s*controlReviewEpochRef\.current\+\+;\s*controlNeedsReviewRef\.current=false/);
+   /formerOwner\.current=null;\s*controlReviewEpochRef\.current\+\+;[\s\S]*?controlNeedsReviewRef\.current=true/);
 });
 
 
@@ -894,7 +895,7 @@ test("Paper control preflights the CURRENT session before network mutation",()=>
 });
 
 
-test("only post-mutation verified manual review can unlock an uncertain Paper control",()=>{
+test("only owner-verified B or post-mutation manual review can unlock Paper controls",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
  const begin=paper.indexOf("const refresh=useCallback(async(");
  const end=paper.indexOf("useEffect(()=>{",begin);
@@ -906,30 +907,37 @@ test("only post-mutation verified manual review can unlock an uncertain Paper co
  assert.match(refresh,/const reviewEpochAtStart=controlReviewEpochRef\.current/);
  assert.match(control,/controlReviewEpochRef\.current\+\+;\s*controlNeedsReviewRef\.current=true/);
  assert.match(refresh,/catch\(e\)\{\s*if\(request===generation\.current\)\{[\s\S]*?controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
- const start=refresh.indexOf("if(reviewEligibleAtStart&&verifiedPrivate!==null&&");
+ const start=refresh.indexOf("if(verifiedPrivate!==null&&!controlInFlightRef.current&&");
  const stop=refresh.indexOf("setReadUnavailable(controlNeedsReviewRef.current)",start);
- assert.ok(start>=0&&stop>start,"must derive release gate from actual Paper source");
- const gate=new Function("reviewEligibleAtStart","verifiedPrivate","controlInFlightRef",
-  "reviewEpochAtStart","controlReviewEpochRef","controlNeedsReviewRef",
+ assert.ok(start>=0&&stop>start,"gate must come from actual Paper source");
+ const gate=new Function("verifiedPrivate","controlInFlightRef","ownerChanged","userId",
+  "reviewEligibleAtStart","reviewEpochAtStart","controlReviewEpochRef","controlNeedsReviewRef",
   refresh.slice(start,stop)+"return controlNeedsReviewRef.current;");
- const held=(eligible,privateRuns,commandBusy,startedAt,now)=>{
+ const held=(ledger,busy,changed,user,manual,startedAt,now)=>{
   const latch={current:true};
-  return gate(eligible,privateRuns,{current:commandBusy},startedAt,{current:now},latch);
+  return gate(ledger,{current:busy},changed,user,manual,startedAt,{current:now},latch);
  };
- assert.equal(held(false,[],false,3,3),true,
-  "a silent poll or a manual click DURING the mutation cannot unlock later");
- assert.equal(held(true,null,false,3,3),true,
-  "public-only or signed-out refresh is not owner ledger verification");
- assert.equal(held(true,[],true,3,3),true,
-  "owner dashboard arriving while command is active cannot unlock");
- assert.equal(held(true,[],false,2,3),true,
-  "a manual read started before a mutation cannot clear its later latch");
- assert.equal(held(true,[],false,3,3),false,
-  "explicit manual read, started after mutation, with verified owner-only [] unlocks");
- assert.equal(held(true,[{id:"owner-run"}],false,3,3),false,
-  "verified owner-only nonempty list can also be manually reviewed");
+ assert.equal(held([],false,false,"A",false,3,3),true,
+  "silent poll cannot release an uncertain command");
+ assert.equal(held(null,false,false,"A",true,3,3),true,
+  "missing private ledger cannot authorize a control");
+ assert.equal(held([],true,false,"A",true,3,3),true,
+  "in-flight command blocks manual review");
+ assert.equal(held([],false,false,"A",true,2,3),true,
+  "old manual review epoch cannot release a newer mutation");
+ assert.equal(held([],false,false,"A",true,3,3),false,
+  "verified manual review after the mutation can unlock");
+ assert.equal(held([{id:"run"}],false,false,"A",true,3,3),false,
+  "nonempty verified private ledger can also be reviewed");
+ assert.equal(held([],false,true,"B",false,2,3),false,
+  "new authenticated owner B unlocks only after B private ledger verifies");
+ assert.equal(held(null,false,true,"B",false,2,3),true,
+  "new owner is blocked before any B private ledger verification");
+ assert.equal(held(null,false,true,null,false,2,3),true,
+  "sign-out and public-only reads never unlock");
+ assert.equal(held([],true,true,"B",false,2,3),true,
+  "new owner cannot bypass another in-flight command");
 });
-
 
 test("failed Paper owner read latches synchronously before React state update",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
@@ -954,4 +962,33 @@ test("failed Paper owner read latches synchronously before React state update",(
  handle(7,{current:8},latchRef,value=>{state=value;});
  assert.equal(latchRef.current,false,"superseded request must not lock a new owner");
  assert.equal(state,false,"superseded request must not overwrite new owner UI");
+});
+
+
+test("Paper owner transition revokes controls synchronously before exposing the new owner",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const a=paper.indexOf("const refresh=useCallback(async("),b=paper.indexOf("useEffect(()=>{",a);
+ const refresh=paper.slice(a,b);
+ const start=refresh.indexOf("if(ownerChanged){");
+ const stop=refresh.indexOf("setOwner(userId);",start);
+ assert.ok(start>=0&&stop>start);
+ const fn=new Function("ownerChanged","userId","formerOwner",
+  "controlReviewEpochRef","controlNeedsReviewRef","setReadUnavailable",
+  "setRuns","setSelected","setPicked",
+  refresh.slice(start,stop));
+ let owner={current:"A"},epoch={current:4},latch={current:false};
+ let unavailable=false,runs=[{id:"A_private"}],selected="A_private",picked="fill_A";
+ fn(true,"B",owner,epoch,latch,value=>{unavailable=value;},
+  value=>{runs=value;},value=>{selected=value;},value=>{picked=value;});
+ assert.equal(owner.current,"B");
+ assert.equal(epoch.current,5);
+ assert.equal(latch.current,true,"must block before B dashboard starts");
+ assert.equal(unavailable,true,"cannot preserve A's verified state");
+ assert.deepEqual(runs,[],"A's private ledger must disappear");
+ assert.equal(selected,"observer");
+ assert.equal(picked,null);
+ assert.match(paper,/if\(verifiedPrivate!==null&&!controlInFlightRef\.current&&/);
+ const callback=paper.slice(paper.indexOf("supabase.auth.onAuthStateChange((event,session)=>"),
+  paper.indexOf("subscription.unsubscribe();"));
+ assert.match(callback,/formerOwner\.current=null;\s*controlReviewEpochRef\.current\+\+;[\s\S]*?controlNeedsReviewRef\.current=true;\s*setRuns\(\[\]\)/);
 });
