@@ -1,7 +1,7 @@
 /** VETO Charts Membership / standalone consumer product. Paid access is not active. */
 import {useEffect,useState} from "react";
 import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
- Globe2,LockKeyhole,ShieldCheck,Sparkles,Users} from "lucide-react";
+ Globe2,LockKeyhole,ShieldCheck,Sparkles,Users,ChartCandlestick,Bot,CreditCard} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {chartsContextCopy,CHARTS_CONTEXT_LAUNCH_STATE} from "@/domain/veto-charts-context-tiers";
@@ -186,11 +186,11 @@ export function VetoChartsMembership(){
     <a className="vc-money-account" href={accountPath}>{signedIn?(ru?"Кабинет":"Account"):t.enter}<ArrowUpRight size={15}/></a>
    </div>
   </header>
-  <nav className="vc156-pricing-mobile-nav" aria-label={ru?"Другие разделы VETO Charts":"Other VETO Charts sections"}>
-    <a href="/veto-charts">{t.home}</a><a href="/eye-lite">Eye Lite</a>
-    <a href="/account?view=bots">Paper Bot</a><a href="/academy">{t.academy}</a>
-    <a href="/community">{ru?"Сообщество":"Community"}</a>
-    <a href="#vc-money-plans">{t.nav}</a>
+  <nav className="vc156-pricing-mobile-nav vc-final-pricing-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
+    <a href="/veto-charts"><ChartCandlestick size={17} aria-hidden="true"/>{ru?"Терминал":"Terminal"}</a>
+    <a href="/account?view=bots"><Bot size={17} aria-hidden="true"/>Paper Bot</a>
+    <a href="/eye-lite"><Globe2 size={17} aria-hidden="true"/>Eye Lite</a>
+    <a href="#vc-money-plans" aria-current="location"><CreditCard size={17} aria-hidden="true"/>{t.nav}</a>
   </nav>
   <main>
    <section className="vc-money-hero">
