@@ -261,8 +261,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(request!==generation.current)return;
    const userId=authError?null:user?.id??null;
    const ownerChanged=userId!==formerOwner.current;
-   if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");setPicked(null);}
-   if(ownerChanged)controlNeedsReviewRef.current=false;
+   if(ownerChanged){
+    // The new session is NOT yet a verified private Paper account:
+    // synchronously revoke controls before React commits the owner switch.
+    // Neither an old A snapshot nor an unverified B dashboard may enable
+    // a virtual START while the owner-only RPC is pending.
+    formerOwner.current=userId;
+    controlReviewEpochRef.current++;
+    controlNeedsReviewRef.current=true;
+    setReadUnavailable(true);
+    setRuns([]);setSelected("observer");setPicked(null);
+   }
    setOwner(userId);
    // Public observer and Arena are optional. Start both now and abort
    // stalled reads independently. Neither source may block a private Paper
@@ -356,9 +365,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // A manual read may overlap an in-flight command. Never acknowledge
    // an unknown mutation with a snapshot fetched while that RPC is active.
    // Public-only/guest refreshes cannot verify a private Paper ledger.
-   if(reviewEligibleAtStart&&verifiedPrivate!==null&&
-      !controlInFlightRef.current&&
-      reviewEpochAtStart===controlReviewEpochRef.current)
+   if(verifiedPrivate!==null&&!controlInFlightRef.current&&
+      ((ownerChanged&&userId!==null)||
+       (reviewEligibleAtStart&&
+        reviewEpochAtStart===controlReviewEpochRef.current)))
      controlNeedsReviewRef.current=false;
    setReadUnavailable(controlNeedsReviewRef.current);
    if(!controlNeedsReviewRef.current)setError("");
@@ -401,7 +411,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    activeRefreshRef.current=null;
    formerOwner.current=null;
    controlReviewEpochRef.current++;
-   controlNeedsReviewRef.current=false;
+   // A new identity can unlock only after the *new* private dashboard
+   // passes the owner recheck; a signout is never verification.
+   controlNeedsReviewRef.current=true;
    setRuns([]);
    setOwner(null);
    setReadUnavailable(true);
