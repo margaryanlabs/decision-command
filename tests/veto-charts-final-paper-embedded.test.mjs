@@ -501,3 +501,24 @@ test("overview Paper pulse keeps same-owner token refresh and redacts backend de
  assert.match(workspace,/min-height:44px/);
  assert.match(workspace,/:focus-visible/);
 });
+
+
+test("Paper bot deep link selects a verified run once and never steals manual selection on polling",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf("const personal=values as BotRun[]");
+ const end=paper.indexOf("}else setRuns([]);",start);
+ assert.ok(start>0&&end>start,"verified private selection must be present");
+ const selection=paper.slice(start,end);
+ assert.match(paper,/const initialRunHintRef=useRef<string\|null>\(null\)/);
+ assert.match(selection,/const incomingHintKey=userId\+"::"\+\(initialRunId\?\?""\)/);
+ assert.match(selection,/const hintChanged=initialRunHintRef\.current!==incomingHintKey/);
+ assert.match(selection,/initialRunHintRef\.current=incomingHintKey/);
+ assert.match(selection,/if\(ownerChanged\)\{[\s\S]*?personal\.find\(item=>item\.id===initialRunId\)/);
+ assert.match(selection,/if\(hintChanged&&initialRunId&&personal\.some\(item=>item\.id===initialRunId\)\)/);
+ assert.match(selection,/if\(personal\.some\(item=>item\.id===previous\)\)return previous/);
+ assert.doesNotMatch(selection,/if\(initialRunId&&personal\.some\(item=>item\.id===initialRunId\)\)/);
+ // The account, not the URL alone, verifies which owner's Paper run is legal.
+ const account=source("src/components/charts/veto-charts-account.tsx");
+ assert.match(account,/initialRunId=\{selectedBotRunId\}/);
+ assert.match(paper,/verifiedUser\.data\.user\?\.id!==userId/);
+});
