@@ -1,5 +1,5 @@
 /** V129. Strictly validated owner-scoped virtual Paper snapshots. */
-import {isPaperRunsEnvelope,isPaperTransportRun} from "./veto-charts-paper-transport.ts";
+import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "./veto-charts-paper-transport.ts";
 export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
@@ -71,7 +71,8 @@ export function parseVerifiedPrivatePaperPulse(data:unknown):PaperDockRun[]{
  // Nested fills/ticks, amounts and timestamps have already been checked
  // by the full Paper transport guard. Public observer rows never belong
  // in the owner dashboard; rejecting them is safer than filtering.
- if(!data.runs.every(row=>isPaperTransportRun(row)&&
+ if(!hasUniquePaperRunIds(data.runs)||
+   !data.runs.every(row=>isPaperTransportRun(row)&&
    (row as Record<string,unknown>)["public_observer"]===false))
   throw Error("PAPER_UNVERIFIED_DASHBOARD");
  // The authoritative private RPC may serialize SQL numeric columns as
