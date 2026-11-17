@@ -784,3 +784,29 @@ test("release-browser measures the real embedded Paper account at Fold widths",(
  assert.match(browser,/VETO_CHARTS_QA_SCREENSHOTS/);
  assert.match(browser,/await page\.screenshot\(/);
 });
+
+
+test("ambiguous Paper control blocks re-entry before React state commit",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const begin=paper.indexOf("if(readUnavailable||controlNeedsReviewRef.current){",start);
+ const end=paper.indexOf('if(action==="START"&&!validAmount)',begin);
+ assert.ok(start>=0&&begin>start&&end>begin,
+  "The actual synchronous pre-RPC safety gate must be present");
+ // Execute only the real JS pre-RPC guard; the remaining async TSX control
+ // contains SDK/React dependencies and is deliberately not mocked here.
+ const gate=new Function("readUnavailable","controlNeedsReviewRef","setError","ru",
+  paper.slice(begin,end)+'return "ALLOWED";');
+ let message="";
+ assert.equal(gate(false,{current:true},value=>{message=value;},false),undefined,
+  "A latched ambiguous START must stop before a stale React read");
+ assert.match(message,/unverified/i);
+ message="";
+ assert.equal(gate(true,{current:false},value=>{message=value;},false),undefined,
+  "Unknown owner-ledger status must also block mutations");
+ assert.match(message,/unverified/i);
+ message="";
+ assert.equal(gate(false,{current:false},value=>{message=value;},false),"ALLOWED",
+  "A verified and reviewed ledger can reach the remaining auth checks");
+ assert.equal(message,"");
+});
