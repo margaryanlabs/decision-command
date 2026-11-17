@@ -586,3 +586,16 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **GitHub Actions diagnosis:** a PR run on former HEAD `eb6e3ccb` was inspected through GitHub API. It reports `path: BuildFailed`, `display_title: (Unknown event)`, `conclusion: startup_failure` and **zero jobs**. This does not identify a failing Node step; do not misreport it as a passing build or change workflow YAML without evidence. Real TypeScript, server build, browser tests, two-owner privacy/RLS, gateway IPN and live-order QA remain **BLOCKED / NO-GO**.
 
 **Deploy and compatibility:** no Render Labs deployment or production URL switch was done. Existing live SHA from last verification `8814d80543ef4700df2cfb4bf09b7aec2cc38141`. Client changes require matching backend `pendingPayableOrderId` API; ship together only after acceptance.
+
+## 18 November continuation — account-pinned invoice preflight
+
+**Working branch:** `fix/veto-charts-final-work-20261117`, Draft PR #847. Start HEAD `801f27eefd7702c9ba9c666f5fa196ae47f4b101`. No production deployment.
+
+| Release item | Concrete change | Commit | Evidence / remaining gate |
+|---|---|---|---|
+| BILL-ENGINE-04 / owner-switch race | Checkout now stores the precise Charts user id whose private pending-invoice ledger was successfully read. That owner is invalidated on session change or new recovery attempt. Creating an invoice pins this id across merchant availability preflight and later `getSession()`, rejecting a different current session before any POST. Also requires auth-event identity and recovery identity to agree when auth event is known. | `169e3969`, `bf6664fa` | Source checked. Cross-account in-flight React/Fold browser test and real Supabase owner verification **BLOCKED** |
+| BILL-ENGINE-04 regression | Added 14+ checks that the same verified Charts owner is bound to token acquisition, session-event identity, checkout guard, and only server-allowed plan/cycle/currency request fields. | `2e007183`, `dad10840` | **26/26** synchronous test functions executed in isolated V8 with 17 exact source files fetched from GitHub; this is **not** Node/npm/TypeScript, server/network integration, or a real payment. |
+
+**CI limitation:** Local working container has Node v22 and globally installed TypeScript but cannot resolve GitHub from its shell; GitHub connector permits controlled source retrieval, not a full npm dependency installation. Therefore no full repository build or real Chromium run is claimed. Previous PR workflow run `44181725939` showed `path: BuildFailed`, `startup_failure`, and zero jobs; this does not identify an app regression.
+
+**Release gate NO-GO:** Keep Render LABS production on the previously verified SHA `8814d80543ef4700df2cfb4bf09b7aec2cc38141` pending fresh release verification, live CI, `npm run typecheck:charts`, `npm run test:charts-commerce`, SSR/Chromium, 2-owner login and payment safety test, and explicit approval. No SQL, money flag, exchange order or deployment was touched.
