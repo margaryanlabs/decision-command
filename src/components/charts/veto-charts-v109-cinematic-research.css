@@ -798,3 +798,19 @@
   transform:none!important;transition:none!important;
  }
 }
+
+
+/* Fold-size control ergonomics / native SVG preview, no layout masking. */
+@media(max-width:600px){
+ .vc86-landing[data-v106-landing] .vc87-periods button{
+  min-width:44px;min-height:44px;height:44px;
+  padding:8px 6px;touch-action:manipulation;
+ }
+ .vc86-landing[data-v106-landing] .vc87-replay-actions button,
+ .vc86-landing[data-v106-landing] .vc87-switches button{
+  min-height:44px;touch-action:manipulation;
+ }
+ .vc86-landing[data-v106-landing] .vc93-expand{
+  min-width:44px;min-height:44px;touch-action:manipulation;
+ }
+}
