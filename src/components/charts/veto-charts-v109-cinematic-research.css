@@ -756,7 +756,7 @@
  to{opacity:1;transform:translate3d(0,0,0)}
 }
 .vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link{
- animation:vcFinalCardResolve .57s var(--vc-motion-ease) both;
+ animation:vcFinalCardResolve .57s var(--vc-motion-ease) backwards;
 }
 .vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link:nth-child(2n){
  animation-delay:.07s;
