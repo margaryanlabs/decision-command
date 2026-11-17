@@ -168,3 +168,17 @@ All changes below are in existing Draft PR #847 and isolated to the existing for
 | TESTS / regression | `0190fb73`, `de1b3986`, `0b68a946`, `8c924faf`, `cc9ee69e`: updated existing `tests/veto-charts-final-paper-embedded.test.mjs`, including 5 additional tests. Direct static evaluation of the 61 new match/not-match contracts against fetched GitHub source: **61/61 match** at reviewed SHA. | This is SOURCE ASSERTION only, **not** Node/Vitest/React/browser test execution. Exact-head CI remains unverified. |
 
 **Release gate:** Current exact SHA as above remains Draft / NO-GO. The connected Vercel QA project is rate-limited (build-rate-limit), so CI cannot validate latest edits. Render LABS `veto-charts-live` last observed LIVE on `8814d80543ef4700df2cfb4bf09b7aec2cc38141` and untouched. Finish real browser/mobile/OTP checks before merge or production; no silent deployment.
+
+
+## 17 Nov / nested Paper accessibility and Account canonical routing
+
+The following code is in the **same Draft PR #847**, not an isolated Vercel production. The actual Render LABS service and two independent Supabase databases must remain untouched until the final release gate.
+
+| Area | Code / commits | Evidence | Remaining |
+|---|---|---|---|
+| PAPER-MODAL-10 / keyboard | \`c0bb11c3\` restores the correct focus chain from standalone Paper -> nested Settings/Auth -> Paper (or embedded Account), intercepts Escape on the top dialog before terminal handlers, and avoids restoring focus to the page behind the modal. | Exact source matches in the new regression block in \`tests/veto-charts-final-paper-embedded.test.mjs\`. | Real keyboard/Android Back, Escape, overlay close and actual focus audit on Fold |
+| PAPER-FOLD-11 / accessible sheet | \`905d8eb4\`: sticky settings header and close button while scrolling, safe-area-aware login, bounded scroll and motion preferences, still scoped to Paper. | Test selectors and 44px close controls cross-checked. | Physical narrow-screen viewport and keyboard overlay QA |
+| ACCOUNT-ROUTE-12 | \`3830a12f\` + \`8ff99a46\`: exact \`/account\` and \`/account/\` support with one shared path validator. Preserves tab/run returnTo for email login while rejecting \`/account//\` and foreign destinations. \`9034288e\` adds precise navigation and Back/Forward regression. | Source predicate checks performed. | Browser OTP and real history stack test with two accounts |
+| PAPER-NETWORK-13 | \`31c55be2\`: separate read-verification flag prevents stale or failed server reads from displaying \`SERVER HEARTBEAT\`; records remain visibly historical, no fabricated execution. \`6fbfc348\`: block Start/Pause/Resume control commands when read state is unverified. \`eba973da\`, \`36d5dec7\`: network and risk-guard tests. | Local fetched-source regex checks: **49/49** for new modal, network and route assertions at \`36d5dec7\`, plus 7 direct source invariants. **Not** a running React UI or TypeScript build. | Connectivity/recovery and race QA with browser and server receipts |
+
+**Strict release rule:** Last checked CI is unavailable due Vercel QA build-rate-limit and GitHub Actions startup failure; prior Chromium runner was missing \`libnspr4.so\`. No green exact-head build, no mobile screenshots, no two-user session acceptance or owner visual sign-off: **DRAFT / NO-GO**. Do not deploy this PR to Render production or enable live orders/payments while these are missing.
