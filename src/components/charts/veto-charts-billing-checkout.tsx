@@ -73,13 +73,17 @@ export function VetoChartsBillingCheckout(){
  // Do not carry another member's restored invoice into a switched session.
  const activeOwnerRef=useRef<string|null|undefined>(undefined);
  const ownerGenerationRef=useRef(0);
+ // A successful owner-scoped ledger read pins the identity for the next charge.
+ const verifiedRecoveryOwnerRef=useRef<string|null>(null);
  useEffect(()=>{
   const client=vetoChartsSupabase();if(!client)return;
   const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
    const nextOwner=session?.user?.id??null;
    const previous=activeOwnerRef.current;
    activeOwnerRef.current=nextOwner;
-   if(previous!==undefined&&previous!==nextOwner){
+   if((previous!==undefined&&previous!==nextOwner)||
+      (verifiedRecoveryOwnerRef.current!==null&&verifiedRecoveryOwnerRef.current!==nextOwner)){
+    verifiedRecoveryOwnerRef.current=null;
     ownerGenerationRef.current++;
     setOrder(null);
     setMembershipConfirmed(false);
@@ -95,6 +99,7 @@ export function VetoChartsBillingCheckout(){
  useEffect(()=>{
   if(order)return;
   let active=true;
+  verifiedRecoveryOwnerRef.current=null;
   const generation=ownerGenerationRef.current;
   const valid=()=>active&&ownerGenerationRef.current===generation;
   setOrderRecovery("checking");
@@ -105,7 +110,8 @@ export function VetoChartsBillingCheckout(){
     const {data,error:sessionError}=await client.auth.getSession();
     if(sessionError)throw Error("SESSION_CHECK_UNAVAILABLE");
     const token=data.session?.access_token;
-    if(!token){if(valid())setOrderRecovery("sign-in");return;}
+    const recoveredOwner=data.session?.user?.id;
+    if(!token||!recoveredOwner){if(valid())setOrderRecovery("sign-in");return;}
     const headers={Authorization:"Bearer "+token};
     const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store",signal:AbortSignal.timeout(9000)});
     if(!response.ok)throw Error("ORDER_LEDGER_UNAVAILABLE");
@@ -130,7 +136,10 @@ export function VetoChartsBillingCheckout(){
         result.order.orderId!==candidate.order_id)throw Error("ORDER_STATUS_UNVERIFIED");
      if(valid())setOrder(result.order);
     }
-    if(valid())setOrderRecovery("ready");
+    if(valid()){
+     verifiedRecoveryOwnerRef.current=recoveredOwner;
+     setOrderRecovery("ready");
+    }
    }catch{
     // A failed ledger/status read must never permit a second payment attempt.
     if(valid())setOrderRecovery("failed");
@@ -182,14 +191,16 @@ export function VetoChartsBillingCheckout(){
  },[]);
  // HELIX has no annual SKU. A stale annual selection is reset to monthly.
  useEffect(()=>{if(plan==="HELIX"&&cycle==="annual")setCycle("monthly");},[plan,cycle]);
- async function sessionToken(){
+ async function sessionToken(expectedOwner?:string){
   const client=vetoChartsSupabase();
   if(!client)return null;
   const {data,error:err}=await client.auth.getSession();
-  return err?null:data.session?.access_token??null;
+  if(err||!data.session||
+     (expectedOwner&&data.session.user.id!==expectedOwner))return null;
+  return data.session.access_token;
  }
- async function api(path:string,method:"GET"|"POST",data?:unknown):Promise<Api>{
-  const token=await sessionToken();
+ async function api(path:string,method:"GET"|"POST",data?:unknown,expectedOwner?:string):Promise<Api>{
+  const token=await sessionToken(expectedOwner);
   if(!token)throw Error("AUTH_REQUIRED");
   const r=await fetch(path,{method,cache:"no-store",headers:{
    authorization:"Bearer "+token,
@@ -201,6 +212,8 @@ export function VetoChartsBillingCheckout(){
  }
  async function create(){
   if(!ready||busy||creatingOrderRef.current||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
+  const expectedOwner=verifiedRecoveryOwnerRef.current;
+  if(!expectedOwner)return;
   creatingOrderRef.current=true;
   const generation=ownerGenerationRef.current;
   setBusy(true);setError("");
@@ -220,11 +233,12 @@ export function VetoChartsBillingCheckout(){
     throw Error("PAYMENTS_NOT_OPEN");
    }
    if(generation!==ownerGenerationRef.current||
+      verifiedRecoveryOwnerRef.current!==expectedOwner||
       checkEpoch!==availabilityEpochRef.current)return;
    setGatewayReady(allowed.length>0);
    setAvailablePlans([...allowed]);
    if(!allowed.includes(plan))throw Error("PAYMENTS_NOT_OPEN");
-   const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
+   const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin},expectedOwner);
    if(!r.order)throw Error("ORDER_MISSING");
    if(generation===ownerGenerationRef.current)setOrder(r.order);
   }catch(e){if(generation===ownerGenerationRef.current)
