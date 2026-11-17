@@ -570,3 +570,19 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **Release gates:** NO-GO. Must run exact HEAD through real Node test suites, TypeScript, SSR build, authenticated two-user reload/owner switch, >12-order pending invoice case using isolated test data, RLS, NOWPayments webhook tests, and browser screenshots on 320–820px before owner sign-off. Existing production remains `8814d80543ef4700df2cfb4bf09b7aec2cc38141`, Render LABS deliberately untouched.
 
 **Important backward-compatibility:** the updated client fails closed against an older membership API that omits `pendingPayableOrderId`. Client and server changes must ship together after release gates; do not cherry-pick only the client onto the current production service.
+
+## 18 November continuation — final invoice retry and live merchant state
+
+**Source checkpoint:** Draft PR #847, starting commit `eb6e3ccb85f8e9fda2558842847712b62e2f0b40`, implementation and tests current pre-document SHA `f4819220a37d43639c9c3e37d30c2bf9b79d6402`. This pass did not change billing storage, status machine, paid entitlements or any production service.
+
+| Requirement | Exact implementation | Commit(s) | Evidence and pending gate |
+|---|---|---|---|
+| BILL-UX-RETRY / consumer retention | Failed/expired/refunded order now shows a safe **choose plan again** control. It resets the displayed invoice and re-triggers fresh owner-only pending-invoice recovery; **never initiates payment itself**. Finished orders never show retry. | `b877fd6d` | SOURCE_CHANGED, full React session test pending |
+| BILL-GATE-LIVENESS / safety | Merchant availability refreshes every 15 seconds while visible, on tab focus and visibility change; hidden tab immediately stops presenting payable wallet. New payment creation independently re-fetches availability, validates exact approved SKU and fails closed when unavailable. Shared request epoch prevents older ready responses from re-enabling a disabled merchant. | `7c0a04fc`, `cc702a4c` | SOURCE_CHANGED, realistic browser network/race QA blocked |
+| BILL-UX-TIMEOUT | Merchant fetches bounded at 8s; recovery owner history and order status bounded at 9s with client `AbortSignal.timeout`, so unknown network state fails closed instead of an endless spinner. | `2539cbc6` | SOURCE_CHANGED, Android browser/timeout simulation pending |
+| BILL-PAUSED-RECOVERY | Closed-payment preview shows protected login path to review an existing invoice and an error-state retry; merchant pause must not stop a user finding a past order. Status remains owner-gated. | `ef1f73a4` | SOURCE_CHANGED, signed-in/signed-out and accessibility browser QA blocked |
+| Regression | Updated source parser assertion; added twenty+ checks for overlapping availability responses, owner-only retry, hidden tab, bounded network reads, terminal status handling and no stale wallet UI. | `2090c945`, `f4819220` | **25/25 synchronous billing test bodies** executed in isolated V8 with 17 exact GitHub files. Not npm/TS/React/Chromium. |
+
+**GitHub Actions diagnosis:** a PR run on former HEAD `eb6e3ccb` was inspected through GitHub API. It reports `path: BuildFailed`, `display_title: (Unknown event)`, `conclusion: startup_failure` and **zero jobs**. This does not identify a failing Node step; do not misreport it as a passing build or change workflow YAML without evidence. Real TypeScript, server build, browser tests, two-owner privacy/RLS, gateway IPN and live-order QA remain **BLOCKED / NO-GO**.
+
+**Deploy and compatibility:** no Render Labs deployment or production URL switch was done. Existing live SHA from last verification `8814d80543ef4700df2cfb4bf09b7aec2cc38141`. Client changes require matching backend `pendingPayableOrderId` API; ship together only after acceptance.
