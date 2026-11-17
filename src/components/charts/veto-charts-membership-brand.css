@@ -112,3 +112,98 @@ html[data-veto-charts-glass="true"] .vc-money :is(.vc-money-cta-primary,.vc-mone
  color:#fff!important;
  box-shadow:inset 0 1px rgba(255,255,255,.11),0 12px 27px rgba(130,40,37,.13);
 }
+
+
+/* FINAL / Consumer Pricing brand lock — Obsidian, Burgundy, White.
+ * Fail-closed plan availability, checkout links and prices remain in React /
+ * billing server; this adjusts visual presentation only.
+ */
+.vc-money,
+html[data-veto-charts-glass="true"] .vc-money{
+ --vcm-bg:#0A0A0C;
+ --vcm-panel:#121316;
+ --vcm-panel2:#191A1E;
+ --vcm-text:#F5F5F6;
+ --vcm-accent:#681A2B;
+ --vcm-ink:#681A2B;
+ --vcm-light:#D1A6B3;
+ background-color:#0A0A0C!important;
+ background-image:radial-gradient(ellipse 33% 26% at 88% 0%,rgba(104,26,43,.085),transparent 82%)!important;
+}
+.vc-money .vc-money-hero h1 em,
+.vc-money .vc-money-kicker,
+.vc-money .vc-money-logo small{
+ color:#D1A6B3;
+}
+.vc-money .vc-money-ticker i,
+.vc-money .vc-money-kicker i,
+.vc-money .vc-money-terminal-top i{
+ background:#681A2B;box-shadow:0 0 13px rgba(104,26,43,.32);
+}
+.vc-money .vc-money-ticker b,
+.vc-money .vc-money-flow small,
+.vc-money .vc-money-terminal-eyebrow,
+.vc-money .vc-money-plan-top span,
+.vc-money .vc-money-plan header>span{
+ color:#C49AA7;
+}
+.vc-money .vc-money-cta-primary,
+html[data-veto-charts-glass="true"] .vc-money .vc-money-cta-primary,
+.vc-money .vc-money-plan-pro .vc-money-plan-button,
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro .vc-money-plan-button{
+ background:#681A2B!important;
+ border:1px solid #925266!important;
+ color:#F5F5F6!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.09),0 12px 26px rgba(31,10,18,.23)!important;
+}
+.vc-money .vc-money-cta-primary:hover,
+.vc-money .vc-money-plan-pro .vc-money-plan-button:hover{
+ background:#7F3045!important;border-color:#AF7688!important;
+}
+.vc-money .vc-money-cycle button[aria-pressed=true]{
+ background:rgba(104,26,43,.28);
+ border-color:#895466;color:#F5F5F6;
+}
+.vc-money .vc-money-plan-pro,
+html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro{
+ border-color:rgba(143,78,96,.60)!important;
+ background:radial-gradient(ellipse at 76% 0%,rgba(104,26,43,.14),transparent 64%),
+ linear-gradient(145deg,#1B171C,#0E0E11)!important;
+}
+.vc-money .vc-money-plan-pro .vc-money-plan-top{
+ background:rgba(104,26,43,.12);border-bottom-color:#503240;
+}
+.vc-money :is(button,a,summary):focus-visible{
+ outline:2px solid #D1A6B3;outline-offset:3px;
+}
+.vc-money .vc-final-pricing-nav{display:none}
+@media(max-width:900px){
+ .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav,
+ html[data-veto-charts-glass="true"] .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:3px;padding:6px 8px;overflow:visible;
+  background:#101114;border-bottom:1px solid #303139;
+ }
+ .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav a,
+ html[data-veto-charts-glass="true"] .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav a{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;min-height:44px;gap:4px;padding:5px 3px;
+  white-space:normal;text-align:center;
+  font:700 10px/1.3 Inter,system-ui,sans-serif;letter-spacing:0;
+  border:1px solid transparent;border-radius:6px;color:#E2E2E6;
+ }
+ .vc-money .vc-final-pricing-nav a svg{flex:none;color:#C697A4}
+ .vc-money .vc-final-pricing-nav a[aria-current]{
+  color:#F5F5F6!important;background:rgba(104,26,43,.27)!important;
+  border-color:#684351!important;
+ }
+}
+@media(max-width:370px){
+ .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav a,
+ html[data-veto-charts-glass="true"] .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav a{
+  font-size:9px;padding-inline:2px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .vc-money .vc-final-pricing-nav a{transition:none!important}
+}
