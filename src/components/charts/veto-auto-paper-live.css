@@ -578,3 +578,103 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
   margin:0 12px 10px;padding:10px 11px;
  }
 }
+
+
+/* P0 PAPER-LAYOUT-02 / source-readable Fold (320–430 CSS px).
+ * In the REAL React Paper component, never compress five evidence cells into
+ * 9px columns or clip long virtual balances. Scoped to Paper, no ledger/strategy
+ * mutation. Browser QA on signed-in two-owner React still required. */
+[data-v75-forward-paper] .v75-live-command,
+[data-v75-forward-paper] .v75-live-balance,
+[data-v75-forward-paper] .v75-live-actions,
+[data-v75-forward-paper] .v75-engine-metrics>div,
+[data-v75-forward-paper] .v75-stat-grid>div{
+ box-sizing:border-box;min-width:0;
+}
+[data-v75-forward-paper] .v75-live-chip{flex-wrap:wrap;row-gap:5px}
+[data-v75-forward-paper] .v75-live-chip>span{
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+}
+[data-v75-forward-paper] .v75-live-chip>b{
+ min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-live-balance>div:nth-child(3)>strong,
+[data-v75-forward-paper] .v75-live-balance>div:nth-child(3)>span,
+[data-v75-forward-paper] .v75-stat-grid b{
+ min-width:0;max-width:100%;white-space:normal;
+ overflow-wrap:anywhere;text-overflow:clip;
+}
+[data-v75-forward-paper] .v75-engine-metrics strong,
+[data-v75-forward-paper] .v75-engine-metrics small{
+ min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:430px){
+ [data-v75-forward-paper] .v75-engine-title{
+  align-items:stretch;flex-direction:column;gap:9px;
+ }
+ [data-v75-forward-paper] .v75-engine-build{
+  align-self:flex-start;max-width:100%;text-align:left;
+  font-size:11px;white-space:normal;
+ }
+ [data-v75-forward-paper] .v75-engine-title strong{
+  font-size:15px;line-height:1.4;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics{
+  grid-template-columns:minmax(0,1fr);
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div,
+ [data-v75-forward-paper] .v75-engine-metrics>div:nth-child(3),
+ [data-v75-forward-paper] .v75-engine-metrics>div:nth-child(n+4),
+ [data-v75-forward-paper] .v75-engine-metrics>div:last-child{
+  grid-column:auto;border-right:0;
+  border-bottom:1px solid var(--v19-line,#303139);
+  padding:13px 14px;gap:6px;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div:last-child{
+  border-bottom:0;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics>div>span{
+  font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics strong{
+  font-size:14px;line-height:1.45;
+ }
+ [data-v75-forward-paper] .v75-engine-metrics small{
+  font-size:12px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-engine-status{
+  font-size:12px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-live-balance>small{
+  font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-live-balance footer{
+  font-size:11px;line-height:1.55;
+ }
+ [data-v75-forward-paper] .v75-live-actions>span{
+  font-size:11px;line-height:1.55;min-width:0;
+  overflow-wrap:anywhere;
+ }
+ [data-v75-forward-paper] .v75-main-action{min-height:48px;font-size:13px}
+ [data-v75-forward-paper] .v75-reload{
+  width:48px;height:48px;flex:none;
+ }
+ [data-v75-forward-paper] .v75-status-line>span{
+  overflow:visible;text-overflow:clip;white-space:normal;
+  flex-basis:100%;font-size:12px;line-height:1.5;
+ }
+ [data-v75-forward-paper] .v75-status-line>time{
+  white-space:normal;font-size:11px;
+ }
+ [data-v75-forward-paper] .v75-stat-grid b{
+  font-size:18px;line-height:1.35;
+ }
+ [data-v75-forward-paper] .v75-stat-grid small{
+  font-size:11px;line-height:1.4;
+ }
+}
+@media(max-width:375px){
+ [data-v75-forward-paper] .v75-stat-grid{
+  grid-template-columns:minmax(0,1fr);
+ }
+}
