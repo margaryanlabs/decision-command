@@ -1057,3 +1057,40 @@ test("Paper owner control UI never resumes an unknown or risk-halted server stat
   "tests/veto-charts-paper-control-state.test.mjs"),
   "native owner-status tests must execute in release staging");
 });
+
+
+test("Paper settings use genuine accessible fieldsets instead of button-containing labels",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf('{settings&&<div className="v75-shade"');
+ const end=paper.indexOf('{authDialog&&<div className="v75-shade"',start);
+ assert.ok(start>0&&end>start,"Paper settings dialog must exist");
+ const dialog=paper.slice(start,end);
+ assert.equal((dialog.match(/<fieldset className="v75-select-group">/g)||[]).length,3,
+  "market, strategy and risk are three native button groups");
+ assert.equal((dialog.match(/<legend>/g)||[]).length,3);
+ assert.equal((dialog.match(/<\/fieldset>/g)||[]).length,3);
+ assert.match(dialog,/<legend>\{ru\?"Рынок":"Market"\}<\/legend>/);
+ assert.match(dialog,/<legend>\{ru\?"Стратегия":"Strategy"\}<\/legend>/);
+ assert.match(dialog,/<legend>\{ru\?"Уровень риска":"Risk mode"\}<\/legend>/);
+ assert.match(dialog,/className="v75-choice v75-risk-choice"/);
+ assert.match(dialog,/aria-pressed=\{risk===r\}/);
+ for(const label of dialog.match(/<label\b[\s\S]*?<\/label>/g)||[])
+  assert.doesNotMatch(label,/<button\b/,
+   "interactive buttons inside a form label are semantically invalid");
+ assert.match(dialog,/<label><span>\{ru\?"Виртуальный стартовый баланс USD"/);
+});
+
+test("Fold risk selection is a single full-width touch-sized choice per row",()=>{
+ const paperCss=source("src/components/charts/veto-auto-paper-live.css");
+ const mobile=paperCss.slice(paperCss.indexOf("/* Fold-width risk selector:"));
+ assert.match(paperCss,/\.v75-drawer \.v75-select-group>legend\{/);
+ assert.match(mobile,/@media\(max-width:480px\)/);
+ assert.match(mobile,/\.v75-risk-choice\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(mobile,/\.v75-risk-choice>button\{[\s\S]*?min-height:50px/);
+ assert.match(mobile,/\.v75-risk-choice>button b\{[\s\S]*?overflow-wrap:anywhere/);
+ const browser=source("tests/veto-charts-v109-release-browser.mjs");
+ assert.match(browser,/const settings=page\.locator\('\[data-v75-forward-paper\] \.v75-drawer\[role="dialog"\]'\)/);
+ assert.match(browser,/for\(const deviceWidth of \[320,360,375,390,430\]\)/);
+ assert.match(browser,/paper-risk-settings-"\+deviceWidth\+"\.png"/);
+ assert.doesNotMatch(browser,/await settings\.locator\("\.v75-activate"\)\.click\(\)/);
+});
