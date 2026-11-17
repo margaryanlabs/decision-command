@@ -576,6 +576,14 @@ test("Paper RPC deadline resolves verified results and aborts hung network reads
   /PAPER_READ_TIMED_OUT/,
  );
  assert.equal(stalled?.aborted,true,"Timed-out RPC must be aborted");
+ // A transport that rejects synchronously in its AbortSignal listener may
+ // otherwise win the Promise.race with AbortError and mask unknown outcome.
+ await assert.rejects(
+  withPaperReadDeadline(signal=>new Promise((_resolve,reject)=>{
+   signal.addEventListener("abort",()=>reject(Error("TRANSPORT_ABORTED")), {once:true});
+  }),35),
+  /PAPER_READ_TIMED_OUT/,
+ );
  await assert.rejects(
   withPaperReadDeadline(()=>Promise.resolve(null),0),
   /PAPER_READ_DEADLINE_INVALID/,
