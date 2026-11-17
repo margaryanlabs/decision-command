@@ -90,3 +90,13 @@ test("HELIX remains independent and intentionally gated in pricing",()=>{
  assert.match(brand,/@media\(max-width:700px\)\{[\s\S]*?\.vc-money \.vc-money-helix-separate\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
  assert.doesNotMatch(brand,/\.vc-money \.vc-money-helix-separate\{[^}]*overflow-x:hidden/);
 });
+
+test("checkout keeps light labels legible on Burgundy instead of legacy salmon",()=>{
+ const css=readFileSync(new URL("../src/components/charts/veto-charts-billing-glass.css",import.meta.url),"utf8");
+ assert.match(css,/--vcb-canvas:#0A0A0C/);
+ assert.match(css,/--vcb-red:#681A2B/);
+ assert.match(css,/--vcb-red-soft:#D7A9B7/);
+ assert.match(css,/\.vc-billing-primary\s*\{[\s\S]*?color:#F5F5F6/);
+ assert.match(css,/\.vc-billing-intro h1 span\s*\{[^}]*color:var\(--vcb-red-soft\)/);
+ assert.doesNotMatch(css,/#(?:b34a45|bd5651|923a37|ff806d|ff8b77|ff8976)/i);
+});
