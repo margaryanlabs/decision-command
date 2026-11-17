@@ -5,6 +5,7 @@ import {stripTypeScriptTypes} from "node:module";
 import {dirname,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {withPaperReadDeadline} from "../src/domain/veto-charts-paper-read-deadline.ts";
+import {confirmPaperVirtualControl} from "../src/domain/veto-charts-paper-control-confirmation.ts";
 import {parseVerifiedPrivatePaperPulse} from "../src/domain/veto-charts-v129-paper-dock.ts";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -809,4 +810,59 @@ test("ambiguous Paper control blocks re-entry before React state commit",()=>{
  assert.equal(gate(false,{current:false},value=>{message=value;},false),"ALLOWED",
   "A verified and reviewed ledger can reach the remaining auth checks");
  assert.equal(message,"");
+});
+
+
+test("Paper mutation requires matching private-ledger identity and committed status",()=>{
+ const ownerRun=(id,status,public_observer=false)=>({id,status,public_observer});
+ const receipt=(id,status)=>({id,status,mode:"FORWARD_PAPER"});
+ const id="6b1d4f23-0b6a-4c2c-b0b3-21293dded302";
+ const second="76b3ac98-dffe-49bc-acd8-58461f0dfc9e";
+ assert.equal(confirmPaperVirtualControl("START",receipt(id,"RUNNING"),
+  [ownerRun(id,"RUNNING")]),id);
+ assert.equal(confirmPaperVirtualControl("PAUSE",receipt(id,"PAUSED"),
+  [ownerRun(id,"PAUSED")],id),id);
+ assert.equal(confirmPaperVirtualControl("RESUME",receipt(id,"RUNNING"),
+  [ownerRun(id,"RUNNING")],id),id);
+ // The same receipt must not authorize another owner or a public run.
+ for(const result of [
+  [ownerRun(second,"RUNNING")],
+  [ownerRun(id,"RUNNING",true)],
+  [ownerRun(id,"PAUSED")],
+  [],null,undefined
+ ])assert.equal(confirmPaperVirtualControl("START",receipt(id,"RUNNING"),result),null);
+ for(const bad of [
+  null,[],{},receipt(id,"PAUSED"),
+  {...receipt(id,"RUNNING"),mode:"SIMULATED_BACKFILL"},
+  {...receipt(id,"RUNNING"),id:"../other"},
+  {...receipt(id,"RUNNING"),id:{untrusted:id}}
+ ])assert.equal(confirmPaperVirtualControl("START",bad,[ownerRun(id,"RUNNING")]),null);
+ assert.equal(confirmPaperVirtualControl("PAUSE",receipt(id,"PAUSED"),
+  [ownerRun(id,"PAUSED")],second),null);
+ assert.equal(confirmPaperVirtualControl("RESUME",receipt(id,"RUNNING"),
+  [ownerRun(id,"RUNNING")]),null);
+ assert.equal(confirmPaperVirtualControl("START",receipt(id,"RUNNING"),
+  [ownerRun(id,"RUNNING"),ownerRun(id,"RUNNING")]),null);
+});
+
+test("Paper mutating RPC stays unverified until the refreshed owner's ledger corroborates it",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const helper=source("src/domain/veto-charts-paper-control-confirmation.ts");
+ const refreshStart=paper.indexOf("const refresh=useCallback(async(");
+ const refreshEnd=paper.indexOf("useEffect(()=>{",refreshStart);
+ const refresh=paper.slice(refreshStart,refreshEnd);
+ const controlStart=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const controlEnd=paper.indexOf("async function sendMagicLink()",controlStart);
+ const control=paper.slice(controlStart,controlEnd);
+ assert.match(paper,/import \{confirmPaperVirtualControl\} from "@\/domain\/veto-charts-paper-control-confirmation"/);
+ assert.match(refresh,/let verifiedPrivate:BotRun\[\]\|null=null/);
+ assert.match(refresh,/verifiedPrivate=personal/);
+ assert.match(refresh,/return verifiedPrivate/);
+ assert.match(control,/controlInFlightRef\.current=true;[\s\S]*?controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
+ assert.match(control,/const verifiedRuns=await refresh\(\)/);
+ assert.match(control,/confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
+ assert.match(control,/if\(!confirmedRunId\)\{/);
+ assert.match(control,/if\(!confirmedRunId\)\{[\s\S]*?setReadUnavailable\(true\);\s*return/);
+ assert.match(control,/controlNeedsReviewRef\.current=false;\s*setReadUnavailable\(false\);\s*setError\(""\)/);
+ assert.match(helper,/run\.public_observer===false/);
 });
