@@ -483,19 +483,39 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
     </div>
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
+    {!run&&!loading&&<section className="veto-final-paper-empty" role="status"
+      data-paper-empty-state={error?"unavailable":"no-verified-run"}
+      aria-label={ru?"Состояние Paper Bot":"Paper Bot state"}>
+      <div className="veto-final-paper-empty__mark"><ShieldCheck size={21} aria-hidden="true"/>
+       <span>PAPER / FORWARD ONLY</span></div>
+      <h2>{error?
+       (ru?"Проверка серверного Paper недоступна":"Server Paper verification unavailable"):
+       (ru?"Нет подтверждённого Paper-запуска":"No verified Paper run yet")}</h2>
+      <p>{error?
+       (ru?"Не показываем предполагаемые сделки, капитал или результат. Проверьте соединение и обновите журнал. Последнее состояние не считается новым исполнением.":
+         "No hypothetical fills, capital, or returns are displayed. Check connectivity and refresh the ledger. No new execution is implied."):
+       (ru?"Виртуальный капитал, стратегия, риск-мандат и журнал появятся только после получения проверенных серверных данных.":
+         "Virtual equity, strategy, risk mandate and decisions appear only after verified server records arrive.")}</p>
+      <span className="veto-final-paper-empty__note">
+       {ru?"Никаких реальных ордеров и вымышленных результатов":
+            "No live orders or invented performance"}
+      </span>
+    </section>}
     <div className="v75-live-command">
      <div className="v75-live-balance" data-paper-valuation={valuation.state}>
       <div className="v75-live-chip"><i data-live={alive}/><span>
-       {run?.public_observer?"VETO PUBLIC PAPER AGENT":"VETO PERSONAL PAPER AGENT"}</span>
+       {run?.public_observer?"VETO PUBLIC PAPER AGENT":
+        run?"VETO PERSONAL PAPER AGENT":"PAPER / NO VERIFIED RUN"}</span>
        <b>{loading&&!run?"CONNECTING":run?.status??"OFFLINE"}</b>
       </div>
-      <small>{alive?(ru?"Виртуальный капитал · свежая оценка":"Virtual equity · fresh mark"):
+      <small>{!run?(ru?"Нет подтверждённой оценки сервера":"No verified server valuation"):
+       alive?(ru?"Виртуальный капитал · свежая оценка":"Virtual equity · fresh mark"):
         (ru?"Виртуальный капитал · исторический снимок":"Virtual equity · historical snapshot")}</small>
       <div><strong>{run&&valuation.hasRecordedMark?fmt(run.equity):"—"}</strong>
        <span data-pnl={pnl>=0?"up":"down"}>
         {run&&valuation.hasRecordedMark?(pnl>=0?"+":"")+fmt(pnl):"—"}
        </span></div>
-      <footer><span>{run?.symbol??"BTC"} / USD</span>
+      <footer><span>{run?run.symbol+" / USD":"—"}</span>
        <span>{run?"START "+fmt(run.initial):"—"}</span>
        <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
      </div>
@@ -548,8 +568,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </div>
       <div className="v75-engine-metrics">
        <div><span>{ru?"Гипотеза":"Hypothesis"}</span>
-        <strong>{hypothesis.id} · {ru?hypothesis.ru:hypothesis.en}</strong>
-        <small>{ru?hypothesis.ruleRu:hypothesis.ruleEn}</small>
+        <strong>{run?hypothesis.id+" · "+(ru?hypothesis.ru:hypothesis.en):"—"}</strong>
+        <small>{run?(ru?hypothesis.ruleRu:hypothesis.ruleEn):
+          (ru?"Сначала нужен серверный Paper-запуск":"Awaiting a server Paper run")}</small>
        </div>
        <div><span>{ru?"Рыночный режим":"Market regime"}</span>
         <strong>{evidenceRegime.replaceAll("_"," ")}</strong>
@@ -564,8 +585,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         <small>{ru?"Без подтверждённого метода расчёта":"No verified scoring method"}</small>
        </div>
        <div><span>{ru?"Риск и экспозиция":"Risk budget"}</span>
-        <strong>{ru?riskProfile.ru:riskProfile.en} · {risks[run?.risk_mode??"balanced"]}</strong>
-        <small>STOP {riskProfile.stop} · TARGET {riskProfile.target}</small>
+        <strong>{run?(ru?riskProfile.ru:riskProfile.en)+" · "+risks[run.risk_mode]:"—"}</strong>
+        <small>{run?"STOP "+riskProfile.stop+" · TARGET "+riskProfile.target:
+         (ru?"Риск-мандат не получен":"Risk mandate not received")}</small>
        </div>
       </div>
       <div className="v75-engine-status"><ShieldCheck size={14}/>
@@ -598,15 +620,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      </div>
     </section>
     <div className="v75-status-line" role="status">
-     <i data-live={alive}/><b>{run?.last_decision??"WAIT"}</b>
-     <span>{run?.last_reason??"Awaiting server market observation"}</span>
+     <i data-live={alive}/><b>{run?.last_decision??"—"}</b>
+     <span>{run?.last_reason??(ru?"Нет зарегистрированного решения сервера":"No recorded server decision")}</span>
      <time>{clock(run?.last_observed_at,ru)} UTC</time>
     </div>
     <div className="v75-stat-grid">
-     <div><small>REALIZED P&L</small><b data-pnl={num(run?.realized)>=0?"up":"down"}>{fmt(run?.realized)}</b></div>
+     <div><small>REALIZED P&L</small><b data-pnl={run?(num(run.realized)>=0?"up":"down"):undefined}>
+       {run&&Number.isFinite(Number(run.realized))?fmt(run.realized):"—"}</b></div>
      <div><small>WIN RATE</small><b>{rate===null?"—":rate.toFixed(1)+"%"}</b></div>
-     <div><small>POSITION</small><b>{run&&num(run.qty)>0?"LONG / OPEN":"FLAT"}</b></div>
-     <div><small>MAX DRAWDOWN</small><b>{dd.toFixed(2)}%</b></div>
+     <div><small>POSITION</small><b>{run&&Number.isFinite(Number(run.qty))?
+      (num(run.qty)>0?"LONG / OPEN":"FLAT"):"—"}</b></div>
+     <div><small>MAX DRAWDOWN</small><b>{run&&Number.isFinite(Number(run.high_water))
+      &&num(run.high_water)>0?dd.toFixed(2)+"%":"—"}</b></div>
     </div>
     <div className="v75-panels">
      <section><div className="v75-panel-title">01 / EQUITY <Activity size={15}/></div>
