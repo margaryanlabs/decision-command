@@ -127,6 +127,26 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   return readAccountRun(window.location.search);
  });
  const [mobileMore,setMobileMore]=useState(false);
+ const mobileMoreButtonRef=useRef<HTMLButtonElement|null>(null);
+ const mobileMorePanelRef=useRef<HTMLDivElement|null>(null);
+ // Close without losing keyboard focus; no new route or history entries.
+ useEffect(()=>{
+  if(!mobileMore)return;
+  const onKey=(event:KeyboardEvent)=>{
+   if(event.key==="Escape"){
+    event.preventDefault();setMobileMore(false);mobileMoreButtonRef.current?.focus();
+   }
+  };
+  const onPointer=(event:PointerEvent)=>{
+   const target=event.target;
+   if(!(target instanceof Node))return;
+   if(mobileMoreButtonRef.current?.contains(target)||mobileMorePanelRef.current?.contains(target))return;
+   setMobileMore(false);
+  };
+  document.addEventListener("keydown",onKey);
+  document.addEventListener("pointerdown",onPointer);
+  return()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",onPointer);};
+ },[mobileMore]);
  // Account sections keep stable deep links. Back/Forward restores the section.
  const setTab=(next:AccountTab)=>{
   if(typeof window!=="undefined"&&window.location.pathname==="/account"){
@@ -647,10 +667,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
               <button type="button" aria-pressed={tab==="bots"} onClick={()=>{setTab("bots");setMobileMore(false);}}><Bot size={20}/><span>Боты</span></button>
               <button type="button" aria-pressed={tab==="journal"} onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={20}/><span>Дневник</span></button>
-              <button type="button" aria-expanded={mobileMore} aria-controls="vc112-mobile-more" onClick={()=>setMobileMore(x=>!x)}>
+              <button type="button" ref={mobileMoreButtonRef} aria-expanded={mobileMore} aria-controls="vc112-mobile-more" aria-haspopup="true" onClick={()=>setMobileMore(x=>!x)}>
                 {mobileMore?<X size={20}/>:<Menu size={20}/>}<span>Ещё</span></button>
             </nav>
-            {mobileMore&&<div className="vc112-mobile-more" id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
+            {mobileMore&&<div className="vc112-mobile-more" ref={mobileMorePanelRef} id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
               <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
               <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
               <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
@@ -660,7 +680,6 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <Link to="/community"><Users size={18}/>Сообщество</Link>
               <Link to="/pricing"><CreditCard size={18}/>Тарифы</Link>
               <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
-              <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Подключение биржи</button>
               <button type="button" onClick={()=>{setTab("membership");setMobileMore(false);}}><CreditCard size={18}/>Подписка</button>
               <button type="button" onClick={()=>{setTab("cloud");setMobileMore(false);}}><Cloud size={18}/>Синхронизация</button>
               <button type="button" onClick={()=>{setTab("profile");setMobileMore(false);}}><Settings2 size={18}/>Аккаунт</button>
