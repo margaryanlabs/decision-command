@@ -68,3 +68,11 @@ test("account warning/error accents remain explicitly distinct",()=>{
  assert.match(css,/\.vc125-pulse-retry\{[\s\S]*?min-height:44px/);
  assert.match(css,/\.vc125-pulse-retry:focus-visible\{/);
 });
+
+
+test("mobile five-tab dock fits translated labels inside each Fold viewport cell",()=>{
+ assert.match(css,/\.vc111-mobile-nav\{\s*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.vc111-mobile-nav :is\(button,a\)\{[\s\S]*?box-sizing:border-box;min-width:0;max-width:100%/);
+ assert.match(css,/\.vc111-mobile-nav :is\(button,a\)\{[\s\S]*?overflow-wrap:anywhere;line-height:1\.2/);
+ assert.match(css,/\.vc112-mobile-more button svg,[\s\S]*?color:#D7A9B7/);
+});
