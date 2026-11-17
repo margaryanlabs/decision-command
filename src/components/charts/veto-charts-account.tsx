@@ -26,7 +26,7 @@ import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
 import {v86PublicEmailReadiness} from "@/domain/veto-charts-v86-entry";
-import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
+import {chartLinkForSavedMarket,chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
 import {fetchChartMarkets} from "@/data/market/market-intelligence";
 import {isVerifiedWatchlistMarket,normalizeVetoMemberEmail,otpRetrySeconds,
   VETO_EMAIL_OTP_RETRY_MS,VETO_EMAIL_OTP_LENGTH,normalizeVetoEmailOtp,isValidVetoEmailOtp,watchlistPrecheck} from "@/domain/veto-charts-v75-account-guard";
@@ -724,7 +724,11 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                     :"Последний выбранный рынок появится здесь, когда вы настроите терминал."}</p>
                 </div>
                 <Link className="vc111-resume-cta"
-                  to={recentChart&&chartLinkForSavedMarket(recentChart.symbol)?chartLinkForSavedMarket(recentChart.symbol)!:"/veto-charts"}>
+                  to={recentChart
+                    ?(chartLinkForSavedWatch(recentChart.symbol,recentChart.interval)
+                      ??chartLinkForSavedMarket(recentChart.symbol)
+                      ??"/veto-charts")
+                    :"/veto-charts"}>
                   Открыть график <ArrowRight size={17}/>
                 </Link>
               </section>
