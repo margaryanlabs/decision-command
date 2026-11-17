@@ -65,20 +65,42 @@ export function VetoChartsBillingCheckout(){
  const [membershipConfirmed,setMembershipConfirmed]=useState(false);
  const [restoreAttempt,setRestoreAttempt]=useState(0);
  const [orderRecovery,setOrderRecovery]=useState<"checking"|"ready"|"sign-in"|"failed">("checking");
+ // Do not carry another member's restored invoice into a switched session.
+ const activeOwnerRef=useRef<string|null|undefined>(undefined);
+ const ownerGenerationRef=useRef(0);
+ useEffect(()=>{
+  const client=vetoChartsSupabase();if(!client)return;
+  const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
+   const nextOwner=session?.user?.id??null;
+   const previous=activeOwnerRef.current;
+   activeOwnerRef.current=nextOwner;
+   if(previous!==undefined&&previous!==nextOwner){
+    ownerGenerationRef.current++;
+    setOrder(null);
+    setMembershipConfirmed(false);
+    setOrderRecovery("checking");
+    setRestoreAttempt(n=>n+1);
+   }
+  });
+  return()=>{subscription.unsubscribe();};
+ },[]);
+
  // Never enable new checkout while the owner-scoped ledger might contain
  // a pending invoice. Recovery also works if acceptance of *new* orders stops.
  useEffect(()=>{
   if(order)return;
   let active=true;
+  const generation=ownerGenerationRef.current;
+  const valid=()=>active&&ownerGenerationRef.current===generation;
   setOrderRecovery("checking");
   const restore=async()=>{
    try{
     const client=vetoChartsSupabase();
-    if(!client){if(active)setOrderRecovery("sign-in");return;}
+    if(!client){if(valid())setOrderRecovery("sign-in");return;}
     const {data,error:sessionError}=await client.auth.getSession();
     if(sessionError)throw Error("SESSION_CHECK_UNAVAILABLE");
     const token=data.session?.access_token;
-    if(!token){if(active)setOrderRecovery("sign-in");return;}
+    if(!token){if(valid())setOrderRecovery("sign-in");return;}
     const headers={Authorization:"Bearer "+token};
     const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store"});
     if(!response.ok)throw Error("ORDER_LEDGER_UNAVAILABLE");
@@ -99,12 +121,12 @@ export function VetoChartsBillingCheckout(){
      const result=await status.json() as {ok?:unknown;order?:Order};
      if(result.ok!==true||!result.order||
         result.order.orderId!==candidate.order_id)throw Error("ORDER_STATUS_UNVERIFIED");
-     if(active)setOrder(result.order);
+     if(valid())setOrder(result.order);
     }
-    if(active)setOrderRecovery("ready");
+    if(valid())setOrderRecovery("ready");
    }catch{
     // A failed ledger/status read must never permit a second payment attempt.
-    if(active)setOrderRecovery("failed");
+    if(valid())setOrderRecovery("failed");
    }
   };
   void restore();
@@ -144,21 +166,25 @@ export function VetoChartsBillingCheckout(){
  async function create(){
   if(!ready||busy||creatingOrderRef.current||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
   creatingOrderRef.current=true;
+  const generation=ownerGenerationRef.current;
   setBusy(true);setError("");
   try{
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
    if(!r.order)throw Error("ORDER_MISSING");
-   setOrder(r.order);
-  }catch(e){setError(message(e instanceof Error?e.message:"",ru));}
+   if(generation===ownerGenerationRef.current)setOrder(r.order);
+  }catch(e){if(generation===ownerGenerationRef.current)
+   setError(message(e instanceof Error?e.message:"",ru));}
   finally{creatingOrderRef.current=false;setBusy(false);}
  }
  async function refresh(force:boolean){
   if(!order||busy)return;
+  const generation=ownerGenerationRef.current;
   if(force)setBusy(true);
   try{
    if(force&&ready)await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
    const state=await api("/api/vc-billing/status?orderId="+encodeURIComponent(order.orderId),"GET");
    if(!state.order||state.order.orderId!==order.orderId)throw Error("ORDER_MISMATCH");
+   if(generation!==ownerGenerationRef.current)return;
    setOrder(state.order);
    if(state.order.status==="finished"){
     const membership=await api("/api/vc-billing/membership","GET");
@@ -167,7 +193,8 @@ export function VetoChartsBillingCheckout(){
       membership.tier===state.order.plan));
    }
    if(force)setError("");
-  }catch(e){if(force)setError(message(e instanceof Error?e.message:"",ru));}
+  }catch(e){if(force&&generation===ownerGenerationRef.current)
+   setError(message(e instanceof Error?e.message:"",ru));}
   finally{if(force)setBusy(false);}
  }
  useEffect(()=>{
