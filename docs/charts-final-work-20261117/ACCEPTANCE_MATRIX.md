@@ -555,3 +555,18 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **Unchanged safety:** No server order/trade commands, exchange integrations, Supabase SQL, Paper ledger values, login identities, payment switches, Render services, production domain, or deployment were touched.
 
 **Next release gate:** Run `npm run test:charts-ux-staging`, `npm run typecheck:charts`, SSR/production-style React build and the extended Playwright scenario on the exact final commit, with actual screenshots/measurements and two-owner authenticated flow; do not treat 13/13 source assertions as browser PASS. The Draft PR and Render LABS production remain **NO-GO / unchanged**.
+
+## 18 November continuation — verified invoice recovery beyond the history window
+
+**Working Draft PR:** #847. This pass starts from `709e442ee4768112c825dd80c8bb7e36e88ee5fa`. No production release.
+
+| Requirement | Change / exact source | Commit | Evidence |
+|---|---|---|---|
+| QA / BILL-ENGINE-04 | Repaired a stale test expectation: owner-generation-gated pending-order errors use `if(valid())` instead of former `if(active)`. | `c0989a63` | Re-executed 10/10 standalone account-brand tests and 23/23 previously authored billing test bodies in isolated V8; **not a Node test run** |
+| BILL-ENGINE-04 / PAYMENTS-RECOVERY | Fixed a real scenario: capped 12-row order history cannot be used to discover an older unpaid invoice. Server membership snapshot separately selects latest **owner-bound** provider-payable pending order ID; leaves history at 12, skips unbound `created`, fails closed if query fails. No charge or entitlement writes. | `0ac7710c` | Source reviewed; actual PostgREST/2-owner RLS not executed |
+| BILL-ENGINE-04 / PAYMENTS-RECOVERY | Checkout now requires the explicit `pendingPayableOrderId` field from the new server version, validates null/string, retrieves owner order status independently and blocks new payment if the field is absent/invalid or status unreadable. Incomplete unbound provider intent is safely handled by the pre-existing server guard and eventually expires through an explicit new checkout attempt. Added clear `CHECKOUT_PREPARING` copy. | `2363ee9e` | Source reviewed; no real invoices created |
+| QA / BILL-ENGINE-04 | Added source tests for historical cutoff and proper separate pending invoice index. | `8ecd8cfa` | **24/24** billing test bodies executed in isolated V8 with 17 exact files fetched from GitHub. `tests/veto-charts-v109-release-browser.mjs` syntax parsed in isolated AsyncFunction; **no Chromium or SSR execution** |
+
+**Release gates:** NO-GO. Must run exact HEAD through real Node test suites, TypeScript, SSR build, authenticated two-user reload/owner switch, >12-order pending invoice case using isolated test data, RLS, NOWPayments webhook tests, and browser screenshots on 320–820px before owner sign-off. Existing production remains `8814d80543ef4700df2cfb4bf09b7aec2cc38141`, Render LABS deliberately untouched.
+
+**Important backward-compatibility:** the updated client fails closed against an older membership API that omits `pendingPayableOrderId`. Client and server changes must ship together after release gates; do not cherry-pick only the client onto the current production service.
