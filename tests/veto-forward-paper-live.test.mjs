@@ -76,6 +76,10 @@ test("network failures cannot be presented as a verified live Paper heartbeat",(
  assert.match(paper,/data-v175-valuation-state=\{displayValuationState\}/);
  assert.match(paper,/run&&\(!valuation\.isCurrent\|\|readUnavailable\)/);
  assert.match(paper,/readUnavailable\?"SERVER NOT VERIFIED"/);
+ assert.match(paper,/if\(readUnavailable\)\{\s*setError\(ru\?/);
+ assert.match(paper,/no command was sent/);
+ assert.match(paper,/disabled=\{busy\|\|readUnavailable\|\|run\.status==="RISK_HALTED"\}/);
+ assert.match(paper,/disabled=\{!validAmount\|\|busy\|\|\(Boolean\(owner\)&&readUnavailable\)\}/);
  assert.match(paper,/readUnavailable\?"UNVERIFIED"/);
  assert.match(paper,/alive\?"SERVER HEARTBEAT"/);
  // A failed START/PAUSE command never masquerades as a server-read error.
