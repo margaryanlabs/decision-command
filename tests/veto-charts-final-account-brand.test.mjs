@@ -53,7 +53,7 @@ test("premium account surfaces keep reduced-motion and keyboard focus",()=>{
 test("Fold-width account content does not force a min-content viewport overflow",()=>{
  assert.match(css,/@media\(max-width:375px\)/);
  assert.match(css,/\.vc111-shell,\s*\.vc73-auth\.vc111-auth\.vc110-member-mode \.vc111-content/);
- assert.match(css,/\.vc111-content > \*\{\s*min-width:0;max-width:100%/);
+ assert.match(css,/\.vc111-content > \*\{\s*box-sizing:border-box;min-width:0;max-width:100%/);
  assert.match(css,/@media\(max-width:700px\)\{/);
  assert.match(css,/\.vc111-resume-cta\{max-width:100%;box-sizing:border-box\}/);
 });
