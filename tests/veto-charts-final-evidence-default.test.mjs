@@ -118,3 +118,19 @@ test("Replay, bad provider state, wrong slice and clock uncertainty cannot claim
  const unknown=evaluateVetoChartObjectReview({...baseReview,interval:"17m"});
  assert.equal(unknown.state,"CLOCK_UNVERIFIED");
 });
+
+
+test("Evidence dialog traps Tab even without focusable children, and nested Escape takes priority",()=>{
+ assert.match(panel,/aria-modal=\{\(mobile \|\| fullscreen\) && open \? true : undefined\}/);
+ assert.match(panel,/tabIndex=\{-1\}/);
+ assert.match(panel,/if \(event\.key === "Escape" && !event\.defaultPrevented\)/);
+ assert.match(panel,/if \(!first \|\| !last\) \{\s*event\.preventDefault\(\)/);
+ assert.match(panel,/panelRef\.current\?\.focus\(\{preventScroll:true\}\)/);
+ assert.match(panel,/!panelRef\.current\?\.contains\(document\.activeElement\)/);
+ assert.match(panel,/\(event\.shiftKey \? last : first\)\.focus\(\{preventScroll:true\}\)/);
+ assert.match(panel,/last\.focus\(\{preventScroll:true\}\)/);
+ assert.match(panel,/first\.focus\(\{preventScroll:true\}\)/);
+ assert.match(panel,/if\(previous\?\.isConnected\)previous\.focus\(\{preventScroll:true\}\)/);
+ assert.match(panel,/document\.addEventListener\("keydown", escape\)/);
+ assert.match(panel,/document\.removeEventListener\("keydown", escape\)/);
+});
