@@ -32,15 +32,18 @@ const controlledAccountAccess=
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true"||
   import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true";
 
-type Tick={slot:string;observed_at:string;market_price:number;equity_usd:number;
+// RPC NUMERIC fields can be finite JSON numbers or SQL decimal strings.
+// The full transport validator checks them before this component renders.
+type PaperNumeric=number|string;
+type Tick={slot:string;observed_at:string;market_price:PaperNumeric;equity_usd:PaperNumeric;
  decision:string;reason:string;recorded_at:string;source:string};
 type Fill={id:string;slot?:string;action:"BUY"|"CLOSE";observed_at:string;recorded_at:string;
- modeled_price:number;market_price:number;notional_usd:number;fee_usd:number;
- pnl_usd:number;reason:string;source:string};
+ modeled_price:PaperNumeric;market_price:PaperNumeric;notional_usd:PaperNumeric;fee_usd:PaperNumeric;
+ pnl_usd:PaperNumeric|null;reason:string;source:string};
 type BotRun={id:string;public_observer:boolean;symbol:string;strategy:string;
- risk_mode:string;status:string;initial:number;cash:number;qty:number;basis:number;
- realized:number;fees:number;equity:number;high_water:number;last_price:number|null;
- last_observed_at:string|null;last_decision:string;last_reason:string;created_at:string;
+ risk_mode:string;status:string;initial:PaperNumeric;cash:PaperNumeric;qty:PaperNumeric;basis:PaperNumeric;
+ realized:PaperNumeric;fees:PaperNumeric;equity:PaperNumeric;high_water:PaperNumeric;last_price:PaperNumeric|null;
+ last_observed_at:string|null;last_decision?:string|null;last_reason?:string|null;created_at:string;
  fills:Fill[];ticks:Tick[];tick_count:number};
 type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;initialRunId?:string|null;chartReview?:ChartPaperReviewReceipt|null;membershipPlan?:string};
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
