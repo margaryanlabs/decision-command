@@ -185,6 +185,8 @@ function EquityPlot({run,ru}:{run:BotRun;ru:boolean}){
 /** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
 export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
+ // The public observer RPC can fail independently of the owner's dashboard.
+ const [observerUnavailable,setObserverUnavailable]=useState(false);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
  // Public listings are an independent, optional RPC; stale results must
  // not remain visible if that particular source stops responding.
@@ -233,8 +235,16 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setOwner(userId);
    const obs=await supabase.rpc("veto_chart_paper_observer");
    if(request!==generation.current)return;
-   if(obs.error)throw obs.error;
-   setObserver(valid(obs.data)?obs.data:null);
+   const noObserver=(obs.data as {status?:unknown}|null)?.status==="UNAVAILABLE";
+   if(obs.error||(!noObserver&&!valid(obs.data))){
+     // Fail the public observer closed, without discarding owner-verified
+     // private runs or preventing a separate dashboard RPC from loading.
+     setObserver(null);
+     setObserverUnavailable(true);
+   }else{
+     setObserver(valid(obs.data)?obs.data:null);
+     setObserverUnavailable(false);
+   }
    const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
    if(request!==generation.current)return;
    const publicValues=(publicResult.data as {runs?:unknown}|null)?.runs;
@@ -573,6 +583,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
        {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
     </div>
+    {observerUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"
+      role="status" data-paper-observer="unverified">
+      <ShieldCheck size={15} aria-hidden="true"/>
+      <span>{ru?
+       "Публичный Paper-наблюдатель не подтвердил данные. Личные серверные журналы загружаются отдельно.":
+       "Public Paper observer data is unverified. Personal server ledgers are loaded separately."}</span>
+    </p>}
     {publicRunsUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"
       role="status" data-paper-public-list="unverified">
       <ShieldCheck size={15} aria-hidden="true"/>
