@@ -22,6 +22,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
 }){
  const [state,setState]=useState<State>({kind:"loading",runs:[]});
  const [now,setNow]=useState(()=>Date.now());
+ const [retryRevision,setRetryRevision]=useState(0);
  // UI continuity is based on the LAST RPC+getUser verified owner, never on
  // a browser-stored account ID or an unverified event payload alone.
  const verifiedOwnerRef=useRef<string|null>(null);
@@ -90,7 +91,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();
   };
- },[userId]);
+ },[userId,retryRevision]);
  const active=state.runs.filter(r=>r.status==="RUNNING"&&fresh(r.last_observed_at,now)).length;
  const stale=state.runs.filter(r=>r.status==="RUNNING"&&!fresh(r.last_observed_at,now)).length;
  const time=(s:string|null)=>s&&Number.isFinite(Date.parse(s))?Date.parse(s):0;
@@ -102,10 +103,17 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     <p>Виртуальные стратегии и реальный серверный журнал наблюдений.</p></div>
    <button type="button" onClick={onOpenBots}>Управление <ArrowUpRight size={16}/></button>
   </header>
-  {state.kind==="error"?<p role="status" className="vc125-pulse-msg">
-   <ShieldAlert size={17}/> {state.reason==="PAPER_OWNER_CHANGED"
-    ?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова."
-    :"Не удалось подтвердить серверный Paper-журнал. Состояние ботов неизвестно; обновите страницу."}</p>
+  {state.kind==="error"?<div className="vc125-pulse-error">
+   <p role="alert" className="vc125-pulse-msg">
+    <ShieldAlert size={17}/> {state.reason==="PAPER_OWNER_CHANGED"
+     ?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова."
+     :"Не удалось подтвердить серверный Paper-журнал. Состояние ботов неизвестно."}
+   </p>
+   <button type="button" className="vc125-pulse-retry"
+     onClick={()=>setRetryRevision(current=>current+1)}>
+     Повторить проверку <ArrowUpRight size={16} aria-hidden="true"/>
+   </button>
+  </div>
   :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">Проверяем серверные данные…</p>
   :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> Личных ботов пока нет. Запустите виртуальную стратегию.</p>
   :<><div className="vc125-pulse-stats">
