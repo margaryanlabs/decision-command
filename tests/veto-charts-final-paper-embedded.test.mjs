@@ -205,3 +205,38 @@ test("only complete finite, provenance-bearing price and equity marks enter the 
  assert.match(paper,/with recorded P&L, not necessarily the full history/);
  assert.doesNotMatch(paper,/\.map\(t=>num\(t\.equity_usd\)\)/);
 });
+
+
+test("Paper Settings/Auth nested focus does not escape the terminal, and Escape closes only top layer",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/const dialogMode=authDialog\?"auth":settings\?"settings":embedded\?"inline":"paper"/);
+ assert.match(paper,/const currentDialogModeRef=useRef\(dialogMode\)/);
+ assert.match(paper,/currentDialogModeRef\.current=dialogMode/);
+ assert.match(paper,/window\.addEventListener\("keydown",exit,true\)/);
+ assert.match(paper,/window\.removeEventListener\("keydown",exit,true\)/);
+ assert.match(paper,/e\.key!=="Escape"\|\|e\.defaultPrevented/);
+ assert.match(paper,/e\.preventDefault\(\)/);
+ assert.match(paper,/e\.stopPropagation\(\)/);
+ assert.match(paper,/if\(authDialog\)setAuthDialog\(false\)/);
+ assert.match(paper,/else if\(settings\)setSettings\(false\)/);
+ assert.match(paper,/if\(!dialog\.contains\(document\.activeElement\)\)/);
+ assert.match(paper,/\(focusable\(\)\[0\]\?\?dialog\)\.focus\(\{preventScroll:true\}\)/);
+ assert.match(paper,/if\(nextMode!=="auth"&&nextMode!=="settings"&&previouslyFocused\?\.isConnected\)/);
+ assert.match(paper,/previouslyFocused\.focus\(\{preventScroll:true\}\)/);
+ // Real keyboard trapping and Escape are separate event listeners.
+ assert.match(paper,/document\.addEventListener\("keydown",trap\)/);
+ assert.match(paper,/document\.removeEventListener\("keydown",trap\)/);
+});
+test("Fold Paper settings have scroll-contained sticky close button and safe-area auth",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/ref=\{settingsDialogRef\} tabIndex=\{-1\} role="dialog" aria-modal="true"/);
+ assert.match(paper,/ref=\{authDialogRef\} tabIndex=\{-1\} role="dialog" aria-modal="true"/);
+ assert.match(css,/\.v75-drawer>.v75-drawer-header\{\s*position:sticky;top:-24px;z-index:3/);
+ assert.match(css,/\.v75-drawer\{\s*box-sizing:border-box;min-width:0;max-width:100%/);
+ assert.match(css,/overscroll-behavior:contain;scrollbar-gutter:stable/);
+ assert.match(css,/\.v75-drawer>\.v75-drawer-header\{\s*top:-21px/);
+ assert.match(css,/calc\(24px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.match(css,/@media\(max-width:660px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(css,/\.v75-login\{\s*box-sizing:border-box;max-width:calc\(100% - 24px\)/);
+});
