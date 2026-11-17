@@ -516,6 +516,60 @@ try{
         console.log("PASS Account/Paper responsive geometry "+deviceWidth+"px: "+
           JSON.stringify(geometry));
       }
+      // Actual browser QA for the Paper settings used by Fold owners:
+      // do not submit START, mutate SQL, or fake an exchange execution.
+      await focusedPaper.locator(".v75-select-run button.new").click();
+      const settings=page.locator('[data-v75-forward-paper] .v75-drawer[role="dialog"]');
+      await settings.waitFor({state:"visible",timeout:15000});
+      assert.equal(await settings.locator("fieldset.v75-select-group").count(),3,
+        "market/strategy/risk are real keyboard-accessible fieldsets");
+      assert.equal(await settings.locator("fieldset.v75-select-group legend").count(),3);
+      assert.equal(await settings.locator(".v75-risk-choice button").count(),3);
+      for(const deviceWidth of [320,360,375,390,430]){
+        await page.setViewportSize({width:deviceWidth,height:900});
+        const riskGeometry=await page.evaluate(()=>{
+          const panel=document.querySelector(".v75-drawer[role='dialog']");
+          const risk=panel?.querySelector(".v75-risk-choice");
+          const buttons=Array.from(risk?.querySelectorAll("button")??[]);
+          const p=panel?.getBoundingClientRect();
+          const g=risk?.getBoundingClientRect();
+          return {
+            viewport:window.innerWidth,
+            scrollWidth:document.documentElement.scrollWidth,
+            dialogLeft:p?.left??null,dialogRight:p?.right??null,
+            riskLeft:g?.left??null,riskRight:g?.right??null,
+            buttons:buttons.map(el=>{
+              const r=el.getBoundingClientRect();
+              return {left:r.left,right:r.right,width:r.width,height:r.height,
+                label:el.textContent?.trim()??""};
+            }),
+          };
+        });
+        assert.equal(riskGeometry.buttons.length,3,
+          "all risk profiles remain visible at "+deviceWidth+"px");
+        assert.ok(riskGeometry.scrollWidth<=deviceWidth+3 &&
+          riskGeometry.dialogLeft!==null&&riskGeometry.dialogLeft>=-3 &&
+          riskGeometry.dialogRight<=deviceWidth+3,
+          "Paper risk settings must not widen viewport: "+JSON.stringify(riskGeometry));
+        assert.ok(riskGeometry.riskLeft!==null&&
+          riskGeometry.riskLeft>=riskGeometry.dialogLeft-2 &&
+          riskGeometry.riskRight<=riskGeometry.dialogRight+2 &&
+          riskGeometry.buttons.every(btn=>btn.width>=150&&btn.height>=44&&
+            btn.left>=riskGeometry.riskLeft-2&&
+            btn.right<=riskGeometry.riskRight+2),
+          "Fold risk profiles must be full-width and touch accessible: "+
+            JSON.stringify(riskGeometry));
+        const screenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
+        if(screenshots){
+          await mkdir(screenshots,{recursive:true});
+          await page.screenshot({
+            path:screenshots+"/paper-risk-settings-"+deviceWidth+".png",
+            animations:"disabled"});
+        }
+        console.log("PASS Paper risk fieldsets "+deviceWidth+"px: "+
+          JSON.stringify(riskGeometry));
+      }
+      await settings.locator(".v75-drawer-header button").click();
       await page.setViewportSize({width,height:900});
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
       const journal=page.locator("[data-v112-paper-journal]");
