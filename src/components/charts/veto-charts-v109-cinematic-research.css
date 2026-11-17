@@ -625,3 +625,174 @@
   animation:none!important;
  }
 }
+
+
+/* FINAL / Evidence-led motion language.
+ * Scope strictly to VETO Charts public landing. No JS animation library,
+ * no quote/P&L simulation, no infinite paint-heavy card animations.
+ * Older browsers and reduced-motion users receive the fully visible UI.
+ */
+.vc86-landing[data-v106-landing]{
+ --vc-motion-ease:cubic-bezier(.2,.86,.2,1);
+ --vc-motion-ease-soft:cubic-bezier(.25,.75,.25,1);
+}
+/* SSR fallback stays visible: motion-ready is set only after IO is installed. */
+.vc86-landing[data-v106-landing][data-veto-motion="ready"] [data-veto-reveal]{
+ opacity:1;transform:translate3d(0,0,0);
+ transition:opacity .82s var(--vc-motion-ease),transform .82s var(--vc-motion-ease);
+}
+.vc86-landing[data-v106-landing][data-veto-motion="ready"] [data-veto-reveal]:not([data-veto-visible]){
+ opacity:0;transform:translate3d(0,25px,0);
+}
+.vc86-landing[data-v106-landing][data-veto-motion="ready"] [data-veto-reveal="decision"]{
+ transition-duration:.94s;
+}
+/* First impression is an editorial camera arrival, not a continuous neon loop.
+ * The existing V87 candle replay remains the only animated price example. */
+@keyframes vcFinalHeroArrive{
+ from{opacity:0;transform:translate3d(0,18px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes vcFinalTerminalArrive{
+ from{opacity:.01;filter:brightness(.75)}
+ to{opacity:1;filter:brightness(1)}
+}
+@keyframes vcFinalRuleSweep{
+ from{background-position:100% 50%;opacity:.42}
+ to{background-position:0% 50%;opacity:1}
+}
+@media(min-width:851px){
+ .vc86-landing[data-v106-landing] .vc92-release-rail{
+  animation:vcFinalHeroArrive .58s var(--vc-motion-ease) both .02s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-wordmark{
+  animation:vcFinalHeroArrive .75s var(--vc-motion-ease) both .09s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-hero-copy>.vc86-kicker{
+  animation:vcFinalHeroArrive .7s var(--vc-motion-ease) both .13s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-hero-copy h1{
+  animation:vcFinalHeroArrive .88s var(--vc-motion-ease) both .18s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-hero-copy .vc86-intro{
+  animation:vcFinalHeroArrive .82s var(--vc-motion-ease) both .30s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-actions{
+  animation:vcFinalHeroArrive .78s var(--vc-motion-ease) both .39s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-visual-shell{
+  animation:vcFinalTerminalArrive 1.04s var(--vc-motion-ease-soft) both .20s;
+ }
+}
+.vc86-landing[data-v106-landing] .vc92-release-rail{
+ position:relative;
+}
+.vc86-landing[data-v106-landing] .vc92-release-rail b{
+ color:#D9B5BF;border-color:rgba(159,94,112,.37);
+ background:rgba(104,26,43,.12);
+}
+.vc86-landing[data-v106-landing] .vc92-beacon{
+ background:#681A2B;
+ box-shadow:0 0 0 4px rgba(104,26,43,.15),0 0 16px rgba(104,26,43,.27);
+}
+.vc86-landing[data-v106-landing] .vc92-scene-line{
+ background:linear-gradient(180deg,transparent,rgba(104,26,43,.23),transparent);
+}
+.vc86-landing[data-v106-landing] .vc92-orbital-a,
+.vc86-landing[data-v106-landing] .vc92-orbital-c{
+ border-color:rgba(134,56,79,.17);
+}
+.vc86-landing[data-v106-landing] .vc92-visual-shell::before{
+ border-color:rgba(137,66,87,.30);
+}
+.vc86-landing[data-v106-landing] .vc87-structure-trail{
+ filter:drop-shadow(0 0 4px rgba(104,26,43,.24));
+}
+.vc86-landing[data-v106-landing] .vc109-chapter-button[aria-pressed="true"]{
+ background:rgba(104,26,43,.23);
+ border-color:rgba(171,101,120,.50);
+ color:#F5F5F6;
+ box-shadow:inset 0 -2px 0 #681A2B;
+}
+/* Meaningful, restrained interaction: each decision stage is inspectable,
+ * but the sample WAIT card never pretends to stream live quotes. */
+.vc86-landing[data-v106-landing] .vc-final-decision-card:before{
+ background:linear-gradient(90deg,#681A2B,#B47D8C,#681A2B,transparent);
+ background-size:220% 100%;background-position:100% 50%;
+}
+.vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-decision-card:before{
+ animation:vcFinalRuleSweep 1.55s var(--vc-motion-ease) both .22s;
+}
+.vc86-landing[data-v106-landing] .vc-final-chain>span{
+ position:relative;overflow:hidden;
+ transition:border-color .22s ease,background-color .22s ease,color .22s ease;
+}
+.vc86-landing[data-v106-landing] .vc-final-chain>span:hover{
+ border-color:#895063;background:#21171B;color:#F5F5F6;
+}
+.vc86-landing[data-v106-landing] .vc-final-private-card,
+.vc86-landing[data-v106-landing] .vc-final-platform-link{
+ transform:translate3d(0,0,0);
+ transition:transform .30s var(--vc-motion-ease-soft),
+            border-color .27s ease,background-color .27s ease,box-shadow .27s ease;
+}
+@media(hover:hover) and (pointer:fine){
+ .vc86-landing[data-v106-landing] .vc-final-private-card:hover,
+ .vc86-landing[data-v106-landing] .vc-final-private-card:focus-within{
+  transform:translate3d(0,-4px,0);
+  border-color:#815063;
+  box-shadow:0 18px 48px rgba(0,0,0,.22);
+ }
+ .vc86-landing[data-v106-landing] .vc-final-platform-link:hover,
+ .vc86-landing[data-v106-landing] .vc-final-platform-link:focus-visible{
+  transform:translate3d(0,-2px,0);
+  box-shadow:0 10px 26px rgba(0,0,0,.21);
+ }
+}
+/* Carefully stagger optional detail, not the entire UI: no huge scrolling
+ * reflow and no dependency on off-screen JS for keyboard navigation. */
+@keyframes vcFinalCardResolve{
+ from{opacity:.36;transform:translate3d(0,11px,0)}
+ to{opacity:1;transform:translate3d(0,0,0)}
+}
+.vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link{
+ animation:vcFinalCardResolve .57s var(--vc-motion-ease) both;
+}
+.vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link:nth-child(2n){
+ animation-delay:.07s;
+}
+.vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link:nth-child(3n){
+ animation-delay:.12s;
+}
+.vc86-landing[data-v106-landing] [data-veto-visible="true"] .vc-final-platform-link:nth-child(4n){
+ animation-delay:.16s;
+}
+/* Mobile first fold: no heavy entrance queue, no full-screen layout shift. */
+@media(max-width:850px){
+ .vc86-landing[data-v106-landing] .vc92-hero-copy h1{
+  animation:vcFinalHeroArrive .68s var(--vc-motion-ease) both .04s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-visual-shell{
+  animation:vcFinalTerminalArrive .75s ease both .10s;
+ }
+ .vc86-landing[data-v106-landing] .vc92-hero-copy>.vc86-intro{
+  animation:vcFinalHeroArrive .65s var(--vc-motion-ease) both .12s;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .vc86-landing[data-v106-landing] [data-veto-reveal],
+ .vc86-landing[data-v106-landing] [data-veto-reveal]:not([data-veto-visible]){
+  opacity:1!important;transform:none!important;transition:none!important;
+ }
+ .vc86-landing[data-v106-landing] :is(
+  .vc92-release-rail,.vc92-wordmark,.vc92-hero-copy>.vc86-kicker,
+  .vc92-hero-copy h1,.vc92-hero-copy .vc86-intro,.vc92-actions,
+  .vc92-visual-shell,.vc-final-platform-link,
+  .vc-final-decision-card:before){
+  animation:none!important;transition:none!important;
+ }
+ .vc86-landing[data-v106-landing] .vc-final-private-card,
+ .vc86-landing[data-v106-landing] .vc-final-platform-link{
+  transform:none!important;transition:none!important;
+ }
+}
