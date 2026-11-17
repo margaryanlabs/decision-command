@@ -439,6 +439,8 @@ export function VetoChartsExperience() {
   const [analysisFullscreen, setAnalysisFullscreen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
+  const [chartMoreOpen,setChartMoreOpen] = useState(false);
+  const [chartModeOpen,setChartModeOpen] = useState(false);
   const [lensOpen, setLensOpen] = useState(false);
   const [lensExpanded, setLensExpanded] = useState(false);
   const [watchNotice, setWatchNotice] = useState<ScenarioWatch[]>([]);
@@ -1743,6 +1745,20 @@ export function VetoChartsExperience() {
         <section className="v10-work-area">
           <div className="v10-chart-column">
             <VetoTerminalChartActions ru={ru} expanded={toolsExpanded}
+              modeMenuOpen={chartModeOpen}
+              onModeMenuOpenChange={open=>{
+                setChartModeOpen(open);
+                if(open){setChartMoreOpen(false);setLensOpen(false);
+                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
+                  setTimelineOpen(false);}
+              }}
+              secondaryOpen={chartMoreOpen}
+              onSecondaryOpenChange={open=>{
+                setChartMoreOpen(open);
+                if(open){setChartModeOpen(false);setLensOpen(false);
+                  setLensExpanded(false);setPanelOpen(false);setMoreOpen(false);
+                  setTimelineOpen(false);}
+              }}
               researchOnly={researchOnlySelected}
               sourceLabel={binanceSelected ? "BINANCE / CLOSED OHLCV" : "HYPERLIQUID / OHLCV"}
               mode={v60VisualMode(view.mode)}
