@@ -43,9 +43,24 @@ const VetoChartsMembership = lazy(() =>
   import("@/components/charts/veto-charts-membership").then(m => ({default:m.VetoChartsMembership})));
 const VetoChartsBillingCheckout = lazy(() =>
   import("@/components/charts/veto-charts-billing-checkout").then(m => ({default:m.VetoChartsBillingCheckout})));
-// These review-only Community modules load eagerly to avoid dynamic CSS preload failures on static CDN.
-import {VetoChartsCommunity} from "@/components/charts/veto-charts-community";
-import {VetoCommunityModeration} from "@/components/charts/veto-community-moderation";
+// Keep Community CSS in the static shell to avoid the historical broken
+// CSS-preload route on the Render static QA CDN, but defer large Community
+// JavaScript until a visitor opens that route. This preserves both outcomes:
+// a small bootstrap and styling ready before React mounts the lazy page.
+import "@/components/charts/veto-charts-community.css";
+import "@/components/charts/veto-community-obsidian.css";
+import "@/components/charts/veto-community-resonance.css";
+import "@/components/charts/veto-community-mobile-polish.css";
+import "@/components/charts/veto-community-neutral-v158.css";
+import "@/components/charts/veto-community-moderation.css";
+const VetoChartsCommunity = lazy(() =>
+  import("@/components/charts/veto-charts-community").then(m => ({
+    default:m.VetoChartsCommunity,
+  })));
+const VetoCommunityModeration = lazy(() =>
+  import("@/components/charts/veto-community-moderation").then(m => ({
+    default:m.VetoCommunityModeration,
+  })));
 // Legal prose and optional data-rights tools load only on a legal route,
  // never before the initial market chart is usable.
 const VetoChartsAccountPage = lazy(() =>
