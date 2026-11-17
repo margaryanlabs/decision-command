@@ -235,7 +235,7 @@ test("owner identity switching invalidates stale invoice and membership response
  assert.match(checkout,/if\(generation!==ownerGenerationRef\.current\)return/);
  assert.match(checkout,/generation===ownerGenerationRef\.current&&result\.active/);
  assert.match(checkout,/creatingOrderRef=useRef\(false\)/);
- assert.match(checkout,/parseChartsCheckoutAvailability\(x\)/);
+ assert.match(checkout,/parseChartsCheckoutAvailability\(await response\.json\(\) as unknown\)/);
  assert.match(checkout,/setAvailablePlans\(\[\.\.\.allowed\]\)/);
  assert.match(checkout,/creatingOrderRef\.current\|\|orderRecovery!=="ready"/);
  assert.match(checkout,/finally\{creatingOrderRef\.current=false;setBusy\(false\);\}/);
@@ -275,4 +275,28 @@ test("Old pending invoices remain recoverable beyond the twelve most recent orde
  assert.match(ui,/typeof pendingId==="string"\?\{order_id:pendingId\}:undefined/);
  assert.doesNotMatch(ui,/body\.orders\.find\(/);
  assert.match(ui,/CHECKOUT_PREPARING:/);
+});
+
+test("checkout merchant readiness expires and final orders can be retried safely",()=>{
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ const status=read("src/routes/api.vc-billing.status.ts");
+ assert.match(checkout,/availabilityEpochRef=useRef\(0\)/);
+ assert.match(checkout,/const thisRequest=\+\+availabilityEpochRef\.current/);
+ assert.match(checkout,/thisRequest!==availabilityEpochRef\.current/);
+ assert.match(checkout,/document\.visibilityState==="hidden"/);
+ assert.match(checkout,/setGatewayReady\(false\);setAvailablePlans\(\[\]\)/);
+ assert.match(checkout,/window\.setInterval\(\(\)=>\{\s*if\(document\.visibilityState==="visible"\)void refreshAvailability\(\);\s*\},15000\)/);
+ assert.match(checkout,/document\.addEventListener\("visibilitychange",onVisibility\)/);
+ assert.match(checkout,/window\.addEventListener\("focus",onFocus\)/);
+ assert.match(checkout,/window\.removeEventListener\("focus",onFocus\)/);
+ assert.match(checkout,/const checkEpoch=\+\+availabilityEpochRef\.current/);
+ assert.match(checkout,/checkEpoch!==availabilityEpochRef\.current\)return/);
+ assert.match(checkout,/if\(!allowed\.includes\(plan\)\)throw Error\("PAYMENTS_NOT_OPEN"\)/);
+ assert.match(checkout,/AbortSignal\.timeout\(8000\)/);
+ assert.match(checkout,/AbortSignal\.timeout\(9000\)/);
+ assert.match(checkout,/\["failed","expired","refunded"\]\.includes\(order\.status\)/);
+ assert.match(checkout,/setOrderRecovery\("checking"\);\s*setRestoreAttempt\(n=>n\+1\);\s*setOrder\(null\)/);
+ assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
+ assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
 });
