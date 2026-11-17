@@ -14,6 +14,7 @@ import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-mile
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {isPaperRunsEnvelope,isPaperTransportRun} from "@/domain/veto-charts-paper-transport";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
@@ -242,7 +243,16 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    const ownerChanged=userId!==formerOwner.current;
    if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");setPicked(null);}
    setOwner(userId);
-   const obs=await supabase.rpc("veto_chart_paper_observer");
+   // Public observer and Arena are optional. Start both now and abort
+   // stalled reads independently. Neither source may block a private Paper
+   // dashboard indefinitely or claim its last snapshot is current.
+   const observerPending=withPaperReadDeadline(
+    signal=>supabase.rpc("veto_chart_paper_observer").abortSignal(signal),6500
+   ).catch(()=>({data:null,error:"PAPER_OBSERVER_UNVERIFIED"}));
+   const publicPending=withPaperReadDeadline(
+    signal=>supabase.rpc("veto_chart_paper_public_runs").abortSignal(signal),6500
+   ).catch(()=>({data:null,error:"PAPER_ARENA_UNVERIFIED"}));
+   const obs=await observerPending;
    if(request!==generation.current)return;
    // The no-run sentinel has an explicit contract; unknown malformed
    // objects or non-public runs are not trusted public observations.
@@ -258,7 +268,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      setObserver(observerRun);
      setObserverUnavailable(false);
    }
-   const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
+   const publicResult=await publicPending;
    if(request!==generation.current)return;
    const publicValues=(publicResult.data as {runs?:unknown}|null)?.runs;
    if(publicResult.error||!isPaperRunsEnvelope(publicResult.data,"public")||
@@ -273,7 +283,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      setPublicRunsUnavailable(false);
    }
    if(userId){
-    const result=await supabase.rpc("veto_chart_paper_dashboard");
+    // Unlike optional feeds, an unverified private dashboard must fail
+    // closed: never treat a timeout as a verified empty personal ledger.
+    const result=await withPaperReadDeadline(
+     signal=>supabase.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000
+    );
     if(request!==generation.current)return;
     if(result.error)throw result.error;
     // Personal ledger RPC may outlive an A->B session switch.
