@@ -208,6 +208,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const [valuationNow,setValuationNow]=useState(()=>Date.now());
  const [authRevision,setAuthRevision]=useState(0);
  const paperPanelRef=useRef<HTMLElement|null>(null);
+ // Track the next active dialog across React effect cleanups. Entering
+ // Settings/Auth must not restore focus to the external chart.
+ const dialogMode=authDialog?"auth":settings?"settings":embedded?"inline":"paper";
+ const currentDialogModeRef=useRef(dialogMode);
+ currentDialogModeRef.current=dialogMode;
  const settingsDialogRef=useRef<HTMLElement|null>(null);
  const authDialogRef=useRef<HTMLElement|null>(null);
  const generation=useRef(0);
@@ -327,12 +332,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   if(embedded&&!settings&&!authDialog)return;
   const old=document.body.style.overflow;document.body.style.overflow="hidden";
   const exit=(e:KeyboardEvent)=>{
-   if(e.key==="Escape"){
-    if(authDialog)setAuthDialog(false);else if(settings)setSettings(false);else if(!embedded)onClose();
-   }
+   if(e.key!=="Escape"||e.defaultPrevented)return;
+   // Capture before the terminal's own Escape listener so one press
+   // dismisses exactly the top Paper layer.
+   e.preventDefault();
+   e.stopPropagation();
+   if(authDialog)setAuthDialog(false);
+   else if(settings)setSettings(false);
+   else if(!embedded)onClose();
   };
-  window.addEventListener("keydown",exit);
-  return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit);};
+  window.addEventListener("keydown",exit,true);
+  return()=>{document.body.style.overflow=old;window.removeEventListener("keydown",exit,true);};
  },[authDialog,settings,onClose,embedded]);
  // P0: contain keyboard focus in the active Paper dialog; restore the trigger
  // on dismiss. This is browser-level focus behavior, not a trading control.
@@ -345,7 +355,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   const focusable=()=>Array.from(dialog.querySelectorAll<HTMLElement>(
    'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
   )).filter(node=>node.getClientRects().length>0);
-  (focusable()[0]??dialog).focus();
+  // After closing nested Settings, retain focus on the restored opener.
+  // On first open, move focus into the newly active dialog.
+  if(!dialog.contains(document.activeElement))
+   (focusable()[0]??dialog).focus({preventScroll:true});
   const trap=(event:KeyboardEvent)=>{
    if(event.key!=="Tab")return;
    const elements=focusable();
@@ -361,7 +374,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   document.addEventListener("keydown",trap);
   return()=>{
    document.removeEventListener("keydown",trap);
-   if(previouslyFocused?.isConnected)previouslyFocused.focus();
+   // Skip external restoration while the user is opening a nested dialog.
+   // Returning from Settings to Paper restores its real trigger instead.
+   const nextMode=currentDialogModeRef.current;
+   if(nextMode!=="auth"&&nextMode!=="settings"&&previouslyFocused?.isConnected)
+    previouslyFocused.focus({preventScroll:true});
   };
  },[authDialog,settings,embedded]);
  const isMyBot=Boolean(owner&&run&&run.public_observer===false&&runs.some(r=>r.id===run.id));
