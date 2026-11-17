@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
 import {dirname,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {parseVerifiedPrivatePaperPulse} from "../src/domain/veto-charts-v129-paper-dock.ts";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const source=(path)=>readFileSync(resolve(root,path),"utf8");
@@ -449,4 +450,46 @@ test("public observer failure does not prevent private Paper ledger access",()=>
  assert.match(paper,/observerUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"/);
  assert.match(paper,/data-paper-observer="unverified"/);
  assert.match(paper,/Personal server ledgers are loaded separately/);
+});
+
+
+test("Paper account overview accepts only a verified private FORWARD_PAPER envelope",()=>{
+ const when="2026-11-17T12:00:00Z";
+ const run=(change={})=>({
+  id:"owner-run",public_observer:false,symbol:"BTC",strategy:"VETO_GUARDED",
+  risk_mode:"balanced",status:"RUNNING",initial:1000,cash:1000,
+  qty:0,equity:1000,high_water:1000,realized:0,fees:0,last_price:null,
+  created_at:when,last_observed_at:when,last_decision:"WAIT",last_reason:"NO_SIGNAL",
+  fills:[],ticks:[],...change,
+ });
+ const envelope=runs=>({mode:"FORWARD_PAPER",runs});
+ assert.deepEqual(parseVerifiedPrivatePaperPulse(envelope([])),[]);
+ const verified=parseVerifiedPrivatePaperPulse(envelope([run()]));
+ assert.equal(verified.length,1);
+ assert.equal(verified[0].id,"owner-run");
+ assert.equal(verified[0].equity,1000);
+ for(const invalid of [
+  {runs:[]},{mode:"OTHER",runs:[]},{mode:"FORWARD_PAPER",runs:null},
+  envelope([run({public_observer:true})]),
+  envelope([run(),run({id:"public-run",public_observer:true})]),
+  envelope([run({fills:[null]})]),
+  envelope([run({cash:"NaN"})]),
+  envelope([run({last_observed_at:"not-a-date"})]),
+  envelope([run({id:"../bad"})]),
+  envelope([run(),run()]),
+ ])assert.throws(()=>parseVerifiedPrivatePaperPulse(invalid));
+});
+
+test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
+ const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data\)/);
+ assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
+ assert.match(pulse,/verifiedOwnerRef\.current=userId/);
+ assert.match(pulse,/vetoPaperSessionAction\(verifiedOwnerRef\.current,event,nextOwnerId\)==="KEEP"/);
+ assert.match(pulse,/verifiedOwnerRef\.current=null;\s*version\+\+;\s*setState/);
+ assert.match(pulse,/if\(!active\|\|request!==version\)return/);
+ assert.match(pulse,/second\.data\.user\?\.id!==userId/);
+ assert.match(pulse,/reason:ownerChanged\?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"/);
+ assert.doesNotMatch(pulse,/reason:e instanceof Error\?e\.message/);
+ assert.doesNotMatch(pulse,/\{state\.reason\}/);
 });
