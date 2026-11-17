@@ -522,3 +522,37 @@ test("Paper bot deep link selects a verified run once and never steals manual se
  assert.match(account,/initialRunId=\{selectedBotRunId\}/);
  assert.match(paper,/verifiedUser\.data\.user\?\.id!==userId/);
 });
+
+
+test("slow Paper polls are single-flight and explicit owner rechecks stay possible",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
+ const mainBegin=paper.indexOf("const refresh=useCallback(async(silent=false)=>");
+ const mainEnd=paper.indexOf("useEffect(()=>{",mainBegin);
+ assert.ok(mainBegin>0&&mainEnd>mainBegin);
+ const refresh=paper.slice(mainBegin,mainEnd);
+ assert.match(paper,/const activeRefreshRef=useRef<number\|null>\(null\)/);
+ assert.match(refresh,/if\(silent&&activeRefreshRef\.current!==null\)return/);
+ assert.match(refresh,/const request=\+\+generation\.current;\s*activeRefreshRef\.current=request/);
+ assert.match(refresh,/if\(activeRefreshRef\.current===request\)activeRefreshRef\.current=null/);
+ assert.match(refresh,/if\(request===generation\.current\)setLoading\(false\)/);
+ const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
+ const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
+ assert.ok(authStart>0&&authEnd>authStart);
+ const callback=paper.slice(authStart,authEnd);
+ assert.match(callback,/generation\.current\+\+;\s*activeRefreshRef\.current=null;\s*formerOwner\.current=null/);
+ assert.match(callback,/activeRefreshRef\.current=null;window\.clearInterval\(timer\)/);
+ assert.match(paper,/void refresh\(true\)/);
+ assert.match(paper,/onClick=\{\(\)=>void refresh\(\)\}/);
+ const pulseStart=pulse.indexOf("const load=async()=>");
+ const pulseEnd=pulse.indexOf("void load();",pulseStart);
+ assert.ok(pulseStart>0&&pulseEnd>pulseStart);
+ const load=pulse.slice(pulseStart,pulseEnd);
+ assert.match(pulse,/let activeRequest:number\|null=null/);
+ assert.match(load,/if\(activeRequest!==null\)return/);
+ assert.match(load,/const request=\+\+version;\s*activeRequest=request/);
+ assert.match(load,/if\(activeRequest===request\)activeRequest=null/);
+ assert.match(pulse,/version\+\+;\s*activeRequest=null;\s*setState\(\{kind:"loading",runs:\[\]\}\)/);
+ assert.match(pulse,/onClick=\{\(\)=>setRetryRevision\(current=>current\+1\)\}/);
+ assert.match(pulse,/\[userId,retryRevision\]/);
+});
