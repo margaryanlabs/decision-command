@@ -162,7 +162,7 @@ async function legacyProActive(client:SupabaseClient,userId:string){
 }
 export async function chartsAccountSnapshot(userId:string){
  const client=db();
- const [membership,orders,notices]=await Promise.all([
+ const [membership,orders,notices,payable]=await Promise.all([
   activeMembership(client,userId),
   client.from("vc_billing_orders")
    .select("order_id,plan_code,billing_cycle,price_usd_cents,pay_currency,status,created_at,completed_at")
@@ -170,8 +170,14 @@ export async function chartsAccountSnapshot(userId:string){
   client.from("vc_billing_notifications")
    .select("id,kind,order_id,created_at")
    .eq("user_id",userId).order("created_at",{ascending:false}).limit(8),
+  // The 12-item history is for display only: an old unpaid invoice must still
+  // be discoverable after many newer finished/failed/refunded orders.
+  // "created" has no verified provider wallet and is retried through checkout.
+  client.from("vc_billing_orders").select("order_id")
+   .eq("user_id",userId).in("status",pending.filter(s=>s!=="created"))
+   .order("created_at",{ascending:false}).limit(1),
  ]);
- if(orders.error||notices.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
+ if(orders.error||notices.error||payable.error)throw Error("BILLING_ACCOUNT_UNAVAILABLE");
  const legacy=await client.from("vc_entitlements")
    .select("user_id,tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
  if(legacy.error)throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
@@ -191,6 +197,7 @@ export async function chartsAccountSnapshot(userId:string){
     cancelAtPeriodEnd:false,
    }:null,
    orders:orders.data??[],notifications:notices.data??[],
+   pendingPayableOrderId:payable.data?.[0]?.order_id??null,
    recurring:false};
 }
 async function getOwnOrder(userId:string,orderId:string){
