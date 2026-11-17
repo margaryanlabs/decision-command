@@ -460,3 +460,21 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
  }
  [data-v75-forward-paper] .veto-final-paper-empty p{font-size:12px;line-height:1.6}
 }
+
+
+/* Scope the limitations of Paper performance figures, not a fabricated score. */
+[data-v75-forward-paper] .veto-final-paper-metric-method{
+ display:flex;align-items:flex-start;gap:9px;min-width:0;
+ margin:0 24px 12px;padding:10px 13px;
+ border:1px solid var(--v19-line,#303139);border-radius:8px;
+ background:var(--v19-control,#1C1D21);color:var(--v19-muted,#AAAAB1);
+ font:520 11px/1.55 Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-final-paper-metric-method svg{
+ flex:none;margin-top:2px;color:#C79EAC;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .veto-final-paper-metric-method{
+  margin:0 12px 10px;padding:9px 11px;font-size:11px;line-height:1.55;
+ }
+}
