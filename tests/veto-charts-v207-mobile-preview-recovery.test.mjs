@@ -46,3 +46,15 @@ test("Render review bootstrap defers Community JavaScript while keeping route CS
  assert.doesNotMatch(entry,/^import \{VetoChartsCommunity\}/m);
  assert.doesNotMatch(entry,/^import \{VetoCommunityModeration\}/m);
 });
+
+
+test("Render Charts review opens the real Risk Check CTA rather than an absent route",()=>{
+ const entry=read("review/charts/main.tsx");
+ const source=read("src/routes/risk-check.tsx");
+ const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
+ assert.match(landing,/href:"\/risk-check"/);
+ assert.match(source,/export function RiskCheck\(\)/);
+ assert.match(entry,/const RiskCheckPage = lazy\(\(\) => import\("@\/routes\/risk-check"\)/);
+ assert.match(entry,/path:"\/risk-check",component:RiskCheckPage/);
+ assert.match(entry,/routeTree: root\.addChildren\(\[index, charts, eye, community, moderation, pricing, billing, riskCheck,/);
+});
