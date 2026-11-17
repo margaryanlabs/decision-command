@@ -312,7 +312,8 @@ test("public agents RPC failure hides stale agent options without revoking verif
  assert.doesNotMatch(handler,/setReadUnavailable\(true\)/);
  assert.match(paper,/publicRunsUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"/);
  assert.match(paper,/data-paper-public-list="unverified"/);
- assert.match(paper,/Your private ledger is verified separately/);
+ assert.match(paper,/Personal Paper records are requested separately after sign-in/);
+ assert.doesNotMatch(paper,/Your private ledger is verified separately/);
  const css=source("src/components/charts/veto-auto-paper-live.css");
  assert.match(css,/\.veto-paper-public-unavailable\{/);
  assert.match(css,/border-left:3px solid #8C5264/);
