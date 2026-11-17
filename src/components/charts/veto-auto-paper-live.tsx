@@ -508,6 +508,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy||controlInFlightRef.current)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
+  if(formerOwner.current!==owner){
+   // React may still render the previous owner's button immediately
+   // after an auth event; never issue a mutation under that stale UI.
+   setReadUnavailable(true);
+   setError(ru
+     ?"Сессия изменилась. Личный Paper-журнал нужно проверить снова."
+     :"Session changed. Verify the private Paper ledger again.");
+   return;
+  }
   // Do not rely on React committing a state update before the next click:
   // after an ambiguous START/PAUSE/RESUME, the ref is latched synchronously.
   if(readUnavailable||controlNeedsReviewRef.current){
@@ -521,12 +530,29 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   // It must never reselect that owner's bot after an A->B account switch.
   const commandOwner=owner;
   controlInFlightRef.current=true;
-  // Mark the mutation uncertain BEFORE transport begins: a server commit
-  // can precede either a lost response or a failed follow-up read.
-  controlNeedsReviewRef.current=true;
-  setReadUnavailable(true);
   setBusy(true);setError("");
+  let mutationSent=false;
   try{
+   // Verify the signed-in owner *before* sending START. A stale React
+   // account must not start a virtual agent using the next user's session.
+   const before=await withPaperReadDeadline(
+    ()=>supabase.auth.getUser(),12000
+   );
+   if(formerOwner.current!==commandOwner)return;
+   if(before.error||before.data.user?.id!==commandOwner){
+    formerOwner.current=null;setOwner(null);setRuns([]);
+    setSelected("observer");setPicked(null);setReadUnavailable(true);
+    setError(ru
+      ?"Аккаунт изменился или не подтверждён. Команда Paper Bot не отправлена."
+      :"Account changed or could not be verified. No Paper Bot command was sent.");
+    return;
+   }
+   // Only after owner verification can a mutation become uncertain.
+   // Mark it synchronously before transport, because the server may commit
+   // before the RPC response or owner-only reconciliation arrives.
+   controlNeedsReviewRef.current=true;
+   setReadUnavailable(true);
+   mutationSent=true;
    const {data,error:failure}=await withPaperReadDeadline(
     signal=>supabase.rpc("veto_chart_paper_control",{
      p_action:action,p_run_id:id??null,p_symbol:symbol,p_strategy:strategy,
@@ -576,6 +602,14 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // Paper refresh verifies the actual run and execution journal. Never
    // issue a second START automatically; old-owner errors stay hidden.
    if(formerOwner.current!==commandOwner)return;
+   if(!mutationSent){
+    // A failed preflight auth read is not an ambiguous server mutation.
+    setReadUnavailable(true);
+    setError(ru
+      ?"Не удалось подтвердить текущий аккаунт. Команда не отправлена; обновите личный журнал."
+      :"Could not verify the current account. No command was sent; refresh your private ledger.");
+    return;
+   }
    controlNeedsReviewRef.current=true;
    setReadUnavailable(true);
    setError(e instanceof Error&&e.message==="PAPER_READ_TIMED_OUT"
