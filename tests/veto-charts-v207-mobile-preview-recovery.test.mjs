@@ -31,3 +31,18 @@ test("Production look and HELIX server modules are not replaced by this QA repai
  const payment=read("src/lib/veto-charts-billing.server.ts");
  assert.match(payment,/chartsHelixCheckoutEnabled/);
 });
+
+
+test("Render review bootstrap defers Community JavaScript while keeping route CSS available",()=>{
+ const entry=read("review/charts/main.tsx");
+ assert.match(entry,/const VetoChartsCommunity = lazy\(\(\) =>/);
+ assert.match(entry,/import\("@\/components\/charts\/veto-charts-community"\)/);
+ assert.match(entry,/const VetoCommunityModeration = lazy\(\(\) =>/);
+ assert.match(entry,/import\("@\/components\/charts\/veto-community-moderation"\)/);
+ assert.match(entry,/import "@\/components\/charts\/veto-charts-community\.css"/);
+ assert.match(entry,/import "@\/components\/charts\/veto-community-moderation\.css"/);
+ assert.match(entry,/path:"\/community",component:VetoChartsCommunity/);
+ assert.match(entry,/path:"\/community\/moderation",component:VetoCommunityModeration/);
+ assert.doesNotMatch(entry,/^import \{VetoChartsCommunity\}/m);
+ assert.doesNotMatch(entry,/^import \{VetoCommunityModeration\}/m);
+});
