@@ -529,7 +529,7 @@
 .vc73-auth.vc111-auth.vc110-member-mode .vc111-shell,
 .vc73-auth.vc111-auth.vc110-member-mode .vc111-content,
 .vc73-auth.vc111-auth.vc110-member-mode .vc111-content > *{
- min-width:0;max-width:100%;
+ box-sizing:border-box;min-width:0;max-width:100%;
 }
 .vc73-auth.vc111-auth .vc111-resume:hover{
  border-color:#57404A;
