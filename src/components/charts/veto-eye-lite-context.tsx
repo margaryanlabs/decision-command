@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BookOpenCheck, ChevronDown, CircleAlert, Clock3, ExternalLink, Globe2, Link2, Newspaper, RadioTower, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { eyeSentimentLabel, eyeTopicLabel, type EyeLiveContext, type EyeTopic } from "@/domain/eye-lite-context";
 
-type LoadState="loading"|"ready"|"error";
+type LoadState="loading"|"ready"|"stale"|"error";
+const MAX_CONTEXT_AGE_MS=15*60_000;
+const CONTEXT_REQUEST_TIMEOUT_MS=12_000;
 const empty:EyeLiveContext={asOf:0,news:[],social:[],sentiment:null,
   sources:{news:"UNAVAILABLE",social:"UNAVAILABLE",sentiment:"UNAVAILABLE",x:"NOT_CONNECTED"}};
 function cleanData(raw:unknown):EyeLiveContext{
@@ -17,32 +19,45 @@ export function useVetoEyeLiveContext(){
   const [data,setData]=useState<EyeLiveContext>(empty);
   const [state,setState]=useState<LoadState>("loading");
   const [nonce,refresh]=useState(0);
+  // Retain ONLY a response validated by cleanData, never a fabricated fallback.
+  // An old snapshot stays inspectable, but is never promoted to LIVE/READY.
+  const lastVerified=useRef<EyeLiveContext|null>(null);
   useEffect(()=>{
-    const controller=new AbortController();
+    let mounted=true;
     let requestVersion=0;
+    let currentController:AbortController|null=null;
     const load=async()=>{
+      currentController?.abort();
+      const controller=new AbortController();
+      currentController=controller;
       const request=++requestVersion;
-      // Never keep an old headline or claim current-source readiness while
-      // the server's next refresh is unverified or unavailable.
-      setData(empty);setState("loading");
+      const timeout=window.setTimeout(()=>controller.abort(),CONTEXT_REQUEST_TIMEOUT_MS);
+      setState(previous=>lastVerified.current
+        ?previous==="ready"&&Date.now()-lastVerified.current.asOf<=MAX_CONTEXT_AGE_MS?"ready":"stale"
+        :"loading");
       try{
         const response=await fetch("/api/eye-lite-context",{signal:controller.signal,cache:"no-store"});
-        if(!response.ok)throw Error("UPSTREAM");
+        if(!response.ok)throw Error("UPSTREAM_"+response.status);
         const payload=cleanData(await response.json());
-        if(!controller.signal.aborted&&request===requestVersion){
-          setData(payload);setState("ready");
-        }
+        if(!mounted||request!==requestVersion||controller.signal.aborted)return;
+        lastVerified.current=payload;
+        setData(payload);
+        setState(Date.now()-payload.asOf<=MAX_CONTEXT_AGE_MS?"ready":"stale");
       }catch{
-        if(!controller.signal.aborted&&request===requestVersion){
-          setData(empty);setState("error");
-        }
+        if(!mounted||request!==requestVersion)return;
+        // Includes actual HTTP failures, network failures and our 12s timeout.
+        // The previous verified snapshot is explicitly STALE, never live.
+        setState(lastVerified.current?"stale":"error");
+      }finally{
+        window.clearTimeout(timeout);
+        if(currentController===controller)currentController=null;
       }
     };
     void load();
     const interval=window.setInterval(()=>{void load();},4*60*1000);
-    return()=>{requestVersion++;controller.abort();window.clearInterval(interval);};
+    return()=>{mounted=false;requestVersion++;currentController?.abort();window.clearInterval(interval);};
   },[nonce]);
-  return {data,state,reload:()=>{setData(empty);setState("loading");refresh(x=>x+1);}};
+  return {data,state,reload:()=>{setState(lastVerified.current?"stale":"loading");refresh(x=>x+1);}};
 }
 const fmt=(at:number,ru:boolean)=>{
   if(!Number.isFinite(at)||at<=0)return "—";
@@ -60,19 +75,19 @@ export function VetoEyePulseStrip({data,state,ru}:{
       <Newspaper size={17} aria-hidden="true"/>
       <span><strong>{state==="loading"?"…":data.sources.news==="READY"?data.news.length:"—"}</strong>
         <small>{ru?"Заголовков в выборке":"News in sample"}</small></span>
-      <i data-available={data.sources.news==="READY"}/>
+      <i data-available={state==="ready"&&data.sources.news==="READY"}/>
     </div>
     <div className="vel-stat">
       <RadioTower size={17} aria-hidden="true"/>
       <span><strong>{state==="loading"?"…":data.sources.social==="READY"?data.social.length:"—"}</strong>
         <small>{ru?"Постов Bluesky":"Bluesky posts"}</small></span>
-      <i data-available={data.sources.social==="READY"}/>
+      <i data-available={state==="ready"&&data.sources.social==="READY"}/>
     </div>
     <div className="vel-stat">
       <Activity size={17} aria-hidden="true"/>
       <span><strong>{data.sentiment?.value??"—"}{data.sentiment?"/100":""}</strong>
         <small>{ru?"Страх и жадность (крипто)":"Crypto Fear & Greed"}</small></span>
-      <i data-available={!!data.sentiment}/>
+      <i data-available={state==="ready"&&!!data.sentiment}/>
     </div>
     <div className="vel-stat vel-stat-connect">
       <ShieldCheck size={17} aria-hidden="true"/>
@@ -130,9 +145,14 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         <h2>{ru?"Контекст вокруг рынка":"Context around the market"}</h2>
         <p>{ru?"Новости, открытые обсуждения и наблюдаемое настроение крипторынка. Факты отдельно от гипотез.":
           "Public headlines, discussion and observed crypto sentiment. Facts and hypotheses kept separate."}</p></div>
-      <div className="vel-context-updated"><span><Clock3 size={13} aria-hidden="true"/>{state==="ready"?sourceTime:state==="error"?(ru?"Источник недоступен":"Source unavailable"):(ru?"Проверяем источники":"Checking sources")}</span>
+      <div className="vel-context-updated"><span><Clock3 size={13} aria-hidden="true"/>{state==="ready"?sourceTime:state==="stale"?(ru?"Последний проверенный снимок: ":"Last verified snapshot: ")+sourceTime:state==="error"?(ru?"Источник недоступен":"Source unavailable"):(ru?"Проверяем источники":"Checking sources")}</span>
         <button type="button" onClick={reload} title={ru?"Обновить":"Refresh"} aria-label={ru?"Обновить данные":"Refresh context"}><RefreshCw size={16}/></button></div>
     </div>
+    {state==="stale"?<div className="vel-data-empty" role="status">
+      <CircleAlert size={17} aria-hidden="true"/>
+      {ru?"Источник сейчас не подтверждён. Показан предыдущий проверенный снимок, не LIVE.":"Source is not currently verified. Showing a previous verified snapshot, not LIVE."}
+      <button type="button" onClick={reload}>{ru?"Повторить":"Retry"}</button>
+    </div>:null}
     <div className="vel-context-top">
       <article className="vel-overview-card">
         <div className="vel-card-heading"><Globe2 size={16} aria-hidden="true"/>{ru?"Что в информационном поле":"What the sources cover"}</div>
@@ -229,10 +249,10 @@ export function VetoEyeContextBoard({data,state,reload,ru,selectedNewsId,onNewsS
         </div>:<p className="vel-muted">{tab==="social"?(ru?"Сообщения соцсетей — не доказательства. Проверяйте информацию по первоисточникам.":
           "Social posts are unverified; confirm claims with original sources."):
           (ru?"Выберите новость из ленты слева, чтобы изучить её тему и возможные связи.":"Select a headline to examine themes and candidate links.")}</p>}
-        <div className="vel-impact-status"><div><span>{ru?"Лента новостей":"News feed"}</span><strong data-state={data.sources.news}>{statusName(data.sources.news,ru)}</strong></div>
-          <div><span>Bluesky</span><strong data-state={data.sources.social}>{statusName(data.sources.social,ru)}</strong></div>
+        <div className="vel-impact-status"><div><span>{ru?"Лента новостей":"News feed"}</span><strong data-state={state==="ready"?data.sources.news:"UNAVAILABLE"}>{state==="stale"?(ru?"Снимок устарел":"Stale snapshot"):statusName(data.sources.news,ru)}</strong></div>
+          <div><span>Bluesky</span><strong data-state={state==="ready"?data.sources.social:"UNAVAILABLE"}>{state==="stale"?(ru?"Снимок устарел":"Stale snapshot"):statusName(data.sources.social,ru)}</strong></div>
           <div><span>X / Twitter</span><strong data-state="UNAVAILABLE">{ru?"Не подключено":"Not connected"}</strong></div>
-          <div><span>{ru?"Криптоиндекс":"Crypto index"}</span><strong data-state={data.sources.sentiment}>{statusName(data.sources.sentiment,ru)}</strong></div></div>
+          <div><span>{ru?"Криптоиндекс":"Crypto index"}</span><strong data-state={state==="ready"?data.sources.sentiment:"UNAVAILABLE"}>{state==="stale"?(ru?"Снимок устарел":"Stale snapshot"):statusName(data.sources.sentiment,ru)}</strong></div></div>
       </aside>
     </div>
   </section>;
