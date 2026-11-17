@@ -153,7 +153,9 @@ test("Paper private ledger is revoked on auth recheck mismatch and errors hide r
 
 test("Paper loaded win rate and peak-to-current drawdown are not advertised as lifetime maximum",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- assert.match(paper,/const hasPaperNumber=\(v:unknown\):boolean=>v!==null&&v!==undefined&&v!==""/);
+ assert.match(paper,/const hasPaperNumber=\\(v:unknown\\):boolean=>/);
+ assert.match(paper,/typeof v==="number"&&Number\\.isFinite\\(v\\)/);
+ assert.match(paper,/typeof v==="string"&&v\\.trim\\(\\)\\.length>0&&Number\\.isFinite\\(Number\\(v\\)\\)/);
  assert.match(paper,/WIN RATE · LOADED/);
  assert.match(paper,/CURRENT DRAWDOWN/);
  assert.doesNotMatch(paper,/<small>MAX DRAWDOWN<\/small>/);
@@ -182,4 +184,24 @@ test("unrecognized server protocol and risk profile remain unverified, not force
  // not a replacement for unknown persisted research identity.
  assert.match(paper,/useState<\(typeof stOptions\)\[number\]>\("VETO_GUARDED"\)/);
  assert.match(paper,/useState<\(typeof riskOptions\)\[number\]>\("balanced"\)/);
+});
+
+
+test("only complete finite, provenance-bearing price and equity marks enter the Paper charts",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/hasPaperNumber\(r\.initial\)&&Number\(r\.initial\)>0/);
+ assert.match(paper,/c\.open,c\.high,c\.low,c\.close,c\.openTime,c\.closeTime/);
+ assert.match(paper,/c\.low>0&&c\.high>=c\.low/);
+ assert.match(paper,/hasPaperNumber\(t\.market_price\)&&Number\(t\.market_price\)>0/);
+ assert.match(paper,/Number\.isFinite\(Date\.parse\(t\.observed_at\)\)/);
+ assert.match(paper,/hasPaperNumber\(f\.market_price\)&&Number\(f\.market_price\)>0/);
+ assert.match(paper,/hasPaperNumber\(f\.modeled_price\)&&Number\(f\.modeled_price\)>0/);
+ assert.match(paper,/\.filter\(t=>hasPaperNumber\(t\.equity_usd\)\)/);
+ assert.match(paper,/if\(!hasPaperNumber\(run\.initial\)\|\|points\.length<1\)return/);
+ assert.match(paper,/No fabricated equity curve without server-recorded marks/);
+ assert.match(paper,/<EquityPlot run=\{run\} ru=\{ru\}\/>/);
+ assert.match(paper,/f\.action==="CLOSE"&&hasPaperNumber\(f\.pnl_usd\)/);
+ assert.match(paper,/data-pnl=\{hasPaperNumber\(f\.pnl_usd\)\?/);
+ assert.match(paper,/with recorded P&L, not necessarily the full history/);
+ assert.doesNotMatch(paper,/\.map\(t=>num\(t\.equity_usd\)\)/);
 });
