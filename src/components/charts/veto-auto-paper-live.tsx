@@ -44,7 +44,9 @@ const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 // Zero is legitimate only when explicitly recorded. Missing/null/empty values
 // must never be silently coerced into a reported zero by Number(null).
-const hasPaperNumber=(v:unknown):boolean=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
+const hasPaperNumber=(v:unknown):boolean=>
+ (typeof v==="number"&&Number.isFinite(v))||
+ (typeof v==="string"&&v.trim().length>0&&Number.isFinite(Number(v)));
 const clock=(v:string|null|undefined,ru:boolean)=>v?
  new Date(v).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
 const valid=(v:unknown):v is BotRun=>{
@@ -53,7 +55,7 @@ const valid=(v:unknown):v is BotRun=>{
  return typeof r.id==="string"&&typeof r.public_observer==="boolean"&&
   typeof r.symbol==="string"&&typeof r.strategy==="string"&&
   Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
-  Number.isFinite(Number(r.initial))&&typeof r.status==="string";
+  hasPaperNumber(r.initial)&&Number(r.initial)>0&&typeof r.status==="string";
 };
 const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
 const riskOptions=["conservative","balanced","aggressive"] as const;
