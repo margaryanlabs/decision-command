@@ -16,13 +16,13 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
   typeof payload['active']!=='boolean'||!Array.isArray(payload['orders'])||
   !Array.isArray(payload['notifications']))return null;
  const tier=payload['tier'];
- if(tier!=='FREE'&&tier!=='PLUS'&&tier!=='PRO'&&tier!=='RESEARCH'&&tier!=='HELIX')return null;
+ if(tier!=='FREE'&&tier!=='PLUS'&&tier!=='PRO')return null;
  const active=payload['active'];
  const source=payload['membership'];
  let membership:VerifiedChartsBillingSnapshot['membership']=null;
  if(active){
   const m=asObject(source);
-  if(!m||tier==='FREE'||m['tier']!==tier||
+  if(!m||tier==='FREE'||!(m['tier']===tier||(tier==='PRO'&&m['tier']==='HELIX'))||
    (m['cycle']!=='monthly'&&m['cycle']!=='annual'&&m['cycle']!=='legacy')||
    !isText(m['status'])||!isDate(m['activeFrom'])||!isDate(m['activeUntil'])||
    typeof m['cancelAtPeriodEnd']!=='boolean')return null;
