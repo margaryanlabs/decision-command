@@ -96,3 +96,23 @@ test("pricing mobile route uses four touch-safe destinations and the locked VETO
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
  assert.match(pricing,/canCheckout/);
 });
+
+
+test("Render slash-variant Account supports shareable tabs and safe OTP return without open redirects",()=>{
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ for(const good of ["/account","/account/"])
+  assert.equal(routes.isChartsAccountPath(good),true);
+ for(const bad of ["/account//","/account/other","/account.evil","//account","/login"])
+  assert.equal(routes.isChartsAccountPath(bad),false);
+ assert.equal(routes.safeAuthReturn("/account/","?view=journal"),"/account?view=journal");
+ assert.equal(routes.safeAuthReturn("/login",
+  "?returnTo="+encodeURIComponent("/account/?view=bots&run=qa_run_123")),
+  "/account?view=bots&run=qa_run_123");
+ assert.equal(routes.safeAuthReturn("/login",
+  "?returnTo="+encodeURIComponent("/account//?view=bots")),"/account");
+ assert.match(account,/isChartsAccountPath\(window\.location\.pathname\)/);
+ assert.match(account,/window\.history\.pushState\(window\.history\.state,"",href\)/);
+ assert.match(account,/window\.addEventListener\("popstate",onPop\)/);
+ assert.match(account,/setSelectedBotRunId\(readAccountRun\(window\.location\.search\)\)/);
+ assert.match(account,/setMobileMore\(false\)/);
+});
