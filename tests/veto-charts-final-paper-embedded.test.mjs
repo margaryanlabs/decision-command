@@ -488,12 +488,30 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
  assert.equal(verified.length,1);
  assert.equal(verified[0].id,"owner-run");
  assert.equal(verified[0].equity,1000);
+ // SQL numeric columns may arrive as decimal text: overview must be
+ // consistent with the already-validated full Paper terminal.
+ const sqlDecimal=parseVerifiedPrivatePaperPulse(envelope([
+  run({initial:"1000.25",equity:"998.75",last_decision:null,last_reason:null})
+ ]));
+ assert.equal(sqlDecimal[0].initial,1000.25);
+ assert.equal(sqlDecimal[0].equity,998.75);
+ assert.equal(sqlDecimal[0].last_decision,null);
+ assert.equal(sqlDecimal[0].last_reason,null);
+ // An early forward-only record has no decision yet. Do not insert WAIT.
+ const {last_decision:_oldDecision,last_reason:_oldReason,...preObservation}=run();
+ const old=parseVerifiedPrivatePaperPulse(envelope([preObservation]));
+ assert.equal(old[0].last_decision,null);
+ assert.equal(old[0].last_reason,null);
  for(const invalid of [
   {runs:[]},{mode:"OTHER",runs:[]},{mode:"FORWARD_PAPER",runs:null},
   envelope([run({public_observer:true})]),
   envelope([run(),run({id:"public-run",public_observer:true})]),
   envelope([run({fills:[null]})]),
   envelope([run({cash:"NaN"})]),
+  envelope([run({initial:"NaN"})]),
+  envelope([run({equity:"Infinity"})]),
+  envelope([run({last_decision:{fake:"WAIT"}})]),
+  envelope([run({last_reason:["FAKE_FILL"]})]),
   envelope([run({last_observed_at:"not-a-date"})]),
   envelope([run({id:"../bad"})]),
   envelope([run(),run()]),
@@ -503,6 +521,8 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
 test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
  assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data\)/);
+ assert.match(pulse,/r\.last_decision\?\?"—"/);
+ assert.match(pulse,/recent\.last_decision\?\?"—"/);
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
  assert.match(pulse,/verifiedOwnerRef\.current=userId/);
  assert.match(pulse,/vetoPaperSessionAction\(verifiedOwnerRef\.current,event,nextOwnerId\)==="KEEP"/);
