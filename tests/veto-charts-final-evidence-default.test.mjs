@@ -1,4 +1,5 @@
 import test from "node:test";
+import {stripTypeScriptTypes} from "node:module";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {dirname,resolve} from "node:path";
@@ -43,4 +44,77 @@ test("Object drill-down remains actionable, as-of-filtered, and mobile accessibl
  assert.match(css,/min-height:45px/);
  assert.match(css,/@media\(max-width:440px\)/);
  assert.doesNotMatch(css,/\.v10-chart\s*\{/);
+});
+
+
+const reviewModule=stripTypeScriptTypes(src("src/domain/veto-charts-object-review.ts"),{mode:"strip"});
+const {evaluateVetoChartObjectReview}=await import("data:text/javascript,"+encodeURIComponent(reviewModule));
+const baseReview={
+ interval:"5m",objectAsOf:1_800_000_001,sliceAsOf:1_800_000_001,
+ confirmedAt:1_799_700_000,lastCloseTime:1_800_000_000,
+ sourceStatus:"READY",replaying:false,nowMs:1_800_100_000,
+};
+
+test("Selected object Evidence gives a time-bounded source receipt without a live prediction",()=>{
+ assert.match(panel,/evaluateVetoChartObjectReview/);
+ assert.match(panel,/objectAsOf: selected\.asOf/);
+ assert.match(panel,/sliceAsOf: context\.asOf/);
+ assert.match(panel,/lastCloseTime: context\.result\.lastCloseTime/);
+ assert.match(panel,/replaying: context\.replaying/);
+ assert.match(panel,/data-veto-object-review/);
+ assert.match(panel,/data-veto-review-state=\{objectReview\.state\}/);
+ assert.match(panel,/objectReview\.lastClosedAtMs/);
+ assert.match(panel,/objectReview\.nextExpectedCloseAtMs/);
+ assert.match(panel,/Next-bar time is an estimate, not a recorded observation/);
+ assert.match(panel,/Future bars and outcomes are not used/);
+ assert.match(css,/\.veto-final-evidence-review\{/);
+ assert.match(css,/border-left:3px solid #681A2B/);
+ assert.match(css,/@media\(max-width:440px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
+});
+test("Review window stays bound to a real closed-bar prefix, not a fabricated stream",()=>{
+ const item=evaluateVetoChartObjectReview(baseReview);
+ assert.equal(item.state,"BOUND_TO_SLICE");
+ assert.equal(item.lastClosedAtMs,1_800_000_000);
+ assert.equal(item.nextExpectedCloseAtMs,1_800_300_000);
+ assert.equal(item.mustRecomputeOnNextBar,true);
+ const due=evaluateVetoChartObjectReview({...baseReview,nowMs:1_800_300_000});
+ assert.equal(due.state,"REVIEW_DUE");
+ assert.equal(due.nextExpectedCloseAtMs,1_800_300_000);
+});
+test("All five supported candle intervals schedule checks but never assert observations",()=>{
+ for(const [interval,step] of [
+  ["5m",300_000],["15m",900_000],["1h",3_600_000],
+  ["4h",14_400_000],["1d",86_400_000],
+ ]){
+  const output=evaluateVetoChartObjectReview({...baseReview,interval});
+  assert.equal(output.nextExpectedCloseAtMs,baseReview.lastCloseTime+step,interval);
+  assert.equal(output.state,"BOUND_TO_SLICE",interval);
+ }
+});
+test("Replay, bad provider state, wrong slice and clock uncertainty cannot claim current object",()=>{
+ const replay=evaluateVetoChartObjectReview({...baseReview,replaying:true,nowMs:1_900_000_000});
+ assert.equal(replay.state,"REPLAY_ONLY");
+ assert.equal(replay.nextExpectedCloseAtMs,null,"No future bar in Time Machine");
+ for(const sourceStatus of ["INSUFFICIENT","ERROR","STALE","LOADING"]){
+  const state=evaluateVetoChartObjectReview({...baseReview,sourceStatus});
+  assert.equal(state.state,"SOURCE_UNVERIFIED",sourceStatus);
+  assert.equal(state.nextExpectedCloseAtMs,null);
+ }
+ for(const changed of [
+  {objectAsOf:1_700_000_000},{confirmedAt:1_900_000_000},
+  {lastCloseTime:1_900_000_000},{sliceAsOf:1_700_000_000},
+  {lastCloseTime:null},
+ ]){
+  const item=evaluateVetoChartObjectReview({...baseReview,...changed});
+  assert.equal(item.state,"CONTEXT_MISMATCH",JSON.stringify(changed));
+  assert.equal(item.nextExpectedCloseAtMs,null);
+ }
+ for(const nowMs of [0,NaN,-1,1_700_000_000]){
+  const item=evaluateVetoChartObjectReview({...baseReview,nowMs});
+  assert.equal(item.state,"CLOCK_UNVERIFIED",String(nowMs));
+  assert.equal(item.nextExpectedCloseAtMs,null);
+ }
+ const unknown=evaluateVetoChartObjectReview({...baseReview,interval:"17m"});
+ assert.equal(unknown.state,"CLOCK_UNVERIFIED");
 });
