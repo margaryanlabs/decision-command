@@ -72,3 +72,40 @@ test("running at less than threshold is fresh, then must expire without poll",()
  assert.equal(assessVetoPaperValuation(run({last_observed_at:at}),
  now+VETO_PAPER_FRESH_MS).isCurrent,false);
 });
+
+
+test("numeric SQL strings retain honest Paper freshness only with a recorded mark",()=>{
+ const snapshot=run({
+  initial:"1000.00",equity:"952.2",qty:"0.0032",last_price:"65100.00"
+ });
+ const valued=assessVetoPaperValuation(snapshot,now);
+ assert.equal(valued.state,"FRESH_RUNNING");
+ assert.equal(valued.isCurrent,true);
+ assert.equal(valued.hasRecordedMark,true);
+ assert.equal(valued.openVirtualPosition,true);
+ assert.equal(assessVetoPaperValuation({
+  ...snapshot,status:"PAUSED"
+ },now).state,"PAUSED_OPEN");
+ const flat=assessVetoPaperValuation(run({
+  initial:"1000",equity:"1000",qty:"0",last_price:null
+ }),now);
+ assert.equal(flat.state,"FRESH_RUNNING");
+ assert.equal(flat.openVirtualPosition,false);
+});
+test("missing and malformed SQL numerics never become fabricated Paper values",()=>{
+ for(const bad of [null,undefined,"","  ","NaN","Infinity","-Infinity",
+   {},[],true,false]){
+  for(const field of ["initial","equity","qty"]){
+   const verdict=assessVetoPaperValuation(run({[field]:bad}),now);
+   assert.equal(verdict.hasRecordedMark,false,field+" "+String(bad));
+   assert.equal(verdict.isCurrent,false);
+  }
+ }
+ for(const bad of ["",null,"NaN","Infinity","-10",{},true]){
+  const verdict=assessVetoPaperValuation(run({last_price:bad}),now);
+  assert.equal(verdict.hasRecordedMark,false,"invalid open-position last_price");
+  assert.equal(verdict.openVirtualPosition,true);
+ }
+ assert.equal(assessVetoPaperValuation(run({equity:"-1"}),now)
+  .state,"UNVERIFIED_SNAPSHOT");
+});
