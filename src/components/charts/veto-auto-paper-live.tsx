@@ -190,6 +190,9 @@ function EquityPlot({run,ru}:{run:BotRun;ru:boolean}){
 export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  const [publicRuns,setPublicRuns]=useState<BotRun[]>([]);
+ // Public listings are an independent, optional RPC; stale results must
+ // not remain visible if that particular source stops responding.
+ const [publicRunsUnavailable,setPublicRunsUnavailable]=useState(false);
  const [runs,setRuns]=useState<BotRun[]>([]);
  const [owner,setOwner]=useState<string|null>(null);
  const [selected,setSelected]=useState("observer");
@@ -238,9 +241,16 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setObserver(valid(obs.data)?obs.data:null);
    const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
    if(request!==generation.current)return;
-   if(!publicResult.error){
+   if(publicResult.error){
+     // Keep independent owner-verified private ledger and public observer.
+     // But do not retain the old public list as if its RPC had succeeded.
+     setPublicRuns([]);
+     setPublicRunsUnavailable(true);
+     setSelected(previous=>previous.startsWith("public:")?"observer":previous);
+   }else{
      const values=(publicResult.data as {runs?:unknown}|null)?.runs;
      setPublicRuns(Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===true):[]);
+     setPublicRunsUnavailable(false);
    }
    if(userId){
     const result=await supabase.rpc("veto_chart_paper_dashboard");
@@ -552,6 +562,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
        {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
     </div>
+    {publicRunsUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"
+      role="status" data-paper-public-list="unverified">
+      <ShieldCheck size={15} aria-hidden="true"/>
+      <span>{ru?
+       "Публичные Paper-агенты временно не подтверждены сервером; прежний список скрыт. Личный журнал проверяется отдельно.":
+       "Public Paper agents are temporarily unverified; the previous list is hidden. Your private ledger is verified separately."}</span>
+    </p>}
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
     {!run&&!loading&&<section className="veto-final-paper-empty" role="status"
       data-paper-empty-state={error?"unavailable":"no-verified-run"}
