@@ -298,5 +298,8 @@ test("checkout merchant readiness expires and final orders can be retried safely
  assert.match(checkout,/setOrderRecovery\("checking"\);\s*setRestoreAttempt\(n=>n\+1\);\s*setOrder\(null\)/);
  assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
  assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(checkout,/Check an existing order/);
+ assert.match(checkout,/Retry invoice check/);
+ assert.match(checkout,/Checking your earlier invoice even though new checkout is paused/);
  assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
 });
