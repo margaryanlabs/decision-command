@@ -222,6 +222,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const authDialogRef=useRef<HTMLElement|null>(null);
  const generation=useRef(0);
  const formerOwner=useRef<string|null>(null);
+ // The account URL is an entry hint, not a permanent selection lock.
+ // Remember the last owner+URL hint applied so polling cannot override a
+ // user's later manual bot selection every twenty seconds.
+ const initialRunHintRef=useRef<string|null>(null);
  const refresh=useCallback(async(silent=false)=>{
   const request=++generation.current;
   if(!silent)setLoading(true);
@@ -285,13 +289,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       throw Error("PAPER_UNVERIFIED_DASHBOARD");
     // Empty is valid ONLY when the server returned a verified [] envelope.
     const personal=values as BotRun[];
+    // The hint is not an authorization claim. Accept only a run returned by
+    // this owner's verified dashboard; reapply only when the URL hint changes.
+    const incomingHintKey=userId+"::"+(initialRunId??"");
+    const hintChanged=initialRunHintRef.current!==incomingHintKey;
+    initialRunHintRef.current=incomingHintKey;
     setRuns(personal);
     setSelected(previous=>{
       if(ownerChanged){
         const preferred=personal.find(item=>item.id===initialRunId);
         return preferred?.id??personal[0]?.id??"observer";
       }
-      if(initialRunId&&personal.some(item=>item.id===initialRunId))
+      if(hintChanged&&initialRunId&&personal.some(item=>item.id===initialRunId))
         return initialRunId;
       if(previous.startsWith("public:"))return previous;
       if(personal.some(item=>item.id===previous))return previous;
