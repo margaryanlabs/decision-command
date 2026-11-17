@@ -9,7 +9,7 @@ import {
   ArrowRight,BookOpen,Bot,ChartCandlestick,Clock3,
   LockKeyhole,Radar,ShieldCheck,Wallet,
 } from "lucide-react";
-import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
+import {chartLinkForSavedMarket,chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
 import "./veto-charts-member-command.css";
 
 type Section="bots"|"journal"|"quant"|"exchange"|"membership"|"watch"|"profile"|"watchlist";
@@ -25,8 +25,13 @@ type Props={
 export function VetoChartsMemberCommand({
   ru,email,plan,lastSymbol,lastInterval,favoriteCount,onSection,
 }:Props){
-  const resume=lastSymbol?lastSymbol+" · "+(lastInterval??"4h").toUpperCase():null;
-  const chartHref=lastSymbol?(chartLinkForSavedMarket(lastSymbol)??"/veto-charts"):"/veto-charts";
+  // Do not advertise a last timeframe unless the validated URL preserves it.
+  const marketHref=lastSymbol?chartLinkForSavedMarket(lastSymbol):null;
+  const exactHref=lastSymbol&&lastInterval?chartLinkForSavedWatch(lastSymbol,lastInterval):null;
+  const chartHref=exactHref??marketHref??"/veto-charts";
+  const resume=marketHref&&lastSymbol
+    ?(exactHref&&lastInterval?lastSymbol+" · "+lastInterval.toUpperCase():lastSymbol)
+    :null;
   const actions=[
     {id:"bots",label:ru?"Мои Paper Bots":"My Paper Bots",
       note:ru?"Статус, риск и серверные решения":"Status, risk and server decisions",Icon:Bot},
