@@ -50,3 +50,20 @@ test("member command responsive UI uses one compact design and accessible target
  assert.match(css,/:focus-visible/);
  assert.doesNotMatch(css,/\.v10-chart\s*\{/);
 });
+
+
+test("mobile More menu closes on Escape and outside interaction, with only one exchange action",()=>{
+ const styling=read("src/components/charts/veto-charts-v172-account-workspace.css");
+ assert.match(account,/mobileMoreButtonRef=useRef<HTMLButtonElement\|null>\(null\)/);
+ assert.match(account,/mobileMorePanelRef=useRef<HTMLDivElement\|null>\(null\)/);
+ assert.match(account,/event.key==="Escape"/);
+ assert.match(account,/mobileMoreButtonRef.current\?\.focus\(\)/);
+ assert.match(account,/document.addEventListener\("pointerdown",onPointer\)/);
+ assert.match(account,/document.removeEventListener\("pointerdown",onPointer\)/);
+ assert.match(account,/ref=\{mobileMoreButtonRef\} aria-expanded=\{mobileMore\}/);
+ assert.match(account,/ref=\{mobileMorePanelRef\} id="vc112-mobile-more"/);
+ assert.equal((account.match(/>Подключение биржи<\/button>/g)||[]).length,0);
+ assert.equal((account.match(/<Wallet size=\{18\}\/>Биржи · API<\/button>/g)||[]).length,1);
+ assert.match(styling,/\.vc112-mobile-more :is\(button,a\)\{[\s\S]*?min-height:44px/);
+ assert.match(styling,/background:rgba\(104,26,43,\.36\)/);
+});
