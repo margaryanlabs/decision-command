@@ -1,30 +1,30 @@
-/* V156 palette adjustment: toned-down VETO red on black; no violet, mauve or neon controls. */
+/* BILL-UI-01 / VETO Charts checkout: approved Obsidian, White, Burgundy. */
 /* VETO Charts checkout / Brand Glass V3
- * Exact product palette: src/veto-red-theme.css, V91 landing and V92 auth.
- * Obsidian + neutral titanium + VETO #b34a45; never burgundy/cyan canvas.
+ * Brand palette: #0A0A0C / #F5F5F6 / #681A2B.
+ * Obsidian canvas, Burgundy action surface, pale readable accent labels.
  * Scoped to .vc-billing; no changes to trading views or API behavior.
  */
 .vc-billing {
- --vcb-canvas:#030303;
- --vcb-panel:#0b0b0d;
- --vcb-elevated:#111114;
+ --vcb-canvas:#0A0A0C;
+ --vcb-panel:#121316;
+ --vcb-elevated:#191A1E;
  --vcb-ink:#f7f7f8;
  --vcb-muted:#a7a8ac;
  --vcb-line:rgba(255,255,255,.115);
- --vcb-red:#b34a45;
- --vcb-red-soft:#c47a74;
+ --vcb-red:#681A2B;
+ --vcb-red-soft:#D7A9B7;
  --vcb-success:#83cba8;
  min-height:100dvh;position:relative;isolation:isolate;overflow-x:clip;
  color:var(--vcb-ink);
- background:#030303;
+ background:#0A0A0C;
  background-image:
-   radial-gradient(ellipse 28% 33% at 100% 18%,rgba(179,74,69,.072),transparent 80%),
+   radial-gradient(ellipse 28% 33% at 100% 18%,rgba(104,26,43,.072),transparent 80%),
    radial-gradient(ellipse 33% 28% at 0% 74%,rgba(255,255,255,.018),transparent 79%);
 }
 .vc-billing:before {
  content:"";position:absolute;z-index:0;pointer-events:none;
  top:90px;right:-150px;width:530px;height:570px;
- background:radial-gradient(circle,rgba(179,74,69,.07) 0%,transparent 67%);
+ background:radial-gradient(circle,rgba(104,26,43,.07) 0%,transparent 67%);
  filter:blur(45px);
 }
 .vc-billing:after {content:none}
@@ -45,15 +45,15 @@
 .vc-billing-logo {display:inline-flex!important;align-items:center;gap:10px!important;justify-self:center;
  text-decoration:none;color:#fff!important}
 .vc-billing-logo img {width:36px;height:36px;object-fit:contain;
- filter:drop-shadow(0 0 17px rgba(179,74,69,.2))}
+ filter:drop-shadow(0 0 17px rgba(104,26,43,.2))}
 .vc-billing-logo>span {display:flex;flex-direction:column;gap:2px}
 .vc-billing-logo strong {color:#fff;font-weight:850;letter-spacing:.20em;line-height:1;font-size:18px}
-.vc-billing-logo small {color:var(--vcb-red);font-size:9px;letter-spacing:.29em;font-weight:790;line-height:1.2}
+.vc-billing-logo small {color:var(--vcb-red-soft);font-size:9px;letter-spacing:.29em;font-weight:790;line-height:1.2}
 .vc-billing-header>button {justify-self:end;background:rgba(255,255,255,.035);
  border:1px solid var(--vcb-line);border-radius:9px;color:#e4e4e7;
  min-height:39px;padding-inline:13px;font-weight:740;transition:background .18s,border-color .18s}
-.vc-billing-header>button:hover {background:rgba(179,74,69,.045);
- border-color:rgba(179,74,69,.28)}
+.vc-billing-header>button:hover {background:rgba(104,26,43,.045);
+ border-color:rgba(104,26,43,.28)}
 .vc-billing-progress {max-width:1360px;margin:0 auto;
  padding:27px clamp(18px,4.5vw,66px) 0}
 .vc-billing-progress ol {display:flex;gap:11px;list-style:none;padding:0;margin:0;max-width:680px}
@@ -68,8 +68,8 @@
 }
 .vc-billing-progress li[aria-current=step]{color:#fff}
 .vc-billing-progress li[aria-current=step] b {
- color:var(--vcb-red);background:rgba(179,74,69,.085);border-color:rgba(179,74,69,.45);
- box-shadow:0 0 19px rgba(179,74,69,.09)}
+ color:var(--vcb-red-soft);background:rgba(104,26,43,.085);border-color:rgba(104,26,43,.45);
+ box-shadow:0 0 19px rgba(104,26,43,.09)}
 .vc-billing-progress li[data-completed=true] b {
  color:var(--vcb-success);border-color:rgba(131,203,168,.30);
  background:rgba(131,203,168,.08)}
@@ -79,12 +79,12 @@
 .vc-billing-intro {padding-top:clamp(16px,3vw,40px);min-width:0}
 .vc-billing-intro>small {
  display:inline-flex;gap:9px;align-items:center;
- color:var(--vcb-red);font:760 10px ui-monospace,SFMono-Regular,monospace;letter-spacing:.20em}
+ color:var(--vcb-red-soft);font:760 10px ui-monospace,SFMono-Regular,monospace;letter-spacing:.20em}
 .vc-billing-intro>small:before {
- content:"";width:22px;height:2px;background:var(--vcb-red);box-shadow:0 0 18px rgba(179,74,69,.24)}
+ content:"";width:22px;height:2px;background:var(--vcb-red);box-shadow:0 0 18px rgba(104,26,43,.24)}
 .vc-billing-intro h1 {font-size:clamp(50px,5.8vw,82px);line-height:1.025;
  letter-spacing:-.07em;font-weight:780;margin:26px 0 24px;color:#fff}
-.vc-billing-intro h1 span {display:block;color:var(--vcb-red);
+.vc-billing-intro h1 span {display:block;color:var(--vcb-red-soft);
  background:none;-webkit-text-fill-color:currentColor}
 .vc-billing-intro>p:not(.vc-billing-aside-foot) {font-size:13px;
  line-height:1.85;color:#afb0b5;max-width:455px}
@@ -96,7 +96,7 @@
  border-radius:10px;border:1px solid rgba(255,255,255,.11);
  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
  color:#e3e3e5}
-.vc-billing-intro li:first-child svg {color:var(--vcb-red);background:rgba(179,74,69,.07)}
+.vc-billing-intro li:first-child svg {color:var(--vcb-red-soft);background:rgba(104,26,43,.07)}
 .vc-billing-intro li:last-child svg{color:#d0d0d4}
 .vc-billing-aside-foot {display:flex;gap:10px;align-items:center;
  margin-top:33px;font:710 10px/1.5 ui-monospace,SFMono-Regular,monospace;
@@ -115,16 +115,16 @@
 }
 .vc-billing-card:before {
  content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;
- background:linear-gradient(90deg,transparent 0%,rgba(179,74,69,.75) 29%,rgba(179,74,69,.24) 62%,transparent 96%)
+ background:linear-gradient(90deg,transparent 0%,rgba(104,26,43,.75) 29%,rgba(104,26,43,.24) 62%,transparent 96%)
 }
 .vc-billing-card:after {
  content:"";pointer-events:none;position:absolute;right:-90px;top:-125px;
  width:280px;height:280px;border-radius:50%;z-index:-1;
- background:radial-gradient(circle,rgba(179,74,69,.052),transparent 74%)
+ background:radial-gradient(circle,rgba(104,26,43,.052),transparent 74%)
 }
 .vc-billing-kicker {display:flex;justify-content:space-between;align-items:center;
  gap:12px;padding-bottom:21px;margin-bottom:27px;
- color:var(--vcb-red);font-size:10px;letter-spacing:.17em;
+ color:var(--vcb-red-soft);font-size:10px;letter-spacing:.17em;
  border-bottom:1px solid rgba(255,255,255,.10)}
 .vc-billing-kicker:after {content:"01 / CHARTS";font:730 9px ui-monospace,monospace;
  letter-spacing:.11em;color:#707078}
@@ -138,10 +138,10 @@
  border-radius:9px;color:#aaaab0;min-height:48px;
  font-weight:760;transition:background .18s,color .18s,border-color .18s}
 .vc-billing-segments button[aria-pressed=true] {
- color:#fff;background:rgba(179,74,69,.105);border-color:rgba(179,74,69,.42);
- box-shadow:inset 0 1px rgba(255,255,255,.045),0 0 25px rgba(179,74,69,.06)}
+ color:#fff;background:rgba(104,26,43,.105);border-color:rgba(104,26,43,.42);
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 0 25px rgba(104,26,43,.06)}
 .vc-billing-segments button:hover:not([aria-pressed=true]){color:#fff;background:rgba(255,255,255,.055)}
-.vc-billing-segments small {font-size:11px;color:#cf8078}
+.vc-billing-segments small {font-size:11px;color:#D7A9B7}
 .vc-billing-card label {font-size:11px;color:#bbbcc0;margin:23px 0 9px}
 .vc-billing-card select {border-radius:10px;min-height:52px;
  border-color:rgba(255,255,255,.18);color:#f0f0f2;
@@ -154,26 +154,26 @@
 .vc-billing-total strong {color:#fff;font-size:clamp(35px,3.7vw,48px)}
 .vc-billing-total small {color:#94949a}
 .vc-billing-muted {color:#a7a7ac;font-size:11px;line-height:1.75}
-.vc-billing-primary {min-height:54px;border:1px solid rgba(189,86,81,.50);
- color:#1b0806;font-size:12px;font-weight:830;border-radius:10px;
- background:linear-gradient(115deg,#bd5651,#b34a45 54%,#923a37);
- box-shadow:0 11px 31px rgba(179,74,69,.145),
+.vc-billing-primary {min-height:54px;border:1px solid rgba(162,89,110,.55);
+ color:#F5F5F6;font-size:12px;font-weight:830;border-radius:10px;
+ background:#681A2B;
+ box-shadow:0 11px 31px rgba(104,26,43,.145),
   inset 0 1px 0 rgba(255,255,255,.29);
  transition:transform .18s,box-shadow .18s,filter .18s}
 .vc-billing-primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.065);
- box-shadow:0 16px 35px rgba(179,74,69,.20)}
+ box-shadow:0 16px 35px rgba(104,26,43,.20)}
 .vc-billing-primary:disabled {opacity:.54;cursor:not-allowed;box-shadow:none}
 .vc-billing-check {
  min-height:49px;border:1px solid rgba(255,255,255,.19);color:#f6f6f6;
  background:rgba(255,255,255,.06);border-radius:10px}
-.vc-billing-check:hover:not(:disabled){background:rgba(179,74,69,.055);border-color:rgba(179,74,69,.30)}
+.vc-billing-check:hover:not(:disabled){background:rgba(104,26,43,.055);border-color:rgba(104,26,43,.30)}
 .vc-billing-locked {margin:0;text-align:left;padding:0;color:#e7e7e9}
 .vc-billing-locked>svg {display:none}
 .vc-billing-locked p {font-size:12px;line-height:1.8;color:#aaaab1}
 .vc-billing-gate {display:inline-flex;gap:7px;align-items:center;margin:4px 0 12px;
- padding:7px 10px;border-radius:7px;border:1px solid rgba(179,74,69,.3);
- background:rgba(179,74,69,.06);font:750 9px/1.4 ui-monospace,monospace;
- letter-spacing:.07em;color:#ff8b77}
+ padding:7px 10px;border-radius:7px;border:1px solid rgba(104,26,43,.3);
+ background:rgba(104,26,43,.06);font:750 9px/1.4 ui-monospace,monospace;
+ letter-spacing:.07em;color:#F4D4DD}
 .vc-billing-gate svg {width:13px;height:13px}
 .vc-billing-preview-lead {margin-bottom:16px}
 .vc-billing-preview-price {display:flex;align-items:end;justify-content:space-between;
@@ -196,11 +196,11 @@
  border-radius:12px;padding:17px;border:1px solid rgba(255,255,255,.17);
  background:rgba(0,0,0,.52)}
 .vc-billing-address code{color:#fff;font-size:12px}
-.vc-billing-address button {border-radius:9px;border-color:rgba(179,74,69,.26);
- color:var(--vcb-red-soft);background:rgba(179,74,69,.065)}
-.vc-billing-warning {color:#f1b9b1;background:rgba(179,74,69,.047);
- padding:12px;border:1px solid rgba(179,74,69,.13);border-radius:10px}
-.vc-billing-warning svg {color:#ff806d}
+.vc-billing-address button {border-radius:9px;border-color:rgba(104,26,43,.26);
+ color:var(--vcb-red-soft);background:rgba(104,26,43,.065)}
+.vc-billing-warning {color:#f1b9b1;background:rgba(104,26,43,.047);
+ padding:12px;border:1px solid rgba(104,26,43,.13);border-radius:10px}
+.vc-billing-warning svg {color:#D7A9B7}
 .vc-billing-orderid {color:#85858b}
 .vc-billing-return {color:var(--vcb-red-soft)!important}
 .vc-billing-paid {
@@ -208,13 +208,13 @@
  border:1px solid rgba(131,203,168,.31);border-radius:12px}
 .vc-billing-paid svg {color:var(--vcb-success)}
 .vc-billing-paid p{color:#d7eee2}
-.vc-billing-locked a,.vc-billing-paid a {border-color:rgba(179,74,69,.25);
- background:rgba(179,74,69,.075);color:#f8f8fa}
-.vc-billing-error{background:rgba(179,74,69,.095);
- border-color:rgba(179,74,69,.30);color:#ffd8d1}
+.vc-billing-locked a,.vc-billing-paid a {border-color:rgba(104,26,43,.25);
+ background:rgba(104,26,43,.075);color:#f8f8fa}
+.vc-billing-error{background:rgba(104,26,43,.095);
+ border-color:rgba(104,26,43,.30);color:#ffd8d1}
 .vc-billing-footer {max-width:1360px;color:#8b8b90;border-top-color:var(--vcb-line);
  padding-bottom:24px}
-.vc-billing-footer a{color:#ff8976}
+.vc-billing-footer a{color:#D7A9B7}
 @media(max-width:920px) {
  .vc-billing-layout{grid-template-columns:1fr;gap:23px;padding-top:34px}
  .vc-billing-intro{padding-top:4px}
