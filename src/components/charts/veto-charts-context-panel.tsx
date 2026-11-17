@@ -137,7 +137,13 @@ export function VetoChartsContextPanel({
     const tick = () => { if (document.visibilityState === "visible") setReviewClock(Date.now()); };
     tick();
     const timer = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(timer);
+    // Resume the review clock immediately when a suspended Android tab
+    // becomes visible; no background data fetch or price inference.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [open, space, tab, context.selectedObjectId, context.replaying]);
   const eventStudy =
     selected && context.result.status === "READY"
@@ -1072,7 +1078,7 @@ export function VetoChartsContextPanel({
                     <Clock3 size={15} aria-hidden="true"/>
                     <span>{ru ? "СРОК ПРИМЕНИМОСТИ · ЗАКРЫТЫЕ СВЕЧИ" : "VALIDITY WINDOW · CLOSED BARS"}</span>
                   </div>
-                  <strong>{objectReview.state === "REPLAY_ONLY"
+                  <strong role="status" aria-live="polite">{objectReview.state === "REPLAY_ONLY"
                     ? (ru ? "Только исторический срез" : "Historical slice only")
                     : objectReview.state === "REVIEW_DUE"
                     ? (ru ? "Пора проверить следующий закрытый бар" : "Next closed-bar review is due")
