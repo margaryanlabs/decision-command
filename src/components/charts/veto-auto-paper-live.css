@@ -140,6 +140,18 @@
  width:44px;height:44px;min-width:44px;min-height:44px;background:var(--v19-control);border:1px solid var(--v19-line-strong);
  color:var(--v19-text);border-radius:7px}
 .v75-drawer label{display:block;margin:16px 0}
+/* Semantically grouped Paper controls: never nest clickable buttons in a label. */
+.v75-drawer .v75-select-group{
+ box-sizing:border-box;display:block;min-width:0;width:100%;
+ border:0;margin:16px 0;padding:0;
+}
+.v75-drawer .v75-select-group>legend{
+ display:block;float:none;width:100%;max-width:100%;padding:0;margin:0 0 9px;
+ color:var(--v19-text);font-size:11px;font-weight:680;line-height:1.5;
+}
+.v75-drawer .v75-select-group .v75-choice{min-width:0;max-width:100%}
+.v75-drawer .v75-select-group button{touch-action:manipulation}
+
 .v75-drawer label>span{display:block;font-size:11px;font-weight:680;margin-bottom:9px}
 .v75-drawer input,.v75-login input{width:100%;min-height:43px;padding:10px 11px;
  border:1px solid var(--v19-line-strong);border-radius:7px;
@@ -212,6 +224,25 @@
   border:1px solid var(--v19-line-strong)}
  .v75-shade{align-items:end}
 }
+/* Fold-width risk selector: complete names and levels, not three clipped chips.
+ * Larger displays keep the compact 3-column selector. */
+@media(max-width:480px){
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice{
+  grid-template-columns:minmax(0,1fr);gap:7px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;justify-items:stretch;text-align:left;gap:8px;
+  min-width:0;min-height:50px;padding:11px 12px;border-radius:9px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button b{
+  min-width:0;text-align:left;font-size:11px;overflow-wrap:anywhere;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+  text-align:right;white-space:nowrap;font-size:10px;
+ }
+}
+
 @media(prefers-reduced-motion:reduce){.v75-market-head{animation:none}}
 
 
