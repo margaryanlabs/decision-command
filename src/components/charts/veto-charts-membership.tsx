@@ -3,6 +3,8 @@ import {useEffect,useState} from "react";
 import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
  Globe2,LockKeyhole,ShieldCheck,Sparkles,Users,ChartCandlestick,Bot,CreditCard} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
+import {availableChartsStorefrontPlans,parseChartsCheckoutAvailability,
+ type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {chartsContextCopy,CHARTS_CONTEXT_LAUNCH_STATE} from "@/domain/veto-charts-context-tiers";
 import {useI18n} from "@/lib/i18n";
@@ -146,15 +148,15 @@ export function VetoChartsMembership(){
  const [contextPlan,setContextPlan]=useState<ChartsPlanId>("FREE");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
- const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<"PLUS"|"PRO"|"HELIX">>([]);
+ const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<EnabledChartsCheckoutPlan>>([]);
  useEffect(()=>{
   let active=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
-   .then(async r=>r.ok?await r.json() as {ready?:boolean;plans?:string[]}:null)
+   .then(async r=>r.ok?await r.json() as unknown:null)
     .then(r=>{if(active){
-     setPaymentsReady(r?.ready===true);
-     setAvailablePlans(r?.ready===true&&Array.isArray(r.plans)
-      ?r.plans.filter((p):p is "PLUS"|"PRO"|"HELIX"=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);
+     const allowed=parseChartsCheckoutAvailability(r);
+     setAvailablePlans(allowed);
+     setPaymentsReady(allowed.length>0);
     }})
     .catch(()=>{if(active){setPaymentsReady(false);setAvailablePlans([]);}});
   return()=>{active=false;};
@@ -172,11 +174,15 @@ export function VetoChartsMembership(){
   return()=>{alive=false;subscription.unsubscribe();};
  },[]);
  const ru=locale==="ru",t=C[locale],accountPath=signedIn?"/account":existingOnly?"/login":"/register";
+ // HELIX can be enabled independently; do not call this Charts storefront
+ // purchasable or claim PLUS/PRO checkout unless those exact SKUs are ready.
+ const chartsCheckoutPlans=availableChartsStorefrontPlans(availablePlans);
+ const chartsCheckoutReady=paymentsReady&&chartsCheckoutPlans.length>0;
  function switchLocale(){
   const next=ru?"en":"ru";setLocale(next);
   try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
  }
- return <div className="vc-money" lang={locale} data-charts-commerce={paymentsReady?"live-membership":"premium-preview"}>
+ return <div className="vc-money" lang={locale} data-charts-commerce={chartsCheckoutReady?"live-membership":"premium-preview"}>
   <div className="vc-money-ticker"><span><i aria-hidden="true"/> VETO CHARTS / MARGARYAN LABS</span><span>EXPLAIN <b>·</b> CHALLENGE <b>·</b> DECIDE</span></div>
   <header className="vc-money-nav">
    <a className="vc-money-logo" href="/" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
@@ -326,8 +332,10 @@ export function VetoChartsMembership(){
     </div>
    </section>
    <section className="vc-money-faq"><div><span className="vc-money-kicker"><CircleHelp size={15}/>{t.faqKicker}</span><h2>{t.faqTitle}</h2></div>
-    <div className="vc-money-faq-questions">{t.faq.map(f=><details key={f.q}><summary>{f.q}<ChevronRight size={17}/></summary><p>{paymentsReady&&t.faq[1]===f
-       ?(ru?"Оплата Plus и Pro доступна через серверный NOWPayments. Продление только вручную.":"Plus and Pro can be purchased via server-verified NOWPayments. Renewals are manual.")
+    <div className="vc-money-faq-questions">{t.faq.map((f,index)=><details key={f.q}><summary>{f.q}<ChevronRight size={17}/></summary><p>{index===1&&chartsCheckoutReady
+       ?(ru
+         ?"Оплата доступна только для: "+chartsCheckoutPlans.join(", ")+". Платёж разовый за выбранный период, без автосписаний."
+         :"Checkout is enabled only for: "+chartsCheckoutPlans.join(", ")+". Payment is one-time for the selected period, with no automatic charge.")
        :f.a}</p></details>)}</div>
    </section>
    <div className="vc-money-disclaimer"><ShieldCheck size={22}/><div><strong>{t.disclaimerTitle}</strong><p>{t.disclaimer}</p></div></div>
