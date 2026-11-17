@@ -18,9 +18,11 @@ const nonNegative=(v:unknown)=>number(v)&&Number(v)>=0;
 const positive=(v:unknown)=>number(v)&&Number(v)>0;
 
 /** Check the RPC envelope. Missing / malformed `runs` is not an empty account. */
-export function isPaperRunsEnvelope(v:unknown):v is {runs:unknown[]} {
- return object(v)&&v.mode==="FORWARD_PAPER"&&
-  Array.isArray(v.runs);
+export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {runs:unknown[]} {
+ // Dashboard includes the mode discriminator, whereas the older public
+ // Arena RPC deliberately returns only {runs:[...]}.
+ return object(v)&&Array.isArray(v.runs)&&
+  (kind==="private"?v.mode==="FORWARD_PAPER":v.mode===undefined);
 }
 
 /** Check nested ledger rows before React reads fields or charts render prices. */
