@@ -397,8 +397,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    aria-label={ru?"Закрыть":"Close"}/>}
   <section className="v74-at-panel" ref={paperPanelRef} tabIndex={-1} role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
-     <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>AUTO TRADE</strong>
-    </div><div className="v74-at-header-right"><span className="v74-at-private">SERVER PAPER / V75</span>
+     <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>PAPER BOT</strong>
+    </div><div className="v74-at-header-right"><span className="v74-at-private">{ru?"ВИРТУАЛЬНО · PAPER ONLY":"VIRTUAL · PAPER ONLY"}</span>
      {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":controlledAccountAccess?"/login/":"/register/"}>
        <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
      </a>}
@@ -408,11 +408,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <div className="v74-at-scroll">
     <div className="v75-title-bar">
      <div><span>VETO CHARTS / FORWARD PAPER</span>
-      <h1 id="v75-title">AUTO TRADE <small> / LIVE PAPER</small></h1>
+      <h1 id="v75-title">PAPER BOT <small> / FORWARD ONLY</small></h1>
       <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
      </div>
      <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
-      <span className="locked"><LockKeyhole size={14}/> REAL TRADING <small>SOON</small></span></div>
+      <span className="locked"><LockKeyhole size={14}/>{ru?"РЕАЛЬНЫЕ ОРДЕРА":"LIVE ORDERS"} <small>{ru?"ЗАКРЫТО":"DISABLED"}</small></span></div>
     </div>
     {membershipMilestone&&<section className="vc-commerce-paper-milestone" aria-label={ru?"Ваш прогресс Paper Trading":"Your Paper Trading progress"} data-charts-paper-milestone="verified">
       <div><small>VETO / VERIFIED PAPER EXPERIENCE</small>
@@ -468,7 +468,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     </section>}
     <div className="v75-select-run">
      <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
-      <Eye size={16}/>{ru?"VETO Fusion · VP-01":"VETO Fusion · VP-01"}
+      <Eye size={16}/>{ru?"VETO Fusion · исследование":"VETO Fusion · research"}
      </button>
      {publicRuns.filter(r=>r.id!==observer?.id).map(r=><button type="button"
       className="v75-public-arena-agent" key={r.id}
@@ -510,7 +510,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
        <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
       </button>}
-      <button type="button" className="v75-reload" aria-label="Refresh" onClick={()=>void refresh()}><RefreshCw size={17}/></button>
+      <button type="button" className="v75-reload" aria-label={ru?"Обновить Paper-журнал":"Refresh Paper ledger"} onClick={()=>void refresh()}><RefreshCw size={17}/></button>
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
      </div>
     </div>
@@ -542,7 +542,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      </div>}
     <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
       <div className="v75-engine-title">
-       <div><small>VETO / PAPER ENGINE 01</small>
+       <div><small>VETO / PAPER ENGINE</small>
         <strong>{ru?"Решения под контролем доказательств":"Evidence-governed autonomous paper"}</strong>
        </div><span className="v75-engine-build">FORWARD ONLY · RESEARCH ADAPTER</span>
       </div>
