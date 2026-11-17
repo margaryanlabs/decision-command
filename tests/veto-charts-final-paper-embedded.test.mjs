@@ -318,3 +318,25 @@ test("public agents RPC failure hides stale agent options without revoking verif
  assert.match(css,/border-left:3px solid #8C5264/);
  assert.match(css,/@media\(max-width:660px\)/);
 });
+
+
+test("late Paper control response cannot select an old owner's bot after sign-out or A/B switch",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const controlStart=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const controlEnd=paper.indexOf("async function sendMagicLink()",controlStart);
+ assert.ok(controlStart>0&&controlEnd>controlStart);
+ const command=paper.slice(controlStart,controlEnd);
+ assert.match(command,/const commandOwner=owner/);
+ assert.match(command,/supabase\.rpc\("veto_chart_paper_control"/);
+ assert.match(command,/if\(formerOwner\.current!==commandOwner\)return/);
+ assert.match(command,/const verifiedControlUser=await supabase\.auth\.getUser\(\)/);
+ assert.match(command,/verifiedControlUser\.data\.user\?\.id!==commandOwner/);
+ const fetch=command.indexOf('supabase.rpc("veto_chart_paper_control"');
+ const check=command.indexOf("const verifiedControlUser=await supabase.auth.getUser()");
+ const commit=command.indexOf("setSelected((data as {id:string}).id)");
+ assert.ok(fetch<check&&check<commit,"No control response is applied before an identity recheck");
+ assert.match(command,/formerOwner\.current!==commandOwner\)return/);
+ assert.match(command,/if\(readUnavailable\)\{/);
+ // These controls are VIRTUAL Paper only; the prior backend RPC is unchanged.
+ assert.doesNotMatch(command,/placeOrder|sendTransaction|exchangeOrder/i);
+});
