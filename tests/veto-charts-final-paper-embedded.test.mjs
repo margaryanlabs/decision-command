@@ -428,3 +428,25 @@ test("Private and public Paper UI requires fully validated source rows before cl
  assert.doesNotMatch(paper,/Waiting for market signal/);
  assert.match(paper,/No verified Paper server decision/);
 });
+
+
+test("public observer failure does not prevent private Paper ledger access",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const begin=paper.indexOf('const obs=await supabase.rpc("veto_chart_paper_observer")');
+ const end=paper.indexOf('const publicResult=await supabase.rpc("veto_chart_paper_public_runs")',begin);
+ assert.ok(begin>0&&end>begin);
+ const observer=paper.slice(begin,end);
+ assert.match(paper,/const \[observerUnavailable,setObserverUnavailable\]=useState\(false\)/);
+ assert.match(observer,/sentinel\?\.status==="UNAVAILABLE"&&sentinel\?\.mode==="FORWARD_PAPER"/);
+ assert.match(observer,/const observerRun=valid\(obs\.data\)&&obs\.data\.public_observer===true\?obs\.data:null/);
+ assert.match(observer,/if\(obs\.error\|\|\(!noObserver&&!observerRun\)\)/);
+ assert.match(observer,/setObserver\(null\)/);
+ assert.match(observer,/setObserverUnavailable\(true\)/);
+ assert.match(observer,/setObserver\(observerRun\)/);
+ assert.match(observer,/setObserverUnavailable\(false\)/);
+ assert.doesNotMatch(observer,/throw obs\.error/);
+ assert.doesNotMatch(observer,/setRuns\(\[\]\)/);
+ assert.match(paper,/observerUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"/);
+ assert.match(paper,/data-paper-observer="unverified"/);
+ assert.match(paper,/Personal server ledgers are loaded separately/);
+});
