@@ -134,3 +134,39 @@ test("mobile landing navigation has four reachable primary destinations, not dup
  assert.match(final,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(final,/min-height:44px;display:flex;flex-direction:column/);
 });
+
+
+test("final landing motion is viewport-scoped and safe when motion or IO is unavailable",()=>{
+ const finalCss=read("src/components/charts/veto-charts-v109-cinematic-research.css");
+ const motionCss=finalCss.slice(finalCss.indexOf("/* FINAL / Evidence-led motion language."));
+ assert.ok(motionCss.length>5000,"landing cinematic motion module must be present");
+ assert.match(landing,/useRef<HTMLDivElement\|null>\(null\)/);
+ assert.match(landing,/const observer=new IntersectionObserver\(entries=>/);
+ assert.match(landing,/typeof IntersectionObserver==="undefined"\)return/);
+ assert.match(landing,/window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)return/);
+ assert.match(landing,/observer\.unobserve\(entry\.target\)/);
+ assert.match(landing,/getBoundingClientRect\(\)/);
+ assert.match(landing,/host\.setAttribute\("data-veto-motion","ready"\)/);
+ assert.match(landing,/return\(\)=>observer\.disconnect\(\)/);
+ assert.equal((landing.match(/data-veto-reveal="/g)||[]).length,6);
+ for(const section of ["capabilities","workflow","decision","paper-helix","platform","final"]){
+  assert.ok(landing.includes('data-veto-reveal="'+section+'"'),section+" remains a real section");
+ }
+ assert.match(motionCss,/\[data-veto-motion="ready"\] \[data-veto-reveal\]:not\(\[data-veto-visible\]\)/);
+ assert.match(motionCss,/opacity:0;transform:translate3d\(0,25px,0\)/);
+ assert.match(motionCss,/@media\(max-width:850px\)/);
+ assert.match(motionCss,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(motionCss,/opacity:1!important;transform:none!important;transition:none!important/);
+ assert.match(motionCss, /@keyframes vcFinalHeroArrive/);
+ assert.match(motionCss, /@keyframes vcFinalTerminalArrive/);
+ assert.doesNotMatch(motionCss,/filter:brightness|backdrop-filter|WebGL/i);
+});
+test("preview keeps virtual evidence honesty and bearish candles red while decorative scan is burgundy",()=>{
+ assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
+ assert.match(chart,/stroke="#A36A7B" strokeWidth="1"/);
+ assert.match(chart,/fill="#A36A7B" opacity=".08"/);
+ assert.match(chart,/data-v87-motion-chart="true"/);
+ assert.match(chart,/prefers-reduced-motion: reduce/);
+ assert.match(chart,/if\(!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion\)return/);
+ assert.doesNotMatch(chart,/WebSocket\(|Math\.random\(/);
+});
