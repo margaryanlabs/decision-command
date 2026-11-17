@@ -15,8 +15,11 @@ export async function withPaperReadDeadline<T>(
  let timer:ReturnType<typeof setTimeout>|null=null;
  const deadline=new Promise<never>((_resolve,reject)=>{
   timer=setTimeout(()=>{
-   controller.abort();
+   // Resolve the race as a known timeout BEFORE abort can cause the
+   // transport to reject with a provider-specific AbortError. This keeps
+   // uncertain command outcomes classified consistently.
    reject(Error("PAPER_READ_TIMED_OUT"));
+   controller.abort();
   },timeoutMs);
  });
  try{
