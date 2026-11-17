@@ -42,6 +42,9 @@ type Props={ru:boolean;onClose:()=>void;initialSymbol?:string;embedded?:boolean;
 const fmt=(v:unknown)=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?
  new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(v)):"—";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
+// Zero is legitimate only when explicitly recorded. Missing/null/empty values
+// must never be silently coerced into a reported zero by Number(null).
+const hasPaperNumber=(v:unknown):boolean=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
 const clock=(v:string|null|undefined,ru:boolean)=>v?
  new Date(v).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
 const valid=(v:unknown):v is BotRun=>{
@@ -641,13 +644,20 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     </div>
     <div className="v75-stat-grid">
      <div><small>REALIZED P&L</small><b data-pnl={run?(num(run.realized)>=0?"up":"down"):undefined}>
-       {run&&Number.isFinite(Number(run.realized))?fmt(run.realized):"—"}</b></div>
-     <div><small>WIN RATE</small><b>{rate===null?"—":rate.toFixed(1)+"%"}</b></div>
-     <div><small>POSITION</small><b>{run&&Number.isFinite(Number(run.qty))?
+       {run&&hasPaperNumber(run.realized)?fmt(run.realized):"—"}</b></div>
+     <div><small>{ru?"WIN RATE · ЗАГРУЖЕНО":"WIN RATE · LOADED"}</small>
+      <b>{rate===null?"—":rate.toFixed(1)+"%"}</b></div>
+     <div><small>POSITION</small><b>{run&&hasPaperNumber(run.qty)?
       (num(run.qty)>0?"LONG / OPEN":"FLAT"):"—"}</b></div>
-     <div><small>MAX DRAWDOWN</small><b>{run&&Number.isFinite(Number(run.high_water))
-      &&num(run.high_water)>0?dd.toFixed(2)+"%":"—"}</b></div>
+     <div><small>{ru?"ТЕКУЩАЯ ПРОСАДКА":"CURRENT DRAWDOWN"}</small><b>{run&&hasPaperNumber(run.high_water)&&num(run.high_water)>0
+      &&hasPaperNumber(run.equity)?dd.toFixed(2)+"%":"—"}</b></div>
     </div>
+    {run&&<p className="veto-final-paper-metric-method" data-paper-metric-scope="recorded">
+      <ShieldCheck size={14} aria-hidden="true"/>
+      {ru?
+       "Win rate рассчитан по загруженным закрытым виртуальным исполнениям, не обязательно за всю историю. Просадка — текущее изменение относительно серверного максимума капитала, а не максимальная историческая просадка.":
+       "Win rate uses loaded closed virtual fills, not necessarily the full history. Drawdown is the current distance from recorded peak equity, not the maximum historical drawdown."}
+    </p>}
     <div className="v75-panels">
      <section><div className="v75-panel-title">01 / EQUITY <Activity size={15}/></div>
       <h3>{ru?"Кривая серверного капитала":"Observed Paper equity"}</h3>
