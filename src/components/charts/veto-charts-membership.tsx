@@ -178,6 +178,13 @@ export function VetoChartsMembership(){
  // purchasable or claim PLUS/PRO checkout unless those exact SKUs are ready.
  const chartsCheckoutPlans=availableChartsStorefrontPlans(availablePlans);
  const chartsCheckoutReady=paymentsReady&&chartsCheckoutPlans.length>0;
+ // Copy and purchase buttons must describe the same exact server-advertised SKUs.
+ // A HELIX-only launch is not a Charts Plus/Pro storefront launch.
+ const pricingDescription=chartsCheckoutReady
+  ?(ru
+    ?"Сейчас к оформлению доступны только: "+chartsCheckoutPlans.join(", ")+". Все остальные планы остаются предварительными. Продление оплачивается вручную."
+    :"Available for purchase now: "+chartsCheckoutPlans.join(", ")+". All other tiers remain proposals. Renewals require a new manual payment.")
+  :t.pricingBody;
  function switchLocale(){
   const next=ru?"en":"ru";setLocale(next);
   try{window.localStorage.setItem("veto.charts.locale",next);}catch{}
@@ -238,7 +245,7 @@ export function VetoChartsMembership(){
    </section>
 
    <section className="vc-money-pricing" id="vc-money-plans">
-    <div className="vc-money-pricing-title"><div><span className="vc-money-kicker">{t.pricingKicker}</span><h2>{t.pricingTitle}</h2><p>{t.pricingBody}</p></div>
+    <div className="vc-money-pricing-title"><div><span className="vc-money-kicker">{t.pricingKicker}</span><h2>{t.pricingTitle}</h2><p>{pricingDescription}</p></div>
      <div className="vc-money-cycle" role="group" aria-label={ru?"Период":"Billing period"}>
       <button aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{t.monthly}</button>
       <button aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{t.yearly}<small>{t.annualNote}</small></button>
