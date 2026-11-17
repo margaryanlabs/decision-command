@@ -547,3 +547,23 @@
 @media(prefers-reduced-motion:reduce){
  .vc73-auth.vc111-auth .vc111-resume{transition:none}
 }
+
+
+/* Fold mobile dock: narrow localized labels must wrap inside five safe cells.
+ * Keep every target reachable by keyboard and touch without page-wide scroll. */
+@media(max-width:700px){
+ .vc73-auth.vc111-auth .vc111-mobile-nav{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  padding-inline:max(7px,env(safe-area-inset-left))
+                 max(7px,env(safe-area-inset-right));
+ }
+ .vc73-auth.vc111-auth .vc111-mobile-nav :is(button,a){
+  box-sizing:border-box;min-width:0;max-width:100%;
+  min-height:48px;padding:5px 2px;text-align:center;
+  overflow-wrap:anywhere;line-height:1.2;
+ }
+ .vc73-auth.vc111-auth .vc112-mobile-more button svg,
+ .vc73-auth.vc111-auth .vc112-mobile-more > a[href="/eye-lite"] svg{
+  color:#D7A9B7;
+ }
+}
