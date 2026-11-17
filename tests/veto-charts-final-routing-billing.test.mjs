@@ -205,6 +205,7 @@ test("Pricing cards stay compact and sale copy matches enabled SKUs",()=>{
  assert.match(css,/P0 PRICING DENSITY/);
  assert.match(css,/\.vc-money \.vc-money-plan\{[\s\S]*?min-width:0;min-height:0/);
  assert.match(css,/\.vc-money \.vc-money-plan-button\{[\s\S]*?min-height:48px;font-size:13px/);
+ assert.match(css,/margin:0 calc\(0px - var\(--vc-price-pad\)\) 12px/);
  assert.match(css,/\.vc-money \.vc-money-plan li\{font-size:13px/);
  assert.match(css,/@media\(max-width:620px\)\{[\s\S]*?\.vc-money \.vc-money-grid\{grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/--vcm-accent:#681A2B/);
