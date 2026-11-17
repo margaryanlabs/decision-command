@@ -29,6 +29,7 @@ import {
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
+import { evaluateVetoChartObjectReview } from "@/domain/veto-charts-object-review";
 import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
 import { explainV95ChartObject } from "@/domain/veto-charts-v95-rationale";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
@@ -127,10 +128,31 @@ export function VetoChartsContextPanel({
     asOf: context.asOf, status: context.result.status,
     symbol: context.symbol, interval: context.interval,
   }, ru);
+  // The object review clock affects labels only, never candle admission,
+  // trading or Time Machine. It ticks only while inspecting Evidence.
+  const [reviewClock, setReviewClock] = useState(0);
+  useEffect(() => {
+    if (!open || space !== "charts" || tab !== "evidence" ||
+        context.selectedObjectId == null || context.replaying) return;
+    const tick = () => { if (document.visibilityState === "visible") setReviewClock(Date.now()); };
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, [open, space, tab, context.selectedObjectId, context.replaying]);
   const eventStudy =
     selected && context.result.status === "READY"
       ? buildChartEventStudy(selected, context.result.rows)
       : null;
+  const objectReview = selected ? evaluateVetoChartObjectReview({
+    interval: context.interval,
+    objectAsOf: selected.asOf,
+    sliceAsOf: context.asOf,
+    confirmedAt: selected.confirmedAt,
+    lastCloseTime: context.result.lastCloseTime,
+    sourceStatus: context.result.status,
+    replaying: context.replaying,
+    nowMs: reviewClock,
+  }) : null;
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
@@ -1032,6 +1054,44 @@ export function VetoChartsContextPanel({
                 <strong>{fmt(selected.price)}</strong>
                 <small>{selected.state}</small>
               </div>
+              {objectReview && (
+                <section className="veto-final-evidence-review"
+                  data-veto-object-review
+                  data-veto-review-state={objectReview.state}
+                  aria-label={ru ? "Временная применимость построения" : "Construction validity in time"}>
+                  <div className="veto-final-evidence-review__eyebrow">
+                    <Clock3 size={15} aria-hidden="true"/>
+                    <span>{ru ? "СРОК ПРИМЕНИМОСТИ · ЗАКРЫТЫЕ СВЕЧИ" : "VALIDITY WINDOW · CLOSED BARS"}</span>
+                  </div>
+                  <strong>{objectReview.state === "REPLAY_ONLY"
+                    ? (ru ? "Только исторический срез" : "Historical slice only")
+                    : objectReview.state === "REVIEW_DUE"
+                    ? (ru ? "Пора проверить следующий закрытый бар" : "Next closed-bar review is due")
+                    : objectReview.state === "BOUND_TO_SLICE"
+                    ? (ru ? "Статус относится только к этому срезу" : "Status applies only to this slice")
+                    : (ru ? "Актуальность объекта не подтверждена" : "Object currency is unverified")}</strong>
+                  <dl>
+                    <div><dt>{ru ? "ПОСЛЕДНЯЯ ДОСТУПНАЯ СВЕЧА" : "LAST AVAILABLE CLOSED BAR"}</dt>
+                      <dd>{objectReview.lastClosedAtMs != null
+                        ? date(objectReview.lastClosedAtMs, ru) : "—"}</dd></div>
+                    <div><dt>{ru ? "СЛЕДУЮЩАЯ ПЛАНОВАЯ ПРОВЕРКА" : "NEXT SCHEDULED REVIEW"}</dt>
+                      <dd>{objectReview.nextExpectedCloseAtMs != null
+                        ? date(objectReview.nextExpectedCloseAtMs, ru)
+                        : (ru ? "Не подтверждена" : "Unverified")}</dd></div>
+                  </dl>
+                  <p>{objectReview.state === "REPLAY_ONLY"
+                    ? (ru ? "Time Machine ограничена выбранными историческими свечами. Будущая свеча и её результат не используются."
+                          : "Time Machine is limited to this historic candle prefix. Future bars and outcomes are not used.")
+                    : objectReview.state === "REVIEW_DUE"
+                    ? (ru ? "Расчётная граница следующей свечи наступила. Пока источник не подтвердит новый закрытый бар, текущий статус линии не перепроверен."
+                          : "The next bar boundary has passed. Until the source confirms a new closed bar, this construction has not been rechecked.")
+                    : objectReview.state === "BOUND_TO_SLICE"
+                    ? (ru ? "Время следующей свечи расчётное, не подтверждённое наблюдение. При новом закрытом баре требуется повторный анализ."
+                          : "Next-bar time is an estimate, not a recorded observation. Recompute when a new closed bar arrives.")
+                    : (ru ? "Нет достаточного подтверждения времени или источника. Статус нельзя считать действующим live-сигналом."
+                          : "Time or source evidence is insufficient. Do not interpret this state as a live signal.")}</p>
+                </section>
+              )}
               <dl className="v11-passport-summary">
                 <div>
                   <dt>{ru ? "ПОДТВЕРЖДЕНИЕ" : "CONFIRMATION"}</dt>
