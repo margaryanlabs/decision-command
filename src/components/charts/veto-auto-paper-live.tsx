@@ -367,13 +367,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const fill=run?.fills.find(f=>f.id===picked)??run?.fills[0]??null;
  const amount=Number(capital);
  const validAmount=Number.isFinite(amount)&&amount>=1&&amount<=1000000000000;
- const hypothesis=hypothesisMeta[run?.strategy??"VETO_GUARDED"]??hypothesisMeta['VETO_GUARDED']!;
+ const hypothesis=run?hypothesisMeta[run.strategy]??null:null;
  const rationale=run?.last_reason??"";
  // Free-text reason strings are not signed, versioned evidence receipts.
  // Do not promote quality/confidence numbers parsed from a note to verified scores.
  // Preserve the raw reason in the server decision log until a validated receipt exists.
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
- const riskProfile=riskSummary[run?.risk_mode??"balanced"]??riskSummary['balanced']!;
+ const riskProfile=run?riskSummary[run.risk_mode]??null:null;
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
@@ -586,8 +586,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </div>
       <div className="v75-engine-metrics">
        <div><span>{ru?"Гипотеза":"Hypothesis"}</span>
-        <strong>{run?hypothesis.id+" · "+(ru?hypothesis.ru:hypothesis.en):"—"}</strong>
-        <small>{run?(ru?hypothesis.ruleRu:hypothesis.ruleEn):
+        <strong>{run&&hypothesis?hypothesis.id+" · "+(ru?hypothesis.ru:hypothesis.en):"—"}</strong>
+        <small>{run?(hypothesis?(ru?hypothesis.ruleRu:hypothesis.ruleEn):
+          (ru?"Протокол не подтверждён записью сервера":"Unrecognized server strategy protocol")):
           (ru?"Сначала нужен серверный Paper-запуск":"Awaiting a server Paper run")}</small>
        </div>
        <div><span>{ru?"Рыночный режим":"Market regime"}</span>
@@ -603,9 +604,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         <small>{ru?"Без подтверждённого метода расчёта":"No verified scoring method"}</small>
        </div>
        <div><span>{ru?"Риск и экспозиция":"Risk budget"}</span>
-        <strong>{run?(ru?riskProfile.ru:riskProfile.en)+" · "+risks[run.risk_mode]:"—"}</strong>
-        <small>{run?"STOP "+riskProfile.stop+" · TARGET "+riskProfile.target:
-         (ru?"Риск-мандат не получен":"Risk mandate not received")}</small>
+        <strong>{run&&riskProfile?(ru?riskProfile.ru:riskProfile.en)+" · "+risks[run.risk_mode]:"—"}</strong>
+        <small>{run?(riskProfile?"STOP "+riskProfile.stop+" · TARGET "+riskProfile.target:
+          (ru?"Профиль риска не подтверждён серверной записью":"Server risk profile not verified")):
+          (ru?"Риск-мандат не получен":"Risk mandate not received")}</small>
        </div>
       </div>
       <div className="v75-engine-status"><ShieldCheck size={14}/>
