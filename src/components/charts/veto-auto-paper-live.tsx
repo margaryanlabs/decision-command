@@ -228,12 +228,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  // A rapid double tap can occur before React renders the busy state.
  // This synchronous lock prohibits duplicate virtual START/Pause/Resume RPCs.
  const controlInFlightRef=useRef(false);
+ // An uncertain virtual mutation requires explicit owner-ledger review.
+ // Silent 20s polling must not re-enable START automatically.
+ const controlNeedsReviewRef=useRef(false);
  const formerOwner=useRef<string|null>(null);
  // The account URL is an entry hint, not a permanent selection lock.
  // Remember the last owner+URL hint applied so polling cannot override a
  // user's later manual bot selection every twenty seconds.
  const initialRunHintRef=useRef<string|null>(null);
- const refresh=useCallback(async(silent=false)=>{
+ const refresh=useCallback(async(silent=false,manualReview=false)=>{
   if(silent&&activeRefreshRef.current!==null)return;
   const request=++generation.current;
   activeRefreshRef.current=request;
@@ -250,6 +253,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    const userId=authError?null:user?.id??null;
    const ownerChanged=userId!==formerOwner.current;
    if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");setPicked(null);}
+   if(ownerChanged)controlNeedsReviewRef.current=false;
    setOwner(userId);
    // Public observer and Arena are optional. Start both now and abort
    // stalled reads independently. Neither source may block a private Paper
@@ -336,8 +340,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       return embedded&&personal.length?personal[0]!.id:"observer";
     });
    }else setRuns([]);
-   setReadUnavailable(false);
-   setError("");
+   // A background poll may update the recorded history but never unlock
+   // virtual controls after an ambiguous command. Only a user-triggered,
+   // successfully validated owner refresh releases this safety latch.
+   if(manualReview)controlNeedsReviewRef.current=false;
+   setReadUnavailable(controlNeedsReviewRef.current);
+   if(!controlNeedsReviewRef.current)setError("");
   }catch(e){
     if(request===generation.current){
       setReadUnavailable(true);
@@ -369,6 +377,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    generation.current++;
    activeRefreshRef.current=null;
    formerOwner.current=null;
+   controlNeedsReviewRef.current=false;
    setRuns([]);
    setOwner(null);
    setReadUnavailable(true);
@@ -528,6 +537,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // Paper refresh verifies the actual run and execution journal. Never
    // issue a second START automatically; old-owner errors stay hidden.
    if(formerOwner.current!==commandOwner)return;
+   controlNeedsReviewRef.current=true;
    setReadUnavailable(true);
    setError(e instanceof Error&&e.message==="PAPER_READ_TIMED_OUT"
     ?(ru
@@ -710,7 +720,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
        <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
       </button>}
-      <button type="button" className="v75-reload" aria-label={ru?"Обновить Paper-журнал":"Refresh Paper ledger"} onClick={()=>void refresh()}><RefreshCw size={17}/></button>
+      <button type="button" className="v75-reload" aria-label={ru?"Обновить Paper-журнал":"Refresh Paper ledger"} onClick={()=>void refresh(false,true)}><RefreshCw size={17}/></button>
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
      </div>
     </div>
