@@ -341,7 +341,19 @@ export function VetoChartsBillingCheckout(){
       </button>
       <div className="vc-billing-preview-actions">
        <a href="/pricing">{ru?"Сравнить возможности":"Compare features"}<ArrowRight size={14}/></a>
+       <a href={"/login?returnTo="+encodeURIComponent("/billing?plan="+plan+"&cycle="+cycle)}>
+        <LockKeyhole size={14} aria-hidden="true"/>
+        {ru?"Проверить ранее созданный заказ":"Check an existing order"}
+       </a>
       </div>
+      {orderRecovery==="checking"?<p role="status">{ru
+       ?"Проверяем ваш предыдущий заказ, даже если новые платежи закрыты."
+       :"Checking your earlier invoice even though new checkout is paused."}</p>:null}
+      {orderRecovery==="failed"?<button type="button" className="vc-billing-check"
+       onClick={()=>setRestoreAttempt(n=>n+1)}>
+        <RefreshCw size={16} aria-hidden="true"/>
+        {ru?"Повторить проверку заказа":"Retry invoice check"}
+       </button>:null}
       <p>{ru?"Это просмотр тарифов, а не платёжный адрес. Не отправляйте криптовалюту до активации checkout."
        :"This is a pricing preview, not a payment address. Do not send crypto before checkout is active."}</p>
      </div>:
