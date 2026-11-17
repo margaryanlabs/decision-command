@@ -203,6 +203,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const [mailSent,setMailSent]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
+ // A rejected bot control is distinct from a failed server read.
+ // A recent saved mark must not be labeled LIVE when reads are failing.
+ const [readUnavailable,setReadUnavailable]=useState(false);
  const [picked,setPicked]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
  const [valuationNow,setValuationNow]=useState(()=>Date.now());
@@ -268,9 +271,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       return embedded&&personal.length?personal[0]!.id:"observer";
     });
    }else setRuns([]);
+   setReadUnavailable(false);
    setError("");
   }catch(e){
     if(request===generation.current){
+      setReadUnavailable(true);
       // Public UI must not expose raw PostgREST, owner IDs or SQL errors.
       const ownerChanged=e instanceof Error&&e.message==="PAPER_OWNER_CHANGED";
       setError(ownerChanged?
@@ -293,6 +298,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    formerOwner.current=null;
    setRuns([]);
    setOwner(null);
+   setReadUnavailable(true);
    setSelected("observer");
    setPicked(null);
    setAuthRevision(x=>x+1);
@@ -389,7 +395,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const dd=run&&num(run.high_water)>0?
   Math.max(0,100*(num(run.high_water)-num(run.equity))/num(run.high_water)):0;
  const valuation=assessVetoPaperValuation(run,valuationNow);
- const alive=valuation.isCurrent;
+ const alive=valuation.isCurrent&&!readUnavailable;
+ const displayValuationState=readUnavailable&&valuation.isCurrent?
+  "UNVERIFIED_SNAPSHOT":valuation.state;
  // Only compare exact persisted slots that are present in both bounded RPC
  // lists. Older/missing ticks are not proof of a mismatch.
  const recentPaperLedgerMismatch=Boolean(run?.fills.some(f=>{
@@ -553,11 +561,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       </span>
     </section>}
     <div className="v75-live-command">
-     <div className="v75-live-balance" data-paper-valuation={valuation.state}>
+     <div className="v75-live-balance" data-paper-valuation={displayValuationState}>
       <div className="v75-live-chip"><i data-live={alive}/><span>
        {run?.public_observer?"VETO PUBLIC PAPER AGENT":
         run?"VETO PERSONAL PAPER AGENT":"PAPER / NO VERIFIED RUN"}</span>
-       <b>{loading&&!run?"CONNECTING":run?.status??"OFFLINE"}</b>
+       <b>{loading&&!run?"CONNECTING":readUnavailable?"UNVERIFIED":run?.status??"OFFLINE"}</b>
       </div>
       <small>{!run?(ru?"Нет подтверждённой оценки сервера":"No verified server valuation"):
        alive?(ru?"Виртуальный капитал · свежая оценка":"Virtual equity · fresh mark"):
@@ -568,7 +576,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        </span></div>
       <footer><span>{run?run.symbol+" / USD":"—"}</span>
        <span>{run?"START "+fmt(run.initial):"—"}</span>
-       <span>{alive?"SERVER HEARTBEAT":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
+       <span>{alive?"SERVER HEARTBEAT":readUnavailable?"SERVER NOT VERIFIED":run?.status==="RUNNING"?"WAITING FOR SERVER":run?.status??"OFFLINE"}</span></footer>
      </div>
      <div className="v75-live-actions">
       {embedded&&<a className="v75-chart-return" href={chartLinkForSavedMarket(asset)??"/veto-charts"}>
@@ -585,13 +593,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
      </div>
     </div>
-    {run&&!valuation.isCurrent&&<div className="v175-paper-valuation-notice"
-      data-v175-valuation-state={valuation.state} role="status">
+    {run&&(!valuation.isCurrent||readUnavailable)&&<div className="v175-paper-valuation-notice"
+      data-v175-valuation-state={displayValuationState} role="status">
       <strong>{valuation.state==="RISK_HALTED_OPEN"?
         (ru?"РИСК-СТОП · виртуальная позиция всё ещё открыта":
          "RISK HALT · virtual position remains open"):
-        valuation.state==="UNVERIFIED_SNAPSHOT"?
-        (ru?"Оценка Paper Bot не подтверждена":"Paper valuation unavailable"):
+        (readUnavailable||valuation.state==="UNVERIFIED_SNAPSHOT")?
+        (ru?"Серверная оценка Paper Bot не подтверждена":"Paper server valuation not verified"):
         (ru?"Нет актуальной оценки Paper Bot":"No current Paper valuation")}</strong>
       <span>{valuation.state==="RISK_HALTED_OPEN"?
        (ru?"После остановки бот не переоценивает открытую позицию. Последний PnL не является текущим, защитное закрытие не подтверждено.":
