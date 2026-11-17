@@ -245,7 +245,9 @@ export function VetoTerminalChartActions({
     };
     const escape=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
+      if(event.defaultPrevented)return;
       event.preventDefault();
+      event.stopPropagation();
       setMenuOpen(false);
       modeTriggerRef.current?.focus({preventScroll:true});
     };
@@ -261,7 +263,9 @@ export function VetoTerminalChartActions({
     };
     const escape=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
+      if(event.defaultPrevented)return;
       event.preventDefault();
+      event.stopPropagation();
       setMoreOpen(false);
       moreTriggerRef.current?.focus({preventScroll:true});
     };
@@ -304,7 +308,7 @@ export function VetoTerminalChartActions({
           {(["clean","smart","pro"] as V60VisualMode[]).map(choice=>(
             <button key={choice} type="button" data-v60-option={choice}
               aria-pressed={mode===choice}
-              onClick={()=>{onMode(choice);setMenuOpen(false)}}>
+              onClick={()=>{onMode(choice);setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
               <span>{choice==="clean"?(ru?"Чистый":"Clean"):
                 choice==="smart"?"Smart":"Pro"}</span>
               <small>{V60_VISUAL_DESCRIPTIONS[choice][ru?"ru":"en"]}</small>
