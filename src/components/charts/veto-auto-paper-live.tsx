@@ -221,13 +221,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const settingsDialogRef=useRef<HTMLElement|null>(null);
  const authDialogRef=useRef<HTMLElement|null>(null);
  const generation=useRef(0);
+ // Silent heartbeat polls may not supersede an unfinished verified read.
+ // An explicit refresh or owner change always starts a new generation.
+ const activeRefreshRef=useRef<number|null>(null);
  const formerOwner=useRef<string|null>(null);
  // The account URL is an entry hint, not a permanent selection lock.
  // Remember the last owner+URL hint applied so polling cannot override a
  // user's later manual bot selection every twenty seconds.
  const initialRunHintRef=useRef<string|null>(null);
  const refresh=useCallback(async(silent=false)=>{
+  if(silent&&activeRefreshRef.current!==null)return;
   const request=++generation.current;
+  activeRefreshRef.current=request;
   if(!silent)setLoading(true);
   try{
    if(!supabase)throw Error("PAPER_SERVER_NOT_CONFIGURED");
@@ -321,7 +326,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
             "Could not verify Paper server data. Refresh the ledger; no new executions are confirmed."));
     }
   }
-  finally{if(request===generation.current)setLoading(false);}
+  finally{
+   if(activeRefreshRef.current===request)activeRefreshRef.current=null;
+   if(request===generation.current)setLoading(false);
+  }
  },[embedded,initialRunId,ru]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
@@ -335,6 +343,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // A different owner or SIGNED_OUT must revoke before any later RPC.
    if(vetoPaperSessionAction(formerOwner.current,event,nextOwnerId)==="KEEP")return;
    generation.current++;
+   activeRefreshRef.current=null;
    formerOwner.current=null;
    setRuns([]);
    setOwner(null);
@@ -343,7 +352,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setPicked(null);
    setAuthRevision(x=>x+1);
   });
-  return()=>{active=false;generation.current++;window.clearInterval(timer);subscription.unsubscribe();};
+  return()=>{active=false;generation.current++;activeRefreshRef.current=null;window.clearInterval(timer);subscription.unsubscribe();};
  },[refresh]);
  useEffect(()=>{void refresh();},[refresh,authRevision]);
  // Quote freshness must expire on screen, even when provider requests hang.
