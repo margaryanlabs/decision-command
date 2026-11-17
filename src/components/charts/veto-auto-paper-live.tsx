@@ -240,7 +240,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   if(!silent)setLoading(true);
   try{
    if(!supabase)throw Error("PAPER_SERVER_NOT_CONFIGURED");
-   const {data:{user},error:authError}=await supabase.auth.getUser();
+   // Auth getUser cannot receive PostgREST's abort signal, but the
+   // promise still needs a bounded wait so a dead auth connection
+   // cannot hold the Paper refresh/spinner indefinitely.
+   const {data:{user},error:authError}=await withPaperReadDeadline(
+    ()=>supabase.auth.getUser(),12000
+   );
    if(request!==generation.current)return;
    const userId=authError?null:user?.id??null;
    const ownerChanged=userId!==formerOwner.current;
@@ -295,7 +300,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     if(result.error)throw result.error;
     // Personal ledger RPC may outlive an A->B session switch.
     // Re-check authenticated identity before displaying any private bot.
-    const verifiedUser=await supabase.auth.getUser();
+    const verifiedUser=await withPaperReadDeadline(
+     ()=>supabase.auth.getUser(),12000
+    );
     if(request!==generation.current)return;
     if(verifiedUser.error||verifiedUser.data.user?.id!==userId){
       // A->B session switches may outlive an RPC. Never leave the old
@@ -505,7 +512,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    );
    if(formerOwner.current!==commandOwner)return;
    // Recheck after the RPC, since an auth event may not have propagated yet.
-   const verifiedControlUser=await supabase.auth.getUser();
+   const verifiedControlUser=await withPaperReadDeadline(
+    ()=>supabase.auth.getUser(),12000
+   );
    if(verifiedControlUser.error||
       verifiedControlUser.data.user?.id!==commandOwner||
       formerOwner.current!==commandOwner)return;
