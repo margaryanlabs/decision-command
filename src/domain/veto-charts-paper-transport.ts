@@ -16,6 +16,12 @@ const timestamp=(v:unknown):v is string=>
  text(v)&&Number.isFinite(Date.parse(v));
 const nonNegative=(v:unknown)=>number(v)&&Number(v)>=0;
 const positive=(v:unknown)=>number(v)&&Number(v)>0;
+/** Historical runs may omit a decision before their first observed cycle.
+ * Malformed objects/arrays must not enter React as displayable text.
+ * Keep a small bound to prevent untrusted journal text from bloating UI.
+ */
+const optionalText=(v:unknown,max:number):boolean=>
+ v===null||v===undefined||(typeof v==="string"&&v.length<=max);
 
 /** Check the RPC envelope. Missing / malformed `runs` is not an empty account. */
 export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {runs:unknown[]} {
@@ -27,9 +33,14 @@ export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {run
 
 /** Check nested ledger rows before React reads fields or charts render prices. */
 export function isPaperTransportRun(v:unknown):boolean{
- if(!object(v)||!text(v.id)||typeof v.public_observer!=="boolean"||
-  !text(v.symbol)||!text(v.strategy)||!text(v.risk_mode)||
-  !text(v.status)||!timestamp(v.created_at)||
+ if(!object(v)||!text(v.id)||v.id.length>128||
+  typeof v.public_observer!=="boolean"||
+  !text(v.symbol)||v.symbol.length>24||
+  !text(v.strategy)||v.strategy.length>80||
+  !text(v.risk_mode)||v.risk_mode.length>32||
+  !text(v.status)||v.status.length>32||
+  !optionalText(v.last_decision,100)||!optionalText(v.last_reason,3000)||
+  !timestamp(v.created_at)||
   !positive(v.initial)||!nonNegative(v.cash)||!nonNegative(v.qty)||
   !nonNegative(v.equity)||!nonNegative(v.high_water)||
   !number(v.realized)||!number(v.fees)||
@@ -37,15 +48,17 @@ export function isPaperTransportRun(v:unknown):boolean{
   !(v.last_observed_at===null||timestamp(v.last_observed_at))||
   !Array.isArray(v.fills)||!Array.isArray(v.ticks))return false;
  return v.fills.every((f:unknown)=>
-  object(f)&&text(f.id)&&(f.action==="BUY"||f.action==="CLOSE")&&
+  object(f)&&text(f.id)&&f.id.length<=128&&
+  (f.action==="BUY"||f.action==="CLOSE")&&
   timestamp(f.observed_at)&&timestamp(f.recorded_at)&&
-  typeof f.reason==="string"&&
+  typeof f.reason==="string"&&f.reason.length<=3000&&
   positive(f.market_price)&&positive(f.modeled_price)&&
   nonNegative(f.notional_usd)&&nonNegative(f.fee_usd)&&
   (f.pnl_usd===null||number(f.pnl_usd)))&&
  v.ticks.every((t:unknown)=>
-  object(t)&&text(t.slot)&&timestamp(t.observed_at)&&
-  timestamp(t.recorded_at)&&text(t.decision)&&
-  typeof t.reason==="string"&&positive(t.market_price)&&
+  object(t)&&text(t.slot)&&t.slot.length<=128&&timestamp(t.observed_at)&&
+  timestamp(t.recorded_at)&&text(t.decision)&&t.decision.length<=100&&
+  typeof t.reason==="string"&&t.reason.length<=3000&&
+  positive(t.market_price)&&
   nonNegative(t.equity_usd));
 }
