@@ -107,7 +107,7 @@ export function VetoChartsBillingCheckout(){
     const token=data.session?.access_token;
     if(!token){if(valid())setOrderRecovery("sign-in");return;}
     const headers={Authorization:"Bearer "+token};
-    const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store"});
+    const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store",signal:AbortSignal.timeout(9000)});
     if(!response.ok)throw Error("ORDER_LEDGER_UNAVAILABLE");
     const body=await response.json() as {ok?:unknown;ready?:unknown;orders?:unknown;pendingPayableOrderId?:unknown};
     if(body.ok!==true||body.ready!==true||!Array.isArray(body.orders))
@@ -123,7 +123,7 @@ export function VetoChartsBillingCheckout(){
     const candidate=typeof pendingId==="string"?{order_id:pendingId}:undefined;
     if(candidate){
      const status=await fetch("/api/vc-billing/status?orderId="+encodeURIComponent(candidate.order_id),{
-      headers,cache:"no-store"});
+      headers,cache:"no-store",signal:AbortSignal.timeout(9000)});
      if(!status.ok)throw Error("ORDER_STATUS_UNAVAILABLE");
      const result=await status.json() as {ok?:unknown;order?:Order};
      if(result.ok!==true||!result.order||
@@ -146,7 +146,7 @@ export function VetoChartsBillingCheckout(){
   const refreshAvailability=async()=>{
    const thisRequest=++availabilityEpochRef.current;
    try{
-    const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
+    const response=await fetch("/api/vc-billing/availability",{cache:"no-store",signal:AbortSignal.timeout(8000)});
     const allowed=response.ok
       ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
     if(!alive||thisRequest!==availabilityEpochRef.current)return;
@@ -210,7 +210,7 @@ export function VetoChartsBillingCheckout(){
    const checkEpoch=++availabilityEpochRef.current;
    let allowed:readonly ("PLUS"|"PRO"|"HELIX")[]=[];
    try{
-    const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
+    const response=await fetch("/api/vc-billing/availability",{cache:"no-store",signal:AbortSignal.timeout(8000)});
     allowed=response.ok
      ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
    }catch{
