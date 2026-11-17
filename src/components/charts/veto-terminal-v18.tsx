@@ -6,7 +6,7 @@ import type { VetoMarket } from "@/domain/veto-market-catalog";
 import { buildChartSourceReceipt, chartReceiptUtc, chartReceiptElapsed } from "@/domain/chart-source-receipt";
 import {
   Activity, ArrowUpRight, BarChart3, BellRing, ChevronDown, Clock3, Crosshair, MessageSquare,
-  Globe2, Layers3, Maximize2, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
+  Globe2, Layers3, Maximize2, MoreHorizontal, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles,
   TrendingDown, TrendingUp,
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
@@ -16,6 +16,7 @@ import { formatVetoPrice } from "@/domain/veto-price-format";
 import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
 import { VetoLiveMidQuote } from "./veto-live-mid-quote";
 import { V60_VISUAL_DESCRIPTIONS, type V60VisualMode } from "@/domain/veto-charts-v60-display";
+import {v198ChartMoreActions} from "@/domain/veto-charts-v198-mobile-commands";
 import "./veto-charts-v60-display.css";
 
 export type TerminalSymbol = string;
@@ -212,38 +213,81 @@ export function VetoTerminalTabs({ru, active, onChange, researchOnly=false}:{
 
 export function VetoTerminalChartActions({
   ru, expanded, mode, sourceLabel = "HYPERLIQUID / OHLCV", researchOnly=false,
+  secondaryOpen=false, onSecondaryOpenChange=()=>{},
+  modeMenuOpen, onModeMenuOpenChange,
   onTools, onMode, onEvidence, onHistory, onFocus,
 }:{
   ru:boolean;expanded:boolean;mode:V60VisualMode;sourceLabel?:string;
   researchOnly?:boolean;
+  secondaryOpen?:boolean;
+  onSecondaryOpenChange?:(open:boolean)=>void;
+  modeMenuOpen?:boolean;
+  onModeMenuOpenChange?:(open:boolean)=>void;
   onTools:()=>void;onMode:(mode:V60VisualMode)=>void;
   onEvidence:()=>void;onHistory:()=>void;onFocus:()=>void;
 }) {
-  const [menuOpen,setMenuOpen]=useState(false);
+  // Keep standalone/research embedding functional if no parent coordinator
+  // is supplied. The chart workspace itself provides both controlled props.
+  const [localModeOpen,setLocalModeOpen]=useState(false);
+  const menuOpen=modeMenuOpen??localModeOpen;
+  const setMenuOpen=onModeMenuOpenChange??setLocalModeOpen;
   const menuRef=useRef<HTMLDivElement>(null);
+  const modeTriggerRef=useRef<HTMLButtonElement>(null);
+  const moreOpen=secondaryOpen;
+  const setMoreOpen=onSecondaryOpenChange;
+  const moreRef=useRef<HTMLDivElement>(null);
+  const moreTriggerRef=useRef<HTMLButtonElement>(null);
+  const secondaryActions=v198ChartMoreActions(researchOnly);
   useEffect(()=>{
     if(!menuOpen)return;
     const outside=(event:PointerEvent)=>{
       if(menuRef.current&&!menuRef.current.contains(event.target as Node))setMenuOpen(false);
     };
-    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenuOpen(false);};
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key!=="Escape")return;
+      event.preventDefault();
+      setMenuOpen(false);
+      modeTriggerRef.current?.focus({preventScroll:true});
+    };
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape);
     return()=>{document.removeEventListener("pointerdown",outside);
       document.removeEventListener("keydown",escape);};
   },[menuOpen]);
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const outside=(event:PointerEvent)=>{
+      if(moreRef.current&&!moreRef.current.contains(event.target as Node))setMoreOpen(false);
+    };
+    const escape=(event:KeyboardEvent)=>{
+      if(event.key!=="Escape")return;
+      event.preventDefault();
+      setMoreOpen(false);
+      moreTriggerRef.current?.focus({preventScroll:true});
+    };
+    const mobile=window.matchMedia("(max-width:700px)");
+    const resize=()=>{if(!mobile.matches)setMoreOpen(false);};
+    document.addEventListener("pointerdown",outside);
+    document.addEventListener("keydown",escape);
+    mobile.addEventListener("change",resize);
+    return()=>{
+      document.removeEventListener("pointerdown",outside);
+      document.removeEventListener("keydown",escape);
+      mobile.removeEventListener("change",resize);
+    };
+  },[moreOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
     <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">
       <div className="v60-mode-anchor" ref={menuRef} data-v60-mode-picker>
-        <button type="button"
+        <button type="button" ref={modeTriggerRef}
           data-v60-mode-trigger data-v60-active-mode={mode}
           title={ru?"Режимы: Чистый / Smart / Pro":"Modes: Clean / Smart / Pro"}
           aria-label={ru?"Режим графика · Чистый / Smart / Pro":"Chart display mode · Clean / Smart / Pro"}
           aria-expanded={menuOpen} aria-controls="v60-mode-options"
-          onClick={()=>setMenuOpen(open=>!open)}>
+          onClick={()=>{setMoreOpen(false);setMenuOpen(!menuOpen);}}>
           <Layers3 size={18}/>
         </button>
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
@@ -264,7 +308,7 @@ export function VetoTerminalChartActions({
       </div>
       <button type="button" onClick={onTools} aria-expanded={expanded} aria-controls="v16-advanced-controls"
         aria-label={ru ? "Инструменты и индикаторы" : "Tools and indicators"}><SlidersHorizontal size={18}/></button>
-      <button type="button" disabled={researchOnly}
+      <button type="button" data-v198-desktop-secondary="evidence" disabled={researchOnly}
         title={researchOnly
           ? (ru ? "Торговые решения VETO здесь ещё не подключены. Технические слои доступны."
                 : "VETO trading decisions are not connected here. Technical layers work.")
@@ -272,10 +316,48 @@ export function VetoTerminalChartActions({
         onClick={onEvidence} aria-label={ru ? "Доказательства" : "Evidence"}>
         <Crosshair size={18}/>
       </button>
-      <button type="button" onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
-      <button type="button" onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
+      <button type="button" data-v198-desktop-secondary="history"
+        onClick={onHistory} aria-label="Time Machine"><Clock3 size={18}/></button>
+      <button type="button" data-v198-desktop-secondary="focus"
+        onClick={onFocus} aria-label={ru ? "Развернуть график" : "Focus chart"}>
         <Maximize2 size={18}/>
       </button>
+      <div className="v198-mobile-more-anchor" ref={moreRef} data-v198-mobile-tools>
+        <button type="button" ref={moreTriggerRef}
+          aria-label={ru?"Дополнительные действия графика":"More chart actions"}
+          aria-expanded={moreOpen} aria-controls="v198-mobile-more-actions"
+          title={ru?"Доказательства, история и фокус":"Evidence, Time Machine and focus"}
+          onClick={()=>{setMenuOpen(false);setMoreOpen(!moreOpen);}}>
+          <MoreHorizontal size={19} aria-hidden="true"/>
+        </button>
+        <div id="v198-mobile-more-actions" className="v198-mobile-more-menu"
+          role="group" aria-label={ru?"Дополнительные действия графика":"More chart actions"}
+          hidden={!moreOpen} data-v198-more-menu>
+          <strong>{ru?"ДЕЙСТВИЯ С ГРАФИКОМ":"CHART ACTIONS"}</strong>
+          {secondaryActions.map(action=>(
+            <button type="button" key={action.id}
+              disabled={!action.enabled} data-v198-action={action.id}
+              title={action.enabled?undefined:
+                (ru?"Сценарии VETO недоступны для этого рынка":
+                  "VETO scenarios are not available for this market")}
+              onClick={()=>{
+                if(!action.enabled)return;
+                setMoreOpen(false);
+                if(action.id==="evidence")onEvidence();
+                else if(action.id==="history")onHistory();
+                else onFocus();
+              }}>
+              {action.id==="evidence"?<Crosshair size={17} aria-hidden="true"/>:
+               action.id==="history"?<Clock3 size={17} aria-hidden="true"/>:
+               <Maximize2 size={17} aria-hidden="true"/>}
+              <span>{action.id==="evidence"?(ru?"Доказательства":"Evidence"):
+                action.id==="history"?"Time Machine":
+                (ru?"Фокус на графике":"Chart focus")}</span>
+            </button>
+          ))}
+          <small>{ru?"Эти действия не открывают сделки.":"These actions never place trades."}</small>
+        </div>
+      </div>
     </div>
   </div>;
 }
