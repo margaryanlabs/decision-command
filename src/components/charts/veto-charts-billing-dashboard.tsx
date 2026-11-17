@@ -5,18 +5,13 @@
 import {useCallback,useEffect,useState} from "react";
 import {ArrowRight,CalendarClock,CheckCircle2,ShieldCheck,LockKeyhole} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {readVerifiedChartsBillingSnapshot,
+ type VerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-readout";
 import {parseChartsCheckoutAvailability,verifiedChartsRenewalHref,
  type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
 import "./veto-charts-billing-dashboard.css";
 type OwnerProps={userId:string;locale:"ru"|"en"};
-type Snapshot={
- ok:boolean;ready:boolean;paymentsReady?:boolean;tier:string;active:boolean;recurring:boolean;
- membership:null|{tier:string;cycle:string;status:string;activeFrom:string;
-  activeUntil:string;cancelAtPeriodEnd:boolean};
- orders:ReadonlyArray<{order_id:string;plan_code:string;billing_cycle:string;
-  price_usd_cents:number;status:string;created_at:string;completed_at:string|null}>;
- notifications:ReadonlyArray<{id:number;kind:string;order_id:string;created_at:string}>;
-};
+type Snapshot=VerifiedChartsBillingSnapshot|{ok:true;ready:false};
 function formatDate(value:string,locale:"ru"|"en"){
  const date=new Date(value);
  return Number.isFinite(date.getTime())
@@ -37,9 +32,16 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   const response=await fetch("/api/vc-billing/membership",{cache:"no-store",
    headers:{Authorization:"Bearer "+data.session.access_token}});
   if(!response.ok)throw Error("MEMBERSHIP_SERVER_UNAVAILABLE");
-  const body=await response.json() as Snapshot;
-  if(body.ok!==true)throw Error("MEMBERSHIP_UNVERIFIED");
-  return body;
+  const body=await response.json() as unknown;
+  if(!body||typeof body!=="object"||Array.isArray(body))throw Error("MEMBERSHIP_UNVERIFIED");
+  const raw=body as Record<string,unknown>;
+  if(raw["ok"]!==true)throw Error("MEMBERSHIP_UNVERIFIED");
+  // The server can truthfully report unavailable verification without
+  // declaring the user's previous paid access revoked or FREE.
+  if(raw["ready"]===false)return {ok:true,ready:false} as const;
+  const verified=readVerifiedChartsBillingSnapshot(body);
+  if(!verified)throw Error("MEMBERSHIP_READOUT_INVALID");
+  return verified;
  },[userId]);
  useEffect(()=>{
   let alive=true;setSnapshot(null);setError(false);setLoading(true);
