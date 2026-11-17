@@ -201,3 +201,16 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 - `9cf95361`: A new regression in the already-wired `tests/veto-charts-v201-overlay-mode.test.mjs` checks independent Escape ownership, native focus restoration and preserved Mode/More toggles. Source readback confirms **two** Escape guards and **two** propagation stops; four new regex predicates match.
 - **State: SOURCE_CHANGED / QA_BLOCKED.** Require browser keyboard/mouse/touch screenshots, Android Back, Mode→Evidence, More→Time Machine and no HUD collision on 320/390/Fold/1440. Real user acceptance and exact-SHA CI remain mandatory.
 
+
+
+## PAPER-AUTH-CONTINUITY / 17 Nov
+
+**Scope:** Same Draft PR #847. Source-level auth UI and Paper client only; no Supabase Auth config, production SQL/RLS, independent Intelligence database, exchange order, merchant, token or credential changes.
+
+| Contract | Committed implementation | Verification | Not yet accepted |
+|---|---|---|---|
+| ACCOUNT-SESSION / avoid phantom logout | `a705221c` introduces pure `vetoPaperSessionAction` comparing stable authenticated owner ID; `8b0de5dd` applies it before clearing runs on Auth events. Same-owner `TOKEN_REFRESHED`, `INITIAL_SESSION`, `SIGNED_IN` and `USER_UPDATED` preserve selected private bot and ledger; `SIGNED_OUT`, null-session and owner A→B still revoke synchronously, abort generation and clear picked fill. | **13/13** isolated Node transition checks executed against byte-identical TS source, Git blob `91224b15416bac7d0ef0a6e1ab68ebe0aed2b619`. `521f7f63` adds three tests to the existing `tests/veto-charts-final-paper-embedded.test.mjs`. | Real two-account login/logout/token-renewal, RLS, SMS/OTP and browser screenshots |
+| PAPER-PUBLIC-LIST / partial feed failure | `2e7f1f53`: when optional public-bot RPC fails, hides stale public rows, retires the old public selection and shows a source-degradation notice without rejecting independently verified private/observer reads. `a66fc5f8` scopes its Burgundy 320px/Fold layout. `0a36a4a0` avoids saying private data was verified before sign-in. | `acf95288`, `99e9d51b` add/update source regressions in the same existing suite. | Simulate separate successful and failed RPC responses in authenticated browser; ensure no ghost public rows |
+| PAPER-CONTROL / delayed RPC owner-switch | `ad10928e`: captures command owner and rechecks exact Charts getUser() identity after the virtual-control RPC and before START result selection or journal refresh. Discards stale A-session replies after switching to B, preserving server RLS. `5932ec7c` adds regression to existing Paper tests. | GitHub fetched-source readback of **139/139** match/not-match predicates across the existing Paper suite at reviewed SHA and 7 direct source invariants. **Static assertions only**; not a full Node/React/SSR/DB suite. | Two-owner slow RPC test with auth switch during response, Playwright proof; no live orders |
+
+**Release gate:** these changes are **SOURCE_CHANGED / QA_BLOCKED**, not production approval. Existing Render LABS live SHA must remain unchanged. Exact-HEAD TS/Node/browser, provider-error recovery, cross-account RLS/OTP and visual acceptance remain mandatory. Connected Vercel QA build-rate limits prevent assuming current CI PASS.
