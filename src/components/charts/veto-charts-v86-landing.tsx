@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
@@ -83,6 +83,7 @@ export function VetoChartsLanding(){
   const [showAllFeatures,setShowAllFeatures]=useState(false);
   const [activeMethod,setActiveMethod]=useState(0);
   const [signedIn,setSignedIn]=useState(false);
+  const landingRef=useRef<HTMLDivElement|null>(null);
   useEffect(()=>{
     const auth=vetoChartsSupabase();
     if(!auth)return;
@@ -94,6 +95,33 @@ export function VetoChartsLanding(){
       if(live)setSignedIn(!!session?.user);
     });
     return()=>{live=false;subscription.unsubscribe();};
+  },[]);
+  // Observe once and reveal meaningful sections only when seen. No new
+  // animations, layout work, or subscriptions on reduced-motion devices.
+  // The default SSR/older-browser state is fully visible and functional.
+  useEffect(()=>{
+    const host=landingRef.current;
+    if(!host||typeof IntersectionObserver==="undefined")return;
+    if(typeof window.matchMedia==="function"&&
+       window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const panels=Array.from(host.querySelectorAll<HTMLElement>("[data-veto-reveal]"));
+    if(!panels.length)return;
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        entry.target.setAttribute("data-veto-visible","true");
+        observer.unobserve(entry.target);
+      }
+    },{rootMargin:"0px 0px -7% 0px",threshold:[0,.08,.18]});
+    // Avoid hiding already-visible content after hydration.
+    for(const panel of panels){
+      const box=panel.getBoundingClientRect();
+      if(box.top<window.innerHeight*.95&&box.bottom>0)
+        panel.setAttribute("data-veto-visible","true");
+      else observer.observe(panel);
+    }
+    host.setAttribute("data-veto-motion","ready");
+    return()=>observer.disconnect();
   },[]);
   const t=ru?content.ru:content.en;
   const cards=[
@@ -134,7 +162,7 @@ export function VetoChartsLanding(){
     },
   ];
   const method=walkthrough[activeMethod]??walkthrough[0]!;
-  return <div className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild">
+  return <div ref={landingRef} className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
@@ -215,7 +243,7 @@ export function VetoChartsLanding(){
         <span><Layers3 size={16}/>{t.layers}</span>
         <span><Clock3 size={16}/>{t.memory}</span>
       </div>
-      <section id="capabilities" className="vc86-section">
+      <section id="capabilities" className="vc86-section" data-veto-reveal="capabilities">
         <div className="vc86-section-head">
           <span>{t.sectionKicker}</span>
           <h2>{t.sectionTitle}</h2>
@@ -237,7 +265,7 @@ export function VetoChartsLanding(){
           <ArrowRight size={16}/>
         </button>
       </section>
-      <section id="workflow" className="vc106-process" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
+      <section id="workflow" className="vc106-process" data-veto-reveal="workflow" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
         <div className="vc106-process-head">
           <small>THE EVIDENCE CHAIN / 001</small>
           <h2>{ru?"От свечи к обоснованию.":"From observation to evidence."}</h2>
@@ -273,7 +301,7 @@ export function VetoChartsLanding(){
         </div>
       </section>
       {/* Final product narrative: live features are links, research states are not fictional live trades. */}
-      <section id="veto-decision" className="vc-final-decision" aria-labelledby="vc-final-decision-title">
+      <section id="veto-decision" className="vc-final-decision" data-veto-reveal="decision" aria-labelledby="vc-final-decision-title">
         <div className="vc-final-decision-copy">
           <span className="vc-final-eyebrow">VETO / DECISION INTELLIGENCE</span>
           <h2 id="vc-final-decision-title">{ru?"Что делать, когда рынок не даёт достаточно доказательств?":"What if the market does not offer enough evidence?"}</h2>
@@ -303,7 +331,7 @@ export function VetoChartsLanding(){
           <footer>{ru?"Это схема логики, не текущий анализ BTC и не сигнал.":"Conceptual decision logic, not current BTC research or a signal."}</footer>
         </div>
       </section>
-      <section id="veto-paper-helix" className="vc-final-private" aria-labelledby="vc-final-private-title">
+      <section id="veto-paper-helix" className="vc-final-private" data-veto-reveal="paper-helix" aria-labelledby="vc-final-private-title">
         <div className="vc-final-section-heading">
           <span className="vc-final-eyebrow">RESEARCH → PAPER → OUTCOME</span>
           <h2 id="vc-final-private-title">{ru?"Исследуй стратегию. Проверяй решения. Защищай капитал.":"Research the strategy. Examine decisions. Govern the risk."}</h2>
@@ -324,7 +352,7 @@ export function VetoChartsLanding(){
           </article>
         </div>
       </section>
-      <section id="veto-platform" className="vc-final-platform" aria-labelledby="vc-final-platform-title">
+      <section id="veto-platform" className="vc-final-platform" data-veto-reveal="platform" aria-labelledby="vc-final-platform-title">
         <div className="vc-final-section-heading">
           <span className="vc-final-eyebrow">THE VETO PLATFORM</span>
           <h2 id="vc-final-platform-title">{ru?"Каждый инструмент — часть одного решения.":"Every instrument belongs to the same decision."}</h2>
@@ -350,7 +378,7 @@ export function VetoChartsLanding(){
           <Link to="/pricing">{ru?"Сравнить тарифы":"Compare plans"}<ArrowRight size={18}/></Link>
         </div>
       </section>
-      <section className="vc86-final vc106-final">
+      <section className="vc86-final vc106-final" data-veto-reveal="final">
         <div><small>{t.finalKicker}</small><h2>{t.finalHead}</h2><p>{t.finalBody}</p></div>
         <div className="vc106-final-actions">
           <Link to="/veto-charts" className="vc86-cta-secondary">{t.terminal}<ArrowUpRight size={19}/></Link>
