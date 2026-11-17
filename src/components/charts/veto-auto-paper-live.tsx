@@ -235,14 +235,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setOwner(userId);
    const obs=await supabase.rpc("veto_chart_paper_observer");
    if(request!==generation.current)return;
-   const noObserver=(obs.data as {status?:unknown}|null)?.status==="UNAVAILABLE";
-   if(obs.error||(!noObserver&&!valid(obs.data))){
+   // The no-run sentinel has an explicit contract; unknown malformed
+   // objects or non-public runs are not trusted public observations.
+   const sentinel=obs.data as {status?:unknown;mode?:unknown}|null;
+   const noObserver=sentinel?.status==="UNAVAILABLE"&&sentinel?.mode==="FORWARD_PAPER";
+   const observerRun=valid(obs.data)&&obs.data.public_observer===true?obs.data:null;
+   if(obs.error||(!noObserver&&!observerRun)){
      // Fail the public observer closed, without discarding owner-verified
      // private runs or preventing a separate dashboard RPC from loading.
      setObserver(null);
      setObserverUnavailable(true);
    }else{
-     setObserver(valid(obs.data)?obs.data:null);
+     setObserver(observerRun);
      setObserverUnavailable(false);
    }
    const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
