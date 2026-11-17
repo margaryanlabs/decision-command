@@ -1082,12 +1082,12 @@ test("Paper settings use genuine accessible fieldsets instead of button-containi
 
 test("Fold risk selection is a single full-width touch-sized choice per row",()=>{
  const paperCss=source("src/components/charts/veto-auto-paper-live.css");
- const mobile=paperCss.slice(paperCss.indexOf("/* Fold-width risk selector:"));
+ const riskCss=paperCss.slice(paperCss.indexOf("/* Fold-width risk selector:"));
  assert.match(paperCss,/\.v75-drawer \.v75-select-group>legend\{/);
- assert.match(mobile,/@media\(max-width:480px\)/);
- assert.match(mobile,/\.v75-risk-choice\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
- assert.match(mobile,/\.v75-risk-choice>button\{[\s\S]*?min-height:50px/);
- assert.match(mobile,/\.v75-risk-choice>button b\{[\s\S]*?overflow-wrap:anywhere/);
+ assert.match(riskCss,/@media\(max-width:480px\)/);
+ assert.match(riskCss,/\.v75-risk-choice\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(riskCss,/\.v75-risk-choice>button\{[\s\S]*?min-height:50px/);
+ assert.match(riskCss,/\.v75-risk-choice>button b\{[\s\S]*?overflow-wrap:anywhere/);
  const browser=source("tests/veto-charts-v109-release-browser.mjs");
  assert.match(browser,/const settings=page\.locator\('\[data-v75-forward-paper\] \.v75-drawer\[role="dialog"\]'\)/);
  assert.match(browser,/for\(const deviceWidth of \[320,360,375,390,430\]\)/);
