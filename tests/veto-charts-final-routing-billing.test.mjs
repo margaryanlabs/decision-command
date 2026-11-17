@@ -6,6 +6,8 @@ import {stripTypeScriptTypes} from "node:module";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const moduleText=stripTypeScriptTypes(read("src/domain/veto-charts-account-route.ts"),{mode:"strip"});
 const routes=await import("data:text/javascript,"+encodeURIComponent(moduleText));
+const saleText=stripTypeScriptTypes(read("src/domain/veto-charts-billing-availability.ts"),{mode:"strip"});
+const sale=await import("data:text/javascript,"+encodeURIComponent(saleText));
 
 test("VETO account ten tabs are stable links; untrusted views are rejected",()=>{
  const views=["overview","bots","watch","profile","watchlist","cloud",
@@ -51,12 +53,15 @@ test("authenticated account UI handles history and preserves OTP intent",()=>{
 test("premium HELIX renewal is never downgraded to PRO or sold on generic readiness",()=>{
  const dash=read("src/components/charts/veto-charts-billing-dashboard.tsx");
  const pricing=read("src/components/charts/veto-charts-membership.tsx");
- assert.match(dash,/availablePlans\.includes\(renewalTier\)/);
- assert.match(dash,/renewalTier==="HELIX"\?"monthly":m!\.cycle/);
+ assert.match(dash,/verifiedChartsRenewalHref\(m\?\.tier,m\?\.cycle,availablePlans\)/);
+ assert.match(dash,/renewalAvailable&&renewalHref/);
+ assert.match(dash,/snapshot\.paymentsReady/);
  assert.doesNotMatch(dash,/m\?\.tier==="PLUS"\?"PLUS":"PRO"/);
  assert.match(dash,/Автоматических списаний нет/);
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
  assert.match(pricing,/returnTo=/);
+ assert.match(pricing,/chartsCheckoutPlans\.join/);
+ assert.match(pricing,/data-charts-commerce=\{chartsCheckoutReady\?/);
 });
 
 test("standard bot cards cannot impersonate four live strategies or overflow narrow phones",()=>{
@@ -115,4 +120,37 @@ test("Render slash-variant Account supports shareable tabs and safe OTP return w
  assert.match(account,/window\.addEventListener\("popstate",onPop\)/);
  assert.match(account,/setSelectedBotRunId\(readAccountRun\(window\.location\.search\)\)/);
  assert.match(account,/setMobileMore\(false\)/);
+});
+
+test("public merchant availability never enables unlisted SKUs or Research",()=>{
+ const parse=sale.parseChartsCheckoutAvailability;
+ assert.deepEqual(parse(null),[]);
+ assert.deepEqual(parse({ready:false,plans:["PLUS","PRO"]}),[]);
+ assert.deepEqual(parse({ready:true}),[]);
+ assert.deepEqual(parse({ready:true,plans:"PLUS"}),[]);
+ assert.deepEqual(parse({ready:true,plans:["RESEARCH","FREE",null,1]}),[]);
+ assert.deepEqual(parse({ready:true,plans:["HELIX","PLUS","HELIX","NOT_A_PLAN","PRO"]}),["HELIX","PLUS","PRO"]);
+ assert.deepEqual(sale.availableChartsStorefrontPlans(["HELIX"]),[]);
+ assert.deepEqual(sale.availableChartsStorefrontPlans(["HELIX","PRO"]),["PRO"]);
+ const pricing=read("src/components/charts/veto-charts-membership.tsx");
+ assert.match(pricing,/parseChartsCheckoutAvailability\(r\)/);
+ assert.match(pricing,/availableChartsStorefrontPlans\(availablePlans\)/);
+ assert.match(pricing,/index===1&&chartsCheckoutReady/);
+ assert.doesNotMatch(pricing,/Оплата Plus и Pro доступна через серверный NOWPayments/);
+});
+test("renewal links must preserve exact SKU, validated cycle, and server allowlist",()=>{
+ const renew=sale.verifiedChartsRenewalHref;
+ assert.equal(renew("PLUS","monthly",["PLUS"]),"/billing?plan=PLUS&cycle=monthly");
+ assert.equal(renew("PRO","annual",["PRO"]),"/billing?plan=PRO&cycle=annual");
+ assert.equal(renew("HELIX","monthly",["HELIX"]),"/billing?plan=HELIX&cycle=monthly");
+ assert.equal(renew("HELIX","annual",["HELIX"]),null);
+ assert.equal(renew("PRO","monthly",["PLUS"]),null);
+ assert.equal(renew("RESEARCH","monthly",["PLUS","PRO"]),null);
+ assert.equal(renew("PRO","legacy",["PRO"]),null);
+ assert.equal(renew("PRO","monthly&plan=HELIX",["PRO"]),null);
+ assert.equal(renew(null,"monthly",["PRO"]),null);
+ const dash=read("src/components/charts/veto-charts-billing-dashboard.tsx");
+ assert.match(dash,/parseChartsCheckoutAvailability\(result\)/);
+ assert.match(dash,/verifiedChartsRenewalHref\(m\?\.tier,m\?\.cycle,availablePlans\)/);
+ assert.match(dash,/snapshot\.paymentsReady&&\(!active\|\|renewalAvailable\)/);
 });
