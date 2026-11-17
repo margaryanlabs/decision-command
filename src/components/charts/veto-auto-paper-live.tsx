@@ -12,6 +12,7 @@ import {chartLinkForSavedMarket} from "@/domain/veto-charts-v74-market-links";
 import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
+import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
@@ -229,7 +230,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(request!==generation.current)return;
    const userId=authError?null:user?.id??null;
    const ownerChanged=userId!==formerOwner.current;
-   if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");}
+   if(ownerChanged){formerOwner.current=userId;setRuns([]);setSelected("observer");setPicked(null);}
    setOwner(userId);
    const obs=await supabase.rpc("veto_chart_paper_observer");
    if(request!==generation.current)return;
@@ -291,9 +292,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   if(!supabase){void refresh();return;}
   let active=true;
   const timer=window.setInterval(()=>{if(active&&document.visibilityState==="visible")void refresh(true);},20000);
-  const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
    if(!active)return;
-   // Revoke owner-only evidence immediately, not after a slow RPC.
+   const nextOwnerId=session?.user?.id??null;
+   // TOKEN_REFRESHED / INITIAL_SESSION / USER_UPDATED for the same
+   // verified owner are not a sign-out: keep the selected bot and ledger.
+   // A different owner or SIGNED_OUT must revoke before any later RPC.
+   if(vetoPaperSessionAction(formerOwner.current,event,nextOwnerId)==="KEEP")return;
    generation.current++;
    formerOwner.current=null;
    setRuns([]);
