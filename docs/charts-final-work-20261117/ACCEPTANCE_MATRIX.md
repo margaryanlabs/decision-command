@@ -152,3 +152,19 @@ Important: build at `b1e7441d` reached V89 and failed one obsolete assertion exp
 - `5ad8430c`: Scoped membership-brand CSS aligns header, tier highlights, checkout CTA and active cycles to Obsidian `#0A0A0C`, Burgundy `#681A2B`, White `#F5F5F6` with readable accent derivatives, while keeping server-side per-SKU payment availability and legacy institutional CSS boundaries unchanged. The mobile nav uses four equal columns with >=44px targets down to narrow Fold widths.
 - `83efc217`: Adds source contract verifying all four URLs, no old Academy/Community overflow links, 44px tap targets, color tokens and unchanged `canCheckout`/`availablePlans` gate.
 - **State:** SOURCE_CHANGED / QA_BLOCKED. Required: current SHA Node/typecheck/SSR, authenticated pricing/button browser screenshots at 320/390/430/Fold, RU/EN, correct CTA routes, no unauthorized HELIX checkout; owner's visual sign-off remains mandatory. Do not turn on payments or deploy production from this source-only tranche.
+
+
+## P0 Paper data-truth continuation / 17 Nov
+
+All changes below are in existing Draft PR #847 and isolated to the existing forward Paper Bot, its CSS and pre-existing regression suite. No worker, SQL, RLS, venue adapter, real order, payment or Render production changes.
+
+| Contract | Source changes | Verification / remaining gate |
+|---|---|---|
+| PAPER-STATE-03 / PAPER-LAYOUT-02 | `d89ec9f2` + `826e4eb2`: explicit server-unavailable/no-run sections; no synthetic $0 P&L, 0% drawdown, `FLAT`, BTC server balance or default WAIT on empty data; branded accessible 320px-compatible empty card. | SOURCE_CHANGED; actual Fold screenshots and empty/error/offline real responses still unverified. |
+| SECURITY / OWNER ISOLATION | `ec572613`: identity recheck fail-closed clears private runs, owner, selected fill before async authentication callback; generic RU/EN read errors hide raw RPC and owner details. | SOURCE_CHANGED; two-user OTP/RLS tests still not run. |
+| PAPER-PROOF-08 | `68dfd4b3` + `97f73c47`: win rate now clearly scoped to loaded closed fills, drawdown correctly labeled CURRENT distance from persisted peak rather than false lifetime MAX, attached compact methodology note; null must not look like zero. | SOURCE_CHANGED; no return/accuracy claim or history completeness claim. |
+| PAPER-IDENTITY-07 / RISK | `640794e7`: unknown server strategy/risk keys no longer masquerade as GUARDED/BALANCED. Existing explicit new-bot creation defaults unchanged; unknown persisted run marked unverified. | SOURCE_CHANGED; no server risk/admission edit. |
+| DATA-QUALITY / chart | `5f466e71` + `c7b49b66`: positive finite complete reference candles, valid UTC/tick/price eligibility for plotted fills, real only equity ticks, genuine no-mark empty state, null/bool/blank number rejection; missing fill P&L excluded from the *loaded* win-rate numerator/denominator and does not get green styling. | SOURCE_CHANGED; replay/ledger tests in full exact-HEAD build not available. |
+| TESTS / regression | `0190fb73`, `de1b3986`, `0b68a946`, `8c924faf`, `cc9ee69e`: updated existing `tests/veto-charts-final-paper-embedded.test.mjs`, including 5 additional tests. Direct static evaluation of the 61 new match/not-match contracts against fetched GitHub source: **61/61 match** at reviewed SHA. | This is SOURCE ASSERTION only, **not** Node/Vitest/React/browser test execution. Exact-head CI remains unverified. |
+
+**Release gate:** Current exact SHA as above remains Draft / NO-GO. The connected Vercel QA project is rate-limited (build-rate-limit), so CI cannot validate latest edits. Render LABS `veto-charts-live` last observed LIVE on `8814d80543ef4700df2cfb4bf09b7aec2cc38141` and untouched. Finish real browser/mobile/OTP checks before merge or production; no silent deployment.
