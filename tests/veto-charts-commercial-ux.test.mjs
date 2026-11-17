@@ -75,3 +75,18 @@ test("standalone Render charts router exposes membership and static pricing fall
   assert.ok(prep.includes('"'+route+'"'),"Missing consumer preview route: "+route);
  }
 });
+
+test("HELIX remains independent and intentionally gated in pricing",()=>{
+ const member=readFileSync(new URL("../src/components/charts/veto-charts-membership.tsx",import.meta.url),"utf8");
+ const brand=readFileSync(new URL("../src/components/charts/veto-charts-membership-brand.css",import.meta.url),"utf8");
+ assert.match(member,/data-helix-storefront="independent-research-preview"/);
+ assert.match(member,/aria-labelledby="vc-money-helix-title"/);
+ assert.match(member,/availablePlans\.includes\("HELIX"\)/);
+ assert.match(member,/encodeURIComponent\("\/account\?view=bots"\)/);
+ assert.match(member,/HELIX does not execute live trades/);
+ assert.match(member,/Отдельная премиальная исследовательская программа/);
+ assert.doesNotMatch(member,/["']\/billing\?plan=HELIX/);
+ assert.match(brand,/\.vc-money \.vc-money-helix-link\{[\s\S]*?min-height:48px/);
+ assert.match(brand,/@media\(max-width:700px\)\{[\s\S]*?\.vc-money \.vc-money-helix-separate\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
+ assert.doesNotMatch(brand,/\.vc-money \.vc-money-helix-separate\{[^}]*overflow-x:hidden/);
+});
