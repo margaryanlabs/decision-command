@@ -97,3 +97,17 @@ test("Paper modal traps keyboard focus within the active dialog and restores tri
  assert.match(paper,/aria-label=\{ru\?"Закрыть вход":"Close sign-in"\}/);
  assert.match(css,/\.v75-drawer :is\(button,input,select,textarea\):focus-visible/);
 });
+
+test("Paper exposes virtual-only status and removes technical release labels",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/<h1 id="v75-title">PAPER BOT <small> \/ FORWARD ONLY<\/small><\/h1>/);
+ assert.match(paper,/ВИРТУАЛЬНО · PAPER ONLY/);
+ assert.match(paper,/VIRTUAL · PAPER ONLY/);
+ assert.match(paper,/LIVE ORDERS/);
+ assert.match(paper,/DISABLED/);
+ assert.match(paper,/VETO Fusion · исследование/);
+ assert.match(paper,/Refresh Paper ledger/);
+ assert.doesNotMatch(paper,/SERVER PAPER \/ V75/);
+ assert.doesNotMatch(paper,/LIVE PAPER/);
+ assert.doesNotMatch(paper,/VETO \/ PAPER ENGINE 01/);
+});
