@@ -1581,7 +1581,11 @@ export function VetoChartsExperience() {
     }
   },[timelineOpen]);
   useEffect(()=>{
-    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus||timelineOpen){
+    if(lensOpen||panelOpen||autoTradeOpen||moreOpen||quickOpen||focus){
+      setChartMoreOpen(false);
+      setChartModeOpen(false);
+    }
+    if(timelineOpen){
       setChartMoreOpen(false);
       setChartModeOpen(false);
     }
