@@ -192,3 +192,21 @@ test("Charts billing readout rejects malformed paid claims and tolerates corrupt
  assert.match(dashboard,/event.kind==="payment_confirmed"\|\|event.kind==="payment_finished"/);
  assert.match(dashboard,/"VERIFIED":"EVENT"/);
 });
+
+
+test("Pricing cards stay compact and sale copy matches enabled SKUs",()=>{
+ const pricing=read("src/components/charts/veto-charts-membership.tsx");
+ const css=read("src/components/charts/veto-charts-membership-brand.css");
+ assert.match(pricing,/const pricingDescription=chartsCheckoutReady/);
+ assert.match(pricing,/chartsCheckoutPlans\.join\(", "\)/);
+ assert.match(pricing,/<h2>\{t\.pricingTitle\}<\/h2><p>\{pricingDescription\}<\/p>/);
+ assert.match(pricing,/availablePlans\.includes\(plan\.id/);
+ assert.match(pricing,/data-charts-commerce=\{chartsCheckoutReady\?/);
+ assert.match(css,/P0 PRICING DENSITY/);
+ assert.match(css,/\.vc-money \.vc-money-plan\{[\s\S]*?min-width:0;min-height:0/);
+ assert.match(css,/\.vc-money \.vc-money-plan-button\{[\s\S]*?min-height:48px;font-size:13px/);
+ assert.match(css,/\.vc-money \.vc-money-plan li\{font-size:13px/);
+ assert.match(css,/@media\(max-width:620px\)\{[\s\S]*?\.vc-money \.vc-money-grid\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/--vcm-accent:#681A2B/);
+ assert.doesNotMatch(css,/\.vc-money \.vc-money-plan\s*\{[^}]*display:none/);
+});
