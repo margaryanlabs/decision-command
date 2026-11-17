@@ -97,3 +97,60 @@
 @media(prefers-reduced-motion:reduce){
  .veto-final-evidence-default *{scroll-behavior:auto;transition:none!important}
 }
+
+
+/* CHART-TIME-14 / time-bound object validity.
+ * The UI explains an as-of state, not a guaranteed live event or signal.
+ * Scoped to the selected Evidence passport; no chart canvas overrides.
+ */
+.veto-final-evidence-review{
+ box-sizing:border-box;min-width:0;display:grid;gap:11px;
+ margin:0 0 14px;padding:16px 17px;border:1px solid #424047;
+ border-left:3px solid #681A2B;border-radius:11px;
+ background:linear-gradient(115deg,#17161A,#111214);
+ color:#F5F5F6;
+}
+.veto-final-evidence-review *{box-sizing:border-box;min-width:0}
+.veto-final-evidence-review__eyebrow{
+ display:flex;align-items:center;gap:8px;
+ color:#CAA0AE;font:750 10px/1.45 ui-monospace,monospace;letter-spacing:.065em;
+}
+.veto-final-evidence-review__eyebrow svg{flex:none;color:#BD8898}
+.veto-final-evidence-review>strong{
+ color:#F5F5F6;font:760 15px/1.4 Inter,system-ui,sans-serif;
+ letter-spacing:-.013em;overflow-wrap:anywhere;
+}
+.veto-final-evidence-review dl{
+ margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.veto-final-evidence-review dl>div{
+ padding:11px 12px;display:grid;align-content:start;gap:6px;
+ border:1px solid #36363D;border-radius:8px;background:#17181B;
+}
+.veto-final-evidence-review dt{
+ font:720 9px/1.4 ui-monospace,monospace;letter-spacing:.04em;color:#ABAAB1;
+}
+.veto-final-evidence-review dd{
+ margin:0;color:#F5F5F6;font:690 11px/1.5 ui-monospace,monospace;
+ overflow-wrap:anywhere;
+}
+.veto-final-evidence-review>p{
+ margin:0;color:#B5B4BD;font:500 11px/1.65 Inter,system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+.veto-final-evidence-review[data-veto-review-state="REVIEW_DUE"],
+.veto-final-evidence-review[data-veto-review-state="SOURCE_UNVERIFIED"],
+.veto-final-evidence-review[data-veto-review-state="CONTEXT_MISMATCH"]{
+ border-color:#674B57;border-left-color:#9A6172;
+}
+.veto-final-evidence-review[data-veto-review-state="REPLAY_ONLY"]{
+ border-left-color:#75747C;
+}
+@media(max-width:440px){
+ .veto-final-evidence-review{gap:9px;padding:13px 12px;margin-bottom:12px}
+ .veto-final-evidence-review dl{grid-template-columns:minmax(0,1fr);gap:7px}
+ .veto-final-evidence-review dl>div{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .veto-final-evidence-review *{animation:none!important;transition:none!important}
+}
