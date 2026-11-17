@@ -293,3 +293,12 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 
 
 **Exact-head CI evidence (17 Nov):** GitHub Actions run `44110424965` associated with `e6aae40d` finished `startup_failure`, with **0 jobs** returned (no test actually ran); separate Vercel QA commit status is `failure` with provider `build-rate-limit`. This is infrastructure-gated, not proof that the new Paper tests pass or fail. On the last read-only check Render LABS remained LIVE on `8814d80543ef4700df2cfb4bf09b7aec2cc38141`.
+
+
+## PAPER-DEEP-LINK-24 / Verified owner navigation hint without polling hijack · 17 Nov
+
+| Symptom | Fix | Evidence / pending |
+|---|---|---|
+| A customer opens private Bot A from `/account?view=bots&run=A`, manually selects private Bot B, then the 20-second Paper poll forcibly reselects A | `5efbe27f` in the existing `veto-auto-paper-live.tsx` preserves user choice after the **first** validated private owner response. The hint is keyed by owner ID and incoming URL run ID; applied again only when owner changes or the URL hint changes. A new run ID is never selected unless it exists in the freshly verified private `runs` array. Server `getUser` identity recheck and RLS are unchanged. | `b7ce6ff1` adds regression to existing `tests/veto-charts-final-paper-embedded.test.mjs`; **11/11 source invariants** checked at reviewed SHA. Full interactive test still needed: login A, click Bot A deep link, manually select B, observe >=2 poll cycles, change URL hint to C, sign out/in as owner B and verify no private leakage. |
+
+**Release gate:** SOURCE_CHANGED / QA_BLOCKED. No deployment or merge approved. Exact-head Node/TS/browser and Fold owner acceptance still required.
