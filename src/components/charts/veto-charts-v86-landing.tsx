@@ -156,13 +156,11 @@ export function VetoChartsLanding(){
         <Link to={memberLink(signedIn)} className="vc86-head-cta">{signedIn?(ru?"Мой профиль":"My account"):existingUserOnly?t.logIn:t.signUp}<ArrowUpRight size={15}/></Link>
       </div>
     </header>
-    <nav className="vc156-mobile-nav" aria-label={ru?"Разделы VETO Charts":"VETO Charts sections"}>
-      <Link to="/veto-charts"><ChartCandlestick size={14}/>{ru?"Графики":"Charts"}</Link>
-      <Link to="/eye-lite"><Globe2 size={14}/>Eye Lite</Link>
-      <a href="/account?view=bots"><Bot size={14}/>Paper Bot</a>
-      <Link to="/academy"><BookOpen size={14}/>{ru?"Академия":"Academy"}</Link>
-      <Link to="/community"><Users size={14}/>{ru?"Сообщество":"Community"}</Link>
-      <Link to="/pricing"><CreditCard size={14}/>{ru?"Тарифы":"Pricing"}</Link>
+    <nav className="vc156-mobile-nav vc-final-mobile-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
+      <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
+      <a href="/account?view=bots"><Bot size={17}/>Paper Bot</a>
+      <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
+      <Link to="/pricing"><CreditCard size={17}/>{ru?"Тарифы":"Pricing"}</Link>
     </nav>
     <main>
       <section className="vc86-hero vc92-hero" aria-labelledby="vc86-main-heading">
@@ -272,6 +270,84 @@ export function VetoChartsLanding(){
               {ru?"Проверить в терминале":"Inspect in terminal"}<ArrowUpRight size={16}/>
             </Link>
           </div>
+        </div>
+      </section>
+      {/* Final product narrative: live features are links, research states are not fictional live trades. */}
+      <section id="veto-decision" className="vc-final-decision" aria-labelledby="vc-final-decision-title">
+        <div className="vc-final-decision-copy">
+          <span className="vc-final-eyebrow">VETO / DECISION INTELLIGENCE</span>
+          <h2 id="vc-final-decision-title">{ru?"Что делать, когда рынок не даёт достаточно доказательств?":"What if the market does not offer enough evidence?"}</h2>
+          <p>{ru
+            ?"VETO отделяет рыночные наблюдения от торгового решения. Сначала достоверность источника, затем гипотеза и контраргументы, после — риск. Отсутствие подтверждения означает WAIT, а не выдуманную возможность."
+            :"VETO separates observations from a trading decision. First verify the source, then test the hypothesis and counterarguments, then assess risk. No confirmation means WAIT, not a manufactured opportunity."}</p>
+          <div className="vc-final-chain" aria-label={ru?"Последовательность принятия решения":"Decision review sequence"}>
+            <span>01 / {ru?"РЫНОК":"MARKET"}</span><span>02 / {ru?"ГИПОТЕЗА":"THESIS"}</span>
+            <span>03 / {ru?"ДОКАЗАТЕЛЬСТВА":"EVIDENCE"}</span><span>04 / {ru?"РИСК":"RISK"}</span>
+            <span>05 / PAPER</span>
+          </div>
+          <div className="vc-final-actions">
+            <Link to="/veto-charts">{ru?"Открыть Decision / Evidence":"Open Decision / Evidence"}<ArrowUpRight size={17}/></Link>
+            <Link to="/risk-check">{ru?"Проверить риск":"Explore risk checks"}<ShieldCheck size={17}/></Link>
+          </div>
+        </div>
+        <div className="vc-final-decision-card">
+          <header><span>VETO / DECISION CARD</span><small>{ru?"ОБРАЗЕЦ · НЕ LIVE":"ILLUSTRATION · NOT LIVE"}</small></header>
+          <div className="vc-final-wait"><Activity size={22}/><strong>WAIT / NO TRADE</strong></div>
+          <p>{ru?"Пример формы решения: без подтверждённых источников и проверенной риск-модели торговля не допускается.":"Example decision: without confirmed sources and a checked risk model, trading admission is withheld."}</p>
+          <dl>
+            <div><dt>{ru?"За гипотезу":"For the thesis"}</dt><dd>{ru?"Требуется проверенный рыночный контекст":"Verified market context required"}</dd></div>
+            <div><dt>{ru?"Против":"Counterargument"}</dt><dd>{ru?"Нет доказанного преимущества":"No demonstrated edge"}</dd></div>
+            <div><dt>{ru?"Условие подтверждения":"Confirmation"}</dt><dd>{ru?"Источники, закрытая свеча и Risk Firewall":"Sources, closed candle, Risk Firewall"}</dd></div>
+            <div><dt>{ru?"Отмена":"Invalidation"}</dt><dd>{ru?"При недостоверных данных — не открывать позицию":"Do not open a position on unreliable data"}</dd></div>
+          </dl>
+          <footer>{ru?"Это схема логики, не текущий анализ BTC и не сигнал.":"Conceptual decision logic, not current BTC research or a signal."}</footer>
+        </div>
+      </section>
+      <section id="veto-paper-helix" className="vc-final-private" aria-labelledby="vc-final-private-title">
+        <div className="vc-final-section-heading">
+          <span className="vc-final-eyebrow">RESEARCH → PAPER → OUTCOME</span>
+          <h2 id="vc-final-private-title">{ru?"Исследуй стратегию. Проверяй решения. Защищай капитал.":"Research the strategy. Examine decisions. Govern the risk."}</h2>
+          <p>{ru?"Виртуальное исполнение и исследовательская система HELIX — разные инструменты. Никаких обещаний доходности или незаметного перехода в LIVE.":"Virtual execution and the HELIX research system serve different purposes. No performance promises and no silent transition to LIVE."}</p>
+        </div>
+        <div className="vc-final-private-grid">
+          <article className="vc-final-private-card">
+            <span className="vc-final-card-label"><Bot size={17}/> PAPER BOT <b>VIRTUAL</b></span>
+            <h3>{ru?"Решение → виртуальная сделка → результат":"Decision → modeled fill → outcome"}</h3>
+            <p>{ru?"Наблюдай серверный Paper-журнал, риск, историю запусков и причины отказа. Реальные ордера отключены.":"Inspect the server Paper ledger, risk, run history and reasons for refusing trades. Live orders are disabled."}</p>
+            <div className="vc-final-card-foot"><span>FORWARD PAPER · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowRight size={16}/></a></div>
+          </article>
+          <article className="vc-final-private-card vc-final-private-card-helix">
+            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>RESEARCH</b></span>
+            <h3>{ru?"Закрытая исследовательская архитектура":"A private decision research architecture"}</h3>
+            <p>{ru?"Risk Mandate, гипотезы, журнал и биржевые ограничения собраны отдельно от стандартных Paper-протоколов. HELIX LIVE и оплата пока закрыты.":"Risk Mandate, hypotheses, history and exchange boundaries are separate from standard Paper protocols. HELIX LIVE and paid enrollment remain closed."}</p>
+            <div className="vc-final-card-foot"><span>{ru?"ОПЛАТА ЗАКРЫТА":"CHECKOUT DISABLED"}</span><a href="/account?view=bots">{ru?"Исследовать HELIX":"Explore HELIX"}<ArrowRight size={16}/></a></div>
+          </article>
+        </div>
+      </section>
+      <section id="veto-platform" className="vc-final-platform" aria-labelledby="vc-final-platform-title">
+        <div className="vc-final-section-heading">
+          <span className="vc-final-eyebrow">THE VETO PLATFORM</span>
+          <h2 id="vc-final-platform-title">{ru?"Каждый инструмент — часть одного решения.":"Every instrument belongs to the same decision."}</h2>
+          <p>{ru?"Выбери направление. Каждая ссылка открывает существующий раздел, а недоступные функции обозначаются в самом продукте.":"Explore a working section. Access restrictions and research-only functions remain explicit within the product."}</p>
+        </div>
+        <div className="vc-final-platform-grid">
+          {[
+            {name:"EYE LITE",href:"/eye-lite",caption:ru?"Источники, новости, глобальный контекст":"Sources, headlines, global context",Icon:Globe2},
+            {name:"STRATEGY LAB",href:"/account?view=quant",caption:ru?"Проверка гипотез и исследовательский статус":"Hypothesis testing and research status",Icon:Layers3},
+            {name:"RISK FIREWALL",href:"/risk-check",caption:ru?"Ограничения капитала и объяснимый отказ":"Capital constraints and explainable refusal",Icon:ShieldCheck},
+            {name:"EXCHANGE COMMAND",href:"/account?view=exchange",caption:ru?"Состояния подключений и ограничения доступа":"Connection status and execution boundaries",Icon:Database},
+            {name:"JOURNAL / MEMORY",href:"/account?view=journal",caption:ru?"Решения, исполнения и история наблюдений":"Decisions, modeled executions and history",Icon:BookOpen},
+            {name:"ACADEMY",href:"/academy",caption:ru?"Обучение и исследования без обещаний прибыли":"Education and research without return promises",Icon:Bookmark},
+            {name:"WATCH CENTER",href:"/account?view=watch",caption:ru?"Условия рынков, наблюдения и предупреждения":"Market conditions, monitoring and alerts",Icon:Clock3},
+            {name:"COMMUNITY",href:"/community",caption:ru?"Обсуждения, исследовательские примеры и правила":"Discussion, research examples and community rules",Icon:Users},
+          ].map(({name,href,caption,Icon})=><a key={name} className="vc-final-platform-link" href={href}>
+            <Icon size={21} aria-hidden="true"/><span><strong>{name}</strong><small>{caption}</small></span><ArrowUpRight size={17} aria-hidden="true"/>
+          </a>)}
+        </div>
+        <div className="vc-final-pricing-strip">
+          <div><span className="vc-final-eyebrow">ACCESS / PRICING</span><h3>{ru?"Free, Plus, Pro — что доступно именно сейчас?":"Free, Plus, Pro — what is actually available?"}</h3>
+            <p>{ru?"Проверяй доступность каждого тарифа перед оплатой. Research и HELIX Private не принимают реальные платежи до отдельного запуска.":"Check each plan's availability before checkout. Research and HELIX Private do not accept payments before separate launch approval."}</p></div>
+          <Link to="/pricing">{ru?"Сравнить тарифы":"Compare plans"}<ArrowRight size={18}/></Link>
         </div>
       </section>
       <section className="vc86-final vc106-final">
