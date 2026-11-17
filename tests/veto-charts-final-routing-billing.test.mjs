@@ -169,6 +169,7 @@ test("Charts billing readout rejects malformed paid claims and tolerates corrupt
  // HELIX has independent membership identity but maps to effective PRO rights.
  const helix={...paid,membership:{...paid.membership,tier:"HELIX",cycle:"monthly"}};
  for(const accepted of [free,paid,legacy,helix])assert.ok(verify(accepted));
+ assert.equal(verify(helix)?.membership?.tier,"HELIX","HELIX paid SKU must not display as PRO");
  for(const rejected of [
   null,{}, {...paid,recurring:true}, {...paid,orders:null},
   {...paid,notifications:undefined}, {...paid,membership:null},
