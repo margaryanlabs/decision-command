@@ -43,11 +43,12 @@ test("V90 primary interface is RED with proper text contrast and dark surfaces",
   assert.match(css,/\.vc86-landing \.vc86-footer/);
 });
 
-test("V90 demo chart renders red down candles, green up candles and RED research accents",()=>{
+test("V90 demo chart keeps market candle semantics and brand-safe research accents",()=>{
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
-  assert.match(chart,/stroke="#ff553d"/);
-  assert.match(chart,/fill="#ff553d"/);
+  assert.match(chart,/stroke="#A36A7B"/);
+  assert.match(chart,/fill="#A36A7B"/);
+  assert.doesNotMatch(chart,/stroke="#ff553d"/);
   assert.match(chart,/data-v89-scrubber="true"/);
   assert.match(chart,/CONFIRMED PIVOT · DEMO/);
   assert.match(chart,/не котировки и не торговый сигнал/i);
