@@ -13,6 +13,7 @@ import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/vet
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
+import {isPaperRunsEnvelope,isPaperTransportRun} from "@/domain/veto-charts-paper-transport";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
@@ -50,14 +51,9 @@ const hasPaperNumber=(v:unknown):boolean=>
  (typeof v==="string"&&v.trim().length>0&&Number.isFinite(Number(v)));
 const clock=(v:string|null|undefined,ru:boolean)=>v?
  new Date(v).toLocaleString(ru?"ru-RU":"en-GB",{timeZone:"UTC",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
-const valid=(v:unknown):v is BotRun=>{
- if(!v||typeof v!=="object")return false;
- const r=v as Partial<BotRun>;
- return typeof r.id==="string"&&typeof r.public_observer==="boolean"&&
-  typeof r.symbol==="string"&&typeof r.strategy==="string"&&
-  Array.isArray(r.ticks)&&Array.isArray(r.fills)&&
-  hasPaperNumber(r.initial)&&Number(r.initial)>0&&typeof r.status==="string";
-};
+// Only well-formed server-run records enter the chart and Paper ledger.
+// Malformed nested rows must never render as an apparently verified feed.
+const valid=(v:unknown):v is BotRun=>isPaperTransportRun(v);
 const stOptions=["VETO_GUARDED","MOMENTUM","MEAN_REVERSION","BREAKOUT"] as const;
 const riskOptions=["conservative","balanced","aggressive"] as const;
 const strategies:Record<string,string>={
@@ -241,15 +237,16 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setObserver(valid(obs.data)?obs.data:null);
    const publicResult=await supabase.rpc("veto_chart_paper_public_runs");
    if(request!==generation.current)return;
-   if(publicResult.error){
-     // Keep independent owner-verified private ledger and public observer.
-     // But do not retain the old public list as if its RPC had succeeded.
+   const publicValues=(publicResult.data as {runs?:unknown}|null)?.runs;
+   if(publicResult.error||!isPaperRunsEnvelope(publicResult.data,"public")||
+      !Array.isArray(publicValues)||
+      !publicValues.every((v:unknown)=>valid(v)&&v.public_observer===true)){
+     // A damaged envelope/row cannot masquerade as an empty public feed.
      setPublicRuns([]);
      setPublicRunsUnavailable(true);
      setSelected(previous=>previous.startsWith("public:")?"observer":previous);
    }else{
-     const values=(publicResult.data as {runs?:unknown}|null)?.runs;
-     setPublicRuns(Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===true):[]);
+     setPublicRuns(publicValues as BotRun[]);
      setPublicRunsUnavailable(false);
    }
    if(userId){
@@ -268,7 +265,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       throw Error("PAPER_OWNER_CHANGED");
     }
     const values=(result.data as {runs?:unknown}|null)?.runs;
-    const personal=Array.isArray(values)?values.filter((v):v is BotRun=>valid(v)&&v.public_observer===false):[];
+    if(!isPaperRunsEnvelope(result.data,"private")||
+       !Array.isArray(values)||
+       !values.every((v:unknown)=>valid(v)&&v.public_observer===false))
+      throw Error("PAPER_UNVERIFIED_DASHBOARD");
+    // Empty is valid ONLY when the server returned a verified [] envelope.
+    const personal=values as BotRun[];
     setRuns(personal);
     setSelected(previous=>{
       if(ownerChanged){
@@ -746,8 +748,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        "Forward-only server snapshots. No backdated fills."}</p>
      </section>
      <section><div className="v75-panel-title">02 / DECISION EXPLAIN <Check size={15}/></div>
-      <h3>{fill?fill.action+" / "+(run?.strategy??"VETO"):run?.last_decision??"WAIT"}</h3>
-      <p>{fill?.reason??run?.last_reason??"Waiting for market signal"}</p>
+      <h3>{fill?fill.action+" / "+(run?.strategy??"VETO"):
+       run?.last_decision??(ru?"НЕ ПОДТВЕРЖДЕНО":"UNVERIFIED")}</h3>
+      <p>{fill?.reason??run?.last_reason??(ru?
+       "Нет подтверждённого решения Paper-сервера":
+       "No verified Paper server decision")}</p>
       <dl>
        <div><dt>MARKET QUOTE</dt><dd>{fmt(fill?.market_price??run?.last_price)}</dd></div>
        <div><dt>MODELLED FILL</dt><dd>{fmt(fill?.modeled_price)}</dd></div>
