@@ -48,7 +48,9 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
    activeRequest=request;
    try{
     if(!client)throw Error("PAPER_BACKEND_UNCONFIGURED");
-    const first=await client.auth.getUser();
+    const first=await withPaperReadDeadline(
+     ()=>client.auth.getUser(),12000
+    );
     if(!active||request!==version)return;
     if(first.error||first.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
     // A hung private RPC must not monopolize the overview's single-flight
@@ -58,7 +60,9 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     );
     if(!active||request!==version)return;
     if(error)throw error;
-    const second=await client.auth.getUser();
+    const second=await withPaperReadDeadline(
+     ()=>client.auth.getUser(),12000
+    );
     if(!active||request!==version)return;
     if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
     const runs=parseVerifiedPrivatePaperPulse(data);
