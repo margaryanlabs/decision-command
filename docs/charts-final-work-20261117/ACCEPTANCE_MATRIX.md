@@ -130,3 +130,17 @@ Only one branch and one Draft PR #847; HEAD as of this document commit must be r
 - **Regression prevention:** \`8d67020a\` adds a source contract to the V207 suite verifying deferred Community JS, eager static CSS and both Community routes. Source checks on SHA \`471bf84a\`: 11/11 contract predicates observed in GitHub. These do **not** replace running a browser.
 - **Current independent browser blocker:** the isolated CI runner downloaded Playwright Chromium but could not launch \`chrome-headless-shell\` because the OS lacks \`libnspr4.so\`. The receipt correctly reports \`CHROMIUM_SYSTEM_LIBRARY_MISSING\`, \`productionQa: NOT_CERTIFIED\`, and the release gate remains BLOCKED. **Do not disable this gate or claim QA PASS.** GitHub Actions runs on this branch presently show \`startup_failure\`, so these are not usable browser proof either.
 - **Next release gate:** exact current HEAD full build and Chromium on an image with required system libraries; test render/link behavior including \`/risk-check\`, mobile 320/390/430/Fold, Auth/OTP, Paper/HELIX, no viewport overflow; preserve separate Charts Supabase, disable LIVE order writes, merchant lock and hold for owner visual acceptance.
+
+
+## Landing visual motion tranche / 17 Nov
+
+Scope: existing React landing and V87 deterministic SVG preview only; no redesign branch, paid build service, merchant flag, venue adapter, execution engine, Supabase migration, or Render production deploy.
+
+| Requirement | Committed source | Evidence and remaining acceptance |
+|---|---|---|
+| LAND-01 / premium first fold | `da254b6b`: viewport-aware `IntersectionObserver` on six product sections, SSR-safe visible fallback and reduced-motion guard; `2198b51e` adds timed hero typography/chart entrance, Burgundy proof rule, section transitions and subtle card motion; `a2d21413` removes expensive animated brightness filter and fixes reduced-motion CSS selector. | CSS/React source verified. Real screenshot comparison in RU/EN at 320, 390, Fold narrow/wide and 1440 still **BLOCKED**. |
+| LAND-01 / real interactive preview | `b1e7441d`: decorative demo scanner Burgundy, semantic rising green/falling red candles unchanged, V87 timeline/proof logic unchanged. | Verified source and updated legacy V89/V90 tests (`acd01c37`, `6839b42e`, `c28bbff9`). Do not interpret historical test token assertions as approval of coral brand. |
+| MICRO-01 / Fold touch ergonomics | `01e6cfc6` applies mobile 44px tap targets to timeframe, replay and fullscreen preview controls. | No physical Fold gesture/scrollWidth proof yet. |
+| ACCESSIBILITY / user preferences | First fold animate-once choreography, contrast/focus inherited from existing VETO theme; reduced-motion users and browsers without `IntersectionObserver` see fully rendered content. Platform hover animation uses `backwards` fill (`d78ce359`) so finishing an entrance animation does not disable hover states. | 13/13 direct source predicates verified on intermediate HEAD, **not** runtime browser or WCAG sign-off. |
+
+Important: build at `b1e7441d` reached V89 and failed one obsolete assertion expecting the decorative scanner `stroke="#ff553d"`; V89/V90 contract updates are now committed on this same branch, preserving bearish candle red. The exact final SHA must pass the build, genuine Chromium, then owner must visually approve the landing. Keep PR #847 **DRAFT / NO-GO** until release gates pass.
