@@ -1,5 +1,5 @@
 /** VETO Charts checkout: one-time crypto payment, never automatic renewal. */
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,CheckCircle2,Copy,ExternalLink,LockKeyhole,
  RefreshCw,ShieldCheck,Wallet,AlertCircle} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto-charts-commerce";
@@ -58,6 +58,8 @@ export function VetoChartsBillingCheckout(){
  const ready=gatewayReady&&availablePlans.includes(plan);
  const [checking,setChecking]=useState(true);
  const [busy,setBusy]=useState(false);
+ // React state updates are asynchronous: reject two taps in the same frame.
+ const creatingOrderRef=useRef(false);
  const [error,setError]=useState("");
  const [order,setOrder]=useState<Order|null>(null);
  const [membershipConfirmed,setMembershipConfirmed]=useState(false);
@@ -140,14 +142,15 @@ export function VetoChartsBillingCheckout(){
   return result;
  }
  async function create(){
-  if(!ready||busy||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
+  if(!ready||busy||creatingOrderRef.current||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
+  creatingOrderRef.current=true;
   setBusy(true);setError("");
   try{
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin});
    if(!r.order)throw Error("ORDER_MISSING");
    setOrder(r.order);
   }catch(e){setError(message(e instanceof Error?e.message:"",ru));}
-  finally{setBusy(false);}
+  finally{creatingOrderRef.current=false;setBusy(false);}
  }
  async function refresh(force:boolean){
   if(!order||busy)return;
