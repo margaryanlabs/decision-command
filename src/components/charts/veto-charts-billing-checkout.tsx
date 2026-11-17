@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowRight,CheckCircle2,Copy,ExternalLink,LockKeyhole,
  RefreshCw,ShieldCheck,Wallet,AlertCircle} from "lucide-react";
 import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle} from "@/domain/veto-charts-commerce";
+import {parseChartsCheckoutAvailability} from "@/domain/veto-charts-billing-availability";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
 import "./veto-charts-billing.css";
@@ -137,8 +138,9 @@ export function VetoChartsBillingCheckout(){
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
    .then(async r=>r.ok?await r.json() as Api:null)
    .then(x=>{if(alive){
-    setGatewayReady(x?.ready===true);
-    setAvailablePlans(Array.isArray(x?.plans)?x.plans.filter(p=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);
+    const allowed=parseChartsCheckoutAvailability(x);
+    setGatewayReady(allowed.length>0);
+    setAvailablePlans([...allowed]);
    }})
    .catch(()=>{if(alive){setGatewayReady(false);setAvailablePlans([]);}})
    .finally(()=>{if(alive)setChecking(false);});
