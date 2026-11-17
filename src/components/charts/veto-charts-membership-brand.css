@@ -232,7 +232,7 @@ html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro{
 }
 .vc-money .vc-money-plan-top{
   height:32px;
-  margin:0 calc(-1 * var(--vc-price-pad)) 12px;
+  margin:0 calc(0px - var(--vc-price-pad)) 12px;
 }
 .vc-money .vc-money-plan header{min-height:24px}
 .vc-money .vc-money-plan header>span{
