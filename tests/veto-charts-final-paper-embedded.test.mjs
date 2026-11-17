@@ -190,7 +190,7 @@ test("unrecognized server protocol and risk profile remain unverified, not force
 
 test("only complete finite, provenance-bearing price and equity marks enter the Paper charts",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- assert.match(paper,/hasPaperNumber\(r\.initial\)&&Number\(r\.initial\)>0/);
+ assert.match(paper,/const valid=\(v:unknown\):v is BotRun=>isPaperTransportRun\(v\)/);
  assert.match(paper,/c\.open,c\.high,c\.low,c\.close,c\.openTime,c\.closeTime/);
  assert.match(paper,/c\.low>0&&c\.high>=c\.low/);
  assert.match(paper,/hasPaperNumber\(t\.market_price\)&&Number\(t\.market_price\)>0/);
