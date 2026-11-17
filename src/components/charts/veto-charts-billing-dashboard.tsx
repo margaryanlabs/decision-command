@@ -5,6 +5,8 @@
 import {useCallback,useEffect,useState} from "react";
 import {ArrowRight,CalendarClock,CheckCircle2,ShieldCheck,LockKeyhole} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {parseChartsCheckoutAvailability,verifiedChartsRenewalHref,
+ type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
 import "./veto-charts-billing-dashboard.css";
 type OwnerProps={userId:string;locale:"ru"|"en"};
 type Snapshot={
@@ -26,7 +28,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const [error,setError]=useState(false);
  const [busy,setBusy]=useState(false);
  const [loading,setLoading]=useState(true);
- const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<"PLUS"|"PRO"|"HELIX">>([]);
+ const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<EnabledChartsCheckoutPlan>>([]);
  const ru=locale==="ru";
  const fetchMembership=useCallback(async()=>{
   const client=vetoChartsSupabase();if(!client)throw Error("AUTH_NOT_CONFIGURED");
@@ -49,9 +51,8 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  useEffect(()=>{
   let alive=true;
   void fetch("/api/vc-billing/availability",{cache:"no-store"})
-   .then(async response=>response.ok?await response.json() as {ready?:boolean;plans?:string[]}:null)
-   .then(result=>{if(alive)setAvailablePlans(result?.ready===true&&Array.isArray(result.plans)
-     ?result.plans.filter((p):p is "PLUS"|"PRO"|"HELIX"=>p==="PLUS"||p==="PRO"||p==="HELIX"):[]);})
+   .then(async response=>response.ok?await response.json() as unknown:null)
+   .then(result=>{if(alive)setAvailablePlans(parseChartsCheckoutAvailability(result));})
    .catch(()=>{if(alive)setAvailablePlans([]);});
   return()=>{alive=false;};
  },[]);
@@ -71,10 +72,12 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  const m=snapshot.membership;
  const active=snapshot.active&&m;
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
- const renewalTier=m?.tier==="PLUS"||m?.tier==="PRO"||m?.tier==="HELIX"?m.tier:null;
- const renewalAvailable=!!active&&m?.status!=="legacy"&&renewalTier!==null&&
-  availablePlans.includes(renewalTier)&&days<=7&&!m?.cancelAtPeriodEnd;
- const chooseAvailable=!!snapshot.paymentsReady&&availablePlans.length>0;
+ const renewalHref=verifiedChartsRenewalHref(m?.tier,m?.cycle,availablePlans);
+ const renewalAvailable=!!active&&m?.status!=="legacy"&&
+  !!snapshot.paymentsReady&&renewalHref!==null&&days<=7&&!m?.cancelAtPeriodEnd;
+ // Do not downgrade a Research or legacy member through a generic pricing CTA.
+ const chooseAvailable=!!snapshot.paymentsReady&&(!active||renewalAvailable)&&
+  m?.tier!=="RESEARCH"&&availablePlans.length>0;
  const latest=snapshot.orders.filter(x=>x.status==="finished"&&x.completed_at)
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
@@ -123,7 +126,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
     "Renewal preference cancelled. Access remains until the end of your paid period."}
   </p>:null}
   <div className="vc-paid-actions">
-   {renewalAvailable&&renewalTier?<a href={"/billing?plan="+renewalTier+"&cycle="+(renewalTier==="HELIX"?"monthly":m!.cycle)}>
+   {renewalAvailable&&renewalHref?<a href={renewalHref}>
      <CalendarClock size={15}/>{ru?"Продлить этот тариф":"Renew this membership"}<ArrowRight size={15}/>
     </a>:null}
     {!active&&chooseAvailable?<a href="/pricing">
