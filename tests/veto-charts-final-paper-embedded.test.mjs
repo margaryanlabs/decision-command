@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
 import {dirname,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
+import {withPaperReadDeadline} from "../src/domain/veto-charts-paper-read-deadline.ts";
 import {parseVerifiedPrivatePaperPulse} from "../src/domain/veto-charts-v129-paper-dock.ts";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -298,7 +299,7 @@ test("live Paper callback checks owner before clearing and aborting generation",
 
 test("public agents RPC failure hides stale agent options without revoking verified personal Paper",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- const begin=paper.indexOf('const publicResult=await supabase.rpc("veto_chart_paper_public_runs")');
+ const begin=paper.indexOf("const publicResult=await publicPending");
  const end=paper.indexOf("if(userId){",begin);
  assert.ok(begin>0&&end>begin);
  const handler=paper.slice(begin,end);
@@ -433,8 +434,8 @@ test("Private and public Paper UI requires fully validated source rows before cl
 
 test("public observer failure does not prevent private Paper ledger access",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- const begin=paper.indexOf('const obs=await supabase.rpc("veto_chart_paper_observer")');
- const end=paper.indexOf('const publicResult=await supabase.rpc("veto_chart_paper_public_runs")',begin);
+ const begin=paper.indexOf("const obs=await observerPending");
+ const end=paper.indexOf("const publicResult=await publicPending",begin);
  assert.ok(begin>0&&end>begin);
  const observer=paper.slice(begin,end);
  assert.match(paper,/const \[observerUnavailable,setObserverUnavailable\]=useState\(false\)/);
@@ -555,4 +556,50 @@ test("slow Paper polls are single-flight and explicit owner rechecks stay possib
  assert.match(pulse,/version\+\+;\s*activeRequest=null;\s*setState\(\{kind:"loading",runs:\[\]\}\)/);
  assert.match(pulse,/onClick=\{\(\)=>setRetryRevision\(current=>current\+1\)\}/);
  assert.match(pulse,/\[userId,retryRevision\]/);
+});
+
+
+test("Paper RPC deadline resolves verified results and aborts hung network reads",async()=>{
+ let completed:AbortSignal|null=null;
+ const result=await withPaperReadDeadline(signal=>{
+  completed=signal;
+  return Promise.resolve({data:{mode:"FORWARD_PAPER",runs:[]},error:null});
+ },500);
+ assert.deepEqual(result.data,{mode:"FORWARD_PAPER",runs:[]});
+ assert.equal(completed?.aborted,false,"Successful RPC must not be cancelled");
+ let stalled:AbortSignal|null=null;
+ await assert.rejects(
+  withPaperReadDeadline(signal=>{
+   stalled=signal;
+   return new Promise(()=>{});
+  },35),
+  /PAPER_READ_TIMED_OUT/,
+ );
+ assert.equal(stalled?.aborted,true,"Timed-out RPC must be aborted");
+ await assert.rejects(
+  withPaperReadDeadline(()=>Promise.resolve(null),0),
+  /PAPER_READ_DEADLINE_INVALID/,
+ );
+ await assert.rejects(
+  withPaperReadDeadline(()=>Promise.resolve(null),30_001),
+  /PAPER_READ_DEADLINE_INVALID/,
+ );
+});
+
+test("Paper public reads fail independently; private timeout never becomes a verified empty ledger",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(paper,/const observerPending=withPaperReadDeadline\(/);
+ assert.match(paper,/signal=>supabase\.rpc\("veto_chart_paper_observer"\)\.abortSignal\(signal\),6500/);
+ assert.match(paper,/const publicPending=withPaperReadDeadline\(/);
+ assert.match(paper,/signal=>supabase\.rpc\("veto_chart_paper_public_runs"\)\.abortSignal\(signal\),6500/);
+ assert.match(paper,/\.catch\(\(\)=>\(\{data:null,error:"PAPER_OBSERVER_UNVERIFIED"\}\)\)/);
+ assert.match(paper,/\.catch\(\(\)=>\(\{data:null,error:"PAPER_ARENA_UNVERIFIED"\}\)\)/);
+ assert.match(paper,/const obs=await observerPending/);
+ assert.match(paper,/const publicResult=await publicPending/);
+ assert.match(paper,/signal=>supabase\.rpc\("veto_chart_paper_dashboard"\)\.abortSignal\(signal\),12000/);
+ assert.match(pulse,/signal=>client\.rpc\("veto_chart_paper_dashboard"\)\.abortSignal\(signal\),12000/);
+ assert.match(paper,/if\(result\.error\)throw result\.error/);
+ assert.match(pulse,/if\(error\)throw error/);
+ assert.doesNotMatch(paper,/const obs=await supabase\.rpc/);
 });
