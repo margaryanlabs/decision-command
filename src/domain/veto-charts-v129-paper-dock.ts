@@ -3,7 +3,7 @@ import {isPaperRunsEnvelope,isPaperTransportRun} from "./veto-charts-paper-trans
 export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
-  last_decision:string;last_reason:string;
+  last_decision:string|null;last_reason:string|null;
 };
 type RawPaperRun={[K in keyof PaperDockRun]?:unknown};
 const record=(value:unknown):value is Record<string,unknown>=>
@@ -25,8 +25,10 @@ export function parsePaperDockOwnerRuns(data:unknown):PaperDockRun[]{
        typeof r.equity!=="number"||!Number.isFinite(r.equity)||r.equity<0||
        (r.last_observed_at!==null&&(typeof r.last_observed_at!=="string"||
          !Number.isFinite(Date.parse(r.last_observed_at))))||
-       typeof r.last_decision!=="string"||r.last_decision.length>100||
-       typeof r.last_reason!=="string"||r.last_reason.length>3000)
+       !(r.last_decision===null||
+         (typeof r.last_decision==="string"&&r.last_decision.length<=100))||
+       !(r.last_reason===null||
+         (typeof r.last_reason==="string"&&r.last_reason.length<=3000)))
         throw Error("PAPER_RUN_INVALID");
     ids.add(r.id as string);
     runs.push(raw as PaperDockRun);
@@ -72,5 +74,26 @@ export function parseVerifiedPrivatePaperPulse(data:unknown):PaperDockRun[]{
  if(!data.runs.every(row=>isPaperTransportRun(row)&&
    (row as Record<string,unknown>)["public_observer"]===false))
   throw Error("PAPER_UNVERIFIED_DASHBOARD");
- return parsePaperDockOwnerRuns(data);
+ // The authoritative private RPC may serialize SQL numeric columns as
+ // decimal strings. Main Paper accepts those finite numbers; normalize
+ // only AFTER its full nested validation and before overview arithmetic.
+ // Missing pre-first-cycle decisions become null, never invented WAIT.
+ const normalized:PaperDockRun[]=data.runs.map(row=>{
+  const r=row as Record<string,unknown>;
+  return {
+   id:r["id"] as string,
+   public_observer:false,
+   symbol:r["symbol"] as string,
+   strategy:r["strategy"] as string,
+   status:r["status"] as string,
+   initial:Number(r["initial"]),
+   equity:Number(r["equity"]),
+   last_observed_at:r["last_observed_at"] as string|null,
+   last_decision:typeof r["last_decision"]==="string"?r["last_decision"]:null,
+   last_reason:typeof r["last_reason"]==="string"?r["last_reason"]:null,
+  };
+ });
+ // Preserve the older V129 consumer's strict owner-id, status and duplicate
+ // checks; no public row or malformed price may be silently dropped.
+ return parsePaperDockOwnerRuns({runs:normalized});
 }
