@@ -232,6 +232,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  // An uncertain virtual mutation requires explicit owner-ledger review.
  // Silent 20s polling must not re-enable START automatically.
  const controlNeedsReviewRef=useRef(false);
+ // A manual ledger read started before/during a mutation cannot release
+ // the post-mutation safety latch, even if its response arrives later.
+ const controlReviewEpochRef=useRef(0);
  const formerOwner=useRef<string|null>(null);
  // The account URL is an entry hint, not a permanent selection lock.
  // Remember the last owner+URL hint applied so polling cannot override a
@@ -239,6 +242,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const initialRunHintRef=useRef<string|null>(null);
  const refresh=useCallback(async(silent=false,manualReview=false)=>{
   if(silent&&activeRefreshRef.current!==null)return;
+  const reviewEligibleAtStart=manualReview&&!controlInFlightRef.current;
+  const reviewEpochAtStart=controlReviewEpochRef.current;
   const request=++generation.current;
   activeRefreshRef.current=request;
   if(!silent)setLoading(true);
@@ -351,7 +356,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // A manual read may overlap an in-flight command. Never acknowledge
    // an unknown mutation with a snapshot fetched while that RPC is active.
    // Public-only/guest refreshes cannot verify a private Paper ledger.
-   if(manualReview&&verifiedPrivate!==null&&!controlInFlightRef.current)
+   if(reviewEligibleAtStart&&verifiedPrivate!==null&&
+      !controlInFlightRef.current&&
+      reviewEpochAtStart===controlReviewEpochRef.current)
      controlNeedsReviewRef.current=false;
    setReadUnavailable(controlNeedsReviewRef.current);
    if(!controlNeedsReviewRef.current)setError("");
@@ -393,6 +400,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    generation.current++;
    activeRefreshRef.current=null;
    formerOwner.current=null;
+   controlReviewEpochRef.current++;
    controlNeedsReviewRef.current=false;
    setRuns([]);
    setOwner(null);
@@ -558,6 +566,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // Only after owner verification can a mutation become uncertain.
    // Mark it synchronously before transport, because the server may commit
    // before the RPC response or owner-only reconciliation arrives.
+   controlReviewEpochRef.current++;
    controlNeedsReviewRef.current=true;
    setReadUnavailable(true);
    mutationSent=true;
@@ -612,6 +621,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(formerOwner.current!==commandOwner)return;
    if(!mutationSent){
     // A failed preflight auth read is not an ambiguous server mutation.
+    // Lock synchronously until the current owner refreshes the ledger.
+    controlNeedsReviewRef.current=true;
     setReadUnavailable(true);
     setError(ru
       ?"Не удалось подтвердить текущий аккаунт. Команда не отправлена; обновите личный журнал."
