@@ -30,7 +30,7 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
   // Legacy grants are Pro-only, not an alternate way to buy HELIX.
   if((m['cycle']==='legacy'||m['status']==='legacy')&&
      !(tier==='PRO'&&m['cycle']==='legacy'&&m['status']==='legacy'))return null;
-  membership={tier,cycle:m['cycle'],status:m['status'],
+  membership={tier:m['tier'] as string,cycle:m['cycle'],status:m['status'],
    activeFrom:m['activeFrom'],activeUntil:m['activeUntil'],
    cancelAtPeriodEnd:m['cancelAtPeriodEnd']};
  }else if(tier!=='FREE'||source!==null)return null;
