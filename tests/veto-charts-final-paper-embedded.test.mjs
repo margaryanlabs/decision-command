@@ -616,14 +616,14 @@ test("slow Paper polls are single-flight and explicit owner rechecks stay possib
 
 
 test("Paper RPC deadline resolves verified results and aborts hung network reads",async()=>{
- let completed:AbortSignal|null=null;
+ let completed=null;
  const result=await withPaperReadDeadline(signal=>{
   completed=signal;
   return Promise.resolve({data:{mode:"FORWARD_PAPER",runs:[]},error:null});
  },500);
  assert.deepEqual(result.data,{mode:"FORWARD_PAPER",runs:[]});
  assert.equal(completed?.aborted,false,"Successful RPC must not be cancelled");
- let stalled:AbortSignal|null=null;
+ let stalled=null;
  await assert.rejects(
   withPaperReadDeadline(signal=>{
    stalled=signal;
