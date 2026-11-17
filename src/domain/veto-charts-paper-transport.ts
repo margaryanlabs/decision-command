@@ -36,6 +36,14 @@ export function hasUniquePaperRunIds(runs:readonly unknown[]):boolean{
  }
  return true;
 }
+const uniqueLedgerField=(rows:readonly unknown[],field:"id"|"slot"):boolean=>{
+ const seen=new Set<string>();
+ for(const row of rows){
+  if(!object(row)||!text(row[field])||seen.has(row[field]))return false;
+  seen.add(row[field]);
+ }
+ return true;
+};
 
 /** Check the RPC envelope. Missing / malformed `runs` is not an empty account. */
 export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {runs:unknown[]} {
@@ -64,10 +72,10 @@ export function isPaperTransportRun(v:unknown):boolean{
  // The database enforces uniqueness per (run_id,slot), and fills have
  // distinct UUID IDs. A duplicated nested key would conceal an execution
  // in the UI (or confuse keyboard-selected ledger rows).
- const fillIds=new Set<string>(),slots=new Set<string>();
+ if(!uniqueLedgerField(v.fills,"id")||!uniqueLedgerField(v.ticks,"slot"))
+  return false;
  return v.fills.every((f:unknown)=>
-  object(f)&&runId(f.id)&&!fillIds.has(f.id)&&
-  (fillIds.add(f.id),true)&&
+  object(f)&&runId(f.id)&&
   (f.action==="BUY"||f.action==="CLOSE")&&
   timestamp(f.observed_at)&&timestamp(f.recorded_at)&&
   typeof f.reason==="string"&&f.reason.length<=3000&&
@@ -75,8 +83,7 @@ export function isPaperTransportRun(v:unknown):boolean{
   nonNegative(f.notional_usd)&&nonNegative(f.fee_usd)&&
   (f.pnl_usd===null||number(f.pnl_usd)))&&
  v.ticks.every((t:unknown)=>
-  object(t)&&text(t.slot)&&t.slot.length<=128&&!slots.has(t.slot)&&
-  (slots.add(t.slot),true)&&timestamp(t.observed_at)&&
+  object(t)&&text(t.slot)&&t.slot.length<=128&&timestamp(t.observed_at)&&
   timestamp(t.recorded_at)&&text(t.decision)&&t.decision.length<=100&&
   typeof t.reason==="string"&&t.reason.length<=3000&&
   positive(t.market_price)&&
