@@ -90,3 +90,47 @@ test("V106: landing palette is black, muted garnet, legible, scoped and mobile-f
   assert.match(css,/vc106-final-actions/);
   assert.doesNotMatch(css,/\.vc73-auth\s*\{|\.v10-workspace\[data-theme\]/);
 });
+
+
+test("final landing explains Evidence, risk, Paper and HELIX without invented performance",()=>{
+ const final=read("src/components/charts/veto-charts-v109-cinematic-research.css");
+ const approvedCss=final.slice(final.indexOf("/* FINAL WORK / Landing product journey."));
+ assert.ok(approvedCss.length>4000,"the final design rules must exist and be scoped");
+ assert.match(landing,/id="veto-decision"/);
+ assert.match(landing,/id="veto-paper-helix"/);
+ assert.match(landing,/id="veto-platform"/);
+ assert.match(landing,/WAIT \/ NO TRADE/);
+ assert.match(landing,/ILLUSTRATION · NOT LIVE/);
+ assert.match(landing,/нет доказанного преимущества/i);
+ assert.match(landing,/FORWARD PAPER · NO LIVE ORDERS/);
+ assert.match(landing,/CHECKOUT DISABLED/);
+ assert.match(landing,/href="\/account\?view=bots"/);
+ assert.match(landing,/href:"\/account\?view=exchange"/);
+ assert.match(landing,/href:"\/account\?view=journal"/);
+ assert.match(landing,/href:"\/account\?view=watch"/);
+ assert.match(landing,/href:"\/account\?view=quant"/);
+ assert.match(landing,/href:"\/risk-check"/);
+ assert.match(landing,/to="\/pricing"/);
+ assert.doesNotMatch(landing,/guaranteed profit|win rate|100% ROI/i);
+ assert.match(approvedCss,/--vc-final-bg:#0A0A0C/);
+ assert.match(approvedCss,/--vc-final-accent:#681A2B/);
+ assert.match(approvedCss,/--vc-final-text:#F5F5F6/);
+ assert.doesNotMatch(approvedCss,/#ff553d|#ff6a55|#f0f/i);
+ assert.match(approvedCss,/@media\(max-width:600px\)/);
+ assert.match(approvedCss,/@media\(max-width:370px\)/);
+ assert.match(approvedCss,/@media\(prefers-reduced-motion:reduce\)/);
+});
+test("mobile landing navigation has four reachable primary destinations, not duplicated six-item row",()=>{
+ const first=landing.indexOf('<nav className="vc156-mobile-nav vc-final-mobile-nav"');
+ const end=landing.indexOf("</nav>",first);
+ assert.ok(first>0&&end>first,"mobile navigation exists");
+ const nav=landing.slice(first,end);
+ assert.match(nav,/to="\/veto-charts"/);
+ assert.match(nav,/href="\/account\?view=bots"/);
+ assert.match(nav,/to="\/eye-lite"/);
+ assert.match(nav,/to="\/pricing"/);
+ assert.equal((nav.match(/<(?:a|Link)\b/g)||[]).length,4);
+ const final=read("src/components/charts/veto-charts-v109-cinematic-research.css");
+ assert.match(final,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(final,/min-height:44px;display:flex;flex-direction:column/);
+});
