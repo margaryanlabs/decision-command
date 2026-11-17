@@ -137,7 +137,7 @@ test("no verified Paper run cannot fabricate a private bot, cash P&L, flat posit
 });
 test("Paper private ledger is revoked on auth recheck mismatch and errors hide raw RPC details",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- const start=paper.indexOf("const verifiedUser=await supabase.auth.getUser()");
+ const start=paper.indexOf("const verifiedUser=await withPaperReadDeadline(");
  const end=paper.indexOf("const values=(result.data",start);
  assert.ok(start>0&&end>start);
  const guard=paper.slice(start,end);
@@ -290,7 +290,7 @@ test("live Paper callback checks owner before clearing and aborting generation",
  }
  assert.match(paper,/if\(ownerChanged\)\{formerOwner\.current=userId;setRuns\(\[\]\);setSelected\("observer"\);setPicked\(null\);\}/);
  // Actual private ledger return still rechecks getUser before setRuns.
- const verify=paper.indexOf("const verifiedUser=await supabase.auth.getUser()");
+ const verify=paper.indexOf("const verifiedUser=await withPaperReadDeadline(");
  const assign=paper.indexOf("setRuns(personal)",verify);
  assert.ok(verify>0&&assign>verify);
  assert.match(paper.slice(verify,assign),/verifiedUser\.data\.user\?\.id!==userId/);
@@ -332,10 +332,10 @@ test("late Paper control response cannot select an old owner's bot after sign-ou
  assert.match(command,/const commandOwner=owner/);
  assert.match(command,/supabase\.rpc\("veto_chart_paper_control"/);
  assert.match(command,/if\(formerOwner\.current!==commandOwner\)return/);
- assert.match(command,/const verifiedControlUser=await supabase\.auth\.getUser\(\)/);
+ assert.match(command,/const verifiedControlUser=await withPaperReadDeadline\(/);
  assert.match(command,/verifiedControlUser\.data\.user\?\.id!==commandOwner/);
  const fetch=command.indexOf('supabase.rpc("veto_chart_paper_control"');
- const check=command.indexOf("const verifiedControlUser=await supabase.auth.getUser()");
+ const check=command.indexOf("const verifiedControlUser=await withPaperReadDeadline(");
  const commit=command.indexOf("setSelected((data as {id:string}).id)");
  assert.ok(fetch<check&&check<commit,"No control response is applied before an identity recheck");
  assert.match(command,/formerOwner\.current!==commandOwner\)return/);
@@ -602,4 +602,37 @@ test("Paper public reads fail independently; private timeout never becomes a ver
  assert.match(paper,/if\(result\.error\)throw result\.error/);
  assert.match(pulse,/if\(error\)throw error/);
  assert.doesNotMatch(paper,/const obs=await supabase\.rpc/);
+});
+
+
+test("Paper control timeout blocks uncertain repeat START and serializes rapid taps",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const controlStart=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const controlEnd=paper.indexOf("async function sendMagicLink()",controlStart);
+ assert.ok(controlStart>=0&&controlEnd>controlStart);
+ const control=paper.slice(controlStart,controlEnd);
+ assert.match(paper,/const controlInFlightRef=useRef\(false\)/);
+ assert.match(control,/if\(!supabase\|\|busy\|\|controlInFlightRef\.current\)return/);
+ assert.match(control,/const commandOwner=owner;\s*controlInFlightRef\.current=true/);
+ assert.match(control,/withPaperReadDeadline\([\s\S]*?supabase\.rpc\("veto_chart_paper_control"/);
+ assert.match(control,/\.abortSignal\(signal\),15000/);
+ assert.match(control,/if\(formerOwner\.current!==commandOwner\)return/);
+ assert.match(control,/const verifiedControlUser=await withPaperReadDeadline\(/);
+ assert.match(control,/\(\)=>supabase\.auth\.getUser\(\),12000/);
+ assert.match(control,/if\(formerOwner\.current!==commandOwner\)return;\s*setReadUnavailable\(true\)/);
+ assert.match(control,/e\.message==="PAPER_READ_TIMED_OUT"/);
+ assert.match(control,/Do not repeat START; refresh the ledger first/);
+ assert.match(control,/controlInFlightRef\.current=false;\s*setBusy\(false\)/);
+ assert.doesNotMatch(control,/setTimeout\([^)]*control\(/);
+ assert.doesNotMatch(control,/retry\(\)/);
+});
+test("Paper owner identity reads are time-bounded before and after private RPC",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
+ assert.match(paper,/const \{data:\{user\},error:authError\}=await withPaperReadDeadline\(\s*\(\)=>supabase\.auth\.getUser\(\),12000/);
+ assert.match(paper,/const verifiedUser=await withPaperReadDeadline\(\s*\(\)=>supabase\.auth\.getUser\(\),12000/);
+ assert.match(pulse,/const first=await withPaperReadDeadline\(\s*\(\)=>client\.auth\.getUser\(\),12000/);
+ assert.match(pulse,/const second=await withPaperReadDeadline\(\s*\(\)=>client\.auth\.getUser\(\),12000/);
+ assert.match(paper,/verifiedUser\.data\.user\?\.id!==userId/);
+ assert.match(pulse,/second\.data\.user\?\.id!==userId/);
 });
