@@ -26,6 +26,18 @@ const optionalText=(v:unknown,max:number):boolean=>
 // contract; no arbitrary selectors, URL-like IDs or prototype keys.
 const runId=(v:unknown):v is string=>
  typeof v==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
+// Market, strategy and status codes are server-side symbolic identifiers.
+// Guarding their lexical form also prevents prototype names from entering
+// legacy UI lookup tables that expect a string label, not an object.
+const marketSymbol=(v:unknown):v is string=>
+ typeof v==="string"&&/^[A-Z0-9._-]{1,24}$/.test(v);
+const strategyCode=(v:unknown):v is string=>
+ typeof v==="string"&&/^[A-Z][A-Z0-9_]{0,79}$/.test(v);
+const statusCode=(v:unknown):v is string=>
+ typeof v==="string"&&/^[A-Z_]{2,32}$/.test(v);
+const riskCode=(v:unknown):v is string=>
+ typeof v==="string"&&/^[a-z][a-z0-9_]{0,31}$/.test(v)&&
+ !Object.prototype.hasOwnProperty.call(Object.prototype,v);
 // The SQL dashboard/public arena returns ordered, bounded lists. A duplicate
 // identity is never a second bot, and must not create ambiguous React keys.
 export function hasUniquePaperRunIds(runs:readonly unknown[]):boolean{
@@ -57,10 +69,10 @@ export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {run
 export function isPaperTransportRun(v:unknown):boolean{
  if(!object(v)||!runId(v.id)||
   typeof v.public_observer!=="boolean"||
-  !text(v.symbol)||v.symbol.length>24||
-  !text(v.strategy)||v.strategy.length>80||
-  !text(v.risk_mode)||v.risk_mode.length>32||
-  !text(v.status)||v.status.length>32||
+  !marketSymbol(v.symbol)||
+  !strategyCode(v.strategy)||
+  !riskCode(v.risk_mode)||
+  !statusCode(v.status)||
   !optionalText(v.last_decision,100)||!optionalText(v.last_reason,3000)||
   !timestamp(v.created_at)||
   !positive(v.initial)||!nonNegative(v.cash)||!nonNegative(v.qty)||
