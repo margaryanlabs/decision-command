@@ -66,6 +66,9 @@ test("Selected object Evidence gives a time-bounded source receipt without a liv
  assert.match(panel,/objectReview\.lastClosedAtMs/);
  assert.match(panel,/objectReview\.nextExpectedCloseAtMs/);
  assert.match(panel,/Next-bar time is an estimate, not a recorded observation/);
+ assert.match(panel,/document\.addEventListener\("visibilitychange", tick\)/);
+ assert.match(panel,/document\.removeEventListener\("visibilitychange", tick\)/);
+ assert.match(panel,/<strong role="status" aria-live="polite">/);
  assert.match(panel,/Future bars and outcomes are not used/);
  assert.match(css,/\.veto-final-evidence-review\{/);
  assert.match(css,/border-left:3px solid #681A2B/);
