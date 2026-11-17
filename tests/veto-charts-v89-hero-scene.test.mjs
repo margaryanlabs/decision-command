@@ -50,7 +50,7 @@ test("V89 keeps existing V86 revised identity and rejects new unrelated CSS toke
   }
 });
 
-test("V90 reserves green for bullish candles; all branded UI is crimson red",()=>{
+test("V90 retains green/red market candles and burgundy decorative scan",()=>{
   for(const path of cssFiles){
     const source=read(path);
     if(path.endsWith("veto-charts-v88-brand.css")){
@@ -65,7 +65,12 @@ test("V90 reserves green for bullish candles; all branded UI is crimson red",()=
   }
   const chart=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
   assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);
-  assert.match(chart,/stroke="#ff553d"/);
+  // Historic screenshot tests predated the approved Obsidian/Burgundy branding.
+  // Bearish candles still receive their semantic red through the shade variable;
+  // the visual-only replay scan must no longer be a second bright-red highlight.
+  assert.match(chart,/stroke="#A36A7B" strokeWidth="1"/);
+  assert.match(chart,/fill="#A36A7B" opacity=".08"/);
+  assert.doesNotMatch(chart,/stroke="#ff553d"/);
 });
 
 test("V89 confirms an annotation only once its next two demo candles exist",()=>{
