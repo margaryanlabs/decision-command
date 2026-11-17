@@ -52,3 +52,15 @@ test("V131 two same-market owner runs remain distinct; public observers excluded
  assert.deepEqual(choosePaperDockRun(parsed,"BTC"),alpha);
  assert.equal(parsed.find(r=>r.id==="qa-breakout")?.last_reason,"EXPLICIT_WAIT");
 });
+
+test("V129 accepts truthful pre-observation null markers but never fabricated objects",()=>{
+ const run=base({last_decision:null,last_reason:null});
+ assert.deepEqual(parsePaperDockOwnerRuns({runs:[run]}),[run]);
+ for(const malformed of [
+  base({last_decision:{"reported":"WAIT"}}),
+  base({last_reason:["NOT_AN_OBSERVATION"]}),
+  base({last_decision:undefined}),
+  base({last_reason:undefined}),
+  base({last_reason:"x".repeat(3001)}),
+ ])assert.throws(()=>parsePaperDockOwnerRuns({runs:[malformed]}));
+});
