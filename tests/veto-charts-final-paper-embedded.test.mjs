@@ -391,6 +391,10 @@ test("Charts Paper admits valid SQL-shaped virtual runs and preserves nullable P
   ticks:[recordedTick],fills:[recordedFill]}),true);
  assert.equal(isPaperTransportRun({...validPaperRecord,
   public_observer:true,ticks:[recordedTick]}),true);
+ // Syntactically valid unknown codes must remain honest unknowns in UI,
+ // never silently replaced with a fabricated known strategy or risk mode.
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+  strategy:"NEW_EXPERIMENTAL_PROTOCOL",risk_mode:"new_research_profile"}),true);
  assert.equal(hasUniquePaperRunIds([validPaperRecord]),true);
  assert.equal(hasUniquePaperRunIds([]),true);
  assert.equal(isPaperTransportRun({...validPaperRecord,
@@ -421,6 +425,12 @@ test("Corrupt nested Paper fills/ticks never become verified ledger observations
   {...validPaperRecord,id:"../invalid"},
   {...validPaperRecord,id:"public:agent"},
   {...validPaperRecord,id:"constructor/prototype"},
+  {...validPaperRecord,strategy:"__proto__"},
+  {...validPaperRecord,strategy:"constructor"},
+  {...validPaperRecord,risk_mode:"constructor"},
+  {...validPaperRecord,risk_mode:"__proto__"},
+  {...validPaperRecord,symbol:"constructor"},
+  {...validPaperRecord,status:"constructor"},
   {...validPaperRecord,fills:[recordedFill,recordedFill]},
   {...validPaperRecord,ticks:[recordedTick,recordedTick]},
   {...validPaperRecord,last_decision:{fake:"WAIT"}},
