@@ -540,3 +540,18 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **Observed isolated verification:** 11/11 targeted source invariants returned true; extracted status-route anchored RegExp evaluated against one valid HELIX/monthly and invalid order prefixes. These are **not** payment E2E, real Chrome screenshots, RLS, backend access proofs, or a production release gate.
 
 **Still P0:** complete `npm run test:charts-commerce`, `npm run typecheck:charts`, `npm run build:charts-review`, authenticated two-owner browser QA, existing pending/new/refunded/failure checkout cases, signed NOWPayments IPN, precise RLS, Fold viewports, and independent owner visual approval. GitHub Actions startup failures and isolated Vercel build-rate limit are infrastructure blockers. Production MUST remain on `8814d80543ef4700df2cfb4bf09b7aec2cc38141` until an explicit GO.
+
+## 18 November continuation — Paper diagnostics and risk selection
+
+**Source checkpoint:** working Draft PR #847, starting SHA `eb62bff66aca10397a4d9a3b4aea5fda25fae3e8`, verified implementation/test SHA `56de8bd48044201c41ad168c561c02760f2f5be6`. This is NOT a release, React build result or production screenshot.
+
+| Contract ID | Code-level improvement | Commit | QA evidence/status |
+|---|---|---|---|
+| PAPER-LAYOUT-02 / PAPER-OVERFLOW-01 | Readable one-column evidence diagnostics at ≤430 CSS px; five existing evidence data fields preserved; chips, long virtual equity/P&L, decision reason and status text wrap instead of clipping; ≤375px summary grid one column. Only `veto-auto-paper-live.css`, no RPC, risk, ledger, fills, pricing or ownership changes. | `546b8a5a` | SOURCE_CHANGED. 13/13 source checks passed. Actual authenticated Fold browser layout and scrollWidth **BLOCKED** |
+| PAPER-MODAL-10 / MICRO-01 | Settings risk options are now full-width cards in the intrinsic 440px drawer at *all* viewport widths; ≥52px button targets and extra-narrow labels stack instead of shrinking to three chips. Risk IDs, percentages, UI selection and `p_risk` RPC contract unchanged. | `550a9ce5` | SOURCE_CHANGED. Actual native mobile/desktop keyboard and touch validation **BLOCKED** |
+| PAPER-LAYOUT-02 browser criteria | Expanded existing browser QA to collect five rendered evidence cells, column stacking, inner content clipping, chip and live summary width at 320/360/375/390/430, expanded Fold/tablet document width at 600/700/820, risk card geometry, labels and buttons at all eight widths. START/PAUSE/RESUME are not issued by test. | `54f87cfb`, `5d787f61` | Browser scenario authored only; **NOT EXECUTED** against real React |
+| PAPER-LAYOUT-02 regression | Two source assertions added to existing `test:charts-ux-staging` suite via `tests/veto-charts-final-account-brand.test.mjs`, verifying one-column evidence, non-clipped status and risk options without modifying functional code. | `56de8bd4` | Tests authored; Node, TypeScript and screenshot verification **NOT EXECUTED** |
+
+**Unchanged safety:** No server order/trade commands, exchange integrations, Supabase SQL, Paper ledger values, login identities, payment switches, Render services, production domain, or deployment were touched.
+
+**Next release gate:** Run `npm run test:charts-ux-staging`, `npm run typecheck:charts`, SSR/production-style React build and the extended Playwright scenario on the exact final commit, with actual screenshots/measurements and two-owner authenticated flow; do not treat 13/13 source assertions as browser PASS. The Draft PR and Render LABS production remain **NO-GO / unchanged**.
