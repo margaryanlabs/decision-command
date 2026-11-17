@@ -814,3 +814,24 @@
   min-width:44px;min-height:44px;touch-action:manipulation;
  }
 }
+
+
+/* Fold narrow/mobile card legibility: favor one readable information column
+ * over the legacy two-column 11px body copy. Preserve existing expand behavior. */
+@media(max-width:440px){
+ .vc86-landing[data-v106-landing] .vc86-cards{
+  grid-template-columns:minmax(0,1fr);gap:11px;
+ }
+ .vc86-landing[data-v106-landing] .vc86-card{
+  min-height:183px;padding:21px 20px 65px;
+ }
+ .vc86-landing[data-v106-landing] .vc86-card h3{
+  font-size:19px;line-height:1.22;
+ }
+ .vc86-landing[data-v106-landing] .vc86-card p{
+  font-size:13px;line-height:1.65;
+ }
+ .vc86-landing[data-v106-landing] .vc86-card-top small{
+  font-size:10px;
+ }
+}
