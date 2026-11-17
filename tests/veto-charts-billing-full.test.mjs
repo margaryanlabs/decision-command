@@ -303,3 +303,23 @@ test("checkout merchant readiness expires and final orders can be retried safely
  assert.match(checkout,/Checking your earlier invoice even though new checkout is paused/);
  assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
 });
+
+test("New payment cannot switch to a different account while merchant preflight waits",()=>{
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(checkout,/verifiedRecoveryOwnerRef=useRef<string\|null>\(null\)/);
+ assert.match(checkout,/const recoveredOwner=data\.session\?\.user\?\.id/);
+ assert.match(checkout,/if\(!token\|\|!recoveredOwner\)/);
+ assert.match(checkout,/verifiedRecoveryOwnerRef\.current=recoveredOwner/);
+ assert.match(checkout,/verifiedRecoveryOwnerRef\.current=null/);
+ assert.match(checkout,/verifiedRecoveryOwnerRef\.current!==nextOwner/);
+ assert.match(checkout,/const expectedOwner=verifiedRecoveryOwnerRef\.current/);
+ assert.match(checkout,/if\(!expectedOwner\)return/);
+ assert.match(checkout,/expectedOwner&&data\.session\.user\.id!==expectedOwner/);
+ assert.match(checkout,/api\("\/api\/vc-billing\/checkout","POST",\{plan,cycle,payCurrency:coin\},expectedOwner\)/);
+ assert.match(checkout,/verifiedRecoveryOwnerRef\.current!==expectedOwner/);
+ // A billing POST may contain an approved plan, period and currency,
+ // never a browser-asserted identity or price.
+ assert.doesNotMatch(checkout,/payCurrency:coin,\s*userId:/);
+ assert.match(checkout,/creatingOrderRef\.current=true/);
+ assert.match(checkout,/finally\{creatingOrderRef\.current=false;setBusy\(false\);\}/);
+});
