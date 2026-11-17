@@ -256,7 +256,7 @@ export function VetoChartsContextPanel({
     document.body.style.overflow = "hidden";
     panelRef.current?.querySelector<HTMLButtonElement>(".v10-panel-close")?.focus();
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         onCloseRef.current();
       }
@@ -268,12 +268,20 @@ export function VetoChartsContextPanel({
         ).filter((element) => element.getClientRects().length > 0);
         const first = controls[0],
           last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) {
+        // Never leak Tab to the chart or browser chrome if content is empty
+        // or focus was lost due to a nested mobile keyboard/dialog.
+        if (!first || !last) {
           event.preventDefault();
-          last?.focus();
+          panelRef.current?.focus({preventScroll:true});
+        } else if (!panelRef.current?.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus({preventScroll:true});
+        } else if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus({preventScroll:true});
         } else if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
-          first?.focus();
+          first.focus({preventScroll:true});
         }
       }
     };
@@ -281,7 +289,7 @@ export function VetoChartsContextPanel({
     return () => {
       document.removeEventListener("keydown", escape);
       document.body.style.overflow = overflow;
-      previous?.focus();
+      if(previous?.isConnected)previous.focus({preventScroll:true});
     };
   }, [open, mobile, fullscreen]);
   // Run after the dialog's focus trap has focused its close control, so the
@@ -605,6 +613,7 @@ export function VetoChartsContextPanel({
       id="v11-intelligence-inspector"
       role={(mobile || fullscreen) && open ? "dialog" : undefined}
       aria-modal={(mobile || fullscreen) && open ? true : undefined}
+      tabIndex={-1}
       ref={panelRef}
       className={"v10-panel" + (open ? " is-open" : "")}
       data-sheet-size={mobile ? sheetSize : undefined}
