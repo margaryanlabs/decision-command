@@ -58,8 +58,27 @@ test("paper UI reports stale state honestly and never animates fake ledger entri
  // Verified server valuation distinguishes historical equity, risk-halted open
  // positions and genuinely fresh Paper marks rather than guessing by UI clock.
  assert.match(paper,/assessVetoPaperValuation\(run,valuationNow\)/);
- assert.match(paper,/const alive=valuation\.isCurrent/);
- assert.match(paper,/data-paper-valuation=\{valuation\.state\}/);
- assert.match(paper,/data-v175-valuation-state=\{valuation\.state\}/);
+ assert.match(paper,/const alive=valuation\.isCurrent&&!readUnavailable/);
+ assert.match(paper,/data-paper-valuation=\{displayValuationState\}/);
+ assert.match(paper,/data-v175-valuation-state=\{displayValuationState\}/);
  assert.match(paper,/valuation\.hasRecordedMark/);
+});
+
+
+test("network failures cannot be presented as a verified live Paper heartbeat",()=>{
+ assert.match(paper,/const \[readUnavailable,setReadUnavailable\]=useState\(false\)/);
+ assert.match(paper,/setReadUnavailable\(false\)/);
+ assert.match(paper,/setReadUnavailable\(true\)/);
+ assert.match(paper,/const alive=valuation\.isCurrent&&!readUnavailable/);
+ assert.match(paper,/readUnavailable&&valuation\.isCurrent\?/);
+ assert.match(paper,/"UNVERIFIED_SNAPSHOT":valuation\.state/);
+ assert.match(paper,/data-paper-valuation=\{displayValuationState\}/);
+ assert.match(paper,/data-v175-valuation-state=\{displayValuationState\}/);
+ assert.match(paper,/run&&\(!valuation\.isCurrent\|\|readUnavailable\)/);
+ assert.match(paper,/readUnavailable\?"SERVER NOT VERIFIED"/);
+ assert.match(paper,/readUnavailable\?"UNVERIFIED"/);
+ assert.match(paper,/alive\?"SERVER HEARTBEAT"/);
+ // A failed START/PAUSE command never masquerades as a server-read error.
+ assert.match(paper,/setError\(formatV180PaperControlError/);
+ assert.match(paper,/setReadUnavailable\(false\);\s*setError\(""\);/);
 });
