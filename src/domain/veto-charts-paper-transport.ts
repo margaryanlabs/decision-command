@@ -22,6 +22,20 @@ const positive=(v:unknown)=>number(v)&&Number(v)>0;
  */
 const optionalText=(v:unknown,max:number):boolean=>
  v===null||v===undefined||(typeof v==="string"&&v.length<=max);
+// Paper agent IDs are server UUIDs. Preserve the older V129-safe character
+// contract; no arbitrary selectors, URL-like IDs or prototype keys.
+const runId=(v:unknown):v is string=>
+ typeof v==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
+// The SQL dashboard/public arena returns ordered, bounded lists. A duplicate
+// identity is never a second bot, and must not create ambiguous React keys.
+export function hasUniquePaperRunIds(runs:readonly unknown[]):boolean{
+ const ids=new Set<string>();
+ for(const run of runs){
+  if(!object(run)||!runId(run["id"])||ids.has(run["id"]))return false;
+  ids.add(run["id"]);
+ }
+ return true;
+}
 
 /** Check the RPC envelope. Missing / malformed `runs` is not an empty account. */
 export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {runs:unknown[]} {
@@ -33,7 +47,7 @@ export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {run
 
 /** Check nested ledger rows before React reads fields or charts render prices. */
 export function isPaperTransportRun(v:unknown):boolean{
- if(!object(v)||!text(v.id)||v.id.length>128||
+ if(!object(v)||!runId(v.id)||
   typeof v.public_observer!=="boolean"||
   !text(v.symbol)||v.symbol.length>24||
   !text(v.strategy)||v.strategy.length>80||
@@ -47,8 +61,13 @@ export function isPaperTransportRun(v:unknown):boolean{
   !(v.last_price===null||positive(v.last_price))||
   !(v.last_observed_at===null||timestamp(v.last_observed_at))||
   !Array.isArray(v.fills)||!Array.isArray(v.ticks))return false;
+ // The database enforces uniqueness per (run_id,slot), and fills have
+ // distinct UUID IDs. A duplicated nested key would conceal an execution
+ // in the UI (or confuse keyboard-selected ledger rows).
+ const fillIds=new Set<string>(),slots=new Set<string>();
  return v.fills.every((f:unknown)=>
-  object(f)&&text(f.id)&&f.id.length<=128&&
+  object(f)&&runId(f.id)&&!fillIds.has(f.id)&&
+  (fillIds.add(f.id),true)&&
   (f.action==="BUY"||f.action==="CLOSE")&&
   timestamp(f.observed_at)&&timestamp(f.recorded_at)&&
   typeof f.reason==="string"&&f.reason.length<=3000&&
@@ -56,7 +75,8 @@ export function isPaperTransportRun(v:unknown):boolean{
   nonNegative(f.notional_usd)&&nonNegative(f.fee_usd)&&
   (f.pnl_usd===null||number(f.pnl_usd)))&&
  v.ticks.every((t:unknown)=>
-  object(t)&&text(t.slot)&&t.slot.length<=128&&timestamp(t.observed_at)&&
+  object(t)&&text(t.slot)&&t.slot.length<=128&&!slots.has(t.slot)&&
+  (slots.add(t.slot),true)&&timestamp(t.observed_at)&&
   timestamp(t.recorded_at)&&text(t.decision)&&t.decision.length<=100&&
   typeof t.reason==="string"&&t.reason.length<=3000&&
   positive(t.market_price)&&
