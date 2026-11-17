@@ -144,3 +144,11 @@ Scope: existing React landing and V87 deterministic SVG preview only; no redesig
 | ACCESSIBILITY / user preferences | First fold animate-once choreography, contrast/focus inherited from existing VETO theme; reduced-motion users and browsers without `IntersectionObserver` see fully rendered content. Platform hover animation uses `backwards` fill (`d78ce359`) so finishing an entrance animation does not disable hover states. | 13/13 direct source predicates verified on intermediate HEAD, **not** runtime browser or WCAG sign-off. |
 
 Important: build at `b1e7441d` reached V89 and failed one obsolete assertion expecting the decorative scanner `stroke="#ff553d"`; V89/V90 contract updates are now committed on this same branch, preserving bearish candle red. The exact final SHA must pass the build, genuine Chromium, then owner must visually approve the landing. Keep PR #847 **DRAFT / NO-GO** until release gates pass.
+
+
+## Pricing mobile navigation and palette tranche / 17 Nov
+
+- `34f058f2`: Existing membership React mobile navigation has exactly four meaningful, distinct actions (Terminal, Paper Bot, Eye Lite, Pricing anchor) instead of six horizontally scrolling links. Signed-in flow, plan selectors, checkout guards and prices are unchanged.
+- `5ad8430c`: Scoped membership-brand CSS aligns header, tier highlights, checkout CTA and active cycles to Obsidian `#0A0A0C`, Burgundy `#681A2B`, White `#F5F5F6` with readable accent derivatives, while keeping server-side per-SKU payment availability and legacy institutional CSS boundaries unchanged. The mobile nav uses four equal columns with >=44px targets down to narrow Fold widths.
+- `83efc217`: Adds source contract verifying all four URLs, no old Academy/Community overflow links, 44px tap targets, color tokens and unchanged `canCheckout`/`availablePlans` gate.
+- **State:** SOURCE_CHANGED / QA_BLOCKED. Required: current SHA Node/typecheck/SSR, authenticated pricing/button browser screenshots at 320/390/430/Fold, RU/EN, correct CTA routes, no unauthorized HELIX checkout; owner's visual sign-off remains mandatory. Do not turn on payments or deploy production from this source-only tranche.
