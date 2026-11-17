@@ -188,6 +188,7 @@ export function VetoChartsBillingCheckout(){
    setOrder(state.order);
    if(state.order.status==="finished"){
     const membership=await api("/api/vc-billing/membership","GET");
+    if(generation!==ownerGenerationRef.current)return;
     setMembershipConfirmed(membership.active===true&&(
       state.order.plan==="HELIX"?membership.membership?.tier==="HELIX":
       membership.tier===state.order.plan));
@@ -209,10 +210,11 @@ export function VetoChartsBillingCheckout(){
  useEffect(()=>{
   if(order?.status!=="finished"||membershipConfirmed)return;
   let alive=true;
+  const generation=ownerGenerationRef.current;
   const check=async()=>{
    try{
     const result=await api("/api/vc-billing/membership","GET");
-    if(alive&&result.active===true&&(
+    if(alive&&generation===ownerGenerationRef.current&&result.active===true&&(
       order.plan==="HELIX"?result.membership?.tier==="HELIX":result.tier===order.plan))
       setMembershipConfirmed(true);
    }catch{/* fail closed; never infer paid access locally */}
