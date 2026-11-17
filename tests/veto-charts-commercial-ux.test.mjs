@@ -82,6 +82,7 @@ test("HELIX remains independent and intentionally gated in pricing",()=>{
  assert.match(member,/data-helix-storefront="independent-research-preview"/);
  assert.match(member,/aria-labelledby="vc-money-helix-title"/);
  assert.match(member,/availablePlans\.includes\("HELIX"\)/);
+ assert.match(member,/CHARTS_PLANS\.HELIX\.monthlyUsd/);
  assert.match(member,/encodeURIComponent\("\/account\?view=bots"\)/);
  assert.match(member,/HELIX does not execute live trades/);
  assert.match(member,/Отдельная премиальная исследовательская программа/);
