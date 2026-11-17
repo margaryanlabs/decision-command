@@ -141,7 +141,7 @@ test("Founding access remains protected from overselling and is not automaticall
 });
 
 
-test("Checkout and pricing use VETO red/black design with local accessible glass only",()=>{
+test("Checkout and pricing use approved Obsidian/Burgundy/White with local accessible glass only",()=>{
  const css=read("src/components/charts/veto-charts-billing-glass.css");
  const priceCss=read("src/components/charts/veto-charts-membership-brand.css");
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
@@ -153,11 +153,13 @@ test("Checkout and pricing use VETO red/black design with local accessible glass
  assert.match(checkout,/className="vc-billing-progress"/);
  assert.match(checkout,/aria-current=\{index\+1===currentStep\?"step":undefined\}/);
  for(const token of [".vc-billing-card {",".vc-billing-locked {",
-  "backdrop-filter:blur(26px)","--vcb-red:#b34a45","background:#030303"]){
+  "backdrop-filter:blur(26px)","--vcb-red:#681A2B","background:#0A0A0C"]){
   assert.ok(css.includes(token),token);
  }
  assert.match(priceCss,/\.vc-money \{/);
- assert.match(priceCss,/#b34a45/);
+ assert.match(priceCss,/--vcm-accent:#681A2B/);
+ assert.match(css,/--vcb-red-soft:#D7A9B7/);
+ assert.doesNotMatch(css,/#b34a45|#bd5651|#923a37/i);
  assert.doesNotMatch(css,/#8eb9c7|#a9475e|#714b66|#265164/i);
  assert.match(css,/@supports not/);
  assert.match(css,/@media\(max-width:560px\)/);
@@ -166,7 +168,7 @@ test("Checkout and pricing use VETO red/black design with local accessible glass
 });
 test("Disabled checkout offers honest price preview without creating a charge",()=>{
  const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
- assert.match(checkout,/!ready\?<div className="vc-billing-locked"/);
+ assert.match(checkout,/!ready&&!order\?<div className="vc-billing-locked"/);
  assert.match(checkout,/className="vc-billing-preview-price"/);
  assert.match(checkout,/className="vc-billing-primary" disabled/);
  assert.match(checkout,/onClick=\{\(\)=>setPlan\(p\)\}/);
@@ -190,4 +192,31 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  assert.match(dashboard,/cancel_at_period_end/);
  assert.match(dashboard,/cancelled.ok!==true/);
  assert.ok(dashboard.includes('m?.tier!=="RESEARCH"'));
+});
+
+test("Billing status stays owner-bound and read-only when new payment acceptance is paused",()=>{
+ const status=read("src/routes/api.vc-billing.status.ts");
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ const server=read("src/lib/veto-charts-billing.server.ts");
+ assert.match(status,/if\(!chartsServiceReady\(\)\)/);
+ assert.doesNotMatch(status,/if\(!chartsBillingEnabled\(\)\)/);
+ assert.match(status,/verifyChartsOwner\(request\)/);
+ assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
+ assert.match(status,/plus\|pro\|research\|helix/);
+ assert.match(server,/\.eq\("order_id",orderId\)\.eq\("user_id",userId\)/);
+ assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(checkout,/if\(force&&ready\)await api\("\/api\/vc-billing\/reconcile"/);
+});
+test("New checkout waits for verified owner pending-order recovery",()=>{
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(checkout,/orderRecovery!=="ready"/);
+ assert.match(checkout,/data\.session\?\.access_token/);
+ assert.match(checkout,/\/api\/vc-billing\/membership/);
+ assert.match(checkout,/body\.ok!==true\|\|body\.ready!==true\|\|!Array\.isArray\(body\.orders\)/);
+ assert.match(checkout,/\/api\/vc-billing\/status\?orderId=/);
+ assert.match(checkout,/result\.order\.orderId!==candidate\.order_id/);
+ assert.match(checkout,/if\(active\)setOrderRecovery\("failed"\)/);
+ assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\}/);
+ assert.match(checkout,/setRestoreAttempt\(v=>v\+1\)/);
+ assert.match(checkout,/\/login\?returnTo=/);
 });
