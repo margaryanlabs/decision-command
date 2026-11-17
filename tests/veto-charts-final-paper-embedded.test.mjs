@@ -716,7 +716,9 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  assert.match(paper,/const controlNeedsReviewRef=useRef\(false\)/);
  assert.match(refresh,/async\(silent=false,manualReview=false\)/);
  assert.match(refresh,/if\(ownerChanged\)controlNeedsReviewRef\.current=false/);
- assert.match(refresh,/if\(manualReview\)controlNeedsReviewRef\.current=false/);
+ assert.match(refresh,/const reviewEligibleAtStart=manualReview&&!controlInFlightRef\.current/);
+ assert.match(refresh,/const reviewEpochAtStart=controlReviewEpochRef\.current/);
+ assert.match(refresh,/if\(reviewEligibleAtStart&&verifiedPrivate!==null&&\s*!controlInFlightRef\.current&&\s*reviewEpochAtStart===controlReviewEpochRef\.current\)\s*controlNeedsReviewRef\.current=false/);
  assert.match(refresh,/setReadUnavailable\(controlNeedsReviewRef\.current\)/);
  assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\(""\)/);
  assert.doesNotMatch(refresh,/setReadUnavailable\(false\)/);
@@ -727,7 +729,7 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
  const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
  assert.match(paper.slice(authStart,authEnd),
-   /formerOwner\.current=null;\s*controlNeedsReviewRef\.current=false/);
+   /formerOwner\.current=null;\s*controlReviewEpochRef\.current\+\+;\s*controlNeedsReviewRef\.current=false/);
 });
 
 
@@ -889,4 +891,41 @@ test("Paper control preflights the CURRENT session before network mutation",()=>
  assert.match(control,/No command was sent; refresh your private ledger/);
  assert.match(control,/mutationSent=true;\s*const \{data,error:failure\}=await withPaperReadDeadline/);
  assert.match(control,/confirmedRunId=confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
+});
+
+
+test("only post-mutation verified manual review can unlock an uncertain Paper control",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const begin=paper.indexOf("const refresh=useCallback(async(");
+ const end=paper.indexOf("useEffect(()=>{",begin);
+ const refresh=paper.slice(begin,end);
+ const control=paper.slice(paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"'),
+  paper.indexOf("async function sendMagicLink()"));
+ assert.match(paper,/const controlReviewEpochRef=useRef\(0\)/);
+ assert.match(refresh,/const reviewEligibleAtStart=manualReview&&!controlInFlightRef\.current/);
+ assert.match(refresh,/const reviewEpochAtStart=controlReviewEpochRef\.current/);
+ assert.match(control,/controlReviewEpochRef\.current\+\+;\s*controlNeedsReviewRef\.current=true/);
+ assert.match(refresh,/catch\(e\)\{\s*if\(request===generation\.current\)\{[\s\S]*?controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
+ const start=refresh.indexOf("if(reviewEligibleAtStart&&verifiedPrivate!==null&&");
+ const stop=refresh.indexOf("setReadUnavailable(controlNeedsReviewRef.current)",start);
+ assert.ok(start>=0&&stop>start,"must derive release gate from actual Paper source");
+ const gate=new Function("reviewEligibleAtStart","verifiedPrivate","controlInFlightRef",
+  "reviewEpochAtStart","controlReviewEpochRef","controlNeedsReviewRef",
+  refresh.slice(start,stop)+"return controlNeedsReviewRef.current;");
+ const held=(eligible,privateRuns,commandBusy,startedAt,now)=>{
+  const latch={current:true};
+  return gate(eligible,privateRuns,{current:commandBusy},startedAt,{current:now},latch);
+ };
+ assert.equal(held(false,[],false,3,3),true,
+  "a silent poll or a manual click DURING the mutation cannot unlock later");
+ assert.equal(held(true,null,false,3,3),true,
+  "public-only or signed-out refresh is not owner ledger verification");
+ assert.equal(held(true,[],true,3,3),true,
+  "owner dashboard arriving while command is active cannot unlock");
+ assert.equal(held(true,[],false,2,3),true,
+  "a manual read started before a mutation cannot clear its later latch");
+ assert.equal(held(true,[],false,3,3),false,
+  "explicit manual read, started after mutation, with verified owner-only [] unlocks");
+ assert.equal(held(true,[{id:"owner-run"}],false,3,3),false,
+  "verified owner-only nonempty list can also be manually reviewed");
 });
