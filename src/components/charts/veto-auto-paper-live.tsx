@@ -13,7 +13,7 @@ import {compareChartPaperReview,type ChartPaperReviewReceipt} from "@/domain/vet
 import {verifiedChartsForwardClosedTrades} from "@/domain/veto-charts-paper-milestone";
 import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
-import {isPaperRunsEnvelope,isPaperTransportRun} from "@/domain/veto-charts-paper-transport";
+import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "@/domain/veto-charts-paper-transport";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
@@ -284,7 +284,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(request!==generation.current)return;
    const publicValues=(publicResult.data as {runs?:unknown}|null)?.runs;
    if(publicResult.error||!isPaperRunsEnvelope(publicResult.data,"public")||
-      !Array.isArray(publicValues)||
+      !Array.isArray(publicValues)||!hasUniquePaperRunIds(publicValues)||
       !publicValues.every((v:unknown)=>valid(v)&&v.public_observer===true)){
      // A damaged envelope/row cannot masquerade as an empty public feed.
      setPublicRuns([]);
@@ -317,7 +317,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     }
     const values=(result.data as {runs?:unknown}|null)?.runs;
     if(!isPaperRunsEnvelope(result.data,"private")||
-       !Array.isArray(values)||
+       !Array.isArray(values)||!hasUniquePaperRunIds(values)||
        !values.every((v:unknown)=>valid(v)&&v.public_observer===false))
       throw Error("PAPER_UNVERIFIED_DASHBOARD");
     // Empty is valid ONLY when the server returned a verified [] envelope.
