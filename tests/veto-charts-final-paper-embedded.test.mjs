@@ -111,3 +111,41 @@ test("Paper exposes virtual-only status and removes technical release labels",()
  assert.doesNotMatch(paper,/LIVE PAPER/);
  assert.doesNotMatch(paper,/VETO \/ PAPER ENGINE 01/);
 });
+
+
+test("no verified Paper run cannot fabricate a private bot, cash P&L, flat position or drawdown",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/run\?"VETO PERSONAL PAPER AGENT":"PAPER \/ NO VERIFIED RUN"/);
+ assert.match(paper,/!run\?\(ru\?"Нет подтверждённой оценки сервера"/);
+ assert.match(paper,/run\?run\.symbol\+" \/ USD":"—"/);
+ assert.match(paper,/run\?hypothesis\.id\+" · "/);
+ assert.match(paper,/run\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
+ assert.match(paper,/run&&Number\.isFinite\(Number\(run\.realized\)\)\?fmt\(run\.realized\):"—"/);
+ assert.match(paper,/run&&Number\.isFinite\(Number\(run\.qty\)\)/);
+ assert.match(paper,/run&&Number\.isFinite\(Number\(run\.high_water\)\)/);
+ assert.match(paper,/run\?\.last_decision\?\?"—"/);
+ assert.doesNotMatch(paper,/run&&num\(run\.qty\)>0\?"LONG \/ OPEN":"FLAT"/);
+ assert.doesNotMatch(paper,/num\(run\?\.realized\)>=0\?"up":"down"/);
+ assert.match(paper,/data-paper-empty-state=\{error\?"unavailable":"no-verified-run"\}/);
+ assert.match(paper,/role="status"[\s\S]*data-paper-empty-state/);
+ assert.match(css,/\.veto-final-paper-empty\{/);
+ assert.match(css,/@media\(max-width:660px\)/);
+ assert.match(css,/border-left:3px solid #681A2B/);
+});
+test("Paper private ledger is revoked on auth recheck mismatch and errors hide raw RPC details",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf("const verifiedUser=await supabase.auth.getUser()");
+ const end=paper.indexOf("const values=(result.data",start);
+ assert.ok(start>0&&end>start);
+ const guard=paper.slice(start,end);
+ assert.match(guard,/verifiedUser\.data\.user\?\.id!==userId/);
+ assert.match(guard,/formerOwner\.current=null/);
+ assert.match(guard,/setOwner\(null\);setRuns\(\[\]\);setSelected\("observer"\);setPicked\(null\)/);
+ assert.match(guard,/throw Error\("PAPER_OWNER_CHANGED"\)/);
+ assert.match(paper,/Public UI must not expose raw PostgREST/);
+ assert.match(paper,/Session changed\. Private Paper records are hidden/);
+ assert.match(paper,/Could not verify Paper server data/);
+ assert.doesNotMatch(paper,/setError\(e instanceof Error\?e\.message:"PAPER_BACKEND_UNAVAILABLE"\)/);
+ assert.match(paper,/veto_chart_paper_dashboard/);
+ assert.match(paper,/veto_chart_paper_control/);
+});
