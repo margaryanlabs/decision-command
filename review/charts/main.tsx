@@ -79,6 +79,8 @@ const AcademyBook = lazy(() => import("@/routes/academy.book").then(m => ({defau
 const AcademyFoundation = lazy(() => import("@/routes/academy.foundation").then(m => ({default:m.FoundationPath})));
 const AcademyProfessional = lazy(() => import("@/routes/academy.professional").then(m => ({default:m.ProfessionalCasebook})));
 const AcademyQuantitative = lazy(() => import("@/routes/academy.quantitative").then(m => ({default:m.QuantitativeResearch})));
+// The public risk calculator is a real page, not a dead marketing CTA.
+const RiskCheckPage = lazy(() => import("@/routes/risk-check").then(m => ({default:m.RiskCheck})));
 
 // Same product chart component and legal text as main application, no fake feeds.
 // The root must use Outlet so policies show INSTEAD of a background active chart.
@@ -115,6 +117,7 @@ const community = createRoute({getParentRoute:()=>root,path:"/community",compone
 const moderation = createRoute({getParentRoute:()=>root,path:"/community/moderation",component:VetoCommunityModeration});
 const pricing = createRoute({getParentRoute:()=>root,path:"/pricing",component:VetoChartsMembership});
 const billing = createRoute({getParentRoute:()=>root,path:"/billing",component:VetoChartsBillingCheckout});
+const riskCheck = createRoute({getParentRoute:()=>root,path:"/risk-check",component:RiskCheckPage});
 const academy = createRoute({getParentRoute:()=>root,path:"/academy",component:AcademyHome});
 const book = createRoute({getParentRoute:()=>root,path:"/academy/book",component:AcademyBook});
 const foundation = createRoute({getParentRoute:()=>root,path:"/academy/foundation",component:AcademyFoundation});
@@ -134,6 +137,6 @@ const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, eye, community, moderation, pricing, billing, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, eye, community, moderation, pricing, billing, riskCheck, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);
