@@ -220,3 +220,36 @@ test("New checkout waits for verified owner pending-order recovery",()=>{
  assert.match(checkout,/setRestoreAttempt\(v=>v\+1\)/);
  assert.match(checkout,/\/login\?returnTo=/);
 });
+
+test("owner identity switching invalidates stale invoice and membership responses",()=>{
+ const checkout=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ assert.match(checkout,/activeOwnerRef=useRef/);
+ assert.match(checkout,/ownerGenerationRef=useRef\(0\)/);
+ assert.match(checkout,/onAuthStateChange/);
+ assert.match(checkout,/previous!==undefined&&previous!==nextOwner/);
+ assert.match(checkout,/ownerGenerationRef\.current\+\+/);
+ assert.match(checkout,/setOrder\(null\)/);
+ assert.match(checkout,/setMembershipConfirmed\(false\)/);
+ assert.match(checkout,/if\(valid\(\)\)setOrder\(result\.order\)/);
+ assert.match(checkout,/if\(generation!==ownerGenerationRef\.current\)return/);
+ assert.match(checkout,/generation===ownerGenerationRef\.current&&result\.active/);
+ assert.match(checkout,/creatingOrderRef=useRef\(false\)/);
+ assert.match(checkout,/creatingOrderRef\.current\|\|orderRecovery!=="ready"/);
+ assert.match(checkout,/finally\{creatingOrderRef\.current=false;setBusy\(false\);\}/);
+});
+
+test("owner-only status route validates actual monthly HELIX invoice identifier",()=>{
+ const status=read("src/routes/api.vc-billing.status.ts");
+ const idPattern=status.match(/!\/(\^vc_[^\n]+\$)\/i\.test\(ids\[0\]\?\?""\)/);
+ assert.ok(idPattern,"Status route must enforce an anchored invoice-id pattern");
+ const actualPattern=new RegExp(idPattern[1],"i");
+ const uuid="11111111-1111-4111-8111-111111111111";
+ assert.equal(actualPattern.test("vc_helix_monthly_"+uuid),true);
+ assert.equal(actualPattern.test("vc_pro_annual_"+uuid),true);
+ for(const invalid of ["vc_unknown_monthly_"+uuid,"vc_helix_weekly_"+uuid,
+  "vc_helix_monthly_"+uuid+"?user=another","vc_helix_monthly_no-uuid"]){
+  assert.equal(actualPattern.test(invalid),false);
+ }
+ assert.match(status,/verifyChartsOwner\(request\)/);
+ assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
+});
