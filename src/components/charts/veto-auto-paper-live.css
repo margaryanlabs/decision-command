@@ -523,3 +523,27 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
  [data-v75-forward-paper] .v75-drawer,
  [data-v75-forward-paper] .v75-login{scroll-behavior:auto}
 }
+
+
+/* PAPER-PUBLIC-LIST / partial-source failure: independent private records
+ * remain usable, but an unavailable public list cannot look verified.
+ */
+[data-v75-forward-paper] .veto-paper-public-unavailable{
+ box-sizing:border-box;display:flex;align-items:flex-start;gap:9px;
+ min-width:0;max-width:100%;margin:0 24px 11px;padding:10px 12px;
+ border:1px solid #664C55;border-left:3px solid #8C5264;
+ border-radius:8px;background:#19151A;color:#D6BCC3;
+ font:540 11px/1.55 Inter,system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .veto-paper-public-unavailable svg{
+ flex:none;margin-top:1px;color:#CEA0AE;
+}
+[data-v75-forward-paper] .veto-paper-public-unavailable span{
+ min-width:0;overflow-wrap:anywhere;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .veto-paper-public-unavailable{
+  margin:0 12px 10px;padding:10px 11px;
+ }
+}
