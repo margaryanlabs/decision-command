@@ -150,7 +150,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
         <div className="vc128-bot-meta">
           <span className="vc128-bot-market">{r.symbol}</span>
           <div><strong>{botLabel(r)}</strong><small>{stateLabel}</small></div>
-          <span className="vc128-bot-decision">{r.last_decision}</span>
+          <span className="vc128-bot-decision">{r.last_decision??"—"}</span>
         </div>
         <div className="vc128-bot-values">
           <div><small>{isLive?"SERVER PAPER EQUITY · RECENT":"LAST RECORDED PAPER EQUITY"}</small><strong>{currency(r.equity)}</strong></div>
@@ -185,7 +185,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     <button type="button" onClick={onOpenBots}>Все боты <ArrowUpRight size={13}/></button>
   </p>}
   {recent&&<div className="vc125-pulse-last"><Activity size={15}/>
-   {recent.symbol} / {recent.strategy} <b>{recent.last_decision}</b>
+   {recent.symbol} / {recent.strategy} <b>{recent.last_decision??"—"}</b>
    <span>{fresh(recent.last_observed_at,now)?"Наблюдение свежее":"Данные могут быть устаревшими"}</span>
   </div>}</>}
  </section>;
