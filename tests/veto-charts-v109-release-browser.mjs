@@ -574,7 +574,7 @@ try{
         "market/strategy/risk are real keyboard-accessible fieldsets");
       assert.equal(await settings.locator("fieldset.v75-select-group legend").count(),3);
       assert.equal(await settings.locator(".v75-risk-choice button").count(),3);
-      for(const deviceWidth of [320,360,375,390,430]){
+      for(const deviceWidth of [320,360,375,390,430,600,700,820]){
         await page.setViewportSize({width:deviceWidth,height:900});
         const riskGeometry=await page.evaluate(()=>{
           const panel=document.querySelector(".v75-drawer[role='dialog']");
@@ -590,6 +590,7 @@ try{
             buttons:buttons.map(el=>{
               const r=el.getBoundingClientRect();
               return {left:r.left,right:r.right,width:r.width,height:r.height,
+                clipped:el.scrollWidth>el.clientWidth+2,
                 label:el.textContent?.trim()??""};
             }),
           };
@@ -605,7 +606,7 @@ try{
           riskGeometry.riskRight<=riskGeometry.dialogRight+2 &&
           riskGeometry.buttons.every(btn=>btn.width>=150&&btn.height>=44&&
             btn.left>=riskGeometry.riskLeft-2&&
-            btn.right<=riskGeometry.riskRight+2),
+            btn.right<=riskGeometry.riskRight+2&&!btn.clipped),
           "Fold risk profiles must be full-width and touch accessible: "+
             JSON.stringify(riskGeometry));
         const screenshots=process.env.VETO_CHARTS_QA_SCREENSHOTS;
