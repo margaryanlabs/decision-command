@@ -36,7 +36,12 @@ test("paper fills are prospective with authenticated owner-scoped runs and expli
 test("worker authenticates scheduler and never writes exchange orders or historical fills",()=>{
  assert.match(worker,/veto_chart_paper_scheduler_ok/);
  assert.match(worker,/x-veto-paper-scheduler/);
- assert.match(worker,/metaAndAssetCtxs/);
+ // The forward worker now consumes observed L2 books independently of candle bars.
+ // Preserve proof of the verified public evidence path, never historical fills.
+ assert.match(worker,/async function getL2\(symbol:string\)/);
+ assert.match(worker,/type:"l2Book",coin:symbol/);
+ assert.match(worker,/bid>=ask/);
+ assert.match(worker,/now-observedAt>20000/);
  assert.match(worker,/candleSnapshot/);
  assert.match(worker,/end > now - 1500/);
  assert.match(worker,/veto_chart_paper_worker_record/);
