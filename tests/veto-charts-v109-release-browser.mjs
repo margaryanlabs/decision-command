@@ -569,6 +569,18 @@ try{
         console.log("PASS Paper risk fieldsets "+deviceWidth+"px: "+
           JSON.stringify(riskGeometry));
       }
+      // These are local option changes only; NEVER click the START control.
+      const aggressiveRisk=settings.locator(".v75-risk-choice button")
+        .filter({hasText:"Агрессивный"});
+      await aggressiveRisk.click();
+      assert.equal(await aggressiveRisk.getAttribute("aria-pressed"),"true",
+        "touch selection sets the actual Paper risk state");
+      const conservativeRisk=settings.locator(".v75-risk-choice button")
+        .filter({hasText:"Консервативный"});
+      await conservativeRisk.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(await conservativeRisk.getAttribute("aria-pressed"),"true",
+        "keyboard Enter selects the correct Paper risk profile");
       await settings.locator(".v75-drawer-header button").click();
       await page.setViewportSize({width,height:900});
       await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
