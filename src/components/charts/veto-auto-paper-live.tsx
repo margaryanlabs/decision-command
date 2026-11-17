@@ -15,7 +15,7 @@ import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "@/domain/veto-charts-paper-transport";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
-import {confirmPaperVirtualControl} from "@/domain/veto-charts-paper-control-confirmation";
+import {confirmPaperVirtualControl,canRequestPaperVirtualControl} from "@/domain/veto-charts-paper-control-confirmation";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
@@ -556,6 +556,14 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     "Paper server state is unverified. Refresh the ledger first; no command was sent.");
    return;
   }
+  // A stale/unknown/risk-halted status must not be translated to RESUME.
+  // Verify the run is currently in this owner's server-validated list.
+  if(!canRequestPaperVirtualControl(action,id,runs)){
+   setError(ru
+    ?"Недопустимое состояние Paper Bot. Обновите подтверждённый личный журнал."
+    :"Invalid Paper Bot state. Refresh the verified private ledger.");
+   return;
+  }
   if(action==="START"&&!validAmount){setError("INVALID_VIRTUAL_CAPITAL");return;}
   // This async response belongs only to the original authenticated owner.
   // It must never reselect that owner's bot after an A->B account switch.
@@ -821,9 +829,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         {ru?"Рынок на графике":"Open chart"} <ChevronRight size={14}/>
       </a>}
       {isMyBot&&run?<button type="button" className="v75-main-action"
-       onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||readUnavailable||run.status==="RISK_HALTED"}>
+       onClick={()=>{
+        const action=run.status==="RUNNING"?"PAUSE":run.status==="PAUSED"?"RESUME":null;
+        if(action)void control(action,run.id);
+       }}
+       disabled={busy||readUnavailable||!["RUNNING","PAUSED"].includes(run.status)}
+       title={!["RUNNING","PAUSED"].includes(run.status)?
+        (ru?"Требуется проверка серверного статуса":"Server status needs review"):undefined}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}
-       {run.status==="RUNNING"?(ru?"Пауза Paper Bot":"Pause Paper Bot"):(ru?"Продолжить Paper Bot":"Resume Paper Bot")}
+       {run.status==="RUNNING"?(ru?"Пауза Paper Bot":"Pause Paper Bot"):
+        run.status==="PAUSED"?(ru?"Продолжить Paper Bot":"Resume Paper Bot"):
+        (ru?"Проверить статус бота":"Review bot status")}
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
        <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
       </button>}
