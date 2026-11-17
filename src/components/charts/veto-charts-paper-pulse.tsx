@@ -1,8 +1,9 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {parsePaperDockOwnerRuns,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
+import {parseVerifiedPrivatePaperPulse,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
+import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 type Run=PaperDockRun;
 type State={kind:"loading"|"ready"|"empty"|"error";runs:Run[];reason?:string};
 const client=vetoChartsSupabase();
@@ -21,6 +22,9 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
 }){
  const [state,setState]=useState<State>({kind:"loading",runs:[]});
  const [now,setNow]=useState(()=>Date.now());
+ // UI continuity is based on the LAST RPC+getUser verified owner, never on
+ // a browser-stored account ID or an unverified event payload alone.
+ const verifiedOwnerRef=useRef<string|null>(null);
  useEffect(()=>{
    // UI freshness must expire even if a once-RUNNING worker stops reporting.
    const ticker=window.setInterval(()=>setNow(Date.now()),10_000);
@@ -30,6 +34,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
   let active=true;
   let version=0;
   let deferredAuth:number|null=null;
+  verifiedOwnerRef.current=null;
   setState({kind:"loading",runs:[]});
   const load=async()=>{
    const request=++version;
@@ -44,21 +49,36 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     const second=await client.auth.getUser();
     if(!active||request!==version)return;
     if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
-    const runs=parsePaperDockOwnerRuns(data);
+    const runs=parseVerifiedPrivatePaperPulse(data);
+    if(!active||request!==version)return;
+    // Only the verified RPC+current getUser pair can retain a private ledger
+    // across benign token refresh / INITIAL_SESSION / USER_UPDATED.
+    verifiedOwnerRef.current=userId;
     setState({kind:runs.length?"ready":"empty",runs});
    }catch(e){
-    if(active&&request===version)setState({kind:"error",runs:[],
-      reason:e instanceof Error?e.message:"PAPER_BACKEND_UNAVAILABLE"});
+    if(active&&request===version){
+     const ownerChanged=e instanceof Error&&e.message==="PAPER_OWNER_CHANGED";
+     if(ownerChanged)verifiedOwnerRef.current=null;
+     // Never expose raw SQL/PostgREST errors, owner identifiers or tokens.
+     setState({kind:"error",runs:[],
+       reason:ownerChanged?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"});
+    }
    }
   };
   void load();
   const timer=window.setInterval(()=>{
     if(document.visibilityState==="visible")void load();
   },60000);
-  const subscription=client?.auth.onAuthStateChange(()=>{
-    // A/B switches invalidate in-flight responses and remove old equity now.
+  const subscription=client?.auth.onAuthStateChange((event,session)=>{
+    if(!active)return;
+    const nextOwnerId=session?.user?.id??null;
+    // Same-owner TOKEN_REFRESHED and INITIAL_SESSION are not sign-outs.
+    // Actual A->B switches and SIGNED_OUT revoke before any follow-up RPC.
+    if(vetoPaperSessionAction(verifiedOwnerRef.current,event,nextOwnerId)==="KEEP")
+     return;
+    verifiedOwnerRef.current=null;
     version++;
-    if(active)setState({kind:"loading",runs:[]});
+    setState({kind:"loading",runs:[]});
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     deferredAuth=window.setTimeout(()=>{
       deferredAuth=null;
@@ -66,7 +86,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     },0);
   });
   return()=>{
-    active=false;version++;window.clearInterval(timer);
+    active=false;version++;verifiedOwnerRef.current=null;window.clearInterval(timer);
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();
   };
@@ -83,7 +103,9 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
    <button type="button" onClick={onOpenBots}>Управление <ArrowUpRight size={16}/></button>
   </header>
   {state.kind==="error"?<p role="status" className="vc125-pulse-msg">
-   <ShieldAlert size={17}/> Серверный журнал недоступен: {state.reason}. Состояние ботов неизвестно.</p>
+   <ShieldAlert size={17}/> {state.reason==="PAPER_OWNER_CHANGED"
+    ?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова."
+    :"Не удалось подтвердить серверный Paper-журнал. Состояние ботов неизвестно; обновите страницу."}</p>
   :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">Проверяем серверные данные…</p>
   :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> Личных ботов пока нет. Запустите виртуальную стратегию.</p>
   :<><div className="vc125-pulse-stats">
