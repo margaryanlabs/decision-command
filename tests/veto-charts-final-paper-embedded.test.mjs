@@ -120,9 +120,9 @@ test("no verified Paper run cannot fabricate a private bot, cash P&L, flat posit
  assert.match(paper,/run\?run\.symbol\+" \/ USD":"—"/);
  assert.match(paper,/run\?hypothesis\.id\+" · "/);
  assert.match(paper,/run\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
- assert.match(paper,/run&&Number\.isFinite\(Number\(run\.realized\)\)\?fmt\(run\.realized\):"—"/);
- assert.match(paper,/run&&Number\.isFinite\(Number\(run\.qty\)\)/);
- assert.match(paper,/run&&Number\.isFinite\(Number\(run\.high_water\)\)/);
+ assert.match(paper,/run&&hasPaperNumber\(run\.realized\)\?fmt\(run\.realized\):"—"/);
+ assert.match(paper,/run&&hasPaperNumber\(run\.qty\)/);
+ assert.match(paper,/run&&hasPaperNumber\(run\.high_water\)/);
  assert.match(paper,/run\?\.last_decision\?\?"—"/);
  assert.doesNotMatch(paper,/run&&num\(run\.qty\)>0\?"LONG \/ OPEN":"FLAT"/);
  assert.doesNotMatch(paper,/num\(run\?\.realized\)>=0\?"up":"down"/);
@@ -148,4 +148,21 @@ test("Paper private ledger is revoked on auth recheck mismatch and errors hide r
  assert.doesNotMatch(paper,/setError\(e instanceof Error\?e\.message:"PAPER_BACKEND_UNAVAILABLE"\)/);
  assert.match(paper,/veto_chart_paper_dashboard/);
  assert.match(paper,/veto_chart_paper_control/);
+});
+
+
+test("Paper loaded win rate and peak-to-current drawdown are not advertised as lifetime maximum",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/const hasPaperNumber=\(v:unknown\):boolean=>v!==null&&v!==undefined&&v!==""/);
+ assert.match(paper,/WIN RATE · LOADED/);
+ assert.match(paper,/CURRENT DRAWDOWN/);
+ assert.doesNotMatch(paper,/<small>MAX DRAWDOWN<\/small>/);
+ assert.match(paper,/rate=closed\.length\?100\*wins\/closed\.length:null/);
+ assert.match(paper,/run&&hasPaperNumber\(run\.high_water\)&&num\(run\.high_water\)>0/);
+ assert.match(paper,/hasPaperNumber\(run\.equity\)\?dd\.toFixed\(2\)\+"%":"—"/);
+ assert.match(paper,/data-paper-metric-scope="recorded"/);
+ assert.match(paper,/not necessarily the full history/);
+ assert.match(paper,/not the maximum historical drawdown/);
+ assert.match(css,/\.veto-final-paper-metric-method\{/);
+ assert.match(css,/@media\(max-width:660px\)/);
 });
