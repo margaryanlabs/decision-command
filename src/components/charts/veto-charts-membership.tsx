@@ -276,6 +276,33 @@ export function VetoChartsMembership(){
     })}</div>
    </section>
 
+   {/* HELIX is a separate independently gated private research programme,
+       not a fifth Charts tier and not part of the PLUS/PRO checkout. */}
+   <section className="vc-money-helix-separate" aria-labelledby="vc-money-helix-title"
+     data-helix-storefront="independent-research-preview">
+    <div className="vc-money-helix-copy">
+     <span className="vc-money-kicker"><LockKeyhole size={15} aria-hidden="true"/>
+      HELIX PRIVATE / VETO
+     </span>
+     <h2 id="vc-money-helix-title">HELIX Private
+      <span className="vc-money-helix-price">$149 <small>{ru?"/ месяц":"/ month"}</small></span>
+     </h2>
+     <p>{ru
+      ?"Отдельная премиальная исследовательская программа, не часть тарифов Free, Plus, Pro или Research. HELIX не исполняет реальные сделки. Доходность не подтверждена независимыми испытаниями."
+      :"Independent premium research programme, not part of Free, Plus, Pro or Research. HELIX does not execute live trades. Returns have not been independently validated."}</p>
+     <small className="vc-money-helix-status">
+      <ShieldCheck size={15} aria-hidden="true"/>
+      {availablePlans.includes("HELIX")
+       ?(ru?"Сервер разрешает оформление HELIX отдельно. Оплата разовая за период, без автосписаний.":"Server permits HELIX checkout independently. One-time payment per period, no automatic charges.")
+       :(ru?"Планируемая стоимость · продажа HELIX пока закрыта. Founding HELIX — отдельное предложение, не активный тариф.":"Proposed price · HELIX sales are not open. Founding HELIX is a separate proposal, not an active tier.")}
+     </small>
+    </div>
+    <a className="vc-money-helix-link"
+      href={signedIn?"/account?view=bots":accountPath+"?returnTo="+encodeURIComponent("/account?view=bots")}>
+     {ru?"Подробнее о HELIX":"Explore HELIX"}<ArrowRight size={17} aria-hidden="true"/>
+    </a>
+   </section>
+
    <section className="vc-money-context-depth" aria-labelledby="vc-money-context-depth-title"
      data-v178-context-packaging="proposal">
     <span className="vc-money-kicker">VETO / CONTEXT DEPTH · PROPOSAL</span>
