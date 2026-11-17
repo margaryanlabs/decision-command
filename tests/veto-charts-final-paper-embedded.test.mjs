@@ -391,6 +391,11 @@ test("Charts Paper admits valid SQL-shaped virtual runs and preserves nullable P
   ticks:[recordedTick],fills:[recordedFill]}),true);
  assert.equal(isPaperTransportRun({...validPaperRecord,
   public_observer:true,ticks:[recordedTick]}),true);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+  last_decision:"WAIT",last_reason:"No confirmed entry",ticks:[recordedTick]}),true);
+ // Older recorded snapshots legitimately have no observed decision yet.
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+  last_decision:null,last_reason:null}),true);
 });
 
 test("Corrupt nested Paper fills/ticks never become verified ledger observations",()=>{
@@ -411,6 +416,20 @@ test("Corrupt nested Paper fills/ticks never become verified ledger observations
   {...validPaperRecord,qty:undefined},
   {...validPaperRecord,created_at:"invalid"},
   {...validPaperRecord,last_price:true},
+  {...validPaperRecord,last_decision:{fake:"WAIT"}},
+  {...validPaperRecord,last_reason:["EXECUTED"]},
+  {...validPaperRecord,last_decision:"W".repeat(101)},
+  {...validPaperRecord,last_reason:"x".repeat(3001)},
+  {...validPaperRecord,symbol:"B".repeat(25)},
+  {...validPaperRecord,id:"x".repeat(129)},
+  {...validPaperRecord,strategy:"z".repeat(81)},
+  {...validPaperRecord,risk_mode:"r".repeat(33)},
+  {...validPaperRecord,status:"S".repeat(33)},
+  {...validPaperRecord,fills:[{...recordedFill,reason:"x".repeat(3001)}]},
+  {...validPaperRecord,fills:[{...recordedFill,id:"x".repeat(129)}]},
+  {...validPaperRecord,ticks:[{...recordedTick,decision:"x".repeat(101)}]},
+  {...validPaperRecord,ticks:[{...recordedTick,reason:"x".repeat(3001)}]},
+  {...validPaperRecord,ticks:[{...recordedTick,slot:"x".repeat(129)}]},
  ];
  for(const item of malformed)
   assert.equal(isPaperTransportRun(item),false,JSON.stringify(item).slice(0,160));
