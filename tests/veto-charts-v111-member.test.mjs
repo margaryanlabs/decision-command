@@ -12,7 +12,11 @@ test("V111 member shell provides real navigation and conditional user data",()=>
   assert.match(page,/recentChart\?recentChart\.symbol/);
   assert.match(page,/chartLinkForSavedMarket/);
   assert.match(page,/member\?\.plan/);
-  assert.match(page,/navigate\(\{to:"\/account"\}\)/);
+  // ROUTE-01 supersedes the legacy /account reset; each tab is a shareable URL.
+  assert.match(page,/const href=accountHref\(next\)/);
+  assert.match(page,/window\.history\.pushState\(window\.history\.state,"",href\)/);
+  assert.match(page,/window\.addEventListener\("popstate",onPop\)/);
+  assert.match(page,/setTabState\(readAccountTab\(window\.location\.search\)\)/);
   assert.doesNotMatch(page,/\$\d+,?\d* profit|mockPnl|fakeTrades/i);
 });
 test("Cloud remains an explicit owner-scoped preference backup with clear exclusions",()=>{
