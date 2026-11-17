@@ -348,7 +348,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    // A background poll may update the recorded history but never unlock
    // virtual controls after an ambiguous command. Only a user-triggered,
    // successfully validated owner refresh releases this safety latch.
-   if(manualReview)controlNeedsReviewRef.current=false;
+   // A manual read may overlap an in-flight command. Never acknowledge
+   // an unknown mutation with a snapshot fetched while that RPC is active.
+   // Public-only/guest refreshes cannot verify a private Paper ledger.
+   if(manualReview&&verifiedPrivate!==null&&!controlInFlightRef.current)
+     controlNeedsReviewRef.current=false;
    setReadUnavailable(controlNeedsReviewRef.current);
    if(!controlNeedsReviewRef.current)setError("");
    // A successful public refresh or a signed-out session is never proof
@@ -356,6 +360,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    return verifiedPrivate;
   }catch(e){
     if(request===generation.current){
+      // Fail closed synchronously: React may not commit readUnavailable
+      // before the next rapid tap on a still-rendered control button.
+      // Only a fresh, owner-verified manual review can release this latch.
+      controlNeedsReviewRef.current=true;
       setReadUnavailable(true);
       // Public UI must not expose raw PostgREST, owner IDs or SQL errors.
       const ownerChanged=e instanceof Error&&e.message==="PAPER_OWNER_CHANGED";
