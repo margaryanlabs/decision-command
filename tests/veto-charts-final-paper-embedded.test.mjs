@@ -677,6 +677,7 @@ test("Paper control timeout blocks uncertain repeat START and serializes rapid t
  const control=paper.slice(controlStart,controlEnd);
  assert.match(paper,/const controlInFlightRef=useRef\(false\)/);
  assert.match(control,/if\(!supabase\|\|busy\|\|controlInFlightRef\.current\)return/);
+ assert.match(control,/if\(readUnavailable\|\|controlNeedsReviewRef\.current\)\{/);
  assert.match(control,/const commandOwner=owner;\s*controlInFlightRef\.current=true/);
  assert.match(control,/withPaperReadDeadline\([\s\S]*?supabase\.rpc\("veto_chart_paper_control"/);
  assert.match(control,/\.abortSignal\(signal\),15000/);
@@ -718,7 +719,7 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\(""\)/);
  assert.doesNotMatch(refresh,/setReadUnavailable\(false\)/);
  assert.match(control,/controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
- assert.match(control,/if\(readUnavailable\)\{/);
+ assert.match(control,/if\(readUnavailable\|\|controlNeedsReviewRef\.current\)\{/);
  assert.match(paper,/void refresh\(true\)/);
  assert.match(paper,/onClick=\{\(\)=>void refresh\(false,true\)\}/);
  const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
