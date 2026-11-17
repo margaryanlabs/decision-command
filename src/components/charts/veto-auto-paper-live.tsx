@@ -500,7 +500,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy||controlInFlightRef.current)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
-  if(readUnavailable){
+  // Do not rely on React committing a state update before the next click:
+  // after an ambiguous START/PAUSE/RESUME, the ref is latched synchronously.
+  if(readUnavailable||controlNeedsReviewRef.current){
    setError(ru?
     "Нет подтверждённой связи с Paper-сервером. Сначала обновите журнал; команда не отправлена.":
     "Paper server state is unverified. Refresh the ledger first; no command was sent.");
