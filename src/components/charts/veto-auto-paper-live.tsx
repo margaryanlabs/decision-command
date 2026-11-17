@@ -575,8 +575,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       role="status" data-paper-public-list="unverified">
       <ShieldCheck size={15} aria-hidden="true"/>
       <span>{ru?
-       "Публичные Paper-агенты временно не подтверждены сервером; прежний список скрыт. Личный журнал проверяется отдельно.":
-       "Public Paper agents are temporarily unverified; the previous list is hidden. Your private ledger is verified separately."}</span>
+       "Публичные Paper-агенты временно не подтверждены сервером; прежний список скрыт. Личный журнал загружается отдельно после входа.":
+       "Public Paper agents are temporarily unverified; the previous list is hidden. Personal Paper records are requested separately after sign-in."}</span>
     </p>}
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
     {!run&&!loading&&<section className="veto-final-paper-empty" role="status"
