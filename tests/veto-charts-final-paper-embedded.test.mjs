@@ -118,8 +118,8 @@ test("no verified Paper run cannot fabricate a private bot, cash P&L, flat posit
  assert.match(paper,/run\?"VETO PERSONAL PAPER AGENT":"PAPER \/ NO VERIFIED RUN"/);
  assert.match(paper,/!run\?\(ru\?"Нет подтверждённой оценки сервера"/);
  assert.match(paper,/run\?run\.symbol\+" \/ USD":"—"/);
- assert.match(paper,/run\?hypothesis\.id\+" · "/);
- assert.match(paper,/run\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
+ assert.match(paper,/run&&hypothesis\?hypothesis\.id\+" · "/);
+ assert.match(paper,/run&&riskProfile\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
  assert.match(paper,/run&&hasPaperNumber\(run\.realized\)\?fmt\(run\.realized\):"—"/);
  assert.match(paper,/run&&hasPaperNumber\(run\.qty\)/);
  assert.match(paper,/run&&hasPaperNumber\(run\.high_water\)/);
@@ -165,4 +165,21 @@ test("Paper loaded win rate and peak-to-current drawdown are not advertised as l
  assert.match(paper,/not the maximum historical drawdown/);
  assert.match(css,/\.veto-final-paper-metric-method\{/);
  assert.match(css,/@media\(max-width:660px\)/);
+});
+
+
+test("unrecognized server protocol and risk profile remain unverified, not forced to Guarded or Balanced",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/const hypothesis=run\?hypothesisMeta\[run\.strategy\]\?\?null:null/);
+ assert.match(paper,/const riskProfile=run\?riskSummary\[run\.risk_mode\]\?\?null:null/);
+ assert.doesNotMatch(paper,/hypothesisMeta\['VETO_GUARDED'\]!/);
+ assert.doesNotMatch(paper,/riskSummary\['balanced'\]!/);
+ assert.match(paper,/run&&hypothesis\?hypothesis\.id/);
+ assert.match(paper,/run&&riskProfile\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
+ assert.match(paper,/Unrecognized server strategy protocol/);
+ assert.match(paper,/Server risk profile not verified/);
+ // User-selected creation defaults are still explicit inputs to the server,
+ // not a replacement for unknown persisted research identity.
+ assert.match(paper,/useState<\(typeof stOptions\)\[number\]>\("VETO_GUARDED"\)/);
+ assert.match(paper,/useState<\(typeof riskOptions\)\[number\]>\("balanced"\)/);
 });
