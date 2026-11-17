@@ -42,6 +42,7 @@ function message(code:string,ru:boolean){
   RENEWAL_NOT_DUE:["Продление открывается за семь дней до окончания.","Renewals open seven days before expiry."],
   EXISTING_PRO_ACCESS:["Ваш Pro ещё активен. Повторная оплата заблокирована.","You already have Pro. Duplicate checkout is blocked."],
   CHECKOUT_ALREADY_IN_PROGRESS:["Есть незавершённый заказ. Проверьте его в кабинете.","You have a pending order. Check your account."],
+  CHECKOUT_PREPARING:["Предыдущий заказ ещё формируется. Подождите и повторите проверку позже — новую оплату не создавайте.","An earlier invoice is still preparing. Check again later; do not initiate another payment."],
   RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
   ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
   HELIX_NOT_LAUNCHED:["HELIX пока не принимает оплату. Доступ откроем после проверки сервиса.","HELIX checkout is not open until the service is certified."],
@@ -105,16 +106,18 @@ export function VetoChartsBillingCheckout(){
     const headers={Authorization:"Bearer "+token};
     const response=await fetch("/api/vc-billing/membership",{headers,cache:"no-store"});
     if(!response.ok)throw Error("ORDER_LEDGER_UNAVAILABLE");
-    const body=await response.json() as {ok?:unknown;ready?:unknown;orders?:unknown};
+    const body=await response.json() as {ok?:unknown;ready?:unknown;orders?:unknown;pendingPayableOrderId?:unknown};
     if(body.ok!==true||body.ready!==true||!Array.isArray(body.orders))
      throw Error("ORDER_LEDGER_UNVERIFIED");
-    const pending=["created","waiting","confirming","confirmed","sending","partially_paid"];
-    const candidate=body.orders.find((item:unknown)=>{
-     if(!item||typeof item!=="object")return false;
-     const row=item as Record<string,unknown>;
-     return typeof row["order_id"]==="string"&&
-       typeof row["status"]==="string"&&pending.includes(row["status"]);
-    }) as {order_id:string;status:string}|undefined;
+    // The server returns a separately queried owner-only unpaid invoice;
+    // visible history is bounded and must NOT be a payment-recovery index.
+    // An old server lacking this field cannot safely authorize a new checkout.
+    if(!Object.prototype.hasOwnProperty.call(body,"pendingPayableOrderId"))
+     throw Error("ORDER_RECOVERY_NOT_CONFIGURED");
+    const pendingId=body.pendingPayableOrderId;
+    if(pendingId!==null&&typeof pendingId!=="string")
+     throw Error("ORDER_RECOVERY_UNVERIFIED");
+    const candidate=typeof pendingId==="string"?{order_id:pendingId}:undefined;
     if(candidate){
      const status=await fetch("/api/vc-billing/status?orderId="+encodeURIComponent(candidate.order_id),{
       headers,cache:"no-store"});
