@@ -302,7 +302,7 @@ test("public agents RPC failure hides stale agent options without revoking verif
  assert.ok(begin>0&&end>begin);
  const handler=paper.slice(begin,end);
  assert.match(paper,/const \[publicRunsUnavailable,setPublicRunsUnavailable\]=useState\(false\)/);
- assert.match(handler,/if\(publicResult\.error\)/);
+ assert.match(handler,/if\(publicResult\.error\|\|!isPaperRunsEnvelope/);
  assert.match(handler,/setPublicRuns\(\[\]\)/);
  assert.match(handler,/setPublicRunsUnavailable\(true\)/);
  assert.match(handler,/previous\.startsWith\("public:"\)\?"observer":previous/);
@@ -340,4 +340,91 @@ test("late Paper control response cannot select an old owner's bot after sign-ou
  assert.match(command,/if\(readUnavailable\)\{/);
  // These controls are VIRTUAL Paper only; the prior backend RPC is unchanged.
  assert.doesNotMatch(command,/placeOrder|sendTransaction|exchangeOrder/i);
+});
+
+
+const transportModule=stripTypeScriptTypes(
+ source("src/domain/veto-charts-paper-transport.ts"),{mode:"strip"});
+const {isPaperRunsEnvelope,isPaperTransportRun}=await import(
+ "data:text/javascript,"+encodeURIComponent(transportModule));
+const paperTime="2026-11-17T10:00:00.000Z";
+const validPaperRecord={
+ id:"run-verified",public_observer:false,symbol:"BTC",
+ strategy:"VETO_GUARDED",risk_mode:"balanced",status:"RUNNING",
+ initial:1000,cash:1000,qty:0,realized:0,fees:0,equity:1000,
+ high_water:1000,last_price:null,last_observed_at:null,
+ created_at:paperTime,
+ fills:[],ticks:[],
+};
+const recordedTick={
+ slot:paperTime,observed_at:paperTime,recorded_at:paperTime,
+ decision:"WAIT",reason:"No verified entry",market_price:65500,
+ equity_usd:1000,
+};
+const recordedFill={
+ id:"fill-1",action:"BUY",observed_at:paperTime,recorded_at:paperTime,
+ reason:"Observed signal",market_price:65000,modeled_price:65013,
+ notional_usd:100,fee_usd:0.07,pnl_usd:null,
+};
+
+test("Charts Paper accepts genuine empty private/public RPC envelopes, not malformed empty data",()=>{
+ assert.equal(isPaperRunsEnvelope({mode:"FORWARD_PAPER",runs:[]},"private"),true);
+ assert.equal(isPaperRunsEnvelope({runs:[]},"public"),true);
+ for(const invalid of [
+  null,undefined,{},[],{runs:null},{runs:"[]"},
+  {mode:"FORWARD_PAPER",runs:"[]"},
+ ]){
+  assert.equal(isPaperRunsEnvelope(invalid,"private"),false);
+  assert.equal(isPaperRunsEnvelope(invalid,"public"),false);
+ }
+ assert.equal(isPaperRunsEnvelope({runs:[]},"private"),false);
+ assert.equal(isPaperRunsEnvelope({mode:"FORWARD_PAPER",runs:[]},"public"),false);
+ assert.equal(isPaperRunsEnvelope({mode:"OTHER",runs:[]},"private"),false);
+});
+
+test("Charts Paper admits valid SQL-shaped virtual runs and preserves nullable P&L as missing",()=>{
+ assert.equal(isPaperTransportRun(validPaperRecord),true);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+  initial:"1000",qty:"0",equity:"1000",
+  ticks:[recordedTick],fills:[recordedFill]}),true);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+  public_observer:true,ticks:[recordedTick]}),true);
+});
+
+test("Corrupt nested Paper fills/ticks never become verified ledger observations",()=>{
+ const malformed=[
+  {...validPaperRecord,fills:[null]},
+  {...validPaperRecord,ticks:[null]},
+  {...validPaperRecord,fills:[{}]},
+  {...validPaperRecord,ticks:[false]},
+  {...validPaperRecord,fills:[{...recordedFill,action:"SELL"}]},
+  {...validPaperRecord,fills:[{...recordedFill,market_price:null}]},
+  {...validPaperRecord,fills:[{...recordedFill,modeled_price:-1}]},
+  {...validPaperRecord,fills:[{...recordedFill,recorded_at:"invalid"}]},
+  {...validPaperRecord,ticks:[{...recordedTick,slot:null}]},
+  {...validPaperRecord,ticks:[{...recordedTick,market_price:""}]},
+  {...validPaperRecord,ticks:[{...recordedTick,equity_usd:-1}]},
+  {...validPaperRecord,ticks:{fake:"not an array"}},
+  {...validPaperRecord,initial:null},
+  {...validPaperRecord,qty:undefined},
+  {...validPaperRecord,created_at:"invalid"},
+  {...validPaperRecord,last_price:true},
+ ];
+ for(const item of malformed)
+  assert.equal(isPaperTransportRun(item),false,JSON.stringify(item).slice(0,160));
+});
+
+test("Private and public Paper UI requires fully validated source rows before claiming an empty ledger",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ assert.match(paper,/import \{isPaperRunsEnvelope,isPaperTransportRun\} from "@\/domain\/veto-charts-paper-transport"/);
+ assert.match(paper,/const valid=\(v:unknown\):v is BotRun=>isPaperTransportRun\(v\)/);
+ assert.match(paper,/isPaperRunsEnvelope\(publicResult\.data,"public"\)/);
+ assert.match(paper,/publicValues\.every\(\(v:unknown\)=>valid\(v\)&&v\.public_observer===true\)/);
+ assert.match(paper,/isPaperRunsEnvelope\(result\.data,"private"\)/);
+ assert.match(paper,/values\.every\(\(v:unknown\)=>valid\(v\)&&v\.public_observer===false\)/);
+ assert.match(paper,/throw Error\("PAPER_UNVERIFIED_DASHBOARD"\)/);
+ assert.match(paper,/const personal=values as BotRun\[\]/);
+ assert.doesNotMatch(paper,/run\?\.last_decision\?\?"WAIT"/);
+ assert.doesNotMatch(paper,/Waiting for market signal/);
+ assert.match(paper,/No verified Paper server decision/);
 });
