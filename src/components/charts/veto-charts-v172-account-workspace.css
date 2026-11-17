@@ -422,3 +422,75 @@
 .vc73-auth.vc111-auth .vc112-mobile-more>div>button{
  min-width:44px;min-height:44px;
 }
+
+
+/* FINAL / Charts consumer Auth brand resolution.
+ * Imported after historic V73/V91/V92/V110 rules; no pricing, market, or
+ * institutional CSS is modified. Error/warning semantics remain distinct.
+ */
+.vc73-auth{
+ --vc-auth-obsidian:#0A0A0C;
+ --vc-auth-burgundy:#681A2B;
+ --vc-auth-burgundy-hover:#7E3044;
+ --vc-auth-on-burgundy:#F5F5F6;
+ --vc-auth-focus:#D4A6B3;
+ --vc-auth-link:#D7A9B7;
+ --vc91-red:#B67A8B;
+ --vc91-red-bright:#D4A6B3;
+ --vc91-red-on:#F5F5F6;
+}
+.vc73-auth .vc73-aura-a{background:rgba(104,26,43,.17)}
+.vc73-auth .vc73-aura-b{background:rgba(104,26,43,.08)}
+.vc73-auth .vc73-signal,.vc73-auth .vc73-topmark i{
+ background:var(--vc-auth-burgundy);
+ box-shadow:0 0 12px rgba(104,26,43,.28);
+}
+.vc73-auth .vc73-avatar{
+ color:var(--vc-auth-link);background:rgba(104,26,43,.13);
+ border-color:#59414A;
+}
+.vc73-auth .vc73-primary,
+.vc73-auth .vc73-market-add>button{
+ background:var(--vc-auth-burgundy)!important;
+ border:1px solid #86475A!important;
+ color:var(--vc-auth-on-burgundy)!important;
+ box-shadow:none;
+}
+.vc73-auth .vc73-primary:hover,
+.vc73-auth .vc73-market-add>button:hover{
+ background:var(--vc-auth-burgundy-hover)!important;
+ filter:none;
+}
+.vc73-auth :is(button,a,input,select,textarea):focus-visible{
+ outline:2px solid var(--vc-auth-focus);
+ outline-offset:3px;
+}
+.vc73-auth .vc73-input-wrap:focus-within{
+ border-color:var(--vc-auth-focus);
+ box-shadow:0 0 0 3px rgba(104,26,43,.19);
+}
+.vc73-auth .vc73-modes button[aria-pressed=true],
+.vc73-auth .vc73-tabs button[aria-pressed=true]{
+ background:rgba(104,26,43,.23);
+ border-color:#754557;
+ color:#F5F5F6;
+}
+.vc73-auth .vc73-policy a,
+.vc73-auth .vc73-link,
+.vc73-auth .vc73-tier,
+.vc73-auth .vc74-saved-market-link{
+ color:var(--vc-auth-link);
+}
+.vc73-auth .vc86-email-beta-note{
+ border-color:#523743;
+ background:rgba(104,26,43,.08);
+}
+.vc73-auth .vc86-email-beta-note>a{border-color:#754557}
+.vc73-auth .vc73-alert{
+ border-color:#9B515F;
+ background:rgba(167,64,78,.13);
+ color:#E7B4BE;
+}
+@media(prefers-reduced-motion:reduce){
+ .vc73-auth .vc73-primary:hover{transform:none}
+}
