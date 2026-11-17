@@ -478,3 +478,48 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
   margin:0 12px 10px;padding:9px 11px;font-size:11px;line-height:1.55;
  }
 }
+
+
+/* P0 Paper: nested Settings on Fold and touch screens.
+ * The sticky close remains reachable after scrolling to the Risk mandate.
+ * No clipping the journal or altering the desktop Paper panel.
+ */
+[data-v75-forward-paper] .v75-drawer{
+ box-sizing:border-box;min-width:0;max-width:100%;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+[data-v75-forward-paper] .v75-drawer>.v75-drawer-header{
+ position:sticky;top:-24px;z-index:3;
+ min-height:54px;padding:8px 0 11px;
+ border-bottom:1px solid var(--v19-line,#303139);
+ background:var(--v19-panel,#121316);
+}
+[data-v75-forward-paper] .v75-drawer :is(input,button){
+ touch-action:manipulation;
+}
+[data-v75-forward-paper] .v75-drawer .v75-activate{
+ position:relative;min-height:48px;
+}
+[data-v75-forward-paper] .v75-login{
+ box-sizing:border-box;max-width:calc(100% - 24px);
+ max-height:calc(100dvh - 24px);overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+@media(max-width:660px){
+ [data-v75-forward-paper] .v75-drawer{
+  max-height:89dvh;min-height:0;padding-bottom:calc(24px + env(safe-area-inset-bottom));
+ }
+ [data-v75-forward-paper] .v75-drawer>.v75-drawer-header{
+  top:-21px;min-height:54px;
+  padding:9px 0 12px;
+ }
+ [data-v75-forward-paper] .v75-login{
+  width:calc(100% - 24px);
+  max-height:calc(100dvh - max(24px,env(safe-area-inset-bottom)));
+  padding:24px 18px calc(22px + env(safe-area-inset-bottom));
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ [data-v75-forward-paper] .v75-drawer,
+ [data-v75-forward-paper] .v75-login{scroll-behavior:auto}
+}
