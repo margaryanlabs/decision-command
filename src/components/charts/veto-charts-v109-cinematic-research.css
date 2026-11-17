@@ -654,8 +654,8 @@
  to{opacity:1;transform:translate3d(0,0,0)}
 }
 @keyframes vcFinalTerminalArrive{
- from{opacity:.01;filter:brightness(.75)}
- to{opacity:1;filter:brightness(1)}
+ from{opacity:.01}
+ to{opacity:1}
 }
 @keyframes vcFinalRuleSweep{
  from{background-position:100% 50%;opacity:.42}
@@ -787,8 +787,10 @@
  .vc86-landing[data-v106-landing] :is(
   .vc92-release-rail,.vc92-wordmark,.vc92-hero-copy>.vc86-kicker,
   .vc92-hero-copy h1,.vc92-hero-copy .vc86-intro,.vc92-actions,
-  .vc92-visual-shell,.vc-final-platform-link,
-  .vc-final-decision-card:before){
+  .vc92-visual-shell,.vc-final-platform-link){
+  animation:none!important;transition:none!important;
+ }
+ .vc86-landing[data-v106-landing] .vc-final-decision-card::before{
   animation:none!important;transition:none!important;
  }
  .vc86-landing[data-v106-landing] .vc-final-private-card,
