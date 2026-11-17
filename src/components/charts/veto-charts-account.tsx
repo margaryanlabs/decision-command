@@ -1,7 +1,7 @@
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
-import {readAccountTab,readAccountRun,accountHref,safeAuthReturn,type ChartsAccountTab} from "@/domain/veto-charts-account-route";
+import {readAccountTab,readAccountRun,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
@@ -149,7 +149,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
  },[mobileMore]);
  // Account sections keep stable deep links. Back/Forward restores the section.
  const setTab=(next:AccountTab)=>{
-  if(typeof window!=="undefined"&&window.location.pathname==="/account"){
+  if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname)){
    const href=accountHref(next);
    if(href!==window.location.pathname+window.location.search)
     window.history.pushState(window.history.state,"",href);
