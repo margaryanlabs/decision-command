@@ -241,6 +241,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   const request=++generation.current;
   activeRefreshRef.current=request;
   if(!silent)setLoading(true);
+  // Only a fully checked, owner-scoped dashboard can corroborate the
+  // outcome of a mutating control RPC. Public data cannot verify it.
+  let verifiedPrivate:BotRun[]|null=null;
   try{
    if(!supabase)throw Error("PAPER_SERVER_NOT_CONFIGURED");
    // Auth getUser cannot receive PostgREST's abort signal, but the
@@ -327,6 +330,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     const incomingHintKey=userId+"::"+(initialRunId??"");
     const hintChanged=initialRunHintRef.current!==incomingHintKey;
     initialRunHintRef.current=incomingHintKey;
+    verifiedPrivate=personal;
     setRuns(personal);
     setSelected(previous=>{
       if(ownerChanged){
@@ -346,6 +350,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(manualReview)controlNeedsReviewRef.current=false;
    setReadUnavailable(controlNeedsReviewRef.current);
    if(!controlNeedsReviewRef.current)setError("");
+   // A successful public refresh or a signed-out session is never proof
+   // that an authenticated owner's START / PAUSE / RESUME was recorded.
+   return verifiedPrivate;
   }catch(e){
     if(request===generation.current){
       setReadUnavailable(true);
@@ -513,6 +520,10 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   // It must never reselect that owner's bot after an A->B account switch.
   const commandOwner=owner;
   controlInFlightRef.current=true;
+  // Mark the mutation uncertain BEFORE transport begins: a server commit
+  // can precede either a lost response or a failed follow-up read.
+  controlNeedsReviewRef.current=true;
+  setReadUnavailable(true);
   setBusy(true);setError("");
   try{
    const {data,error:failure}=await withPaperReadDeadline(
@@ -526,13 +537,45 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    const verifiedControlUser=await withPaperReadDeadline(
     ()=>supabase.auth.getUser(),12000
    );
+   if(formerOwner.current!==commandOwner)return;
    if(verifiedControlUser.error||
-      verifiedControlUser.data.user?.id!==commandOwner||
-      formerOwner.current!==commandOwner)return;
+      verifiedControlUser.data.user?.id!==commandOwner){
+     // The token may already belong to another Charts account before
+     // the Supabase auth callback fires. Hide private state immediately.
+     formerOwner.current=null;setOwner(null);setRuns([]);
+     setSelected("observer");setPicked(null);
+     setError(ru
+       ?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова."
+       :"Session changed. Private Paper records are hidden; sign in again.");
+     return;
+   }
    if(failure)throw failure;
-   if(action==="START"&&typeof (data as {id?:unknown}|null)?.id==="string")
-     setSelected((data as {id:string}).id);
-   setSettings(false);await refresh();
+   const receipt=data as {id?:unknown;status?:unknown;mode?:unknown}|null;
+   const expectedStatus=action==="PAUSE"?"PAUSED":"RUNNING";
+   // A successful HTTP/RPC response does not prove the user's ledger
+   // reflects the mutation. Verify the exact receipt against a fresh,
+   // owner-checked private dashboard (the SQL RPC returns this triplet).
+   const verifiedRuns=await refresh();
+   if(formerOwner.current!==commandOwner)return;
+   const verifiedRun=typeof receipt?.id==="string"&&
+     verifiedRuns?.find(item=>item.id===receipt.id);
+   if(receipt?.mode!=="FORWARD_PAPER"||
+      receipt?.status!==expectedStatus||
+      (id!==undefined&&id!==receipt?.id)||
+      !verifiedRun||verifiedRun.status!==expectedStatus){
+     // No blind retry: the server may already have committed the command.
+     // The ref stays latched until an explicit verified ledger refresh.
+     setError(ru
+       ?"Команда могла выполниться, но её результат не подтверждён личным Paper-журналом. Проверьте журнал перед новым действием."
+       :"The command may have executed, but your private Paper ledger did not confirm it. Review the ledger before acting again.");
+     setReadUnavailable(true);
+     return;
+   }
+   controlNeedsReviewRef.current=false;
+   setReadUnavailable(false);
+   setError("");
+   if(action==="START")setSelected(verifiedRun.id);
+   setSettings(false);
   }catch(e){
    // An RPC timeout or network error is NOT evidence the virtual command
    // failed to reach the server. Block further controls until owner-only
