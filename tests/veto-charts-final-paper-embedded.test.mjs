@@ -528,7 +528,7 @@ test("Paper bot deep link selects a verified run once and never steals manual se
 test("slow Paper polls are single-flight and explicit owner rechecks stay possible",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
- const mainBegin=paper.indexOf("const refresh=useCallback(async(silent=false)=>");
+ const mainBegin=paper.indexOf("const refresh=useCallback(async(silent=false,manualReview=false)=>");
  const mainEnd=paper.indexOf("useEffect(()=>{",mainBegin);
  assert.ok(mainBegin>0&&mainEnd>mainBegin);
  const refresh=paper.slice(mainBegin,mainEnd);
