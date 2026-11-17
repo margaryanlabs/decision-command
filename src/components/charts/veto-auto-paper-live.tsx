@@ -225,6 +225,9 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  // Silent heartbeat polls may not supersede an unfinished verified read.
  // An explicit refresh or owner change always starts a new generation.
  const activeRefreshRef=useRef<number|null>(null);
+ // A rapid double tap can occur before React renders the busy state.
+ // This synchronous lock prohibits duplicate virtual START/Pause/Resume RPCs.
+ const controlInFlightRef=useRef(false);
  const formerOwner=useRef<string|null>(null);
  // The account URL is an entry hint, not a permanent selection lock.
  // Remember the last owner+URL hint applied so polling cannot override a
@@ -479,7 +482,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  const evidenceRegime=/regime=([A-Z_]+)/.exec(rationale)?.[1]??"UNAVAILABLE";
  const riskProfile=run?riskSummary[run.risk_mode]??null:null;
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
-  if(!supabase||busy)return;
+  if(!supabase||busy||controlInFlightRef.current)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
   if(readUnavailable){
    setError(ru?
@@ -491,12 +494,15 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   // This async response belongs only to the original authenticated owner.
   // It must never reselect that owner's bot after an A->B account switch.
   const commandOwner=owner;
+  controlInFlightRef.current=true;
   setBusy(true);setError("");
   try{
-   const {data,error:failure}=await supabase.rpc("veto_chart_paper_control",{
-    p_action:action,p_run_id:id??null,p_symbol:symbol,p_strategy:strategy,
-    p_risk:risk,p_initial_usd:validAmount?amount:1000,
-   });
+   const {data,error:failure}=await withPaperReadDeadline(
+    signal=>supabase.rpc("veto_chart_paper_control",{
+     p_action:action,p_run_id:id??null,p_symbol:symbol,p_strategy:strategy,
+     p_risk:risk,p_initial_usd:validAmount?amount:1000,
+    }).abortSignal(signal),15000
+   );
    if(formerOwner.current!==commandOwner)return;
    // Recheck after the RPC, since an auth event may not have propagated yet.
    const verifiedControlUser=await supabase.auth.getUser();
@@ -507,8 +513,22 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(action==="START"&&typeof (data as {id?:unknown}|null)?.id==="string")
      setSelected((data as {id:string}).id);
    setSettings(false);await refresh();
-  }catch(e){setError(formatV180PaperControlError(e instanceof Error?e.message:e,ru?"ru":"en"));}
-  finally{setBusy(false);}
+  }catch(e){
+   // An RPC timeout or network error is NOT evidence the virtual command
+   // failed to reach the server. Block further controls until owner-only
+   // Paper refresh verifies the actual run and execution journal. Never
+   // issue a second START automatically; old-owner errors stay hidden.
+   if(formerOwner.current!==commandOwner)return;
+   setReadUnavailable(true);
+   setError(e instanceof Error&&e.message==="PAPER_READ_TIMED_OUT"
+    ?(ru
+      ?"Результат команды Paper Bot неизвестен: сервер мог принять её до обрыва связи. Не повторяйте запуск; обновите журнал перед новым действием."
+      :"Paper Bot command outcome is unknown: the server may have accepted it before the connection timed out. Do not repeat START; refresh the ledger first.")
+    :formatV180PaperControlError(e instanceof Error?e.message:e,ru?"ru":"en"));
+  }finally{
+   controlInFlightRef.current=false;
+   setBusy(false);
+  }
  }
  async function sendMagicLink(){
   if(!supabase||busy)return;
