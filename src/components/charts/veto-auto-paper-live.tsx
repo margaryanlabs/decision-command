@@ -440,12 +440,21 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    return;
   }
   if(action==="START"&&!validAmount){setError("INVALID_VIRTUAL_CAPITAL");return;}
+  // This async response belongs only to the original authenticated owner.
+  // It must never reselect that owner's bot after an A->B account switch.
+  const commandOwner=owner;
   setBusy(true);setError("");
   try{
    const {data,error:failure}=await supabase.rpc("veto_chart_paper_control",{
     p_action:action,p_run_id:id??null,p_symbol:symbol,p_strategy:strategy,
     p_risk:risk,p_initial_usd:validAmount?amount:1000,
    });
+   if(formerOwner.current!==commandOwner)return;
+   // Recheck after the RPC, since an auth event may not have propagated yet.
+   const verifiedControlUser=await supabase.auth.getUser();
+   if(verifiedControlUser.error||
+      verifiedControlUser.data.user?.id!==commandOwner||
+      formerOwner.current!==commandOwner)return;
    if(failure)throw failure;
    if(action==="START"&&typeof (data as {id?:unknown}|null)?.id==="string")
      setSelected((data as {id:string}).id);
