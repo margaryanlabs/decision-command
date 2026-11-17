@@ -34,11 +34,17 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
  useEffect(()=>{
   let active=true;
   let version=0;
+  let activeRequest:number|null=null;
   let deferredAuth:number|null=null;
   verifiedOwnerRef.current=null;
   setState({kind:"loading",runs:[]});
   const load=async()=>{
+   // The 60s heartbeat must not make a slow private owner request obsolete.
+   // Explicit retry creates a fresh effect; actual account changes revoke
+   // this request token and always permit a new owner verification.
+   if(activeRequest!==null)return;
    const request=++version;
+   activeRequest=request;
    try{
     if(!client)throw Error("PAPER_BACKEND_UNCONFIGURED");
     const first=await client.auth.getUser();
@@ -64,6 +70,8 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
      setState({kind:"error",runs:[],
        reason:ownerChanged?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"});
     }
+   }finally{
+    if(activeRequest===request)activeRequest=null;
    }
   };
   void load();
@@ -79,6 +87,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
      return;
     verifiedOwnerRef.current=null;
     version++;
+    activeRequest=null;
     setState({kind:"loading",runs:[]});
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     deferredAuth=window.setTimeout(()=>{
@@ -87,7 +96,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     },0);
   });
   return()=>{
-    active=false;version++;verifiedOwnerRef.current=null;window.clearInterval(timer);
+    active=false;version++;activeRequest=null;verifiedOwnerRef.current=null;window.clearInterval(timer);
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();
   };
