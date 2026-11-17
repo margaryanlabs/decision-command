@@ -155,6 +155,9 @@ test("final landing motion is viewport-scoped and safe when motion or IO is unav
  assert.match(motionCss,/\[data-veto-motion="ready"\] \[data-veto-reveal\]:not\(\[data-veto-visible\]\)/);
  assert.match(motionCss,/opacity:0;transform:translate3d\(0,25px,0\)/);
  assert.match(motionCss,/@media\(max-width:850px\)/);
+ assert.match(motionCss,/@media\(max-width:440px\)/);
+ assert.match(motionCss,/\.vc86-cards\{\s*grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(motionCss,/\.vc86-card p\{\s*font-size:13px;line-height:1\.65/);
  assert.match(motionCss,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(motionCss,/opacity:1!important;transform:none!important;transition:none!important/);
  assert.match(motionCss, /@keyframes vcFinalHeroArrive/);
