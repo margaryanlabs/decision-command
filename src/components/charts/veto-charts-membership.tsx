@@ -285,7 +285,7 @@ export function VetoChartsMembership(){
       HELIX PRIVATE / VETO
      </span>
      <h2 id="vc-money-helix-title">HELIX Private
-      <span className="vc-money-helix-price">$149 <small>{ru?"/ месяц":"/ month"}</small></span>
+      <span className="vc-money-helix-price">{"$"+CHARTS_PLANS.HELIX.monthlyUsd} <small>{ru?"/ месяц":"/ month"}</small></span>
      </h2>
      <p>{ru
       ?"Отдельная премиальная исследовательская программа, не часть тарифов Free, Plus, Pro или Research. HELIX не исполняет реальные сделки. Доходность не подтверждена независимыми испытаниями."
