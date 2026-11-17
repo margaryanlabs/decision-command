@@ -1,4 +1,5 @@
 /** V129. Strictly validated owner-scoped virtual Paper snapshots. */
+import {isPaperRunsEnvelope,isPaperTransportRun} from "./veto-charts-paper-transport.ts";
 export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
@@ -55,4 +56,21 @@ export function choosePaperDockRun(runs:readonly PaperDockRun[],symbol:string):P
 }
 export function paperDockOwnerRunLink(id:string):string|null{
   return runId(id)?"/account/?view=bots&run="+encodeURIComponent(id):null;
+}
+
+/**
+ * Account overview reads the SAME private RPC as the full Paper Bot.
+ * A malformed/mixed public-private response must never appear as an empty
+ * personal journal (or silently drop public records as if they were private).
+ * Server RLS and a current owner identity re-check are still mandatory.
+ */
+export function parseVerifiedPrivatePaperPulse(data:unknown):PaperDockRun[]{
+ if(!isPaperRunsEnvelope(data,"private"))throw Error("PAPER_UNVERIFIED_DASHBOARD");
+ // Nested fills/ticks, amounts and timestamps have already been checked
+ // by the full Paper transport guard. Public observer rows never belong
+ // in the owner dashboard; rejecting them is safer than filtering.
+ if(!data.runs.every(row=>isPaperTransportRun(row)&&
+   (row as Record<string,unknown>)["public_observer"]===false))
+  throw Error("PAPER_UNVERIFIED_DASHBOARD");
+ return parsePaperDockOwnerRuns(data);
 }
