@@ -335,9 +335,12 @@ try{
       // carry the explicit mode discriminator. The old V109 fixture did
       // neither, so the current fail-closed implementation rightly rejected
       // it. Keep the browser smoke's success path source-accurate.
+      let privatePaperResponse="verified";
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_dashboard(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
-          body:JSON.stringify({mode:"FORWARD_PAPER",runs:[qaRun]})}));
+          body:JSON.stringify(privatePaperResponse==="verified"
+            ?{mode:"FORWARD_PAPER",runs:[qaRun]}
+            :{mode:"FORWARD_PAPER",runs:[qaRun,qaPublic]})}));
       await ctx.route(/\/rest\/v1\/rpc\/veto_chart_paper_public_runs(?:\?.*)?$/,route=>
         route.fulfill({status:200,headers:allowCors,contentType:"application/json",
           body:JSON.stringify({runs:[qaPublic]})}));
@@ -448,6 +451,22 @@ try{
         "per-bot card shows its real server-side strategy");
       assert.match(await botPreview.innerText(),/WAITING FOR SERVER/,
         "stale Paper runs cannot look live in the dashboard");
+      // A mixed public/private response must fail closed, NOT silently filter
+      // the public run into an apparently verified personal dashboard.
+      privatePaperResponse="mixed";
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Боты"}).click();
+      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Обзор"}).click();
+      const blockedPulse=page.locator('[data-v125-pulse="error"]');
+      await blockedPulse.waitFor({state:"visible",timeout:15000});
+      assert.equal(await blockedPulse.locator("[data-v128-bot-card]").count(),0,
+        "unverified private RPC must never expose another owner's ledger");
+      assert.match(await blockedPulse.innerText(),/Состояние ботов неизвестно/,
+        "untrusted owner dashboard is unavailable, not an empty account");
+      privatePaperResponse="verified";
+      await blockedPulse.getByRole("button",{name:"Повторить проверку"}).click();
+      await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
+      assert.equal(await botPreview.count(),1,
+        "explicit retry restores only the verified owner-scoped Paper ledger");
       await botPreview.getByRole("button",{name:"Открыть бота"}).click();
       const focusedPaper=page.locator(".v75-embedded[data-v75-forward-paper]");
       await focusedPaper.waitFor({state:"visible",timeout:15000});
