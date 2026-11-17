@@ -32,10 +32,19 @@ export type VetoPaperValuation={
  openVirtualPosition:boolean;
 };
 
-const validMoney=(value:unknown):value is number=>
- typeof value==="number"&&Number.isFinite(value);
-const nonNegative=(value:unknown):value is number=>
- validMoney(value)&&value>=0;
+// PostgreSQL JSON transports may encode NUMERIC columns as decimal strings.
+// Accept only finite, explicitly present numbers, just like the validated
+// Paper transport. Never coerce null/empty/undefined to zero.
+const paperNumber=(value:unknown):number|null=>{
+ if(typeof value!=="number"&&typeof value!=="string")return null;
+ if(typeof value==="string"&&!value.trim())return null;
+ const parsed=Number(value);
+ return Number.isFinite(parsed)?parsed:null;
+};
+const nonNegative=(value:unknown):number|null=>{
+ const parsed=paperNumber(value);
+ return parsed!==null&&parsed>=0?parsed:null;
+};
 
 export function assessVetoPaperValuation(
  run:VetoPaperValuationInput|null|undefined,
@@ -44,13 +53,17 @@ export function assessVetoPaperValuation(
  const empty:VetoPaperValuation={state:"UNVERIFIED_SNAPSHOT",asOfMs:null,
   ageMs:null,hasRecordedMark:false,isCurrent:false,
   openVirtualPosition:false};
- if(!run||!Number.isSafeInteger(nowMs)||nowMs<1||
-  !nonNegative(run.initial)||!nonNegative(run.equity)||
-  !nonNegative(run.qty)||typeof run.status!=="string"||
+ if(!run||!Number.isSafeInteger(nowMs)||nowMs<1)return empty;
+ const initial=nonNegative(run.initial);
+ const equity=nonNegative(run.equity);
+ const qty=nonNegative(run.qty);
+ if(initial===null||equity===null||qty===null||
+  typeof run.status!=="string"||
   typeof run.last_observed_at!=="string"||!run.last_observed_at.trim())
   return empty;
- const open=run.qty>0;
- if(open&&(!validMoney(run.last_price)||run.last_price<=0))
+ const open=qty>0;
+ const lastPrice=paperNumber(run.last_price);
+ if(open&&(lastPrice===null||lastPrice<=0))
   return {...empty,openVirtualPosition:true};
  const observed=Date.parse(run.last_observed_at);
  // Even small future timestamps should not be given a "live" badge.
