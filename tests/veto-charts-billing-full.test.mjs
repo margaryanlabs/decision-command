@@ -256,3 +256,23 @@ test("owner-only status route validates actual monthly HELIX invoice identifier"
  assert.match(status,/verifyChartsOwner\(request\)/);
  assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
 });
+
+test("Old pending invoices remain recoverable beyond the twelve most recent orders",()=>{
+ const server=read("src/lib/veto-charts-billing.server.ts");
+ const ui=read("src/components/charts/veto-charts-billing-checkout.tsx");
+ const start=server.indexOf("export async function chartsAccountSnapshot(userId:string)");
+ const stop=server.indexOf("async function getOwnOrder(",start);
+ assert.ok(start>=0&&stop>start,"owner snapshot should exist");
+ const snapshot=server.slice(start,stop);
+ assert.match(snapshot,/const \[membership,orders,notices,payable\]=await Promise\.all\(\[/);
+ assert.match(snapshot,/\.limit\(12\)/);
+ assert.match(snapshot,/\.select\("order_id"\)\s*\.eq\("user_id",userId\)\.in\("status",pending\.filter\(s=>s!=="created"\)\)/);
+ assert.match(snapshot,/\.order\("created_at",\{ascending:false\}\)\.limit\(1\)/);
+ assert.match(snapshot,/if\(orders\.error\|\|notices\.error\|\|payable\.error\)/);
+ assert.match(snapshot,/pendingPayableOrderId:payable\.data\?\.\[0\]\?\.order_id\?\?null/);
+ assert.match(ui,/hasOwnProperty\.call\(body,"pendingPayableOrderId"\)/);
+ assert.match(ui,/pendingId!==null&&typeof pendingId!=="string"/);
+ assert.match(ui,/typeof pendingId==="string"\?\{order_id:pendingId\}:undefined/);
+ assert.doesNotMatch(ui,/body\.orders\.find\(/);
+ assert.match(ui,/CHECKOUT_PREPARING:/);
+});
