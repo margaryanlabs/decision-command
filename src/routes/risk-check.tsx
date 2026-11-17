@@ -56,7 +56,7 @@ function Metric({ label, value, emphasis = false }: { label: string; value: stri
     <div className={`mt-3 break-words text-[clamp(1.35rem,2.5vw,2rem)] font-semibold tracking-[-.045em] tabular-nums ${emphasis ? "text-[#ff7965]" : "text-white"}`}>{value}</div>
   </div>;
 }
-function RiskCheck() {
+export function RiskCheck() {
   const [mode, setMode] = useState<"check" | "budget">("check");
   const [fields, setFields] = useState<Fields>(initial);
   const [copied, setCopied] = useState(false);
