@@ -146,9 +146,12 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    {snapshot.notifications.slice(0,3).map(event=><div key={event.id}>
     <span>{event.kind==="payment_refunded"
       ?(ru?"Возврат платежа":"Payment refunded")
-      :(ru?"Платёж подтверждён":"Payment confirmed")}
+      :event.kind==="payment_confirmed"||event.kind==="payment_finished"
+       ?(ru?"Платёж подтверждён":"Payment confirmed")
+       :(ru?"Событие подписки — статус не определён":"Membership event — status unverified")}
      <small>{formatDate(event.created_at,locale)}</small></span>
-    <small className="vc-paid-history-status">{event.kind==="payment_refunded"?"REFUND":"VERIFIED"}</small>
+    <small className="vc-paid-history-status">{event.kind==="payment_refunded"?"REFUND":
+      event.kind==="payment_confirmed"||event.kind==="payment_finished"?"VERIFIED":"EVENT"}</small>
    </div>)}
   </div>:null}
   {snapshot.orders.length>0?<div className="vc-paid-history">
