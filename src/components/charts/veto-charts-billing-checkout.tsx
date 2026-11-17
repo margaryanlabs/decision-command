@@ -63,6 +63,8 @@ export function VetoChartsBillingCheckout(){
  const [busy,setBusy]=useState(false);
  // React state updates are asynchronous: reject two taps in the same frame.
  const creatingOrderRef=useRef(false);
+ // Shared epoch: a stale background poll cannot overrule checkout preflight.
+ const availabilityEpochRef=useRef(0);
  const [error,setError]=useState("");
  const [order,setOrder]=useState<Order|null>(null);
  const [membershipConfirmed,setMembershipConfirmed]=useState(false);
@@ -141,28 +143,27 @@ export function VetoChartsBillingCheckout(){
  // response must not keep showing a payable wallet after a tab resumes.
  useEffect(()=>{
   let alive=true;
-  let requestId=0;
   const refreshAvailability=async()=>{
-   const thisRequest=++requestId;
+   const thisRequest=++availabilityEpochRef.current;
    try{
     const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
     const allowed=response.ok
       ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
-    if(!alive||thisRequest!==requestId)return;
+    if(!alive||thisRequest!==availabilityEpochRef.current)return;
     setGatewayReady(allowed.length>0);
     setAvailablePlans([...allowed]);
    }catch{
-    if(alive&&thisRequest===requestId){
+    if(alive&&thisRequest===availabilityEpochRef.current){
      setGatewayReady(false);setAvailablePlans([]);
     }
    }finally{
-    if(alive&&thisRequest===requestId)setChecking(false);
+    if(alive&&thisRequest===availabilityEpochRef.current)setChecking(false);
    }
   };
   const onVisibility=()=>{
    if(document.visibilityState==="hidden"){
     // A hidden tab loses permission to present a payable wallet.
-    requestId++;
+    availabilityEpochRef.current++;
     setGatewayReady(false);setAvailablePlans([]);
    }else void refreshAvailability();
   };
@@ -174,7 +175,7 @@ export function VetoChartsBillingCheckout(){
   document.addEventListener("visibilitychange",onVisibility);
   window.addEventListener("focus",onFocus);
   return()=>{
-   alive=false;requestId++;window.clearInterval(timer);
+   alive=false;availabilityEpochRef.current++;window.clearInterval(timer);
    document.removeEventListener("visibilitychange",onVisibility);
    window.removeEventListener("focus",onFocus);
   };
@@ -206,10 +207,20 @@ export function VetoChartsBillingCheckout(){
   try{
    // Recheck immediately before creating any provider order; UI freshness is
    // not authorization, but stale or unreachable merchant state fails closed.
-   const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
-   const allowed=response.ok
-    ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
-   if(generation!==ownerGenerationRef.current)return;
+   const checkEpoch=++availabilityEpochRef.current;
+   let allowed:readonly ("PLUS"|"PRO"|"HELIX")[]=[];
+   try{
+    const response=await fetch("/api/vc-billing/availability",{cache:"no-store"});
+    allowed=response.ok
+     ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+   }catch{
+    if(generation===ownerGenerationRef.current&&checkEpoch===availabilityEpochRef.current){
+     setGatewayReady(false);setAvailablePlans([]);
+    }
+    throw Error("PAYMENTS_NOT_OPEN");
+   }
+   if(generation!==ownerGenerationRef.current||
+      checkEpoch!==availabilityEpochRef.current)return;
    setGatewayReady(allowed.length>0);
    setAvailablePlans([...allowed]);
    if(!allowed.includes(plan))throw Error("PAYMENTS_NOT_OPEN");
