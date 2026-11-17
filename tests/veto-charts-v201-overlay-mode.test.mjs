@@ -76,3 +76,16 @@ test("V201 preserves V195 MID and V200 safe UTC, V194 Paper, V196 risk",()=>{
   assert.match(paper,/veto-auto-paper-v194-mobile-ledger\.css/);
   assert.match(decision,/admitsTrade:false/);
 });
+
+
+test("Mode and More each own only their Escape event; selection restores keyboard focus",()=>{
+ const s=src("src/components/charts/veto-terminal-v18.tsx");
+ assert.equal((s.match(/if\(event\.defaultPrevented\)return;/g)||[]).length,2);
+ assert.equal((s.match(/event\.stopPropagation\(\);/g)||[]).length,2);
+ assert.match(s,/if\(event\.key!=="Escape"\)return;\s*if\(event\.defaultPrevented\)return;\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
+ assert.match(s,/onMode\(choice\);setMenuOpen\(false\);modeTriggerRef\.current\?\.focus\(\{preventScroll:true\}\)/);
+ assert.match(s,/setMoreOpen\(false\);setMenuOpen\(!menuOpen\)/);
+ assert.match(s,/setMenuOpen\(false\);setMoreOpen\(!moreOpen\)/);
+ // Still just a visual mode. No order or data model mutation.
+ assert.doesNotMatch(s.slice(s.indexOf("const secondaryActions="),s.indexOf("return <div className=\"v18-chart-tools\"")),/placeOrder\(|executeTrade\(/);
+});
