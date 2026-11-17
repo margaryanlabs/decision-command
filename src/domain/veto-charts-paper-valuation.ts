@@ -57,14 +57,17 @@ export function assessVetoPaperValuation(
  const initial=nonNegative(run.initial);
  const equity=nonNegative(run.equity);
  const qty=nonNegative(run.qty);
- if(initial===null||equity===null||qty===null||
+ if(initial===null||initial<=0||equity===null||qty===null||
   typeof run.status!=="string"||
   typeof run.last_observed_at!=="string"||!run.last_observed_at.trim())
   return empty;
  const open=qty>0;
  const lastPrice=paperNumber(run.last_price);
- if(open&&(lastPrice===null||lastPrice<=0))
-  return {...empty,openVirtualPosition:true};
+ // The owner/public Paper RPC permits a null pre-first-cycle mark for FLAT
+ // bots, but never malformed or non-positive recorded prices.
+ if((run.last_price!==null&&(lastPrice===null||lastPrice<=0))||
+    (open&&lastPrice===null))
+  return {...empty,openVirtualPosition:open};
  const observed=Date.parse(run.last_observed_at);
  // Even small future timestamps should not be given a "live" badge.
  if(!Number.isSafeInteger(observed)||observed<=0||observed>nowMs)
