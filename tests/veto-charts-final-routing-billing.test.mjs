@@ -166,13 +166,16 @@ test("Charts billing readout rejects malformed paid claims and tolerates corrupt
   membership:{tier:"PRO",cycle:"annual",status:"active",
     activeFrom:date,activeUntil:"2027-11-17T12:00:00Z",cancelAtPeriodEnd:false}};
  const legacy={...paid,membership:{...paid.membership,cycle:"legacy",status:"legacy"}};
- for(const accepted of [free,paid,legacy])assert.ok(verify(accepted));
+ // HELIX has independent membership identity but maps to effective PRO rights.
+ const helix={...paid,membership:{...paid.membership,tier:"HELIX",cycle:"monthly"}};
+ for(const accepted of [free,paid,legacy,helix])assert.ok(verify(accepted));
  for(const rejected of [
   null,{}, {...paid,recurring:true}, {...paid,orders:null},
   {...paid,notifications:undefined}, {...paid,membership:null},
   {...paid,active:false,membership:null}, {...free,tier:"PRO"},
   {...free,membership:paid.membership},
   {...paid,membership:{...paid.membership,tier:"HELIX"}},
+  {...paid,tier:"RESEARCH"},
   {...paid,membership:{...paid.membership,cycle:"legacy",status:"active"}},
   {...paid,membership:{...paid.membership,activeUntil:"not-a-date"}},
  ] )assert.equal(verify(rejected),null);
@@ -183,6 +186,8 @@ test("Charts billing readout rejects malformed paid claims and tolerates corrupt
  assert.match(dashboard,/readVerifiedChartsBillingSnapshot\(body\)/);
  assert.match(dashboard,/if\(raw\["ready"\]===false\)return \{ok:true,ready:false\} as const/);
  assert.match(dashboard,/MEMBERSHIP_READOUT_INVALID/);
+ assert.match(read("src/domain/veto-charts-tier-access.ts"),/current\.plan_code==="HELIX"\?"PRO":current\.plan_code/);
+ assert.match(read("src/domain/veto-charts-billing-readout.ts"),/m\['tier'\]==='HELIX'&&m\['cycle'\]!=='monthly'/);
  assert.match(dashboard,/event.kind==="payment_confirmed"\|\|event.kind==="payment_finished"/);
  assert.match(dashboard,/"VERIFIED":"EVENT"/);
 });
