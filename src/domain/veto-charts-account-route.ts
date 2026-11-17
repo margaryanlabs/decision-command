@@ -11,6 +11,11 @@ const ACCOUNT_VIEWS:ReadonlyArray<ChartsAccountTab>=[
  "exchange","quant","membership",
 ];
 const RUN_ID=/^[A-Za-z0-9_-]{1,128}$/;
+// Static Render and SSR routers can normalize the same account page with a
+// trailing slash. Treat only these two exact paths as the protected workspace.
+export function isChartsAccountPath(pathname:string):boolean{
+ return pathname==="/account"||pathname==="/account/";
+}
 export function readAccountTab(search:string):ChartsAccountTab{
  const views=new URLSearchParams(search).getAll("view");
  const candidate=views[0];
@@ -44,7 +49,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
   if(raw.startsWith("/")&&!raw.startsWith("//")&&!raw.includes("\\")&&!raw.includes("#")){
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
-    if(target.pathname==="/account")
+    if(isChartsAccountPath(target.pathname))
      return accountHref(readAccountTab(target.search),readAccountRun(target.search));
     if(target.pathname==="/billing"){
      const plans=target.searchParams.getAll("plan");
@@ -59,7 +64,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    }
   }
  }
- return pathname==="/account"
+ return isChartsAccountPath(pathname)
   ?accountHref(readAccountTab(search),readAccountRun(search))
   :"/account";
 }
