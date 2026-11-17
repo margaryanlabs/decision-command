@@ -544,7 +544,7 @@ test("slow Paper polls are single-flight and explicit owner rechecks stay possib
  assert.match(callback,/generation\.current\+\+;\s*activeRefreshRef\.current=null;\s*formerOwner\.current=null/);
  assert.match(callback,/activeRefreshRef\.current=null;window\.clearInterval\(timer\)/);
  assert.match(paper,/void refresh\(true\)/);
- assert.match(paper,/onClick=\{\(\)=>void refresh\(\)\}/);
+ assert.match(paper,/onClick=\{\(\)=>void refresh\(false,true\)\}/);
  const pulseStart=pulse.indexOf("const load=async()=>");
  const pulseEnd=pulse.indexOf("void load();",pulseStart);
  assert.ok(pulseStart>0&&pulseEnd>pulseStart);
@@ -643,4 +643,30 @@ test("Paper owner identity reads are time-bounded before and after private RPC",
  assert.match(pulse,/const second=await withPaperReadDeadline\(\s*\(\)=>client\.auth\.getUser\(\),12000/);
  assert.match(paper,/verifiedUser\.data\.user\?\.id!==userId/);
  assert.match(pulse,/second\.data\.user\?\.id!==userId/);
+});
+
+
+test("uncertain virtual Paper mutation remains locked through silent polls until explicit owner review",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const refreshStart=paper.indexOf("const refresh=useCallback(async(");
+ const refreshEnd=paper.indexOf("useEffect(()=>{",refreshStart);
+ const refresh=paper.slice(refreshStart,refreshEnd);
+ const controlStart=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const controlEnd=paper.indexOf("async function sendMagicLink()",controlStart);
+ const control=paper.slice(controlStart,controlEnd);
+ assert.match(paper,/const controlNeedsReviewRef=useRef\(false\)/);
+ assert.match(refresh,/async\(silent=false,manualReview=false\)/);
+ assert.match(refresh,/if\(ownerChanged\)controlNeedsReviewRef\.current=false/);
+ assert.match(refresh,/if\(manualReview\)controlNeedsReviewRef\.current=false/);
+ assert.match(refresh,/setReadUnavailable\(controlNeedsReviewRef\.current\)/);
+ assert.match(refresh,/if\(!controlNeedsReviewRef\.current\)setError\("")/);
+ assert.doesNotMatch(refresh,/setReadUnavailable\(false\)/);
+ assert.match(control,/controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
+ assert.match(control,/if\(readUnavailable\)\{/);
+ assert.match(paper,/void refresh\(true\)/);
+ assert.match(paper,/onClick=\{\(\)=>void refresh\(false,true\)\}/);
+ const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
+ const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
+ assert.match(paper.slice(authStart,authEnd),
+   /formerOwner\.current=null;\s*controlNeedsReviewRef\.current=false/);
 });
