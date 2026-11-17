@@ -364,6 +364,20 @@ export function VetoChartsBillingCheckout(){
       </>:<div className="vc-billing-muted" role="status">
        {ru?"Не переводите средства повторно, пока статус не подтверждён.":"Do not resend funds until the status is verified."}
       </div>}
+      {(["failed","expired","refunded"].includes(order.status))?<button
+       type="button" className="vc-billing-check" disabled={busy}
+       onClick={()=>{
+        // Never issue checkout from this action. A clean owner ledger read
+        // must complete again before the new-payment button can be enabled.
+        setMembershipConfirmed(false);
+        setError("");
+        setOrderRecovery("checking");
+        setRestoreAttempt(n=>n+1);
+        setOrder(null);
+       }}>
+        <RefreshCw size={16} aria-hidden="true"/>
+        {ru?"Выбрать тариф заново после проверки заказов":"Choose a plan after checking existing orders"}
+      </button>:null}
       <p className="vc-billing-orderid">{ru?"Заказ":"Order"}: <code>{order.orderId}</code></p>
       <a className="vc-billing-return" href="/account">{ru?"Открыть кабинет":"Open account"}<ExternalLink size={15}/></a>
      </>}
