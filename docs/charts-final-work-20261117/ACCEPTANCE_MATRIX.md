@@ -228,3 +228,17 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **Guarded Fusion contract confirmed:** The original `20261108174000` control allowlist lacked `VETO_GUARDED`, but the subsequent migration `20261108190000` explicitly added it. Do **not** alter strategy defaults or database permissions based on obsolete original SQL.
 
 **Release status: DRAFT / NO-GO.** No Render LABS deployment, database migration, exchange order or billing change authorized. Exact-HEAD integration/TS/SSR, buyer flows, source-response browser QA and Fold owner sign-off still missing.
+
+
+## ACCT-RESUME-19 / Saved-chart continuity and Fold legibility · 17 Nov
+
+**Same existing Draft PR #847; no production/Render/Supabase/billing/order write.**
+
+| Source issue | Actual changed file / commit | Source evidence and remaining gate |
+|---|---|---|
+| "Continue research" displayed the saved timeframe but linked only to the saved symbol | `cff98a18` — `veto-charts-member-command.tsx` now uses the existing validated `chartLinkForSavedWatch(symbol, interval)` and falls back to the verified symbol only; it no longer shows an invented 4h interval | Exact source readback confirms both allowlisted helpers and truthful display; TypeScript, real navigation after refresh, invalid-interval fallbacks and Fold browser QA still required |
+| Old overview disclosure also lost interval | `fccb7a02` — `veto-charts-account.tsx` reuses the same pre-existing validated watch URL for its secondary resume CTA | Legacy/new CTA continuity must be clicked in authenticated browser, including saved 1m/5m/4h links |
+| Narrow account elements and tiny labels | `f4591140` — `veto-charts-member-command.css`: <=520px metric/action cards use one column; account-settings CTA minimum 44 CSS px; key descriptive labels raised to 12px | CSS source readback only; no 320/360/390/430/Fold measured `scrollWidth`, focus, contrast, reduced-motion, screenshots or touch acceptance |
+| Regression contract | `f16c3d23` — `tests/veto-charts-final-member-command.test.mjs` checks new URL continuity and mobile rules | Assertions committed and source-read, **not** a completed Node test suite or a browser PASS |
+
+**Status: SOURCE_CHANGED / QA_BLOCKED.** The release remains Draft / NO-GO; next test on the exact current HEAD: `npm run test:charts-ux-staging`, `npm run typecheck:charts`, `npm run build:charts-render`, then signed-in Galaxy Z Fold E2E. Other P0 gates remain open and owner visual approval is still required.
