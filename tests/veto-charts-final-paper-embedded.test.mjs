@@ -153,9 +153,9 @@ test("Paper private ledger is revoked on auth recheck mismatch and errors hide r
 
 test("Paper loaded win rate and peak-to-current drawdown are not advertised as lifetime maximum",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- assert.match(paper,/const hasPaperNumber=\\(v:unknown\\):boolean=>/);
- assert.match(paper,/typeof v==="number"&&Number\\.isFinite\\(v\\)/);
- assert.match(paper,/typeof v==="string"&&v\\.trim\\(\\)\\.length>0&&Number\\.isFinite\\(Number\\(v\\)\\)/);
+ assert.match(paper,/const hasPaperNumber=\(v:unknown\):boolean=>/);
+ assert.match(paper,/typeof v==="number"&&Number\.isFinite\(v\)/);
+ assert.match(paper,/typeof v==="string"&&v\.trim\(\)\.length>0&&Number\.isFinite\(Number\(v\)\)/);
  assert.match(paper,/WIN RATE · LOADED/);
  assert.match(paper,/CURRENT DRAWDOWN/);
  assert.doesNotMatch(paper,/<small>MAX DRAWDOWN<\/small>/);
