@@ -4,6 +4,7 @@ import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {parseVerifiedPrivatePaperPulse,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 type Run=PaperDockRun;
 type State={kind:"loading"|"ready"|"empty"|"error";runs:Run[];reason?:string};
 const client=vetoChartsSupabase();
@@ -50,7 +51,11 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     const first=await client.auth.getUser();
     if(!active||request!==version)return;
     if(first.error||first.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
-    const {data,error}=await client.rpc("veto_chart_paper_dashboard");
+    // A hung private RPC must not monopolize the overview's single-flight
+    // slot forever. Timeout is unverified, not an empty account.
+    const {data,error}=await withPaperReadDeadline(
+     signal=>client.rpc("veto_chart_paper_dashboard").abortSignal(signal),12000
+    );
     if(!active||request!==version)return;
     if(error)throw error;
     const second=await client.auth.getUser();
