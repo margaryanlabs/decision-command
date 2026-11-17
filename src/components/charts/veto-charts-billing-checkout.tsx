@@ -213,7 +213,8 @@ export function VetoChartsBillingCheckout(){
  async function create(){
   if(!ready||busy||creatingOrderRef.current||orderRecovery!=="ready"||(plan==="HELIX"&&cycle!=="monthly"))return;
   const expectedOwner=verifiedRecoveryOwnerRef.current;
-  if(!expectedOwner)return;
+  if(!expectedOwner||
+     (activeOwnerRef.current!==undefined&&activeOwnerRef.current!==expectedOwner))return;
   creatingOrderRef.current=true;
   const generation=ownerGenerationRef.current;
   setBusy(true);setError("");
@@ -233,6 +234,7 @@ export function VetoChartsBillingCheckout(){
     throw Error("PAYMENTS_NOT_OPEN");
    }
    if(generation!==ownerGenerationRef.current||
+      (activeOwnerRef.current!==undefined&&activeOwnerRef.current!==expectedOwner)||
       verifiedRecoveryOwnerRef.current!==expectedOwner||
       checkEpoch!==availabilityEpochRef.current)return;
    setGatewayReady(allowed.length>0);
