@@ -418,6 +418,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
  async function control(action:"START"|"PAUSE"|"RESUME",id?:string){
   if(!supabase||busy)return;
   if(!owner){setSettings(false);setAuthDialog(true);return;}
+  if(readUnavailable){
+   setError(ru?
+    "Нет подтверждённой связи с Paper-сервером. Сначала обновите журнал; команда не отправлена.":
+    "Paper server state is unverified. Refresh the ledger first; no command was sent.");
+   return;
+  }
   if(action==="START"&&!validAmount){setError("INVALID_VIRTUAL_CAPITAL");return;}
   setBusy(true);setError("");
   try{
@@ -583,7 +589,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         {ru?"Рынок на графике":"Open chart"} <ChevronRight size={14}/>
       </a>}
       {isMyBot&&run?<button type="button" className="v75-main-action"
-       onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||run.status==="RISK_HALTED"}>
+       onClick={()=>void control(run.status==="RUNNING"?"PAUSE":"RESUME",run.id)} disabled={busy||readUnavailable||run.status==="RISK_HALTED"}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}
        {run.status==="RUNNING"?(ru?"Пауза Paper Bot":"Pause Paper Bot"):(ru?"Продолжить Paper Bot":"Resume Paper Bot")}
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
@@ -774,7 +780,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         <b>{ru?riskSummary[r]?.ru:riskSummary[r]?.en}</b>
         <small>{risks[r]} · SL {riskSummary[r]?.stop}</small>
        </button>)}</div></label>
-    <button type="button" className="v75-activate" disabled={!validAmount||busy}
+    <button type="button" className="v75-activate" disabled={!validAmount||busy||(Boolean(owner)&&readUnavailable)}
      onClick={()=>void control("START")}><Play size={17}/>{owner?(ru?"Запустить серверного бота":"Start server bot"):
       (ru?"Войти и запустить":"Sign in to start")}</button>
     <p>{ru?"Бот работает по минутному серверному расписанию. Модельные Paper-сделки не являются биржевыми исполнениями.":
