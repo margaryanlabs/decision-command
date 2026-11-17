@@ -60,3 +60,19 @@
 @media(prefers-reduced-motion:reduce){
  .v18-chart-buttons .v60-mode-menu *{animation:none!important;transition:none!important}
 }
+
+
+/* Mobile-safe explicit Mode dismissal; presentation only, no source changes. */
+.v18-chart-buttons .v60-mode-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.v18-chart-buttons .v60-mode-heading>strong{
+ color:var(--v19-text,#F5F5F6);font:740 10px/1.35 ui-monospace,monospace;letter-spacing:.08em;
+}
+.v18-chart-buttons .v60-mode-menu .v60-mode-close{
+ flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;
+ border-radius:8px;border:1px solid #47434A;background:#1A191D;
+ color:#F5F5F6;font:700 24px/1 system-ui,sans-serif;cursor:pointer;
+}
+.v18-chart-buttons .v60-mode-menu .v60-mode-close:hover{background:#2B1B22;border-color:#681A2B}
+.v18-chart-buttons .v60-mode-menu .v60-mode-close:focus-visible{outline:2px solid #D3A0AF;outline-offset:2px}
