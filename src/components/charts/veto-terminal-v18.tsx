@@ -249,9 +249,9 @@ export function VetoTerminalChartActions({
       setMenuOpen(false);
       modeTriggerRef.current?.focus({preventScroll:true});
     };
-    document.addEventListener("pointerdown",outside);
+    document.addEventListener("pointerdown",outside,true);
     document.addEventListener("keydown",escape);
-    return()=>{document.removeEventListener("pointerdown",outside);
+    return()=>{document.removeEventListener("pointerdown",outside,true);
       document.removeEventListener("keydown",escape);};
   },[menuOpen]);
   useEffect(()=>{
@@ -293,7 +293,14 @@ export function VetoTerminalChartActions({
         <div id="v60-mode-options" className="v60-mode-menu" role="group"
           aria-label={ru?"Выбор режима графика":"Choose chart display mode"}
           hidden={!menuOpen} data-v60-mode-menu>
-          <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+          <div className="v60-mode-heading">
+            <strong>{ru?"ВИД ГРАФИКА":"CHART DISPLAY"}</strong>
+            <button type="button" className="v60-mode-close"
+              aria-label={ru?"Закрыть меню графика":"Close chart mode menu"}
+              onClick={()=>{setMenuOpen(false);modeTriggerRef.current?.focus({preventScroll:true});}}>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
           {(["clean","smart","pro"] as V60VisualMode[]).map(choice=>(
             <button key={choice} type="button" data-v60-option={choice}
               aria-pressed={mode===choice}
