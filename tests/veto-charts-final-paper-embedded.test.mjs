@@ -1021,3 +1021,20 @@ test("Paper START cannot run under a new owner before B ledger verification",()=
  assert.equal(ready.result,"ALLOWED",
   "only verified new owner may proceed to the separately checked auth/RPC path");
 });
+
+
+test("embedded Paper transport types and valuation agree on SQL numeric strings",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const valuation=source("src/domain/veto-charts-paper-valuation.ts");
+ const packageFile=JSON.parse(source("package.json"));
+ assert.match(paper,/type PaperNumeric=number\|string/);
+ assert.match(paper,/last_decision\?:string\|null;last_reason\?:string\|null/);
+ assert.match(paper,/pnl_usd:PaperNumeric\|null/);
+ assert.match(paper,/const valuation=assessVetoPaperValuation\(run,valuationNow\)/);
+ assert.match(valuation,/const paperNumber=\(value:unknown\):number\|null/);
+ assert.match(valuation,/typeof value==="string"&&!value\.trim\(\)/);
+ assert.match(valuation,/if\(initial===null\|\|initial<=0\|\|equity===null\|\|qty===null/);
+ assert.ok(packageFile.scripts["test:charts-ux-staging"].includes(
+  "tests/veto-charts-paper-valuation-freshness.test.mjs"),
+  "real numeric SQL valuation tests must be part of mandatory staging gate");
+});
