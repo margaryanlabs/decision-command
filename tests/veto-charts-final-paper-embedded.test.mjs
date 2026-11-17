@@ -347,7 +347,7 @@ test("late Paper control response cannot select an old owner's bot after sign-ou
 
 const transportModule=stripTypeScriptTypes(
  source("src/domain/veto-charts-paper-transport.ts"),{mode:"strip"});
-const {isPaperRunsEnvelope,isPaperTransportRun}=await import(
+const {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds}=await import(
  "data:text/javascript,"+encodeURIComponent(transportModule));
 const paperTime="2026-11-17T10:00:00.000Z";
 const validPaperRecord={
@@ -391,6 +391,8 @@ test("Charts Paper admits valid SQL-shaped virtual runs and preserves nullable P
   ticks:[recordedTick],fills:[recordedFill]}),true);
  assert.equal(isPaperTransportRun({...validPaperRecord,
   public_observer:true,ticks:[recordedTick]}),true);
+ assert.equal(hasUniquePaperRunIds([validPaperRecord]),true);
+ assert.equal(hasUniquePaperRunIds([]),true);
  assert.equal(isPaperTransportRun({...validPaperRecord,
   last_decision:"WAIT",last_reason:"No confirmed entry",ticks:[recordedTick]}),true);
  // Older recorded snapshots legitimately have no observed decision yet.
@@ -416,6 +418,11 @@ test("Corrupt nested Paper fills/ticks never become verified ledger observations
   {...validPaperRecord,qty:undefined},
   {...validPaperRecord,created_at:"invalid"},
   {...validPaperRecord,last_price:true},
+  {...validPaperRecord,id:"../invalid"},
+  {...validPaperRecord,id:"public:agent"},
+  {...validPaperRecord,id:"constructor/prototype"},
+  {...validPaperRecord,fills:[recordedFill,recordedFill]},
+  {...validPaperRecord,ticks:[recordedTick,recordedTick]},
   {...validPaperRecord,last_decision:{fake:"WAIT"}},
   {...validPaperRecord,last_reason:["EXECUTED"]},
   {...validPaperRecord,last_decision:"W".repeat(101)},
@@ -437,7 +444,7 @@ test("Corrupt nested Paper fills/ticks never become verified ledger observations
 
 test("Private and public Paper UI requires fully validated source rows before claiming an empty ledger",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- assert.match(paper,/import \{isPaperRunsEnvelope,isPaperTransportRun\} from "@\/domain\/veto-charts-paper-transport"/);
+ assert.match(paper,/import \{isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds\} from "@\/domain\/veto-charts-paper-transport"/);
  assert.match(paper,/const valid=\(v:unknown\):v is BotRun=>isPaperTransportRun\(v\)/);
  assert.match(paper,/isPaperRunsEnvelope\(publicResult\.data,"public"\)/);
  assert.match(paper,/publicValues\.every\(\(v:unknown\)=>valid\(v\)&&v\.public_observer===true\)/);
@@ -708,4 +715,27 @@ test("uncertain virtual Paper mutation remains locked through silent polls until
  const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
  assert.match(paper.slice(authStart,authEnd),
    /formerOwner\.current=null;\s*controlNeedsReviewRef\.current=false/);
+});
+
+
+test("Paper client rejects duplicate owner/private/public IDs and ambiguous nested execution keys",()=>{
+ assert.equal(hasUniquePaperRunIds([validPaperRecord,{...validPaperRecord}]),false);
+ assert.equal(hasUniquePaperRunIds([validPaperRecord,{...validPaperRecord,id:"other-run"}]),true);
+ for(const bad of [
+  {id:"../bad"}, {id:"public:observer"}, {id:"toString/escape"},
+  {id:undefined}, null, {}, {id:"x".repeat(129)}
+ ])assert.equal(hasUniquePaperRunIds([bad]),false);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+   fills:[recordedFill,{...recordedFill,id:"fill-2"}]}),true);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+   ticks:[recordedTick,{...recordedTick,slot:"2026-11-17T10:01:00Z"}]}),true);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+   fills:[recordedFill,{...recordedFill}]}),false);
+ assert.equal(isPaperTransportRun({...validPaperRecord,
+   ticks:[recordedTick,{...recordedTick}]}),false);
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const dock=source("src/domain/veto-charts-v129-paper-dock.ts");
+ assert.match(paper,/!hasUniquePaperRunIds\(publicValues\)/);
+ assert.match(paper,/!hasUniquePaperRunIds\(values\)/);
+ assert.match(dock,/!hasUniquePaperRunIds\(data\.runs\)/);
 });
