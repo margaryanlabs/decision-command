@@ -39,12 +39,17 @@ test("account headline uses actual member data and never fabricates trade metric
  assert.match(command,/Реальная торговля закрыта/);
  assert.doesNotMatch(command,/Math\.random|fetch\(|\.rpc\(|\bprofit\b|mockPnl/i);
  assert.match(command,/chartLinkForSavedMarket\(lastSymbol\)/);
+ assert.ok(command.includes("chartLinkForSavedWatch(lastSymbol,lastInterval)"));
+ assert.ok(command.includes('const chartHref=exactHref??marketHref??"/veto-charts"'));
+ assert.ok(account.includes("chartLinkForSavedWatch(recentChart.symbol,recentChart.interval)"));
+ assert.ok(read("src/domain/veto-charts-v74-market-links.ts").includes("return base&&validInterval(interval)"));
 });
 
 test("member command responsive UI uses one compact design and accessible targets",()=>{
  assert.match(css,/--vc-final-red:#681A2B/);
  assert.match(css,/@media\(max-width:760px\)/);
- assert.match(css,/@media\(max-width:400px\)/);
+ assert.match(css,/@media\(max-width:520px\)/);
+ assert.ok(css.includes("min-height:44px;font-size:13px"));
  assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/min-height:46px/);
  assert.match(css,/:focus-visible/);
