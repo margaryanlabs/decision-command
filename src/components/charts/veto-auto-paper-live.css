@@ -678,3 +678,33 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
   grid-template-columns:minmax(0,1fr);
  }
 }
+
+
+/* P0 PAPER-SETTINGS-03 / 440px drawer stays 440px even on desktop.
+ * Risk options must not shrink to three unreadable 130px chips.
+ * This only changes selection geometry; risk IDs and server policy remain. */
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice{
+ grid-template-columns:minmax(0,1fr);gap:8px;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;justify-items:stretch;text-align:left;gap:8px;
+ min-width:0;min-height:52px;padding:11px 13px;
+ border-radius:9px;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button b{
+ min-width:0;overflow-wrap:anywhere;white-space:normal;
+ text-align:left;font-size:13px;line-height:1.35;
+}
+[data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+ text-align:right;font-size:12px;line-height:1.4;
+ white-space:normal;overflow-wrap:anywhere;
+}
+@media(max-width:360px){
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button{
+  grid-template-columns:minmax(0,1fr);gap:3px;
+ }
+ [data-v75-forward-paper] .v75-drawer .v75-risk-choice>button small{
+  text-align:left;
+ }
+}
