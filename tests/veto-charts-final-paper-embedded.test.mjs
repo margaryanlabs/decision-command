@@ -929,3 +929,29 @@ test("only post-mutation verified manual review can unlock an uncertain Paper co
  assert.equal(held(true,[{id:"owner-run"}],false,3,3),false,
   "verified owner-only nonempty list can also be manually reviewed");
 });
+
+
+test("failed Paper owner read latches synchronously before React state update",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const refreshStart=paper.indexOf("const refresh=useCallback(async(");
+ const refreshEnd=paper.indexOf("useEffect(()=>{",refreshStart);
+ const refresh=paper.slice(refreshStart,refreshEnd);
+ const catchStart=refresh.indexOf("}catch(e){");
+ const guardStart=refresh.indexOf("if(request===generation.current){",catchStart);
+ const latch=refresh.indexOf("controlNeedsReviewRef.current=true;",guardStart);
+ const setUnavailable=refresh.indexOf("setReadUnavailable(true);",latch);
+ assert.ok(catchStart>=0&&guardStart>catchStart&&latch>guardStart&&
+  setUnavailable>latch,"error path must latch before asynchronous React update");
+ const guardedCode=refresh.slice(guardStart,setUnavailable+
+  "setReadUnavailable(true);".length)+"}";
+ const handle=new Function("request","generation","controlNeedsReviewRef",
+  "setReadUnavailable",guardedCode);
+ let state=false,latchRef={current:false};
+ handle(7,{current:7},latchRef,value=>{state=value;});
+ assert.equal(latchRef.current,true,"read failure must synchronously lock commands");
+ assert.equal(state,true,"read failure must render unavailable state");
+ state=false;latchRef={current:false};
+ handle(7,{current:8},latchRef,value=>{state=value;});
+ assert.equal(latchRef.current,false,"superseded request must not lock a new owner");
+ assert.equal(state,false,"superseded request must not overwrite new owner UI");
+});
