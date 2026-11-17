@@ -313,7 +313,8 @@ test("New payment cannot switch to a different account while merchant preflight 
  assert.match(checkout,/verifiedRecoveryOwnerRef\.current=null/);
  assert.match(checkout,/verifiedRecoveryOwnerRef\.current!==nextOwner/);
  assert.match(checkout,/const expectedOwner=verifiedRecoveryOwnerRef\.current/);
- assert.match(checkout,/if\(!expectedOwner\)return/);
+ assert.match(checkout,/if\(!expectedOwner\|\|/);
+ assert.match(checkout,/activeOwnerRef\.current!==undefined&&activeOwnerRef\.current!==expectedOwner/);
  assert.match(checkout,/expectedOwner&&data\.session\.user\.id!==expectedOwner/);
  assert.match(checkout,/api\("\/api\/vc-billing\/checkout","POST",\{plan,cycle,payCurrency:coin\},expectedOwner\)/);
  assert.match(checkout,/verifiedRecoveryOwnerRef\.current!==expectedOwner/);
