@@ -685,7 +685,8 @@ test("Paper control timeout blocks uncertain repeat START and serializes rapid t
  assert.match(control,/if\(formerOwner\.current!==commandOwner\)return/);
  assert.match(control,/const verifiedControlUser=await withPaperReadDeadline\(/);
  assert.match(control,/\(\)=>supabase\.auth\.getUser\(\),12000/);
- assert.match(control,/if\(formerOwner\.current!==commandOwner\)return;\s*controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\)/);
+ assert.match(control,/if\(!mutationSent\)\{[\s\S]*?No command was sent; refresh your private ledger/);
+ assert.match(control,/controlNeedsReviewRef\.current=true;\s*setReadUnavailable\(true\);\s*setError\(e instanceof Error/);
  assert.match(control,/e\.message==="PAPER_READ_TIMED_OUT"/);
  assert.match(control,/Do not repeat START; refresh the ledger first/);
  assert.match(control,/controlInFlightRef\.current=false;\s*setBusy\(false\)/);
@@ -865,4 +866,27 @@ test("Paper mutating RPC stays unverified until the refreshed owner's ledger cor
  assert.match(control,/if\(!confirmedRunId\)\{[\s\S]*?setReadUnavailable\(true\);\s*return/);
  assert.match(control,/controlNeedsReviewRef\.current=false;\s*setReadUnavailable\(false\);\s*setError\(""\)/);
  assert.match(helper,/run\.public_observer===false/);
+});
+
+
+test("Paper control preflights the CURRENT session before network mutation",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const start=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
+ const end=paper.indexOf("async function sendMagicLink()",start);
+ assert.ok(start>0&&end>start);
+ const control=paper.slice(start,end);
+ const rpc=control.indexOf('supabase.rpc("veto_chart_paper_control"');
+ const preflight=control.indexOf('const before=await withPaperReadDeadline(');
+ const ownerMatch=control.indexOf('if(before.error||before.data.user?.id!==commandOwner)');
+ const sent=control.indexOf("mutationSent=true;");
+ assert.ok(preflight>0&&ownerMatch>preflight&&sent>ownerMatch&&rpc>sent,
+  "Cannot send a virtual mutation until getUser() matches the owner shown");
+ assert.match(control,/if\(formerOwner\.current!==owner\)\{/);
+ assert.match(control,/const before=await withPaperReadDeadline\(\s*\(\)=>supabase\.auth\.getUser\(\),12000/);
+ assert.match(control,/if\(before\.error\|\|before\.data\.user\?\.id!==commandOwner\)/);
+ assert.match(control,/No Paper Bot command was sent/);
+ assert.match(control,/if\(!mutationSent\)\{/);
+ assert.match(control,/No command was sent; refresh your private ledger/);
+ assert.match(control,/mutationSent=true;\s*const \{data,error:failure\}=await withPaperReadDeadline/);
+ assert.match(control,/confirmedRunId=confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
 });
