@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {stripTypeScriptTypes} from "node:module";
 import {dirname,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -239,4 +240,56 @@ test("Fold Paper settings have scroll-contained sticky close button and safe-are
  assert.match(css,/@media\(max-width:660px\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(css,/\.v75-login\{\s*box-sizing:border-box;max-width:calc\(100% - 24px\)/);
+});
+
+
+const paperAuthModule=stripTypeScriptTypes(
+ source("src/domain/veto-charts-paper-auth-continuity.ts"),{mode:"strip"});
+const {vetoPaperSessionAction}=await import("data:text/javascript,"+
+ encodeURIComponent(paperAuthModule));
+
+test("same Charts Paper owner retains selected ledger during benign Supabase token updates",()=>{
+ for(const event of ["TOKEN_REFRESHED","INITIAL_SESSION","USER_UPDATED",
+                     "SIGNED_IN","MFA_CHALLENGE_VERIFIED"]){
+  assert.equal(vetoPaperSessionAction("owner_A",event,"owner_A"),"KEEP",event);
+ }
+ assert.equal(vetoPaperSessionAction(null,"INITIAL_SESSION",null),"KEEP");
+ assert.equal(vetoPaperSessionAction(null,"SIGNED_OUT",null),"KEEP");
+});
+
+test("Paper logout, missing token, or owner A to B revokes private evidence immediately",()=>{
+ for(const [current,event,incoming] of [
+  ["owner_A","SIGNED_OUT",null],
+  ["owner_A","SIGNED_OUT","owner_A"],
+  ["owner_A","SIGNED_IN","owner_B"],
+  ["owner_A","TOKEN_REFRESHED","owner_B"],
+  ["owner_A","USER_UPDATED",null],
+  [null,"SIGNED_IN","owner_B"],
+ ]){
+  assert.equal(vetoPaperSessionAction(current,event,incoming),"REVOKE",
+   event+" "+current+" -> "+incoming);
+ }
+});
+
+test("live Paper callback checks owner before clearing and aborting generation",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const authStart=paper.indexOf('supabase.auth.onAuthStateChange((event,session)=>');
+ const authEnd=paper.indexOf("subscription.unsubscribe();",authStart);
+ assert.ok(authStart>0&&authEnd>authStart);
+ const callback=paper.slice(authStart,authEnd);
+ assert.match(callback,/const nextOwnerId=session\?\.user\?\.id\?\?null/);
+ assert.match(callback,/if\(vetoPaperSessionAction\(formerOwner\.current,event,nextOwnerId\)==="KEEP"\)return/);
+ assert.ok(callback.indexOf('==="KEEP")return')<callback.indexOf("generation.current++"),
+  "continuity check must run before aborting a valid fetch");
+ for(const revoke of ["generation.current++","formerOwner.current=null",
+   "setRuns([])","setOwner(null)","setReadUnavailable(true)",
+   'setSelected("observer")',"setPicked(null)","setAuthRevision(x=>x+1)"]){
+  assert.ok(callback.includes(revoke),revoke+" must be retained on owner change");
+ }
+ assert.match(paper,/if\(ownerChanged\)\{formerOwner\.current=userId;setRuns\(\[\]\);setSelected\("observer"\);setPicked\(null\);\}/);
+ // Actual private ledger return still rechecks getUser before setRuns.
+ const verify=paper.indexOf("const verifiedUser=await supabase.auth.getUser()");
+ const assign=paper.indexOf("setRuns(personal)",verify);
+ assert.ok(verify>0&&assign>verify);
+ assert.match(paper.slice(verify,assign),/verifiedUser\.data\.user\?\.id!==userId/);
 });
