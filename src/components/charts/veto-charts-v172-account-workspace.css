@@ -494,3 +494,29 @@
 @media(prefers-reduced-motion:reduce){
  .vc73-auth .vc73-primary:hover{transform:none}
 }
+
+
+/* PAPER PULSE / VERIFIED RETRY: only the Charts account overview.
+ * A failed owner-scoped ledger read never displays a fictional balance.
+ * The retry button works at narrow Fold widths and by keyboard. */
+.vc73-auth.vc111-auth .vc125-pulse-error{
+ display:grid;justify-items:start;gap:12px;min-width:0;
+}
+.vc73-auth.vc111-auth .vc125-pulse-error .vc125-pulse-msg{
+ max-width:100%;min-width:0;overflow-wrap:anywhere;
+}
+.vc73-auth.vc111-auth .vc125-pulse-retry{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;
+ box-sizing:border-box;min-height:44px;max-width:100%;
+ padding:10px 16px;border:1px solid #925266;border-radius:9px;
+ background:#681A2B;color:#F5F5F6;
+ font:700 13px/1.4 Inter,system-ui,sans-serif;
+ cursor:pointer;white-space:normal;text-align:center;overflow-wrap:anywhere;
+}
+.vc73-auth.vc111-auth .vc125-pulse-retry:hover{background:#7F3045}
+.vc73-auth.vc111-auth .vc125-pulse-retry:focus-visible{
+ outline:2px solid #D1A6B3;outline-offset:3px;
+}
+@media(max-width:390px){
+ .vc73-auth.vc111-auth .vc125-pulse-retry{width:100%}
+}
