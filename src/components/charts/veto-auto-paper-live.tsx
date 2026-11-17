@@ -1012,25 +1012,25 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     <div className="v75-drawer-header"><div><small>VETO / STRATEGY CONTROL</small>
       <h2>{ru?"Новый Paper Bot":"New Paper Bot"}</h2></div>
       <button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setSettings(false)}><X size={19}/></button></div>
-    <label><span>{ru?"Рынок":"Market"}</span><div className="v75-choice">
+    <fieldset className="v75-select-group"><legend>{ru?"Рынок":"Market"}</legend><div className="v75-choice">
      {(["BTC","ETH","SOL"] as const).map(m=><button type="button" key={m}
-      aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div></label>
+      aria-pressed={symbol===m} onClick={()=>setSymbol(m)}>{m}</button>)}</div></fieldset>
     <label><span>{ru?"Виртуальный стартовый баланс USD":"Virtual starting balance USD"}</span>
      <input type="number" min="1" max="1000000000000" inputMode="decimal" value={capital}
       onChange={e=>setCapital(e.target.value)}/></label>
-    <label><span>{ru?"Стратегия":"Strategy"}</span><div className="v75-choice list">
+    <fieldset className="v75-select-group"><legend>{ru?"Стратегия":"Strategy"}</legend><div className="v75-choice list">
       {stOptions.map(st=><button type="button" key={st} aria-pressed={strategy===st}
        onClick={()=>setStrategy(st)}>
         <span className="v75-hyp-code">{hypothesisMeta[st]?.id}</span>
         <strong>{strategies[st]}</strong>
         <small>{ru?hypothesisMeta[st]?.ruleRu:hypothesisMeta[st]?.ruleEn}</small>
-       </button>)}</div></label>
-    <label><span>{ru?"Уровень риска":"Risk mode"}</span><div className="v75-choice">
+       </button>)}</div></fieldset>
+    <fieldset className="v75-select-group"><legend>{ru?"Уровень риска":"Risk mode"}</legend><div className="v75-choice v75-risk-choice">
       {riskOptions.map(r=><button type="button" key={r} aria-pressed={risk===r}
        onClick={()=>setRisk(r)}>
         <b>{ru?riskSummary[r]?.ru:riskSummary[r]?.en}</b>
         <small>{risks[r]} · SL {riskSummary[r]?.stop}</small>
-       </button>)}</div></label>
+       </button>)}</div></fieldset>
     <button type="button" className="v75-activate" disabled={!validAmount||busy||(Boolean(owner)&&readUnavailable)}
      onClick={()=>void control("START")}><Play size={17}/>{owner?(ru?"Запустить серверного бота":"Start server bot"):
       (ru?"Войти и запустить":"Sign in to start")}</button>
