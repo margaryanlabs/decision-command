@@ -773,7 +773,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoHelixCollection ru={member?.locale!=="en"}
                 onMembership={()=>setTab("membership")} onExchange={()=>setTab("exchange")}
                 onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({
-                   behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",
+                   behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
                    block:"start"
                  })}/>
               <div id="vc-helix-existing-paper">
