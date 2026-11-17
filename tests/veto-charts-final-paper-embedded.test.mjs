@@ -858,7 +858,7 @@ test("Paper mutating RPC stays unverified until the refreshed owner's ledger cor
  const controlStart=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
  const controlEnd=paper.indexOf("async function sendMagicLink()",controlStart);
  const control=paper.slice(controlStart,controlEnd);
- assert.match(paper,/import \{confirmPaperVirtualControl\} from "@\/domain\/veto-charts-paper-control-confirmation"/);
+ assert.match(paper,/import \{confirmPaperVirtualControl,canRequestPaperVirtualControl\} from "@\/domain\/veto-charts-paper-control-confirmation"/);
  assert.match(refresh,/let verifiedPrivate:BotRun\[\]\|null=null/);
  assert.match(refresh,/verifiedPrivate=personal/);
  assert.match(refresh,/return verifiedPrivate/);
