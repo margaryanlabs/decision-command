@@ -15,6 +15,7 @@ import {assessVetoPaperValuation} from "@/domain/veto-charts-paper-valuation";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {isPaperRunsEnvelope,isPaperTransportRun,hasUniquePaperRunIds} from "@/domain/veto-charts-paper-transport";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
+import {confirmPaperVirtualControl} from "@/domain/veto-charts-paper-control-confirmation";
 import {formatV180PaperControlError} from "@/domain/veto-charts-v180-paper-control-feedback";
 import {VetoChartsV140PaperDecisionChain} from "./veto-charts-v140-paper-chain";
 import "./veto-autotrade.css";
@@ -550,19 +551,12 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      return;
    }
    if(failure)throw failure;
-   const receipt=data as {id?:unknown;status?:unknown;mode?:unknown}|null;
-   const expectedStatus=action==="PAUSE"?"PAUSED":"RUNNING";
-   // A successful HTTP/RPC response does not prove the user's ledger
-   // reflects the mutation. Verify the exact receipt against a fresh,
-   // owner-checked private dashboard (the SQL RPC returns this triplet).
+   // A successful HTTP/RPC response alone is not enough. The fresh
+   // dashboard must contain the exact virtual bot and expected status.
    const verifiedRuns=await refresh();
    if(formerOwner.current!==commandOwner)return;
-   const verifiedRun=typeof receipt?.id==="string"&&
-     verifiedRuns?.find(item=>item.id===receipt.id);
-   if(receipt?.mode!=="FORWARD_PAPER"||
-      receipt?.status!==expectedStatus||
-      (id!==undefined&&id!==receipt?.id)||
-      !verifiedRun||verifiedRun.status!==expectedStatus){
+   const confirmedRunId=confirmPaperVirtualControl(action,data,verifiedRuns,id);
+   if(!confirmedRunId){
      // No blind retry: the server may already have committed the command.
      // The ref stays latched until an explicit verified ledger refresh.
      setError(ru
@@ -574,7 +568,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    controlNeedsReviewRef.current=false;
    setReadUnavailable(false);
    setError("");
-   if(action==="START")setSelected(verifiedRun.id);
+   if(action==="START")setSelected(confirmedRunId);
    setSettings(false);
   }catch(e){
    // An RPC timeout or network error is NOT evidence the virtual command
