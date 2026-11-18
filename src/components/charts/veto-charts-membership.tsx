@@ -47,8 +47,8 @@ const C:Record<"ru"|"en",Copy>={
   includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Смотреть возможности",paidNote:"Смотреть возможности",
   plans:[
    {id:"FREE",name:"Free",description:"Первое знакомство с VETO",features:["Открытые графики и рыночные данные","Публичные исследования и Academy","Базовый контекст рынка","Демо-возможности по мере готовности"],status:"ДОСТУПЕН"},
-   {id:"PLUS",name:"Plus",description:"Исследования с системой",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"ПЛАНИРУЕТСЯ"},
-   {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","VETO Bot и торговый журнал"],status:"ПЛАНИРУЕТСЯ"},
+   {id:"PLUS",name:"Plus",description:"Исследования с системой",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"PLUS"},
+   {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","VETO Bot и торговый журнал"],status:"PRO"},
     {id:"HELIX",name:"HELIX Bot",description:"Интеллектуальный торговый бот VETO",features:["HELIX Command Center","Адаптивный анализ рынка","Risk Mandate и управление капиталом","Биржевые подключения и история решений"],status:"PRIVATE"},
   ],
   foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"Первые 100. Не зрители — соавторы.",
@@ -102,8 +102,8 @@ const C:Record<"ru"|"en",Copy>={
   includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Explore features",paidNote:"Explore features",
   plans:[
    {id:"FREE",name:"Free",description:"Get to know VETO",features:["Open charts and market data","Public research and Academy","Basic market context","Demo tools as available"],status:"AVAILABLE"},
-   {id:"PLUS",name:"Plus",description:"Research with structure",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLANNED"},
-   {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","VETO Bot and trading journal"],status:"PLANNED"},
+   {id:"PLUS",name:"Plus",description:"Research with structure",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLUS"},
+   {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","VETO Bot and trading journal"],status:"PRO"},
     {id:"HELIX",name:"HELIX Bot",description:"VETO intelligent trading bot",features:["HELIX Command Center","Adaptive market intelligence","Risk Mandate and capital controls","Exchange connections and decision history"],status:"PRIVATE"},
   ],
   foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"The first 100. Not spectators — co-builders.",
