@@ -97,7 +97,7 @@ test("pricing mobile route uses five touch-safe destinations and the locked VETO
  assert.match(css,/--vcm-accent:#681A2B/);
  assert.match(css,/--vcm-text:#F5F5F6/);
  assert.match(css,/\.vc156-pricing-mobile-nav\.vc-final-pricing-nav/);
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(css,/min-width:0;min-height:44px/);
  assert.match(css,/@media\(max-width:370px\)/);
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
