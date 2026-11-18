@@ -24,7 +24,8 @@ async function info(body:unknown):Promise<unknown>{
 const obj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const value=(v:unknown)=>typeof v==="string"||typeof v==="number"?Number(v):NaN;
 const unavailable=():EyeMarketReport=>({
- source:"Hyperliquid",observedAt:Date.now(),status:"UNAVAILABLE",markets:[],disclosure:DISCLOSURE
+ // No upstream observation was received. A failure timestamp is NOT a market tick.
+ source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],disclosure:DISCLOSURE
 });
 const fallback=():EyeMarketReport=>{
  const previous=lastGood;
