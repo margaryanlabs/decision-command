@@ -1000,7 +1000,10 @@ test("Paper START cannot run under a new owner before B ledger verification",()=
  const end=paper.indexOf("async function sendMagicLink()",start);
  const control=paper.slice(start,end);
  const begin=control.indexOf("if(formerOwner.current!==owner){");
- const stop=control.indexOf('if(action==="START"&&!validAmount)',begin);
+ // Execute only the synchronous identity/latch preflight. The later
+ // canRequestPaperVirtualControl permission guard has its own contract test
+ // and is intentionally excluded from this dependency-free function.
+ const stop=control.indexOf("  // A stale/unknown/risk-halted status",begin);
  assert.ok(start>=0&&end>start&&begin>=0&&stop>begin);
  const preflight=new Function("formerOwner","owner","controlNeedsReviewRef",
   "readUnavailable","setReadUnavailable","setError","ru",
