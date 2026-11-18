@@ -1,5 +1,6 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
 import {useEffect,useRef,useState} from "react";
+import {VetoPaperEquityPlot} from "./veto-paper-equity-plot";
 import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {parseVerifiedPrivatePaperPulse,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
@@ -18,8 +19,8 @@ const botLabel=(r:Run)=>({
 } as Record<string,string>)[r.strategy]??r.strategy;
 const currency=(n:number)=>new Intl.NumberFormat("en-US",{
  style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
-export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
-  userId:string;onOpenBots:()=>void;onOpenBot?:(runId:string)=>void;
+export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfolio=false}:{
+  userId:string;onOpenBots:()=>void;onOpenBot?:(runId:string)=>void;ru?:boolean;portfolio?:boolean;
 }){
  const [state,setState]=useState<State>({kind:"loading",runs:[]});
  const [now,setNow]=useState(()=>Date.now());
@@ -65,7 +66,7 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     );
     if(!active||request!==version)return;
     if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
-    const runs=parseVerifiedPrivatePaperPulse(data);
+    const runs=parseVerifiedPrivatePaperPulse(data,portfolio);
     if(!active||request!==version)return;
     // Only the verified RPC+current getUser pair can retain a private ledger
     // across benign token refresh / INITIAL_SESSION / USER_UPDATED.
@@ -109,37 +110,55 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
     if(deferredAuth!==null)window.clearTimeout(deferredAuth);
     subscription?.data.subscription.unsubscribe();
   };
- },[userId,retryRevision]);
+ },[userId,retryRevision,portfolio]);
  const active=state.runs.filter(r=>r.status==="RUNNING"&&fresh(r.last_observed_at,now)).length;
  const stale=state.runs.filter(r=>r.status==="RUNNING"&&!fresh(r.last_observed_at,now)).length;
  const time=(s:string|null)=>s&&Number.isFinite(Date.parse(s))?Date.parse(s):0;
  const ordered=[...state.runs].sort((a,b)=>
    time(b.last_observed_at)-time(a.last_observed_at)||a.id.localeCompare(b.id));
  const recent=ordered[0];
- return <section className="vc125-pulse" aria-label="Мои Paper-боты" data-v125-pulse={state.kind}>
-  <header><div><small>VETO / PAPER CONTROL</small><h4>Мои Paper-боты</h4>
-    <p>Виртуальные стратегии и реальный серверный журнал наблюдений.</p></div>
-   <button type="button" onClick={onOpenBots}>Управление <ArrowUpRight size={16}/></button>
+ const details=recent?.portfolio;
+ const title=portfolio?(ru?"Портфель Paper Trading":"Paper Trading portfolio"):(ru?"Мои Paper-запуски":"My Paper runs");
+ const metrics=details&&recent?[
+  [ru?"Доступный виртуальный капитал":"Available virtual cash",currency(details.cash)],
+  [ru?"Реализованный PnL":"Realized PnL",currency(details.realized)],
+  [ru?"Комиссии":"Fees",currency(details.fees)],
+  [ru?"Текущая просадка":"Current drawdown",details.highWater>0
+    ?Math.max(0,100*(details.highWater-recent.equity)/details.highWater).toFixed(2)+"%":"—"],
+ ]:[];
+ return <section className="vc125-pulse" aria-label={title} data-v125-pulse={state.kind}>
+  <header><div><small>VETO / PAPER CONTROL</small><h4>{title}</h4>
+    <p>{ru?"Виртуальные стратегии и журнал симуляции.":"Virtual strategies and the simulation ledger."}</p></div>
+   <button type="button" onClick={onOpenBots}>{ru?"Управление":"Manage"} <ArrowUpRight size={16}/></button>
   </header>
   {state.kind==="error"?<div className="vc125-pulse-error">
    <p role="alert" className="vc125-pulse-msg">
     <ShieldAlert size={17}/> {state.reason==="PAPER_OWNER_CHANGED"
-     ?"Сессия изменилась. Личный Paper-журнал скрыт; войдите снова."
-     :"Не удалось подтвердить серверный Paper-журнал. Состояние ботов неизвестно."}
+     ?(ru?"Сессия изменилась. Войдите снова.":"Your session changed. Sign in again.")
+     :(ru?"Не удалось подтвердить состояние Paper-запусков.":"Paper run status could not be verified.")}
    </p>
    <button type="button" className="vc125-pulse-retry"
      onClick={()=>setRetryRevision(current=>current+1)}>
-     Повторить проверку <ArrowUpRight size={16} aria-hidden="true"/>
+     {ru?"Повторить проверку":"Retry"} <ArrowUpRight size={16} aria-hidden="true"/>
    </button>
   </div>
-  :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">Проверяем серверные данные…</p>
-  :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> Личных ботов пока нет. Запустите виртуальную стратегию.</p>
+  :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">{ru?"Загрузка журнала…":"Loading ledger…"}</p>
+  :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> {ru?"Запустите виртуальную стратегию, чтобы увидеть результаты.":"Start a virtual strategy to see results."}</p>
   :<><div className="vc125-pulse-stats">
    <div><small>БОТОВ</small><strong>{state.runs.length}</strong></div>
    <div><small>СВЕЖИЙ HEARTBEAT</small><strong>{active}</strong></div>
    <div><small>ОЖИДАЮТ СЕРВЕР</small><strong>{stale}</strong></div>
    <div><small>ПОСЛЕДНИЙ БОТ · EQUITY SNAPSHOT</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
+  {details&&recent&&<div className="vi-workspace vi-portfolio-readout">
+   <div className="vi-panel">
+    <h3>{recent.symbol} · {ru?"Последний Paper-запуск":"Latest Paper run"}</h3>
+    <p>{ru?"Капитал по наблюдениям из журнала":"Equity from recorded ledger marks"}</p>
+    <VetoPaperEquityPlot run={{initial:recent.initial,ticks:details.ticks}} ru={ru}/>
+    <p>{(ru?"Открытый виртуальный объём":"Open simulated quantity")+" · "+details.qty+" "+recent.symbol}</p>
+   </div>
+   <div className="vi-grid">{metrics.map(([label,value])=><div className="vi-panel vi-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+  </div>}
   <div className="vc128-bot-list" aria-label="Личные Paper-боты">
     {ordered.slice(0,3).map(r=>{
       const isLive=r.status==="RUNNING"&&fresh(r.last_observed_at,now);

@@ -5,11 +5,11 @@
  */
 export type ChartsBotMode="paper"|"live";
 export type ChartsAccountTab="overview"|"bots"|"watch"|"profile"|
-  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership";
+  "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership"|"portfolio"|"risk";
 
 const ACCOUNT_VIEWS:ReadonlyArray<ChartsAccountTab>=[
  "overview","bots","watch","profile","watchlist","cloud","journal",
- "exchange","quant","membership",
+ "exchange","quant","membership","portfolio","risk",
 ];
 const RUN_ID=/^[A-Za-z0-9_-]{1,128}$/;
 // Static Render and SSR routers can normalize the same account page with a

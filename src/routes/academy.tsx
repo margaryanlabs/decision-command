@@ -118,8 +118,8 @@ export function Academy() {
   if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative") || pathname.startsWith("/academy/discovery") || pathname.startsWith("/academy/evidence") || pathname.startsWith("/academy/falsification")) return <Outlet />;
 
   return (
-    <main className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
-      <PublicNav />
+    <main className="veto-academy-theme-page vi-academy min-h-screen min-w-0 bg-[#050607] text-[#f3f3f1]">
+      {!standalone && <PublicNav />}
       <div className="mx-auto w-full max-w-[1450px] min-w-0 px-3 pb-24 pt-5 min-[380px]:px-5 sm:px-8 sm:pt-9">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5 sm:gap-4 sm:pb-6">
           <div className="min-w-0 break-words text-[9px] font-semibold tracking-[.12em] text-[#923347] sm:text-[10px] sm:tracking-[.24em]">{t.kicker} <span className="mx-3 text-white/20">/</span> REAL TRADING</div>
@@ -129,10 +129,10 @@ export function Academy() {
           </div>
         </div>
 
-        <section className="grid min-w-0 items-center gap-9 py-9 sm:gap-12 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:py-24">
+        <section className="vi-academy-hero grid min-w-0 items-center gap-6 py-7 sm:gap-9 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
           <div className="min-w-0">
             <div className="mb-7 flex items-center gap-3 text-xs text-white/55"><span className="h-px w-10 bg-[#923347]"/>VETO · REAL TRADING <span className="text-[#923347]">/ 001</span></div>
-            <h1 className="max-w-[820px] break-words text-[clamp(2.15rem,8.2vw,7.1rem)] font-black leading-[.94] tracking-[-.057em] [overflow-wrap:anywhere] min-[380px]:text-[clamp(2.5rem,8.2vw,7.1rem)]">{t.headline}</h1>
+            <h1 className="max-w-[820px] break-words text-[clamp(2.15rem,6vw,5.25rem)] font-black leading-[.94] tracking-[-.057em] [overflow-wrap:anywhere] min-[380px]:text-[clamp(2.5rem,6vw,5.25rem)]">{t.headline}</h1>
             <p className="mt-7 break-words border-l-2 border-[#923347] pl-4 text-lg font-bold tracking-[-.015em] sm:pl-5 sm:text-3xl">{t.subtitle}</p>
             <p className="mt-7 max-w-[640px] text-sm leading-8 text-white/60 sm:text-base">{t.intro}</p>
             <div className="mt-8 flex flex-col items-stretch gap-3 min-[410px]:flex-row min-[410px]:flex-wrap min-[410px]:items-center">

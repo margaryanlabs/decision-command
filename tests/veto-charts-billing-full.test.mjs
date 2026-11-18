@@ -32,7 +32,7 @@ test("Charts account uses RLS membership truth, and revoked billing suppresses l
  assert.match(account,/vc_billing_memberships/);
  assert.match(account,/\.eq\("user_id",user\.id\)/);
  assert.match(account,/select\("user_id,plan_code,status,active_from,active_until"\)/);
- assert.match(account,/plan:billing\.error\?"FREE":resolveChartsOwnerTier\(user.id,billing.data,entitlement.data\)/);
+ assert.match(account,/const plan=billing\.error\?"FREE":resolveChartsOwnerTier\(user.id,billing.data,entitlement.data\)/);
  assert.match(engine,/resolveChartsOwnerTier\(userId,membership,legacy\.data\)/);
 });
 

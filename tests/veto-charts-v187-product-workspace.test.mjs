@@ -19,8 +19,8 @@ test("V187 offers real product entry points without inventing a trading result",
 });
 
 test("V187 preserves existing owner-scoped Paper, journal, profile and pricing flows",()=>{
-  assert.match(account,/VetoChartsV187ProductWorkspace/);
-  assert.match(account,/data-v187-account-details/);
+  assert.match(account,/VetoChartsMemberCommand/);
+  assert.match(account,/vi-member-select/);
   assert.match(account,/data-v110-member-dashboard/);
   assert.match(account,/VetoAutoPaperLive/);
   assert.match(account,/VetoChartsPaperJournal/);

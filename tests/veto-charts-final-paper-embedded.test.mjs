@@ -201,10 +201,11 @@ test("only complete finite, provenance-bearing price and equity marks enter the 
  assert.match(paper,/Number\.isFinite\(Date\.parse\(t\.observed_at\)\)/);
  assert.match(paper,/hasPaperNumber\(f\.market_price\)&&Number\(f\.market_price\)>0/);
  assert.match(paper,/hasPaperNumber\(f\.modeled_price\)&&Number\(f\.modeled_price\)>0/);
- assert.match(paper,/\.filter\(t=>hasPaperNumber\(t\.equity_usd\)\)/);
- assert.match(paper,/if\(!hasPaperNumber\(run\.initial\)\|\|points\.length<1\)return/);
- assert.match(paper,/No fabricated equity curve without server-recorded marks/);
- assert.match(paper,/<EquityPlot run=\{run\} ru=\{ru\}\/>/);
+ const plot=source("src/components/charts/veto-paper-equity-plot.tsx");
+ assert.match(plot,/\.filter\(t=>hasPaperNumber\(t\.equity_usd\)\)/);
+ assert.match(plot,/if\(!hasPaperNumber\(run\.initial\)\|\|points\.length<1\)return/);
+ assert.match(plot,/No fabricated equity curve without server-recorded marks/);
+ assert.match(paper,/<VetoPaperEquityPlot run=\{run\} ru=\{ru\}\/>/);
  assert.match(paper,/f\.action==="CLOSE"&&hasPaperNumber\(f\.pnl_usd\)/);
  assert.match(paper,/data-pnl=\{hasPaperNumber\(f\.pnl_usd\)\?/);
  assert.match(paper,/with recorded P&L, not necessarily the full history/);
@@ -540,7 +541,7 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
 
 test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\)/);
  assert.match(pulse,/r\.last_decision\?\?"—"/);
  assert.match(pulse,/recent\.last_decision\?\?"—"/);
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
@@ -552,7 +553,7 @@ test("overview Paper pulse keeps same-owner token refresh and redacts backend de
  assert.match(pulse,/reason:ownerChanged\?"PAPER_OWNER_CHANGED":"PAPER_UNVERIFIED_DASHBOARD"/);
  assert.doesNotMatch(pulse,/reason:e instanceof Error\?e\.message/);
  assert.doesNotMatch(pulse,/\{state\.reason\}/);
- assert.match(pulse,/\[userId,retryRevision\]/);
+ assert.match(pulse,/\[userId,retryRevision,portfolio\]/);
  assert.match(pulse,/setRetryRevision\(current=>current\+1\)/);
  assert.match(pulse,/className="vc125-pulse-retry"/);
  const workspace=source("src/components/charts/veto-charts-v172-account-workspace.css");
@@ -614,7 +615,7 @@ test("slow Paper polls are single-flight and explicit owner rechecks stay possib
  assert.match(load,/if\(activeRequest===request\)activeRequest=null/);
  assert.match(pulse,/version\+\+;\s*activeRequest=null;\s*setState\(\{kind:"loading",runs:\[\]\}\)/);
  assert.match(pulse,/onClick=\{\(\)=>setRetryRevision\(current=>current\+1\)\}/);
- assert.match(pulse,/\[userId,retryRevision\]/);
+ assert.match(pulse,/\[userId,retryRevision,portfolio\]/);
 });
 
 
@@ -769,11 +770,11 @@ test("release-browser Paper fixtures obey the same strict RPC contracts as produ
  assert.match(browser,/privatePaperResponse="mixed"/);
  assert.match(browser,/\{mode:"FORWARD_PAPER",runs:\[qaRun,qaPublic\]\}/);
  assert.match(browser,/\[data-v125-pulse="error"\]/);
- assert.match(browser,/Состояние ботов неизвестно/);
+ assert.match(browser,/Не удалось подтвердить состояние Paper-запусков/);
  assert.match(browser,/Повторить проверку/);
  assert.match(browser,/\[data-v125-pulse="ready"\]/);
  assert.match(paper,/hasUniquePaperRunIds\(values\)/);
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\)/);
  // Historical V109 fixture had an invalid private envelope and omitted the
  // modeled fill's market price, so it could not validate the current app.
  assert.doesNotMatch(browser,/body:JSON\.stringify\(\{runs:\[qaRun,qaPublic\]\}\)/);

@@ -94,14 +94,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#07090b" },
-      { title: chartsProductSite?"VETO Charts — Market Research Terminal":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
+      { title: chartsProductSite?"VETO Intelligence — Trading Intelligence & Execution":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {
         name: "description",
         content:
           "VETO combines live market intelligence, regime and portfolio risk, a pre-trade decision firewall, controlled execution, decision memory and outcome learning.",
       },
       { name: "author", content: "VETO" },
-      { property: "og:title", content: chartsProductSite?"VETO Charts — Evidence First":"VETO — The Decision Command for Digital Assets" },
+      { property: "og:title", content: chartsProductSite?"VETO Intelligence — Trading Intelligence & Execution":"VETO — The Decision Command for Digital Assets" },
       {
         property: "og:description",
         content:

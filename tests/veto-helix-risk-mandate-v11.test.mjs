@@ -88,7 +88,7 @@ test("HELIX manual lower risk and direction/market limits are preserved",()=>{
 });
 test("HELIX premium settings UI persists owner-scoped DRAFT but never applies live Paper policy",()=>{
   const ui=readFileSync("src/components/charts/veto-helix-risk-mandate.tsx","utf8");
-  const collection=readFileSync("src/components/charts/veto-helix-collection.tsx","utf8");
+  const workspace=readFileSync("src/routes/helix-private.tsx","utf8");
   assert.match(ui,/assessHelixRiskMandate/);
   assert.match(ui,/createHelixRiskSelection/);
   assert.match(ui,/aria-pressed/);
@@ -101,8 +101,8 @@ test("HELIX premium settings UI persists owner-scoped DRAFT but never applies li
   assert.match(ui,/status:"DRAFT",server_enforced:false/);
   assert.match(ui,/riskDraftState|draftStatus/);
   assert.doesNotMatch(ui,/\.rpc\(|placeOrder|apiSecret|localStorage|vc_helix_paper_qa_pilot_start/);
-  assert.match(collection,/VetoHelixRiskMandate/);
-  assert.match(collection,/<VetoHelixRiskMandate ru=\{ru\}\/>/);
+  assert.match(workspace,/VetoHelixRiskMandate/);
+  assert.match(workspace,/<RiskMandate ru=\{ru\}\/>/);
   const css=readFileSync("src/components/charts/veto-helix-risk-mandate.css","utf8");
   assert.match(css,/@media\(max-width:/);
   assert.match(css,/prefers-reduced-motion/);

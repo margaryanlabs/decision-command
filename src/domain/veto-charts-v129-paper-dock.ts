@@ -4,6 +4,7 @@ export type PaperDockRun={
   id:string;public_observer:false;symbol:string;strategy:string;status:string;
   initial:number;equity:number;last_observed_at:string|null;
   last_decision:string|null;last_reason:string|null;
+  portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;ticks:{equity_usd:number}[]};
 };
 type RawPaperRun={[K in keyof PaperDockRun]?:unknown};
 const record=(value:unknown):value is Record<string,unknown>=>
@@ -66,7 +67,7 @@ export function paperDockOwnerRunLink(id:string):string|null{
  * personal journal (or silently drop public records as if they were private).
  * Server RLS and a current owner identity re-check are still mandatory.
  */
-export function parseVerifiedPrivatePaperPulse(data:unknown):PaperDockRun[]{
+export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=false):PaperDockRun[]{
  if(!isPaperRunsEnvelope(data,"private"))throw Error("PAPER_UNVERIFIED_DASHBOARD");
  // Nested fills/ticks, amounts and timestamps have already been checked
  // by the full Paper transport guard. Public observer rows never belong
@@ -92,6 +93,11 @@ export function parseVerifiedPrivatePaperPulse(data:unknown):PaperDockRun[]{
    last_observed_at:r["last_observed_at"] as string|null,
    last_decision:typeof r["last_decision"]==="string"?r["last_decision"]:null,
    last_reason:typeof r["last_reason"]==="string"?r["last_reason"]:null,
+   ...(includePortfolio?{portfolio:{
+    cash:Number(r["cash"]),qty:Number(r["qty"]),realized:Number(r["realized"]),
+    fees:Number(r["fees"]),highWater:Number(r["high_water"]),
+    ticks:(r["ticks"] as {equity_usd:number|string}[]).map(tick=>({equity_usd:Number(tick.equity_usd)})),
+   }}:{}),
   };
  });
  // Preserve the older V129 consumer's strict owner-id, status and duplicate

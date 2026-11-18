@@ -110,7 +110,7 @@ test("HELIX CSS avoids off-brand purple and account does not replace Paper Bot",
   const account=readFileSync("src/components/charts/veto-charts-account.tsx","utf8");
   assert.match(account,/<VetoHelixCollection /);
   assert.match(account,/<VetoAutoPaperLive /);
-  assert.match(account,/onExchange=\{\(\)=>setTab\("exchange"\)\}/);
+  assert.match(account,/tab==="exchange"/);
   const component=readFileSync("src/components/charts/veto-helix-collection.tsx","utf8");
   assert.match(component,/No independently validated returns|Доходность не подтверждена/);
   assert.doesNotMatch(component,/executeOrder|placeOrder|apiKey|secretKey/);

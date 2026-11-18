@@ -1,6 +1,8 @@
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
+import {useI18n} from "@/lib/i18n";
+import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
   Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
@@ -45,8 +47,23 @@ const VetoChartsPaperJournal=lazy(()=>import("./veto-charts-v112-trading-lab")
 const VetoChartsQuantLab=lazy(()=>import("./veto-charts-v112-trading-lab")
   .then(x=>({default:x.VetoChartsQuantLab})));
 type Mode="register"|"login";
+const workspaceSections = [
+  {id:"overview", en:"Overview", ru:"Обзор", Icon:LayoutDashboard},
+  {id:"bots", en:"My Bots", ru:"Мои боты", Icon:Bot},
+  {id:"portfolio", en:"Portfolio & Performance", ru:"Портфель и результаты", Icon:ChartCandlestick},
+  {id:"exchange", en:"Exchanges", ru:"Биржи", Icon:Wallet},
+  {id:"journal", en:"Decisions & Journal", ru:"Решения и журнал", Icon:BookOpen},
+  {id:"risk", en:"Risk Center", ru:"Контроль риска", Icon:ShieldCheck},
+  {id:"membership", en:"Membership", ru:"Подписка", Icon:CreditCard},
+  {id:"watch", en:"Watch & Notifications", ru:"Наблюдения и уведомления", Icon:BellRing},
+  {id:"watchlist", en:"Saved Markets", ru:"Мои рынки", Icon:Bookmark},
+  {id:"quant", en:"Strategy Lab", ru:"Strategy Lab", Icon:FlaskConical},
+  {id:"cloud", en:"Sync", ru:"Синхронизация", Icon:Cloud},
+  {id:"profile", en:"Settings", ru:"Настройки", Icon:Settings2},
+] as const;
+
 type AccountTab=ChartsAccountTab;
-type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string};
+type Member={user:User;displayName:string;locale:"ru"|"en";favorites:string[];plan:string;activeUntil:string|null;helix:boolean};
 type TelegramMember={telegramId:number;displayName:string;favorites:string[];token:string};
 type TelegramResult={ok?:boolean;error?:string;token?:string;
   user?:{id?:number;first_name?:string;username?:string};
@@ -86,6 +103,8 @@ function telegramError(code:string):string{
 }
 
 export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mode}={}){
+  const {locale,setLocale}=useI18n();
+  const ru=locale==="ru";
    // V132: an explicit QA frontend with a real public Charts key must never
   // *offer* self-signup; only pre-existing Charts accounts can request OTP.
   // This is a UI safety gate, not server enforcement of Supabase signups.
@@ -128,27 +147,6 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   // URL selects only; server-side owner checks remain mandatory.
   return readAccountRun(window.location.search);
  });
- const [mobileMore,setMobileMore]=useState(false);
- const mobileMoreButtonRef=useRef<HTMLButtonElement|null>(null);
- const mobileMorePanelRef=useRef<HTMLDivElement|null>(null);
- // Close without losing keyboard focus; no new route or history entries.
- useEffect(()=>{
-  if(!mobileMore)return;
-  const onKey=(event:KeyboardEvent)=>{
-   if(event.key==="Escape"){
-    event.preventDefault();setMobileMore(false);mobileMoreButtonRef.current?.focus();
-   }
-  };
-  const onPointer=(event:PointerEvent)=>{
-   const target=event.target;
-   if(!(target instanceof Node))return;
-   if(mobileMoreButtonRef.current?.contains(target)||mobileMorePanelRef.current?.contains(target))return;
-   setMobileMore(false);
-  };
-  document.addEventListener("keydown",onKey);
-  document.addEventListener("pointerdown",onPointer);
-  return()=>{document.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",onPointer);};
- },[mobileMore]);
  // Account sections keep stable deep links. Back/Forward restores the section.
  const setTab=(next:AccountTab)=>{
   if(typeof window!=="undefined"&&isChartsAccountPath(window.location.pathname)){
@@ -164,7 +162,6 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
    setTabState(readAccountTab(window.location.search));
    setBotMode(readBotMode(window.location.search));
    setSelectedBotRunId(readAccountRun(window.location.search));
-   setMobileMore(false);
   };
   window.addEventListener("popstate",onPop);
   return()=>window.removeEventListener("popstate",onPop);
@@ -226,11 +223,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
+    const plan=billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data);
+    const activeMembership=plan!=="FREE"&&billing.data?.user_id===user.id?billing.data:null;
+    const activeUntil=plan==="FREE"?null:activeMembership?.active_until??entitlement.data?.active_until??null;
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
       // Informational badge, using the same policy as server feature gates.
-      plan:billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data),
+      plan,
+      activeUntil:activeUntil&&Number.isFinite(Date.parse(activeUntil))?activeUntil:null,
+      helix:activeMembership?.plan_code==="HELIX",
     });
     setName(displayName);
   },[]);
@@ -423,6 +425,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         .eq("user_id",member.user.id);
       if(e)throw e;
       setMember(current=>current?.user.id===member.user.id?{...current,locale}:current);
+      setLocale(locale);
       try{window.localStorage.setItem("veto.charts.locale",locale);}catch{}
       setNotice(locale==="ru"?"Язык VETO Charts сохранён.":"VETO Charts language preference saved.");
     }catch(e){setError(message(e));}
@@ -524,6 +527,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     finally{setBusy(false);}
   };
   const authenticated=!!member||!!telegram;
+  const accessTitle=authenticated?"VETO Command Center":mode==="register"
+    ?(ru?"Создать аккаунт":"Create account"):(ru?"Вход в VETO":"Sign in to VETO");
   const favoriteItems=member?.favorites??telegram?.favorites??[];
   return <main className={"vc73-auth vc92-auth vc110-auth vc111-auth"+(authenticated?" vc110-member-mode":"")} data-v73-account data-v92-access="rebuilt">
     <div className="vc73-aura vc73-aura-a" aria-hidden="true"/>
@@ -534,10 +539,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       <span className="vc92-auth-build">{authenticated?"MEMBER SPACE":"SECURE ACCESS"}</span>
     </header>
     <div className="vc73-frame">
-      <div className="vc73-story">
+      <div className="vc73-story vi-access-story">
         <div className="vc73-overline"><span className="vc73-signal"/> VETO / PRIVATE TERMINAL</div>
         <div className="vc73-symbol" aria-hidden="true">V<span>Λ</span></div>
-        <h1>ТВОЙ РЫНОК.<br/><em>ТВОЙ АНАЛИЗ.</em></h1>
+        <h1>{ru?"Личный кабинет":"Your workspace"}</h1>
         <p>Ваш аналитический терминал: проверяемые рыночные данные, персональные рынки и история наблюдений — в одном пространстве.</p>
         <div className="vc73-story-metrics">
           <span><ShieldCheck size={16}/> Проверяемые источники</span>
@@ -549,15 +554,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       <section className="vc73-card" aria-label="VETO Charts account">
         <div className="vc92-access-crest">
           <div className="vc92-access-emblem" aria-hidden="true"><img src="/veto-mark.svg" width={43} height={43} alt=""/></div>
-          <div className="vc92-access-crest-copy"><strong>VETO ACCESS</strong><span>PRIVATE RESEARCH WORKSPACE</span></div>
+          <div className="vc92-access-crest-copy"><strong>VETO ACCESS</strong><span>VETO INTELLIGENCE</span></div>
           <span className="vc92-access-index">{authenticated?"ACTIVE":"EMAIL OTP"}</span>
         </div>
         <div className="vc73-card-top"><span>MEMBER ACCESS</span>
           <span className="vc73-folio">01 / VC</span></div>
         <div className="vc73-card-title">
           <div className="vc73-avatar"><UserRound size={21}/></div>
-          <div><h2>{authenticated?"Личный кабинет":mode==="register"?"Создать пространство":"Вход в VETO"}</h2>
-            <p>{authenticated?"Ваши рынки, настройки и статус доступа":"Личный исследовательский терминал · Без пароля"}</p></div>
+          <div><h2>{accessTitle}</h2>
+            <p>{authenticated?"Ваши рынки, настройки и статус доступа":(ru?"Вход по одноразовому коду":"Sign in with a one-time code")}</p></div>
         </div>
         {error&&<div className="vc73-alert" role="alert">{error}</div>}
         {notice&&<div className="vc73-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
@@ -572,7 +577,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           <p className="vc172-access-hint" data-v132-real-auth-qa={existingUserQa?"true":undefined}
             role="status">Вход доступен для существующих аккаунтов.</p>}
         {!client&&<div className="vc73-alert" role="alert">
-          Не удалось подключить вход. Попробуйте позже.
+          {ru?"Вход сейчас недоступен. Попробуйте позже.":"Sign-in is currently unavailable. Try again later."}
         </div>}
         {!authenticated?<div className="vc73-authflow">
           {(googleOauthReady||appleOauthReady)&&<div className="mb-5 grid gap-2" role="group" aria-label="Social sign-in">
@@ -590,15 +595,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
           <div className="vc73-modes" role="group" aria-label="Способ доступа">
             {!existingUserOnly&&<button type="button" aria-pressed={mode==="register"}
               onClick={()=>{setMode("register");setCodeSent(false);setError("");setNotice("");}}>
-              Регистрация</button>}
+              {ru?"Регистрация":"Register"}</button>}
             <button type="button" aria-pressed={mode==="login"}
               onClick={()=>{setMode("login");setCodeSent(false);setError("");setNotice("");}}>
-              Вход</button>
+              {ru?"Вход":"Sign in"}</button>
           </div>
           <div className="vc73-auth-hint">
             {codeSent
-              ?"Проверка почты · 6 или 8 цифр, без пароля"
-              :mode==="register"?"Создать бесплатный аккаунт":"Войти в существующий аккаунт"}
+              ?(ru?"Проверка почты · код из 6 или 8 цифр":"Email verification · 6- or 8-digit code")
+              :mode==="register"?(ru?"Создать бесплатный аккаунт":"Create a free account")
+              :(ru?"Войти в существующий аккаунт":"Sign in to an existing account")}
           </div>
           {!codeSent?<>
             <label htmlFor="vc73-email">EMAIL</label>
@@ -608,7 +614,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&otpSeconds===0&&normalizeVetoMemberEmail(email))void sendOtp();}}}/></div>
             <button type="button" className="vc73-primary" disabled={busy||!client||otpSeconds>0||!normalizeVetoMemberEmail(email)}
               onClick={()=>void sendOtp()}>
-              {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>Продолжить с email</span>}
+              {busy?<LoaderCircle className="vc73-spin" size={18}/>:<span>{ru?"Продолжить с email":"Continue with email"}</span>}
               <ArrowRight size={17}/>
             </button>
           </>:<>
@@ -621,7 +627,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
             <p className="vc110-code-help" id="vc110-code-help">Введите ровно тот код, который пришёл в письме: 6 или 8 цифр. После подтверждения по ссылке код может стать недействительным.</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
-              onClick={()=>void verifyOtp()}><span>Подтвердить email</span><ArrowRight size={17}/></button>
+              onClick={()=>void verifyOtp()}><span>{ru?"Подтвердить email":"Verify email"}</span><ArrowRight size={17}/></button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
                 onClick={()=>void sendOtp()}>
@@ -633,75 +639,34 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               </button>
             </div>
           </>}
-          {!emailPublicReady&&<div className="vc86-email-beta-note" role="status">
-            <LockKeyhole size={17}/>
-            <span><strong>Email-доступ проходит финальную проверку.</strong>
-            {" "}Письма отправляются через настроенный SMTP; доставку и вход для новых адресов ещё проверяем.
-            {" "}Графики открываются без входа.</span>
-            <Link to="/veto-charts">Смотреть графики <ArrowRight size={13}/></Link>
-          </div>}
           <p className="vc73-auth-trust"><LockKeyhole size={13}/>
-            {emailPublicReady?"Подтверждение email: одноразовый код, без пароля.":
-              "Доставка email-кодов проверяется. Если письма нет, проверьте папку «Спам»."}</p>
-          <p className="vc73-policy">Продолжая, вы принимаете <Link to="/terms">условия</Link> и <Link to="/privacy">политику конфиденциальности</Link>.</p>
+            {emailPublicReady?(ru?"Подтверждение email по коду.":"Verify your email with a one-time code."):
+              (ru?"Если код не пришёл, проверьте папку «Спам».":"If your code has not arrived, check your spam folder.")}</p>
+          <p className="vc73-policy">{ru?"Продолжая, вы принимаете":"By continuing, you accept the"} <Link to="/terms">{ru?"условия":"terms"}</Link> {ru?"и":"and"} <Link to="/privacy">{ru?"политику конфиденциальности":"privacy policy"}</Link>.</p>
         </div>:<>
           <div className="vc73-member vc111-shell" data-v111-member-shell>
-            <aside className="vc111-sidebar" aria-label="Личное пространство VETO">
-              <Link to="/" className="vc111-side-brand">
-                <img src="/veto-mark.svg" alt="" width={38} height={38}/>
-                <span><strong>VETO</strong><small>PERSONAL TERMINAL</small></span>
-              </Link>
-              <div className="vc111-side-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
-              <nav className="vc111-side-nav" aria-label="Разделы личного кабинета">
-                <button type="button" data-active={tab==="overview"} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={18}/>Обзор</button>
-                <button type="button" data-active={tab==="bots"} aria-pressed={tab==="bots"} onClick={()=>setTab("bots")}><Bot size={18}/>Боты</button>
-                <button type="button" data-active={tab==="watch"} aria-pressed={tab==="watch"} onClick={()=>setTab("watch")}><BellRing size={18}/>Watch Center</button>
-                <button type="button" data-active={tab==="watchlist"} aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={18}/>Мои рынки <span>{favoriteItems.length}</span></button>
-                <button type="button" data-active={tab==="journal"} aria-pressed={tab==="journal"} onClick={()=>setTab("journal")}><BookOpen size={18}/>Дневник Paper</button>
-                <button type="button" data-active={tab==="quant"} aria-pressed={tab==="quant"} onClick={()=>setTab("quant")}><FlaskConical size={18}/>Strategy Lab</button>
-                <button type="button" data-active={tab==="exchange"} aria-pressed={tab==="exchange"} onClick={()=>setTab("exchange")}><Wallet size={18}/>Мои биржи</button>
-                <button type="button" data-active={tab==="membership"} aria-pressed={tab==="membership"} onClick={()=>setTab("membership")}><CreditCard size={18}/>Подписка</button>
-                <Link to="/veto-charts"><ChartCandlestick size={18}/>Терминал <ExternalLink size={13}/></Link>
-                <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite <ExternalLink size={13}/></Link>
-                <Link to="/academy"><BookOpen size={18}/>Академия <ExternalLink size={13}/></Link>
-                <Link to="/community"><Users size={18}/>Сообщество <ExternalLink size={13}/></Link>
-                <Link to="/pricing"><CreditCard size={18}/>Тарифы <ExternalLink size={13}/></Link>
-                <button type="button" data-active={tab==="cloud"} aria-pressed={tab==="cloud"} onClick={()=>setTab("cloud")}><Cloud size={18}/>Синхронизация</button>
-                <button type="button" data-active={tab==="profile"} aria-pressed={tab==="profile"} onClick={()=>setTab("profile")}><Settings2 size={18}/>Аккаунт</button>
+            <aside className="vc111-sidebar" aria-label="VETO Command Center">
+              <div className="vc111-side-caption">VETO COMMAND CENTER</div>
+              <nav className="vc111-side-nav" aria-label={ru?"Разделы кабинета":"Workspace sections"}>
+                {workspaceSections.map(({id, en, ru: label, Icon}) => <button type="button" key={id}
+                  data-active={tab===id} aria-current={tab===id?"page":undefined}
+                  onClick={()=>setTab(id)}><Icon size={17}/>{ru?label:en}</button>)}
               </nav>
             </aside>
             <div className="vc111-content">
-            <nav className="vc111-mobile-nav" aria-label="Разделы кабинета">
-              <button type="button" aria-pressed={tab==="overview"} onClick={()=>{setTab("overview");setMobileMore(false);}}><LayoutDashboard size={20}/><span>Обзор</span></button>
-              <Link to="/veto-charts"><ChartCandlestick size={20}/><span>Графики</span></Link>
-              <button type="button" aria-pressed={tab==="bots"} onClick={()=>{setTab("bots");setMobileMore(false);}}><Bot size={20}/><span>Боты</span></button>
-              <button type="button" aria-pressed={tab==="journal"} onClick={()=>{setTab("journal");setMobileMore(false);}}><BookOpen size={20}/><span>Дневник</span></button>
-              <button type="button" ref={mobileMoreButtonRef} aria-expanded={mobileMore} aria-controls="vc112-mobile-more" onClick={()=>setMobileMore(x=>!x)}>
-                {mobileMore?<X size={20}/>:<Menu size={20}/>}<span>Ещё</span></button>
-            </nav>
-            {mobileMore&&<div className="vc112-mobile-more" ref={mobileMorePanelRef} id="vc112-mobile-more" role="group" aria-label="Дополнительные инструменты">
-              <div><strong>ИНСТРУМЕНТЫ VETO</strong><button type="button" onClick={()=>setMobileMore(false)} aria-label="Закрыть меню"><X size={18}/></button></div>
-              <button type="button" onClick={()=>{setTab("watch");setMobileMore(false);}}><BellRing size={18}/>Watch Center · на устройстве</button>
-              <button type="button" onClick={()=>{setTab("quant");setMobileMore(false);}}><FlaskConical size={18}/>Strategy Lab</button>
-              <button type="button" onClick={()=>{setTab("exchange");setMobileMore(false);}}><Wallet size={18}/>Биржи · API</button>
-              <Link to="/eye-lite"><Globe2 size={18}/>VETO Eye Lite</Link>
-               <Link to="/academy"><BookOpen size={18}/>Академия</Link>
-              <Link to="/community"><Users size={18}/>Сообщество</Link>
-              <Link to="/pricing"><CreditCard size={18}/>Тарифы</Link>
-              <button type="button" onClick={()=>{setTab("watchlist");setMobileMore(false);}}><Bookmark size={18}/>Мои рынки</button>
-              <button type="button" onClick={()=>{setTab("membership");setMobileMore(false);}}><CreditCard size={18}/>Подписка</button>
-              <button type="button" onClick={()=>{setTab("cloud");setMobileMore(false);}}><Cloud size={18}/>Синхронизация</button>
-              <button type="button" onClick={()=>{setTab("profile");setMobileMore(false);}}><Settings2 size={18}/>Аккаунт</button>
-            </div>}
-            <div className="vc73-member-line"><div><small>ACCOUNT</small><strong>
-              {member?.user.email??("Telegram · "+telegram?.telegramId)}</strong></div>
-              <span className="vc73-tier">{member?.plan??"FREE"}</span>
-            </div>
+              <label className="vi-member-select">
+                <span>{ru?"Раздел кабинета":"Workspace section"}</span>
+                <select value={tab} onChange={event=>setTab(readAccountTab("?view="+event.target.value))}>
+                  {workspaceSections.map(({id,en,ru:label})=><option key={id} value={id}>{ru?label:en}</option>)}
+                </select>
+              </label>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <VetoChartsMemberCommand
-                ru={member?.locale!=="en"}
-                email={member?.user.email??null}
+                ru={ru}
+                identity={member?.user.email??(telegram?"Telegram · "+telegram.telegramId:null)}
                 plan={member?.plan??"FREE"}
+                activeUntil={member?.activeUntil??null}
+                helix={member?.helix??false}
                 lastSymbol={recentChart?.symbol??null}
                 lastInterval={recentChart?.interval??null}
                 favoriteCount={favoriteItems.length}
@@ -710,107 +675,69 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               {member?<Suspense fallback={<section className="vc125-pulse" role="status">
                 Проверяем серверный Paper Ledger…
               </section>}>
-                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id}
+                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
                   onOpenBots={()=>setTab("bots")}
                   onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
                     if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
                      window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
               </Suspense>:<p className="vc111-empty-hint">Личный серверный Paper Ledger доступен после входа по email.</p>}
-              <details className="v187-account-details" data-v187-account-details>
-                <summary>{member?.locale==="en"?"My activity, saved markets and account details":"Моя история, рынки и детали кабинета"}</summary>
-                <div className="v187-account-details-content">
-              <div className="vc110-welcome" data-v172-workspace="focused">
-                <span>VETO / PERSONAL WORKSPACE</span>
-                <h3>Обзор</h3>
-                <p>Рынки, Paper Bot и журнал — всё для продолжения работы.</p>
+            </div>:tab==="portfolio"?<div className="vi-workspace">
+              <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
+                <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>
+              {member?<Suspense fallback={<p role="status">{ru?"Загрузка портфеля…":"Loading portfolio…"}</p>}>
+                <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
+                  portfolio onOpenBots={()=>setTab("bots")}/>
+              </Suspense>:<div className="vi-panel">{ru?"Нужен вход по email.":"Sign in with email to review your ledger."}</div>}
+              <div className="vi-panel vi-portfolio-live">
+                <h3>{ru?"Реальный капитал":"Real capital"}</h3>
+                <p>{ru?"Подтверждённый Live-портфель недоступен.":"A verified Live portfolio is unavailable."}</p>
+                <div className="vi-actions"><a className="vi-action" href={accountHref("bots",null,"live")}>Live Trading <ArrowRight size={15}/></a></div>
               </div>
-              <section className="vc111-resume" aria-label="Продолжить работу">
-                <div className="vc111-resume-copy">
-                  <span className="vc111-eyebrow">ПРОДОЛЖИТЬ ИССЛЕДОВАНИЕ</span>
-                  <h4>{recentChart?recentChart.symbol+" / "+recentChart.interval.toUpperCase():"Откройте свой первый график"}</h4>
-                  <p>{recentChart
-                    ?(recentChart.theme==="dark"?"Тёмная":"Светлая")+" тема · "+recentChart.layers.length+" слоёв · сохранено на устройстве"
-                    :"Последний выбранный рынок появится здесь, когда вы настроите терминал."}</p>
-                </div>
-                <Link className="vc111-resume-cta"
-                  to={recentChart
-                    ?(chartLinkForSavedWatch(recentChart.symbol,recentChart.interval)
-                      ??chartLinkForSavedMarket(recentChart.symbol)
-                      ??"/veto-charts")
-                    :"/veto-charts"}>
-                  Открыть график <ArrowRight size={17}/>
-                </Link>
-              </section>
-              <div className="vc110-stats">
-                <div><Bookmark size={19}/><small>Мои рынки</small>
-                  <strong>{favoriteItems.length}</strong><span>В избранном</span></div>
-                <div><ShieldCheck size={19}/><small>Вход</small>
-                  <strong>{member?"Email":"Telegram"}</strong><span>Подтверждён</span></div>
+            </div>:tab==="risk"?<section className="vi-workspace">
+              <header className="vi-heading"><h2>{ru?"Контроль риска":"Risk Center"}</h2></header>
+              <div className="vi-panel"><h3>{ru?"Проверка риска позиции":"Position risk check"}</h3>
+                <p>{ru?"Рассчитайте риск позиции, параметры стопа и размер капитала, который вы готовы поставить под риск.":
+                  "Evaluate position risk, stop parameters and the capital you are prepared to put at risk."}</p>
+                <div className="vi-actions"><Link className="vi-action vi-action--primary" to="/risk-check">Risk Check <ArrowRight size={15}/></Link>
+                  <a className="vi-action" href="/helix-private?view=risk">HELIX Risk Mandate <ArrowRight size={15}/></a></div>
               </div>
-              <div className="vc110-section-head"><strong>Инструменты</strong><span>Быстрый переход</span></div>
-              <div className="vc110-shortcuts" data-v172-quick-tools="true">
-                <Link to="/veto-charts" className="vc110-shortcut">
-                  <ChartCandlestick size={20}/><strong>Графики</strong>
-                  <span>Рынки и анализ</span><ChevronRight size={16}/></Link>
-                <button type="button" className="vc110-shortcut" onClick={()=>setTab("bots")}>
-                  <Bot size={20}/><strong>Боты</strong>
-                  <span>Стратегии и сделки</span><ChevronRight size={16}/></button>
-                <button type="button" className="vc110-shortcut" onClick={()=>setTab("watch")}>
-                  <BellRing size={20}/><strong>Наблюдение</strong>
-                  <span>Watch Center</span><ChevronRight size={16}/></button>
-                <button type="button" className="vc110-shortcut" onClick={()=>setTab("journal")}>
-                  <BookOpen size={20}/><strong>Дневник</strong>
-                  <span>История Paper</span><ChevronRight size={16}/></button>
+              <div className="vi-panel"><h3>{ru?"Лимиты Live и аварийная остановка":"Live limits and emergency stop"}</h3>
+                <p>{ru?"Профиль Live, дневной лимит, просадка, плечо и экспозиция ожидают подключения контроля исполнения.":
+                  "Live profile, daily loss limit, drawdown, leverage and exposure await execution controls."}</p>
               </div>
-              {favoriteItems.length>0&&<div className="vc111-favorites-preview">
-                <div className="vc111-section-label"><strong>ВАШИ РЫНКИ</strong><button type="button" onClick={()=>setTab("watchlist")}>Все рынки <ArrowRight size={13}/></button></div>
-                <div>{favoriteItems.slice(0,5).map(m=><a key={m} href={chartLinkForSavedMarket(m)??"/veto-charts"}>
-                  <span>{m}</span><ArrowRight size={14}/></a>)}</div>
-              </div>}
-              <div className="vc172-bottom-links">
-                <button type="button" onClick={()=>setTab("membership")}><CreditCard size={16}/> Подписка и платежи <ArrowRight size={15}/></button>
-                <button type="button" onClick={()=>setTab("profile")}><Settings2 size={16}/> Настройки <ArrowRight size={15}/></button>
-              </div>
-            </div></details></div>:tab==="bots"?<section className="vc125-bots vc210-bots" aria-label="VETO Bots" data-vc210-bot-mode={botMode}>
+            </section>:tab==="bots"?<section className="vc125-bots vc210-bots" aria-label="VETO Bots" data-vc210-bot-mode={botMode}>
   <header className="vc125-bots-head">
-    <div><small>VETO / BOT COMMAND</small><h3>{member?.locale==="en"?"Trading Bots":"Торговые боты"}</h3>
-    <p>{member?.locale==="en"?"Choose a mode. Each has a separate execution authority.":"Выбери режим. Каждый режим имеет отдельные права исполнения."}</p></div>
-    <span><ShieldCheck size={15}/>{botMode==="paper"?"PAPER":"LIVE · GATED"}</span>
+    <div><small>VETO / BOT COMMAND</small><h3>VETO Bots</h3>
+    <p>{!ru?"Choose a mode. Each has a separate execution authority.":"Выбери режим. Каждый режим имеет отдельные права исполнения."}</p></div>
+    <span><ShieldCheck size={15}/>{botMode==="paper"?"PAPER":"LIVE · DISABLED"}</span>
   </header>
   <div className="vc210-bot-modes" role="group" aria-label="Bot execution mode">
     <button type="button" aria-pressed={botMode==="paper"} data-selected={botMode==="paper"} onClick={()=>selectBotMode("paper")}>
-      <FlaskConical size={22}/><span><strong>Paper Trading</strong><small>{member?.locale==="en"?"Virtual capital · available":"Виртуальный капитал · доступно"}</small></span>
+      <FlaskConical size={22}/><span><strong>Paper Trading</strong><small>{!ru?"Virtual capital · available":"Виртуальный капитал · доступно"}</small></span>
     </button>
     <button type="button" aria-pressed={botMode==="live"} data-selected={botMode==="live"} onClick={()=>selectBotMode("live")}>
-      <Wallet size={22}/><span><strong>Live Trading</strong><small>{member?.locale==="en"?"Real exchanges · gated":"Реальные биржи · требуется допуск"}</small></span>
+      <Wallet size={22}/><span><strong>Live Trading</strong><small>{!ru?"Real exchanges · gated":"Реальные биржи · требуется допуск"}</small></span>
     </button>
   </div>
   {botMode==="paper"?<div className="vc210-paper-mode" data-vc210-paper>
-    <p className="vc210-bot-note">{member?.locale==="en"?"Paper executions are virtual only.":"Paper Trading использует виртуальный капитал и отдельный журнал."}</p>
+    <p className="vc210-bot-note">{!ru?"Paper executions are virtual only.":"Paper Trading использует виртуальный капитал и отдельный журнал."}</p>
     <div id="vc-helix-existing-paper">
-      {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
-        <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
+      {member?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загрузка Paper Trading…":"Loading Paper Trading…"}</p>}>
+        <VetoAutoPaperLive key={member.user.id} ru={ru} embedded
           initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
       </Suspense>:<p className="vc111-empty-hint">Для личного Paper Bot нужен подтверждённый email-аккаунт.</p>}
     </div>
+    <VetoHelixCollection ru={ru} onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({block:"start"})}/>
   </div>:<div className="vc210-live-mode" data-vc210-live>
-    <div className="vc210-live-gate" role="status"><LockKeyhole size={19}/>
-      <div><strong>{member?.locale==="en"?"Live orders not certified":"Реальные ордера пока не сертифицированы"}</strong>
-      <p>{member?.locale==="en"?"Exchange adapters currently permit testnet only. Live-money orders remain blocked until server certification and owner approval.":"Биржевые адаптеры сейчас разрешают testnet. Реальные ордера заблокированы до серверной сертификации и отдельного разрешения владельца."}</p></div>
-    </div>
-    {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
-      <VetoChartsLiveTradingLab key={member.user.id} ru={member.locale!=="en"} onOpenPaper={()=>selectBotMode("paper")}/>
-    </Suspense>:<p className="vc111-empty-hint">Для проверки подключения бирж нужен подтверждённый email-аккаунт.</p>}
-    <VetoHelixCollection ru={member?.locale!=="en"} onMembership={()=>setTab("membership")}
-      onExchange={()=>setTab("exchange")} onPaper={()=>selectBotMode("paper")}/>
+    <VetoLiveWorkspace ru={ru}/>
   </div>}
-  </section>:tab==="membership"?<section className="vc172-membership" aria-label="Подписка">
+  </section>:tab==="membership"?<section className="vc172-membership" aria-label={ru?"Подписка":"Membership"}>
               <div className="vc111-panel-heading"><span><CreditCard size={21}/></span>
-                <div><small>VETO / MEMBERSHIP</small><h3>Подписка</h3>
-                  <p>Текущий доступ, история оплат и управление продлением.</p></div></div>
-              {member?<VetoChartsBillingDashboard key={member.user.id} userId={member.user.id} locale={member.locale}/>:
+                <div><small>VETO / MEMBERSHIP</small><h3>{ru?"Подписка":"Membership"}</h3>
+                  <p>{ru?"Текущий доступ, история оплат и управление продлением.":"Current access period, payment history and renewal."}</p></div></div>
+              {member?<VetoChartsBillingDashboard key={member.user.id} userId={member.user.id} locale={ru?"ru":"en"}/>:
                 <p className="vc111-empty-hint">Подписка доступна после входа по email.</p>}
-              <Link className="vc172-pricing-link" to="/pricing">Сравнить тарифы <ArrowRight size={16}/></Link>
+              <Link className="vc172-pricing-link" to="/pricing">{ru?"Сравнить тарифы":"Compare plans"} <ArrowRight size={16}/></Link>
             </section>:tab==="watch"?<Suspense fallback={<p className="vc111-empty-hint">Читаем локальные наблюдения…</p>}>
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем торговый дневник…</p>}>
@@ -819,7 +746,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
               <VetoChartsQuantLab/>
             </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
-              {member?<VetoChartsLiveTradingLab key={member.user.id} ru={member.locale!=="en"}
+              {member?<VetoChartsLiveTradingLab key={member.user.id} ru={ru}
                  onOpenPaper={()=>setTab("bots")}/>:
                 <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
               <details className="vc-ex-legacy-readonly" onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>

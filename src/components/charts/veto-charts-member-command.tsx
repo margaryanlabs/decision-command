@@ -1,113 +1,64 @@
-/**
- * VETO Charts / authenticated member command surface.
- * Uses existing member props and local saved-chart metadata only.
- * Paper and billing truth stay in their separate owner-checked server widgets.
- * Never infer an active exchange, P&L or a paid billing entitlement.
- */
-import {Link} from "@tanstack/react-router";
-import {
-  ArrowRight,BookOpen,Bot,ChartCandlestick,Clock3,
-  LockKeyhole,Radar,ShieldCheck,Wallet,
-} from "lucide-react";
-import {chartLinkForSavedMarket,chartLinkForSavedWatch} from "@/domain/veto-charts-v74-market-links";
-import "./veto-charts-member-command.css";
+import { ArrowUpRight, ChartCandlestick, ShieldCheck } from "lucide-react";
+import { chartLinkForSavedMarket, chartLinkForSavedWatch } from "@/domain/veto-charts-v74-market-links";
+import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
+import "./veto-platform.css";
 
-type Section="bots"|"journal"|"quant"|"exchange"|"membership"|"watch"|"profile"|"watchlist";
-type Props={
-  ru:boolean;
-  email:string|null;
-  plan:string;
-  lastSymbol:string|null;
-  lastInterval:string|null;
-  favoriteCount:number;
-  onSection:(section:Section)=>void;
+type Props = {
+  ru: boolean;
+  identity: string | null;
+  plan: string;
+  activeUntil: string | null;
+  helix: boolean;
+  lastSymbol: string | null;
+  lastInterval: string | null;
+  favoriteCount: number;
+  onSection: (section: ChartsAccountTab) => void;
 };
-export function VetoChartsMemberCommand({
-  ru,email,plan,lastSymbol,lastInterval,favoriteCount,onSection,
-}:Props){
-  // Do not advertise a last timeframe unless the validated URL preserves it.
-  const marketHref=lastSymbol?chartLinkForSavedMarket(lastSymbol):null;
-  const exactHref=lastSymbol&&lastInterval?chartLinkForSavedWatch(lastSymbol,lastInterval):null;
-  const chartHref=exactHref??marketHref??"/veto-charts";
-  const resume=marketHref&&lastSymbol
-    ?(exactHref&&lastInterval?lastSymbol+" · "+lastInterval.toUpperCase():lastSymbol)
-    :null;
-  const actions=[
-    {id:"bots",label:ru?"Мои Paper Bots":"My Paper Bots",
-      note:ru?"Статус, риск и серверные решения":"Status, risk and server decisions",Icon:Bot},
-    {id:"journal",label:ru?"Торговый дневник":"Trading journal",
-      note:ru?"Виртуальные исполнения и результаты":"Virtual fills and outcomes",Icon:BookOpen},
-    {id:"exchange",label:ru?"Подключения бирж":"Exchange connections",
-      note:ru?"Проверить доступ и ограничения":"Inspect access and restrictions",Icon:Wallet},
-    {id:"watch",label:ru?"Центр наблюдений":"Watch center",
-      note:ru?"Условия, рынки и уведомления":"Conditions, markets and alerts",Icon:Radar},
+
+export function VetoChartsMemberCommand({ ru, identity, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteCount, onSection }: Props) {
+  const marketHref = lastSymbol ? chartLinkForSavedMarket(lastSymbol) : null;
+  const exactHref = lastSymbol && lastInterval ? chartLinkForSavedWatch(lastSymbol, lastInterval) : null;
+  const resume = marketHref && lastSymbol ? (exactHref && lastInterval ? lastSymbol + " · " + lastInterval.toUpperCase() : lastSymbol) : null;
+  const expiry = activeUntil ? new Intl.DateTimeFormat(ru ? "ru-RU" : "en-US", { dateStyle: "medium", timeZone: "UTC" })
+    .format(new Date(activeUntil)) : null;
+  const actions = [
+    { id: "exchange", text: ru ? "Биржи и разрешения" : "Exchanges & permissions" },
+    { id: "risk", text: ru ? "Профиль риска" : "Risk profile" },
+    { id: "journal", text: ru ? "Решения и журнал" : "Decisions & journal" },
+    { id: "watch", text: ru ? "Наблюдения и уведомления" : "Watch & notifications" },
   ] as const;
-  return <section className="vc-final-member" data-veto-member-command
-    aria-label={ru?"Личный штаб VETO Charts":"VETO Charts member command center"}>
-    <header className="vc-final-member__header">
-      <div className="vc-final-member__intro">
-        <span className="vc-final-member__eyebrow">VETO CHARTS / ACCOUNT</span>
-        <h2>{ru?"Мой рабочий штаб":"My command center"}</h2>
-        <p>{ru?"Личный доступ, Paper Bot, журнал и источники данных в одном месте.":
-          "Your access, Paper Bot, journal and data sources in one place."}</p>
-      </div>
-      <div className="vc-final-member__access">
-        <span><ShieldCheck size={15} aria-hidden="true"/>
-          {ru?"Сессия аккаунта":"Account session"}</span>
-        <strong>{email??(ru?"Email не указан":"Email unavailable")}</strong>
-        <button type="button" onClick={()=>onSection("profile")}>
-          {ru?"Настройки аккаунта":"Account settings"} <ArrowRight size={15} aria-hidden="true"/>
-        </button>
-      </div>
+
+  return <section className="vi-workspace vi-member" data-veto-member-command aria-label="VETO Command Center">
+    <header className="vi-heading">
+      <span className="vi-eyebrow">{ru ? "Личное пространство" : "Personal workspace"}</span>
+      <h1>VETO Command Center</h1>
+      {identity && <div className="vi-state"><ShieldCheck size={14}/>{identity}</div>}
     </header>
-    <div className="vc-final-member__metrics" aria-label={ru?"Сведения кабинета":"Account overview"}>
-      <button type="button" onClick={()=>onSection("membership")}>
-        <small>{ru?"ДОСТУП ПО ПРОФИЛЮ":"PROFILE ACCESS"}</small>
-        <strong>{plan}</strong>
-        <span>{ru?"Проверить срок и платежи":"Review period and payments"} <ArrowRight size={14}/></span>
+    <div className="vi-grid">
+      <button className="vi-panel vi-metric vi-member-metric" type="button" onClick={() => onSection("membership")}>
+        <span>{ru ? "Тариф" : "Membership"}</span><strong>{plan}</strong>
+        <span>{expiry ? (ru ? "До " : "Until ") + expiry + " UTC" : (ru ? "Срок не указан" : "No expiry reported")}</span>
       </button>
-      <button type="button" onClick={()=>onSection("bots")}>
-        <small>{ru?"PAPER · ВИРТУАЛЬНО":"PAPER · VIRTUAL"}</small>
-        <strong>{ru?"Серверный журнал":"Server ledger"}</strong>
-        <span>{ru?"Фактическое состояние ниже":"Verified state below"} <ArrowRight size={14}/></span>
-      </button>
-      <button type="button" onClick={()=>onSection("watchlist")}>
-        <small>{ru?"МОИ РЫНКИ":"SAVED MARKETS"}</small>
-        <strong>{favoriteCount}</strong>
-        <span>{ru?"Сохранено на устройстве":"Saved on this device"} <ArrowRight size={14}/></span>
-      </button>
-      <button type="button" onClick={()=>onSection("exchange")}>
-        <small>{ru?"БИРЖИ · ДОСТУП":"EXCHANGE ACCESS"}</small>
-        <strong>{ru?"Проверить статус":"Check status"}</strong>
-        <span>{ru?"Не выдаём доступ за подключение":"No implied connection"} <ArrowRight size={14}/></span>
+      <a className="vi-panel vi-metric vi-member-metric" href="/helix-private">
+        <span>HELIX Private</span><strong>{helix ? (ru ? "Доступ подтверждён" : "Verified access") : (ru ? "Членство отдельно" : "Separate membership")}</strong>
+      </a>
+      <a className="vi-panel vi-metric vi-member-metric" href="/account?view=bots&mode=live">
+        <span>Live Trading</span><strong>{ru ? "Исполнение отключено" : "Execution disabled"}</strong>
+      </a>
+      <button className="vi-panel vi-metric vi-member-metric" type="button" onClick={() => onSection("watchlist")}>
+        <span>{ru ? "Сохранённые рынки" : "Saved markets"}</span><strong>{favoriteCount}</strong>
       </button>
     </div>
-    <div className="vc-final-member__resume">
-      <div><span><Clock3 size={15}/>{ru?"ПРОДОЛЖИТЬ ИССЛЕДОВАНИЕ":"CONTINUE RESEARCH"}</span>
-        <strong>{resume??(ru?"Выберите рынок в терминале":"Choose a market in the terminal")}</strong>
-        <small>{ru?"Последний график — локальное сохранение, не торговый сигнал.":
-          "Last chart is saved locally; not a trading signal."}</small>
+    <div className="vi-panel">
+      <div className="vi-section-heading">
+        <div><span className="vi-eyebrow">{ru ? "Последний график" : "Recent chart"}</span>
+          <h2>{resume ?? (ru ? "Выберите рынок" : "Choose a market")}</h2></div>
+        <a className="vi-action" href={exactHref ?? marketHref ?? "/veto-charts"}>
+          {ru ? "Открыть график" : "Open chart"} <ChartCandlestick size={17}/>
+        </a>
       </div>
-      <Link to={chartHref}>{ru?"Открыть график":"Open chart"}<ChartCandlestick size={18}/></Link>
-    </div>
-    <div className="vc-final-member__actions">
-      <div className="vc-final-member__section-head">
-        <strong>{ru?"Быстрые действия":"Quick actions"}</strong>
-        <span>{ru?"Никаких реальных ордеров":"No live orders"}</span>
-      </div>
-      <div className="vc-final-member__actions-grid">
-        {actions.map(({id,label,note,Icon})=>
-          <button type="button" key={id} onClick={()=>onSection(id)}>
-            <Icon size={21} aria-hidden="true"/>
-            <strong>{label}</strong>
-            <small>{note}</small>
-            <ArrowRight size={16} className="vc-final-member__arrow" aria-hidden="true"/>
-          </button>)}
-      </div>
-    </div>
-    <div className="vc-final-member__boundary"><LockKeyhole size={17} aria-hidden="true"/>
-      <span>{ru?"Реальная торговля закрыта. Баланс Paper и результаты показываются только по серверному журналу ниже.":
-        "Live trading is disabled. Paper equity and outcomes are shown only from the server ledger below."}</span>
+      <div className="vi-actions">{actions.map(({id, text}) =>
+        <button className="vi-action" key={id} type="button" onClick={() => onSection(id)}>{text} <ArrowUpRight size={14}/></button>)}</div>
     </div>
   </section>;
 }

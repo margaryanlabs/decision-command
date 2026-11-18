@@ -6,7 +6,7 @@ const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true
 
 export const Route = createFileRoute("/_shell/account")({
   head: () => ({ meta: [
-    { title: chartsProductSite?"VETO Charts — My Account":"Account — VETO" },
+    { title: chartsProductSite?"VETO Command Center | VETO Intelligence":"Account — VETO" },
     { name: "description", content: "Read-only Hyperliquid account state inside VETO: positions, orders and fills without execution permission." },
   ]}),
   component: AccountWorkspace,
