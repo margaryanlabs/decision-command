@@ -398,6 +398,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    if(activeRefreshRef.current===request)activeRefreshRef.current=null;
    if(request===generation.current)setLoading(false);
   }
+  // A rejected/timeout refresh must not infer a verified private ledger.
+  return null;
  },[embedded,initialRunId,ru]);
  useEffect(()=>{
   if(!supabase){void refresh();return;}
