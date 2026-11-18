@@ -33,7 +33,7 @@ export function VetoChartsMemberCommand({
     ?(exactHref&&lastInterval?lastSymbol+" · "+lastInterval.toUpperCase():lastSymbol)
     :null;
   const actions=[
-    {id:"bots",label:ru?"Мои Paper Bots":"My Paper Bots",
+    {id:"bots",label:ru?"Мои VETO Bots":"My VETO Bots",
       note:ru?"Статус, риск и серверные решения":"Status, risk and server decisions",Icon:Bot},
     {id:"journal",label:ru?"Торговый дневник":"Trading journal",
       note:ru?"Виртуальные исполнения и результаты":"Virtual fills and outcomes",Icon:BookOpen},
@@ -48,8 +48,8 @@ export function VetoChartsMemberCommand({
       <div className="vc-final-member__intro">
         <span className="vc-final-member__eyebrow">VETO CHARTS / ACCOUNT</span>
         <h2>{ru?"Мой рабочий штаб":"My command center"}</h2>
-        <p>{ru?"Личный доступ, Paper Bot, журнал и источники данных в одном месте.":
-          "Your access, Paper Bot, journal and data sources in one place."}</p>
+        <p>{ru?"Личный доступ, VETO Bot, журнал и источники данных в одном месте.":
+          "Your access, VETO Bot, journal and data sources in one place."}</p>
       </div>
       <div className="vc-final-member__access">
         <span><ShieldCheck size={15} aria-hidden="true"/>
