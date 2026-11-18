@@ -28,7 +28,8 @@ test("Professional Paper Bot supports real owner controls, risks, ledger and hyp
  assert.match(paper,/auth\.getUser\(\)/);
  assert.match(paper,/signInWithOtp/);
  assert.match(paper,/control\("START"\)/);
- assert.match(paper,/control\(run\.status==="RUNNING"\?"PAUSE":"RESUME"/);
+ assert.match(paper,/const action=run\.status==="RUNNING"\?"PAUSE":run\.status==="PAUSED"\?"RESUME":null/);
+ assert.match(paper,/if\(action\)void control\(action,run\.id\)/);
  assert.doesNotMatch(paper,/sendTransaction|placeOrder|executeRealTrade/);
 });
 test("Responsive styling retains authentic VETO design tokens and mobile chart",()=>{
@@ -40,7 +41,8 @@ test("Responsive styling retains authentic VETO design tokens and mobile chart",
 });
 
 test("VETO Paper exposes authentic research, never invented confidence or client build identity",()=>{
- assert.match(paper,/<h1 id="v75-title">PAPER BOT <small> \/ FORWARD ONLY<\/small>/);
+ assert.match(paper,/<h1 id="v75-title">PAPER BOT <small>\{ru\?" · без реальных ордеров":" · no live orders"\}<\/small>/);
+ assert.match(paper,/data-paper-diagnostics="optional"/);
  assert.match(paper,/ВИРТУАЛЬНО · PAPER ONLY/);
  assert.match(paper,/VETO \/ PAPER ENGINE/);
  assert.doesNotMatch(paper,/VETO \/ PAPER ENGINE 01/);
