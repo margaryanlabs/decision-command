@@ -1,5 +1,5 @@
 /**
- * VETO Charts · real prospective server Paper Bot.
+ * VETO Charts · real prospective server VETO Bot.
  * Every displayed quote/fill comes from the authenticated server ledger.
  * Public observer reads are real paper market observations, never backfills.
  */
@@ -187,7 +187,7 @@ function EquityPlot({run,ru}:{run:BotRun;ru:boolean}){
  </svg>;
 }
 
-/** VETO Auto Trade: forward-only autonomous Paper Bot. No hindsight or demonstration ledger. */
+/** VETO Auto Trade: forward-only autonomous VETO Bot. No hindsight or demonstration ledger. */
 export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false,initialRunId=null,chartReview=null,membershipPlan}:Props){
  const [observer,setObserver]=useState<BotRun|null>(null);
  // The public observer RPC can fail independently of the owner's dashboard.
@@ -562,8 +562,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
   // Verify the run is currently in this owner's server-validated list.
   if(!canRequestPaperVirtualControl(action,id,runs)){
    setError(ru
-    ?"Недопустимое состояние Paper Bot. Обновите подтверждённый личный журнал."
-    :"Invalid Paper Bot state. Refresh the verified private ledger.");
+    ?"Недопустимое состояние VETO Bot. Обновите подтверждённый личный журнал."
+    :"Invalid VETO Bot state. Refresh the verified private ledger.");
    return;
   }
   if(action==="START"&&!validAmount){setError("INVALID_VIRTUAL_CAPITAL");return;}
@@ -584,8 +584,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     formerOwner.current=null;setOwner(null);setRuns([]);
     setSelected("observer");setPicked(null);setReadUnavailable(true);
     setError(ru
-      ?"Аккаунт изменился или не подтверждён. Команда Paper Bot не отправлена."
-      :"Account changed or could not be verified. No Paper Bot command was sent.");
+      ?"Аккаунт изменился или не подтверждён. Команда VETO Bot не отправлена."
+      :"Account changed or could not be verified. No VETO Bot command was sent.");
     return;
    }
    // Only after owner verification can a mutation become uncertain.
@@ -658,8 +658,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    setReadUnavailable(true);
    setError(e instanceof Error&&e.message==="PAPER_READ_TIMED_OUT"
     ?(ru
-      ?"Результат команды Paper Bot неизвестен: сервер мог принять её до обрыва связи. Не повторяйте запуск; обновите журнал перед новым действием."
-      :"Paper Bot command outcome is unknown: the server may have accepted it before the connection timed out. Do not repeat START; refresh the ledger first.")
+      ?"Результат команды VETO Bot неизвестен: сервер мог принять её до обрыва связи. Не повторяйте запуск; обновите журнал перед новым действием."
+      :"VETO Bot command outcome is unknown: the server may have accepted it before the connection timed out. Do not repeat START; refresh the ledger first.")
     :formatV180PaperControlError(e instanceof Error?e.message:e,ru?"ru":"en"));
   }finally{
    controlInFlightRef.current=false;
@@ -674,7 +674,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    const {error:failure}=await supabase.auth.signInWithOtp({
     email:mail.trim(),options:{
       // Do not bypass the controlled public/login-only access gate through
-      // the Paper Bot's separate email entry surface.
+      // the VETO Bot's separate email entry surface.
       shouldCreateUser:!controlledAccountAccess,
       emailRedirectTo:window.location.origin+"/veto-charts",
     },
@@ -690,8 +690,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    aria-label={ru?"Закрыть":"Close"}/>}
   <section className="v74-at-panel" ref={paperPanelRef} tabIndex={-1} role={embedded?undefined:"dialog"} aria-modal={embedded?undefined:true} aria-labelledby="v75-title">
    <header className="v74-at-header"><div className="v74-at-breadcrumb">
-     <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>PAPER BOT</strong>
-    </div><div className="v74-at-header-right"><span className="v74-at-private">{ru?"ВИРТУАЛЬНО · PAPER ONLY":"VIRTUAL · PAPER ONLY"}</span>
+     <span>VETO</span><span>/</span><span>CHARTS</span><span>/</span><strong>VETO BOT</strong>
+    </div><div className="v74-at-header-right"><span className="v74-at-private">{ru?"МОДЕЛЬНЫЕ ИСПОЛНЕНИЯ":"MODELED EXECUTIONS"}</span>
      {!embedded&&<a className="v75-go-account" href={owner?"/account/?view=bots":controlledAccountAccess?"/login/":"/register/"}>
        <Bot size={14}/>{ru?(owner?"Мои боты":"Войти"):(owner?"My bots":"Sign in")}
      </a>}
@@ -701,18 +701,18 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    <div className="v74-at-scroll">
     <div className="v75-title-bar">
      <div><span>{ru?"VETO CHARTS · ВИРТУАЛЬНО":"VETO CHARTS · VIRTUAL"}</span>
-      <h1 id="v75-title">PAPER BOT <small>{ru?" · без реальных ордеров":" · no live orders"}</small></h1>
+      <h1 id="v75-title">VETO BOT <small>{ru?" · режим моделирования":" · model mode"}</small></h1>
       <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
      </div>
-     <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
+     <div className="v75-type-tabs"><span className="active"><Bot size={15}/> VETO BOT</span>
       <span className="locked"><LockKeyhole size={14}/>{ru?"РЕАЛЬНЫЕ ОРДЕРА":"LIVE ORDERS"} <small>{ru?"ЗАКРЫТО":"DISABLED"}</small></span></div>
     </div>
-    {membershipMilestone&&<section className="vc-commerce-paper-milestone" aria-label={ru?"Ваш прогресс Paper Trading":"Your Paper Trading progress"} data-charts-paper-milestone="verified">
-      <div><small>VETO / VERIFIED PAPER EXPERIENCE</small>
+    {membershipMilestone&&<section className="vc-commerce-paper-milestone" aria-label={ru?"Ваш прогресс VETO Bot":"Your VETO Bot progress"} data-charts-paper-milestone="verified">
+      <div><small>VETO / TRADING JOURNAL</small>
         <h3>{ru?"Первый рубеж исследования пройден":"Your first research milestone is complete"}</h3>
         <p>{ru
-         ?"В вашем личном серверном Paper-журнале зафиксировано как минимум три закрытых виртуальных исполнения. Это не реальные сделки и не показатель будущей прибыли. Pro пока не продаётся, но можно изучить будущие возможности."
-         :"Your personal server Paper ledger contains at least three closed virtual executions. These are not live trades or a prediction of future performance. Pro enrollment is not open, but you can explore the proposed capabilities."}</p>
+         ?"В торговом журнале сохранено как минимум три закрытых модельных исполнения. Это не реальные сделки и не показатель будущей прибыли. Pro пока не продаётся, но можно изучить будущие возможности."
+         :"Your trading journal contains at least three closed modeled executions. These are not live trades or a prediction of future performance. Pro enrollment is not open, but you can explore the proposed capabilities."}</p>
       </div>
       <a href="/pricing">{ru?"Посмотреть уровни VETO":"Explore VETO memberships"}<ChevronRight size={17}/></a>
      </section>}
@@ -756,8 +756,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
           setPicked(null);
         }}>{ru?"Показать Paper-журнал этого рынка":"Show same-market Paper ledger"}<ChevronRight size={14}/></button>}
       <small>{ru?
-        "Сценарий на графике не запускает Paper Bot, не изменяет стратегию и не создаёт сделку. Для доказанной цепочки Decision → Paper → Outcome потребуется отдельная серверная запись связи.":
-        "The chart scenario never starts a Paper Bot, changes a strategy, or creates a fill. A proven Decision → Paper → Outcome chain requires a persisted server-side link."}</small>
+        "Сценарий на графике не запускает VETO Bot, не изменяет стратегию и не создаёт сделку. Для доказанной цепочки Decision → Paper → Outcome потребуется отдельная серверная запись связи.":
+        "The chart scenario never starts a VETO Bot, changes a strategy, or creates a fill. A proven Decision → Paper → Outcome chain requires a persisted server-side link."}</small>
     </section>}
     <div className="v75-select-run">
      <button type="button" aria-pressed={selected==="observer"} onClick={()=>setSelected("observer")}>
@@ -773,7 +773,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      {runs.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id}
       onClick={()=>setSelected(r.id)}><Bot size={15}/>{r.symbol} / {r.strategy} <small>{r.status}</small></button>)}
      <button type="button" className="new" onClick={()=>setSettings(true)}><Settings2 size={15}/>
-       {ru?"Мой новый бот":"New Paper Bot"} <ChevronRight size={14}/></button>
+       {ru?"Мой новый бот":"New VETO Bot"} <ChevronRight size={14}/></button>
     </div>
     {observerUnavailable&&!readUnavailable&&<p className="veto-paper-public-unavailable"
       role="status" data-paper-observer="unverified">
@@ -792,7 +792,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     {error&&<p className="v75-paper-alert" role="alert">{error}</p>}
     {!run&&!loading&&<section className="veto-final-paper-empty" role="status"
       data-paper-empty-state={error?"unavailable":"no-verified-run"}
-      aria-label={ru?"Состояние Paper Bot":"Paper Bot state"}>
+      aria-label={ru?"Состояние VETO Bot":"VETO Bot state"}>
       <div className="veto-final-paper-empty__mark"><ShieldCheck size={21} aria-hidden="true"/>
        <span>PAPER / FORWARD ONLY</span></div>
       <h2>{error?
@@ -839,11 +839,11 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        title={!["RUNNING","PAUSED"].includes(run.status)?
         (ru?"Требуется проверка серверного статуса":"Server status needs review"):undefined}>
        {run.status==="RUNNING"?<Pause size={18}/>:<Play size={18}/>}
-       {run.status==="RUNNING"?(ru?"Пауза Paper Bot":"Pause Paper Bot"):
-        run.status==="PAUSED"?(ru?"Продолжить Paper Bot":"Resume Paper Bot"):
+       {run.status==="RUNNING"?(ru?"Пауза VETO Bot":"Pause VETO Bot"):
+        run.status==="PAUSED"?(ru?"Продолжить VETO Bot":"Resume VETO Bot"):
         (ru?"Проверить статус бота":"Review bot status")}
       </button>:<button type="button" className="v75-main-action" onClick={()=>setSettings(true)}>
-       <Play size={18}/>{ru?"Запустить мой Paper Bot":"Start My Paper Bot"}
+       <Play size={18}/>{ru?"Запустить мой VETO Bot":"Start My VETO Bot"}
       </button>}
       <button type="button" className="v75-reload" aria-label={ru?"Обновить Paper-журнал":"Refresh Paper ledger"} onClick={()=>void refresh(false,true)}><RefreshCw size={17}/></button>
       <span><ShieldCheck size={13}/>{ru?"Серверный журнал, а не анимация сделок":"Server ledger, not an animated fake track record"}</span>
@@ -855,8 +855,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
         (ru?"РИСК-СТОП · виртуальная позиция всё ещё открыта":
          "RISK HALT · virtual position remains open"):
         (readUnavailable||valuation.state==="UNVERIFIED_SNAPSHOT")?
-        (ru?"Серверная оценка Paper Bot не подтверждена":"Paper server valuation not verified"):
-        (ru?"Нет актуальной оценки Paper Bot":"No current Paper valuation")}</strong>
+        (ru?"Серверная оценка VETO Bot не подтверждена":"Paper server valuation not verified"):
+        (ru?"Нет актуальной оценки VETO Bot":"No current Paper valuation")}</strong>
       <span>{valuation.state==="RISK_HALTED_OPEN"?
        (ru?"После остановки бот не переоценивает открытую позицию. Последний PnL не является текущим, защитное закрытие не подтверждено.":
         "This risk-halted bot no longer marks its open position. The last PnL is historical; no protective close is confirmed."):
@@ -878,7 +878,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
       <div className="v75-engine-title">
        <div><small>{ru?"ПРОВЕРКА РЕШЕНИЙ":"DECISION REVIEW"}</small>
-        <strong>{ru?"Что известно о решении бота":"What the Paper Bot decision shows"}</strong>
+        <strong>{ru?"Что известно о решении бота":"What the VETO Bot decision shows"}</strong>
        </div><span className="v75-engine-build">{ru?"Только виртуальные исполнения":"Virtual executions only"}</span>
       </div>
       <div className="v75-engine-metrics">
@@ -908,24 +908,24 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        </div>
       </div>
       <div className="v75-engine-status"><ShieldCheck size={14}/>
-       {ru?"VETO анализирует сценарии, а сервер Paper Bot записывает только виртуальные исполнения. Реальные ордера не отправляются.":
-        "VETO studies scenarios. The Paper server records modeled executions only; no live orders are submitted."}
+       {ru?"VETO анализирует сценарии и ведёт журнал модельных исполнений. Биржевые ордера из этого режима не отправляются.":
+        "VETO monitors scenarios and logs modeled executions. This mode does not place exchange orders."}
       </div>
       <details className="v75-engine-technical" data-paper-diagnostics="optional">
        <summary>{ru?"Техническая диагностика и метод":"Technical diagnostics and method"}</summary>
        <div className="v75-engine-technical-body">
         <p><strong>{ru?"Протокол":"Protocol"}</strong> <code>{run&&hypothesis?hypothesis.id:"—"}</code></p>
-        <p><strong>{ru?"Движок":"Engine"}</strong> <code>VETO / PAPER ENGINE · FORWARD ONLY · RESEARCH ADAPTER</code></p>
+        <p><strong>{ru?"Движок":"Engine"}</strong> <code>VETO / FORWARD ENGINE · MODELED EXECUTIONS</code></p>
         <p><strong>{ru?"Источник":"Source"}</strong> {run
           ?(ru
-            ?"Серверная запись Paper · оценки и исполнения только виртуальные."
-            :"Paper server record · valuations and fills are virtual only.")
+            ?"Серверная запись · модельные оценки и исполнения."
+            :"Server record · modeled marks and fills.")
           :(ru
             ?"Серверная запись пока не получена · результатов нет."
             :"No server record received yet · no results available.")}</p>
         <p>{ru
-         ?"Точный venue, тип контракта и таймфрейм стратегии не удостоверены текущей записью Paper. Исследовательские индексы не означают измеренную точность."
-         :"Venue, contract type and strategy timeframe are not certified by this Paper record. Research identifiers are not measured confidence scores."}</p>
+         ?"Площадка, контракт и таймфрейм не подтверждены текущей серверной записью. Исследовательские индексы не означают измеренную точность."
+         :"Venue, contract type and timeframe are not certified by this model record. Research identifiers are not measured confidence scores."}</p>
        </div>
       </details>
     </section>
@@ -933,17 +933,17 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
       <h2>{run?.symbol??"BTC"} <span>/ USD</span> <small>5M</small></h2></div>
       <div><strong>{valuation.hasRecordedMark?fmt(run?.last_price):"—"}</strong>
-        <small>{alive?"SERVER PAPER MARK · RECENT":"LAST PAPER MARK · NOT LIVE"}</small></div>
+        <small>{alive?"SERVER MODEL MARK · RECENT":"LAST MODEL MARK · NOT LIVE"}</small></div>
      </div>
      <div className="veto-final-paper-market-identity" data-veto-paper-market-identity
-       aria-label={ru?"Идентичность рынка Paper Bot":"Paper Bot market identity"}>
+       aria-label={ru?"Идентичность рынка VETO Bot":"VETO Bot market identity"}>
        <span><strong>{ru?"Режим":"Mode"}</strong>
-         {ru?"Виртуальный Paper · без биржевых ордеров":"Virtual Paper · no exchange orders"}</span>
+         {ru?"Модельные исполнения · без биржевых ордеров":"Modeled executions · no exchange orders"}</span>
        <span><strong>{ru?"График-сравнение":"Reference chart"}</strong>
          {ru?"Отдельные свечи 5м; не таймфрейм серверной стратегии":
           "Independent 5m candles; not the server strategy timeframe"}</span>
        <span><strong>{ru?"Площадка / контракт":"Venue / contract"}</strong>
-         {ru?"Spot или perpetual не подтверждены записью Paper":
+         {ru?"Spot или perpetual не подтверждены текущей записью":
           "Spot or perpetual not verified by this Paper record"}</span>
      </div>
      {run?<MarketPlot run={run} bars={bars} onSelect={setPicked} selected={fill?.id??null} ru={ru}/>:
@@ -1020,16 +1020,16 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       ru={ru} runId={run.id} publicObserver={run.public_observer}
       ownerId={owner} authRevision={authRevision}/>}
     <footer className="v75-page-footer"><span>VETO / MARGARYAN LABS</span>
-     <span>{ru?"Серверный Paper Bot · виртуальные исполнения · никаких реальных ордеров":
-      "Forward server Paper Bot · modeled fills · no exchange orders"}</span>
+     <span>{ru?"VETO Bot · модельные исполнения · без биржевых ордеров":
+      "VETO Bot · modeled fills · no exchange orders"}</span>
     </footer>
    </div>
   </section>
   {settings&&<div className="v75-shade" onClick={()=>setSettings(false)}>
-   <section className="v75-drawer" ref={settingsDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Настройки Paper Bot":"Paper Bot settings"}
+   <section className="v75-drawer" ref={settingsDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Настройки VETO Bot":"VETO Bot settings"}
     onClick={e=>e.stopPropagation()}>
     <div className="v75-drawer-header"><div><small>VETO / STRATEGY CONTROL</small>
-      <h2>{ru?"Новый Paper Bot":"New Paper Bot"}</h2></div>
+      <h2>{ru?"Новый VETO Bot":"New VETO Bot"}</h2></div>
       <button type="button" aria-label={ru?"Закрыть настройки":"Close settings"} onClick={()=>setSettings(false)}><X size={19}/></button></div>
     <fieldset className="v75-select-group"><legend>{ru?"Рынок":"Market"}</legend><div className="v75-choice">
      {(["BTC","ETH","SOL"] as const).map(m=><button type="button" key={m}
@@ -1053,13 +1053,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
     <button type="button" className="v75-activate" disabled={!validAmount||busy||(Boolean(owner)&&readUnavailable)}
      onClick={()=>void control("START")}><Play size={17}/>{owner?(ru?"Запустить серверного бота":"Start server bot"):
       (ru?"Войти и запустить":"Sign in to start")}</button>
-    <p>{ru?"Бот работает по минутному серверному расписанию. Модельные Paper-сделки не являются биржевыми исполнениями.":
-     "Runs on a server schedule. Modeled Paper fills are not exchange executions."}</p>
+    <p>{ru?"Бот работает по серверному расписанию. Модельные сделки не отправляются на биржу.":
+     "Runs on a server schedule. Modeled fills are not exchange executions."}</p>
    </section></div>}
   {authDialog&&<div className="v75-shade" onClick={()=>setAuthDialog(false)}>
-   <section className="v75-login" ref={authDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Вход в Paper-аккаунт":"Paper account sign-in"} onClick={e=>e.stopPropagation()}>
+   <section className="v75-login" ref={authDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={ru?"Вход в VETO Charts":"VETO Charts sign-in"} onClick={e=>e.stopPropagation()}>
     <button className="close" type="button" aria-label={ru?"Закрыть вход":"Close sign-in"} onClick={()=>setAuthDialog(false)}><X size={18}/></button>
-    <KeyRound size={27}/><h2>{ru?"Вход в Paper-аккаунт":"Paper account sign-in"}</h2>
+    <KeyRound size={27}/><h2>{ru?"Вход в VETO Charts":"VETO Charts sign-in"}</h2>
     <p>{controlledAccountAccess?
       (ru?"Выполните вход существующего пользователя в кабинете VETO по коду из письма. Отдельные magic-link переходы здесь временно закрыты.":
         "Use the existing-account email code in VETO's login page. Unverified magic-link redirects are disabled here."):

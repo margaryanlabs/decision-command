@@ -1,16 +1,14 @@
 /** VETO Charts Membership / standalone consumer product. Paid access is not active. */
 import {useEffect,useState} from "react";
 import {ArrowRight,ArrowUpRight,BookOpen,Check,ChevronRight,CircleHelp,
- Globe2,LockKeyhole,ShieldCheck,Sparkles,Users,ChartCandlestick,Bot,CreditCard} from "lucide-react";
-import {CHARTS_PLANS,chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
+ Globe2,LockKeyhole,ShieldCheck,Sparkles,Users,ChartCandlestick,Bot,CreditCard,Wallet} from "lucide-react";
+import {chartsPriceUsd,type ChartsBillingCycle,type ChartsPlanId} from "@/domain/veto-charts-commerce";
 import {availableChartsStorefrontPlans,parseChartsCheckoutAvailability,
  type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
-import {chartsContextCopy,CHARTS_CONTEXT_LAUNCH_STATE} from "@/domain/veto-charts-context-tiers";
 import {useI18n} from "@/lib/i18n";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
-import "./veto-charts-v178-context-depth.css";
 
 type PlanView={id:ChartsPlanId;name:string;description:string;features:string[];status:string};
 type Copy={
@@ -31,27 +29,27 @@ type Copy={
 const C:Record<"ru"|"en",Copy>={
  ru:{
   nav:"Тарифы",enter:"Войти",home:"Графики",academy:"Академия",
-  kicker:"VETO / MEMBERSHIP · ПРЕДВАРИТЕЛЬНЫЙ ПРОСМОТР",
+  kicker:"VETO / MEMBERSHIP",
   heroA:"Наблюдай рынок.",heroB:"Принимай решения",heroC:"с доказательствами.",
-  heroBody:"Больше, чем терминал с графиками: рыночный контекст, проверка гипотез, риск и честный Paper Trading. Начинай бесплатно. Исследуй глубже, когда это действительно необходимо.",
+  heroBody:"Больше, чем терминал с графиками: рыночный контекст, проверка гипотез, риск и управление стратегиями. Начинай бесплатно. Исследуй глубже, когда это действительно необходимо.",
   seePlans:"Сравнить тарифы",heroNote:"Без обещаний доходности · Без обязательной подписки",
-  preview:"КОНЦЕПЦИЯ ПРОДУКТА",diagramTitle:"DECISION WORKFLOW",diagramSub:"Сначала факты. Затем решение.",diagramNote:"Схема интерфейса · не живые котировки",
-  steps:["Наблюдай","Проверяй","Решай","Paper","Измеряй"],
+  preview:"VETO / DECISION ENGINE",diagramTitle:"DECISION WORKFLOW",diagramSub:"Сначала факты. Затем решение.",diagramNote:"Иллюстрация процесса принятия решений",
+  steps:["Наблюдай","Проверяй","Решай","Действуй","Измеряй"],
   values:[
    {name:"Доказательства вместо шума",body:"Источники, закрытые свечи и данные, известные на момент анализа."},
    {name:"Риск до прогноза",body:"Инвалидация гипотезы и бюджет риска — часть решения."},
-   {name:"Результат под проверкой",body:"Forward Paper и журнал помогают учиться на реальных наблюдениях."},
+   {name:"Результат под проверкой",body:"Журнал решений и аналитика помогают учиться на реальных наблюдениях."},
   ],
-  pricingKicker:"MEMBERSHIP / FOUR LEVELS",pricingTitle:"Выбирай глубину исследования.",
-  pricingBody:"Планируемые тарифы VETO Charts. Платные функции откроются только после проверки готовности продукта и безопасной оплаты.",
+  pricingKicker:"MEMBERSHIP / FOUR LEVELS",pricingTitle:"Четыре уровня. Одна система VETO.",
+  pricingBody:"Выбирай от графиков и аналитики до интеллектуальных ботов и HELIX Bot.",
   monthly:"Месяц",yearly:"Год",annualNote:"2 месяца бесплатно",
   perMonth:"/ мес.",perYear:"/ год",proLabel:"ОСНОВНОЙ ПЛАН",
-  includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Начать с Free",paidNote:"Оплата пока недоступна",
+  includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Смотреть возможности",paidNote:"Смотреть возможности",
   plans:[
    {id:"FREE",name:"Free",description:"Первое знакомство с VETO",features:["Открытые графики и рыночные данные","Публичные исследования и Academy","Базовый контекст рынка","Демо-возможности по мере готовности"],status:"ДОСТУПЕН"},
    {id:"PLUS",name:"Plus",description:"Исследования с системой",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"ПЛАНИРУЕТСЯ"},
-   {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","Серверный Paper Bot / результаты"],status:"ПЛАНИРУЕТСЯ"},
-   {id:"RESEARCH",name:"Research",description:"Исследовательский контур",features:["Всё из Pro","Расширенная аналитика и лимиты","Глубокое исследование данных","API — отдельным релизом"],status:"В БУДУЩЕМ"},
+   {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","VETO Bot и торговый журнал"],status:"ПЛАНИРУЕТСЯ"},
+    {id:"HELIX",name:"HELIX Bot",description:"Интеллектуальный торговый бот VETO",features:["HELIX Command Center","Адаптивный анализ рынка","Risk Mandate и управление капиталом","Биржевые подключения и история решений"],status:"PRIVATE"},
   ],
   foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"Первые 100. Не зрители — соавторы.",
   foundingBody:"Мы готовим специальную программу для первых 100 платящих участников. Предложение Pro по особой цене на первые 12 месяцев, доступ к обратной связи и статус Founding Member. Без вымышленных очередей и пожизненных скидок.",
@@ -59,7 +57,7 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Pro по стартовой цене первые 12 месяцев","Значок Founding Member после оплаты","Ранний доступ к проверенным функциям","Обратная связь напрямую команде"],
   foundingCta:"Начать бесплатно",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Понятно, за что платишь.",
-  compareNote:"✓ — базовый уровень тарифа; ● — планируемое расширение. Это схема будущего доступа, а не подтверждение запуска каждой функции.",
+  compareNote:"✓ — базовые возможности; ● — расширенные возможности тарифа. Фактический доступ определяется аккаунтом.",
   features:[
    {name:"Графики и базовые рыночные данные",access:["✓","✓","✓","✓"]},
    {name:"Публичная Academy",access:["✓","✓","✓","✓"]},
@@ -67,8 +65,8 @@ const C:Record<"ru"|"en",Copy>={
    {name:"Базовый риск / стоп / инвалидация",access:["✓","✓","✓","✓"]},
    {name:"Полная Decision Card / сохраняемый Risk Budget",access:["—","●","●","●"]},
    {name:"AI Context / Challenge Engine",access:["—","—","●","●"]},
-   {name:"Paper Bot / Strategy Lab, расширенные",access:["—","—","●","●"]},
-   {name:"Глубокие исследования / API",access:["—","—","—","●"]},
+   {name:"VETO Bots / Strategy Lab",access:["—","—","●","●"]},
+   {name:"HELIX Bot / Risk Mandate",access:["—","—","—","●"]},
   ],
   founderKicker:"ЛИЧНО ОТ ОСНОВАТЕЛЯ",
   founderQuote:"Мы не продаём уверенность. Мы создаём инструменты, чтобы её проверять.",
@@ -79,34 +77,34 @@ const C:Record<"ru"|"en",Copy>={
    {q:"Можно ли пользоваться графиками бесплатно?",a:"Да. Публичные графики и доступные открытые материалы остаются бесплатными. Личные возможности могут требовать подтверждённый аккаунт."},
    {q:"Когда откроется оплата?",a:"После проверки отдельного Charts Supabase, платежей, безопасности, почты и правил возврата. Здесь нет действующего платного checkout."},
    {q:"Founding Access — это пожизненная скидка?",a:"Нет. Предполагается специальная цена Pro на первые 12 месяцев. Будущие условия продления должны быть показаны до первой оплаты."},
-   {q:"Paper Bot гарантирует доход?",a:"Нет. Виртуальные сделки фиксируются для изучения стратегий и отличаются от реальной торговли. Результаты не гарантируют будущую прибыль."},
+   {q:"HELIX Bot гарантирует доход?",a:"Нет. Ни одна торговая стратегия не гарантирует прибыль. Риск потери капитала сохраняется."},
   ],
   disclaimerTitle:"Риски остаются реальными.",
   disclaimer:"VETO Charts — исследовательский инструмент, не инвестиционная рекомендация и не обещание прибыли. Цены и платные возможности являются предварительными и могут измениться до запуска.",
  },
  en:{
   nav:"Membership",enter:"Sign in",home:"Charts",academy:"Academy",
-  kicker:"VETO / MEMBERSHIP · PREVIEW",
+  kicker:"VETO / MEMBERSHIP",
   heroA:"Observe the market.",heroB:"Make decisions",heroC:"with evidence.",
-  heroBody:"More than a charting terminal: market context, hypothesis challenges, risk and honest Paper Trading. Start free. Go deeper when your research demands it.",
+  heroBody:"More than a charting terminal: market context, hypothesis challenges, risk and trading workflows. Start free. Go deeper when your research demands it.",
   seePlans:"Compare memberships",heroNote:"No promised returns · Free to start",
-  preview:"PRODUCT CONCEPT",diagramTitle:"DECISION WORKFLOW",diagramSub:"Facts first. Decisions second.",diagramNote:"Interface illustration · not live market quotes",
-  steps:["Observe","Challenge","Decide","Paper","Measure"],
+  preview:"VETO / DECISION ENGINE",diagramTitle:"DECISION WORKFLOW",diagramSub:"Facts first. Decisions second.",diagramNote:"Decision workflow illustration",
+  steps:["Observe","Challenge","Decide","Act","Measure"],
   values:[
    {name:"Evidence, not noise",body:"Sources, closed candles and data known at the time of analysis."},
    {name:"Risk before forecasts",body:"Invalidation and a risk budget belong to every decision."},
-   {name:"Outcomes under review",body:"Forward Paper and journals let you learn from observed results."},
+   {name:"Outcomes under review",body:"Decision history and journals let you learn from observed results."},
   ],
-  pricingKicker:"MEMBERSHIP / FOUR LEVELS",pricingTitle:"Choose your research depth.",
-  pricingBody:"Proposed VETO Charts tiers. Paid features open only after product readiness and secure payment checks.",
+  pricingKicker:"MEMBERSHIP / FOUR LEVELS",pricingTitle:"Four levels. One VETO system.",
+  pricingBody:"Choose from charts and analysis to intelligent bots and HELIX Bot.",
   monthly:"Monthly",yearly:"Annual",annualNote:"Two months free",
   perMonth:"/ month",perYear:"/ year",proLabel:"CORE MEMBERSHIP",
-  includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Start with Free",paidNote:"Paid checkout not open",
+  includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Explore features",paidNote:"Explore features",
   plans:[
    {id:"FREE",name:"Free",description:"Get to know VETO",features:["Open charts and market data","Public research and Academy","Basic market context","Demo tools as available"],status:"AVAILABLE"},
    {id:"PLUS",name:"Plus",description:"Research with structure",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLANNED"},
-   {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","Server Paper Bot / outcome review"],status:"PLANNED"},
-   {id:"RESEARCH",name:"Research",description:"Systematic research",features:["Everything in Pro","Extended analytics and limits","Deeper research evidence","API as a separate future release"],status:"FUTURE"},
+   {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","VETO Bot and trading journal"],status:"PLANNED"},
+    {id:"HELIX",name:"HELIX Bot",description:"VETO intelligent trading bot",features:["HELIX Command Center","Adaptive market intelligence","Risk Mandate and capital controls","Exchange connections and decision history"],status:"PRIVATE"},
   ],
   foundingKicker:"FOUNDING CIRCLE / EARLY MEMBERS",foundingTitle:"The first 100. Not spectators — co-builders.",
   foundingBody:"We are designing an early member program for the first 100 paying members: a special Pro price for the first 12 months, a feedback channel and Founding Member status. No fake waitlists or lifetime discount claims.",
@@ -114,7 +112,7 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Introductory Pro pricing for year one","Founding badge after confirmed payment","Early access to verified capabilities","Direct feedback to the product team"],
   foundingCta:"Start free",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Know what you're paying for.",
-  compareNote:"✓ — baseline tier scope; ● — proposed expansion. This is a plan design, not proof that every feature has launched.",
+  compareNote:"✓ — core features; ● — advanced membership features. Actual access is determined by your account.",
   features:[
    {name:"Charts and basic market data",access:["✓","✓","✓","✓"]},
    {name:"Public Academy",access:["✓","✓","✓","✓"]},
@@ -122,8 +120,8 @@ const C:Record<"ru"|"en",Copy>={
    {name:"Basic risk / stop / invalidation",access:["✓","✓","✓","✓"]},
    {name:"Full Decision Card / saved Risk Budget",access:["—","●","●","●"]},
    {name:"AI Context / Challenge Engine",access:["—","—","●","●"]},
-   {name:"Extended Paper Bot / Strategy Lab",access:["—","—","●","●"]},
-   {name:"Deep research / API",access:["—","—","—","●"]},
+   {name:"VETO Bots / Strategy Lab",access:["—","—","●","●"]},
+   {name:"HELIX Bot / Risk Mandate",access:["—","—","—","●"]},
   ],
   founderKicker:"A NOTE FROM THE FOUNDER",
   founderQuote:"We're not here to sell certainty. We're here to help you test it.",
@@ -134,18 +132,17 @@ const C:Record<"ru"|"en",Copy>={
    {q:"Can I use charts for free?",a:"Yes. Open charts and available public materials stay free. Personal tools can require a verified account."},
    {q:"When can I pay?",a:"Only after independent Charts Supabase, payment, security, email and refund checks. There is no active paid checkout on this page."},
    {q:"Is Founding Access a lifetime price?",a:"No. The concept offers a Pro launch price for the first 12 months. Renewal terms must be disclosed before payment."},
-   {q:"Does Paper Bot guarantee returns?",a:"No. Recorded virtual trades support strategy research, not live-trading promises. Past results do not guarantee future outcomes."},
+   {q:"Does HELIX Bot guarantee returns?",a:"No trading system guarantees profit. Trading carries risk of capital loss."},
   ],
   disclaimerTitle:"Market risk is real.",
   disclaimer:"VETO Charts is a research tool, not personal investment advice or a profit guarantee. Paid capabilities and prices are provisional and may change before release.",
  }
 };
-const STAGES=["OBSERVE","CHALLENGE","DECIDE","PAPER","MEASURE"] as const;
+const STAGES=["OBSERVE","CHALLENGE","DECIDE","EXECUTE","MEASURE"] as const;
 export function VetoChartsMembership(){
  const {locale:preferred,setLocale}=useI18n();
  const locale:"ru"|"en"=preferred==="ru"?"ru":"en";
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
- const [contextPlan,setContextPlan]=useState<ChartsPlanId>("FREE");
  const [signedIn,setSignedIn]=useState(false);
  const [paymentsReady,setPaymentsReady]=useState(false);
  const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<EnabledChartsCheckoutPlan>>([]);
@@ -182,8 +179,8 @@ export function VetoChartsMembership(){
  // A HELIX-only launch is not a Charts Plus/Pro storefront launch.
  const pricingDescription=chartsCheckoutReady
   ?(ru
-    ?"Сейчас к оформлению доступны только: "+chartsCheckoutPlans.join(", ")+". Все остальные планы остаются предварительными. Продление оплачивается вручную."
-    :"Available for purchase now: "+chartsCheckoutPlans.join(", ")+". All other tiers remain proposals. Renewals require a new manual payment.")
+    ?"К оформлению доступны: "+chartsCheckoutPlans.join(", ")+". Остальные уровни можно изучить в кабинете."
+    :"Available to purchase: "+chartsCheckoutPlans.join(", ")+". Explore other memberships in your account.")
   :t.pricingBody;
  function switchLocale(){
   const next=ru?"en":"ru";setLocale(next);
@@ -193,7 +190,7 @@ export function VetoChartsMembership(){
   <div className="vc-money-ticker"><span><i aria-hidden="true"/> VETO CHARTS / MARGARYAN LABS</span><span>EXPLAIN <b>·</b> CHALLENGE <b>·</b> DECIDE</span></div>
   <header className="vc-money-nav">
    <a className="vc-money-logo" href="/" aria-label="VETO Charts"><img src="/veto-mark.svg" width={36} height={36} alt=""/><span><strong>VETO</strong><small>CHARTS</small></span></a>
-   <nav aria-label={ru?"Навигация VETO Charts":"VETO Charts navigation"}><a href="/veto-charts">{t.home}</a><a href="/eye-lite">Eye Lite</a><a href="/account?view=bots">Paper Bot</a><a href="/academy">{t.academy}</a><a href="/community">{ru?"Сообщество":"Community"}</a><a href="#vc-money-plans">{t.nav}</a></nav>
+   <nav aria-label={ru?"Навигация VETO Charts":"VETO Charts navigation"}><a href="/veto-charts">{t.home}</a><a href="/eye-lite">Eye Lite</a><a href="/account?view=bots">VETO Bots</a><a href="/account?view=exchange">{ru?"Биржи":"Exchanges"}</a><a href="/academy">{t.academy}</a><a href="/community">{ru?"Сообщество":"Community"}</a><a href="#vc-money-plans">{t.nav}</a></nav>
    <div className="vc-money-nav-actions">
     <button type="button" onClick={switchLocale} className="vc-money-lang" aria-label={ru?"Switch to English":"Переключить на русский"}><Globe2 size={16}/>{locale.toUpperCase()}</button>
     <a className="vc-money-account" href={accountPath}>{signedIn?(ru?"Кабинет":"Account"):t.enter}<ArrowUpRight size={15}/></a>
@@ -201,8 +198,8 @@ export function VetoChartsMembership(){
   </header>
   <nav className="vc156-pricing-mobile-nav vc-final-pricing-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
     <a href="/veto-charts"><ChartCandlestick size={17} aria-hidden="true"/>{ru?"Терминал":"Terminal"}</a>
-    <a href="/account?view=bots"><Bot size={17} aria-hidden="true"/>Paper Bot</a>
-    <a href="/eye-lite"><Globe2 size={17} aria-hidden="true"/>Eye Lite</a>
+    <a href="/account?view=bots"><Bot size={17} aria-hidden="true"/>VETO Bots</a>
+    <a href="/eye-lite"><Globe2 size={17} aria-hidden="true"/>Eye Lite</a><a href="/account?view=exchange"><Wallet size={17} aria-hidden="true"/>{ru?"Биржи":"Exchanges"}</a>
     <a href="#vc-money-plans" aria-current="location"><CreditCard size={17} aria-hidden="true"/>{t.nav}</a>
   </nav>
   <main>
@@ -219,7 +216,7 @@ export function VetoChartsMembership(){
      <small className="vc-money-note"><ShieldCheck size={15}/>{t.heroNote}</small>
     </div>
     <div className="vc-money-terminal">
-     <div className="vc-money-terminal-top"><span><i aria-hidden="true"/> VETO / RESEARCH SYSTEM</span><small>VIEW 01 / 05</small></div>
+     <div className="vc-money-terminal-top"><span><i aria-hidden="true"/> VETO / DECISION SYSTEM</span><small>VIEW 01 / 05</small></div>
      <div className="vc-money-terminal-inside">
       <div className="vc-money-terminal-eyebrow">{t.preview}<span>V / 01</span></div>
       <h2>{t.diagramTitle}</h2><p>{t.diagramSub}</p>
@@ -232,7 +229,7 @@ export function VetoChartsMembership(){
        <path d="M6 147 C55 143 93 94 131 110 S213 150 264 107 S356 116 405 75 S468 85 515 32" fill="none" stroke="#bd849d" strokeWidth="2.4" strokeLinecap="round"/>
        <circle cx="405" cy="75" r="6" stroke="#dbb0c3" strokeWidth="2" fill="#34202b"/>
        <circle cx="515" cy="32" r="5" fill="#c99bb0"/>
-       <text x="8" y="16" fill="#8c8791" fontSize="10" letterSpacing="2">ILLUSTRATION / NOT LIVE QUOTES</text>
+       <text x="8" y="16" fill="#8c8791" fontSize="10" letterSpacing="2">DECISION WORKFLOW / CONCEPT</text>
       </svg>
       <div className="vc-money-flow">{STAGES.map((stage,i)=><div key={stage}><small>0{i+1}</small><strong>{t.steps[i]}</strong><span>{stage}</span></div>)}</div>
      </div>
@@ -252,91 +249,29 @@ export function VetoChartsMembership(){
      </div>
     </div>
     <div className="vc-money-grid">{t.plans.map((plan,i)=>{
-     const amount=chartsPriceUsd(plan.id,cycle),free=plan.id==="FREE",pro=plan.id==="PRO";
+     const helix=plan.id==="HELIX";
+     const amount=chartsPriceUsd(plan.id,helix?"monthly":cycle),free=plan.id==="FREE",pro=plan.id==="PRO";
      const canCheckout=paymentsReady&&availablePlans.includes(plan.id as "PLUS"|"PRO"|"HELIX");
-     const checkoutPath="/billing?plan="+plan.id+"&cycle="+cycle;
+     const checkoutPath="/billing?plan="+plan.id+"&cycle="+(helix?"monthly":cycle);
       const next=canCheckout
        ?signedIn?checkoutPath:accountPath+"?returnTo="+encodeURIComponent(checkoutPath)
-       :accountPath;
-     const monthlyEquivalent=cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
-     return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")}>
-      <div className="vc-money-plan-top">{pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
+       :helix?"/account?view=bots":accountPath;
+     const monthlyEquivalent=!helix&&cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
+     return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")+(helix?" vc-money-plan-helix":"")} data-veto-helix-tier={helix?"true":undefined}>
+      <div className="vc-money-plan-top">{helix?<span><Sparkles size={13}/> VETO / PRIVATE</span>:pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
       <header><small>/ 0{i+1}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):plan.status}</span></header>
-      <h3>{plan.name}</h3><p>{plan.description}</p>
-      <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{cycle==="annual"?t.perYear:t.perMonth}</span></div>
+      <h3 id={helix?"vc-money-helix-title":undefined}>{plan.name}</h3><p>{plan.description}</p>{helix&&<svg className="vc-helix-plan-art" viewBox="0 0 320 74" aria-hidden="true" focusable="false"><path className="vc-helix-wave vc-helix-wave-one" d="M0 37 C40 -7 80 -7 120 37 S200 81 240 37 S280 -7 320 37"/><path className="vc-helix-wave vc-helix-wave-two" d="M0 37 C40 81 80 81 120 37 S200 -7 240 37 S280 81 320 37"/><path className="vc-helix-wave-fine" d="M20 37 H300"/></svg>}
+      <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{helix||cycle==="monthly"?t.perMonth:t.perYear}</span></div>
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
       <a className="vc-money-plan-button" href={free?"/veto-charts":next}>
-       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):t.paidCta}
+       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):t.paidCta}
        <ArrowRight size={16}/></a>
       <div className="vc-money-plan-note"><LockKeyhole size={13}/>
-       {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):t.paidNote}</div>
+       {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):helix?(ru?"Отдельный план · помесячно":"Dedicated monthly plan"):t.paidNote}</div>
      </article>;
     })}</div>
-   </section>
-
-   {/* HELIX is a separate independently gated private research programme,
-       not a fifth Charts tier and not part of the PLUS/PRO checkout. */}
-   <section className="vc-money-helix-separate" aria-labelledby="vc-money-helix-title"
-     data-helix-storefront="independent-research-preview">
-    <div className="vc-money-helix-copy">
-     <span className="vc-money-kicker"><LockKeyhole size={15} aria-hidden="true"/>
-      HELIX PRIVATE / VETO
-     </span>
-     <h2 id="vc-money-helix-title">HELIX Private
-      <span className="vc-money-helix-price">{"$"+CHARTS_PLANS.HELIX.monthlyUsd} <small>{ru?"/ месяц":"/ month"}</small></span>
-     </h2>
-     <p>{ru
-      ?"Отдельная премиальная исследовательская программа, не часть тарифов Free, Plus, Pro или Research. HELIX не исполняет реальные сделки. Доходность не подтверждена независимыми испытаниями."
-      :"Independent premium research programme, not part of Free, Plus, Pro or Research. HELIX does not execute live trades. Returns have not been independently validated."}</p>
-     <small className="vc-money-helix-status">
-      <ShieldCheck size={15} aria-hidden="true"/>
-      {availablePlans.includes("HELIX")
-       ?(ru?"Сервер разрешает оформление HELIX отдельно. Оплата разовая за период, без автосписаний.":"Server permits HELIX checkout independently. One-time payment per period, no automatic charges.")
-       :(ru?"Планируемая стоимость · продажа HELIX пока закрыта. Founding HELIX — отдельное предложение, не активный тариф.":"Proposed price · HELIX sales are not open. Founding HELIX is a separate proposal, not an active tier.")}
-     </small>
-    </div>
-    <a className="vc-money-helix-link"
-      href={signedIn?"/account?view=bots":accountPath+"?returnTo="+encodeURIComponent("/account?view=bots")}>
-     {ru?"Подробнее о HELIX":"Explore HELIX"}<ArrowRight size={17} aria-hidden="true"/>
-    </a>
-   </section>
-
-   <section className="vc-money-context-depth" aria-labelledby="vc-money-context-depth-title"
-     data-v178-context-packaging="proposal">
-    <span className="vc-money-kicker">VETO / CONTEXT DEPTH · PROPOSAL</span>
-    <h2 id="vc-money-context-depth-title">{ru?
-      "Что именно VETO объясняет на каждом тарифе":
-      "What VETO explains at each membership level"}</h2>
-    <p className="vc-money-context-intro">{ru?
-      "Разница не в сокрытии риска: все видят биржу, время котировки, пробелы данных и причины отказа от сделки. Платная глубина — дополнительные проверки, персональная память, стратегия и автоматизация.":
-      "Risk is never paywalled: every tier shows source, quote time, data gaps and why a trade is withheld. Paid depth means more checks, personal history, strategy research and automation."}</p>
-    <div className="vc-money-context-tabs" role="group"
-      aria-label={ru?"Показать контекст тарифа":"Show context for plan"}>
-     {t.plans.map(plan=><button type="button" key={plan.id}
-       aria-pressed={contextPlan===plan.id}
-       onClick={()=>setContextPlan(plan.id)}>{plan.name}</button>)}
-    </div>
-    <p className="vc-money-context-status" role="status">
-     {CHARTS_CONTEXT_LAUNCH_STATE[contextPlan]==="FUTURE_NOT_AVAILABLE"?
-       (ru?"Research пока не продаётся. Функции ниже — исследовательская дорожная карта.":
-        "Research is not for sale. The capabilities below are a research roadmap."):
-      CHARTS_CONTEXT_LAUNCH_STATE[contextPlan]==="EXISTING_OR_PARTIAL"?
-       (ru?"Бесплатный базовый контекст — целевое поведение; конкретные источники и инструменты могут быть недоступны.":
-        "Free baseline is the intended experience; some feeds and tools may still be unavailable."):
-       (ru?"Предварительное содержание тарифа. Права подписки и функции не включаются этим экраном.":
-        "Proposed tier scope only. This screen grants no subscription privileges or activated features.")}
-    </p>
-    <div className="vc-money-context-list">
-     {chartsContextCopy(contextPlan,locale).map(item=><article key={item.id}>
-       <strong>{item.label}</strong><p>{item.description}</p>
-     </article>)}
-    </div>
-    <p className="vc-money-context-trust"><ShieldCheck size={16}/>
-     {ru?"Честность данных, причины WAIT, признаки устаревания и предупреждения о риске доступны на всех уровнях. Реальные котировки, исследовательские стратегии и платёжные возможности требуют отдельной проверки готовности.":
-      "Data provenance, WAIT reasons, stale quotes and risk warnings belong to every tier. Live feeds, research protocols and paid services require separate readiness checks."}
-    </p>
    </section>
 
    <section className="vc-money-founding" aria-labelledby="vc-money-founding-title">

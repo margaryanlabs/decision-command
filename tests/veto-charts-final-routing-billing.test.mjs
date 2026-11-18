@@ -80,16 +80,16 @@ test("standard bot cards cannot impersonate four live strategies or overflow nar
 });
 
 
-test("pricing mobile route uses four touch-safe destinations and the locked VETO palette",()=>{
+test("pricing mobile route uses five touch-safe destinations and the locked VETO palette",()=>{
  const pricing=read("src/components/charts/veto-charts-membership.tsx");
  const css=read("src/components/charts/veto-charts-membership-brand.css");
  const begin=pricing.indexOf('<nav className="vc156-pricing-mobile-nav vc-final-pricing-nav"');
  const end=pricing.indexOf("</nav>",begin);
  assert.ok(begin>0&&end>begin,"mobile pricing navigation is available");
  const nav=pricing.slice(begin,end);
- assert.equal((nav.match(/<a /g)||[]).length,4);
+ assert.equal((nav.match(/<a /g)||[]).length,5);
  for(const dest of ['href="/veto-charts"','href="/account?view=bots"',
-                    'href="/eye-lite"','href="#vc-money-plans"']){
+                    'href="/eye-lite"','href="/account?view=exchange"','href="#vc-money-plans"']){
   assert.ok(nav.includes(dest),dest+" is reachable");
  }
  assert.match(nav,/aria-current="location"/);

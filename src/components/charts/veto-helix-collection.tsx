@@ -28,28 +28,28 @@ function HelixMotif(){return <svg className="vhx-helix-art" viewBox="0 0 364 170
   </svg>;}
 
 const en={
-  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"Research protocols, one private system. Your actual Paper Bot is below.",
-  paper:"Open general Paper Bot",details:"About the strategy",standardNote:"This is a research protocol, not a separately running bot. Returns have not been independently validated. The action below opens your existing general Paper Bot.",explore:"Explore HELIX",back:"Back to collection",
-  private:"HELIX / PRIVATE PROGRAM",heading:"The system behind every decision.",
+  eyebrow:"VETO / TRADING SYSTEMS",collection:"VETO Bots",lead:"Four strategy approaches and the flagship HELIX Bot. Open your workspace to manage VETO Bot.",
+  paper:"Open VETO Bot",details:"Explore strategy",standardNote:"Strategy profile within the VETO ecosystem. Open the VETO Bot workspace to review available controls and history.",explore:"Explore HELIX Bot",back:"Back to collection",
+  private:"HELIX / PRIVATE BOT",heading:"The system behind every decision.",
   body:"Multiple research hypotheses, one risk policy, and a complete chain from evidence to outcome.",
-  research:"Research preview",monthly:"per month · proposed",
+  research:"FLAGSHIP SYSTEM",monthly:"per month",
   access:"Review membership",venues:"Exchange infrastructure",connect:"View connections",
-  legacy:"Current paper strategies",warning:"No independently validated returns. No live orders. HELIX execution has not launched.",
-  proof:"Evidence trail",proofText:"An attributable HELIX decision → paper fill → outcome history is not yet available.",
+  legacy:"VETO strategy collection",warning:"Trading involves risk. Bot and exchange access depend on your enabled account capabilities.",
+  proof:"Decision history",proofText:"Explore the HELIX decision and event records available for your account.",
   capacity:"Maximum unique members in year one",none:"No reserved or occupied seat count is claimed.",
-  footer:"Your existing server Paper Bot and actual recorded results remain available below this catalogue.",
+  footer:"Your VETO Bot workspace is accessible below this collection.",
 };
 const ruCopy={
-  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"Каталог исследовательских протоколов и HELIX Private. Действующий Paper Bot — ниже.",
-  paper:"Открыть общий Paper Bot",details:"О стратегии",standardNote:"Это исследовательский протокол, а не отдельный запущенный бот. Доходность не подтверждена. Кнопка ниже открывает существующий общий Paper Bot.",explore:"Исследовать HELIX",back:"Назад в коллекцию",
-  private:"HELIX / ЗАКРЫТАЯ ПРОГРАММА",heading:"За каждым решением — система.",
+  eyebrow:"VETO / TRADING SYSTEMS",collection:"Боты VETO",lead:"Четыре торговые стратегии и наш флагман HELIX Bot. Управление VETO Bot — в рабочей панели ниже.",
+  paper:"Открыть VETO Bot",details:"Подробнее о стратегии",standardNote:"Стратегия из каталога VETO. Откройте рабочую панель VETO Bot для доступных настроек и истории решений.",explore:"Открыть HELIX Bot",back:"Назад в коллекцию",
+  private:"HELIX / PRIVATE BOT",heading:"За каждым решением — система.",
   body:"Несколько исследовательских гипотез, единая политика риска и проверяемая цепочка от данных до результата.",
-  research:"Исследовательский прототип",monthly:"в месяц · планируемая цена",
+  research:"ФЛАГМАНСКАЯ СИСТЕМА",monthly:"в месяц",
   access:"Условия участия",venues:"Биржевая инфраструктура",connect:"Посмотреть подключения",
-  legacy:"Доступные Paper-стратегии",warning:"Доходность не подтверждена независимыми тестами. Реальные ордера выключены. HELIX ещё не исполняет сделки.",
-  proof:"История доказательств",proofText:"Связанная история HELIX: решение → Paper-сделка → результат — пока не создана.",
+  legacy:"Стратегии VETO",warning:"Торговля сопряжена с риском. Доступные режимы бота и бирж определяются вашим аккаунтом.",
+  proof:"История решений",proofText:"Решения и события HELIX, доступные вашему аккаунту.",
   capacity:"Лимит уникальных участников в первый год",none:"Количество занятых мест не показываем без подтверждённого серверного учёта.",
-  footer:"Ниже расположен действующий серверный Paper Bot с настоящими записями виртуальных сделок.",
+  footer:"Рабочая панель VETO Bot расположена ниже.",
 };
 const stages=[
   {label:"SCOUT",detail:"Market structure and sources",icon:Radar},
@@ -62,29 +62,29 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
   const [selectedStandardBot,setSelectedStandardBot]=useState<HelixBotId|null>(null);
   const selectedProtocol=HELIX_BOT_CATALOG.find(b=>b.id===selectedStandardBot&&b.category==="STANDARD_PAPER");
   const t=ru?ruCopy:en;
-  return <section className="vhx-root" aria-label={t.collection} data-helix-research-preview>
+  return <section className="vhx-root" aria-label={t.collection} data-helix-bot-collection>
     <header className="vhx-topline">
       <div><span className="vhx-eyebrow"><CircleDot size={12}/>{t.eyebrow}</span>
         <h2>{view==="collection"?t.collection:"HELIX PRIVATE"}</h2>
         <p>{view==="collection"?t.lead:t.heading}</p>
       </div>
-      <div className="vhx-topmeta"><span>RESEARCH / 001</span><span>PRIVATE BETA</span></div>
+      <div className="vhx-topmeta"><span>VETO / BOTS</span><span>HELIX / PRIVATE</span></div>
     </header>
     {view==="collection"?<>
       <article className="vhx-feature" aria-labelledby="vhx-helix-name">
         <div className="vhx-feature-copy">
-          <div className="vhx-feature-top"><span className="vhx-private-code"><LockKeyhole size={13}/> VETO / PRIVATE SYSTEM 001</span><span className="vhx-stage">ACCESS NOT OPEN</span></div>
-          <div className="vhx-feature-title"><span>THE ADAPTIVE ALPHA ENGINE</span><h3 id="vhx-helix-name">HELIX<span className="vhx-trademark">™</span></h3></div>
+          <div className="vhx-feature-top"><span className="vhx-private-code"><LockKeyhole size={13}/> VETO / PRIVATE SYSTEM 001</span><span className="vhx-stage">HELIX BOT</span></div>
+          <div className="vhx-feature-title"><span>VETO / ADAPTIVE DECISION ENGINE</span><h3 id="vhx-helix-name">HELIX<span className="vhx-trademark">™</span></h3></div>
           <p>{t.body}</p>
           <div className="vhx-feature-foot">
             <button type="button" className="vhx-primary" onClick={()=>setView("private")}>{t.explore}<ArrowUpRight size={17}/></button>
             <span className="vhx-honest"><Shield size={14}/>{t.research}</span>
           </div>
         </div>
-        <div className="vhx-feature-visual"><span className="vhx-art-supra">VETO / ENGINE ARCHITECTURE</span>
-          <HelixMotif/><span className="vhx-art-serial">HΞ / 001 — SYSTEM DESIGN</span></div>
+        <div className="vhx-feature-visual"><span className="vhx-art-supra">VETO / SYSTEM ARCHITECTURE</span>
+          <HelixMotif/><span className="vhx-art-serial">HΞ / 001 — HELIX BOT</span></div>
       </article>
-      <div className="vhx-section-head"><div><span>01 / PROTOCOLS</span><h3>{t.legacy}</h3></div><span>PAPER ONLY</span></div>
+      <div className="vhx-section-head"><div><span>01 / PROTOCOLS</span><h3>{t.legacy}</h3></div><span>STRATEGY PROFILES</span></div>
       <div className="vhx-bot-grid">
         {HELIX_BOT_CATALOG.filter(b=>b.category==="STANDARD_PAPER").map((b,i)=><button className="vhx-bot" type="button"
           key={b.id} onClick={()=>setSelectedStandardBot(old=>old===b.id?null:b.id)}
@@ -97,7 +97,7 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
         </button>)}
       </div>
       {selectedProtocol?<section className="vhx-selected-strategy" id="vhx-standard-strategy-info" aria-live="polite">
-        <span>{ru?"ИССЛЕДОВАТЕЛЬСКИЙ ПРОТОКОЛ":"RESEARCH PROTOCOL"} · {selectedProtocol.protocol}</span>
+        <span>{ru?"ТОРГОВАЯ СТРАТЕГИЯ":"TRADING STRATEGY"} · {selectedProtocol.protocol}</span>
         <h4>{selectedProtocol.label}</h4>
         <p>{t.standardNote}</p>
         <button type="button" className="vhx-primary" onClick={onPaper}>{t.paper}<ArrowRight size={15}/></button>
@@ -106,7 +106,7 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
       <button className="vhx-back" type="button" onClick={()=>setView("collection")}><ArrowLeft size={15}/>{t.back}</button>
       <div className="vhx-private-detail">
         <div className="vhx-private-heading"><span className="vhx-eyebrow"><LockKeyhole size={13}/>{t.private}</span>
-          <h3>HELIX<span> / PRIVATE</span></h3><p>{t.body}</p></div>
+          <h3>HELIX<span> BOT / PRIVATE</span></h3><p>{t.body}</p></div>
         <div className="vhx-detail-main">
           <div className="vhx-stage-grid">{stages.map((s,i)=><div className="vhx-stage-item" key={s.label}>
             <span>{String(i+1).padStart(2,"0")} / {s.label}</span><s.icon size={23}/><strong>{s.detail}</strong>
@@ -119,7 +119,11 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
             <p>{t.capacity}</p><button type="button" className="vhx-primary" onClick={onMembership}>{t.access}<ArrowRight size={16}/></button>
           </aside>
         </div>
-        <div className="vhx-subgrid">
+        <nav className="vhx-private-quick-actions" aria-label={ru?"Управление HELIX Bot":"HELIX Bot controls"}>
+           <button type="button" className="vhx-primary" onClick={()=>document.getElementById("vhx-risk-mandate")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}><Shield size={16}/>{ru?"Настройки риска HELIX":"HELIX risk settings"}</button>
+           <button type="button" className="vhx-quiet" onClick={onExchange}><Wallet size={16}/>{ru?"Подключения бирж":"Exchange connections"}<ArrowRight size={15}/></button>
+         </nav>
+         <div className="vhx-subgrid">
           <div className="vhx-information"><span><FlaskConical size={17}/>{t.proof}</span><p>{t.proofText}</p>
             <small>{t.none}</small></div>
           <div className="vhx-information"><span><Wallet size={17}/>{t.venues}</span>
@@ -128,7 +132,7 @@ export function VetoHelixCollection({ru,onMembership,onExchange,onPaper}:Props){
             <button type="button" className="vhx-quiet" onClick={onExchange}>{t.connect}<ArrowRight size={14}/></button>
           </div>
         </div>
-        <VetoHelixRiskMandate ru={ru}/>
+        <div id="vhx-risk-mandate"><VetoHelixRiskMandate ru={ru}/></div>
         <VetoHelixCommandCenter ru={ru}/>
       </div>
     </>}

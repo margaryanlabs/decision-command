@@ -645,10 +645,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-side-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
               <nav className="vc111-side-nav" aria-label="Разделы личного кабинета">
                 <button type="button" data-active={tab==="overview"} aria-pressed={tab==="overview"} onClick={()=>setTab("overview")}><LayoutDashboard size={18}/>Обзор</button>
-                <button type="button" data-active={tab==="bots"} aria-pressed={tab==="bots"} onClick={()=>setTab("bots")}><Bot size={18}/>Paper Bots</button>
+                <button type="button" data-active={tab==="bots"} aria-pressed={tab==="bots"} onClick={()=>setTab("bots")}><Bot size={18}/>VETO Bots</button>
                 <button type="button" data-active={tab==="watch"} aria-pressed={tab==="watch"} onClick={()=>setTab("watch")}><BellRing size={18}/>Watch Center</button>
                 <button type="button" data-active={tab==="watchlist"} aria-pressed={tab==="watchlist"} onClick={()=>setTab("watchlist")}><Bookmark size={18}/>Мои рынки <span>{favoriteItems.length}</span></button>
-                <button type="button" data-active={tab==="journal"} aria-pressed={tab==="journal"} onClick={()=>setTab("journal")}><BookOpen size={18}/>Дневник Paper</button>
+                <button type="button" data-active={tab==="journal"} aria-pressed={tab==="journal"} onClick={()=>setTab("journal")}><BookOpen size={18}/>Торговый журнал</button>
                 <button type="button" data-active={tab==="quant"} aria-pressed={tab==="quant"} onClick={()=>setTab("quant")}><FlaskConical size={18}/>Strategy Lab</button>
                 <button type="button" data-active={tab==="exchange"} aria-pressed={tab==="exchange"} onClick={()=>setTab("exchange")}><Wallet size={18}/>Мои биржи</button>
                 <button type="button" data-active={tab==="membership"} aria-pressed={tab==="membership"} onClick={()=>setTab("membership")}><CreditCard size={18}/>Подписка</button>
@@ -706,14 +706,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
                     if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
                      window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
-              </Suspense>:<p className="vc111-empty-hint">Личный серверный Paper Ledger доступен после входа по email.</p>}
+              </Suspense>:<p className="vc111-empty-hint">Личный журнал доступен после входа по email.</p>}
               <details className="v187-account-details" data-v187-account-details>
                 <summary>{member?.locale==="en"?"My activity, saved markets and account details":"Моя история, рынки и детали кабинета"}</summary>
                 <div className="v187-account-details-content">
               <div className="vc110-welcome" data-v172-workspace="focused">
                 <span>VETO / PERSONAL WORKSPACE</span>
                 <h3>Обзор</h3>
-                <p>Рынки, Paper Bot и журнал — всё для продолжения работы.</p>
+                <p>Рынки, VETO Bot и журнал — всё для продолжения работы.</p>
               </div>
               <section className="vc111-resume" aria-label="Продолжить работу">
                 <div className="vc111-resume-copy">
@@ -744,14 +744,14 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   <ChartCandlestick size={20}/><strong>Графики</strong>
                   <span>Рынки и анализ</span><ChevronRight size={16}/></Link>
                 <button type="button" className="vc110-shortcut" onClick={()=>setTab("bots")}>
-                  <Bot size={20}/><strong>Paper Bot</strong>
+                  <Bot size={20}/><strong>VETO Bot</strong>
                   <span>Стратегии и сделки</span><ChevronRight size={16}/></button>
                 <button type="button" className="vc110-shortcut" onClick={()=>setTab("watch")}>
                   <BellRing size={20}/><strong>Наблюдение</strong>
                   <span>Watch Center</span><ChevronRight size={16}/></button>
                 <button type="button" className="vc110-shortcut" onClick={()=>setTab("journal")}>
                   <BookOpen size={20}/><strong>Дневник</strong>
-                  <span>История Paper</span><ChevronRight size={16}/></button>
+                  <span>История решений</span><ChevronRight size={16}/></button>
               </div>
               {favoriteItems.length>0&&<div className="vc111-favorites-preview">
                 <div className="vc111-section-label"><strong>ВАШИ РЫНКИ</strong><button type="button" onClick={()=>setTab("watchlist")}>Все рынки <ArrowRight size={13}/></button></div>
@@ -762,16 +762,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 <button type="button" onClick={()=>setTab("membership")}><CreditCard size={16}/> Подписка и платежи <ArrowRight size={15}/></button>
                 <button type="button" onClick={()=>setTab("profile")}><Settings2 size={16}/> Настройки <ArrowRight size={15}/></button>
               </div>
-            </div></details></div>:tab==="bots"?<section className="vc125-bots" aria-label="Paper Bot Command Center">
+            </div></details></div>:tab==="bots"?<section className="vc125-bots" aria-label="VETO Bot Command Center">
               <header className="vc125-bots-head">
-                <div><small>VETO / AUTONOMOUS RESEARCH</small><h3>Paper Bots</h3>
-                <p>Управление виртуальными стратегиями на основе подлинных серверных наблюдений. Реальных ордеров нет.</p></div>
-                <span><LockKeyhole size={15}/> Real trading закрыт</span>
+                <div><small>VETO / BOT COMMAND CENTER</small><h3>VETO Bots</h3>
+                <p>Торговые стратегии, HELIX Bot, параметры риска и история решений.</p></div>
+                <button type="button" onClick={()=>setTab("exchange")}><Wallet size={16}/> Мои биржи <ArrowRight size={15}/></button>
               </header>
               <div className="vc-ex-bot-integration-cta">
-                <span><Link2 size={18}/> Real Trading · Exchange Connections</span>
-                <p>Подключения Binance, Bybit, OKX и подготовка перехода Paper → Real.
-                  Реальное исполнение до отдельной сертификации выключено.</p>
+                <span><Link2 size={18}/> EXCHANGE COMMAND · API</span>
+                <p>Binance, Bybit, OKX — управление API-подключениями, статусами доступа и журналом ордеров.</p>
                 <button type="button" onClick={()=>setTab("exchange")}>Мои биржи <ArrowRight size={15}/></button>
               </div>
               <VetoHelixCollection ru={member?.locale!=="en"}
@@ -781,10 +780,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                    block:"start"
                  })}/>
               <div id="vc-helix-existing-paper">
-              {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Paper Bot…</p>}>
+              {member?<Suspense fallback={<p className="vc111-empty-hint">Загружаем VETO Bot…</p>}>
                 <VetoAutoPaperLive key={member.user.id} ru={member.locale!=="en"} embedded
                   initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
-              </Suspense>:<p className="vc111-empty-hint">Для личных серверных ботов нужен подтверждённый email-аккаунт. Telegram-вход не предоставляет право управления Paper Ledger.</p>}
+              </Suspense>:<p className="vc111-empty-hint">Для управления ботами нужен подтверждённый email-аккаунт. Вход через Telegram здесь не используется.</p>}
               </div>
             </section>:tab==="membership"?<section className="vc172-membership" aria-label="Подписка">
               <div className="vc111-panel-heading"><span><CreditCard size={21}/></span>
@@ -797,7 +796,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoChartsWatchCenter/>
             </Suspense>:tab==="journal"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем торговый дневник…</p>}>
               {member?<VetoChartsPaperJournal userId={member.user.id}/>:
-                <div className="vc111-empty-hint">Для личного журнала Paper Bot войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
+                <div className="vc111-empty-hint">Для личного торгового журнала войдите по email. Сессия Telegram в этом разделе пока не поддерживается.</div>}
             </Suspense>:tab==="quant"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Quant Lab…</p>}>
               <VetoChartsQuantLab/>
             </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
