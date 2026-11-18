@@ -172,7 +172,7 @@ export function VetoChartsLanding(){
       <nav className="vc86-nav" aria-label={ru?"Основная навигация VETO Charts":"VETO Charts main navigation"}>
         <Link to="/veto-charts"><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
         <Link to="/eye-lite"><Globe2 size={15}/>Eye Lite</Link>
-        <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
+        <a href="/account?view=bots"><Bot size={15}/>VETO Bot</a>
         <Link to="/academy"><BookOpen size={15}/>{ru?"Академия":"Academy"}</Link>
         <Link to="/community"><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
         <Link to="/pricing"><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
@@ -187,7 +187,7 @@ export function VetoChartsLanding(){
     </header>
     <nav className="vc156-mobile-nav vc-final-mobile-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
       <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
-      <a href="/account?view=bots"><Bot size={17}/>Paper Bot</a>
+      <a href="/account?view=bots"><Bot size={17}/>VETO Bot</a>
       <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
       <Link to="/academy"><BookOpen size={17}/>{ru?"Академия":"Academy"}</Link>
       <Link to="/community"><Users size={17}/>{ru?"Сообщество":"Community"}</Link>
@@ -342,7 +342,7 @@ export function VetoChartsLanding(){
         </div>
         <div className="vc-final-private-grid">
           <article className="vc-final-private-card">
-            <span className="vc-final-card-label"><Bot size={17}/> PAPER BOT <b>VIRTUAL</b></span>
+            <span className="vc-final-card-label"><Bot size={17}/> VETO BOT <b>VIRTUAL</b></span>
             <h3>{ru?"Решение → виртуальная сделка → результат":"Decision → modeled fill → outcome"}</h3>
             <p>{ru?"Наблюдай серверный Paper-журнал, риск, историю запусков и причины отказа. Реальные ордера отключены.":"Inspect the server Paper ledger, risk, run history and reasons for refusing trades. Live orders are disabled."}</p>
             <div className="vc208-paper-sequence" aria-label={ru?"Последовательность Paper: решение, моделирование, проверка":"Paper journey: decision, modeling, review"}>
@@ -350,7 +350,7 @@ export function VetoChartsLanding(){
               <div className="vc208-paper-node"><small>02 / VIRTUAL</small><ChartCandlestick size={19} aria-hidden="true"/><span>{ru?"Виртуальный запуск":"Modeled run"}</span></div>
               <div className="vc208-paper-node"><small>03 / OUTCOME</small><ShieldCheck size={19} aria-hidden="true"/><span>{ru?"Риск и результат":"Risk & outcome"}</span></div>
             </div>
-            <div className="vc-final-card-foot"><span>FORWARD PAPER · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>MODELED EXECUTIONS · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть VETO Bot":"Open VETO Bot"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
             <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>PRIVATE RESEARCH</b></span>
