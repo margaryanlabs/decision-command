@@ -180,7 +180,7 @@ html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro{
 @media(max-width:900px){
  .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav,
  html[data-veto-charts-glass="true"] .vc-money .vc156-pricing-mobile-nav.vc-final-pricing-nav{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   gap:3px;padding:6px 8px;overflow:visible;
   background:#101114;border-bottom:1px solid #303139;
  }
