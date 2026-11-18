@@ -1109,6 +1109,7 @@ test("Paper bot frontstage uses human-readable language and keeps research IDs i
  assert.match(paper,/VETO \/ PAPER ENGINE · FORWARD ONLY · RESEARCH ADAPTER/);
  assert.match(paper,/What the Paper Bot decision shows/);
  assert.match(paper,/Venue, contract type and strategy timeframe are not certified/);
+ assert.match(paper,/No server record received yet · no results available/);
  assert.doesNotMatch(paper,/hypothesis\.id\+" · "/);
  assert.doesNotMatch(paper,/<span className="v75-engine-build">FORWARD ONLY/);
  assert.match(css,/\.v75-engine-technical summary\{[\s\S]*?min-height:48px/);
