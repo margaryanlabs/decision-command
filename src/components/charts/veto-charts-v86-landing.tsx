@@ -362,7 +362,7 @@ export function VetoChartsLanding(){
               <div className="vc209-exec-node"><small>03 / OUTCOME</small><strong>{ru?"Результат и журнал":"Outcome review"}</strong><span>{ru?"Риск, издержки, история":"Risk, costs, history"}</span></div>
             </div>
             <div className="vc209-exec-note"><ShieldCheck size={15} aria-hidden="true"/>{ru?"Текущий бот выполняет симуляцию. LIVE-ордера не активированы.":"Current bot operates in simulation. LIVE orders are not enabled."}</div>
-            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/bots">{ru?"Открыть ботов":"Open bots"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/charts-bots">{ru?"Открыть ботов":"Open bots"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
             <span className="vc-final-card-label"><Bot size={17}/> HELIX PRIVATE <b>TRADING BOT</b></span>
