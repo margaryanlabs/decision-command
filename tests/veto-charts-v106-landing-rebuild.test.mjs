@@ -102,8 +102,8 @@ test("final landing explains Evidence, risk, Paper and HELIX without invented pe
  assert.match(landing,/WAIT \/ NO TRADE/);
  assert.match(landing,/ILLUSTRATION · NOT LIVE/);
  assert.match(landing,/нет доказанного преимущества/i);
- assert.match(landing,/FORWARD PAPER · NO LIVE ORDERS/);
- assert.match(landing,/CHECKOUT DISABLED/);
+ assert.match(landing,/DECISION → MODEL → OUTCOME/);
+ assert.match(landing,/HELIX BOT · PRIVATE/);
  assert.match(landing,/href="\/account\?view=bots"/);
  assert.match(landing,/href:"\/account\?view=exchange"/);
  assert.match(landing,/href:"\/account\?view=journal"/);
