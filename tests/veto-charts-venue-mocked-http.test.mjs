@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import * as crypto from "node:crypto";
+import * as net from "node:net";
 import ts from "typescript";
 import {normalizeSpotOrderProgress} from "../src/domain/veto-charts-spot-order-state.ts";
 import {
@@ -25,9 +26,10 @@ assert.deepEqual((compiled.diagnostics??[]).filter(d=>d.category===ts.Diagnostic
 
 const known={
  "node:crypto":crypto,
+ "node:net":net,
  "@tanstack/react-start/server-only":{},
- "../domain/veto-charts-spot-order-state":{normalizeSpotOrderProgress},
- "../domain/veto-charts-spot-order-create-outcome":{
+ "../domain/veto-charts-spot-order-state.ts":{normalizeSpotOrderProgress},
+ "../domain/veto-charts-spot-order-create-outcome.ts":{
   classifyBybitSpotCreateCode,classifyOkxSpotCreateCode,
  },
 };

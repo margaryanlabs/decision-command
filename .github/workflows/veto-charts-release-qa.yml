@@ -11,6 +11,7 @@ on:
       # main, and must not silently skip the Chromium release gate.
       - "feature/veto-charts-*"
       - "feat/veto-charts-*"
+      - "feat/veto-intelligence-*"
       - "integration/veto-charts-*"
       - "audit/veto-charts-*"
       # Active consumer release candidates, not only historical feature stacks.
@@ -32,6 +33,7 @@ on:
       - "src/routes/api.payments.now.*"
       - "supabase/functions/veto-chart-paper-worker/**"
       - "supabase/migrations/**"
+      - "supabase/charts-migrations/**"
       - "docs/charts-release/sql-proposals/**"
       - "scripts/prepare-charts-render-preview.mjs"
       - "tests/veto-charts-*.mjs"
