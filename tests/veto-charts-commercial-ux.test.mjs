@@ -76,20 +76,21 @@ test("standalone Render charts router exposes membership and static pricing fall
  }
 });
 
-test("HELIX remains independent and intentionally gated in pricing",()=>{
+test("HELIX Bot is the fourth visual plan while server-only checkout remains gated",()=>{
  const member=readFileSync(new URL("../src/components/charts/veto-charts-membership.tsx",import.meta.url),"utf8");
  const brand=readFileSync(new URL("../src/components/charts/veto-charts-membership-brand.css",import.meta.url),"utf8");
- assert.match(member,/data-helix-storefront="independent-research-preview"/);
- assert.match(member,/aria-labelledby="vc-money-helix-title"/);
- assert.match(member,/availablePlans\.includes\("HELIX"\)/);
- assert.match(member,/CHARTS_PLANS\.HELIX\.monthlyUsd/);
- assert.match(member,/encodeURIComponent\("\/account\?view=bots"\)/);
- assert.match(member,/HELIX does not execute live trades/);
- assert.match(member,/Отдельная премиальная исследовательская программа/);
- assert.doesNotMatch(member,/["']\/billing\?plan=HELIX/);
- assert.match(brand,/\.vc-money \.vc-money-helix-link\{[\s\S]*?min-height:48px/);
- assert.match(brand,/@media\(max-width:700px\)\{[\s\S]*?\.vc-money \.vc-money-helix-separate\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
- assert.doesNotMatch(brand,/\.vc-money \.vc-money-helix-separate\{[^}]*overflow-x:hidden/);
+ assert.match(member,/id:"HELIX",name:"HELIX Bot"/);
+ assert.doesNotMatch(member,/id:"RESEARCH",name:"Research"/);
+ assert.match(member,/data-veto-helix-tier=\{helix\?/);
+ assert.match(member,/chartsPriceUsd\(plan\.id,helix\?"monthly":cycle\)/);
+ assert.match(member,/availablePlans\.includes\(plan\.id/);
+ assert.match(member,/helix\?"\/account\?view=bots":accountPath/);
+ assert.match(member,/id=\{helix\?"vc-money-helix-title":undefined\}/);
+ assert.doesNotMatch(member,/vc-money-context-depth|data-v178-context-packaging/);
+ assert.doesNotMatch(member,/data-helix-storefront="independent-research-preview"/);
+ assert.match(brand,/\.vc-money \.vc-money-plan-helix\{/);
+ assert.match(brand,/\.vc-money \.vc-helix-plan-art\{/);
+ assert.match(brand,/@media\(prefers-reduced-motion:reduce\)/);
 });
 
 test("checkout keeps light labels legible on Burgundy instead of legacy salmon",()=>{
