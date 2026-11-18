@@ -13,7 +13,7 @@ const labels: Record<V168Reason, {ru:string; en:string}> = {
   INCOMPLETE_HISTORY: {ru:"Недостаточно истории",en:"Not enough history"},
   INVALID_OR_GAPPED_CANDLES: {ru:"Пропуск или ошибка свечей",en:"Invalid or gapped candles"},
   UNCLOSED_OR_STALE_BARS: {ru:"Свечи не закрыты или устарели",en:"Bars not closed or stale"},
-  REGIME_NOT_UPTREND: {ru:"Режим не подходит",en:"Regime not eligible"},
+  REGIME_NOT_UPTREND: {ru:"Стратегии нужен восходящий режим",en:"Strategy requires an uptrend"},
   VOLATILITY_OUTSIDE_RESEARCH_RANGE: {ru:"Волатильность вне диапазона исследования",en:"Volatility outside research range"},
   NO_ADAPTIVE_TREND_CONFIRMATION: {ru:"Нет подтверждения трендового входа",en:"Trend recovery not confirmed"},
   NO_CONFIRMED_BREAKOUT: {ru:"Пробой не подтверждён",en:"Breakout not confirmed"},
@@ -139,8 +139,9 @@ export function VetoChartsV168StrategyResearch({results,ru,receipts}:{
         </div>
         <div className="v190-data-strip">
           <div><span>{ru?"РЕЖИМ":"REGIME"}</span><strong>{regimeLabel(active.regime,ru)}</strong></div>
-          <div><span>{ru?"ЗАКРЫТИЕ":"CLOSE"}</span><strong>
-            {active.observationClose===null?"—":formatVetoPrice(active.observationClose)}</strong></div>
+          <div><span>{ru?"ЗАКРЫТИЕ 4H":"4H CLOSE"}</span><strong>
+            {active.observationClose===null?"—":formatVetoPrice(active.observationClose)}</strong>
+            {active.fourHourClosedAt!==null&&<small>{at(active.fourHourClosedAt)}</small>}</div>
           <div><span>{ru?"ATR / ЦЕНА":"ATR / PRICE"}</span><strong>
             {volatility===null?"—":volatility.toFixed(2)+"%"}</strong></div>
         </div>
