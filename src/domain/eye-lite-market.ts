@@ -43,7 +43,7 @@ export function parseVerifiedEyeMarketReport(input:unknown,now=Date.now()):EyeMa
  if(stamp===0||v["markets"].length===0||
     (mode==="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&v["status"]!=="PARTIAL"))return null;
  const seen=new Set<string>();
- const validNumber=(n:unknown)=>typeof n==="number"&&Number.isFinite(n);
+ const validNumber=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n);
  for(const item of v["markets"]){
    if(!item||typeof item!=="object"||Array.isArray(item))return null;
    const m=item as Record<string,unknown>;
