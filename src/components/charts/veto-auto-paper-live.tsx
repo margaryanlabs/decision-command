@@ -916,9 +916,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        <div className="v75-engine-technical-body">
         <p><strong>{ru?"Протокол":"Protocol"}</strong> <code>{run&&hypothesis?hypothesis.id:"—"}</code></p>
         <p><strong>{ru?"Движок":"Engine"}</strong> <code>VETO / PAPER ENGINE · FORWARD ONLY · RESEARCH ADAPTER</code></p>
-        <p><strong>{ru?"Источник":"Source"}</strong> {ru
-          ?"Последняя подтверждённая серверная запись · оценки и исполнения только виртуальные."
-          :"Last verified server ledger entry · valuations and fills are virtual only."}</p>
+        <p><strong>{ru?"Источник":"Source"}</strong> {run
+          ?(ru
+            ?"Серверная запись Paper · оценки и исполнения только виртуальные."
+            :"Paper server record · valuations and fills are virtual only.")
+          :(ru
+            ?"Серверная запись пока не получена · результатов нет."
+            :"No server record received yet · no results available.")}</p>
         <p>{ru
          ?"Точный venue, тип контракта и таймфрейм стратегии не удостоверены текущей записью Paper. Исследовательские индексы не означают измеренную точность."
          :"Venue, contract type and strategy timeframe are not certified by this Paper record. Research identifiers are not measured confidence scores."}</p>
