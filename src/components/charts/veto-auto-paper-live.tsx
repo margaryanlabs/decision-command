@@ -700,8 +700,8 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
    </header>
    <div className="v74-at-scroll">
     <div className="v75-title-bar">
-     <div><span>VETO CHARTS / FORWARD PAPER</span>
-      <h1 id="v75-title">PAPER BOT <small> / FORWARD ONLY</small></h1>
+     <div><span>{ru?"VETO CHARTS · ВИРТУАЛЬНО":"VETO CHARTS · VIRTUAL"}</span>
+      <h1 id="v75-title">PAPER BOT <small>{ru?" · без реальных ордеров":" · no live orders"}</small></h1>
       <p>{headline}. {ru?"Бот наблюдает рынок, принимает решения и записывает виртуальные исполнения на сервере.":"The bot observes prices and records modeled fills on the server."}</p>
      </div>
      <div className="v75-type-tabs"><span className="active"><Bot size={15}/> PAPER BOT</span>
@@ -767,7 +767,7 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
       className="v75-public-arena-agent" key={r.id}
       aria-pressed={selected==="public:"+r.id}
       onClick={()=>{setSelected("public:"+r.id);setPicked(null);}}>
-      <Activity size={15}/>{hypothesisMeta[r.strategy]?.id??"PAPER"} · {strategies[r.strategy]??r.strategy}
+      <Activity size={15}/>{strategies[r.strategy]??r.strategy}
       <small>{r.status}</small>
      </button>)}
      {runs.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id}
@@ -877,13 +877,13 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
      </div>}
     <section className="v75-engine-panel" aria-label="VETO paper engine diagnostics">
       <div className="v75-engine-title">
-       <div><small>VETO / PAPER ENGINE</small>
-        <strong>{ru?"Решения под контролем доказательств":"Evidence-governed autonomous paper"}</strong>
-       </div><span className="v75-engine-build">FORWARD ONLY · RESEARCH ADAPTER</span>
+       <div><small>{ru?"ПРОВЕРКА РЕШЕНИЙ":"DECISION REVIEW"}</small>
+        <strong>{ru?"Что известно о решении бота":"What the Paper Bot decision shows"}</strong>
+       </div><span className="v75-engine-build">{ru?"Только виртуальные исполнения":"Virtual executions only"}</span>
       </div>
       <div className="v75-engine-metrics">
        <div><span>{ru?"Гипотеза":"Hypothesis"}</span>
-        <strong>{run&&hypothesis?hypothesis.id+" · "+(ru?hypothesis.ru:hypothesis.en):"—"}</strong>
+        <strong>{run&&hypothesis?(ru?hypothesis.ru:hypothesis.en):"—"}</strong>
         <small>{run?(hypothesis?(ru?hypothesis.ruleRu:hypothesis.ruleEn):
           (ru?"Протокол не подтверждён записью сервера":"Unrecognized server strategy protocol")):
           (ru?"Сначала нужен серверный Paper-запуск":"Awaiting a server Paper run")}</small>
@@ -908,9 +908,22 @@ export function VetoAutoPaperLive({ru,onClose,initialSymbol="BTC",embedded=false
        </div>
       </div>
       <div className="v75-engine-status"><ShieldCheck size={14}/>
-       {ru?"VETO Python Engine: исследовательская система. Бумажные сделки исполняет отдельный проверяемый Paper-адаптер.":
-        "The Python VETO engine is research-only; this test agent uses a separate audited Paper-admission adapter."}
+       {ru?"VETO анализирует сценарии, а сервер Paper Bot записывает только виртуальные исполнения. Реальные ордера не отправляются.":
+        "VETO studies scenarios. The Paper server records modeled executions only; no live orders are submitted."}
       </div>
+      <details className="v75-engine-technical" data-paper-diagnostics="optional">
+       <summary>{ru?"Техническая диагностика и метод":"Technical diagnostics and method"}</summary>
+       <div className="v75-engine-technical-body">
+        <p><strong>{ru?"Протокол":"Protocol"}</strong> <code>{run&&hypothesis?hypothesis.id:"—"}</code></p>
+        <p><strong>{ru?"Движок":"Engine"}</strong> <code>VETO / PAPER ENGINE · FORWARD ONLY · RESEARCH ADAPTER</code></p>
+        <p><strong>{ru?"Источник":"Source"}</strong> {ru
+          ?"Последняя подтверждённая серверная запись · оценки и исполнения только виртуальные."
+          :"Last verified server ledger entry · valuations and fills are virtual only."}</p>
+        <p>{ru
+         ?"Точный venue, тип контракта и таймфрейм стратегии не удостоверены текущей записью Paper. Исследовательские индексы не означают измеренную точность."
+         :"Venue, contract type and strategy timeframe are not certified by this Paper record. Research identifiers are not measured confidence scores."}</p>
+       </div>
+      </details>
     </section>
     <section className="v75-market-panel">
      <div className="v75-market-top"><div><small>VETO / MARKET MONITOR</small>
