@@ -7,7 +7,7 @@
 | Сверка исходников | GitHub compare, точные SHA и перенос #830 | Release engineering | P0 | PASS |
 | Типы и SSR | `typecheck`, `typecheck:charts`, `vite build` в коммерческом режиме | Frontend и SSR | P0 | PASS |
 | Контрактные регрессии | 103 Spot, 79 Commerce, 116 HELIX, 24 Scanner, 191 UX и 3 новых проверки точности | QA | P0 | PASS |
-| Резервирование, ротация, pause и recovery ledger | 73 проверки PostgreSQL, реальные сессии и блокировки в отдельном экземпляре | Database engineering | P0 | PASS в локальной БД |
+| Резервирование, ротация, pause и recovery ledger | 76 проверок PostgreSQL, реальные сессии и блокировки в отдельном экземпляре | Database engineering | P0 | PASS в локальной БД |
 | Точное одноразовое согласование Spot pilot preparation | В локальной БД резервируется только совпадающая заявка. Проверены срок, отзыв, повтор, смена ключа и невозможность legacy dispatch. Hosted QA ожидает приёмки | Execution engineering | P0 | PASS в локальной БД |
 | Установка обоих RPC | Production catalog не содержит обеих сигнатур. Hosted QA не имеет Exchange baseline | Database engineering | P0 | BLOCKED |
 | Реальная авторизация владельцев и OTP | Нет двух одобренных QA аккаунтов с проверенной доставкой | Auth engineering | P0 | BLOCKED |
@@ -22,7 +22,9 @@
 
 Chromium на локальном SSR прошёл 176/176 комбинаций от 320 до 1440 px, включая размеры раскрытого Fold и горизонтальную ориентацию. Все пять пользовательских сценариев прошли. Ошибок выполнения страницы не было. Консоль содержала сообщения HTTP 404 и 503 в изолированном прогоне. Приватные страницы использовали тестовую сессию. Реальная доставка email и физическое устройство не проверялись. Отдельный HTTP-тест подтвердил 401 без сессии, 403 для чужого Origin и заголовок `no-store`.
 
-SHA-256 миграции V202 в локальной приёмке `dda046189b462b232e4d45b648c0e838ae61d3f74725e1a2b66ea689c435f86e`. SHA-256 миграции Mainnet подготовки `d9c0f00d468f48ad89b278206833249e8afa54b87258f9301fc5960c89934878`.
+SHA-256 миграции V202 в локальной приёмке `dda046189b462b232e4d45b648c0e838ae61d3f74725e1a2b66ea689c435f86e`. SHA-256 миграции Mainnet подготовки `15c1bcaf96e3abc9355364a9ad76c3b179b054bc8a1a9fa578f0ca6e0276b0b4`.
+
+В Render Labs сверены текущие deployment SHA. Production остаётся на `8814d80543ef4700df2cfb4bf09b7aec2cc38141`, preview на `62f4aa6b25fde12060f70f0a7db777ee29f71e62`. GitHub Actions на первом коммите подготовки завершился `startup_failure` до создания jobs. Локально выполнены оба TypeScript gate, Vite SSR build и наборы Spot 116/116, HELIX 116/116 и Commerce 79/79.
 
 ## Продолжение проверки Mainnet
 

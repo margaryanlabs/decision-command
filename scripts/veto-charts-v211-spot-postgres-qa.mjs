@@ -78,7 +78,7 @@ async function approvePilot(admin, clientOrderId, options = {}) {
     cap = "10.00000000", quantity = "0.001", price = "9999.99999999",
     account = liveA } = options;
   await admin.query(`
-    insert into public.vc_live_spot_pilot_approvals
+    insert into vc_live_internal.spot_pilot_approvals
       (id,owner_id,account_id,venue,credential_fingerprint,account_updated_at,
        decision_id,client_order_id,symbol,side,quantity,limit_price,max_notional_usdt,
        owner_consent_ref,operator_ref,approved_at,expires_at)
@@ -160,6 +160,9 @@ try {
   const second = await connect();
   const independent = await connect();
   for (const client of [first, second, independent]) await client.query("set role service_role");
+  check("Data API RPC is SECURITY INVOKER",
+    await applied(admin, "select not prosecdef as result from pg_proc where oid=$1::regprocedure",
+      ["public.vc_live_prepare_spot_pilot_order(uuid,uuid,uuid)"]), true);
   for (const role of ["anon", "authenticated"]) {
     const outsider = await connect();
     await outsider.query("set role " + role);
@@ -168,7 +171,9 @@ try {
     await assert.rejects(outsider.query("select encrypted_credentials from public.vc_live_exchange_accounts"), { code: "42501" });
     check(role + " denied both RPCs and direct vault access", true, true);
     await assert.rejects(outsider.query(prepareQuery, [ownerA, liveA, randomUUID()]), { code: "42501" });
-    await assert.rejects(outsider.query("select id from public.vc_live_spot_pilot_approvals"), { code: "42501" });
+    await assert.rejects(outsider.query("select id from vc_live_internal.spot_pilot_approvals"), { code: "42501" });
+    await assert.rejects(outsider.query("select vc_live_internal.prepare_spot_pilot_order($1,$2,$3)",
+      [ownerA, liveA, randomUUID()]), { code: "42501" });
     check(role + " denied the pilot RPC and approval records", true, true);
   }
   check("account owner cannot reserve against another owner's account",
@@ -263,8 +268,8 @@ try {
   await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_otherowner'");
   await assert.rejects(first.query(legacyReserveQuery, reserveArgs(ownerB, liveB, "veto_no_approval")), /SPOT_PILOT_APPROVAL_REQUIRED/);
   check("legacy reserve cannot write a new LIVE row", true, true);
-  await assert.rejects(first.query("select id from public.vc_live_spot_pilot_approvals"), { code: "42501" });
-  await assert.rejects(first.query("update public.vc_live_spot_pilot_approvals set revoked_at=null"), { code: "42501" });
+  await assert.rejects(first.query("select id from vc_live_internal.spot_pilot_approvals"), { code: "42501" });
+  await assert.rejects(first.query("update vc_live_internal.spot_pilot_approvals set revoked_at=null"), { code: "42501" });
   check("service role cannot read or edit operator records directly", true, true);
   for (const [id, options] of [
     ["veto_wide_scope", { window: "16 minutes" }],
@@ -314,7 +319,7 @@ try {
   await admin.query("update public.vc_live_exchange_incidents set resolved_at=clock_timestamp() where owner_id=$1", [ownerA]);
   // Hold the revocation lock first and verify admission reads the committed result.
   await admin.query("begin");
-  await admin.query("update public.vc_live_spot_pilot_approvals set revoked_at=clock_timestamp() where id=$1", [pilotB]);
+  await admin.query("update vc_live_internal.spot_pilot_approvals set revoked_at=clock_timestamp() where id=$1", [pilotB]);
   const revokedWait = assert.rejects(independent.query(prepareQuery, [ownerB, liveB, pilotB]), /SPOT_PILOT_APPROVAL_INVALID/);
   const observer = await connect();
   await waitUntilBlocked(observer, independent, admin);
@@ -352,6 +357,11 @@ try {
   check("terminal local reservation cannot be reported as an open order", true, true);
   check("terminal local reservation still consumes the approval",
     await applied(first, prepareQuery, [ownerA, liveA, currentPilotA]), "PILOT_ALREADY_RESERVED");
+  await admin.query("update vc_live_internal.spot_pilot_approvals set revoked_at=clock_timestamp() where id=$1", [currentPilotA]);
+  check("lost reservation response remains recoverable after consent is revoked",
+    await applied(first, prepareQuery, [ownerA, liveA, currentPilotA]), "PILOT_ALREADY_RESERVED");
+  check("revoked approval replay never creates another row",
+    (await admin.query("select count(*)::int as total from public.vc_live_order_intents where spot_pilot_approval_id=$1", [currentPilotA])).rows[0].total, 1);
   await first.query("begin");
   check("successor approval can reserve after terminal close",
     await applied(first, prepareQuery, [ownerA, liveA, subsequentPilotA]), "RESERVED_FOR_PILOT");

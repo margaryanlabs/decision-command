@@ -15,7 +15,11 @@ $$;
 
 -- Only a privileged operator can record owner consent or revoke it. Bind the
 -- approval to the exact account version and immutable single-order identity.
-create table if not exists public.vc_live_spot_pilot_approvals (
+create schema if not exists vc_live_internal;
+revoke all on schema vc_live_internal from public,anon,authenticated,service_role;
+grant usage on schema vc_live_internal to service_role;
+
+create table if not exists vc_live_internal.spot_pilot_approvals (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null,
  account_id uuid not null,
@@ -40,19 +44,19 @@ create table if not exists public.vc_live_spot_pilot_approvals (
  unique(owner_id,client_order_id)
 );
 
-alter table public.vc_live_spot_pilot_approvals enable row level security;
-revoke all on public.vc_live_spot_pilot_approvals from public,anon,authenticated,service_role;
+alter table vc_live_internal.spot_pilot_approvals enable row level security;
+revoke all on vc_live_internal.spot_pilot_approvals from public,anon,authenticated,service_role;
 
 alter table public.vc_live_order_intents add column if not exists spot_pilot_approval_id uuid
- unique references public.vc_live_spot_pilot_approvals(id);
+ unique references vc_live_internal.spot_pilot_approvals(id);
 
 -- Run at the ledger boundary so a legacy RPC or direct service-role write
 -- cannot reserve or dispatch a Mainnet order based on LIVE_APPROVED alone.
-create or replace function public.vc_live_guard_spot_pilot_ledger()
+create or replace function vc_live_internal.guard_spot_pilot_ledger()
 returns trigger language plpgsql security definer set search_path='' as $$
 declare
  a public.vc_live_exchange_accounts%rowtype;
- approval public.vc_live_spot_pilot_approvals%rowtype;
+ approval vc_live_internal.spot_pilot_approvals%rowtype;
  checked_at timestamptz;
 begin
  if tg_op='UPDATE' then
@@ -93,7 +97,7 @@ begin
  if not found or a.mode<>'live' or a.status<>'LIVE_APPROVED' or a.venue<>new.venue then
   raise exception 'SPOT_PILOT_ACCOUNT_NOT_APPROVED' using errcode='23514';
  end if;
- select * into approval from public.vc_live_spot_pilot_approvals
+ select * into approval from vc_live_internal.spot_pilot_approvals
    where id=new.spot_pilot_approval_id and account_id=a.id and owner_id=a.owner_id for update;
  checked_at:=clock_timestamp();
  if not found or approval.revoked_at is not null or approval.approved_at>checked_at or
@@ -123,30 +127,46 @@ $$;
 
 drop trigger if exists vc_live_spot_pilot_ledger_guard on public.vc_live_order_intents;
 create trigger vc_live_spot_pilot_ledger_guard before insert or update on public.vc_live_order_intents
- for each row execute function public.vc_live_guard_spot_pilot_ledger();
-revoke all on function public.vc_live_guard_spot_pilot_ledger() from public,anon,authenticated,service_role;
+ for each row execute function vc_live_internal.guard_spot_pilot_ledger();
+revoke all on function vc_live_internal.guard_spot_pilot_ledger() from public,anon,authenticated,service_role;
 
 -- The trusted service supplies the already resolved owner/account and an
 -- operator approval ID. All order fields are read from the protected row.
-create or replace function public.vc_live_prepare_spot_pilot_order(
+create or replace function vc_live_internal.prepare_spot_pilot_order(
  p_owner_id uuid,p_account_id uuid,p_approval_id uuid
 ) returns text language plpgsql security definer set search_path='' as $$
 begin
+ -- Resolve a lost response after commit even if the approval has since
+ -- expired or been revoked. The lock also orders concurrent RPC callers
+ -- before they read the receipt or try to insert a new ledger row.
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('vc_live:'||p_owner_id::text));
+ if exists(select 1 from public.vc_live_order_intents where owner_id=p_owner_id
+           and account_id=p_account_id and spot_pilot_approval_id=p_approval_id) then
+  return 'PILOT_ALREADY_RESERVED';
+ end if;
+
  insert into public.vc_live_order_intents
   (owner_id,account_id,venue,mode,client_order_id,decision_id,symbol,side,
    quantity,limit_price,reserved_notional_usdt,spot_pilot_approval_id)
  select owner_id,account_id,venue,'live',client_order_id,decision_id,symbol,side,
         quantity,limit_price,ceil(quantity*limit_price*100000000)/100000000,id
- from public.vc_live_spot_pilot_approvals
+ from vc_live_internal.spot_pilot_approvals
  where id=p_approval_id and owner_id=p_owner_id and account_id=p_account_id
  on conflict (owner_id,client_order_id) do nothing;
  if found then return 'RESERVED_FOR_PILOT'; end if;
- if exists(select 1 from public.vc_live_order_intents where owner_id=p_owner_id
-           and account_id=p_account_id and spot_pilot_approval_id=p_approval_id) then
-  return 'PILOT_ALREADY_RESERVED';
- end if;
  return 'SPOT_PILOT_APPROVAL_NOT_AVAILABLE';
 end;
+$$;
+revoke all on function vc_live_internal.prepare_spot_pilot_order(uuid,uuid,uuid)
+ from public,anon,authenticated,service_role;
+grant execute on function vc_live_internal.prepare_spot_pilot_order(uuid,uuid,uuid) to service_role;
+
+-- Supabase exposes public RPCs. Keep both privileged routines in the internal
+-- schema and expose only this service-role SECURITY INVOKER entry point.
+create or replace function public.vc_live_prepare_spot_pilot_order(
+ p_owner_id uuid,p_account_id uuid,p_approval_id uuid
+) returns text language sql security invoker set search_path='' as $$
+ select vc_live_internal.prepare_spot_pilot_order(p_owner_id,p_account_id,p_approval_id);
 $$;
 revoke all on function public.vc_live_prepare_spot_pilot_order(uuid,uuid,uuid)
  from public,anon,authenticated,service_role;
