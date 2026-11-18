@@ -1616,20 +1616,11 @@ export function VetoChartsExperience() {
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"
-          aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
-          aria-expanded={autoTradeOpen}
-          aria-controls="v74-auto-trade-native"
-          data-v74-auto-trade-entry
-          onClick={() => {
-            setPaperReview(null);
-             setAutoTradeOpen(v=>!v);
-            setMoreOpen(false);
-            setPanelOpen(false);
-            setTimelineOpen(false);
-          }}>
-          <Bot size={15}/><span>PAPER BOT</span><ArrowUpRight size={13}/>
-        </button>}
+        {memberExperienceEnabled && !researchOnlySelected && <Link to="/account?view=bots" className="v74-auto-trade-entry"
+          aria-label={ru ? "Открыть ботов: Paper и Live Trading" : "Open Bots: Paper and Live Trading"}
+          data-v74-auto-trade-entry>
+          <Bot size={15}/><span>{ru?"БОТЫ":"BOTS"}</span><ArrowUpRight size={13}/>
+        </Link>}
         <button type="button" className="v26-quick-trigger"
           aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
           aria-keyshortcuts="Control+K Meta+K"
