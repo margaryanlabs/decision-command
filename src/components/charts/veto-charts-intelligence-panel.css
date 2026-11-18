@@ -253,7 +253,7 @@
 .v7-structure-line:hover,.v7-structure-line.selected{background:#2a1d1d;border-color:#681A2B}
 .v7-line-row{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
 .v7-line-mark{display:block;width:3px;height:24px;border-radius:2px;background:#b6d2c5}
-.v7-line-mark.resistance{background:#f78b78}
+.v7-line-mark.resistance{background:#B94A58}
 .v7-line-row strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:11px;line-height:1.35;font-weight:660}
 .v7-line-status{font-size:10px;line-height:1.35;color:#F5F5F6;padding:4px 6px;border:1px solid #4B4B52;border-radius:4px;background:#212127;white-space:normal;overflow-wrap:anywhere;max-width:48%}
 .v7-line-status.broken{color:#F5F5F6;border-color:#681A2B;background:#27191E}
