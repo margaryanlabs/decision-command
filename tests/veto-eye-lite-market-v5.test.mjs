@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe} from "../src/domain/eye-lite-market.ts";
+import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe,parseVerifiedEyeMarketReport} from "../src/domain/eye-lite-market.ts";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const HOUR=3_600_000;
 test("realized volatility uses only 25 closed contiguous hourly bars with no look-ahead",()=>{
@@ -128,4 +128,60 @@ test("Eye last-good snapshot is bounded and never presented as newly sourced",()
  assert.match(hook,/const lastGood=report\.upstreamStatus/);
  assert.match(hook,/Cached observation · source unavailable/);
  assert.doesNotMatch(adapter,/Math\.random\(\)|mockPrice|fakeQuote/);
+});
+
+test("Eye Lite accepts only coherent, source-identified, finite exchange snapshots",()=>{
+ const now=Date.parse("2026-11-18T04:00:00.000Z");
+ const quote={symbol:"BTC",markPx:92345.12,change24hPct:-1.23,volume24hUsd:800000000,
+  openInterestUsd:90000000,fundingRate:-0.0001,realizedVol24hPct:null,
+  priceObservedAt:now,volObservedAt:null};
+ const report={source:"Hyperliquid",observedAt:now,status:"PARTIAL",upstreamStatus:"CURRENT",
+  markets:[quote],disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"};
+ assert.deepEqual(parseVerifiedEyeMarketReport(report,now),report);
+ assert.deepEqual(parseVerifiedEyeMarketReport({...report,markets:[{...quote,
+  realizedVol24hPct:3.25,volObservedAt:now}]},now),
+  {...report,markets:[{...quote,realizedVol24hPct:3.25,volObservedAt:now}]});
+ for(const corrupt of [
+  null,[],{...report,source:"FakeEx"},{...report,status:"LIVE"},
+  {...report,observedAt:now+300000},{...report,disclosure:"verified alpha"},
+  {...report,markets:null},{...report,markets:[null]},
+  {...report,markets:[{...quote,markPx:NaN}]},
+  {...report,markets:[{...quote,markPx:-1}]},
+  {...report,markets:[{...quote,volume24hUsd:"800000000"}]},
+  {...report,markets:[{...quote,openInterestUsd:-1}]},
+  {...report,markets:[{...quote,change24hPct:Infinity}]},
+  {...report,markets:[{...quote,priceObservedAt:now+1}]},
+  {...report,markets:[{...quote,volObservedAt:now}]},
+  {...report,markets:[{...quote,realizedVol24hPct:1.5,volObservedAt:null}]},
+  {...report,markets:[{...quote,symbol:"BTC<svg>"}]},
+  {...report,markets:[quote,quote]},
+  {...report,markets:Array.from({length:EYE_UNIVERSE_LIMIT+1},(_,i)=>({...quote,symbol:"T"+i}))},
+ ]) assert.equal(parseVerifiedEyeMarketReport(corrupt,now),null,
+    "malformed market JSON must not be rendered as an observed quote");
+});
+test("Eye Lite outage cannot invent a current exchange observation timestamp",()=>{
+ const now=Date.parse("2026-11-18T04:00:00.000Z");
+ const disclosure="mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive";
+ const offline={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],disclosure};
+ assert.deepEqual(parseVerifiedEyeMarketReport(offline,now),offline);
+ assert.equal(parseVerifiedEyeMarketReport({...offline,observedAt:now},now),null);
+ assert.equal(parseVerifiedEyeMarketReport({...offline,markets:[{}]},now),null);
+ assert.equal(parseVerifiedEyeMarketReport({...offline,upstreamStatus:"CURRENT"},now),null);
+ const server=read("src/lib/eye-lite-market.server.ts");
+ assert.match(server,/observedAt:0,status:"UNAVAILABLE"/);
+ assert.match(server,/LAST_GOOD_UPSTREAM_UNAVAILABLE/);
+ assert.match(server,/return \{\.\.\.previous\.value,status:"PARTIAL"/);
+});
+test("Eye Lite network failures never turn old quotes into fresh ones",()=>{
+ const ui=read("src/components/charts/veto-eye-market-lens.tsx");
+ assert.match(ui,/parseVerifiedEyeMarketReport\(raw\)/);
+ assert.match(ui,/AbortSignal\.any\(\[request\.signal,AbortSignal\.timeout\(8500\)\]\)/);
+ assert.match(ui,/const age=prior\?Date\.now\(\)-prior\.observedAt:Infinity/);
+ assert.match(ui,/age>=-60_000&&age<=180_000/);
+ assert.match(ui,/setReport\(\{\.\.\.prior,status:"PARTIAL",upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"\}\)/);
+ assert.match(ui,/if\(result\.upstreamStatus==="CURRENT"\)lastVerified\.current=result/);
+ assert.match(ui,/if\(result\.status==="UNAVAILABLE"\)\{recover\(\);return;\}/);
+ assert.match(ui,/if\(active&&document\.visibilityState==="visible"\)void load\(\)/);
+ assert.match(ui,/\}catch\{recover\(\);\}/);
+ assert.doesNotMatch(ui,/const result=raw as EyeMarketReport/);
 });
