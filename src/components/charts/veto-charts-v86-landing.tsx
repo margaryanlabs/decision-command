@@ -16,6 +16,7 @@ import "./veto-charts-v106-landing-rebuild.css";
 import "./veto-charts-v107-research-motion.css";
 import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
+import "./veto-charts-v208-visual-polish.css";
 
 const content={
   ru:{
@@ -25,7 +26,7 @@ const content={
     kicker:"VETO CHARTS / MARGARYAN LABS",
     lead:"РЫНОК НЕ ОБЯЗАН БЫТЬ ПОНЯТНЫМ.",
     leadAccent:"АНАЛИЗ ОБЯЗАН.",
-    intro:"VETO соединяет график, структуру рынка, доказательства и проверяемые сценарии. Не угадывай следующее движение — исследуй то, что известно.",
+    intro:"Рыночные данные. Проверяемые гипотезы. Risk Firewall. Paper-журнал. Один путь от наблюдения к решению — без выдуманных сигналов.",
     explore:"Открыть графики",create:"Создать аккаунт",
     authNote:"Вход по email с одноразовым кодом. После подтверждения откроется ваш личный кабинет.",
     observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
@@ -52,7 +53,7 @@ const content={
     kicker:"VETO CHARTS / MARGARYAN LABS",
     lead:"THE MARKET OWES NO CLARITY.",
     leadAccent:"YOUR ANALYSIS DOES.",
-    intro:"One research workspace for candles, market structure, evidence and conditional scenarios. Do not guess the next move. Verify what is known.",
+    intro:"Observed markets. Testable hypotheses. Risk Firewall. Paper history. One disciplined journey from evidence to decision — without manufactured signals.",
     explore:"Open charts",create:"Create account",
     authNote:"Sign in using a one-time email code. Your personal dashboard opens after verification.",
     observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
@@ -162,7 +163,7 @@ export function VetoChartsLanding(){
     },
   ];
   const method=walkthrough[activeMethod]??walkthrough[0]!;
-  return <div ref={landingRef} className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild">
+  return <div ref={landingRef} className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild" data-v208-visual="true">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
@@ -342,13 +343,33 @@ export function VetoChartsLanding(){
             <span className="vc-final-card-label"><Bot size={17}/> PAPER BOT <b>VIRTUAL</b></span>
             <h3>{ru?"Решение → виртуальная сделка → результат":"Decision → modeled fill → outcome"}</h3>
             <p>{ru?"Наблюдай серверный Paper-журнал, риск, историю запусков и причины отказа. Реальные ордера отключены.":"Inspect the server Paper ledger, risk, run history and reasons for refusing trades. Live orders are disabled."}</p>
+            <div className="vc208-paper-sequence" aria-label={ru?"Последовательность Paper: решение, моделирование, проверка":"Paper journey: decision, modeling, review"}>
+              <div className="vc208-paper-node"><small>01 / EVIDENCE</small><Activity size={19} aria-hidden="true"/><span>{ru?"Проверка решения":"Decision review"}</span></div>
+              <div className="vc208-paper-node"><small>02 / VIRTUAL</small><ChartCandlestick size={19} aria-hidden="true"/><span>{ru?"Виртуальный запуск":"Modeled run"}</span></div>
+              <div className="vc208-paper-node"><small>03 / OUTCOME</small><ShieldCheck size={19} aria-hidden="true"/><span>{ru?"Риск и результат":"Risk & outcome"}</span></div>
+            </div>
             <div className="vc-final-card-foot"><span>FORWARD PAPER · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
-            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>RESEARCH</b></span>
-            <h3>{ru?"Закрытая исследовательская архитектура":"A private decision research architecture"}</h3>
-            <p>{ru?"Risk Mandate, гипотезы, журнал и биржевые ограничения собраны отдельно от стандартных Paper-протоколов. HELIX LIVE и оплата пока закрыты.":"Risk Mandate, hypotheses, history and exchange boundaries are separate from standard Paper protocols. HELIX LIVE and paid enrollment remain closed."}</p>
-            <div className="vc-final-card-foot"><span>{ru?"ОПЛАТА ЗАКРЫТА":"CHECKOUT DISABLED"}</span><a href="/account?view=bots">{ru?"Исследовать HELIX":"Explore HELIX"}<ArrowRight size={16}/></a></div>
+            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>PRIVATE RESEARCH</b></span>
+            <h3>{ru?"HELIX. Система, которая проверяет идею до сделки.":"HELIX. Challenge the thesis before risking capital."}</h3>
+            <p>{ru?"Отдельный исследовательский движок VETO: режим рынка, альтернативные гипотезы, Risk Mandate, ограничения бирж и проверяемая Paper-история. Это закрытая программа разработки, а не запущенный LIVE-бот.":"A distinct VETO research engine: market regimes, competing hypotheses, Risk Mandate, venue limits and auditable Paper history. A private program in development, not a launched LIVE bot."}</p>
+            <div className="vc208-helix-preview">
+              <div className="vc208-helix-art" aria-hidden="true">
+                <svg viewBox="0 0 230 100" focusable="false" aria-hidden="true">
+                  <path className="vc208-strand-a" d="M7 76 C42 76 42 22 80 22 S116 76 154 76 S192 22 223 22"/>
+                  <path className="vc208-strand-b" d="M7 22 C42 22 42 76 80 76 S116 22 154 22 S192 76 223 76"/>
+                  <path className="vc208-rung" d="M26 63V35 M57 38V60 M80 22V76 M110 59V39 M136 63V35 M154 22V76 M185 40V59 M212 65V33"/>
+                </svg>
+              </div>
+              <div className="vc208-helix-logic" aria-label={ru?"Архитектура HELIX":"HELIX architecture"}>
+                <div><small>01 / REGIME</small><span>{ru?"Контекст рынка":"Market context"}</span></div>
+                <div><small>02 / CHALLENGE</small><span>{ru?"Проверка гипотез":"Hypothesis review"}</span></div>
+                <div><small>03 / MANDATE</small><span>{ru?"Границы риска":"Risk limits"}</span></div>
+              </div>
+            </div>
+            <span className="vc208-helix-note">{ru?"СХЕМА АРХИТЕКТУРЫ · $149/МЕС. — ПРЕДЛОЖЕНИЕ · LIVE И ОПЛАТА НЕ ЗАПУЩЕНЫ":"ARCHITECTURE CONCEPT · $149/MO PROPOSED · LIVE & CHECKOUT NOT LAUNCHED"}</span>
+            <div className="vc-final-card-foot"><span>{ru?"ЗАКРЫТАЯ ПРОГРАММА · ПРЕВЬЮ":"PRIVATE PROGRAM · PREVIEW"}</span><a href="/pricing#vc-money-helix-title">{ru?"Подробнее о HELIX":"Discover HELIX"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>
