@@ -104,7 +104,7 @@ test("Paper modal traps keyboard focus within the active dialog and restores tri
 
 test("Paper exposes virtual-only status and removes technical release labels",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
- assert.match(paper,/<h1 id="v75-title">PAPER BOT <small> \/ FORWARD ONLY<\/small><\/h1>/);
+ assert.match(paper,/<h1 id="v75-title">PAPER BOT <small>\{ru\?" · без реальных ордеров":" · no live orders"\}<\/small><\/h1>/);
  assert.match(paper,/ВИРТУАЛЬНО · PAPER ONLY/);
  assert.match(paper,/VIRTUAL · PAPER ONLY/);
  assert.match(paper,/LIVE ORDERS/);
@@ -1097,4 +1097,24 @@ test("Fold risk selection is a single full-width touch-sized choice per row",()=
  assert.match(browser,/for\(const deviceWidth of \[320,360,375,390,430\]\)/);
  assert.match(browser,/paper-risk-settings-"\+deviceWidth\+"\.png"/);
  assert.doesNotMatch(browser,/await settings\.locator\("\.v75-activate"\)\.click\(\)/);
+});
+
+test("Paper bot frontstage uses human-readable language and keeps research IDs in accessible details",()=>{
+ const paper=source("src/components/charts/veto-auto-paper-live.tsx");
+ const css=source("src/components/charts/veto-auto-paper-live.css");
+ assert.match(paper,/data-paper-diagnostics="optional"/);
+ assert.match(paper,/<details className="v75-engine-technical"/);
+ assert.match(paper,/<summary>\{ru\?"Техническая диагностика и метод":"Technical diagnostics and method"\}/);
+ assert.match(paper,/<code>\{run&&hypothesis\?hypothesis\.id:"—"\}<\/code>/);
+ assert.match(paper,/VETO \/ PAPER ENGINE · FORWARD ONLY · RESEARCH ADAPTER/);
+ assert.match(paper,/What the Paper Bot decision shows/);
+ assert.match(paper,/Venue, contract type and strategy timeframe are not certified/);
+ assert.doesNotMatch(paper,/hypothesis\.id\+" · "/);
+ assert.doesNotMatch(paper,/<span className="v75-engine-build">FORWARD ONLY/);
+ assert.match(css,/\.v75-engine-technical summary\{[\s\S]*?min-height:48px/);
+ assert.match(css,/\.v75-engine-technical summary:focus-visible\{/);
+ assert.match(css,/\.v75-engine-technical-body code\{[\s\S]*?overflow-wrap:anywhere/);
+ // Server-side forward paper execution cannot be changed by a disclosure.
+ assert.match(paper,/supabase\.rpc\("veto_chart_paper_control"/);
+ assert.match(paper,/confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
 });
