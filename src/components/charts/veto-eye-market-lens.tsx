@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp,ChevronLeft,ChevronRight} from "lucide-react";
-import {EYE_MARKETS,eyePrice,eyeUsdCompact,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
+import {EYE_MARKETS,eyePrice,eyeUsdCompact,parseVerifiedEyeMarketReport,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
 
 const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"};
@@ -8,6 +8,8 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
  const [report,setReport]=useState<EyeMarketReport>(empty);
  const [state,setState]=useState<"loading"|"ready"|"error">("loading");
  const [revision,setRevision]=useState(0);
+ // Preserve a real observed snapshot only, and for a strict 3-minute bound.
+ const lastVerified=useRef<EyeMarketReport|null>(null);
  useEffect(()=>{
    let active=true;
    let controller:AbortController|null=null;
@@ -17,18 +19,30 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
      controller?.abort();
      const request=new AbortController();
      controller=request;
+     const recover=()=>{
+       if(!active||request.signal.aborted)return;
+       const prior=lastVerified.current;
+       const age=prior?Date.now()-prior.observedAt:Infinity;
+       if(prior&&prior.markets.length&&age>=-60_000&&age<=180_000){
+         // Keep source timestamp unchanged; never claim a failed request is fresh.
+         setReport({...prior,status:"PARTIAL",upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"});
+         setState("ready");
+       }else{setReport(empty);setState("error");}
+     };
      try{
-       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:request.signal,cache:"no-store"});
+       const response=await fetch("/api/eye-lite-market"+(selected?"?symbol="+encodeURIComponent(selected):""),{signal:AbortSignal.any([request.signal,AbortSignal.timeout(8500)]),cache:"no-store"});
        if(!response.ok)throw Error("MARKET_API_"+response.status);
        const raw:unknown=await response.json();
-       if(!raw||typeof raw!=="object"||!Array.isArray((raw as EyeMarketReport).markets))throw Error("MARKET_SCHEMA");
-       const result=raw as EyeMarketReport;
+       const result=parseVerifiedEyeMarketReport(raw);
+       if(!result)throw Error("MARKET_SCHEMA");
        if(active){
+         if(result.status==="UNAVAILABLE"){recover();return;}
          setReport(result);
-         setState(result.markets.length&&result.status!=="UNAVAILABLE"?"ready":"error");
+         setState("ready");
+         if(result.upstreamStatus==="CURRENT")lastVerified.current=result;
          // Optional 1h volatility may arrive after source-verified prices.
          // Retry once, not every render or on every empty response.
-         if(selected&&!enrichmentRetried&&result.markets.some(item=>
+         if(selected&&result.upstreamStatus==="CURRENT"&&!enrichmentRetried&&result.markets.some(item=>
            item.symbol===selected&&item.realizedVol24hPct===null)){
            enrichmentRetried=true;
            enrichmentTimer=window.setTimeout(()=>{
@@ -37,7 +51,7 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
            },5500);
          }
        }
-     }catch{if(active&&!request.signal.aborted){setReport(empty);setState("error");}}
+     }catch{recover();}
    };
    void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},90000);
    return()=>{active=false;controller?.abort();window.clearInterval(timer);
