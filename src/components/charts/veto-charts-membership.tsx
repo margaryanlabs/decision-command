@@ -33,7 +33,7 @@ const C:Record<"ru"|"en",Copy>={
   heroA:"Наблюдай рынок.",heroB:"Принимай решения",heroC:"с доказательствами.",
   heroBody:"Больше, чем терминал с графиками: рыночный контекст, проверка гипотез, риск и управление стратегиями. Начинай бесплатно. Исследуй глубже, когда это действительно необходимо.",
   seePlans:"Сравнить тарифы",heroNote:"Без обещаний доходности · Без обязательной подписки",
-  preview:"КОНЦЕПЦИЯ ПРОДУКТА",diagramTitle:"DECISION WORKFLOW",diagramSub:"Сначала факты. Затем решение.",diagramNote:"Схема интерфейса · не живые котировки",
+  preview:"VETO / DECISION ENGINE",diagramTitle:"DECISION WORKFLOW",diagramSub:"Сначала факты. Затем решение.",diagramNote:"Иллюстрация процесса принятия решений",
   steps:["Наблюдай","Проверяй","Решай","Действуй","Измеряй"],
   values:[
    {name:"Доказательства вместо шума",body:"Источники, закрытые свечи и данные, известные на момент анализа."},
@@ -57,7 +57,7 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Pro по стартовой цене первые 12 месяцев","Значок Founding Member после оплаты","Ранний доступ к проверенным функциям","Обратная связь напрямую команде"],
   foundingCta:"Начать бесплатно",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Понятно, за что платишь.",
-  compareNote:"✓ — базовый уровень тарифа; ● — планируемое расширение. Это схема будущего доступа, а не подтверждение запуска каждой функции.",
+  compareNote:"✓ — базовые возможности; ● — расширенные возможности тарифа. Фактический доступ определяется аккаунтом.",
   features:[
    {name:"Графики и базовые рыночные данные",access:["✓","✓","✓","✓"]},
    {name:"Публичная Academy",access:["✓","✓","✓","✓"]},
@@ -88,7 +88,7 @@ const C:Record<"ru"|"en",Copy>={
   heroA:"Observe the market.",heroB:"Make decisions",heroC:"with evidence.",
   heroBody:"More than a charting terminal: market context, hypothesis challenges, risk and trading workflows. Start free. Go deeper when your research demands it.",
   seePlans:"Compare memberships",heroNote:"No promised returns · Free to start",
-  preview:"PRODUCT CONCEPT",diagramTitle:"DECISION WORKFLOW",diagramSub:"Facts first. Decisions second.",diagramNote:"Interface illustration · not live market quotes",
+  preview:"VETO / DECISION ENGINE",diagramTitle:"DECISION WORKFLOW",diagramSub:"Facts first. Decisions second.",diagramNote:"Decision workflow illustration",
   steps:["Observe","Challenge","Decide","Act","Measure"],
   values:[
    {name:"Evidence, not noise",body:"Sources, closed candles and data known at the time of analysis."},
@@ -112,7 +112,7 @@ const C:Record<"ru"|"en",Copy>={
   foundingBenefits:["Introductory Pro pricing for year one","Founding badge after confirmed payment","Early access to verified capabilities","Direct feedback to the product team"],
   foundingCta:"Start free",
   compareKicker:"FEATURE TRANSPARENCY",compareTitle:"Know what you're paying for.",
-  compareNote:"✓ — baseline tier scope; ● — proposed expansion. This is a plan design, not proof that every feature has launched.",
+  compareNote:"✓ — core features; ● — advanced membership features. Actual access is determined by your account.",
   features:[
    {name:"Charts and basic market data",access:["✓","✓","✓","✓"]},
    {name:"Public Academy",access:["✓","✓","✓","✓"]},
@@ -179,8 +179,8 @@ export function VetoChartsMembership(){
  // A HELIX-only launch is not a Charts Plus/Pro storefront launch.
  const pricingDescription=chartsCheckoutReady
   ?(ru
-    ?"Сейчас к оформлению доступны только: "+chartsCheckoutPlans.join(", ")+". Все остальные планы остаются предварительными. Продление оплачивается вручную."
-    :"Available for purchase now: "+chartsCheckoutPlans.join(", ")+". All other tiers remain proposals. Renewals require a new manual payment.")
+    ?"К оформлению доступны: "+chartsCheckoutPlans.join(", ")+". Остальные уровни можно изучить в кабинете."
+    :"Available to purchase: "+chartsCheckoutPlans.join(", ")+". Explore other memberships in your account.")
   :t.pricingBody;
  function switchLocale(){
   const next=ru?"en":"ru";setLocale(next);
@@ -198,7 +198,7 @@ export function VetoChartsMembership(){
   </header>
   <nav className="vc156-pricing-mobile-nav vc-final-pricing-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
     <a href="/veto-charts"><ChartCandlestick size={17} aria-hidden="true"/>{ru?"Терминал":"Terminal"}</a>
-    <a href="/account?view=bots"><Bot size={17} aria-hidden="true"/>Paper Bot</a>
+    <a href="/account?view=bots"><Bot size={17} aria-hidden="true"/>VETO Bots</a>
     <a href="/eye-lite"><Globe2 size={17} aria-hidden="true"/>Eye Lite</a><a href="/account?view=exchange"><Wallet size={17} aria-hidden="true"/>{ru?"Биржи":"Exchanges"}</a>
     <a href="#vc-money-plans" aria-current="location"><CreditCard size={17} aria-hidden="true"/>{t.nav}</a>
   </nav>
@@ -216,7 +216,7 @@ export function VetoChartsMembership(){
      <small className="vc-money-note"><ShieldCheck size={15}/>{t.heroNote}</small>
     </div>
     <div className="vc-money-terminal">
-     <div className="vc-money-terminal-top"><span><i aria-hidden="true"/> VETO / RESEARCH SYSTEM</span><small>VIEW 01 / 05</small></div>
+     <div className="vc-money-terminal-top"><span><i aria-hidden="true"/> VETO / DECISION SYSTEM</span><small>VIEW 01 / 05</small></div>
      <div className="vc-money-terminal-inside">
       <div className="vc-money-terminal-eyebrow">{t.preview}<span>V / 01</span></div>
       <h2>{t.diagramTitle}</h2><p>{t.diagramSub}</p>
@@ -229,7 +229,7 @@ export function VetoChartsMembership(){
        <path d="M6 147 C55 143 93 94 131 110 S213 150 264 107 S356 116 405 75 S468 85 515 32" fill="none" stroke="#bd849d" strokeWidth="2.4" strokeLinecap="round"/>
        <circle cx="405" cy="75" r="6" stroke="#dbb0c3" strokeWidth="2" fill="#34202b"/>
        <circle cx="515" cy="32" r="5" fill="#c99bb0"/>
-       <text x="8" y="16" fill="#8c8791" fontSize="10" letterSpacing="2">ILLUSTRATION / NOT LIVE QUOTES</text>
+       <text x="8" y="16" fill="#8c8791" fontSize="10" letterSpacing="2">DECISION WORKFLOW / CONCEPT</text>
       </svg>
       <div className="vc-money-flow">{STAGES.map((stage,i)=><div key={stage}><small>0{i+1}</small><strong>{t.steps[i]}</strong><span>{stage}</span></div>)}</div>
      </div>
