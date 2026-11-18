@@ -48,7 +48,7 @@ test("Object drill-down remains actionable, as-of-filtered, and mobile accessibl
 
 
 const reviewModule=stripTypeScriptTypes(src("src/domain/veto-charts-object-review.ts"),{mode:"strip"});
-const {evaluateVetoChartObjectReview}=await import("data:text/javascript,"+encodeURIComponent(reviewModule));
+const {evaluateVetoChartObjectReview,chartObjectReviewStatusLabel}=await import("data:text/javascript,"+encodeURIComponent(reviewModule));
 const baseReview={
  interval:"5m",objectAsOf:1_800_000_001,sliceAsOf:1_800_000_001,
  confirmedAt:1_799_700_000,lastCloseTime:1_800_000_000,
@@ -57,7 +57,8 @@ const baseReview={
 
 test("Selected object Evidence gives a time-bounded source receipt without a live prediction",()=>{
  assert.match(panel,/evaluateVetoChartObjectReview/);
- assert.match(panel,/objectAsOf: selected\.asOf/);
+ assert.match(panel,/objectAsOf: object\.asOf/);
+ assert.match(panel,/const objectReview = selected \? reviewForObject\(selected\) : null/);
  assert.match(panel,/sliceAsOf: context\.asOf/);
  assert.match(panel,/lastCloseTime: context\.result\.lastCloseTime/);
  assert.match(panel,/replaying: context\.replaying/);
@@ -136,4 +137,35 @@ test("Evidence dialog traps Tab even without focusable children, and nested Esca
  assert.match(panel,/if\(previous\?\.isConnected\)previous\.focus\(\{preventScroll:true\}\)/);
  assert.match(panel,/document\.addEventListener\("keydown", escape\)/);
  assert.match(panel,/document\.removeEventListener\("keydown", escape\)/);
+});
+
+test("Unverified chart objects never advertise raw ACTIVE in any inspector headline",()=>{
+ assert.match(panel,/chartObjectReviewStatusLabel\(object\.state, reviewForObject\(object\)\.state, ru\)/);
+ assert.match(panel,/data-chart-object-status=\{reviewForObject\(object\)\.state\}/);
+ assert.match(panel,/\{displayObjectState\(object\)\}/);
+ assert.match(panel,/Last closed bar/);
+ assert.match(panel,/data-chart-object-status=\{objectReview\?\.state \?\? "UNVERIFIED"\}/);
+ assert.match(panel,/<b data-chart-object-status=\{objectReview\?\.state \?\? "UNVERIFIED"\}>\{displayObjectState\(selected\)\}/);
+ assert.match(panel,/<small data-chart-object-status=\{objectReview\?\.state \?\? "UNVERIFIED"\}>\{displayObjectState\(selected\)\}/);
+ assert.doesNotMatch(panel,/<small>\{selected\.state\}<\/small>/);
+ assert.doesNotMatch(panel,/<b>\{selected\.state\}<\/b>/);
+ assert.match(panel,/if \(!open \|\| space !== "charts" \|\| context\.replaying\) return/);
+ assert.match(panel,/window\.setInterval\(tick, 30_000\)/);
+});
+test("Object ACTIVE is always bounded by recorded close and re-review, not its original pivot date",()=>{
+ const latest=evaluateVetoChartObjectReview(baseReview);
+ const due=evaluateVetoChartObjectReview({...baseReview,nowMs:1_800_300_000});
+ const replay=evaluateVetoChartObjectReview({...baseReview,replaying:true});
+ const degraded=evaluateVetoChartObjectReview({...baseReview,sourceStatus:"STALE"});
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",latest.state,false),"Active in slice");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",latest.state,true),"Действует в срезе");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",due.state,false),"Recheck required");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",due.state,true),"Нужна повторная проверка");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",replay.state,false),"Historical slice");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE",degraded.state,false),"Unverified");
+ assert.equal(chartObjectReviewStatusLabel("ACTIVE","CLOCK_UNVERIFIED",true),"Не подтверждено");
+ assert.equal(chartObjectReviewStatusLabel("CONFIRMED",latest.state,false),"Confirmed by close");
+ assert.equal(chartObjectReviewStatusLabel("CANDIDATE",latest.state,true),"Кандидат");
+ assert.equal(chartObjectReviewStatusLabel("BROKEN",due.state,false),"Broken · slice not refreshed");
+ assert.notEqual(chartObjectReviewStatusLabel("ACTIVE",due.state,true),"ACTIVE");
 });
