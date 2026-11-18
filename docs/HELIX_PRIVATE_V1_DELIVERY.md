@@ -550,6 +550,61 @@ Bot Collection is embedded above the existing Paper Bot: do not replace it.
   Binance QA HTTP 451 and funding-completeness gates still block
   new Paper admissions; no Render production or trading changes.
 
+## v12-v14 QA risk-head and exact replay hardening — 2026-11-16
+- **Fixed a server-side risk accounting loophole** in
+  `vc_helix_paper_commit`: an otherwise valid non-fill `WAIT/MARK`
+  could change `dayStartEquityUsd`, `highWaterUsd` or `dayUtc`
+  without changing cash/position. Such mutation could corrupt the
+  daily-loss and peak-drawdown risk denominators even with a valid
+  SHA-chain.
+- Charts QA migration `helix_paper_qa_risk_accounting_head_v12`
+  introduced monotonic HWM and correct UTC-day checks. Transaction
+  compatibility exposed an important distinction: during an OPEN
+  position, `balanceUsd` can exceed *marked equity* following
+  positive modeled funding, so the HWM must not be compared against
+  raw cash while the position remains OPEN.
+- Corrective QA migration `helix_paper_qa_open_equity_day_and_peak_v13`
+  requires a nondecreasing HWM; when FLAT, it also cannot fall below
+  cash. It rejects same-UTC-day changes to the start-of-day equity
+  and enforces the actual UTC day. For a day rollover with an OPEN
+  position, it independently recomputes modeled equity from previous
+  balance, prior entry/side/quantity, the quoted bid/ask, 3 bps
+  adverse slippage and 7 bps close fee. This validates receipt
+  **consistency**, not an independently attested market quote.
+- **Exact tick replay defect fixed in QA v14**:
+  `helix_paper_qa_exact_tick_replay_v14` only returns
+  `DUPLICATE` if original source hash, capture time, exchange time,
+  event JSON and resulting Paper state all match. An alternative
+  event/state/clock with the same source SHA returns
+  `HELIX_SEQUENCE_CONFLICT` instead.
+- An additional parallel QA safety migration has also installed a
+  separate tick-insert protocol trigger for null-safe mandatory
+  fields. The exact replay function and independent protocol trigger
+  are separate protections, not replacements for one another.
+- **EXECUTED QA SQL evidence:** both adversarial risk-head tests
+  (intraday tamper, lowering HWM, false UTC day, flat/open rollover
+  forgery, missing quote), and modified WAIT→OPEN→CLOSE replay
+  smoke (forged event/state/exchange clock) passed. Existing chain,
+  worker admission and funding-transactional SQL fixtures also
+  passed. All tested data was created in BEGIN/ROLLBACK and
+  **not persisted**. The current installed function was independently
+  read back via `pg_get_functiondef`: exact event match, exact
+  post-state match and intraday risk-reset check are present.
+- Source migrations:
+  `review/helix/qa-risk-accounting-head-v12.sql`,
+  `review/helix/qa-risk-accounting-open-equity-v13.sql`,
+  `review/helix/qa-exact-paper-idempotence-v14.sql`.
+  Proof: `review/helix/qa-risk-accounting-forgery-smoke-v13.sql`
+  and updated `review/helix/qa-transactional-smoke.sql`.
+  Registered Node source regression `tests/veto-helix-risk-accounting-v22.test.mjs`,
+  alongside the concurrently created independent tick-protocol v21
+  suite. There are **22 files** in `npm run test:helix`, but
+  the complete Node/React build is still **NOT independently green**.
+- No Render Labs changes, pilot enablement, real-money orders or
+  production migration have occurred. Public Binance USDⓈ-M
+  access from the QA environment remains blocked with HTTP 451;
+  no positive trading-performance results have been established.
+
 ## Non-negotiable architecture boundaries
 - Never change the production domain, main, V124 SSR branch, external CI
   migrations, existing 2026-10 Memory SQL or open release candidates.

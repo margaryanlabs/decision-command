@@ -334,7 +334,7 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  const partial=raw as Partial<SpotIntent>;
  if(partial.venue!==account.venue||partial.mode!==account.mode)
   return {ok:false,code:"ACCOUNT_INTENT_MISMATCH"} as const;
- let intent:SpotIntent,notionalUsdt:number;
+ let intent:SpotIntent,notionalDecimal:string;
  try{
   const quote=await fetchSpotQuote(account.venue,account.mode,String(partial.symbol??""));
   const validation=admitSpotLimitOrder(raw,quote,Date.now());
@@ -342,7 +342,7 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   const rules=await fetchSpotVenueRules(account.venue,account.mode,validation.intent.symbol);
   const check=assessSpotVenueRules(validation.intent,rules,Date.now());
   if(!check.ok)return {ok:false,code:check.code} as const;
-  intent=validation.intent;notionalUsdt=validation.notionalUsdt;
+  intent=validation.intent;notionalDecimal=validation.notionalDecimal;
  }catch{return {ok:false,code:"QUOTE_UNAVAILABLE"} as const;}
  // The V197 RPC lacks the mandatory per-owner pending-order gate.
  // V202 requires the new atomic variant. If its reviewed SQL is not yet
@@ -352,7 +352,7 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
   p_client_order_id:intent.clientOrderId,p_decision_id:intent.decisionId,
   p_symbol:intent.symbol,p_side:intent.side,
   p_quantity:intent.quantity,p_limit_price:intent.limitPrice,
-  p_notional_usdt:notionalUsdt,
+  p_notional_usdt:notionalDecimal,
  });
  if(error||data!=="RESERVED")
   return {ok:false,code:error?"PENDING_ORDER_GATE_UNAVAILABLE":

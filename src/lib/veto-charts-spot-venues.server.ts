@@ -97,7 +97,10 @@ async function requestJson(fetcher:Fetcher,url:string,init:RequestInit={}):Promi
  return data;
 }
 function checkedBidAsk(bid:unknown,ask:unknown,symbol:string,observedAt:number):SpotQuote{
- const b=Number(bid),a=Number(ask);
+ const bidText=safeDecimal(bid),askText=safeDecimal(ask);
+ if(!bidText||!askText||bidText.length>36||askText.length>36)
+  throw Error("VENUE_INVALID_QUOTE");
+ const b=Number(bidText),a=Number(askText);
  if(!Number.isFinite(a)||!Number.isFinite(b)||b<=0||a<=b)
   throw Error("VENUE_INVALID_QUOTE");
  return {bid:b,ask:a,symbol,observedAt};
@@ -181,6 +184,9 @@ async function privateRequest(
 export async function submitSpotIocLimit(
  intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
 ):Promise<ExchangeAck>{
+ // This adapter belongs to the existing spot workflow. A future Mainnet
+ // dispatcher must require an admitted order and a separate release authority.
+ if(intent.mode!=="testnet")throw Error("MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY");
  const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId}=intent;
  let path:string;let payload:Record<string,string>;
  if(venue==="binance"){
@@ -395,7 +401,7 @@ export async function fetchSpotVenueRules(
   const j=await requestJson(fetcher,base+"/api/v3/exchangeInfo?symbol="+symbol);
   const item=obj(list(j["symbols"])[0]);
   if(item?.["symbol"]!==symbol||item["status"]!=="TRADING"||
-    item["isSpotTradingAllowed"]===false)
+    item["isSpotTradingAllowed"]!==true)
    throw Error("VENUE_MARKET_DISABLED");
   const filters=list(item["filters"]).map(obj);
   const get=(type:string)=>filters.find(x=>x?.["filterType"]===type);

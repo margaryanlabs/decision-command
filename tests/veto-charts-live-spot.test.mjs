@@ -138,7 +138,10 @@ test("V193 API enforces Charts bearer, same origin, throttling, and separate eme
 });
 test("V193 account has a real exchange entry in both desktop and mobile and links Paper",()=>{
  const account=readFileSync(new URL("../src/components/charts/veto-charts-account.tsx",import.meta.url),"utf8");
- assert.match(account,/setTab\("exchange"\);setMobileMore\(false\)/);
+ assert.match(account,/\{id:"exchange", en:"Exchanges"/);
+ assert.match(account,/workspaceSections\.map\(\(\{id, en, ru: label, Icon\}\).*<button/);
+ assert.match(account,/vi-member-select[\s\S]*?workspaceSections\.map\([\s\S]*?<option/);
+ assert.match(account,/tab==="exchange"/);
  assert.match(account,/VetoChartsLiveTradingLab key={member.user.id}/);
  assert.match(account,/onOpenPaper={\(\)=>setTab\("bots"\)}/);
  assert.match(account,/legacyExchangeOpen&&<VetoChartsExchangeReadOnly\/>/);

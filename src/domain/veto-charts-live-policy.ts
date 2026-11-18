@@ -22,7 +22,7 @@ export type LiveRiskCaps = {
   maxLimitDeviationBps: number;
 };
 export type SpotAdmission =
-  | {ok:true; intent:SpotIntent; notionalUsdt:number; quote:SpotQuote}
+  | {ok:true; intent:SpotIntent; notionalUsdt:number; notionalDecimal:string; quote:SpotQuote}
   | {ok:false; code:string};
 
 export const SUPPORTED_SPOT_MARKETS = ["BTCUSDT","ETHUSDT","SOLUSDT"] as const;
@@ -42,6 +42,14 @@ export function parseStrictPositiveDecimal(raw:unknown):number|null {
   const number=Number(raw);
   return Number.isFinite(number)&&number>0?number:null;
 }
+const SPOT_DECIMAL_SCALE = 100_000_000n;
+const NOTIONAL_DECIMAL_SCALE = SPOT_DECIMAL_SCALE * SPOT_DECIMAL_SCALE;
+
+function spotDecimalUnits(raw:string):bigint {
+  const [whole,fraction=""]=raw.split(".");
+  return BigInt(whole+fraction.padEnd(8,"0"));
+}
+
 export function admitSpotLimitOrder(
   raw: unknown, quote:SpotQuote, now:number, caps:LiveRiskCaps=DEFAULT_LIVE_RISK_CAPS,
 ):SpotAdmission {
@@ -66,25 +74,31 @@ export function admitSpotLimitOrder(
   const qty=parseStrictPositiveDecimal(quantity);
   const price=parseStrictPositiveDecimal(limitPrice);
   if(qty===null||price===null)return {ok:false,code:"INVALID_QUANTITY_OR_PRICE"};
+  const maxOrder=String(caps.maxOrderUsdt);
+  if(parseStrictPositiveDecimal(maxOrder)===null||
+     !Number.isFinite(caps.maxDailyUsdt)||caps.maxDailyUsdt<=0||
+     !Number.isSafeInteger(caps.maxQuoteAgeMs)||caps.maxQuoteAgeMs<=0||
+     !Number.isFinite(caps.maxLimitDeviationBps)||caps.maxLimitDeviationBps<=0)
+    return {ok:false,code:"RISK_LIMITS_NOT_CONFIGURED"};
   if(!Number.isSafeInteger(now)||!Number.isSafeInteger(quote.observedAt)||
      quote.observedAt>now||now-quote.observedAt>caps.maxQuoteAgeMs||
      quote.symbol!==symbol||!Number.isFinite(quote.bid)||!Number.isFinite(quote.ask)||
      quote.bid<=0||quote.ask<=quote.bid)
     return {ok:false,code:"QUOTE_STALE_OR_INVALID"};
-  if(!Number.isFinite(caps.maxOrderUsdt)||caps.maxOrderUsdt<=0||
-     !Number.isFinite(caps.maxDailyUsdt)||caps.maxDailyUsdt<=0||
-     !Number.isFinite(caps.maxLimitDeviationBps)||caps.maxLimitDeviationBps<=0)
-    return {ok:false,code:"RISK_LIMITS_NOT_CONFIGURED"};
-  const notional=qty*price;
-  if(!Number.isFinite(notional)||notional<5||notional>caps.maxOrderUsdt)
+  // Compare the exact 16-decimal product. The floating-point projection
+  // below is for the order preview only. The ledger receives the decimal.
+  const notional=spotDecimalUnits(quantity as string)*spotDecimalUnits(limitPrice as string);
+  if(notional<5n*NOTIONAL_DECIMAL_SCALE||notional>spotDecimalUnits(maxOrder)*SPOT_DECIMAL_SCALE)
     return {ok:false,code:"ORDER_NOTIONAL_OUTSIDE_LIMIT"};
+  const fraction=String(notional%NOTIONAL_DECIMAL_SCALE).padStart(16,"0").replace(/0+$/,"");
+  const notionalDecimal=String(notional/NOTIONAL_DECIMAL_SCALE)+(fraction?"."+fraction:"");
   const reference=side==="BUY"?quote.ask:quote.bid;
   if(Math.abs(price-reference)/reference*10_000>caps.maxLimitDeviationBps)
     return {ok:false,code:"PRICE_OUTSIDE_GUARD"};
   return {ok:true,intent:{
     venue,mode,symbol,side,quantity:quantity as string,limitPrice:limitPrice as string,
     clientOrderId,decisionId,
-  },notionalUsdt:notional,quote};
+  },notionalUsdt:Number(notionalDecimal),notionalDecimal,quote};
 }
 /**
  * Source-controlled release certification is intentionally FALSE in this draft.
