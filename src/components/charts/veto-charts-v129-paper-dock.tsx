@@ -129,7 +129,7 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
     </div>
     <div className="v131-paper-reason" data-v131-paper-reason>
       <span>{ru?"ПОСЛЕДНЯЯ ПРИЧИНА / СЕРВЕР":"LATEST REASON / SERVER"}</span>
-      <p>{run.last_reason.trim()||(
+      <p>{run.last_reason?.trim()||(
         ru?"Причина пока не зафиксирована.":"No reason recorded yet.")}</p>
       <small>{sourceTime?
         (ru?"Наблюдение: ":"Observed: ")+sourceTime:
