@@ -950,7 +950,7 @@ export function VetoChartsExperience() {
     }
   }, [historicalAskSeed, context.replaying, activeChartSliceKey]);
   // Display-only technical geometry is valid on verified closed candles across venues.
-  // Keep VETO Decision, trading actions and Paper Bot gated separately below.
+  // Keep VETO Decision, trading actions and VETO Bot gated separately below.
   const visible = visibleChartObjects(objects, view.mode, view.layers, selected?.id ?? null);
   // A discovery shortcut resolves the existing registry ID; it creates neither
   // an object nor a forecast, and never overrides an explicit user selection.
@@ -1617,7 +1617,7 @@ export function VetoChartsExperience() {
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
         {memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"
-          aria-label={ru ? "Открыть виртуальный Paper Bot — без реальных сделок" : "Open virtual Paper Bot — no real orders"}
+          aria-label={ru ? "Открыть виртуальный VETO Bot — без реальных сделок" : "Open virtual VETO Bot — no real orders"}
           aria-expanded={autoTradeOpen}
           aria-controls="v74-auto-trade-native"
           data-v74-auto-trade-entry
@@ -1628,7 +1628,7 @@ export function VetoChartsExperience() {
             setPanelOpen(false);
             setTimelineOpen(false);
           }}>
-          <Bot size={15}/><span>PAPER BOT</span><ArrowUpRight size={13}/>
+          <Bot size={15}/><span>VETO BOT</span><ArrowUpRight size={13}/>
         </button>}
         <button type="button" className="v26-quick-trigger"
           aria-label={ru ? "Быстрый переход, Control K" : "Quick navigation, Control K"}
@@ -3300,7 +3300,7 @@ export function VetoChartsExperience() {
       {mobileQaPreview && <VetoChartsV102MobileQa ru={ru} viewport={view.viewport}
         sliceKey={activeChartSliceKey} ready={ready}/>}
       {memberExperienceEnabled && autoTradeOpen && !researchOnlySelected && <div id="v74-auto-trade-native" data-v74-native-host>
-        <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка Paper Bot…" : "Loading Paper Bot…"}</div>}>
+        <Suspense fallback={<div role="status" className="v74-at-loading">{ru ? "Загрузка VETO Bot…" : "Loading VETO Bot…"}</div>}>
           <VetoPrivateAutoTrade ru={ru} initialSymbol={symbol}
              initialRunId={focusedPaperRunId} chartReview={paperReview}
              onClose={() => {setAutoTradeOpen(false);setPaperReview(null);}}/>
