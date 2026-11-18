@@ -1,0 +1,63 @@
+/* V210 / VETO Charts Bot Command — isolated selection shell.
+   This stylesheet does not authorize live trading, write exchange keys or change risk gates. */
+.vc210-bot-hub{--vc210-bg:#0A0A0C;--vc210-wine:#681A2B;--vc210-text:#F5F5F6;--vc210-line:rgba(245,245,246,.14);color:var(--vc210-text);min-width:0;}
+.vc210-bot-hub *{box-sizing:border-box}
+.vc210-bot-hub .vc210-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 21px;padding:5px;background:#0A0A0C;border:1px solid #323034;border-radius:15px}
+.vc210-bot-hub .vc210-mode-switch button{display:flex;align-items:center;gap:12px;min-width:0;min-height:82px;text-align:left;border:1px solid transparent;border-radius:11px;padding:15px 18px;background:transparent;color:#BABAC0;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.vc210-bot-hub .vc210-mode-switch button[aria-pressed="true"]{border-color:rgba(104,26,43,.85);background:linear-gradient(120deg,rgba(104,26,43,.23),#181519 90%);color:#F5F5F6}
+.vc210-bot-hub .vc210-mode-switch button:hover{border-color:#61404B}
+.vc210-bot-hub .vc210-mode-switch svg{flex:none;width:22px;height:22px}
+.vc210-bot-hub .vc210-mode-switch button>span{display:grid;gap:4px;min-width:0}
+.vc210-bot-hub .vc210-mode-switch strong{font:750 clamp(14px,1.6vw,19px)/1.25 Inter,system-ui,sans-serif}
+.vc210-bot-hub .vc210-mode-switch small{font:570 12px/1.4 Inter,system-ui,sans-serif;color:#B6B6BA}
+.vc210-bot-hub .vc210-mode-label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px;color:#D8D8DD;font:700 11px/1.45 Inter,system-ui,sans-serif;letter-spacing:.045em}
+.vc210-bot-hub .vc210-mode-label>span{padding:5px 9px;border:1px solid rgba(245,245,246,.14);border-radius:7px;background:#17171A}
+.vc210-bot-hub .vc210-live-readiness{display:flex;align-items:flex-start;gap:13px;border:1px solid #704252;border-radius:13px;padding:18px;background:radial-gradient(ellipse at 95% 0%,rgba(104,26,43,.18),transparent 80%),#131113;color:#E8E7E9;margin-bottom:18px}
+.vc210-bot-hub .vc210-live-readiness svg{flex:none;margin-top:2px;color:#C8B7BE}
+.vc210-bot-hub .vc210-live-readiness h4{margin:0 0 6px;font:750 17px/1.3 Inter,system-ui,sans-serif}
+.vc210-bot-hub .vc210-live-readiness p{margin:0;color:#BBB9BE;font:520 12px/1.7 Inter,system-ui,sans-serif}
+.vc210-bot-hub .vc210-helix-section{margin-top:28px;border-top:1px solid rgba(245,245,246,.1);padding-top:25px}
+.vc210-bot-hub .vc210-helix-heading{display:grid;gap:6px;margin-bottom:13px}
+.vc210-bot-hub .vc210-helix-heading small{font:730 10px/1.3 ui-monospace,monospace;letter-spacing:.09em;color:#BCA4AD}
+.vc210-bot-hub .vc210-helix-heading strong{font:750 clamp(18px,2vw,25px)/1.25 Inter,system-ui,sans-serif}
+.vc210-bot-hub .vc210-helix-heading p{color:#B3B2B8;font:520 12px/1.6 Inter,system-ui,sans-serif;margin:0}
+.vc210-bot-hub button:focus-visible,.vc210-bot-hub a:focus-visible{outline:2px solid #C9B0B9;outline-offset:3px}
+.vc210-public{min-height:100dvh;background:#0A0A0C;color:#F5F5F6;font-family:Inter,system-ui,sans-serif;padding:clamp(16px,3vw,48px)}
+.vc210-public *{box-sizing:border-box}
+.vc210-public a{text-decoration:none;color:inherit}
+.vc210-public-header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;margin:0 auto 38px}
+.vc210-public-header>a{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:720}
+.vc210-public-header img{display:block}
+.vc210-public-header small{display:block;font-size:9px;letter-spacing:.24em;color:#B9B6B9}
+.vc210-public-header .vc210-quiet-link{border:1px solid rgba(245,245,246,.16);border-radius:10px;padding:10px 16px;font-size:12px}
+.vc210-public-main{max-width:1180px;margin:0 auto}
+.vc210-public-eyebrow{font:720 10px/1.35 ui-monospace,monospace;letter-spacing:.14em;color:#C0BEC3}
+.vc210-public h1{font-size:clamp(35px,5.3vw,72px);line-height:1.05;letter-spacing:-.055em;max-width:950px;margin:18px 0 18px;text-wrap:balance}
+.vc210-public-lead{font-size:clamp(14px,1.6vw,18px);line-height:1.65;max-width:740px;color:#C0BDC0;margin:0 0 28px}
+.vc210-public .vc210-mode-switch{margin:20px 0}
+.vc210-public .vc210-mode-panel{position:relative;overflow:hidden;max-width:1180px;background:radial-gradient(ellipse at 88% 8%,rgba(104,26,43,.27),transparent 58%),#151416;border:1px solid #56313E;border-radius:20px;padding:clamp(24px,4vw,48px);box-shadow:0 35px 90px rgba(0,0,0,.26)}
+.vc210-public .vc210-mode-panel:before{content:"";height:2px;inset:0 0 auto;position:absolute;background:linear-gradient(90deg,#681A2B,#BFC0C3 55%,transparent)}
+.vc210-public .vc210-mode-panel h2{font:750 clamp(27px,3.5vw,45px)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.04em;margin:8px 0 14px}
+.vc210-public .vc210-mode-panel p{max-width:720px;color:#D1CED1;line-height:1.7;font-size:14px}
+.vc210-public .vc210-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:25px 0}
+.vc210-public .vc210-steps>div{display:grid;gap:10px;min-width:0;min-height:103px;padding:16px;border:1px solid rgba(245,245,246,.12);border-radius:11px;background:rgba(10,10,12,.72)}
+.vc210-public .vc210-steps small{font:730 10px/1.4 ui-monospace,monospace;color:#B8B4BA}
+.vc210-public .vc210-steps strong{font:720 13px/1.35 Inter,system-ui,sans-serif}
+.vc210-public .vc210-main-action{display:inline-flex;align-items:center;gap:13px;min-height:48px;padding:12px 18px;background:#681A2B;color:#F5F5F6;border:1px solid #844054;border-radius:10px;font-size:13px;font-weight:740}
+.vc210-public .vc210-main-action:hover{background:#792638}
+.vc210-public .vc210-next-note{display:block;margin-top:15px;font:560 11px/1.6 Inter,system-ui,sans-serif;color:#B5B3B9}
+@media(max-width:700px){
+ .vc210-bot-hub .vc210-mode-switch{gap:6px}
+ .vc210-bot-hub .vc210-mode-switch button{padding:12px 10px;min-height:76px;gap:8px}
+ .vc210-bot-hub .vc210-mode-switch small{font-size:10px}
+ .vc210-bot-hub .vc210-mode-switch strong{font-size:13px}
+ .vc210-public .vc210-steps{grid-template-columns:minmax(0,1fr)}
+ .vc210-public .vc210-mode-panel{padding:22px}
+}
+@media(max-width:360px){
+ .vc210-bot-hub .vc210-mode-switch button{flex-direction:column;align-items:flex-start}
+ .vc210-public-header .vc210-quiet-link{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .vc210-bot-hub .vc210-mode-switch button{transition:none}
+}
