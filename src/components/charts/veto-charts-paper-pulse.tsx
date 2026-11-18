@@ -145,10 +145,10 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
   :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">{ru?"Загрузка журнала…":"Loading ledger…"}</p>
   :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> {ru?"Запустите виртуальную стратегию, чтобы увидеть результаты.":"Start a virtual strategy to see results."}</p>
   :<><div className="vc125-pulse-stats">
-   <div><small>БОТОВ</small><strong>{state.runs.length}</strong></div>
-   <div><small>СВЕЖИЙ HEARTBEAT</small><strong>{active}</strong></div>
-   <div><small>ОЖИДАЮТ СЕРВЕР</small><strong>{stale}</strong></div>
-   <div><small>ПОСЛЕДНИЙ БОТ · EQUITY SNAPSHOT</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
+   <div><small>{ru?"ЗАПУСКИ":"RUNS"}</small><strong>{state.runs.length}</strong></div>
+   <div><small>{ru?"ОБНОВЛЯЮТСЯ":"REPORTING"}</small><strong>{active}</strong></div>
+   <div><small>{ru?"ОЖИДАЮТ ОБНОВЛЕНИЯ":"AWAITING UPDATE"}</small><strong>{stale}</strong></div>
+   <div><small>{ru?"ПОСЛЕДНЯЯ ОЦЕНКА КАПИТАЛА":"LATEST PAPER EQUITY"}</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
   {details&&recent&&<div className="vi-workspace vi-portfolio-readout">
    <div className="vi-panel">
@@ -159,12 +159,12 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
    </div>
    <div className="vi-grid">{metrics.map(([label,value])=><div className="vi-panel vi-metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
   </div>}
-  <div className="vc128-bot-list" aria-label="Личные Paper-боты">
+  <div className="vc128-bot-list" aria-label={ru?"Личные Paper-запуски":"Private Paper runs"}>
     {ordered.slice(0,3).map(r=>{
       const isLive=r.status==="RUNNING"&&fresh(r.last_observed_at,now);
       const delta=r.equity-r.initial;
-      const stateLabel=isLive?"HEARTBEAT OK":
-        r.status==="RUNNING"?"WAITING FOR SERVER":r.status;
+      const stateLabel=isLive?(ru?"ДАННЫЕ СВЕЖИЕ":"HEARTBEAT OK"):
+        r.status==="RUNNING"?(ru?"ОЖИДАНИЕ СЕРВЕРА":"WAITING FOR SERVER"):r.status;
       return <article key={r.id} data-v128-bot-card data-v128-bot-status={isLive?"live":"not-live"}>
         <div className="vc128-bot-meta">
           <span className="vc128-bot-market">{r.symbol}</span>
@@ -172,40 +172,40 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
           <span className="vc128-bot-decision">{r.last_decision??"—"}</span>
         </div>
         <div className="vc128-bot-values">
-          <div><small>{isLive?"SERVER PAPER EQUITY · RECENT":"LAST RECORDED PAPER EQUITY"}</small><strong>{currency(r.equity)}</strong></div>
-          <div><small>{isLive?"Δ EQUITY / VIRTUAL":"HISTORICAL Δ / PAPER ONLY"}</small>
+          <div><small>{isLive?(ru?"КАПИТАЛ PAPER · СВЕЖАЯ ОЦЕНКА":"SERVER PAPER EQUITY · RECENT"):(ru?"ПОСЛЕДНЯЯ ОЦЕНКА PAPER":"LAST RECORDED PAPER EQUITY")}</small><strong>{currency(r.equity)}</strong></div>
+          <div><small>{isLive?(ru?"Δ КАПИТАЛА / PAPER":"Δ EQUITY / VIRTUAL"):(ru?"ИСТОРИЧЕСКАЯ Δ / PAPER":"HISTORICAL Δ / PAPER ONLY")}</small>
             <strong data-v128-delta={delta<0?"negative":delta>0?"positive":"flat"}>
              {delta>0?"+":""}{currency(delta)}</strong></div>
         </div>
         {!isLive&&<p className="vc125-pulse-msg" data-v175-paper-snapshot="historical">
           <Clock3 size={13}/>
           {r.status==="RISK_HALTED"?
-           "Paper Bot остановлен по риску. Показана последняя сохранённая оценка, а не текущий баланс.":
-           "Оценка Paper Bot не обновляется. Не считайте этот PnL текущим."}
+           (ru?"Paper остановлен по риску. Показана последняя сохранённая оценка.":"Risk controls halted Paper. Showing the last recorded valuation."):
+           (ru?"Показана историческая оценка Paper.":"Showing a historical Paper valuation.")}
           {r.last_observed_at&&<time dateTime={r.last_observed_at}>
-           {" · "+new Date(r.last_observed_at).toLocaleString("ru-RU",{
+           {" · "+new Date(r.last_observed_at).toLocaleString(ru?"ru-RU":"en-US",{
              timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
            })+" UTC"}
           </time>}
         </p>}
         <div className="vc128-bot-footer">
           <span><Clock3 size={12}/>{r.last_observed_at?
-            (isLive?"Сервер наблюдает":r.status==="RISK_HALTED"?
-              "RISK HALTED · последняя оценка, не live":
-              "Нет свежего heartbeat · историческая оценка"):"Нет наблюдения"}</span>
+            (isLive?(ru?"Сервер наблюдает":"Server observing"):r.status==="RISK_HALTED"?
+              (ru?"ОСТАНОВКА ПО РИСКУ · последняя оценка":"RISK HALTED · last recorded mark"):
+              (ru?"Нет свежего heartbeat · историческая оценка":"STALE · historical valuation")):(ru?"Нет наблюдения":"No observation")}</span>
           <button type="button" onClick={()=>{
             if(onOpenBot)onOpenBot(r.id);else onOpenBots();
-          }}>Открыть бота <ArrowUpRight size={14}/></button>
+          }}>{ru?"Открыть бота":"Open run"} <ArrowUpRight size={14}/></button>
         </div>
       </article>;
     })}
   </div>{ordered.length>3&&<p className="vc128-bot-overflow">
-    Показаны 3 из {ordered.length} личных ботов.
-    <button type="button" onClick={onOpenBots}>Все боты <ArrowUpRight size={13}/></button>
+    {ru?`Показаны 3 из ${ordered.length} запусков.`:`Showing 3 of ${ordered.length} runs.`}
+    <button type="button" onClick={onOpenBots}>{ru?"Все запуски":"All runs"} <ArrowUpRight size={13}/></button>
   </p>}
   {recent&&<div className="vc125-pulse-last"><Activity size={15}/>
    {recent.symbol} / {recent.strategy} <b>{recent.last_decision??"—"}</b>
-   <span>{fresh(recent.last_observed_at,now)?"Наблюдение свежее":"Данные могут быть устаревшими"}</span>
+   <span>{fresh(recent.last_observed_at,now)?(ru?"Наблюдение свежее":"Recent observation"):(ru?"Данные могут быть устаревшими":"Data may be stale")}</span>
   </div>}</>}
  </section>;
 }

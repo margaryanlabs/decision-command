@@ -238,3 +238,12 @@ html[data-veto-charts-glass="true"] .vi-platform-landing .vi-platform-flow { ord
 .vi-portfolio-readout { margin-block: 14px; border-radius: var(--vi-radius); }
 .vi-portfolio-readout .v75-equity-svg { display: block; width: 100%; max-height: 230px; }
 .vi-portfolio-readout .vi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 162px), 1fr)); }
+
+@media (max-width: 520px) {
+  .vi-eye .vel-globe-source-ribbon, .vi-eye .vel-globe-layer-buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .vi-eye .vel-globe-layer-buttons { margin-inline-start: 0; }
+  .vi-eye .vel-globe-layer-buttons button { min-height: 44px; }
+}

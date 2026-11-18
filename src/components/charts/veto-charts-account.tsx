@@ -673,7 +673,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 onSection={section=>setTab(section)}
               />
               {member?<Suspense fallback={<section className="vc125-pulse" role="status">
-                Проверяем серверный Paper Ledger…
+                {ru?"Загрузка журнала Paper…":"Loading Paper ledger…"}
               </section>}>
                 <VetoChartsPaperPulse key={member.user.id} userId={member.user.id} ru={ru}
                   onOpenBots={()=>setTab("bots")}
