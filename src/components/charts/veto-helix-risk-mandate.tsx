@@ -20,14 +20,14 @@ const copy={
   ru:{
     eyebrow:"RISK MANDATE / 001",title:"Настрой характер HELIX",
     desc:"Выбирай допустимый риск, а не обещаемую доходность. Серверные ограничения нельзя отключить.",
-    badge:"ПРЕДПРОСМОТР · НЕ АКТИВИРОВАН",
+    badge:"НАСТРОЙКИ / РИСК-ПРОФИЛЬ",
     modes:{
       CAPITAL_GUARD:["Защита капитала","Меньше сделок и экспозиция"],
       BALANCED:["Сбалансированный","Умеренный бюджет риска"],
       DYNAMIC:["Динамичный","Максимум в пределах HELIX"],
     },
     risk:"Риск на сделку",daily:"Дневной лимит потерь",
-    exposure:"Предельная экспозиция",capital:"Виртуальный капитал, USD",
+    exposure:"Предельная экспозиция",capital:"Капитал для расчёта, USD",
     stop:"Расстояние до стопа",markets:"Разрешённые активы",
     direction:"Направление",side:{BOTH:"Авто",LONG_ONLY:"Только LONG",SHORT_ONLY:"Только SHORT"},
     preview:"Расчёт риск-бюджета",budget:"Бюджет риска на сделку",
@@ -43,19 +43,19 @@ const copy={
     signIn:"Войди в VETO Charts, чтобы сохранить настройки",
     unavailable:"Хранилище HELIX пока недоступно в этой версии сайта",
     failed:"Ошибка сохранения — параметры остались на экране",
-    noApply:"Сохранённый черновик не активирует бот и не меняет запущенный Paper.",
+    noApply:"Сохранённый профиль — черновик; он не меняет действующие настройки бота.",
   },
   en:{
     eyebrow:"RISK MANDATE / 001",title:"Define your HELIX risk mandate",
     desc:"Choose risk limits, not promised returns. The server safety rules cannot be disabled.",
-    badge:"PREVIEW · NOT ACTIVATED",
+    badge:"RISK PROFILE / SETTINGS",
     modes:{
       CAPITAL_GUARD:["Capital Guard","Lower exposure and fewer entries"],
       BALANCED:["Balanced","Moderate risk budgets"],
       DYNAMIC:["Dynamic","Highest permitted HELIX limits"],
     },
     risk:"Risk per trade",daily:"Daily loss limit",
-    exposure:"Maximum exposure",capital:"Virtual capital, USD",
+    exposure:"Maximum exposure",capital:"Capital for calculation, USD",
     stop:"Planned stop distance",markets:"Allowed markets",
     direction:"Direction",side:{BOTH:"Auto",LONG_ONLY:"LONG only",SHORT_ONLY:"SHORT only"},
     preview:"Illustrative risk budget",budget:"Per-trade risk allowance",
@@ -71,7 +71,7 @@ const copy={
     signIn:"Sign in to VETO Charts to save settings",
     unavailable:"HELIX storage is not available on this site version",
     failed:"Save failed — settings remain on screen only",
-    noApply:"A saved draft never activates the bot or modifies an existing Paper run.",
+    noApply:"Saved profile settings are a draft; they do not modify a running bot.",
   },
 } as const;
 type DraftState="CHECKING"|"SIGNED_OUT"|"UNAVAILABLE"|"UNSAVED"|"MODIFIED"|"SAVING"|"SAVED"|"FAILED";
