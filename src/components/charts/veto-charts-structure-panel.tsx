@@ -6,15 +6,21 @@ const format = (value: number) => new Intl.NumberFormat("en-US", {
 }).format(value);
 
 export function VetoChartsStructurePanel({
-  structure, ru, selectedLineId, onShowLine, onShowEvents,
+  structure, ru, lastCloseTime, selectedLineId, onShowLine, onShowEvents,
 }: {
   structure: ChartStructure;
   ru: boolean;
+  lastCloseTime: number | null;
   selectedLineId: string | null;
   onShowLine: (line: EvidenceTrendline) => void;
   onShowEvents: () => void;
 }) {
   const confirmed = structure.status === "READY";
+  const asOf = lastCloseTime!==null&&Number.isSafeInteger(lastCloseTime)&&
+    lastCloseTime>0&&lastCloseTime<=8_640_000_000_000_000
+    ?new Date(lastCloseTime).toLocaleString(ru?"ru-RU":"en-GB",{
+      timeZone:"UTC",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",
+     })+" UTC":null;
   return <section className="v7-structure" aria-label={ru ? "Подтверждённая структура рынка" : "Confirmed market structure"}>
     <div className="v7-structure-heading">
       <div className="v7-section-monogram"><GitBranch size={17}/></div>
@@ -43,9 +49,11 @@ export function VetoChartsStructurePanel({
         onClick={()=>onShowLine(line)}>
         <div className="v7-line-row"><span className={"v7-line-mark "+line.side}/>
           <strong>{line.side==="support"?(ru?"Восходящая опора":"Pivot support"):(ru?"Линия сопротивления":"Pivot resistance")}</strong>
-          <span className={"v7-line-status "+line.status.toLowerCase()}>{line.status==="ACTIVE"?(ru?"Действует":"Active"):(ru?"Нарушена":"Broken")}</span></div>
+          <span className={"v7-line-status "+line.status.toLowerCase()}>{line.status==="ACTIVE"?(ru?"В этом срезе":"In this slice"):(ru?"Нарушена":"Broken")}</span></div>
         <div className="v7-line-values"><span>{format(line.anchors[0].price)} → {format(line.anchors[1].price)}</span>
           <small>{ru?"Касаний: ":"Pivot touches: "}{line.touches}</small></div>
+        <small className="v7-line-asof">{asOf?(ru?"Оценка по последней закрытой свече: ":"Evaluated through last closed bar: ")+asOf:
+          (ru?"Время последней проверки неизвестно":"Review time unavailable")}</small>
         <div className="v7-line-action">{ru?"Почему эти точки?":"Explain anchors"} <ChevronRight size={13}/></div>
       </button>)}
       <div className="v7-subtitle">{ru?"СЛОМЫ СТРУКТУРЫ":"STRUCTURE EVENTS"}
