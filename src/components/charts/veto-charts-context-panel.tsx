@@ -29,7 +29,7 @@ import {
 import type { ChartScenario } from "@/domain/chart-scenarios";
 import type { VetoNowSnapshot } from "@/domain/veto-charts-now";
 import { initialMobileChartSheetStop } from "@/domain/veto-charts-v64-mobile-flow";
-import { evaluateVetoChartObjectReview } from "@/domain/veto-charts-object-review";
+import { evaluateVetoChartObjectReview, chartObjectReviewStatusLabel } from "@/domain/veto-charts-object-review";
 import { VetoChartsTradeGuide } from "./veto-charts-trade-guide";
 import { explainV95ChartObject } from "@/domain/veto-charts-v95-rationale";
 import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
@@ -132,8 +132,7 @@ export function VetoChartsContextPanel({
   // trading or Time Machine. It ticks only while inspecting Evidence.
   const [reviewClock, setReviewClock] = useState(0);
   useEffect(() => {
-    if (!open || space !== "charts" || tab !== "evidence" ||
-        context.selectedObjectId == null || context.replaying) return;
+    if (!open || space !== "charts" || context.replaying) return;
     const tick = () => { if (document.visibilityState === "visible") setReviewClock(Date.now()); };
     tick();
     const timer = window.setInterval(tick, 30_000);
@@ -144,21 +143,25 @@ export function VetoChartsContextPanel({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [open, space, tab, context.selectedObjectId, context.replaying]);
+  }, [open, space, context.replaying]);
   const eventStudy =
     selected && context.result.status === "READY"
       ? buildChartEventStudy(selected, context.result.rows)
       : null;
-  const objectReview = selected ? evaluateVetoChartObjectReview({
-    interval: context.interval,
-    objectAsOf: selected.asOf,
-    sliceAsOf: context.asOf,
-    confirmedAt: selected.confirmedAt,
-    lastCloseTime: context.result.lastCloseTime,
-    sourceStatus: context.result.status,
-    replaying: context.replaying,
-    nowMs: reviewClock,
-  }) : null;
+  const reviewForObject = (object: ChartIntelligenceObject) =>
+    evaluateVetoChartObjectReview({
+      interval: context.interval,
+      objectAsOf: object.asOf,
+      sliceAsOf: context.asOf,
+      confirmedAt: object.confirmedAt,
+      lastCloseTime: context.result.lastCloseTime,
+      sourceStatus: context.result.status,
+      replaying: context.replaying,
+      nowMs: reviewClock,
+    });
+  const objectReview = selected ? reviewForObject(selected) : null;
+  const displayObjectState = (object: ChartIntelligenceObject) =>
+    chartObjectReviewStatusLabel(object.state, reviewForObject(object).state, ru);
   const [input, setInput] = useState("");
   const historicalSeedApplied = useRef(false);
   const pendingArchiveControllers = useRef<Set<AbortController>>(new Set());
@@ -606,8 +609,11 @@ export function VetoChartsContextPanel({
       <span className={"v10-side-dot " + object.side} />
       <span>
         <strong>{chartObjectLabel(object, ru)}</strong>
-        <small>
-          {object.state} · {date(object.confirmedAt, ru)}
+        <small data-chart-object-status={reviewForObject(object).state}>
+          {displayObjectState(object)} · {ru ? "Опора" : "Anchor"}: {date(object.confirmedAt, ru)}
+          {object.state === "ACTIVE" && reviewForObject(object).lastClosedAtMs !== null
+            ? <> · {ru ? "Последний закрытый бар" : "Last closed bar"}: {date(reviewForObject(object).lastClosedAtMs!, ru)}</>
+            : null}
         </small>
       </span>
       <b>{fmt(object.price)}</b>
@@ -1024,7 +1030,7 @@ export function VetoChartsContextPanel({
                 aria-label={ru?"Объяснение выбранного построения":"Selected construction explanation"}>
                 <div className="v95-structure-preview-top">
                   <span>{ru?"ПОЧЕМУ VETO НАРИСОВАЛ ЭТО?":"WHY DID VETO DRAW THIS?"}</span>
-                  <b>{selected.state}</b>
+                  <b data-chart-object-status={objectReview?.state ?? "UNVERIFIED"}>{displayObjectState(selected)}</b>
                 </div>
                 <strong>{chartObjectLabel(selected,ru)} · {fmt(selected.price)}</strong>
                 <p>{v95Rationale.why}</p>
@@ -1067,7 +1073,7 @@ export function VetoChartsContextPanel({
                 <span>{selected.kind.toUpperCase()}</span>
                 <h3>{chartObjectLabel(selected, ru)}</h3>
                 <strong>{fmt(selected.price)}</strong>
-                <small>{selected.state}</small>
+                <small data-chart-object-status={objectReview?.state ?? "UNVERIFIED"}>{displayObjectState(selected)}</small>
               </div>
               {objectReview && (
                 <section className="veto-final-evidence-review"
