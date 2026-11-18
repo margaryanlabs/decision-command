@@ -125,23 +125,24 @@ test("V133 real Charts account revokes stale owner data after session switch",()
 
 test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{
  const src=read("../src/components/charts/veto-charts-paper-pulse.tsx");
- assert.match(src,/const first=await client.auth.getUser\(\)/);
- assert.match(src,/first\.data\.user\?\.id!==userId/);
- assert.match(src,/const second=await client.auth.getUser\(\)/);
- assert.match(src,/second\.data\.user\?\.id!==userId/);
- assert.match(src,/parsePaperDockOwnerRuns\(data\)/);
- assert.match(src,/auth.onAuthStateChange/);
- assert.match(src,/version\+\+;\s*if\(active\)setState\(\{kind:"loading",runs:\[\]\}\)/);
- assert.doesNotMatch(src,/function verified\(/);
+ const first=src.indexOf("const first=await withPaperReadDeadline(");
+ const dashboard=src.indexOf('client.rpc("veto_chart_paper_dashboard")');
+ const second=src.indexOf("const second=await withPaperReadDeadline(");
+ const parse=src.indexOf("parseVerifiedPrivatePaperPulse(data,portfolio)");
+ assert.ok(first>=0&&dashboard>first&&second>dashboard&&parse>second);
+ assert.match(src.slice(first,dashboard),/client\.auth\.getUser\(\)[\s\S]*?if\(first\.error\|\|first\.data\.user\?\.id!==userId\)throw/);
+ assert.match(src.slice(second,parse),/client\.auth\.getUser\(\)[\s\S]*?if\(!active\|\|request!==version\)return;\s*if\(second\.error\|\|second\.data\.user\?\.id!==userId\)throw/);
+ assert.match(src,/auth\.onAuthStateChange[\s\S]*?verifiedOwnerRef\.current=null;\s*version\+\+;\s*activeRequest=null;\s*setState\(\{kind:"loading",runs:\[\]\}\)/);
 });
 
 test("V133 Paper overlay blocks stale private runs after owner switch",()=>{
  const src=read("../src/components/charts/veto-auto-paper-live.tsx");
- assert.match(src,/const verifiedUser=await supabase.auth.getUser\(\)/);
- assert.match(src,/verifiedUser\.data\.user\?\.id!==userId/);
- assert.match(src,/generation.current\+\+;\s*formerOwner.current=null;\s*setRuns\(\[\]\)/);
- assert.match(src,/setOwner\(null\)/);
- assert.match(src,/setSelected\("observer"\)/);
+ const dashboard=src.indexOf('supabase.rpc("veto_chart_paper_dashboard")');
+ const reverify=src.indexOf("const verifiedUser=await withPaperReadDeadline(");
+ const commit=src.indexOf("setRuns(personal)");
+ assert.ok(dashboard>=0&&reverify>dashboard&&commit>reverify);
+ assert.match(src.slice(reverify,commit),/supabase\.auth\.getUser\(\)[\s\S]*?if\(request!==generation\.current\)return;\s*if\(verifiedUser\.error\|\|verifiedUser\.data\.user\?\.id!==userId\)\{[\s\S]*?formerOwner\.current=null;\s*setOwner\(null\);setRuns\(\[\]\);setSelected\("observer"\);[\s\S]*?throw Error\("PAPER_OWNER_CHANGED"\)/);
+ assert.match(src,/auth\.onAuthStateChange[\s\S]*?generation\.current\+\+;\s*activeRefreshRef\.current=null;\s*formerOwner\.current=null;[\s\S]*?setRuns\(\[\]\);\s*setOwner\(null\);[\s\S]*?setSelected\("observer"\)/);
 });
 
 test("V134 production member experience is independent from developer-only review mode",()=>{
@@ -150,7 +151,7 @@ test("V134 production member experience is independent from developer-only revie
  assert.match(chart,/if\(!memberExperienceEnabled\)return/);
  assert.match(chart,/memberExperienceEnabled&&memberSignedIn&&!replaying&&/);
  assert.match(chart,/memberExperienceEnabled && autoTradeOpen/);
- assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <button type="button" className="v74-auto-trade-entry"/);
+ assert.match(chart,/memberExperienceEnabled && !researchOnlySelected && <Link to="\/charts-bots" className="v74-auto-trade-entry"/);
  assert.match(chart,/memberExperienceEnabled \? <Link className="v18-signin/);
  assert.match(chart,/const perfProbe=standaloneReview&&/);
  assert.doesNotMatch(chart,/\{standaloneReview && autoTradeOpen/);
@@ -224,10 +225,11 @@ test("V137 chart-first mobile layout and in-chart verified WAIT panel",()=>{
  assert.doesNotMatch(surface,/data-v136-decision-card/);
  assert.doesNotMatch(hud,/submitOrder|placeOrder|exchangeOrder|guaranteed profit/i);
 });
-test("V136 Paper and consumer account identify the Charts product, not Intelligence",()=>{
+test("V136 Paper and consumer account retain Charts product labels",()=>{
  const paper=read("../src/components/charts/veto-auto-paper-live.tsx");
  const account=read("../src/components/charts/veto-charts-account.tsx");
- assert.ok(paper.includes("VETO CHARTS / FORWARD PAPER"));
+ assert.match(paper,/<span>VETO<\/span><span>\/<\/span><span>CHARTS<\/span><span>\/<\/span><strong>PAPER BOT<\/strong>/);
+ assert.match(paper,/VIRTUAL · PAPER ONLY/);
  assert.ok(!paper.includes("VETO INTELLIGENCE / FORWARD PAPER"));
  assert.ok(account.includes("MARGARYAN LABS <i/> CHARTS"));
 });

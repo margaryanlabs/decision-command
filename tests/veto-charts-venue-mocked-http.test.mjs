@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import * as crypto from "node:crypto";
+import * as net from "node:net";
 import ts from "typescript";
 import {normalizeSpotOrderProgress} from "../src/domain/veto-charts-spot-order-state.ts";
 import {
@@ -25,9 +26,10 @@ assert.deepEqual((compiled.diagnostics??[]).filter(d=>d.category===ts.Diagnostic
 
 const known={
  "node:crypto":crypto,
+ "node:net":net,
  "@tanstack/react-start/server-only":{},
- "../domain/veto-charts-spot-order-state":{normalizeSpotOrderProgress},
- "../domain/veto-charts-spot-order-create-outcome":{
+ "../domain/veto-charts-spot-order-state.ts":{normalizeSpotOrderProgress},
+ "../domain/veto-charts-spot-order-create-outcome.ts":{
   classifyBybitSpotCreateCode,classifyOkxSpotCreateCode,
  },
 };
@@ -357,4 +359,30 @@ test("V202 rejects malformed upstream UTF-8 in streamed venue JSON",async()=>{
  const body=Uint8Array.from([0x7b,0x22,0xc3,0x28,0x22,0x7d]);
  await assert.rejects(venue.fetchSpotQuote("binance","testnet","BTCUSDT",
   async()=>new Response(body,{status:200})),/VENUE_INVALID_RESPONSE/);
+});
+
+test("the existing signed spot dispatcher cannot send a MAINNET request", async () => {
+ for (const name of ["binance", "bybit", "okx"]) {
+  const transport = [];
+  await assert.rejects(
+   venue.submitSpotIocLimit({ ...order, venue: name, mode: "live" }, credentials, fakeFetch({}, transport)),
+   /MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY/,
+  );
+  assert.equal(transport.length, 0);
+ }
+});
+
+test("quote parser rejects non-decimal fields rather than coercing their values", async () => {
+ for (const bidPrice of [true, 60000, "6e4", " 60000", {}]) {
+  await assert.rejects(venue.fetchSpotQuote("binance", "live", "BTCUSDT",
+   fakeFetch({ symbol: "BTCUSDT", bidPrice, askPrice: "60001" }, [])), /VENUE_INVALID_QUOTE/);
+ }
+});
+
+test("Binance metadata must explicitly permit spot trading", async () => {
+ const market = { symbol: "BTCUSDT", status: "TRADING", filters: [] };
+ await assert.rejects(venue.fetchSpotVenueRules("binance", "live", "BTCUSDT",
+  fakeFetch({ symbols: [market] }, [])), /VENUE_MARKET_DISABLED/);
+ await assert.rejects(venue.fetchSpotVenueRules("binance", "live", "BTCUSDT",
+  fakeFetch({ symbols: [{ ...market, isSpotTradingAllowed: true }] }, [])), /VENUE_FILTERS_MISSING/);
 });

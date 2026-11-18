@@ -1,9 +1,10 @@
 import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
+import {isIP} from "node:net";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
-import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state";
-import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/veto-charts-spot-order-create-outcome";
+import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state.ts";
+import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/veto-charts-spot-order-create-outcome.ts";
 import type {SpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 export type ExchangeCredentials = {
@@ -97,7 +98,10 @@ async function requestJson(fetcher:Fetcher,url:string,init:RequestInit={}):Promi
  return data;
 }
 function checkedBidAsk(bid:unknown,ask:unknown,symbol:string,observedAt:number):SpotQuote{
- const b=Number(bid),a=Number(ask);
+ const bidText=safeDecimal(bid),askText=safeDecimal(ask);
+ if(!bidText||!askText||bidText.length>36||askText.length>36)
+  throw Error("VENUE_INVALID_QUOTE");
+ const b=Number(bidText),a=Number(askText);
  if(!Number.isFinite(a)||!Number.isFinite(b)||b<=0||a<=b)
   throw Error("VENUE_INVALID_QUOTE");
  return {bid:b,ask:a,symbol,observedAt};
@@ -181,6 +185,9 @@ async function privateRequest(
 export async function submitSpotIocLimit(
  intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
 ):Promise<ExchangeAck>{
+ // This adapter belongs to the existing spot workflow. A future Mainnet
+ // dispatcher must require an admitted order and a separate release authority.
+ if(intent.mode!=="testnet")throw Error("MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY");
  const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId}=intent;
  let path:string;let payload:Record<string,string>;
  if(venue==="binance"){
@@ -379,6 +386,113 @@ export async function verifySpotCredentials(
  }catch{return false;}
 }
 
+type ReadOnlyAccountResult =
+  | { ok: true; venue: LiveVenue; mode: "mainnet"; accountMode: string; observedCurrencyCount: number }
+  | { ok: false; venue: LiveVenue; code: "INVALID_INPUT" | "READ_ONLY_PERMISSION_REQUIRED" |
+      "ACCOUNT_ID_MISMATCH" | "BALANCE_UNVERIFIED" | "EXCHANGE_ACCOUNT_UNAVAILABLE" };
+
+function mainnetAccountId(value: unknown): string | null {
+ const id = typeof value==="number"&&Number.isSafeInteger(value) ? String(value) : value;
+ return typeof id==="string"&&/^[1-9][0-9]{0,19}$/.test(id) ? id : null;
+}
+
+function restrictedIp(value: unknown): boolean {
+ if(typeof value!=="string")return false;
+ const [address="",prefix,...rest]=value.trim().split("/");
+ const family=isIP(address);
+ if(!family||address==="0.0.0.0"||address==="::"||rest.length>0)return false;
+ if(prefix===undefined)return true;
+ return /^[1-9][0-9]{0,2}$/.test(prefix)&&Number(prefix)<=(family===4?32:128);
+}
+
+function qualifiedBalanceRows(
+ rows: unknown, currencyField: string, decimalFields: ReadonlyArray<string>, allowNegative: boolean,
+): rows is Array<Record<string,unknown>> {
+ if(!Array.isArray(rows))return false;
+ const identifiers=new Set<string>();
+ return rows.every(value=>{
+  const row=obj(value);
+  const currency=row?.[currencyField];
+  if(!row||typeof currency!=="string"||!(/^[A-Z0-9][A-Z0-9._-]{0,29}$/.test(currency))||
+     identifiers.has(currency))return false;
+  identifiers.add(currency);
+  return decimalFields.every(field=>{
+   const decimal=row[field];
+   return typeof decimal==="string"&&(allowNegative||!decimal.startsWith("-"))&&/^-?(?:0|[1-9][0-9]{0,35})(?:\.[0-9]{1,24})?$/.test(decimal);
+  });
+ });
+}
+
+/**
+ * Operator-only signed Mainnet read. No API route, writes or portfolio values
+ * in the receipt. The expected UID must come from the approved account record.
+ */
+export async function probeMainnetReadOnlyAccount(
+ venue: LiveVenue, credentials: ExchangeCredentials, expectedAccountId: string, fetcher: Fetcher=fetch,
+): Promise<ReadOnlyAccountResult> {
+ const fail=(code:Extract<ReadOnlyAccountResult,{ok:false}>["code"]):ReadOnlyAccountResult=>({ok:false,venue,code});
+ const read=(path:string,query:Record<string,string>={})=>
+  privateRequest(venue,"live",credentials,"GET",path,query,fetcher);
+ const expected=mainnetAccountId(expectedAccountId);
+ if(!expected||!validCredential(credentials,venue))return fail("INVALID_INPUT");
+ const evidence=(accountMode:string,rows:unknown,currency:string,fields:string[],allowNegative=true):ReadOnlyAccountResult=>
+  qualifiedBalanceRows(rows,currency,fields,allowNegative) ? {
+   ok:true,venue,mode:"mainnet",accountMode,observedCurrencyCount:rows.length,
+  } : fail("BALANCE_UNVERIFIED");
+
+ try {
+  if(venue==="binance"){
+   const key=await read("/sapi/v1/account/apiRestrictions");
+   const disallowed=["enableWithdrawals","enableInternalTransfer","permitsUniversalTransfer",
+    "enableMargin","enableFutures","enableVanillaOptions","enableFixApiTrade",
+    "enableSpotAndMarginTrading","enablePortfolioMarginTrading"];
+   if(key["enableReading"]!==true||key["ipRestrict"]!==true||
+      disallowed.some(flag=>key[flag]!==false)||
+      Object.entries(key).some(([flag,value])=>
+       /^(enable|permit)/.test(flag)&&!["enableReading","enableFixReadOnly"].includes(flag)&&value!==false))
+    return fail("READ_ONLY_PERMISSION_REQUIRED");
+   const account=await read("/api/v3/account",{omitZeroBalances:"true"});
+   if(mainnetAccountId(account["uid"])!==expected)return fail("ACCOUNT_ID_MISMATCH");
+   if(account["accountType"]!=="SPOT")return fail("BALANCE_UNVERIFIED");
+   return evidence("SPOT",account["balances"],"asset",["free","locked"],false);
+  }
+  if(venue==="bybit"){
+   const reply=await read("/v5/user/query-api");
+   if(reply["retCode"]!==0)return fail("EXCHANGE_ACCOUNT_UNAVAILABLE");
+   const key=obj(reply["result"]);
+   const permissions=obj(key?.["permissions"]);
+   const ips=key?.["ips"];
+   if(key?.["readOnly"]!==1||!permissions||
+      !Array.isArray(permissions["Wallet"])||permissions["Wallet"].length!==0||
+      !Array.isArray(ips)||ips.length===0||!ips.every(restrictedIp))
+    return fail("READ_ONLY_PERMISSION_REQUIRED");
+   if(mainnetAccountId(key["userID"])!==expected)return fail("ACCOUNT_ID_MISMATCH");
+   const balances=await read("/v5/account/wallet-balance",{accountType:"UNIFIED",coin:"BTC,USDT"});
+   const rows=list(obj(balances["result"])?.["list"]);
+   const account=obj(rows[0]);
+   if(balances["retCode"]!==0||rows.length!==1||account?.["accountType"]!=="UNIFIED")
+    return fail("BALANCE_UNVERIFIED");
+   return evidence("UNIFIED",account["coin"],"coin",["walletBalance"]);
+  }
+  const reply=await read("/api/v5/account/config");
+  if(reply["code"]!=="0")return fail("EXCHANGE_ACCOUNT_UNAVAILABLE");
+  const rows=list(reply["data"]);
+  const config=obj(rows[0]);
+  const ips=config?.["ip"];
+  if(rows.length!==1||config?.["perm"]!=="read_only"||typeof ips!=="string"||!ips.trim().split(/[,\s]+/).every(restrictedIp))
+   return fail("READ_ONLY_PERMISSION_REQUIRED");
+  if(mainnetAccountId(config["uid"])!==expected)return fail("ACCOUNT_ID_MISMATCH");
+  const accountMode=config["acctLv"];
+  if(typeof accountMode!=="string"||!["1","2","3","4"].includes(accountMode))return fail("BALANCE_UNVERIFIED");
+  const balances=await read("/api/v5/account/balance",{ccy:"BTC,USDT"});
+  const accounts=list(balances["data"]);
+  if(balances["code"]!=="0"||accounts.length!==1)return fail("BALANCE_UNVERIFIED");
+  return evidence(accountMode,obj(accounts[0])?.["details"],"ccy",["cashBal"]);
+ }catch{
+  return fail("EXCHANGE_ACCOUNT_UNAVAILABLE");
+ }
+}
+
 /** Public symbol metadata, always fetched from the correct exchange environment.
  * Never invent filters for missing fields. Each return is provenance-scoped to
  * the venue, symbol and observation timestamp; callers must check freshness.
@@ -395,7 +509,7 @@ export async function fetchSpotVenueRules(
   const j=await requestJson(fetcher,base+"/api/v3/exchangeInfo?symbol="+symbol);
   const item=obj(list(j["symbols"])[0]);
   if(item?.["symbol"]!==symbol||item["status"]!=="TRADING"||
-    item["isSpotTradingAllowed"]===false)
+    item["isSpotTradingAllowed"]!==true)
    throw Error("VENUE_MARKET_DISABLED");
   const filters=list(item["filters"]).map(obj);
   const get=(type:string)=>filters.find(x=>x?.["filterType"]===type);
