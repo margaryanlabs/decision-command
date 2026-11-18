@@ -7,7 +7,8 @@
 | Сверка исходников | GitHub compare, точные SHA и перенос #830 | Release engineering | P0 | PASS |
 | Типы и SSR | `typecheck`, `typecheck:charts`, `vite build` в коммерческом режиме | Frontend и SSR | P0 | PASS |
 | Контрактные регрессии | 103 Spot, 79 Commerce, 116 HELIX, 24 Scanner, 191 UX и 3 новых проверки точности | QA | P0 | PASS |
-| Резервирование, ротация, pause и recovery ledger | PostgreSQL 17, 35 проверок, реальные сессии и блокировки в отдельном экземпляре | Database engineering | P0 | PASS |
+| Резервирование, ротация, pause и recovery ledger | 73 проверки PostgreSQL, реальные сессии и блокировки в отдельном экземпляре | Database engineering | P0 | PASS в локальной БД |
+| Точное одноразовое согласование Spot pilot preparation | В локальной БД резервируется только совпадающая заявка. Проверены срок, отзыв, повтор, смена ключа и невозможность legacy dispatch. Hosted QA ожидает приёмки | Execution engineering | P0 | PASS в локальной БД |
 | Установка обоих RPC | Production catalog не содержит обеих сигнатур. Hosted QA не имеет Exchange baseline | Database engineering | P0 | BLOCKED |
 | Реальная авторизация владельцев и OTP | Нет двух одобренных QA аккаунтов с проверенной доставкой | Auth engineering | P0 | BLOCKED |
 | Mainnet Spot, Perpetual и HELIX | Реальные аккаунты отсутствуют. Mainnet dispatcher и автономный worker требуют реализации и приёмки | Execution engineering | P0 | FAIL |
@@ -21,7 +22,7 @@
 
 Chromium на локальном SSR прошёл 176/176 комбинаций от 320 до 1440 px, включая размеры раскрытого Fold и горизонтальную ориентацию. Все пять пользовательских сценариев прошли. Ошибок выполнения страницы не было. Консоль содержала сообщения HTTP 404 и 503 в изолированном прогоне. Приватные страницы использовали тестовую сессию. Реальная доставка email и физическое устройство не проверялись. Отдельный HTTP-тест подтвердил 401 без сессии, 403 для чужого Origin и заголовок `no-store`.
 
-SHA-256 SQL, использованного в PostgreSQL acceptance — `6492d3c47fec0cfcac9eb28bfa5c4bc951e91772800c5fd07c83c7b319adbf52`.
+SHA-256 миграции V202 в локальной приёмке `dda046189b462b232e4d45b648c0e838ae61d3f74725e1a2b66ea689c435f86e`. SHA-256 миграции Mainnet подготовки `d9c0f00d468f48ad89b278206833249e8afa54b87258f9301fc5960c89934878`.
 
 ## Продолжение проверки Mainnet
 

@@ -86,13 +86,13 @@ begin
 
  select coalesce(sum(reserved_notional_usdt),0) into spent
  from public.vc_live_order_intents
- where owner_id=p_owner_id and created_at >=
+ where owner_id=p_owner_id and mode='testnet' and created_at >=
   date_trunc('day',clock_timestamp() at time zone 'UTC') at time zone 'UTC'
   and state<>'REJECTED';
  if spent+reserved_notional>100 then return 'DAILY_LIMIT'; end if;
 
  select count(*) into recent_count from public.vc_live_order_intents
-  where owner_id=p_owner_id and
+  where owner_id=p_owner_id and mode='testnet' and
     created_at>clock_timestamp()-interval '20 seconds';
  if recent_count>0 then return 'COOLDOWN'; end if;
 

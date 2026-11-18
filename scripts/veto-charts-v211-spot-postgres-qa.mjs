@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -15,6 +15,7 @@ const { Client } = require(process.env.VETO_QA_PG_DRIVER ?? "pg");
 const scratch = await mkdtemp(path.join(tmpdir(), "veto-spot-"));
 const read = source => readFile(new URL("../" + source, import.meta.url), "utf8");
 const migration = "supabase/charts-migrations/20261118164500_vc_spot_atomic_reservation_and_credential_rotation.sql";
+const pilotMigration = "supabase/charts-migrations/20261118190000_vc_spot_mainnet_pilot_preparation.sql";
 const baseline = [
   "V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",
   "V194_SPOT_RECONCILIATION_ATOMIC.sql",
@@ -27,6 +28,7 @@ const accountA = "11111111-1111-4111-8111-111111111111";
 const secondA = "33333333-3333-4333-8333-333333333333";
 const accountB = "22222222-2222-4222-8222-222222222222";
 const liveA = "44444444-4444-4444-8444-444444444444";
+const liveB = "55555555-5555-4555-8555-555555555555";
 const ownerA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ownerB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const decision = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -36,6 +38,8 @@ const changedCiphertext = "synthetic-rotation-" + "x".repeat(80);
 const timestamp = "2026-11-15T20:00:00Z";
 const reserveQuery = "select public.vc_live_reserve_spot_order_v202($1,$2,$3,$4,$5,$6,$7,$8,$9) as result";
 const rotateQuery = "select public.vc_live_rotate_exchange_credentials($1,$2,$3,$4,$5,$6,$7) as result";
+const prepareQuery = "select public.vc_live_prepare_spot_pilot_order($1,$2,$3) as result";
+const legacyReserveQuery = "select public.vc_live_reserve_spot_order($1,$2,$3,$4,$5,$6,$7,$8,$9) as result";
 const clients = [];
 const port = randomInt(49152, 65536);
 const password = randomBytes(32).toString("hex");
@@ -68,6 +72,23 @@ const reserveArgs = (owner, account, id, quantity = "0.001", price = "10000", no
   [owner, account, id, decision, "BTCUSDT", "BUY", quantity, price, notional];
 const rotateArgs = (owner, account) =>
   [owner, account, "TESTNET_ACTIVE", timestamp, oldFingerprint, changedCiphertext, newFingerprint];
+
+async function approvePilot(admin, clientOrderId, options = {}) {
+  const { id = randomUUID(), window = "10 minutes", age = "0 minutes",
+    cap = "10.00000000", quantity = "0.001", price = "9999.99999999",
+    account = liveA } = options;
+  await admin.query(`
+    insert into public.vc_live_spot_pilot_approvals
+      (id,owner_id,account_id,venue,credential_fingerprint,account_updated_at,
+       decision_id,client_order_id,symbol,side,quantity,limit_price,max_notional_usdt,
+       owner_consent_ref,operator_ref,approved_at,expires_at)
+    select $1,owner_id,id,venue,credential_fingerprint,updated_at,
+           $2,$3,'BTCUSDT','BUY',$4,$5,$6,'qa-consent-fixture','qa-operator-fixture',
+           statement_timestamp()-$7::interval,statement_timestamp()-$7::interval+$8::interval
+    from public.vc_live_exchange_accounts where id=$9
+  `, [id, decision, clientOrderId, quantity, price, cap, age, window, account]);
+  return id;
+}
 
 async function waitUntilBlocked(observer, client, holder) {
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -121,6 +142,7 @@ try {
     [secondA, ownerA, "bybit", "testnet", "TESTNET_ACTIVE"],
     [accountB, ownerB, "okx", "testnet", "TESTNET_ACTIVE"],
     [liveA, ownerA, "binance", "live", "LIVE_APPROVED"],
+    [liveB, ownerB, "okx", "live", "LIVE_APPROVED"],
   ]) {
     await admin.query(`
       insert into public.vc_live_exchange_accounts
@@ -128,6 +150,12 @@ try {
       values($1,$2,$3,$4,$5,$6,$7,$8)
     `, [id, owner, venue, mode, status, "fixture-" + "x".repeat(80), oldFingerprint, timestamp]);
   }
+  // Reproduce the legacy admission gap before installing the ledger guard.
+  check("legacy baseline reserves on LIVE_APPROVED alone",
+    await applied(admin, legacyReserveQuery, reserveArgs(ownerB, liveB, "veto_legacy_live")), "RESERVED");
+  await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_legacy_live'");
+  await admin.query(await read(pilotMigration));
+  await admin.query(await read(pilotMigration));
   const first = await connect();
   const second = await connect();
   const independent = await connect();
@@ -139,6 +167,9 @@ try {
     await assert.rejects(outsider.query(rotateQuery, rotateArgs(ownerA, accountA)), { code: "42501" });
     await assert.rejects(outsider.query("select encrypted_credentials from public.vc_live_exchange_accounts"), { code: "42501" });
     check(role + " denied both RPCs and direct vault access", true, true);
+    await assert.rejects(outsider.query(prepareQuery, [ownerA, liveA, randomUUID()]), { code: "42501" });
+    await assert.rejects(outsider.query("select id from public.vc_live_spot_pilot_approvals"), { code: "42501" });
+    check(role + " denied the pilot RPC and approval records", true, true);
   }
   check("account owner cannot reserve against another owner's account",
     await applied(first, reserveQuery, reserveArgs(ownerA, accountB, "veto_foreign0001")), "ACCOUNT_MISSING");
@@ -224,6 +255,112 @@ try {
     await applied(first, observe, [ownerA, "veto_afterrotate", "PARTIALLY_FILLED_CANCELLED", "fixture-partial", "0.0004"]), "UPDATED");
   check("late fill regression does not change the terminal ledger",
     await applied(first, observe, [ownerA, "veto_afterrotate", "OPEN", "fixture-partial", null]), "ALREADY_TERMINAL");
+
+  await assert.rejects(first.query(claim, [ownerB, liveB, "veto_legacy_live", oldFingerprint]), /MAINNET_DISPATCH_DISABLED/);
+  check("legacy dispatch cannot claim a previously reserved LIVE order", true, true);
+  check("historic unclaimed reservation remains recoverable",
+    await applied(first, observe, [ownerB, "veto_legacy_live", "REJECTED", null, null]), "UPDATED");
+  await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_otherowner'");
+  await assert.rejects(first.query(legacyReserveQuery, reserveArgs(ownerB, liveB, "veto_no_approval")), /SPOT_PILOT_APPROVAL_REQUIRED/);
+  check("legacy reserve cannot write a new LIVE row", true, true);
+  await assert.rejects(first.query("select id from public.vc_live_spot_pilot_approvals"), { code: "42501" });
+  await assert.rejects(first.query("update public.vc_live_spot_pilot_approvals set revoked_at=null"), { code: "42501" });
+  check("service role cannot read or edit operator records directly", true, true);
+  for (const [id, options] of [
+    ["veto_wide_scope", { window: "16 minutes" }],
+    ["veto_wrong_round", { cap: "9.99999999999999" }],
+    ["veto_wrong_scale", { quantity: "0.000900001" }],
+  ]) {
+    await assert.rejects(approvePilot(admin, id, options), { code: "23514" });
+    check(id + " rejected by operator approval constraints", true, true);
+  }
+  const expired = await approvePilot(admin, "veto_expired_main", { age: "11 minutes" });
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, expired]), /SPOT_PILOT_APPROVAL_INVALID/);
+  check("expired operator approval cannot prepare an order", true, true);
+  const future = await approvePilot(admin, "veto_future_main", { age: "-2 minutes" });
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, future]), /SPOT_PILOT_APPROVAL_INVALID/);
+  check("future approval cannot prepare an order early", true, true);
+
+  const pilotA = await approvePilot(admin, "veto_first_pilot");
+  const pilotB = await approvePilot(admin, "veto_owner_b_pilot", { account: liveB });
+  for (const args of [[ownerB, liveB, pilotA], [ownerA, liveB, pilotA], [ownerA, accountA, pilotA], [ownerA, liveA, randomUUID()]]) {
+    check("foreign owner, account, mode or nonexistent approval is denied",
+      await applied(first, prepareQuery, args), "SPOT_PILOT_APPROVAL_NOT_AVAILABLE");
+  }
+  await assert.rejects(first.query(`
+    insert into public.vc_live_order_intents
+      (owner_id,account_id,venue,mode,client_order_id,decision_id,symbol,side,
+       quantity,limit_price,reserved_notional_usdt,spot_pilot_approval_id)
+    values($1,$2,'binance','live','veto_first_pilot',$3,'BTCUSDT','SELL',0.001,9999.99999999,10,$4)
+  `, [ownerA, liveA, decision, pilotA]), /SPOT_PILOT_APPROVAL_INVALID/);
+  check("direct service write cannot change the approved side", true, true);
+  await admin.query("update public.vc_live_exchange_accounts set credential_fingerprint=$2 where id=$1", [liveA, newFingerprint]);
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, pilotA]), /SPOT_PILOT_APPROVAL_INVALID/);
+  check("credential fingerprint change invalidates the exact approval", true, true);
+  await admin.query("update public.vc_live_exchange_accounts set credential_fingerprint=$2,status='PAUSED' where id=$1", [liveA, oldFingerprint]);
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, pilotA]), /SPOT_PILOT_ACCOUNT_NOT_APPROVED/);
+  check("account pause blocks pilot preparation", true, true);
+  await admin.query("update public.vc_live_exchange_accounts set status='LIVE_APPROVED',updated_at=clock_timestamp() where id=$1", [liveA]);
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, pilotA]), /SPOT_PILOT_APPROVAL_INVALID/);
+  check("account version change invalidates approvals even with the same credential", true, true);
+  const currentPilotA = await approvePilot(admin, "veto_current_pilot");
+  const subsequentPilotA = await approvePilot(admin, "veto_subseq_pilot");
+  await admin.query(`
+    insert into public.vc_live_exchange_incidents(owner_id,account_id,client_order_id,code)
+    values ($1,$2,'veto_afterrotate','LEDGER_OBSERVATION_REJECTED')
+  `, [ownerA, accountA]);
+  await assert.rejects(first.query(prepareQuery, [ownerA, liveA, currentPilotA]), /UNRESOLVED_EXCHANGE_INCIDENT/);
+  check("an unresolved incident on a different account of the same owner blocks preparation", true, true);
+  await admin.query("update public.vc_live_exchange_incidents set resolved_at=clock_timestamp() where owner_id=$1", [ownerA]);
+  // Hold the revocation lock first and verify admission reads the committed result.
+  await admin.query("begin");
+  await admin.query("update public.vc_live_spot_pilot_approvals set revoked_at=clock_timestamp() where id=$1", [pilotB]);
+  const revokedWait = assert.rejects(independent.query(prepareQuery, [ownerB, liveB, pilotB]), /SPOT_PILOT_APPROVAL_INVALID/);
+  const observer = await connect();
+  await waitUntilBlocked(observer, independent, admin);
+  await admin.query("commit");
+  await revokedWait;
+  check("revocation that wins the approval lock blocks a racing reservation", true, true);
+  const nextPilotB = await approvePilot(admin, "veto_next_owner_b", { account: liveB });
+  await first.query("begin");
+  check("exact scoped order is reserved locally", await applied(first, prepareQuery, [ownerA, liveA, currentPilotA]), "RESERVED_FOR_PILOT");
+  const replayWait = applied(second, prepareQuery, [ownerA, liveA, currentPilotA]);
+  await waitUntilBlocked(observer, second, first);
+  check("unrelated owner is not blocked by a concurrent reservation",
+    await applied(independent, prepareQuery, [ownerB, liveB, nextPilotB]), "RESERVED_FOR_PILOT");
+  await first.query("commit");
+  check("concurrent replay cannot reserve twice", await replayWait, "PILOT_ALREADY_RESERVED");
+  await assert.rejects(second.query(prepareQuery, [ownerA, liveA, subsequentPilotA]), /PENDING_ORDER_RECONCILIATION_REQUIRED/);
+  check("one pending Mainnet reservation blocks another for the owner", true, true);
+  const [pilotRow] = (await admin.query(`
+    select reserved_notional_usdt::text as notional, state, exchange_order_id
+    from public.vc_live_order_intents where spot_pilot_approval_id=$1
+  `, [currentPilotA])).rows;
+  check("exact product uses the ceiling to the ledger scale", pilotRow.notional, "10.00000000");
+  check("prepared order remains reserved", pilotRow.state, "RESERVED");
+  check("local preparation has no venue order ID", pilotRow.exchange_order_id, null);
+  await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_afterrotate'");
+  check("prepared Mainnet order does not spend the owner's Testnet cooldown",
+    await applied(first, reserveQuery, reserveArgs(ownerA, accountA, "veto_fresh_sim")), "RESERVED");
+  await assert.rejects(first.query(claim, [ownerA, liveA, "veto_current_pilot", oldFingerprint]), /MAINNET_DISPATCH_DISABLED/);
+  await assert.rejects(first.query(observe, [ownerA, "veto_current_pilot", "FILLED", "fake-id", "0.001"]));
+  await assert.rejects(first.query("update public.vc_live_order_intents set quantity=0.002 where spot_pilot_approval_id=$1", [currentPilotA]), /SPOT_PILOT_IMMUTABLE_IDENTITY/);
+  check("claim, fake fill and intent mutation are rejected", true, true);
+  check("trusted service can close the unsubmitted reserve without a venue ID",
+    await applied(first, observe, [ownerA, "veto_current_pilot", "REJECTED", null, null]), "UPDATED");
+  await assert.rejects(first.query("update public.vc_live_order_intents set state='OPEN' where spot_pilot_approval_id=$1", [currentPilotA]), /MAINNET_DISPATCH_DISABLED/);
+  check("terminal local reservation cannot be reported as an open order", true, true);
+  check("terminal local reservation still consumes the approval",
+    await applied(first, prepareQuery, [ownerA, liveA, currentPilotA]), "PILOT_ALREADY_RESERVED");
+  await first.query("begin");
+  check("successor approval can reserve after terminal close",
+    await applied(first, prepareQuery, [ownerA, liveA, subsequentPilotA]), "RESERVED_FOR_PILOT");
+  await first.query("rollback");
+  check("rollback restores the approval and leaves no orphan reservation",
+    await applied(first, prepareQuery, [ownerA, liveA, subsequentPilotA]), "RESERVED_FOR_PILOT");
+  await assert.rejects(first.query("update public.vc_live_order_intents set mode='live' where client_order_id='veto_afterrotate'"), /SPOT_PILOT_IMMUTABLE_IDENTITY/);
+  check("Testnet history cannot be relabelled Mainnet", true, true);
+
   await Promise.all(clients.splice(0).map(client => client.end()));
   // Simulate a worker/session restart by discarding all active DB sessions.
   const restarted = await connect();
@@ -232,6 +369,9 @@ try {
   `, ["veto_afterrotate"]);
   check("committed cancel-with-fill survives a session restart", durable.rows[0].state, "PARTIALLY_FILLED_CANCELLED");
   check("committed cumulative quantity is retained", durable.rows[0].executed, "0.00040000");
+  await restarted.query("set role service_role");
+  check("approval cannot be replayed after a session restart",
+    await applied(restarted, prepareQuery, [ownerA, liveA, subsequentPilotA]), "PILOT_ALREADY_RESERVED");
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));
