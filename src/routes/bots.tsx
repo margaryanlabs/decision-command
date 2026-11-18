@@ -3,7 +3,7 @@
  */
 import {useState} from "react";
 import {createFileRoute} from "@tanstack/react-router";
-import {Activity,ArrowRight,Bot,LockKeyhole,ShieldCheck,Wallet} from "lucide-react";
+import {ArrowRight,Bot,LockKeyhole,ShieldCheck,Wallet} from "lucide-react";
 import {useI18n} from "@/lib/i18n";
 import "@/components/charts/veto-charts-v210-bot-hub.css";
 
