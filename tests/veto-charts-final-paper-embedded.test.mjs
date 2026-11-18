@@ -122,7 +122,8 @@ test("no verified Paper run cannot fabricate a private bot, cash P&L, flat posit
  assert.match(paper,/run\?"VETO PERSONAL PAPER AGENT":"PAPER \/ NO VERIFIED RUN"/);
  assert.match(paper,/!run\?\(ru\?"Нет подтверждённой оценки сервера"/);
  assert.match(paper,/run\?run\.symbol\+" \/ USD":"—"/);
- assert.match(paper,/run&&hypothesis\?hypothesis\.id\+" · "/);
+ assert.match(paper,/run&&hypothesis\?\(ru\?hypothesis\.ru:hypothesis\.en\):"—"/);
+ assert.match(paper,/<code>\{run&&hypothesis\?hypothesis\.id:"—"\}<\/code>/);
  assert.match(paper,/run&&riskProfile\?\(ru\?riskProfile\.ru:riskProfile\.en\)/);
  assert.match(paper,/run&&hasPaperNumber\(run\.realized\)\?fmt\(run\.realized\):"—"/);
  assert.match(paper,/run&&hasPaperNumber\(run\.qty\)/);
@@ -341,7 +342,7 @@ test("late Paper control response cannot select an old owner's bot after sign-ou
  assert.match(command,/const confirmedRunId=confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
  assert.ok(fetch<check&&check<commit,"No control response is applied before an identity recheck");
  assert.match(command,/formerOwner\.current!==commandOwner\)return/);
- assert.match(command,/if\(readUnavailable\)\{/);
+ assert.match(command,/if\(readUnavailable\|\|controlNeedsReviewRef\.current\)\{/);
  // These controls are VIRTUAL Paper only; the prior backend RPC is unchanged.
  assert.doesNotMatch(command,/placeOrder|sendTransaction|exchangeOrder/i);
 });
