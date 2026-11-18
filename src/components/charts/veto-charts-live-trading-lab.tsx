@@ -453,12 +453,12 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
    </section>
    <section className="vc-ex-bot-bridge"><div className="vc-ex-bot-bridge-icon"><Waypoints size={24}/></div>
     <div><span className="vc-ex-eyebrow">03 / BOT INTEGRATION</span>
-     <h3>{t(ru,"Paper Bot → Real Trading","Paper Bot → Real Trading")}</h3>
-     <p>{t(ru,"Paper Bot продолжает работать только с виртуальными средствами. Для автоматических реальных ордеров ещё потребуются подтверждённые сигналы, лимиты по капиталу и полноценная сверка позиций.",
-      "Paper Bot remains virtual only. Automated real-money orders still require independently verified strategies, capital risk limits and position reconciliation.")}</p>
+     <h3>{t(ru,"VETO Bot → Real Trading","VETO Bot → Real Trading")}</h3>
+     <p>{t(ru,"VETO Bot продолжает работать только с виртуальными средствами. Для автоматических реальных ордеров ещё потребуются подтверждённые сигналы, лимиты по капиталу и полноценная сверка позиций.",
+      "VETO Bot remains virtual only. Automated real-money orders still require independently verified strategies, capital risk limits and position reconciliation.")}</p>
     </div>
     {onOpenPaper&&<button type="button" onClick={onOpenPaper}>
-      {t(ru,"Открыть Paper Bot","Open Paper Bot")}<ArrowRight size={16}/></button>}
+      {t(ru,"Открыть VETO Bot","Open VETO Bot")}<ArrowRight size={16}/></button>}
    </section>
   </>:<section className="vc-ex-order-workspace">
     <div className="vc-ex-heading"><div><span className="vc-ex-eyebrow">TESTNET EXECUTION LAB</span>
