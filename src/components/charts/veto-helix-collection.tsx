@@ -28,28 +28,28 @@ function HelixMotif(){return <svg className="vhx-helix-art" viewBox="0 0 364 170
   </svg>;}
 
 const en={
-  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"Research protocols, one private system. Your actual Paper Bot is below.",
-  paper:"Open general Paper Bot",details:"About the strategy",standardNote:"This is a research protocol, not a separately running bot. Returns have not been independently validated. The action below opens your existing general Paper Bot.",explore:"Explore HELIX",back:"Back to collection",
-  private:"HELIX / PRIVATE PROGRAM",heading:"The system behind every decision.",
-  body:"Multiple research hypotheses, one risk policy, and a complete chain from evidence to outcome.",
+  eyebrow:"VETO / AUTONOMOUS RESEARCH",collection:"Bot Collection",lead:"HELIX Private combines market intelligence, risk control and an exchange execution architecture. Real-money trading is not yet released.",
+  paper:"Open general Paper Bot",details:"About the strategy",standardNote:"This is a research protocol, not a separate live bot. Returns are unverified; the action switches to the existing Paper Trading mode.",explore:"Explore HELIX",back:"Back to collection",
+  private:"HELIX / PRIVATE PROGRAM",heading:"The private intelligence-powered trading bot.",
+  body:"Market regimes, competing hypotheses, Risk Mandate and controlled exchange execution — in one private bot. Live orders require separate safety certification.",
   research:"Research preview",monthly:"per month · proposed",
   access:"Review membership",venues:"Exchange infrastructure",connect:"View connections",
   legacy:"Current paper strategies",warning:"No independently validated returns. No live orders. HELIX execution has not launched.",
-  proof:"Evidence trail",proofText:"An attributable HELIX decision → paper fill → outcome history is not yet available.",
+  proof:"Evidence trail",proofText:"Independently verified HELIX live execution receipts are not yet available.",
   capacity:"Maximum unique members in year one",none:"No reserved or occupied seat count is claimed.",
-  footer:"Your existing server Paper Bot and actual recorded results remain available below this catalogue.",
+  footer:"Virtual execution is available separately under Paper Trading. This HELIX preview does not place live orders.",
 };
 const ruCopy={
-  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"Каталог исследовательских протоколов и HELIX Private. Действующий Paper Bot — ниже.",
-  paper:"Открыть общий Paper Bot",details:"О стратегии",standardNote:"Это исследовательский протокол, а не отдельный запущенный бот. Доходность не подтверждена. Кнопка ниже открывает существующий общий Paper Bot.",explore:"Исследовать HELIX",back:"Назад в коллекцию",
-  private:"HELIX / ЗАКРЫТАЯ ПРОГРАММА",heading:"За каждым решением — система.",
-  body:"Несколько исследовательских гипотез, единая политика риска и проверяемая цепочка от данных до результата.",
+  eyebrow:"VETO / АВТОНОМНЫЕ ИССЛЕДОВАНИЯ",collection:"Коллекция ботов",lead:"HELIX Private объединяет рыночный интеллект, контроль риска и архитектуру исполнения на биржах. Реальная торговля пока не запущена.",
+  paper:"Открыть общий Paper Bot",details:"О стратегии",standardNote:"Это исследовательский протокол, а не отдельный Live-бот. Доходность не подтверждена; кнопка переключает на действующий Paper Trading.",explore:"Исследовать HELIX",back:"Назад в коллекцию",
+  private:"HELIX / ЗАКРЫТАЯ ПРОГРАММА",heading:"Приватный интеллектуальный торговый бот.",
+  body:"Режим рынка, альтернативные гипотезы, Risk Mandate и контролируемое биржевое исполнение — в одном приватном боте. Live-ордера требуют отдельной сертификации.",
   research:"Исследовательский прототип",monthly:"в месяц · планируемая цена",
   access:"Условия участия",venues:"Биржевая инфраструктура",connect:"Посмотреть подключения",
   legacy:"Доступные Paper-стратегии",warning:"Доходность не подтверждена независимыми тестами. Реальные ордера выключены. HELIX ещё не исполняет сделки.",
-  proof:"История доказательств",proofText:"Связанная история HELIX: решение → Paper-сделка → результат — пока не создана.",
+  proof:"История доказательств",proofText:"Независимо подтверждённых реальных исполнений HELIX пока нет.",
   capacity:"Лимит уникальных участников в первый год",none:"Количество занятых мест не показываем без подтверждённого серверного учёта.",
-  footer:"Ниже расположен действующий серверный Paper Bot с настоящими записями виртуальных сделок.",
+  footer:"Виртуальная торговля доступна отдельно, в разделе Paper Trading. Этот экран HELIX не отправляет реальные ордера.",
 };
 const stages=[
   {label:"SCOUT",detail:"Market structure and sources",icon:Radar},
