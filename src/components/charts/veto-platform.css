@@ -247,3 +247,12 @@ html[data-veto-charts-glass="true"] .vi-platform-landing .vi-platform-flow { ord
   .vi-eye .vel-globe-layer-buttons { margin-inline-start: 0; }
   .vi-eye .vel-globe-layer-buttons button { min-height: 44px; }
 }
+
+html[data-veto-charts-glass="true"] .v10-workspace .v13-source-retry {
+  border-color: var(--vi-line);
+  background: var(--vi-surface);
+  color: var(--vi-text);
+}
+html[data-veto-charts-glass="true"] .v10-workspace .v13-source-retry:focus-visible {
+  outline-color: var(--vi-accent-ink);
+}
