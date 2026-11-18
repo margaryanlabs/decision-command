@@ -180,7 +180,7 @@ export function VetoChartsLanding(){
     </header>
     <nav className="vc156-mobile-nav vc-final-mobile-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
       <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
-      <a href="/account?view=bots"><Bot size={17}/>VETO Bot</a>
+      <a href="/account?view=bots"><Bot size={17}/>{ru?"Боты":"Bots"}</a>
       <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
       <Link to="/academy"><BookOpen size={17}/>{ru?"Академия":"Academy"}</Link>
       <Link to="/community"><Users size={17}/>{ru?"Сообщество":"Community"}</Link>
@@ -362,7 +362,7 @@ export function VetoChartsLanding(){
               <div className="vc209-exec-node"><small>03 / OUTCOME</small><strong>{ru?"Результат и журнал":"Outcome review"}</strong><span>{ru?"Риск, издержки, история":"Risk, costs, history"}</span></div>
             </div>
             <div className="vc209-exec-note"><ShieldCheck size={15} aria-hidden="true"/>{ru?"Текущий бот выполняет симуляцию. LIVE-ордера не активированы.":"Current bot operates in simulation. LIVE orders are not enabled."}</div>
-            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/account?view=bots">{ru?"Открыть VETO Bot":"Open VETO Bot"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/account?view=bots">{ru?"Открыть ботов":"Open bots"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
             <span className="vc-final-card-label"><Bot size={17}/> HELIX PRIVATE <b>TRADING BOT</b></span>
