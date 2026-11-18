@@ -236,7 +236,7 @@ export function VetoChartsLanding(){
           </div>
           <VetoV87MotionChart ru={ru}/>
           <div className="vc92-visual-footer">
-            <span>VETO // RESEARCH PREVIEW</span>
+            <span>VETO // MARKET INTELLIGENCE</span>
             <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
         </div>
@@ -336,26 +336,26 @@ export function VetoChartsLanding(){
       </section>
       <section id="veto-paper-helix" className="vc-final-private" data-veto-reveal="paper-helix" aria-labelledby="vc-final-private-title">
         <div className="vc-final-section-heading">
-          <span className="vc-final-eyebrow">RESEARCH → PAPER → OUTCOME</span>
-          <h2 id="vc-final-private-title">{ru?"Исследуй стратегию. Проверяй решения. Защищай капитал.":"Research the strategy. Examine decisions. Govern the risk."}</h2>
-          <p>{ru?"Виртуальное исполнение и исследовательская система HELIX — разные инструменты. Никаких обещаний доходности или незаметного перехода в LIVE.":"Virtual execution and the HELIX research system serve different purposes. No performance promises and no silent transition to LIVE."}</p>
+          <span className="vc-final-eyebrow">ANALYZE → DECIDE → MEASURE</span>
+          <h2 id="vc-final-private-title">{ru?"Стратегии, боты и управление капиталом.":"Trading systems. Better decisions. Defined risk."}</h2>
+          <p>{ru?"VETO Bot помогает отслеживать стратегии и решения. HELIX Bot объединяет адаптивный анализ, контроль риска и командный центр.":"VETO Bot tracks strategies and decisions. HELIX Bot combines adaptive intelligence, risk controls and a private command center."}</p>
         </div>
         <div className="vc-final-private-grid">
           <article className="vc-final-private-card">
-            <span className="vc-final-card-label"><Bot size={17}/> VETO BOT <b>VIRTUAL</b></span>
-            <h3>{ru?"Решение → виртуальная сделка → результат":"Decision → modeled fill → outcome"}</h3>
-            <p>{ru?"Наблюдай серверный Paper-журнал, риск, историю запусков и причины отказа. Реальные ордера отключены.":"Inspect the server Paper ledger, risk, run history and reasons for refusing trades. Live orders are disabled."}</p>
-            <div className="vc208-paper-sequence" aria-label={ru?"Последовательность Paper: решение, моделирование, проверка":"Paper journey: decision, modeling, review"}>
+            <span className="vc-final-card-label"><Bot size={17}/> VETO BOT <b>STRATEGY ENGINE</b></span>
+            <h3>{ru?"Решение → исполнение модели → результат":"Decision → modeled fill → outcome"}</h3>
+            <p>{ru?"Рабочий журнал, история решений, параметры риска и результаты модели — в одном интерфейсе VETO Bot.":"Explore your VETO Bot strategy journal, risk settings, modeled outcomes and decision history."}</p>
+            <div className="vc208-paper-sequence" aria-label={ru?"Последовательность VETO Bot: решение, моделирование, проверка":"VETO Bot flow: decision, modeling, review"}>
               <div className="vc208-paper-node"><small>01 / EVIDENCE</small><Activity size={19} aria-hidden="true"/><span>{ru?"Проверка решения":"Decision review"}</span></div>
               <div className="vc208-paper-node"><small>02 / VIRTUAL</small><ChartCandlestick size={19} aria-hidden="true"/><span>{ru?"Виртуальный запуск":"Modeled run"}</span></div>
               <div className="vc208-paper-node"><small>03 / OUTCOME</small><ShieldCheck size={19} aria-hidden="true"/><span>{ru?"Риск и результат":"Risk & outcome"}</span></div>
             </div>
-            <div className="vc-final-card-foot"><span>MODELED EXECUTIONS · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть VETO Bot":"Open VETO Bot"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>DECISION → MODEL → OUTCOME</span><a href="/account?view=bots">{ru?"Открыть VETO Bot":"Open VETO Bot"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
-            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>PRIVATE RESEARCH</b></span>
-            <h3>{ru?"HELIX. Система, которая проверяет идею до сделки.":"HELIX. Challenge the thesis before risking capital."}</h3>
-            <p>{ru?"Отдельный исследовательский движок VETO: режим рынка, альтернативные гипотезы, Risk Mandate, ограничения бирж и проверяемая Paper-история. Это закрытая программа разработки, а не запущенный LIVE-бот.":"A distinct VETO research engine: market regimes, competing hypotheses, Risk Mandate, venue limits and auditable Paper history. A private program in development, not a launched LIVE bot."}</p>
+            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX BOT <b>PRIVATE</b></span>
+            <h3>{ru?"HELIX Bot. Интеллектуальная система решений.":"HELIX Bot. Intelligence behind the decision."}</h3>
+            <p>{ru?"Флагманский бот VETO: распознавание режима рынка, конкурирующие гипотезы, Risk Mandate, контроль экспозиции и журнал решений. Отдельный приватный тариф.":"The flagship VETO bot: market regimes, competing hypotheses, Risk Mandate, exposure controls and decision history. One private membership."}</p>
             <div className="vc208-helix-preview">
               <div className="vc208-helix-art" aria-hidden="true">
                 <svg viewBox="0 0 230 100" focusable="false" aria-hidden="true">
@@ -370,8 +370,8 @@ export function VetoChartsLanding(){
                 <div><small>03 / MANDATE</small><span>{ru?"Границы риска":"Risk limits"}</span></div>
               </div>
             </div>
-            <span className="vc208-helix-note">{ru?"СХЕМА АРХИТЕКТУРЫ · $149/МЕС. — ПРЕДЛОЖЕНИЕ · LIVE И ОПЛАТА НЕ ЗАПУЩЕНЫ":"ARCHITECTURE CONCEPT · $149/MO PROPOSED · LIVE & CHECKOUT NOT LAUNCHED"}</span>
-            <div className="vc-final-card-foot"><span>{ru?"ЗАКРЫТАЯ ПРОГРАММА · ПРЕВЬЮ":"PRIVATE PROGRAM · PREVIEW"}</span><a href="/pricing#vc-money-helix-title">{ru?"Подробнее о HELIX":"Discover HELIX"}<ArrowRight size={16}/></a></div>
+            <span className="vc208-helix-note">{ru?"HELIX BOT · PRIVATE · $149/МЕС.":"HELIX BOT · PRIVATE · $149/MONTH"}</span>
+            <div className="vc-final-card-foot"><span>{ru?"HELIX / COMMAND CENTER":"HELIX / COMMAND CENTER"}</span><a href="/pricing#vc-money-helix-title">{ru?"Открыть HELIX Bot":"Explore HELIX Bot"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>
@@ -379,7 +379,7 @@ export function VetoChartsLanding(){
         <div className="vc-final-section-heading">
           <span className="vc-final-eyebrow">THE VETO PLATFORM</span>
           <h2 id="vc-final-platform-title">{ru?"Каждый инструмент — часть одного решения.":"Every instrument belongs to the same decision."}</h2>
-          <p>{ru?"Выбери направление. Каждая ссылка открывает существующий раздел, а недоступные функции обозначаются в самом продукте.":"Explore a working section. Access restrictions and research-only functions remain explicit within the product."}</p>
+          <p>{ru?"Каждый раздел VETO решает отдельную торговую задачу и связан с общей системой решений.":"Every VETO module supports a specific trading workflow within one decision ecosystem."}</p>
         </div>
         <div className="vc-final-platform-grid">
           {[
@@ -396,8 +396,8 @@ export function VetoChartsLanding(){
           </a>)}
         </div>
         <div className="vc-final-pricing-strip">
-          <div><span className="vc-final-eyebrow">ACCESS / PRICING</span><h3>{ru?"Free, Plus, Pro — что доступно именно сейчас?":"Free, Plus, Pro — what is actually available?"}</h3>
-            <p>{ru?"Проверяй доступность каждого тарифа перед оплатой. Research и HELIX Private не принимают реальные платежи до отдельного запуска.":"Check each plan's availability before checkout. Research and HELIX Private do not accept payments before separate launch approval."}</p></div>
+          <div><span className="vc-final-eyebrow">ACCESS / PRICING</span><h3>{ru?"Free, Plus, Pro, HELIX Bot — выбери свой уровень.":"Free, Plus, Pro, HELIX Bot — choose your level."}</h3>
+            <p>{ru?"Планы, возможности и условия оформления — на странице тарифов. HELIX Bot доступен как отдельный уровень.":"Check each plan's availability before checkout. Research and HELIX Private do not accept payments before separate launch approval."}</p></div>
           <Link to="/pricing">{ru?"Сравнить тарифы":"Compare plans"}<ArrowRight size={18}/></Link>
         </div>
       </section>
