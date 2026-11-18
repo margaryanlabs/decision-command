@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import "@/components/academy/academy-mobile-labs.css";
@@ -118,39 +119,39 @@ export function Academy() {
   if (pathname.startsWith("/academy/book") || pathname.startsWith("/academy/foundation") || pathname.startsWith("/academy/professional") || pathname.startsWith("/academy/quantitative") || pathname.startsWith("/academy/discovery") || pathname.startsWith("/academy/evidence") || pathname.startsWith("/academy/falsification")) return <Outlet />;
 
   return (
-    <main className="veto-academy-theme-page min-h-screen min-w-0 overflow-x-clip bg-[#050607] text-[#f3f3f1]">
-      <PublicNav />
+    <main className="veto-academy-theme-page vi-academy min-h-screen min-w-0 bg-[#050607] text-[#f3f3f1]" data-commercial-academy={standalone||undefined}>
+      {!standalone && <PublicNav />}
       <div className="mx-auto w-full max-w-[1450px] min-w-0 px-3 pb-24 pt-5 min-[380px]:px-5 sm:px-8 sm:pt-9">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5 sm:gap-4 sm:pb-6">
           <div className="min-w-0 break-words text-[9px] font-semibold tracking-[.12em] text-[#923347] sm:text-[10px] sm:tracking-[.24em]">{t.kicker} <span className="mx-3 text-white/20">/</span> REAL TRADING</div>
-          <div className="flex gap-1 rounded-lg border border-white/10 bg-white/[.025] p-1" role="group" aria-label="Book language">
+          <div className="vi-academy-language flex gap-1 rounded-lg border p-1" role="group" aria-label={language==="ru"?"Язык Академии":language==="hy"?"Ակադեմիայի լեզու":"Academy language"}>
             {ACADEMY_LANGUAGES.map(item => <button key={item.code} onClick={() => changeLanguage(item.code)} aria-pressed={language===item.code}
-              className={`min-h-[44px] rounded-md px-3 py-2 text-[11px] font-semibold transition ${language===item.code?"bg-[#923347] text-[#170604]":"text-white/65 hover:bg-white/10"}`}>{item.code.toUpperCase()}</button>)}
+              className="min-h-[44px] rounded-md px-3 py-2 text-[11px] font-semibold">{item.code.toUpperCase()}</button>)}
           </div>
         </div>
 
-        <section className="grid min-w-0 items-center gap-9 py-9 sm:gap-12 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)] lg:py-24">
+        <section className="vi-academy-hero grid min-w-0 items-center gap-6 py-7 sm:gap-9 sm:py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
           <div className="min-w-0">
-            <div className="mb-7 flex items-center gap-3 text-xs text-white/55"><span className="h-px w-10 bg-[#923347]"/>VETO · REAL TRADING <span className="text-[#923347]">/ 001</span></div>
-            <h1 className="max-w-[820px] break-words text-[clamp(2.15rem,8.2vw,7.1rem)] font-black leading-[.94] tracking-[-.057em] [overflow-wrap:anywhere] min-[380px]:text-[clamp(2.5rem,8.2vw,7.1rem)]">{t.headline}</h1>
+            <h1 className="max-w-[820px] break-words text-[clamp(2.15rem,6vw,5.25rem)] font-black leading-[.94] tracking-[-.057em] [overflow-wrap:anywhere] min-[380px]:text-[clamp(2.5rem,6vw,5.25rem)]">{t.headline}</h1>
             <p className="mt-7 break-words border-l-2 border-[#923347] pl-4 text-lg font-bold tracking-[-.015em] sm:pl-5 sm:text-3xl">{t.subtitle}</p>
-            <p className="mt-7 max-w-[640px] text-sm leading-8 text-white/60 sm:text-base">{t.intro}</p>
+            <p className="vi-academy-intro mt-6 max-w-[640px] text-sm leading-7 sm:text-base">{t.intro}</p>
             <div className="mt-8 flex flex-col items-stretch gap-3 min-[410px]:flex-row min-[410px]:flex-wrap min-[410px]:items-center">
-              <Link to="/academy/book" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#923347] px-5 py-3 text-center text-sm font-bold text-[#1b0704] hover:bg-[#b74b64]">{t.read}<ArrowRight className="size-4"/></Link>
-              <a href="/academy/book#chapter-00" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#923347]/40 bg-[#923347]/[.09] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#923347]/[.17]">
+              <Link to="/academy/book" className="vi-action vi-action--primary">{t.read}<ArrowRight className="size-4"/></Link>
+              <a href="/academy/book#chapter-00" className="vi-action">
                 {language==="ru"?"История VETO":language==="hy"?"VETO-ի պատմությունը":"The VETO story"}<BookOpen className="size-4"/>
               </a>
-              <a href="#curriculum" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-white/5">{t.study}<ArrowUpRight className="size-4"/></a>
+              <a href="#curriculum" className="vi-action">{t.study}<ArrowUpRight className="size-4"/></a>
             </div>
-            <div className="mt-7 text-xs text-white/45">{t.status}</div>
+            <div className="vi-academy-status mt-5 text-xs">{t.status}</div>
           </div>
           <div className="relative mx-auto w-full max-w-[440px] min-w-0 px-3 py-4 min-[380px]:px-6 sm:max-w-[470px] lg:px-6">
             <div className="absolute inset-x-0 bottom-0 h-36 rounded-full bg-[#923347]/[.075] blur-[75px]" />
-            <div className="relative aspect-[.73] overflow-hidden rounded-r-lg border border-white/[.16] bg-[radial-gradient(circle_at_78%_75%,rgba(125,43,72,.22),transparent_45%),linear-gradient(135deg,#191c21,#07080a_55%,#100b0c)] shadow-[-13px_15px_0_#131519,0_45px_120px_rgba(0,0,0,.6)]">
+            <div className="vi-academy-book relative aspect-[.86] overflow-hidden rounded-r-lg">
               <div className="absolute inset-y-0 left-0 w-3 border-r border-white/10 bg-gradient-to-r from-black/80 to-white/[.045]" />
-              <div className="flex h-full min-w-0 flex-col justify-between px-6 py-9 min-[380px]:px-8 sm:px-10 sm:py-12">
+              <div className="vi-academy-book-art"><VetoProductArt kind="layers"/></div>
+              <div className="relative flex h-full min-w-0 flex-col justify-between px-6 py-9 min-[380px]:px-8 sm:px-10 sm:py-12">
                 <div><div className="text-2xl font-black tracking-[.12em] sm:text-3xl">VETO<span className="text-[#923347]">.</span></div><div className="mt-3 text-[9px] font-semibold tracking-[.28em] text-white/40">EDUCATION / VOLUME 01</div></div>
-                <div><div className="text-[clamp(2.3rem,9.3vw,5rem)] font-black leading-[.93] tracking-[-.06em]">REAL<br/>TRADING<span className="text-[#923347]">.</span></div><div className="mt-6 h-[3px] w-20 bg-[#923347]"/><div className="mt-5 break-words text-[10px] font-semibold uppercase leading-5 tracking-[.07em] text-white/65 sm:text-[11px] sm:tracking-[.1em]">{t.subtitle}</div></div>
+                <div><div className="text-[clamp(2rem,8vw,4.1rem)] font-black leading-[.93] tracking-[-.06em]">REAL<br/>TRADING<span className="text-[#923347]">.</span></div><div className="mt-6 h-[3px] w-20 bg-[#923347]"/><div className="mt-5 break-words text-[10px] font-semibold uppercase leading-5 tracking-[.07em] text-white/65 sm:text-[11px] sm:tracking-[.1em]">{t.subtitle}</div></div>
                 <div className="flex flex-wrap items-end justify-between gap-2 border-t border-white/15 pt-5 text-[9px] tracking-[.08em] text-white/40"><span>FINANCE / RISK / REALITY</span><span>VETO PRESS</span></div>
               </div>
             </div>
@@ -247,10 +248,10 @@ export function Academy() {
 }
 
 function Entry({number,icon:Icon,title,description,status,link,target}:{number:string;icon:typeof BookOpen;title:string;description:string;status:string;link?:string;target?:"/academy/book"|"/academy/foundation"|"/academy/professional"|"/academy/quantitative"|"/academy/discovery"|"/academy/evidence"|"/academy/falsification"|"/forward-paper"}) {
-  return <article className="flex min-h-[240px] min-w-0 flex-col rounded-2xl border border-white/[.09] bg-gradient-to-b from-white/[.045] to-white/[.015] p-5 sm:min-h-[280px] sm:p-7">
+  return <article className="vi-academy-course flex min-h-[220px] min-w-0 flex-col rounded-xl border p-5 sm:min-h-[240px] sm:p-7">
     <div className="flex items-center justify-between text-[#923347]"><Icon className="size-6"/><span className="font-mono text-xs">{number}</span></div>
     <h3 className="mt-6 break-words text-2xl font-bold tracking-[-.04em]">{title}</h3>
     <p className="mt-3 flex-1 text-sm leading-7 text-white/55">{description}</p>
-    {link?<Link to={target??"/academy/book"} className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#923347]">{link}<ArrowRight className="size-4"/></Link>:<div className="mt-7 text-[10px] uppercase tracking-[.18em] text-white/40">{status}</div>}
+    {link?<Link to={target??"/academy/book"} className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#923347]">{link}<ArrowRight className="size-4"/></Link>:<div className="vi-academy-status mt-4 text-xs">{status}</div>}
   </article>;
 }

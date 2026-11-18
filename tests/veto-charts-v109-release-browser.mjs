@@ -269,7 +269,7 @@ try{
         "signed-in dashboard must use persisted profile, not synthetic UI stats");
       assert.match(await memberArea.innerText(),/BTC \/ 4H/,
         "continue-chart card reads the actual device's saved preferences");
-      assert.equal(await page.locator(".vc111-mobile-nav").isVisible(),true,
+      assert.equal(await page.locator(".vi-member-select").isVisible(),true,
         "member area exposes functional bottom navigation on phones");
       // V127: real React Watch Center reads the same validated browser archive.
       // Neither the cabinet nor a mock server advances or writes the watch.
@@ -285,9 +285,7 @@ try{
       await page.evaluate(w=>{
         window.localStorage.setItem("veto-charts-scenario-watches-v1",JSON.stringify([w]));
       },deviceWatch);
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",
-        {name:"Watch Center · на устройстве"}).click();
+      await page.locator(".vi-member-select select").selectOption("watch");
       const watchCenter=page.locator('[data-v127-watch-center="ready"]');
       await watchCenter.waitFor({state:"visible",timeout:15000});
       assert.equal(await watchCenter.locator('[data-v127-status="WATCHING"]').count(),1,
@@ -425,7 +423,7 @@ try{
           body:JSON.stringify(payload)});
       });
       // V125 account separates the owner Paper control plane from the public observer.
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Боты"}).click();
+      await page.locator(".vi-member-select select").selectOption("bots");
       const inlinePaper=page.locator(".v75-embedded[data-v75-forward-paper]");
       await inlinePaper.waitFor({state:"visible",timeout:15000});
       assert.equal(await inlinePaper.locator(".v74-at-panel").getAttribute("role"),null,
@@ -439,7 +437,7 @@ try{
       await ownerRuns.first().click();
       assert.match(await inlinePaper.innerText(),/QA_WAIT/,
         "Paper view explains the real owner-selected decision fixture");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Обзор"}).click();
+      await page.locator(".vi-member-select select").selectOption("overview");
       await page.locator('[data-v125-pulse="ready"]').waitFor({state:"visible",timeout:15000});
       assert.equal(await page.locator(".vc125-pulse-stats strong").first().innerText(),"1",
         "Command Center counts only owner-scoped Paper runs, not public observers");
@@ -455,13 +453,13 @@ try{
       // A mixed public/private response must fail closed, NOT silently filter
       // the public run into an apparently verified personal dashboard.
       privatePaperResponse="mixed";
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Боты"}).click();
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Обзор"}).click();
+      await page.locator(".vi-member-select select").selectOption("bots");
+      await page.locator(".vi-member-select select").selectOption("overview");
       const blockedPulse=page.locator('[data-v125-pulse="error"]');
       await blockedPulse.waitFor({state:"visible",timeout:15000});
       assert.equal(await blockedPulse.locator("[data-v128-bot-card]").count(),0,
         "unverified private RPC must never expose another owner's ledger");
-      assert.match(await blockedPulse.innerText(),/Состояние ботов неизвестно/,
+      assert.match(await blockedPulse.innerText(),/Не удалось подтвердить состояние Paper-запусков/,
         "untrusted owner dashboard is unavailable, not an empty account");
       privatePaperResponse="verified";
       await blockedPulse.getByRole("button",{name:"Повторить проверку"}).click();
@@ -487,7 +485,7 @@ try{
         const geometry=await page.evaluate(()=>{
           const paper=document.querySelector(".v75-embedded[data-v75-forward-paper]");
           const account=document.querySelector(".vc111-content");
-          const menu=document.querySelector(".vc111-mobile-nav");
+          const menu=document.querySelector(".vi-member-select");
           const b=paper?.getBoundingClientRect();
           return {
             innerWidth:window.innerWidth,
@@ -633,7 +631,7 @@ try{
         "keyboard Enter selects the correct Paper risk profile");
       await settings.locator(".v75-drawer-header button").click();
       await page.setViewportSize({width,height:900});
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Дневник"}).click();
+      await page.locator(".vi-member-select select").selectOption("journal");
       const journal=page.locator("[data-v112-paper-journal]");
       await journal.waitFor({state:"visible"});
       assert.match(await journal.innerText(),/QA_VERIFIED_PAPER/,
@@ -667,8 +665,7 @@ try{
       await proof.locator(".vc115-table tbody tr").nth(2).waitFor({state:"visible",timeout:13000});
       assert.match(await proof.innerText(),/QA_OLDER_PAGE/,
         "second cursor page appends previously inaccessible history");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
+      await page.locator(".vi-member-select select").selectOption("quant");
       const quant=page.locator("[data-v112-quant-lab]");
       await quant.waitFor({state:"visible"});
       assert.match(await quant.innerText(),/VP-01/,
@@ -693,13 +690,11 @@ try{
         "public evidence is clearly distinguished from user-owned paper fills");
       assert.match(await publicProof.innerText(),/ЗАКРЫТ/,
         "full history never unlocks real money");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Синхронизация"}).click();
+      await page.locator(".vi-member-select select").selectOption("cloud");
       await page.locator("[data-v111-cloud-settings]").waitFor({state:"visible"});
       assert.match(await page.locator("[data-v111-cloud-settings]").innerText(),/Резервная копия настроек/,
         "cloud remains isolated preference backup");
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Мои рынки"}).click();
+      await page.locator(".vi-member-select select").selectOption("watchlist");
       assert.match(await page.locator(".vc73-market-list").innerText(),/BTC/,
         "owner watchlist remains accessible after account redesign");
       await ctx.route("https://api.hyperliquid.xyz/info",async route=>{
@@ -712,8 +707,7 @@ try{
         await route.fulfill({status:body===null?400:200,contentType:"application/json",
           body:JSON.stringify(body)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Подключение биржи"}).click();
+      await page.locator(".vi-member-select select").selectOption("exchange");
       const exchange=page.locator("[data-v112-exchange-readonly]");
       await exchange.waitFor({state:"visible"});
       assert.match(await exchange.innerText(),/READ ONLY/);
@@ -748,8 +742,7 @@ try{
         });
         await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(bars)});
       });
-      await page.locator(".vc111-mobile-nav").getByRole("button",{name:"Ещё"}).click();
-      await page.locator(".vc112-mobile-more").getByRole("button",{name:"Strategy Lab"}).click();
+      await page.locator(".vi-member-select select").selectOption("quant");
       const validation=page.locator("[data-v113-validation-engine]");
       await validation.waitFor({state:"visible"});
       assert.match(await validation.innerText(),/RESEARCH ONLY/);

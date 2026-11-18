@@ -26,12 +26,14 @@ test("HELIX Command Center reads authenticated Charts owner rows, never fake per
 test("HELIX read-only cockpit is reachable from own private collection",()=>{
   const collection=code("src/components/charts/veto-helix-collection.tsx");
   const account=code("src/components/charts/veto-charts-account.tsx");
-  assert.match(collection,/import \{VetoHelixCommandCenter\}/);
-  assert.match(collection,/<VetoHelixCommandCenter ru=\{ru\}\/>/);
+  const workspace=code("src/routes/helix-private.tsx");
+  assert.match(collection,/href="\/helix-private"/);
+  assert.match(workspace,/VetoHelixCommandCenter/);
+  assert.match(workspace,/<Ledger ru=\{ru\} view=\{view\}\/>/);
   assert.match(account,/<VetoHelixCollection/);
   assert.match(account,/<VetoAutoPaperLive/);
-  assert.match(collection,/onMembership/);
-  assert.match(collection,/onExchange/);
+  assert.match(workspace,/view === "exchanges"/);
+  assert.match(workspace,/vc-money-helix-title/);
 });
 test("HELIX new UI is isolated, responsive and uses no purple, neon or gold",()=>{
   for(const file of ["src/components/charts/veto-helix-command-center.css",

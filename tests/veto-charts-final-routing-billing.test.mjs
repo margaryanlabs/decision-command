@@ -13,7 +13,7 @@ const readout=await import("data:text/javascript,"+encodeURIComponent(readoutTex
 
 test("VETO account ten tabs are stable links; untrusted views are rejected",()=>{
  const views=["overview","bots","watch","profile","watchlist","cloud",
-              "journal","exchange","quant","membership"];
+              "journal","exchange","quant","membership","portfolio","risk"];
  for(const tab of views){
   const path=routes.accountHref(tab);
   assert.equal(routes.readAccountTab(path.split("?")[1]??""),tab);
@@ -80,30 +80,19 @@ test("standard bot cards cannot impersonate four live strategies or overflow nar
 });
 
 
-test("pricing mobile route uses four touch-safe destinations and the locked VETO palette",()=>{
+test("pricing uses the shared touch-safe platform navigation and one HELIX card",()=>{
  const pricing=read("src/components/charts/veto-charts-membership.tsx");
- const css=read("src/components/charts/veto-charts-membership-brand.css");
- const begin=pricing.indexOf('<nav className="vc156-pricing-mobile-nav vc-final-pricing-nav"');
- const end=pricing.indexOf("</nav>",begin);
- assert.ok(begin>0&&end>begin,"mobile pricing navigation is available");
- const nav=pricing.slice(begin,end);
- assert.equal((nav.match(/<a /g)||[]).length,4);
- for(const dest of ['href="/veto-charts"','href="/account?view=bots"',
-                    'href="/eye-lite"','href="#vc-money-plans"']){
-  assert.ok(nav.includes(dest),dest+" is reachable");
- }
- assert.match(nav,/aria-current="location"/);
- assert.doesNotMatch(nav,/\/academy|\/community/);
- assert.match(css,/--vcm-accent:#681A2B/);
- assert.match(css,/--vcm-text:#F5F5F6/);
- assert.match(css,/\.vc156-pricing-mobile-nav\.vc-final-pricing-nav/);
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- assert.match(css,/min-width:0;min-height:44px/);
- assert.match(css,/@media\(max-width:370px\)/);
+ const nav=read("src/components/charts/veto-charts-global-nav.tsx");
+ const css=read("src/components/charts/veto-platform.css");
+ assert.doesNotMatch(pricing,/vc-final-pricing-nav|vc-money-helix-separate/);
+ for(const route of ["/veto-charts","/charts-bots","/eye-lite","/helix-private","/academy","/community","/pricing"])
+  assert.ok(nav.includes(route),route+" is reachable");
+ assert.match(nav,/aria-current/);
+ assert.match(css,/--vi-accent: #681a2b/);
+ assert.match(css,/min-height: 44px/);
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
  assert.match(pricing,/canCheckout/);
 });
-
 
 test("Render slash-variant Account supports shareable tabs and safe OTP return without open redirects",()=>{
  const account=read("src/components/charts/veto-charts-account.tsx");
@@ -121,7 +110,7 @@ test("Render slash-variant Account supports shareable tabs and safe OTP return w
  assert.match(account,/window\.history\.pushState\(window\.history\.state,"",href\)/);
  assert.match(account,/window\.addEventListener\("popstate",onPop\)/);
  assert.match(account,/setSelectedBotRunId\(readAccountRun\(window\.location\.search\)\)/);
- assert.match(account,/setMobileMore\(false\)/);
+ assert.match(account,/className="vi-member-select"/);
 });
 
 test("public merchant availability never enables unlisted SKUs or Research",()=>{
@@ -199,7 +188,7 @@ test("Pricing cards stay compact and sale copy matches enabled SKUs",()=>{
  const css=read("src/components/charts/veto-charts-membership-brand.css");
  assert.match(pricing,/const pricingDescription=chartsCheckoutReady/);
  assert.match(pricing,/chartsCheckoutPlans\.join\(", "\)/);
- assert.match(pricing,/<h2>\{t\.pricingTitle\}<\/h2><p>\{pricingDescription\}<\/p>/);
+ assert.match(pricing,/Plans & pricing[\s\S]*?<p>\{pricingDescription\}<\/p>/);
  assert.match(pricing,/availablePlans\.includes\(plan\.id/);
  assert.match(pricing,/data-charts-commerce=\{chartsCheckoutReady\?/);
  assert.match(css,/P0 PRICING DENSITY/);

@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -671,7 +672,7 @@ export function VetoChartsCommunity() {
     {key:"ideas",icon:Compass},{key:"discussions",icon:MessageCircle},
     {key:"arena",icon:Swords},{key:"rooms",icon:Users},
   ];
-  return <div className="vcom-root">
+  return <div className="vcom-root vi-community">
     <header className="vcom-header">
       <div className="vcom-header-inner">
         <Link to="/" className="vcom-brand" aria-label="VETO Charts">
@@ -693,35 +694,17 @@ export function VetoChartsCommunity() {
     </header>
 
     <div className="vcom-shell">
-      <section className="vcom-hero">
+      <section className="vcom-hero vi-product-masthead">
         <div className="vcom-hero-inner">
-          <div className="vcom-overline"><span className="vcom-pulse"/>{t.heroTop}</div>
-          <h1>{t.headline.split("\n").map((line,i)=><span key={i} className={i===1?"vcom-accent":undefined}>{line}</span>)}</h1>
+          <div className="vcom-overline">{t.heroTop}</div>
+          <h1>VETO Community</h1>
           <p>{t.intro}</p>
           <div className="vcom-hero-actions">
             <button className="vcom-primary" type="button" onClick={()=>{setStudioOpen(true);setNotice("");}}><Plus size={17}/>{t.newIdea}<ArrowUpRight size={15}/></button>
-            <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({behavior:"smooth"});}}>{t.explore}<ArrowRight size={16}/></button>
-          </div>
-          <div className="vcom-research-rhythm" aria-label={t.rhythmNote}>
-            <span><span className="vcom-rhythm-dot"/>{t.rhythm1}</span>
-            <span className="vcom-rhythm-link" aria-hidden="true"/>
-            <span><span className="vcom-rhythm-dot"/>{t.rhythm2}</span>
-            <span className="vcom-rhythm-link" aria-hidden="true"/>
-            <span><span className="vcom-rhythm-dot"/>{t.rhythm3}</span>
+            <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({block:"start"});}}>{t.explore}<ArrowRight size={16}/></button>
           </div>
         </div>
-        <div className="vcom-hero-guide" aria-label={ru?"Как исследовать идеи":"How to review research ideas"}>
-          <div className="vcom-hero-guide__top">
-            <span>VETO / RESEARCH FLOW</span>
-            <ShieldCheck size={17} aria-hidden="true"/>
-          </div>
-          <div className="vcom-hero-guide__steps">
-            <div><span>01</span><strong>{ru?"Гипотеза":"Hypothesis"}</strong><small>{ru?"Что ожидаем?":"What might happen?"}</small></div>
-            <div><span>02</span><strong>{ru?"Аргументы":"Evidence"}</strong><small>{ru?"Что известно?":"What is observed?"}</small></div>
-            <div><span>03</span><strong>{ru?"Проверка":"Challenge"}</strong><small>{ru?"Что отменит идею?":"What invalidates it?"}</small></div>
-          </div>
-          <p>{ru?"Идеи участников — не торговые сигналы. Проверяйте источник и условия отмены.":"Member ideas are not trade signals. Verify evidence and invalidation."}</p>
-        </div>
+        <VetoProductArt kind="network"/>
       </section>
 
       <details className="vcom-preview-alert">

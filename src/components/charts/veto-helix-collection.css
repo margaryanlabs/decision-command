@@ -142,3 +142,42 @@
  .vhx-section-head>span{display:none}
 }
 @media (prefers-reduced-motion:reduce){.vhx-root *{transition:none!important;animation:none!important}}
+
+/* HELIX Bot · concise controls and subtle, respectful motion. */
+.vhx-root .vhx-primary{background:#681A2B;border-color:#895062}
+.vhx-root .vhx-primary:hover{background:#81283E;border-color:#AB6A7C}
+.vhx-root .vhx-feature-visual .vhx-helix-art{
+ transform-origin:center;animation:vhx-helix-breathe 9s ease-in-out infinite alternate;
+}
+.vhx-root .vhx-private-quick-actions{
+ display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+ padding:14px;background:#151518;border:1px solid #353037;
+ border-radius:12px;min-width:0;
+}
+.vhx-root .vhx-private-quick-actions .vhx-primary,
+.vhx-root .vhx-private-quick-actions .vhx-quiet{
+ min-width:0;min-height:48px;justify-content:center;padding:12px 17px;
+ border-radius:8px;font-size:13px;
+}
+.vhx-root .vhx-private-quick-actions .vhx-quiet{
+ border:1px solid #494047;background:#1c1b1f;color:#F5F5F6;
+ transition:background .25s ease,border-color .25s ease;
+}
+.vhx-root .vhx-private-quick-actions .vhx-quiet:hover{
+ background:#292329;border-color:#895062;
+}
+.vhx-root #vhx-risk-mandate{scroll-margin-top:110px;min-width:0}
+.vhx-root .vhx-feature{border-color:#513540}
+.vhx-root .vhx-feature-visual{background-color:#101013}
+@keyframes vhx-helix-breathe{
+ from{transform:translate3d(0,-3px,0);opacity:.78}
+ to{transform:translate3d(0,4px,0);opacity:1}
+}
+@media(max-width:500px){
+ .vhx-root .vhx-private-quick-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+ .vhx-root .vhx-private-quick-actions :is(.vhx-primary,.vhx-quiet){width:100%;justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){
+ .vhx-root .vhx-feature-visual .vhx-helix-art{animation:none!important}
+ .vhx-root .vhx-private-quick-actions .vhx-quiet{transition:none!important}
+}

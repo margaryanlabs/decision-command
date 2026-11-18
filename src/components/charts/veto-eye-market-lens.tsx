@@ -181,11 +181,14 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
      <span><strong>{report.markets.length}</strong> {ru?"доступных контрактов в выборке":"listed contracts in sample"}</span>
      <button type="button" aria-expanded={expanded} aria-controls="vel-market-browser"
        onClick={()=>setExpanded(x=>!x)}>
-       {expanded?(ru?"Скрыть рынки":"Hide markets"):(ru?"Все рынки и поиск":"All markets & search")}
+       {expanded?(ru?"Скрыть сканер":"Hide scanner"):(ru?"Открыть сканер рынков":"Open market scanner")}
        {expanded?<ChevronUp size={16}/>:<ChevronDown size={16}/>}
      </button>
    </div>
-   {expanded?<div className="vel-market-browser" id="vel-market-browser">
+   <section hidden={!expanded} className="vel-market-browser vi-market-scanner" id="vel-market-browser"
+      aria-labelledby="vi-market-scanner-title">
+      {expanded&&<>
+      <h2 id="vi-market-scanner-title">{ru?"Сканер рынков":"Market scanner"}</h2>
       <div className="vel-market-filters">
         <label><Search size={16}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
           placeholder={ru?"Поиск: BTC, HYPE, XRP…":"Search: BTC, HYPE, XRP…"} aria-label={ru?"Поиск актива":"Search asset"}/></label>
@@ -207,19 +210,23 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
             (ru?"Убрать из избранного ":"Remove from favorites "):(ru?"В избранное ":"Add to favorites "))+item.symbol}
             aria-pressed={favorites.includes(item.symbol)} onClick={()=>toggleFavorite(item.symbol)}>
             <Star size={15} fill={favorites.includes(item.symbol)?"currentColor":"none"}/></button>
-          <button type="button" className="vel-market-select" onClick={()=>onSelect(item.symbol)}>
+          <button type="button" className="vel-market-select" aria-pressed={selected===item.symbol} onClick={()=>onSelect(item.symbol)}>
             <strong>{item.symbol}</strong><span>{"$"+eyePrice(item.markPx,ru)}</span>
             <span data-move={item.change24hPct>=0?"up":"down"}>{percent(item.change24hPct)}</span>
             <span>{eyeUsdCompact(item.volume24hUsd,ru)}</span>
           </button>
         </div>)}
       </div>
-      {markets.length===0?<div className="vel-market-empty">{ru?
-        "Совпадений нет. Попробуйте другое название или фильтр.":"No matches. Try another name or filter."}</div>:null}
+      {markets.length===0&&<div className="vel-market-empty" role="status">
+       {marketState==="loading"?(ru?"Получаем рынки…":"Loading markets…"):
+         marketState==="error"?(ru?"Источник рынков недоступен.":"Market data unavailable."):
+         (ru?"Совпадений нет. Попробуйте другой фильтр.":"No matches. Try another filter.")}
+      </div>}
       <p className="vel-market-directory-note">{ru?
         "До 60 реальных контрактов, отобранных по обороту. Это рынок бессрочных фьючерсов Hyperliquid, не все мировые активы.":
         "Up to 60 real contracts selected by turnover. Hyperliquid perpetuals, not all global assets."}</p>
-    </div>:null}
+      </>}
+    </section>
    <div className="vel-mkt-bar-foot">
      <span><ShieldCheck size={12}/>{report.markets.length?
         (ru?"Реальные котировки; волатильность — по закрытым свечам при наличии":"Observed prices; volatility uses closed candles where available"):

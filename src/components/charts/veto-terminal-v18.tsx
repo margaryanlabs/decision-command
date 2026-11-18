@@ -29,7 +29,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
       <img src="/veto-mark.svg" width={33} height={33} alt="" />
       <span><strong>VETO</strong><small>INTELLIGENCE</small></span>
     </a>
-    <span className="v18-header-edition">MARKET RESEARCH TERMINAL</span>
+    <span className="v18-header-edition">VETO Charts</span>
     <Link to="/eye-lite" className="v18-eye-lite-link" aria-label="Open VETO Eye Lite"><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
     <div className="v18-header-actions">{actions}</div>
   </header>;
@@ -281,7 +281,7 @@ export function VetoTerminalChartActions({
     };
   },[moreOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
-    <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
+    <span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">

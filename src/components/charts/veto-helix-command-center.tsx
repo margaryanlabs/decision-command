@@ -170,7 +170,10 @@ const copy={
 function SignalMetric({label,value,note}:{label:string;value:string;note:string}){
   return <div className="vhc-stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></div>;
 }
-export function VetoHelixCommandCenter({ru}:{ru:boolean}){
+export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"overview"|"intelligence"|"positions"|"performance"}){
+  const showMetrics=view==="overview"||view==="performance";
+  const showTimeline=view==="overview"||view==="intelligence";
+  const showPositions=view==="overview"||view==="positions";
   const t=copy[ru?"ru":"en"];
   const [phase,setPhase]=useState<Readiness>("LOADING");
   const [runs,setRuns]=useState<Run[]>([]);
@@ -266,7 +269,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
     <div className="vhc-statusline">
       <span className="vhc-workmode"><LockKeyhole size={13}/>{t.paper}</span>
       <span className="vhc-funding-gate"><ShieldAlert size={13}/>{t.fundingGate}</span>
-      <span className="vhc-source"><Activity size={13}/>{run?run.symbol+" / "+run.status:"NO ACTIVE HELIX PAPER"}</span>
+      <span className="vhc-source"><Activity size={13}/>{phase==="LOADED"&&run?run.symbol+" / "+run.status:phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>
       {lastChecked!==null?<span className="vhc-last">CHECKED {new Date(lastChecked).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</span>:null}
     </div>
     {label?<div className="vhc-state" role="status"><FlaskConical size={30}/>
@@ -276,7 +279,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
       {runs.length>1?<div className="vhc-run-picker" aria-label="HELIX runs">{runs.map(r=>
         <button key={r["id"]} type="button" aria-pressed={selected===r["id"]}
           onClick={()=>setSelected(r["id"])}>{r["symbol"]} · {r["status"]} · {r["id"].slice(0,8)}</button>)}</div>:null}
-      <div className="vhc-stats">
+      {showMetrics&&<div className="vhc-stats">
         <SignalMetric label={t.last} value={dateText(run.last_exchange_at,ru)}
           note={fresh?"OBSERVED RECENTLY":"SOURCE MAY BE STALE"}/>
         <SignalMetric label={t.cash} value={usd(change)}
@@ -288,8 +291,9 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
           note={boundRisk?
             boundRisk.mode+" · DAY "+boundRisk.daily_stop_pct+"% · EXP "+boundRisk.gross_exposure_pct+"%"
             :t.riskNote}/>
-      </div>
-      <div className="vhc-panels">
+      </div>}
+      {(showTimeline||showPositions)&&<div className="vhc-panels" data-layout={view}>
+        {showTimeline&&
         <section className="vhc-panel"><div className="vhc-panel-title">
           <span><Workflow size={17}/>{t.latest}</span><small>READ ONLY</small></div>
           {ticks.length===0?<p className="vhc-empty">{t.noEvents}</p>:
@@ -312,8 +316,8 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
                 </div>;
               })}
             </div>}
-        </section>
-        <div className="vhc-right">
+        </section>}
+        {showPositions&&<div className="vhc-right">
           <section className="vhc-panel"><div className="vhc-panel-title">
             <span><ShieldCheck size={17}/>{t.position}</span><small>{run.status}</small></div>
             {open?<dl className="vhc-position">
@@ -332,9 +336,9 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
               </small></div>)}</div>
             <p className="vhc-provenance"><Database size={14}/>{t.provenance}</p>
           </section>
-        </div>
-      </div>
-      {funding.length>0?<section className="vhc-operator-log" aria-label={t.fundingTitle}>
+        </div>}
+      </div>}
+      {showMetrics&&funding.length>0?<section className="vhc-operator-log" aria-label={t.fundingTitle}>
         <div className="vhc-panel-title"><span><Database size={17}/>{t.fundingTitle}</span>
           <small>MODELED FUNDING / NOT LIVE</small></div>
         <p className="vhc-provenance">{t.fundingSource}</p>
@@ -346,7 +350,7 @@ export function VetoHelixCommandCenter({ru}:{ru:boolean}){
             <time>{dateText(f["funding_time"],ru)}</time>
           </div>)}</div>
       </section>:null}
-      {interventions.length>0?<section className="vhc-operator-log" aria-label={t.interventions}>
+      {showTimeline&&interventions.length>0?<section className="vhc-operator-log" aria-label={t.interventions}>
         <div className="vhc-panel-title"><span><ShieldAlert size={17}/>{t.interventions}</span>
           <small>SERVER OPERATOR / READ ONLY</small></div>
         <div className="vhc-operator-rows">{interventions.map(item=>
