@@ -163,7 +163,7 @@ const copy={
     noPosition:"No open position",
     noEvents:"No events recorded",sources:"Sources & connections",
     provenance:"Hash-linked journal receipts, not independent exchange attestation.",
-    data:"No verified data",history:"Paper journal",
+    data:"No verified data",history:"Execution journal",
     caution:"Paper model, not exchange executions. No confirmed profitability or financial advice.",
   }
 };
