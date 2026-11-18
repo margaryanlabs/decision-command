@@ -708,3 +708,48 @@ background:#22171C;color:#F5F5F6;font:710 11px system-ui;cursor:pointer}
   text-align:left;
  }
 }
+
+
+/* Product-copy QA / RAW-INTERNALS-17.
+ * Technical identifiers are available on demand, not the initial mobile HUD.
+ * Preserve keyboard-native <details>/<summary> disclosure semantics. */
+[data-v75-forward-paper] .v75-engine-technical{
+ border-top:1px solid var(--v19-line,#303139);
+ padding:0 14px;
+ min-width:0;
+}
+[data-v75-forward-paper] .v75-engine-technical summary{
+ cursor:pointer;
+ min-height:48px;
+ padding:12px 4px;
+ color:var(--v19-text,#F5F5F6);
+ font:650 12px/1.5 Inter,system-ui,sans-serif;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-engine-technical summary:focus-visible{
+ outline:2px solid #681A2B;
+ outline-offset:2px;
+ border-radius:4px;
+}
+[data-v75-forward-paper] .v75-engine-technical-body{
+ min-width:0;
+ padding:0 4px 14px;
+ color:var(--v19-muted,#A1A1AA);
+ font:500 12px/1.6 Inter,system-ui,sans-serif;
+}
+[data-v75-forward-paper] .v75-engine-technical-body p{
+ margin:6px 0;
+ overflow-wrap:anywhere;
+}
+[data-v75-forward-paper] .v75-engine-technical-body strong{
+ color:var(--v19-text,#F5F5F6);
+}
+[data-v75-forward-paper] .v75-engine-technical-body code{
+ font:500 11px/1.6 ui-monospace,monospace;
+ color:var(--v19-text,#F5F5F6);
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+@media(max-width:430px){
+ [data-v75-forward-paper] .v75-engine-technical{padding:0 12px}
+}
