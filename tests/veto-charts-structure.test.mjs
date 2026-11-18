@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import { analyzeChartStructure } from "../src/domain/veto-charts-structure.ts";
 
 const BASE = 1_780_000_000_000, SPAN = 3_600_000;
@@ -77,4 +78,23 @@ test("implausibly steep trendlines are withheld rather than projected",()=>{
   ];
   const a=analyzeChartStructure({...x,confirmedLows:lows});
   assert.ok(!a.trendlines.some(v=>v.side==="support"));
+});
+
+test("structure panel never calls raw ACTIVE a live revalidated signal",()=>{
+ const view=readFileSync(new URL("../src/components/charts/veto-charts-structure-panel.tsx",import.meta.url),"utf8");
+ const owner=readFileSync(new URL("../src/components/charts/veto-charts-intelligence-panel.tsx",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../src/components/charts/veto-charts-intelligence-panel.css",import.meta.url),"utf8");
+ assert.match(owner,/lastCloseTime=\{result\.lastCloseTime\}/);
+ assert.match(view,/lastCloseTime: number \| null/);
+ assert.match(view,/Number\.isSafeInteger\(lastCloseTime\)/);
+ assert.match(view,/timeZone:"UTC"/);
+ assert.match(view,/line\.status==="ACTIVE"\?\(ru\?"В этом срезе":"In this slice"\)/);
+ assert.match(view,/Evaluated through last closed bar:/);
+ assert.match(view,/Review time unavailable/);
+ assert.match(css,/\.v7-line-asof\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.v7-line-row strong\{[^}]*min-width:0;overflow-wrap:anywhere/);
+ assert.doesNotMatch(view,/line\.status==="ACTIVE"\?\(ru\?"Действует":"Active"\)/);
+ const section=css.slice(css.indexOf(".v7-structure{"),css.indexOf("@media(prefers-reduced-motion:reduce){.v7-structure-line"));
+ assert.doesNotMatch(section,/#(?:ef9d8e|ffbcad|f78b78|eea090|e59b85)/i);
+ assert.match(section,/#681A2B/);
 });
