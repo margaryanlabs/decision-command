@@ -17,6 +17,7 @@ import "./veto-charts-v107-research-motion.css";
 import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
 import "./veto-charts-v208-visual-polish.css";
+import "./veto-charts-v209-landing-command.css";
 
 const content={
   ru:{
@@ -163,20 +164,12 @@ export function VetoChartsLanding(){
     },
   ];
   const method=walkthrough[activeMethod]??walkthrough[0]!;
-  return <div ref={landingRef} className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild" data-v208-visual="true">
+  return <div ref={landingRef} className="vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild" data-v208-visual="true" data-v209-visual="true">
     <header className="vc86-header">
       <Link to="/" className="vc86-brand" aria-label="VETO Charts home">
         <img src="/veto-mark.svg" width={34} height={34} alt=""/>
         <span><strong>VETO</strong><small>CHARTS</small></span>
       </Link>
-      <nav className="vc86-nav" aria-label={ru?"Основная навигация VETO Charts":"VETO Charts main navigation"}>
-        <Link to="/veto-charts"><ChartCandlestick size={15}/>{ru?"Графики":"Charts"}</Link>
-        <Link to="/eye-lite"><Globe2 size={15}/>Eye Lite</Link>
-        <a href="/account?view=bots"><Bot size={15}/>Paper Bot</a>
-        <Link to="/academy"><BookOpen size={15}/>{ru?"Академия":"Academy"}</Link>
-        <Link to="/community"><Users size={15}/>{ru?"Сообщество":"Community"}</Link>
-        <Link to="/pricing"><CreditCard size={15}/>{ru?"Тарифы":"Pricing"}</Link>
-      </nav>
       <div className="vc86-head-actions">
         <Link to="/eye-lite" className="vc86-eye-lite-link" aria-label={ru?"Открыть VETO Eye Lite":"Open VETO Eye Lite"}><Globe2 size={15} aria-hidden="true"/><span>Eye Lite</span></Link>
         <button type="button" className="vc86-lang" onClick={()=>setLocale(ru?"en":"ru")}
@@ -187,7 +180,7 @@ export function VetoChartsLanding(){
     </header>
     <nav className="vc156-mobile-nav vc-final-mobile-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
       <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
-      <a href="/account?view=bots"><Bot size={17}/>Paper Bot</a>
+      <a href="/account?view=bots"><Bot size={17}/>VETO Bot</a>
       <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
       <Link to="/academy"><BookOpen size={17}/>{ru?"Академия":"Academy"}</Link>
       <Link to="/community"><Users size={17}/>{ru?"Сообщество":"Community"}</Link>
@@ -314,7 +307,7 @@ export function VetoChartsLanding(){
           <div className="vc-final-chain" aria-label={ru?"Последовательность принятия решения":"Decision review sequence"}>
             <span>01 / {ru?"РЫНОК":"MARKET"}</span><span>02 / {ru?"ГИПОТЕЗА":"THESIS"}</span>
             <span>03 / {ru?"ДОКАЗАТЕЛЬСТВА":"EVIDENCE"}</span><span>04 / {ru?"РИСК":"RISK"}</span>
-            <span>05 / PAPER</span>
+            <span>05 / {ru?"РЕШЕНИЕ":"DECISION"}</span>
           </div>
           <div className="vc-final-actions">
             <Link to="/veto-charts">{ru?"Открыть Decision / Evidence":"Open Decision / Evidence"}<ArrowUpRight size={17}/></Link>
@@ -324,7 +317,18 @@ export function VetoChartsLanding(){
         <div className="vc-final-decision-card">
           <header><span>VETO / DECISION CARD</span><small>{ru?"ОБРАЗЕЦ · НЕ LIVE":"ILLUSTRATION · NOT LIVE"}</small></header>
           <div className="vc-final-wait"><Activity size={22}/><strong>WAIT / NO TRADE</strong></div>
-          <p>{ru?"Пример формы решения: без подтверждённых источников и проверенной риск-модели торговля не допускается.":"Example decision: without confirmed sources and a checked risk model, trading admission is withheld."}</p>
+          <p>{ru?"Без подтверждения источника, условий гипотезы и ограничения риска VETO не допускает вход.":"If source, thesis conditions or risk authority are not verified, VETO withholds execution."}</p>
+          <div className="vc209-gate-head">
+            <small>DECISION GATE · 04 CHECKS</small>
+            <b>{ru?"ОТКАЗ В ПРИМЕРЕ":"EXAMPLE: WITHHELD"}</b>
+          </div>
+          <div className="vc209-gate-line" aria-label={ru?"Четыре этапа проверки торгового решения":"Four decision qualification stages"}>
+            <div className="vc209-gate-stage"><small>01 / SOURCE</small><strong>{ru?"Источник":"Source"}</strong><span>{ru?"Проверить данные":"Verify data"}</span></div>
+            <div className="vc209-gate-stage"><small>02 / THESIS</small><strong>{ru?"Гипотеза":"Thesis"}</strong><span>{ru?"Проверить аргументы":"Challenge thesis"}</span></div>
+            <div className="vc209-gate-stage"><small>03 / TRIGGER</small><strong>{ru?"Подтверждение":"Confirmation"}</strong><span>{ru?"Нужны условия":"Conditions required"}</span></div>
+            <div className="vc209-gate-stage"><small>04 / RISK</small><strong>Risk Firewall</strong><span>{ru?"Допуск не выдан":"Not authorized"}</span></div>
+          </div>
+          <div className="vc209-gate-result"><ShieldCheck size={21} aria-hidden="true"/><span><strong>WAIT / NO TRADE</strong><small>{ru?"Нет допуска — нет исполнения. Иллюстрация логики, не текущий сигнал.":"No admission, no execution. Logic illustration, not a live signal."}</small></span></div>
           <dl>
             <div><dt>{ru?"За гипотезу":"For the thesis"}</dt><dd>{ru?"Требуется проверенный рыночный контекст":"Verified market context required"}</dd></div>
             <div><dt>{ru?"Против":"Counterargument"}</dt><dd>{ru?"Нет доказанного преимущества":"No demonstrated edge"}</dd></div>
@@ -336,26 +340,34 @@ export function VetoChartsLanding(){
       </section>
       <section id="veto-paper-helix" className="vc-final-private" data-veto-reveal="paper-helix" aria-labelledby="vc-final-private-title">
         <div className="vc-final-section-heading">
-          <span className="vc-final-eyebrow">RESEARCH → PAPER → OUTCOME</span>
-          <h2 id="vc-final-private-title">{ru?"Исследуй стратегию. Проверяй решения. Защищай капитал.":"Research the strategy. Examine decisions. Govern the risk."}</h2>
-          <p>{ru?"Виртуальное исполнение и исследовательская система HELIX — разные инструменты. Никаких обещаний доходности или незаметного перехода в LIVE.":"Virtual execution and the HELIX research system serve different purposes. No performance promises and no silent transition to LIVE."}</p>
+          <span className="vc-final-eyebrow">DECISION → EXECUTION → REVIEW</span>
+          <h2 id="vc-final-private-title">{ru?"Два уровня торговой системы VETO.":"Two layers of the VETO trading system."}</h2>
+          <p>{ru?"VETO Bot связывает решение с исполнением и разбором результата. HELIX — отдельный приватный автономный торговый бот с интеллектуальным движком и контролем биржевого исполнения.":"VETO Bot connects decisions to execution and outcome review. HELIX is a distinct private autonomous trading bot with an intelligence engine and exchange execution controls."}</p>
         </div>
         <div className="vc-final-private-grid">
           <article className="vc-final-private-card">
-            <span className="vc-final-card-label"><Bot size={17}/> PAPER BOT <b>VIRTUAL</b></span>
-            <h3>{ru?"Решение → виртуальная сделка → результат":"Decision → modeled fill → outcome"}</h3>
-            <p>{ru?"Наблюдай серверный Paper-журнал, риск, историю запусков и причины отказа. Реальные ордера отключены.":"Inspect the server Paper ledger, risk, run history and reasons for refusing trades. Live orders are disabled."}</p>
-            <div className="vc208-paper-sequence" aria-label={ru?"Последовательность Paper: решение, моделирование, проверка":"Paper journey: decision, modeling, review"}>
-              <div className="vc208-paper-node"><small>01 / EVIDENCE</small><Activity size={19} aria-hidden="true"/><span>{ru?"Проверка решения":"Decision review"}</span></div>
-              <div className="vc208-paper-node"><small>02 / VIRTUAL</small><ChartCandlestick size={19} aria-hidden="true"/><span>{ru?"Виртуальный запуск":"Modeled run"}</span></div>
-              <div className="vc208-paper-node"><small>03 / OUTCOME</small><ShieldCheck size={19} aria-hidden="true"/><span>{ru?"Риск и результат":"Risk & outcome"}</span></div>
+            <span className="vc-final-card-label"><Bot size={17}/> VETO BOT <b>EXECUTION FLOW</b></span>
+            <h3>{ru?"От решения — к исполнению и результату.":"From decision to execution and review."}</h3>
+            <p>{ru?"Система связывает проверенное решение, режим исполнения, риск-бюджет и журнал результата. Симуляция доступна в существующем боте; реальный режим требует отдельного подтверждённого подключения и допуска.":"VETO connects a qualified decision, execution mode, risk budget and outcome review. Simulation runs in the existing bot; real execution requires verified exchange connection and explicit authorization."}</p>
+            <div className="vc209-execution-track" aria-label={ru?"Схема решения, режима исполнения и результата":"Decision, execution mode and outcome workflow"}>
+              <div className="vc209-exec-node"><small>01 / DECISION</small><strong>{ru?"Проверить решение":"Qualify decision"}</strong><span>{ru?"Гипотеза и риск":"Thesis and risk"}</span></div>
+              <div className="vc209-exec-arrow"><ArrowRight size={16} aria-hidden="true"/></div>
+              <div className="vc209-exec-node"><small>02 / EXECUTION</small><strong>{ru?"Выбор режима":"Execution mode"}</strong>
+                <div className="vc209-exec-modes">
+                  <div><span>SIMULATION</span><small>{ru?"СЕЙЧАС":"CURRENT"}</small></div>
+                  <div><span>LIVE TRADING</span><small>{ru?"ПОД ДОПУСКОМ":"GATED"}</small></div>
+                </div>
+              </div>
+              <div className="vc209-exec-arrow"><ArrowRight size={16} aria-hidden="true"/></div>
+              <div className="vc209-exec-node"><small>03 / OUTCOME</small><strong>{ru?"Результат и журнал":"Outcome review"}</strong><span>{ru?"Риск, издержки, история":"Risk, costs, history"}</span></div>
             </div>
-            <div className="vc-final-card-foot"><span>FORWARD PAPER · NO LIVE ORDERS</span><a href="/account?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowRight size={16}/></a></div>
+            <div className="vc209-exec-note"><ShieldCheck size={15} aria-hidden="true"/>{ru?"Текущий бот выполняет симуляцию. LIVE-ордера не активированы.":"Current bot operates in simulation. LIVE orders are not enabled."}</div>
+            <div className="vc-final-card-foot"><span>DECISION / EXECUTION / OUTCOME</span><a href="/account?view=bots">{ru?"Открыть VETO Bot":"Open VETO Bot"}<ArrowRight size={16}/></a></div>
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
-            <span className="vc-final-card-label"><Layers3 size={17}/> HELIX PRIVATE <b>PRIVATE RESEARCH</b></span>
-            <h3>{ru?"HELIX. Система, которая проверяет идею до сделки.":"HELIX. Challenge the thesis before risking capital."}</h3>
-            <p>{ru?"Отдельный исследовательский движок VETO: режим рынка, альтернативные гипотезы, Risk Mandate, ограничения бирж и проверяемая Paper-история. Это закрытая программа разработки, а не запущенный LIVE-бот.":"A distinct VETO research engine: market regimes, competing hypotheses, Risk Mandate, venue limits and auditable Paper history. A private program in development, not a launched LIVE bot."}</p>
+            <span className="vc-final-card-label"><Bot size={17}/> HELIX PRIVATE <b>TRADING BOT</b></span>
+            <h3>{ru?"HELIX. Торговый бот нового уровня.":"HELIX. Private intelligent trading bot."}</h3>
+            <p>{ru?"HELIX проектируется как автономный торговый бот с собственным интеллектом: анализ режима рынка, проверка гипотез, Risk Mandate, расчёт позиции и контролируемое Live-исполнение через подключённые биржи. Реальный режим допускается только после проверки подключения и разрешения владельца.":"HELIX is built as an autonomous trading bot with regime intelligence, hypothesis challenge, Risk Mandate, position sizing and controlled Live execution through connected exchanges. Real-money execution requires verified connections and explicit owner authorization."}</p>
             <div className="vc208-helix-preview">
               <div className="vc208-helix-art" aria-hidden="true">
                 <svg viewBox="0 0 230 100" focusable="false" aria-hidden="true">
@@ -370,8 +382,14 @@ export function VetoChartsLanding(){
                 <div><small>03 / MANDATE</small><span>{ru?"Границы риска":"Risk limits"}</span></div>
               </div>
             </div>
-            <span className="vc208-helix-note">{ru?"СХЕМА АРХИТЕКТУРЫ · $149/МЕС. — ПРЕДЛОЖЕНИЕ · LIVE И ОПЛАТА НЕ ЗАПУЩЕНЫ":"ARCHITECTURE CONCEPT · $149/MO PROPOSED · LIVE & CHECKOUT NOT LAUNCHED"}</span>
-            <div className="vc-final-card-foot"><span>{ru?"ЗАКРЫТАЯ ПРОГРАММА · ПРЕВЬЮ":"PRIVATE PROGRAM · PREVIEW"}</span><a href="/pricing#vc-money-helix-title">{ru?"Подробнее о HELIX":"Discover HELIX"}<ArrowRight size={16}/></a></div>
+            <div className="vc209-helix-pipeline" aria-label={ru?"Архитектура HELIX: интеллект, решение, риск, биржа":"HELIX bot architecture: intelligence, decision, risk and exchange"}>
+              <div><small>01 / INTELLIGENCE</small><strong>{ru?"Режим рынка":"Market regime"}</strong></div>
+              <div><small>02 / DECISION</small><strong>{ru?"Проверка идеи":"Thesis challenge"}</strong></div>
+              <div><small>03 / RISK CONTROL</small><strong>Risk Mandate</strong></div>
+              <div><small>04 / LIVE ENGINE</small><strong>{ru?"Контроль ордеров":"Order control"}</strong></div>
+            </div>
+            <span className="vc208-helix-note">{ru?"HELIX PRIVATE · $149/МЕС. — ПРЕДЛАГАЕМАЯ ЦЕНА · LIVE И ОПЛАТА ПОКА НЕ ВКЛЮЧЕНЫ":"HELIX PRIVATE · $149/MO PROPOSED · LIVE AND BILLING NOT YET ENABLED"}</span>
+            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/pricing#vc-money-helix-title">{ru?"Подробнее о HELIX":"Discover HELIX"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>
