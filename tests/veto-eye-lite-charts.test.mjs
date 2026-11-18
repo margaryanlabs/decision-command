@@ -16,7 +16,10 @@ test("Eye Lite remains a public independent Charts route",()=>{
 test("Eye Lite stays in landing, terminal and personal member navigation",()=>{
   assert.match(read("src/components/charts/veto-charts-v86-landing.tsx"),/Link to="\/eye-lite" className="vc86-eye-lite-link"/);
   assert.match(read("src/components/charts/veto-terminal-v18.tsx"),/Link to="\/eye-lite" className="v18-eye-lite-link"/);
-  assert.match(read("src/components/charts/veto-charts-account.tsx"),/Link to="\/eye-lite"/);
+  assert.match(read("src/routes/__root.tsx"),/chartsProductSite\?<VetoChartsGlobalNav\/>:null/);
+  const nav=read("src/components/charts/veto-charts-global-nav.tsx");
+  assert.match(nav,/\["\/eye-lite", "Eye Lite", "Eye Lite"\]/);
+  assert.match(nav,/labels\.map\(\(\[to,/);
   assert.match(read("src/components/charts/veto-eye-lite.tsx"),/Link to="\/veto-charts"/);
 });
 
