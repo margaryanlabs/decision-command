@@ -180,7 +180,7 @@ export function VetoChartsLanding(){
     </header>
     <nav className="vc156-mobile-nav vc-final-mobile-nav" aria-label={ru?"Основные разделы VETO Charts":"Primary VETO Charts sections"}>
       <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
-      <Link to="/bots"><Bot size={17}/>{ru?"Боты":"Bots"}</Link>
+      <Link to="/charts-bots"><Bot size={17}/>{ru?"Боты":"Bots"}</Link>
       <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
       <Link to="/academy"><BookOpen size={17}/>{ru?"Академия":"Academy"}</Link>
       <Link to="/community"><Users size={17}/>{ru?"Сообщество":"Community"}</Link>
