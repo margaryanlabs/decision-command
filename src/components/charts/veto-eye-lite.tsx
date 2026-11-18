@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
@@ -25,7 +26,7 @@ export function VetoEyeLitePage() {
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
   const toggleLanguage=()=>setLocale(ru?"en":"ru");
-  const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({behavior:"smooth",block:"start"});};
+  const inspectNews=(id:string)=>{setSelectedNewsId(id);document.getElementById("eye-lite-context")?.scrollIntoView({block:"start"});};
   return <div className="veto-client-shell vel-shell vi-eye" data-veto-eye-lite="market-intelligence-v6">
     <a href="#veto-eye-lite-main" className="vel-skip">{ru?"Перейти к обзору":"Skip to observatory"}</a>
     <header className="vel-top">
@@ -43,18 +44,19 @@ export function VetoEyeLitePage() {
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
-      <div className="vel-intro">
+      <div className="vel-intro vi-product-masthead">
         <div className="vel-copy">
-          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"ГЛОБАЛЬНАЯ АНАЛИТИКА / 01":"GLOBAL INTELLIGENCE / 01"}</div>
-          <h1>VETO Eye <em>Lite.</em></h1>
+          <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"Глобальная аналитика":"Global intelligence"}</div>
+          <h1>VETO Eye Lite</h1>
           <p>{ru
             ?"Отслеживайте режим рынка, глобальные события и их возможное влияние на выбранный актив."
              :"Track market regimes, global events and their potential impact on the selected asset."}</p>
+          <div className="vel-intro-rail">
+            <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"ПРОВЕРЯЕМЫЕ ИСТОЧНИКИ":"VERIFIABLE SOURCES"}</span>
+            <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
+          </div>
         </div>
-        <div className="vel-intro-rail">
-          <span><ShieldCheck size={14} aria-hidden="true"/>{ru?"ПРОВЕРЯЕМЫЕ ИСТОЧНИКИ":"VERIFIABLE SOURCES"}</span>
-          <Link to="/veto-charts"><ArrowLeft size={15} aria-hidden="true"/>{ru?"К графикам":"Back to Charts"}</Link>
-        </div>
+        <VetoProductArt kind="eye"/>
       </div>
       <nav className="vi-eye-index" aria-label={ru?"Разделы Eye Lite":"Eye Lite sections"}>
         <a href="#eye-market">{ru?"Рынок":"Market overview"}</a>

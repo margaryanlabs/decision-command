@@ -281,7 +281,7 @@ export function VetoTerminalChartActions({
     };
   },[moreOpen]);
   return <div className="v18-chart-tools" data-v18-chart-tools>
-    <span className="v18-chart-caption"><b>01</b><strong>{ru ? "График рынка" : "Market chart"}</strong>
+    <span className="v18-chart-caption"><strong>{ru ? "График рынка" : "Market chart"}</strong>
       <small>{sourceLabel}</small>
     </span>
     <div className="v18-chart-buttons">

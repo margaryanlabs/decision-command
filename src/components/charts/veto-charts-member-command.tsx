@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { ArrowUpRight, ChartCandlestick, ShieldCheck } from "lucide-react";
 import { chartLinkForSavedMarket, chartLinkForSavedWatch } from "@/domain/veto-charts-v74-market-links";
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
@@ -29,10 +30,13 @@ export function VetoChartsMemberCommand({ ru, identity, plan, activeUntil, helix
   ] as const;
 
   return <section className="vi-workspace vi-member" data-veto-member-command aria-label="VETO Command Center">
-    <header className="vi-heading">
-      <span className="vi-eyebrow">{ru ? "Личное пространство" : "Personal workspace"}</span>
-      <h1>VETO Command Center</h1>
-      {identity && <div className="vi-state"><ShieldCheck size={14}/>{identity}</div>}
+    <header className="vi-heading vi-product-masthead vi-product-masthead--member">
+      <div>
+        <span className="vi-eyebrow">{ru ? "Личное пространство" : "Personal workspace"}</span>
+        <h1>VETO Command Center</h1>
+        {identity && <div className="vi-state"><ShieldCheck size={14}/>{identity}</div>}
+      </div>
+      <VetoProductArt kind="layers"/>
     </header>
     <div className="vi-grid">
       <button className="vi-panel vi-metric vi-member-metric" type="button" onClick={() => onSection("membership")}>

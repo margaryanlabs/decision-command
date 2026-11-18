@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BarChart3, BrainCircuit, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
@@ -47,15 +48,18 @@ function HelixPrivatePage() {
   const section = sections.find(item => item.id === view);
   return <main className="vi-workspace vi-page" data-veto-helix-workspace>
     <div className="vi-container">
-      <header className="vi-heading vi-panel vi-helix-hero">
-        <span className="vi-eyebrow">VETO INTELLIGENCE / COMMAND CENTER</span>
-        <h1>HELIX Private</h1>
-        <p>{ru ? "Интеллектуальный торговый бот с анализом рынка, Risk Mandate и отдельным контролем исполнения." :
-          "An intelligent trading bot with market analysis, a Risk Mandate and dedicated execution controls."}</p>
-        <div className="vi-actions">
-          <a className="vi-action" href="/pricing#vc-money-helix-title">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
-          <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
+      <header className="vi-heading vi-helix-hero vi-product-masthead vi-product-masthead--helix">
+        <div>
+          <span className="vi-eyebrow">{ru ? "Кабинет торгового бота" : "Trading bot command center"}</span>
+          <h1>HELIX Private</h1>
+          <p>{ru ? "Интеллектуальный торговый бот с анализом рынка, Risk Mandate и отдельным контролем исполнения." :
+            "An intelligent trading bot with market analysis, a Risk Mandate and dedicated execution controls."}</p>
+          <div className="vi-actions">
+            <a className="vi-action" href="/pricing#vc-money-helix-title">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
+            <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
+          </div>
         </div>
+        <VetoProductArt kind="helix"/>
       </header>
       <div className="vi-layout">
         <nav className="vi-side" aria-label={ru ? "Разделы HELIX" : "HELIX sections"}>
@@ -88,7 +92,7 @@ function HelixPrivatePage() {
               <div className="vi-actions">
                 <a className="vi-action" href="/account?view=profile">{ru ? "Доступ и профиль" : "Account & session"}</a>
                 <a className="vi-action" href="/account?view=watch">{ru ? "Уведомления" : "Notifications"}</a>
-                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode: live ? "live" : undefined }}>Exchange settings</Link>
+                <Link className="vi-action" to="/helix-private" search={{ view: "exchanges", mode: live ? "live" : undefined }}>{ru ? "Настройки бирж" : "Exchange settings"}</Link>
               </div>
             </section>}
           </Suspense>

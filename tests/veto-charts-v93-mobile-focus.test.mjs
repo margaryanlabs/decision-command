@@ -10,7 +10,7 @@ const focusCSS=read("src/components/charts/veto-charts-v93-terminal-focus.css");
 
 test("V93 mobile puts the playable chart before lengthy copy without duplicating candles",()=>{
   assert.match(landing,/data-v93-experience="chart-first"/);
-  assert.match(landing,/RESEARCH · EVIDENCE FIRST/,
+  assert.match(landing,/Trading Intelligence & Execution Platform/,
     "landing displays real research positioning, not an internal build label");
   assert.match(heroCSS,/@media\(max-width:850px\)/);
   assert.match(heroCSS,/\.vc92-hero-copy\{display:contents\}/);

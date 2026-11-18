@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 /** VETO Charts Membership / standalone consumer product. Paid access is not active. */
 import {useEffect,useState} from "react";
 import {ArrowRight,Check,ChevronRight,CircleHelp,LockKeyhole,ShieldCheck,Sparkles} from "lucide-react";
@@ -131,11 +132,14 @@ export function VetoChartsMembership(){
   :t.pricingBody;
  return <div className="vc-money" lang={locale} data-charts-commerce={chartsCheckoutReady?"live-membership":"premium-preview"}>
   <main>
-   <section className="vi-pricing-intro">
-    <span className="vi-eyebrow">VETO INTELLIGENCE / {ru?"ТАРИФЫ":"MEMBERSHIP"}</span>
-    <h1>{ru?"Доступ к платформе":"Platform membership"}</h1>
-    <p>{ru?"Выберите уровень аналитики VETO или отдельное членство HELIX для интеллектуального торгового бота.":
-      "Choose a VETO research plan or a separate HELIX membership for the private intelligent trading bot."}</p>
+   <section className="vi-pricing-intro vi-product-masthead">
+    <div>
+     <span className="vi-eyebrow">VETO INTELLIGENCE / {ru?"ТАРИФЫ":"MEMBERSHIP"}</span>
+     <h1>{ru?"Доступ к платформе":"Platform membership"}</h1>
+     <p>{ru?"Выберите уровень аналитики VETO или отдельное членство HELIX для интеллектуального торгового бота.":
+       "Choose a VETO research plan or a separate HELIX membership for the private intelligent trading bot."}</p>
+    </div>
+    <VetoProductArt kind="layers"/>
    </section>
 
    <section className="vc-money-pricing" id="vc-money-plans">

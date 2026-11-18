@@ -79,7 +79,7 @@ test("expanded market browser is usable and selected vol is bounded on demand",(
  const page=read("src/components/charts/veto-eye-lite.tsx");
  const brief=read("src/components/charts/veto-eye-trader-brief.tsx");
  const css=read("src/components/charts/veto-eye-market-directory.css");
- assert.match(ui,/Все рынки и поиск/);
+ assert.match(ui,/Открыть сканер рынков/);
  assert.match(ui,/type="search"/);
  assert.match(ui,/favorites/);
  assert.match(ui,/gainers/);

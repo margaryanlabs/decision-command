@@ -80,7 +80,7 @@ test("V107 chart actually explains exact candles, confirmed zones and limits in 
   assert.doesNotMatch(chart,/fetch\(|new WebSocket|Math.random\(/);
 });
 
-test("V107 replaced passive steps with a three-part interactive methodology, not fake performance data",()=>{
+test("V107 replaced passive steps with a five-stage interactive methodology, not fake performance data",()=>{
   assert.match(landing,/activeMethod,setActiveMethod/);
   assert.match(landing,/walkthrough\.map\(\(item,i\)=>/);
   assert.match(landing,/aria-pressed=\{activeMethod===i\}/);
@@ -92,9 +92,10 @@ test("V107 replaced passive steps with a three-part interactive methodology, not
   assert.match(landing,/method.limit/);
   assert.match(landing,/Hyperliquid/);
   assert.match(landing,/AutoCharts/);
-  assert.match(landing,/Чего это не даёт/);
+  assert.deepEqual([...landing.matchAll(/code:"(OBSERVE|CHALLENGE|DECIDE|EXECUTE|MEASURE)"/g)].map(match=>match[1]),
+    ["OBSERVE","CHALLENGE","DECIDE","EXECUTE","MEASURE"]);
   assert.match(landing,/<Link to="\/veto-charts" className="vc107-method-cta"/);
-  assert.match(landing,/RESEARCH · EVIDENCE FIRST/);
+  assert.match(landing,/Trading Intelligence & Execution Platform/);
   assert.match(landing,/import "\.\/veto-charts-v107-research-motion.css";/);
   assert.doesNotMatch(landing,/guaranteed return|\$\d+[,.]\d+M|прибыль \d+%/i);
 });

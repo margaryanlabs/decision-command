@@ -39,17 +39,17 @@ test("V106: rebuilt HOME is actual React and preserves real links and both langu
   assert.match(landing,/import "\.\/veto-charts-v106-landing-rebuild.css"/);
   assert.ok(landing.indexOf('veto-charts-v106-landing-rebuild.css') >
     landing.indexOf('veto-charts-v93-chart-first.css'));
-  assert.match(landing,/РЫНОК НЕ ОБЯЗАН БЫТЬ ПОНЯТНЫМ/);
-  assert.match(landing,/АНАЛИЗ ОБЯЗАН/);
-  assert.match(landing,/THE MARKET OWES NO CLARITY/);
-  assert.match(landing,/YOUR ANALYSIS DOES/);
+  assert.match(landing,/Пойми рынок/);
+  assert.match(landing,/Контролируй исполнение/);
+  assert.match(landing,/Understand the market/);
+  assert.match(landing,/Control the execution/);
   assert.match(landing,/vc106-process-grid/);
   assert.match(landing,/vc106-card-art-\$\{item.number\}/);
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
   assert.match(landing,/<Link to="\/veto-charts"/);
   assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
     "landing registration remains gated in existing-user-only QA mode");
-  assert.match(landing,/Вход по email с одноразовым кодом/);
+  assert.match(landing,/memberLink\(signedIn\)/);
   assert.match(landing,/ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ/);
   assert.doesNotMatch(landing,/120K\+|99,98%|< 50 мс/);
 });
@@ -102,9 +102,9 @@ test("final landing explains Evidence, risk, Paper and HELIX without invented pe
  assert.match(landing,/WAIT \/ NO TRADE/);
  assert.match(landing,/ILLUSTRATION · NOT LIVE/);
  assert.match(landing,/нет доказанного преимущества/i);
- assert.match(landing,/FORWARD PAPER · NO LIVE ORDERS/);
- assert.match(landing,/CHECKOUT DISABLED/);
- assert.match(landing,/href="\/account\?view=bots"/);
+ assert.match(landing,/Current Live Trading status is execution disabled/);
+ assert.match(landing,/do not accept payments before separate launch approval/);
+ assert.match(landing,/href="\/charts-bots"/);
  assert.match(landing,/href:"\/account\?view=exchange"/);
  assert.match(landing,/href:"\/account\?view=journal"/);
  assert.match(landing,/href:"\/account\?view=watch"/);
@@ -120,19 +120,13 @@ test("final landing explains Evidence, risk, Paper and HELIX without invented pe
  assert.match(approvedCss,/@media\(max-width:370px\)/);
  assert.match(approvedCss,/@media\(prefers-reduced-motion:reduce\)/);
 });
-test("mobile landing navigation has four reachable primary destinations, not duplicated six-item row",()=>{
- const first=landing.indexOf('<nav className="vc156-mobile-nav vc-final-mobile-nav"');
- const end=landing.indexOf("</nav>",first);
- assert.ok(first>0&&end>first,"mobile navigation exists");
- const nav=landing.slice(first,end);
- assert.match(nav,/to="\/veto-charts"/);
- assert.match(nav,/href="\/account\?view=bots"/);
- assert.match(nav,/to="\/eye-lite"/);
- assert.match(nav,/to="\/pricing"/);
- assert.equal((nav.match(/<(?:a|Link)\b/g)||[]).length,4);
- const final=read("src/components/charts/veto-charts-v109-cinematic-research.css");
- assert.match(final,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- assert.match(final,/min-height:44px;display:flex;flex-direction:column/);
+test("commercial landing delegates navigation to the shared platform header",()=>{
+ assert.match(landing,/!chartsProductSite&&<><header/);
+ assert.match(landing,/to="\/charts-bots"/);
+ assert.match(landing,/to="\/eye-lite"/);
+ assert.match(landing,/to="\/pricing"/);
+ const nav=read("src/components/charts/veto-charts-global-nav.tsx");
+ assert.match(nav,/id="veto-platform-menu"/);
 });
 
 
@@ -147,7 +141,7 @@ test("final landing motion is viewport-scoped and safe when motion or IO is unav
  assert.match(landing,/observer\.unobserve\(entry\.target\)/);
  assert.match(landing,/getBoundingClientRect\(\)/);
  assert.match(landing,/host\.setAttribute\("data-veto-motion","ready"\)/);
- assert.match(landing,/return\(\)=>observer\.disconnect\(\)/);
+ assert.match(landing,/return\(\)=>\{observer\.disconnect\(\)/);
  assert.equal((landing.match(/data-veto-reveal="/g)||[]).length,6);
  for(const section of ["capabilities","workflow","decision","paper-helix","platform","final"]){
   assert.ok(landing.includes('data-veto-reveal="'+section+'"'),section+" remains a real section");

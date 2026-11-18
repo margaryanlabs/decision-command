@@ -154,3 +154,42 @@
 @media(prefers-reduced-motion:reduce){
  .veto-final-evidence-review *{animation:none!important;transition:none!important}
 }
+
+/* Shared surface and typography hierarchy for the chart evidence panel. */
+.v10-workspace[data-theme] .veto-final-evidence-default {
+ color:var(--vi-text,#f5f5f6);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default :is(
+ .veto-final-evidence-default__header,.veto-final-evidence-default__status,
+ .veto-final-evidence-default__facts>div,.veto-final-evidence-default__objects
+) {
+ background:var(--vi-surface,#121214);
+ border-color:var(--vi-line,#303034);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default__header {
+ border-block-start:2px solid #681a2b;
+}
+.v10-workspace[data-theme] .veto-final-evidence-default :is(h3,dd,.veto-final-evidence-default__status strong) {
+ color:var(--vi-text,#f5f5f6);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default :is(dt,p,small,.veto-final-evidence-default__header>span) {
+ color:var(--vi-muted,#adadb3);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default__objects>button {
+ background:var(--vi-surface,#121214);
+ border-color:var(--vi-line,#303034);
+ color:var(--vi-text,#f5f5f6);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default__objects>button:hover {
+ background:var(--vi-raised,#19191c);
+}
+.v10-workspace[data-theme] .veto-final-evidence-default :is(.veto-final-evidence-default__status,.veto-final-evidence-default__objects)>button:focus-visible {
+ outline:2px solid var(--vi-accent-ink,#f5f5f6);
+ outline-offset:2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+ .v10-workspace[data-theme] .veto-final-evidence-default {
+  animation:vi-evidence-enter .22s ease-out both;
+ }
+ @keyframes vi-evidence-enter { from { opacity:.62; transform:translateY(4px); } }
+}

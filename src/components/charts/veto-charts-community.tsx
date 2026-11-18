@@ -1,3 +1,4 @@
+import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -693,16 +694,17 @@ export function VetoChartsCommunity() {
     </header>
 
     <div className="vcom-shell">
-      <section className="vcom-hero">
+      <section className="vcom-hero vi-product-masthead">
         <div className="vcom-hero-inner">
-          <div className="vcom-overline"><span className="vcom-pulse"/>{t.heroTop}</div>
+          <div className="vcom-overline">{t.heroTop}</div>
           <h1>VETO Community</h1>
           <p>{t.intro}</p>
           <div className="vcom-hero-actions">
             <button className="vcom-primary" type="button" onClick={()=>{setStudioOpen(true);setNotice("");}}><Plus size={17}/>{t.newIdea}<ArrowUpRight size={15}/></button>
-            <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({behavior:"smooth"});}}>{t.explore}<ArrowRight size={16}/></button>
+            <button className="vcom-secondary" type="button" onClick={()=>{selectTab("ideas");document.getElementById("vcom-feed")?.scrollIntoView({block:"start"});}}>{t.explore}<ArrowRight size={16}/></button>
           </div>
         </div>
+        <VetoProductArt kind="network"/>
       </section>
 
       <details className="vcom-preview-alert">

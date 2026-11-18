@@ -4,7 +4,7 @@ import {useI18n} from "@/lib/i18n";
 import {Link} from "@tanstack/react-router";
 import {
   Activity,ArrowRight,ArrowUpRight,Bookmark,Check,ChartCandlestick,
-  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,BookOpen,Bot,Users,CreditCard,
+  Clock3,Database,Globe2,Layers3,LockKeyhole,ShieldCheck,BookOpen,Bot,Users,CreditCard,ScanLine,GitCompare,Route,ClipboardList,
 } from "lucide-react";
 import "./veto-charts-v86-landing.css";
 import {VetoV87MotionChart} from "./veto-charts-v87-motion-chart";
@@ -18,24 +18,20 @@ import "./veto-charts-v108-intelligence-ui.css";
 import "./veto-charts-v109-cinematic-research.css";
 import "./veto-charts-v208-visual-polish.css";
 import "./veto-charts-v209-landing-command.css";
+import {VetoProductArt} from "./veto-product-art";
+import "./veto-landing-editorial.css";
 
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 
 const content={
   ru:{
     logIn:"Войти",signUp:"Регистрация",terminal:"Открыть терминал",
-    navOverview:"Возможности",navMethod:"Как это работает",
-    access:"ДОСТУПЕН ПУБЛИЧНЫЙ ПРОСМОТР ГРАФИКОВ",
     kicker:"Trading Intelligence & Execution Platform",
-    lead:"Пойми рынок. Проверь решение.",
+    lead:"Пойми рынок.",challenge:"Проверь решение.",
     leadAccent:"Контролируй исполнение.",
     intro:"Анализируйте рынки, проверяйте гипотезы, управляйте риском и измеряйте результат торговых решений.",
-    explore:"Открыть графики",create:"Создать аккаунт",
-    authNote:"Вход по email с одноразовым кодом. После подтверждения откроется ваш личный кабинет.",
-    observed:"ЗАКРЫТЫЕ СВЕЧИ / ИЛЛЮСТРАЦИЯ ИНТЕРФЕЙСА",
-    visual:"Схематичное изображение, не актуальные котировки.",
-    data:"Подтверждение источника",layers:"Слои анализа",memory:"Исторический контекст",
-    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"VETO Charts. Профессиональный терминал.",
+    create:"Создать аккаунт",
+    sectionKicker:"Профессиональный терминал",sectionTitle:"VETO Charts",
     sectionText:"Инструменты аналитики уже работают внутри терминала. Начните без регистрации, а аккаунт используйте для персональных настроек после подтверждения почты.",
     f1:"Рыночные данные",f1body:"Каталог рынков Hyperliquid, исторические свечи и статусы загрузки. Никаких выдуманных цен при недоступном источнике.",
     f2:"Структура и уровни",f2body:"Рыночная структура, зоны и объяснения наблюдаемых объектов прямо на графике.",
@@ -43,7 +39,6 @@ const content={
     f4:"Собственные линии",f4body:"Строй уровни и трендовые линии, отменяй изменения и храни рисунки локально.",
     f5:"Персональное пространство",f5body:"Избранные рынки и добровольная облачная копия настроек после входа в аккаунт.",
     f6:"Ответственный анализ",f6body:"Информация для исследований, не исполнение сделок и не гарантия доходности.",
-    stepsTitle:"Начать просто",step1:"Открой график",step1b:"Без обязательной регистрации.",step2:"Проверь данные",step2b:"Исследуй свечи, уровни и объяснения.",step3:"Сохрани свою работу",step3b:"Подтверди email и открой личный кабинет.",
     finalKicker:"НЕ СИГНАЛ. ДОКАЗАТЕЛЬСТВО.",finalHead:"Войди в рынок подготовленным.",
     finalBody:"Откройте терминал или сохраните рабочее пространство в аккаунте.",
     privacy:"Приватность",terms:"Условия",risk:"Риски",support:"Поддержка",
@@ -51,18 +46,12 @@ const content={
   },
   en:{
     logIn:"Sign in",signUp:"Create account",terminal:"Open terminal",
-    navOverview:"Capabilities",navMethod:"How it works",
-    access:"PUBLIC CHART VIEWING IS OPEN",
     kicker:"Trading Intelligence & Execution Platform",
-    lead:"Understand the market. Challenge the decision.",
+    lead:"Understand the market.",challenge:"Challenge the decision.",
     leadAccent:"Control the execution.",
     intro:"Analyze markets, test hypotheses, control risk and measure the outcomes of automated trading strategies.",
-    explore:"Open charts",create:"Create account",
-    authNote:"Sign in using a one-time email code. Your personal dashboard opens after verification.",
-    observed:"CLOSED CANDLES / INTERFACE ILLUSTRATION",
-    visual:"Schematic visual, not a live price feed.",
-    data:"Source verification",layers:"Analytical layers",memory:"Historical context",
-    sectionKicker:"ONE RESEARCH WORKSPACE",sectionTitle:"VETO Charts. The professional market terminal.",
+    create:"Create account",
+    sectionKicker:"Professional market terminal",sectionTitle:"VETO Charts",
     sectionText:"These research tools are already available inside the terminal. Start without registration; use an account for personal preferences once your email is confirmed.",
     f1:"Market data",f1body:"Hyperliquid market catalog, observed candles and honest feed status. No invented prices when a source is unavailable.",
     f2:"Structure and levels",f2body:"Market structure, evidence zones and explanations of observed chart objects.",
@@ -70,7 +59,6 @@ const content={
     f4:"Manual drawings",f4body:"Mark levels and trend lines, undo edits and keep drawings on your device.",
     f5:"Personal workspace",f5body:"Saved markets and optional cloud preferences once you have signed in.",
     f6:"Responsible research",f6body:"Information for research, not execution or promised returns.",
-    stepsTitle:"Start in three steps",step1:"Open charts",step1b:"No required registration.",step2:"Verify evidence",step2b:"Explore candles, levels and explanations.",step3:"Keep your workspace",step3b:"Confirm your email to access your dashboard.",
     finalKicker:"NOT A SIGNAL. EVIDENCE.",finalHead:"Go to market with evidence.",
     finalBody:"Open the terminal or create an account to save your workspace.",
     privacy:"Privacy",terms:"Terms",risk:"Risk",support:"Support",
@@ -116,7 +104,7 @@ export function VetoChartsLanding(){
         entry.target.setAttribute("data-veto-visible","true");
         observer.unobserve(entry.target);
       }
-    },{rootMargin:"0px 0px -7% 0px",threshold:[0,.08,.18]});
+    },{rootMargin:"0px 0px -7% 0px",threshold:0});
     // Avoid hiding already-visible content after hydration.
     for(const panel of panels){
       const box=panel.getBoundingClientRect();
@@ -125,7 +113,7 @@ export function VetoChartsLanding(){
       else observer.observe(panel);
     }
     host.setAttribute("data-veto-motion","ready");
-    return()=>observer.disconnect();
+    return()=>{observer.disconnect();host.removeAttribute("data-veto-motion");};
   },[]);
   const t=ru?content.ru:content.en;
   const cards=[
@@ -138,33 +126,46 @@ export function VetoChartsLanding(){
   ];
   const walkthrough=[
     {
-      code:"SOURCE",head:ru?"Свеча и источник":"Candle and source",
-      short:ru?"Сначала данные, затем интерпретация":"Data before interpretation",
-      detail:ru
-        ?"Терминал запрашивает историю Hyperliquid и показывает закрытые свечи, выбранный рынок и таймфрейм. Если источник недоступен, нельзя подменять его красивой выдуманной ценой."
-        :"The terminal requests Hyperliquid history and shows closed candles, market and timeframe. An unavailable source must never be replaced by attractive invented prices.",
-      proof:ru?"Что проверить: статус данных и границу последней закрытой свечи.":"Inspect: source status and the latest closed-candle boundary.",
-      limit:ru?"Что неизвестно: следующая цена и направление будущего движения.":"Unknown: the next price and future direction.",
+      code:"OBSERVE",Icon:ScanLine,art:"field",
+      label:ru?"Наблюдай":"Observe",head:ru?"Начните с источника.":"Start with the source.",
+      detail:ru?"Выберите рынок и таймфрейм. Терминал показывает закрытые свечи Hyperliquid и состояние источника."
+        :"Choose a market and timeframe. The terminal shows closed Hyperliquid candles and the current feed status.",
+      proof:ru?"Проверьте границу последней закрытой свечи.":"Check where the last closed candle ends.",
+      limit:ru?"Данные с задержкой требуют дополнительной проверки.":"Stale data needs additional verification.",
     },
     {
-      code:"STRUCTURE",head:ru?"Структура и доказательство":"Structure and evidence",
-      short:ru?"Откуда взялся уровень?":"Where did this level come from?",
-      detail:ru
-        ?"AutoCharts привязывает рыночные объекты к опорным свечам. Для объяснения уровня важны его тип, момент появления и исходные наблюдения — не просто цветная линия."
-        :"AutoCharts ties observed objects to anchor candles. A defensible level needs its type, known-at time and originating observations, not just a colored line.",
-      proof:ru?"Что проверить: опорные свечи и момент подтверждения.":"Inspect: anchor candles and when confirmation became available.",
-      limit:ru?"Что неизвестно: выдержит ли уровень следующее касание.":"Unknown: whether the level will hold on the next test.",
+      code:"CHALLENGE",Icon:GitCompare,art:"layers",
+      label:ru?"Проверяй":"Challenge",head:ru?"Проверьте гипотезу с обеих сторон.":"Challenge both sides of the thesis.",
+      detail:ru?"AutoCharts привязывает рыночные уровни к опорным свечам. Сравните аргументы за гипотезу и против неё."
+        :"AutoCharts ties market levels to anchor candles. Compare the observations that support the thesis with those that weaken it.",
+      proof:ru?"Отметьте опорные свечи и момент подтверждения.":"Identify the anchor candles and when confirmation appeared.",
+      limit:ru?"Задайте условие, при котором гипотеза теряет силу.":"Define the condition that invalidates the thesis.",
     },
     {
-      code:"CONDITIONAL",head:ru?"Сценарий и отмена":"Condition and invalidation",
-      short:ru?"Проверяй гипотезу, не угадывай результат":"Test the hypothesis, don't predict outcomes",
-      detail:ru
-        ?"Сценарий описывает условия наблюдения и отмены гипотезы. При просмотре истории VETO отделяет известное на тот момент от последующих событий."
-        :"A scenario expresses observed conditions and invalidation. During history review VETO separates what was known then from subsequent events.",
-      proof:ru?"Что проверить: подтверждение, отмену и доказательства.":"Inspect: confirmation, invalidation and evidence.",
-      limit:ru?"Чего это не даёт: гарантии прибыли или готового сигнала BUY/SELL.":"It does not promise financial results or provide a BUY/SELL signal.",
+      code:"DECIDE",Icon:ShieldCheck,art:"network",
+      label:ru?"Решай":"Decide",head:ru?"Решение проходит проверку риска.":"Put risk before the decision.",
+      detail:ru?"Сопоставьте доказательства, условие входа и риск-бюджет. Статус WAIT фиксирует, что условия ещё не выполнены."
+        :"Review the evidence, entry condition and risk budget together. WAIT records that the required conditions have yet to be met.",
+      proof:ru?"Сверьте условия подтверждения и отмены решения.":"Check the decision’s confirmation and invalidation conditions.",
+      limit:ru?"Дождитесь подтверждения, если данных недостаточно.":"Wait for confirmation where evidence is incomplete.",
     },
-  ];
+    {
+      code:"EXECUTE",Icon:Route,art:"lanes",to:"/charts-bots",
+      label:ru?"Исполняй":"Execute",head:ru?"Выберите режим исполнения.":"Select the execution mode.",
+      detail:ru?"Paper Trading проверяет стратегию на виртуальном капитале. Для Live Trading требуются подтверждённое подключение биржи и допуск."
+        :"Paper Trading evaluates a strategy with virtual capital. Live Trading requires a verified exchange connection and authorization.",
+      proof:ru?"Проверьте стратегию и виртуальный капитал до запуска.":"Review the strategy and virtual capital before starting.",
+      limit:ru?"Текущее состояние Live Trading — исполнение отключено.":"Current Live Trading status is execution disabled.",
+    },
+    {
+      code:"MEASURE",Icon:ClipboardList,art:"layers",to:"/account",
+      label:ru?"Измеряй":"Measure",head:ru?"Сверьте решение с результатом.":"Review the outcome against the decision.",
+      detail:ru?"Используйте журнал и историю симуляций, чтобы разобрать отдельные решения, исполнения и торговые издержки."
+        :"Use the journal and simulation history to review individual decisions, fills and trading costs.",
+      proof:ru?"Сравните исходную гипотезу с наблюдаемым результатом.":"Compare the original thesis with the observed outcome.",
+      limit:ru?"Оцените размер выборки, прежде чем делать выводы.":"Check the sample size before drawing performance conclusions.",
+    },
+  ] as const;
   const method=walkthrough[activeMethod]??walkthrough[0]!;
   return <div ref={landingRef} className="vi-platform-landing vc86-landing vc92-cinematic" data-v86-landing="true" data-v92-release="cinematic-rebuild" data-v93-experience="chart-first" data-v106-landing="editorial-rebuild" data-v208-visual="true" data-v209-visual="true">
     {!chartsProductSite&&<><header className="vc86-header">
@@ -190,42 +191,57 @@ export function VetoChartsLanding(){
     </nav></>}
     <main>
       <section className="vc86-hero vc92-hero" aria-labelledby="vc86-main-heading">
-        <div className="vc92-scene" aria-hidden="true">
-          <span className="vc92-orbital vc92-orbital-a"/>
-          <span className="vc92-orbital vc92-orbital-b"/>
-          <span className="vc92-orbital vc92-orbital-c"/>
-          <span className="vc92-scene-line"/>
-          <span className="vc92-scene-cross">+</span>
-        </div>
         <div className="vc86-hero-copy vc92-hero-copy">
-          <div className="vc86-kicker"><span className="vc86-live-dot"/>{t.kicker}</div>
-          <h1 id="vc86-main-heading"><span>{t.lead}</span><em>{t.leadAccent}</em></h1>
+          <div className="vc86-kicker">{t.kicker}</div>
+          <h1 id="vc86-main-heading"><span>{t.lead}</span><span>{t.challenge}</span><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
           <div className="vc86-actions vc92-actions">
-            <a href="#veto-platform" className="vc86-cta-primary">{ru?"Изучить платформу":"Explore Platform"}<ArrowRight size={19}/></a>
+            <a href="#workflow" className="vc86-cta-primary">{ru?"Изучить платформу":"Explore Platform"}<ArrowRight size={19}/></a>
             <Link to="/veto-charts" className="vc86-cta-secondary">{ru?"Открыть графики":"Open Charts"}<ArrowUpRight size={19}/></Link>
           </div>
-          <ol className="vi-platform-flow" aria-label={ru?"Путь торгового решения":"Decision workflow"}>
-            {(ru?["Наблюдай","Проверяй","Решай","Исполняй","Измеряй"]:["Observe","Challenge","Decide","Execute","Measure"]).map(step=><li key={step}>{step}</li>)}
-          </ol>
+          <div className="vi-hero-field" aria-hidden="true"><VetoProductArt kind="field"/></div>
         </div>
         <div className="vc92-visual-shell vc106-visual-shell">
           <div className="vc92-visual-topline">
-            <span><i aria-hidden="true"/>{ru?"ИНТЕРАКТИВНАЯ ВИТРИНА":"INTERACTIVE SHOWCASE"}</span>
-            <strong>CHARTS / INTERACTIVE EVIDENCE</strong>
+            <span>{ru?"ИНТЕРАКТИВНЫЙ ГРАФИК":"INTERACTIVE CHART"}</span>
+            <span className="vi-chart-demo-label">{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
           </div>
           <VetoV87MotionChart ru={ru}/>
-          <div className="vc92-visual-footer">
-            <span>VETO // RESEARCH PREVIEW</span>
-            <span>{ru?"ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ":"ILLUSTRATIVE DATA · NOT LIVE QUOTES"}</span>
-          </div>
         </div>
       </section>
-      <div className="vc86-pillar-band">
-        <span><ShieldCheck size={16}/>{t.data}</span>
-        <span><Layers3 size={16}/>{t.layers}</span>
-        <span><Clock3 size={16}/>{t.memory}</span>
-      </div>
+      <section id="workflow" className="vc106-process" data-veto-reveal="workflow" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
+        <div className="vc106-process-head">
+          <h2>{ru?"Как VETO работает с торговым решением":"The decision workflow"}</h2>
+          <p>{ru?"От первой рыночной свечи до разбора результата. Выберите этап, чтобы увидеть, что стоит проверить."
+            :"From the first candle to the outcome review. Select a stage to see what to verify."}</p>
+        </div>
+        <div className="vc106-process-grid" role="group" aria-label={ru?"Этапы решения":"Decision stages"}>
+          {walkthrough.map((item,i)=>
+            <button type="button" className="vc106-process-step" key={item.code}
+              aria-pressed={activeMethod===i} aria-controls="vc107-method-detail"
+              onClick={()=>setActiveMethod(i)}>
+              <item.Icon size={19} aria-hidden="true"/><strong>{item.label}</strong>
+            </button>
+          )}
+        </div>
+        <div className="vc107-method-detail" id="vc107-method-detail"
+          data-v107-method={method.code} aria-live="polite">
+          <div className="vc107-method-copy" key={method.code}>
+            <h3>{method.head}</h3>
+            <p>{method.detail}</p>
+            <div className="vc107-method-checks">
+              <div><Check size={16} aria-hidden="true"/><span>{method.proof}</span></div>
+              <div><ShieldCheck size={16} aria-hidden="true"/><span>{method.limit}</span></div>
+            </div>
+            {"to" in method ? <Link to={method.to} className="vc107-method-cta">
+              {method.to==="/account"?(ru?"Открыть кабинет":"Open Command Center"):(ru?"Открыть VETO Bots":"Open VETO Bots")}<ArrowUpRight size={16}/>
+            </Link> : <Link to="/veto-charts" className="vc107-method-cta">
+              {ru?"Проверить в терминале":"Inspect in terminal"}<ArrowUpRight size={16}/>
+            </Link>}
+          </div>
+          <VetoProductArt key={method.art} kind={method.art}/>
+        </div>
+      </section>
       <section id="capabilities" className="vc86-section" data-veto-reveal="capabilities">
         <div className="vc86-section-head">
           <span>{t.sectionKicker}</span>
@@ -234,7 +250,7 @@ export function VetoChartsLanding(){
         </div>
         <div id="vc86-feature-grid" className="vc86-cards" data-expanded={showAllFeatures}>{cards.map(item=>
           <article className="vc86-card" key={item.number}>
-            <div className="vc86-card-top"><item.Icon size={22}/><small>{item.number} / VETO</small></div>
+            <div className="vc86-card-top"><item.Icon size={22}/></div>
             <h3>{item.title}</h3>
             <p>{item.description}</p>
             <div className={`vc106-card-art vc106-card-art-${item.number}`} aria-hidden="true"><span/><i/><b/></div>
@@ -248,41 +264,6 @@ export function VetoChartsLanding(){
           <ArrowRight size={16}/>
         </button>
       </section>
-      <section id="workflow" className="vc106-process" data-veto-reveal="workflow" aria-label={ru?"Как VETO связывает данные и выводы":"How VETO links data and evidence"}>
-        <div className="vc106-process-head">
-          <small>THE EVIDENCE CHAIN / 001</small>
-          <h2>{ru?"От свечи к обоснованию.":"From observation to evidence."}</h2>
-          <p>{ru
-            ?"Каждый этап можно проверить. Сценарии остаются условными: VETO не рисует будущее как свершившийся факт."
-            :"Every stage is inspectable. Scenarios remain conditional; VETO does not draw the future as fact."}</p>
-        </div>
-        <div className="vc106-process-grid">
-          {walkthrough.map((item,i)=>
-            <button type="button" className="vc106-process-step" key={item.code}
-              aria-pressed={activeMethod===i} aria-controls="vc107-method-detail"
-              onClick={()=>setActiveMethod(i)}>
-              <small>0{i+1} / {item.code}</small>
-              <strong>{item.head}</strong><p>{item.short}</p>
-              <div className="vc106-process-track" aria-hidden="true"><span/></div>
-            </button>
-          )}
-        </div>
-        <div className="vc107-method-detail" id="vc107-method-detail"
-          data-v107-method={method.code}>
-          <div className="vc107-method-copy" key={method.code}>
-            <span>{ru?"ЛОГИКА ИССЛЕДОВАНИЯ":"RESEARCH METHODOLOGY"} / {method.code}</span>
-            <h3>{method.head}</h3>
-            <p>{method.detail}</p>
-          </div>
-          <div className="vc107-method-checks">
-            <div><Check size={16} aria-hidden="true"/><span>{method.proof}</span></div>
-            <div><ShieldCheck size={16} aria-hidden="true"/><span>{method.limit}</span></div>
-            <Link to="/veto-charts" className="vc107-method-cta">
-              {ru?"Проверить в терминале":"Inspect in terminal"}<ArrowUpRight size={16}/>
-            </Link>
-          </div>
-        </div>
-      </section>
       {/* Final product narrative: live features are links, research states are not fictional live trades. */}
       <section id="veto-decision" className="vc-final-decision" data-veto-reveal="decision" aria-labelledby="vc-final-decision-title">
         <div className="vc-final-decision-copy">
@@ -291,11 +272,6 @@ export function VetoChartsLanding(){
           <p>{ru
             ?"VETO отделяет рыночные наблюдения от торгового решения. Сначала достоверность источника, затем гипотеза и контраргументы, после — риск. Отсутствие подтверждения означает WAIT, а не выдуманную возможность."
             :"VETO separates observations from a trading decision. First verify the source, then test the hypothesis and counterarguments, then assess risk. No confirmation means WAIT, not a manufactured opportunity."}</p>
-          <div className="vc-final-chain" aria-label={ru?"Последовательность принятия решения":"Decision review sequence"}>
-            <span>01 / {ru?"РЫНОК":"MARKET"}</span><span>02 / {ru?"ГИПОТЕЗА":"THESIS"}</span>
-            <span>03 / {ru?"ДОКАЗАТЕЛЬСТВА":"EVIDENCE"}</span><span>04 / {ru?"РИСК":"RISK"}</span>
-            <span>05 / {ru?"РЕШЕНИЕ":"DECISION"}</span>
-          </div>
           <div className="vc-final-actions">
             <Link to="/veto-charts">{ru?"Открыть Decision / Evidence":"Open Decision / Evidence"}<ArrowUpRight size={17}/></Link>
             <Link to="/risk-check">{ru?"Проверить риск":"Explore risk checks"}<ShieldCheck size={17}/></Link>
@@ -305,29 +281,18 @@ export function VetoChartsLanding(){
           <header><span>VETO / DECISION CARD</span><small>{ru?"ОБРАЗЕЦ · НЕ LIVE":"ILLUSTRATION · NOT LIVE"}</small></header>
           <div className="vc-final-wait"><Activity size={22}/><strong>WAIT / NO TRADE</strong></div>
           <p>{ru?"Без подтверждения источника, условий гипотезы и ограничения риска VETO не допускает вход.":"If source, thesis conditions or risk authority are not verified, VETO withholds execution."}</p>
-          <div className="vc209-gate-head">
-            <small>DECISION GATE · 04 CHECKS</small>
-            <b>{ru?"ОТКАЗ В ПРИМЕРЕ":"EXAMPLE: WITHHELD"}</b>
-          </div>
-          <div className="vc209-gate-line" aria-label={ru?"Четыре этапа проверки торгового решения":"Four decision qualification stages"}>
-            <div className="vc209-gate-stage"><small>01 / SOURCE</small><strong>{ru?"Источник":"Source"}</strong><span>{ru?"Проверить данные":"Verify data"}</span></div>
-            <div className="vc209-gate-stage"><small>02 / THESIS</small><strong>{ru?"Гипотеза":"Thesis"}</strong><span>{ru?"Проверить аргументы":"Challenge thesis"}</span></div>
-            <div className="vc209-gate-stage"><small>03 / TRIGGER</small><strong>{ru?"Подтверждение":"Confirmation"}</strong><span>{ru?"Нужны условия":"Conditions required"}</span></div>
-            <div className="vc209-gate-stage"><small>04 / RISK</small><strong>Risk Firewall</strong><span>{ru?"Допуск не выдан":"Not authorized"}</span></div>
-          </div>
-          <div className="vc209-gate-result"><ShieldCheck size={21} aria-hidden="true"/><span><strong>WAIT / NO TRADE</strong><small>{ru?"Нет допуска — нет исполнения. Иллюстрация логики, не текущий сигнал.":"No admission, no execution. Logic illustration, not a live signal."}</small></span></div>
           <dl>
             <div><dt>{ru?"За гипотезу":"For the thesis"}</dt><dd>{ru?"Требуется проверенный рыночный контекст":"Verified market context required"}</dd></div>
             <div><dt>{ru?"Против":"Counterargument"}</dt><dd>{ru?"Нет доказанного преимущества":"No demonstrated edge"}</dd></div>
             <div><dt>{ru?"Условие подтверждения":"Confirmation"}</dt><dd>{ru?"Источники, закрытая свеча и Risk Firewall":"Sources, closed candle, Risk Firewall"}</dd></div>
             <div><dt>{ru?"Отмена":"Invalidation"}</dt><dd>{ru?"При недостоверных данных — не открывать позицию":"Do not open a position on unreliable data"}</dd></div>
           </dl>
-          <footer>{ru?"Это схема логики, не текущий анализ BTC и не сигнал.":"Conceptual decision logic, not current BTC research or a signal."}</footer>
+
         </div>
       </section>
       <section id="veto-paper-helix" className="vc-final-private" data-veto-reveal="paper-helix" aria-labelledby="vc-final-private-title">
         <div className="vc-final-section-heading">
-          <span className="vc-final-eyebrow">DECISION → EXECUTION → REVIEW</span>
+
           <h2 id="vc-final-private-title">{ru?"Торговая автоматизация.":"Trading automation."}</h2>
           <p>{ru?"VETO Bot связывает решение с исполнением и разбором результата. HELIX — отдельный приватный автономный торговый бот с интеллектуальным движком и контролем биржевого исполнения.":"VETO Bot connects decisions to execution and outcome review. HELIX is a distinct private autonomous trading bot with an intelligence engine and exchange execution controls."}</p>
         </div>
@@ -356,13 +321,7 @@ export function VetoChartsLanding(){
             <h3>{ru?"HELIX. Торговый бот нового уровня.":"HELIX. Private intelligent trading bot."}</h3>
             <p>{ru?"HELIX проектируется как автономный торговый бот с собственным интеллектом: анализ режима рынка, проверка гипотез, Risk Mandate, расчёт позиции и контролируемое Live-исполнение через подключённые биржи. Реальный режим допускается только после проверки подключения и разрешения владельца.":"HELIX is built as an autonomous trading bot with regime intelligence, hypothesis challenge, Risk Mandate, position sizing and controlled Live execution through connected exchanges. Real-money execution requires verified connections and explicit owner authorization."}</p>
             <div className="vc208-helix-preview">
-              <div className="vc208-helix-art" aria-hidden="true">
-                <svg viewBox="0 0 230 100" focusable="false" aria-hidden="true">
-                  <path className="vc208-strand-a" d="M7 76 C42 76 42 22 80 22 S116 76 154 76 S192 22 223 22"/>
-                  <path className="vc208-strand-b" d="M7 22 C42 22 42 76 80 76 S116 22 154 22 S192 76 223 76"/>
-                  <path className="vc208-rung" d="M26 63V35 M57 38V60 M80 22V76 M110 59V39 M136 63V35 M154 22V76 M185 40V59 M212 65V33"/>
-                </svg>
-              </div>
+              <div className="vc208-helix-art"><VetoProductArt kind="helix"/></div>
               <div className="vc208-helix-logic" aria-label={ru?"Архитектура HELIX":"HELIX architecture"}>
                 <div><small>01 / REGIME</small><span>{ru?"Контекст рынка":"Market context"}</span></div>
                 <div><small>02 / CHALLENGE</small><span>{ru?"Проверка гипотез":"Hypothesis review"}</span></div>
@@ -375,7 +334,7 @@ export function VetoChartsLanding(){
       </section>
       <section id="veto-platform" className="vc-final-platform" data-veto-reveal="platform" aria-labelledby="vc-final-platform-title">
         <div className="vc-final-section-heading">
-          <span className="vc-final-eyebrow">THE VETO PLATFORM</span>
+
           <h2 id="vc-final-platform-title">{ru?"Каждый инструмент — часть одного решения.":"Every instrument belongs to the same decision."}</h2>
         </div>
         <div className="vc-final-platform-grid">
