@@ -161,8 +161,8 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot}:{
         {!isLive&&<p className="vc125-pulse-msg" data-v175-paper-snapshot="historical">
           <Clock3 size={13}/>
           {r.status==="RISK_HALTED"?
-           "Paper Bot остановлен по риску. Показана последняя сохранённая оценка, а не текущий баланс.":
-           "Оценка Paper Bot не обновляется. Не считайте этот PnL текущим."}
+           "VETO Bot остановлен по риску. Показана последняя сохранённая оценка, а не текущий баланс.":
+           "Оценка VETO Bot не обновляется. Не считайте этот PnL текущим."}
           {r.last_observed_at&&<time dateTime={r.last_observed_at}>
            {" · "+new Date(r.last_observed_at).toLocaleString("ru-RU",{
              timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",
