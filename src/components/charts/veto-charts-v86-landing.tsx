@@ -189,6 +189,8 @@ export function VetoChartsLanding(){
       <Link to="/veto-charts"><ChartCandlestick size={17}/>{ru?"Терминал":"Terminal"}</Link>
       <a href="/account?view=bots"><Bot size={17}/>Paper Bot</a>
       <Link to="/eye-lite"><Globe2 size={17}/>Eye Lite</Link>
+      <Link to="/academy"><BookOpen size={17}/>{ru?"Академия":"Academy"}</Link>
+      <Link to="/community"><Users size={17}/>{ru?"Сообщество":"Community"}</Link>
       <Link to="/pricing"><CreditCard size={17}/>{ru?"Тарифы":"Pricing"}</Link>
     </nav>
     <main>
