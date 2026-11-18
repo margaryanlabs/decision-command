@@ -337,7 +337,8 @@ test("late Paper control response cannot select an old owner's bot after sign-ou
  assert.match(command,/verifiedControlUser\.data\.user\?\.id!==commandOwner/);
  const fetch=command.indexOf('supabase.rpc("veto_chart_paper_control"');
  const check=command.indexOf("const verifiedControlUser=await withPaperReadDeadline(");
- const commit=command.indexOf("setSelected((data as {id:string}).id)");
+ const commit=command.indexOf("setSelected(confirmedRunId)");
+ assert.match(command,/const confirmedRunId=confirmPaperVirtualControl\(action,data,verifiedRuns,id\)/);
  assert.ok(fetch<check&&check<commit,"No control response is applied before an identity recheck");
  assert.match(command,/formerOwner\.current!==commandOwner\)return/);
  assert.match(command,/if\(readUnavailable\)\{/);
@@ -795,7 +796,7 @@ test("ambiguous Paper control blocks re-entry before React state commit",()=>{
  const paper=source("src/components/charts/veto-auto-paper-live.tsx");
  const start=paper.indexOf('async function control(action:"START"|"PAUSE"|"RESUME"');
  const begin=paper.indexOf("if(readUnavailable||controlNeedsReviewRef.current){",start);
- const end=paper.indexOf('if(action==="START"&&!validAmount)',begin);
+ const end=paper.indexOf("  // A stale/unknown/risk-halted status",begin);
  assert.ok(start>=0&&begin>start&&end>begin,
   "The actual synchronous pre-RPC safety gate must be present");
  // Execute only the real JS pre-RPC guard; the remaining async TSX control
