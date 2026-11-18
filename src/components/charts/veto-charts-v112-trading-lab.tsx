@@ -151,7 +151,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
   const reload=useCallback(async()=>{
     const request=++epoch.current;setBusy(true);setError("");
     try{
-      if(!api)throw Error("Сервер Paper Bot недоступен.");
+      if(!api)throw Error("Сервер VETO Bot недоступен.");
       const auth=await api.auth.getUser();
       if(auth.error||!auth.data.user||auth.data.user.id!==userId)
         throw Error("Сессия истекла. Выполните вход повторно.");
@@ -175,7 +175,7 @@ export function VetoChartsPaperJournal({userId}:{userId:string}){
     {error&&<p className="vc112-error" role="alert"><CircleAlert size={16}/>{error}</p>}
     {!runs.length?<div className="vc112-empty"><BookOpen size={24}/><strong>{busy?"Загрузка журнала…":"Нет виртуальных сделок"}</strong>
       <p>Запусти своего Paper-бота в терминале. После настоящих серверных исполнений записи появятся здесь.</p>
-      <Link to="/veto-charts" className="vc112-link">Перейти в Paper Bot <ArrowRight size={16}/></Link>
+      <Link to="/veto-charts" className="vc112-link">Перейти в VETO Bot <ArrowRight size={16}/></Link>
     </div>:<>
       <div className="vc112-chips">{runs.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id}
         onClick={()=>setSelected(r.id)}>{r.symbol} · {r.strategy}</button>)}</div>
@@ -265,7 +265,7 @@ export function VetoChartsQuantLab(){
     </section>
     <article className="vc112-pipeline"><small>RESEARCH ONLY · НЕ ДОПУЩЕНЫ К СЕРВЕРНОЙ ТОРГОВЛЕ</small>
       <h4>Ещё 9 гипотез из экспериментальной ветки</h4>
-      <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью Paper Bot.</p>
+      <p>Исследовательские реализации существуют отдельно. Их backtest не считается реальной доходностью VETO Bot.</p>
       <div>{research.map(x=><span key={x}>{x}</span>)}</div></article>
     <Suspense fallback={<p className="vc112-emptyline">Загружаем инструмент исторической проверки…</p>}>
       <VetoChartsValidationPanel/>
@@ -274,7 +274,7 @@ export function VetoChartsQuantLab(){
    <div className="vc114-evidence-head"><span>VETO / PROOF DESK</span>
     <h4>Историческая модель ≠ реальная Paper-стратегия</h4>
     <p>Это две отдельные категории наблюдений. Ни один результат исторической свечной модели
-      не переносится в P&L серверного Paper Bot и не используется как доказательство прибыльности.</p>
+      не переносится в P&L серверного VETO Bot и не используется как доказательство прибыльности.</p>
    </div>
    <div className="vc114-evidence-grid">
     {([
