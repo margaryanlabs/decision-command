@@ -1616,7 +1616,7 @@ export function VetoChartsExperience() {
           title={ru ? "VETO Academy — книга, обучение и лаборатории" : "VETO Academy — book, learning and labs"}>
           <BookOpen size={16}/><span>ACADEMY</span>
         </Link>
-        {memberExperienceEnabled && !researchOnlySelected && <Link to="/account?view=bots" className="v74-auto-trade-entry"
+        {memberExperienceEnabled && !researchOnlySelected && <Link to="/bots" className="v74-auto-trade-entry"
           aria-label={ru ? "Открыть ботов: Paper и Live Trading" : "Open Bots: Paper and Live Trading"}
           data-v74-auto-trade-entry>
           <Bot size={15}/><span>{ru?"БОТЫ":"BOTS"}</span><ArrowUpRight size={13}/>
