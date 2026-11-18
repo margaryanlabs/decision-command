@@ -198,7 +198,7 @@ export function VetoChartsIntelligencePanel({
     {tab==="structure" && <>
       <div className="v9-structure-intro"><span>02 / STRUCTURE INTELLIGENCE</span>
         <p>{ru?"Подтверждённые точки, трендовые и сломы. Никаких линий без опорных свечей.":"Confirmed pivots, trendlines and breaks. No unsupported lines."}</p></div>
-      <VetoChartsStructurePanel ru={ru} structure={structure}
+      <VetoChartsStructurePanel ru={ru} structure={structure} lastCloseTime={result.lastCloseTime}
         selectedLineId={selectedLineId} onShowLine={onSelectTrendline} onShowEvents={onShowStructure}/>
     </>}
     {tab==="radar"&&<VetoChartsMarketRadar ru={ru} interval={interval} activeSymbol={symbol}
