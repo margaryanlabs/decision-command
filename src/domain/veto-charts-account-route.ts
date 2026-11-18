@@ -3,6 +3,7 @@
  * These are navigation hints only: Paper run and membership ownership are
  * still enforced by their server-side read/ledger APIs.
  */
+export type ChartsBotMode="paper"|"live";
 export type ChartsAccountTab="overview"|"bots"|"watch"|"profile"|
   "watchlist"|"cloud"|"journal"|"exchange"|"quant"|"membership";
 
@@ -31,10 +32,17 @@ export function readAccountRun(search:string):string|null{
   candidate!==undefined&&RUN_ID.test(candidate)
   ?candidate:null;
 }
-export function accountHref(view:ChartsAccountTab,run?:string|null):string{
+export function readBotMode(search:string):ChartsBotMode{
+ const params=new URLSearchParams(search);
+ const values=params.getAll("mode");
+ return readAccountTab(search)==="bots"&&values.length===1&&values[0]==="live"
+  ?"live":"paper";
+}
+export function accountHref(view:ChartsAccountTab,run?:string|null,botMode:ChartsBotMode="paper"):string{
  const query=new URLSearchParams();
  if(view!=="overview")query.set("view",view);
- if(view==="bots"&&run&&RUN_ID.test(run))query.set("run",run);
+ if(view==="bots"&&run&&RUN_ID.test(run)&&botMode==="paper")query.set("run",run);
+ if(view==="bots"&&botMode==="live")query.set("mode","live");
  return "/account"+(query.size?"?"+query.toString():"");
 }
 /** Only explicit account tabs and exact monthly/annual billing SKUs may be
@@ -50,7 +58,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    const target=new URL(raw,"https://veto.local");
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
-     return accountHref(readAccountTab(target.search),readAccountRun(target.search));
+     return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search));
     if(target.pathname==="/billing"){
      const plans=target.searchParams.getAll("plan");
      const cycles=target.searchParams.getAll("cycle");
@@ -65,6 +73,6 @@ export function safeAuthReturn(pathname:string,search:string):string{
   }
  }
  return isChartsAccountPath(pathname)
-  ?accountHref(readAccountTab(search),readAccountRun(search))
+  ?accountHref(readAccountTab(search),readAccountRun(search),readBotMode(search))
   :"/account";
 }
