@@ -61,3 +61,28 @@ export function evaluateVetoChartObjectReview(input:VetoChartObjectReviewInput):
   state:input.nowMs>=next?"REVIEW_DUE":"BOUND_TO_SLICE",
  };
 }
+
+/** Display-only state; never alters the object, its ranking or order permissions.
+ * ACTIVE is bounded by the last verified CLOSED candle, not a live signal.
+ */
+export function chartObjectReviewStatusLabel(
+ objectState:"ACTIVE"|"BROKEN"|"CONFIRMED"|"CANDIDATE",
+ reviewState:VetoChartObjectReviewState,
+ ru:boolean,
+):string{
+ if(reviewState==="REPLAY_ONLY")
+  return ru?"Исторический срез":"Historical slice";
+ if(reviewState==="SOURCE_UNVERIFIED"||reviewState==="CONTEXT_MISMATCH"||
+    reviewState==="TIMESTAMP_UNVERIFIED"||reviewState==="CLOCK_UNVERIFIED")
+  return ru?"Не подтверждено":"Unverified";
+ const base=objectState==="ACTIVE"
+  ?(ru?"Действует в срезе":"Active in slice")
+  :objectState==="BROKEN"?(ru?"Нарушена":"Broken")
+  :objectState==="CONFIRMED"?(ru?"Подтверждено по свечам":"Confirmed by close")
+  :(ru?"Кандидат":"Candidate");
+ if(reviewState==="REVIEW_DUE")
+  return objectState==="ACTIVE"
+   ?(ru?"Нужна повторная проверка":"Recheck required")
+   :base+(ru?" · срез не обновлён":" · slice not refreshed");
+ return base;
+}
