@@ -83,6 +83,7 @@ test("network failures cannot be presented as a verified live Paper heartbeat",(
  assert.match(paper,/readUnavailable\?"UNVERIFIED"/);
  assert.match(paper,/alive\?"SERVER HEARTBEAT"/);
  // A failed START/PAUSE command never masquerades as a server-read error.
- assert.match(paper,/setError\(formatV180PaperControlError/);
+ assert.match(paper,/setError\(e instanceof Error&&e\.message==="PAPER_READ_TIMED_OUT"/);
+ assert.match(paper,/:formatV180PaperControlError\(e instanceof Error\?e\.message:e,ru\?"ru":"en"\)\)/);
  assert.match(paper,/setReadUnavailable\(false\);\s*setError\(""\);/);
 });
