@@ -34,7 +34,7 @@
 | BILL-ENGINE-03 | P0 | SOURCE_CHANGED / QA_BLOCKED | PR #847 exact HELIX renewal SKU guard; check period validity/expiry and per-plan API |
 | BILL-ENGINE-04 | P0 | PARTIAL / QA_BLOCKED | One-time payment no recurring label corrected; IPN/refund/RLS/idempotency two-user tests remain blocked; merchant OFF |
 | SHEET-01 | P0 | PARTIAL / QA_BLOCKED | Evidence no-selection replaced with source-bound snapshot `veto-charts-context-panel.tsx`; 20 Fold open/close cycles, Escape/Back/focus/keyboard not QA |
-| DATA-01 | P0 | OPEN | Investigate provider 402 upstream, Eye Lite partial/stale/recovery, source/retry/UTC without demo fallback |
+| DATA-01 | P0 | PARTIAL / QA_BLOCKED | Hyperliquid 402 / malformed response: `eye-lite-market.server.ts` now emits zero exchange observation timestamp when unavailable (`8db6d23f`); new strict finite/unique market report validator (`c3d8d291`, `9d27da02`); bounded 8.5s UI fetch and 3-minute last-verified stale display (`bd597e79`). Added V5 negative fixtures to staging gate (`a0061276`, `c8053ea3`). Actual upstream HTTP 402/429/5xx/timeout, browser recovery, market integrity, UTC screenshots require QA. |
 | CHART-01 | P0 | OPEN | Chart-first condensed HUD, scenario and overlay arbitration visual/gesture acceptance still missing; no execution expansion |
 | LOGIN-01 | P0 | PARTIAL / QA_BLOCKED | PR #847 returnTo allowlist; verify actual register→email→OTP→account, no localhost, separate Supabase, two identities |
 | EXCHANGE-01 | P0 | OPEN | Server/private credential and isolated RLS, fail-closed real trading, status icons, testnet gating require QA, no real trade enabled |
@@ -53,11 +53,11 @@
 | EYE-01 | P1 | OPEN | Eye Lite explainable event + timestamp + provenance/relevance, recovery, no news-trade equivalence |
 | LAND-01 | P1 | OWNER_GATE | Explicit approved storyboard and visual before rewriting landing. No current rewrite authorized |
 | MICRO-01 | P1 | PARTIAL / QA_BLOCKED | Paper dialog close targets 44px; whole app typography, CTA size, WCAG focus/contrast still needs screen QA |
-| COPY-13 | P1 | OPEN | Translate technical jargon in main Paper/Bot UI; retain details in diagnosic section |
+| COPY-13 | P1 | PARTIAL / QA_BLOCKED | Paper Bot main header and first decision panel now use human-readable virtual/method labels (`6ad1a36a`); terminology elsewhere, RU/EN visual proof and readability still open. |
 | CHART-TIME-14 | P1 | OPEN | ACTIVE structural object must show reassessment time and validity, not historical age alone |
 | PRICING-CTA-15 | P1 | PARTIAL / QA_BLOCKED | Per-SKU guard exists; pricing CTA copy across marketing/account/checkout still needs visual+server QA |
 | UI-COMPONENT-16 | P1 | PARTIAL / QA_BLOCKED | Source-specific CSS overrides added only for Paper/Evidence; consolidate global mauve CSS layers after approved visual reference |
-| RAW-INTERNALS-17 | P1 | OPEN | Move VP-01/V75/ENGINE BUILD and internal jargon to optional diagnostics |
+| RAW-INTERNALS-17 | P1 | PARTIAL / QA_BLOCKED | Paper strategy protocol `VP-01` and VETO research engine tokens moved behind an accessible native `details/summary` disclosure with 48px tap target (`6ad1a36a`, `e86e600c`), empty-state proof copy corrected (`50fcd580`), regression assertions (`6991aef1`, `7fdd13e1`). Other surfaces and signed-in Fold screenshots still require review. |
 | QA-SCREEN-18 | P0 release gate | OPEN | No authenticated two-user recordings, original video does NOT show signed-in behavior |
 | COMMUNITY-01 | P2 | OPEN | Demo vs real posts, security review, responsive layout |
 | ACADEMY-01 | P2 | OPEN | Preserve lessons/readability; verify progress, i18n, exercises, accessibility |
@@ -599,3 +599,19 @@ The following code is in the **same Draft PR #847**, not an isolated Vercel prod
 **CI limitation:** Local working container has Node v22 and globally installed TypeScript but cannot resolve GitHub from its shell; GitHub connector permits controlled source retrieval, not a full npm dependency installation. Therefore no full repository build or real Chromium run is claimed. Previous PR workflow run `44181725939` showed `path: BuildFailed`, `startup_failure`, and zero jobs; this does not identify an app regression.
 
 **Release gate NO-GO:** Keep Render LABS production on the previously verified SHA `8814d80543ef4700df2cfb4bf09b7aec2cc38141` pending fresh release verification, live CI, `npm run typecheck:charts`, `npm run test:charts-commerce`, SSR/Chromium, 2-owner login and payment safety test, and explicit approval. No SQL, money flag, exchange order or deployment was touched.
+
+## 18 November — market source truth & optional Paper diagnostics (current continuation)
+
+**Exact source start:** Draft PR #847 HEAD `8c9143827d69dcda4802dd67391f62fa8575f08f`, previous Render LIVE base `8814d80543ef4700df2cfb4bf09b7aec2cc38141`. No production write, real invoice, migration, exchange order, subscription grant, or domain switch was made.
+
+| Requirement | Source-level repair | Commits | Evidence / still blocked |
+|---|---|---|---|
+| DATA-01 / false freshness | Hyperliquid unavailable report uses `observedAt:0`; a failed fetch must never print current UTC as if it were a new exchange tick. Genuine server last-good retain actual observedAt and are marked PARTIAL. | `8db6d23f` | Source readback, no live upstream HTTP 402 test. |
+| DATA-01 / unsafe response | New pure `parseVerifiedEyeMarketReport` requires Hyperliquid source, exact disclosure/status, finite price/volume/OI/funding/returns, consistent observedAt, unique safe symbols, max 60 genuine markets, valid nullable volatility timestamps. Rejects HTML/error/unknown JSON and fake HTTP-200 receipts, without claiming cryptographic exchange verification. | `c3d8d291`, `9d27da02` | Source-level TypeScript narrowing checked locally; evaluator ran byte-derived function with **11/11** rejected malformed cases and positive current/offline cases; full repo TypeScript blocked. |
+| DATA-01 / timeout and stale | Browser market hook bounds fetch to 8.5s, uses explicit client abort + timeout, and may show only a previously parsed **CURRENT** observation, at most three minutes old, as `LAST_GOOD_UPSTREAM_UNAVAILABLE` with unchanged exchange timestamp. Without verified observation, show `UNAVAILABLE`. | `bd597e79` | React browser / mocked-network tests BLOCKED. |
+| DATA-01 / mandatory QA | Three new V5 tests exercise forged/NaN/duplicate quote rejection, untruthful UTC on outage, and bounded error recovery. Existing mandatory `test:charts-ux-staging` now includes these tests instead of relying on a separate optional eye-only command. | `a0061276`, `c8053ea3` | Exact newest **3/3** V5 test functions executed in isolated V8 with fetched GitHub sources, **not** full Node test runner. |
+| RAW-INTERNALS-17 / COPY-13 | Main Paper first-screen language now shows user-readable names, hides `VP-01` and `RESEARCH ADAPTER` in collapsed, accessible diagnostics without removing protocol auditability. No Paper RPC changes. Empty-state diagnostics never assert a server record that does not exist. | `6ad1a36a`, `e86e600c`, `50fcd580`, `6991aef1`, `7fdd13e1` | One new Paper source test previously executed in isolated V8; exact final head requires full Node/React/reduced-motion/Fold/mobile screen proof. |
+
+**Last real Vercel LABS build evidence:** earlier `710fe2d` reached actual `npm ci` / `typecheck:charts` and Node staging tests: 176 passed, 3 failed of 179; the three tests' stale assertions were subsequently patched in PR #847, **not yet rerun as a passing full build**. LABS Vercel preview limit 100/day and Vercel Pro subscription block independent publishing. Render LABS production remains separate and unchanged, with source base `8814d805`.
+
+**Mandatory remaining P0:** authenticated 320–1440 screenshots + original video comparison, no overflow on Fold, two Charts Auth owners and real register/OTP, protected Paper RLS, provider/IPN/refund fixtures, source 402/429/5xx simulation, exchange fail-closed testnet boundaries, chart/overlay arbitration, and owner visual sign-off. No release while any P0 is BLOCKED. **NO-GO / Draft**.
