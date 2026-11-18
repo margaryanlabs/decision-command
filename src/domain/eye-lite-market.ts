@@ -20,6 +20,52 @@ const toNumber=(v:unknown):number=>typeof v==="string"||typeof v==="number"?Numb
 export function eyeMarketNameSafe(symbol:string):boolean{
  return /^[A-Za-z0-9_-]{1,22}$/.test(symbol)&&!symbol.startsWith("-");
 }
+/** Strictly validate the UI's own read-only market API boundary.
+ * It is never permission to trade and does not claim an exchange signature.
+ * A malformed HTTP-200 or an outage cannot be promoted to a fresh quote.
+ */
+export function parseVerifiedEyeMarketReport(input:unknown,now=Date.now()):EyeMarketReport|null{
+ if(!input||typeof input!=="object"||Array.isArray(input))return null;
+ const v=input as Record<string,unknown>;
+ if(v["source"]!=="Hyperliquid"||
+    v["disclosure"]!=="mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"||
+    (v["status"]!=="READY"&&v["status"]!=="PARTIAL"&&v["status"]!=="UNAVAILABLE")||
+    !Array.isArray(v["markets"])||v["markets"].length>EYE_UNIVERSE_LIMIT)return null;
+ const mode=v["upstreamStatus"];
+ if(mode!==undefined&&mode!=="CURRENT"&&mode!=="LAST_GOOD_UPSTREAM_UNAVAILABLE")
+   return null;
+ const stamp=v["observedAt"];
+ if(typeof stamp!=="number"||!Number.isSafeInteger(stamp)||stamp<0||
+    stamp>now+60_000)return null;
+ if(v["status"]==="UNAVAILABLE")
+   return stamp===0&&v["markets"].length===0&&mode===undefined
+     ?input as EyeMarketReport:null;
+ if(stamp===0||v["markets"].length===0||
+    (mode==="LAST_GOOD_UPSTREAM_UNAVAILABLE"&&v["status"]!=="PARTIAL"))return null;
+ const seen=new Set<string>();
+ const validNumber=(n:unknown)=>typeof n==="number"&&Number.isFinite(n);
+ for(const item of v["markets"]){
+   if(!item||typeof item!=="object"||Array.isArray(item))return null;
+   const m=item as Record<string,unknown>;
+   const symbol=m["symbol"];
+   if(typeof symbol!=="string"||!eyeMarketNameSafe(symbol)||seen.has(symbol))
+     return null;
+   seen.add(symbol);
+   if(!validNumber(m["markPx"])||m["markPx"]<=0||
+      !validNumber(m["volume24hUsd"])||m["volume24hUsd"]<0||
+      !validNumber(m["openInterestUsd"])||m["openInterestUsd"]<0||
+      !validNumber(m["fundingRate"])||!validNumber(m["change24hPct"])||
+      m["priceObservedAt"]!==stamp)return null;
+   const vol=m["realizedVol24hPct"],volAt=m["volObservedAt"];
+   if(vol===null){
+     if(volAt!==null)return null;
+   }else if(!validNumber(vol)||vol<0||vol>=1000||
+            typeof volAt!=="number"||!Number.isSafeInteger(volAt)||
+            volAt<=0||volAt>now+60_000)return null;
+ }
+ return input as EyeMarketReport;
+}
+
 /** Use only observed Hyperliquid metadata/contexts; never assume a listing exists. */
 export function selectEyeMarketUniverse(universe:unknown,contexts:unknown,at:number):EyeMarketSnapshot[]{
  if(!Array.isArray(universe)||!Array.isArray(contexts))return [];
