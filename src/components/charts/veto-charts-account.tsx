@@ -803,7 +803,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     </Suspense>:<p className="vc111-empty-hint">Для проверки подключения бирж нужен подтверждённый email-аккаунт.</p>}
     <VetoHelixCollection ru={member?.locale!=="en"} onMembership={()=>setTab("membership")}
       onExchange={()=>setTab("exchange")} onPaper={()=>selectBotMode("paper")}/>
-  </div>
+  </div>}
   </section>:tab==="membership"?<section className="vc172-membership" aria-label="Подписка">
               <div className="vc111-panel-heading"><span><CreditCard size={21}/></span>
                 <div><small>VETO / MEMBERSHIP</small><h3>Подписка</h3>
