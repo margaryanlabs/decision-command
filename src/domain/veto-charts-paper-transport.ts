@@ -61,43 +61,43 @@ const uniqueLedgerField=(rows:readonly unknown[],field:"id"|"slot"):boolean=>{
 export function isPaperRunsEnvelope(v:unknown,kind:"private"|"public"):v is {runs:unknown[]} {
  // Dashboard includes the mode discriminator, whereas the older public
  // Arena RPC deliberately returns only {runs:[...]}.
- return object(v)&&Array.isArray(v.runs)&&
-  (kind==="private"?v.mode==="FORWARD_PAPER":v.mode===undefined);
+ return object(v)&&Array.isArray(v["runs"])&&
+  (kind==="private"?v["mode"]==="FORWARD_PAPER":v["mode"]===undefined);
 }
 
 /** Check nested ledger rows before React reads fields or charts render prices. */
 export function isPaperTransportRun(v:unknown):boolean{
- if(!object(v)||!runId(v.id)||
-  typeof v.public_observer!=="boolean"||
-  !marketSymbol(v.symbol)||
-  !strategyCode(v.strategy)||
-  !riskCode(v.risk_mode)||
-  !statusCode(v.status)||
-  !optionalText(v.last_decision,100)||!optionalText(v.last_reason,3000)||
-  !timestamp(v.created_at)||
-  !positive(v.initial)||!nonNegative(v.cash)||!nonNegative(v.qty)||
-  !nonNegative(v.equity)||!nonNegative(v.high_water)||
-  !number(v.realized)||!number(v.fees)||
-  !(v.last_price===null||positive(v.last_price))||
-  !(v.last_observed_at===null||timestamp(v.last_observed_at))||
-  !Array.isArray(v.fills)||!Array.isArray(v.ticks))return false;
+ if(!object(v)||!runId(v["id"])||
+  typeof v["public_observer"]!=="boolean"||
+  !marketSymbol(v["symbol"])||
+  !strategyCode(v["strategy"])||
+  !riskCode(v["risk_mode"])||
+  !statusCode(v["status"])||
+  !optionalText(v["last_decision"],100)||!optionalText(v["last_reason"],3000)||
+  !timestamp(v["created_at"])||
+  !positive(v["initial"])||!nonNegative(v["cash"])||!nonNegative(v["qty"])||
+  !nonNegative(v["equity"])||!nonNegative(v["high_water"])||
+  !number(v["realized"])||!number(v["fees"])||
+  !(v["last_price"]===null||positive(v["last_price"]))||
+  !(v["last_observed_at"]===null||timestamp(v["last_observed_at"]))||
+  !Array.isArray(v["fills"])||!Array.isArray(v["ticks"]))return false;
  // The database enforces uniqueness per (run_id,slot), and fills have
  // distinct UUID IDs. A duplicated nested key would conceal an execution
  // in the UI (or confuse keyboard-selected ledger rows).
- if(!uniqueLedgerField(v.fills,"id")||!uniqueLedgerField(v.ticks,"slot"))
+ if(!uniqueLedgerField(v["fills"],"id")||!uniqueLedgerField(v["ticks"],"slot"))
   return false;
- return v.fills.every((f:unknown)=>
-  object(f)&&runId(f.id)&&
-  (f.action==="BUY"||f.action==="CLOSE")&&
-  timestamp(f.observed_at)&&timestamp(f.recorded_at)&&
-  typeof f.reason==="string"&&f.reason.length<=3000&&
-  positive(f.market_price)&&positive(f.modeled_price)&&
-  nonNegative(f.notional_usd)&&nonNegative(f.fee_usd)&&
-  (f.pnl_usd===null||number(f.pnl_usd)))&&
- v.ticks.every((t:unknown)=>
-  object(t)&&text(t.slot)&&t.slot.length<=128&&timestamp(t.observed_at)&&
-  timestamp(t.recorded_at)&&text(t.decision)&&t.decision.length<=100&&
-  typeof t.reason==="string"&&t.reason.length<=3000&&
-  positive(t.market_price)&&
-  nonNegative(t.equity_usd));
+ return v["fills"].every((f:unknown)=>
+  object(f)&&runId(f["id"])&&
+  (f["action"]==="BUY"||f["action"]==="CLOSE")&&
+  timestamp(f["observed_at"])&&timestamp(f["recorded_at"])&&
+  typeof f["reason"]==="string"&&f["reason"].length<=3000&&
+  positive(f["market_price"])&&positive(f["modeled_price"])&&
+  nonNegative(f["notional_usd"])&&nonNegative(f["fee_usd"])&&
+  (f["pnl_usd"]===null||number(f["pnl_usd"])))&&
+ v["ticks"].every((t:unknown)=>
+  object(t)&&text(t["slot"])&&t["slot"].length<=128&&timestamp(t["observed_at"])&&
+  timestamp(t["recorded_at"])&&text(t["decision"])&&t["decision"].length<=100&&
+  typeof t["reason"]==="string"&&t["reason"].length<=3000&&
+  positive(t["market_price"])&&
+  nonNegative(t["equity_usd"]));
 }
