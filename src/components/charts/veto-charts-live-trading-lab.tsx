@@ -24,8 +24,10 @@ type ExecutionIncident={
  account_id:string;client_order_id:string;code:string;
  occurrences:number;first_seen:string;last_seen:string;
 };
+type PilotPreview={symbol:string;side:"BUY"|"SELL";quantity:string;limitPrice:string;
+ clientOrderId:string;expiresAt:number;confirmation:string};
 type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
- pendingHistoryTruncated?:boolean;
+ pendingHistoryTruncated?:boolean;testnetOperatorAccess?:boolean;mainnetPilotEnabled?:boolean;pilot?:PilotPreview;
  incidents?:ExecutionIncident[];
  account?:{id:string;status:string};clientOrderId?:string;
  exchangeOrderId?:string|null;notionalUsdt?:number;
@@ -52,6 +54,11 @@ const CATALOG:CatalogEntry[]=[
  {id:"mexc",name:"MEXC",description:"Spot API",mark:"",ready:false,accent:"#4C9CFF",short:"MX"},
 ];
 const RU_ERRORS:Record<string,string>={
+ SPOT_PILOT_APPROVAL_NOT_AVAILABLE:"Допуск не найден, истёк или уже использован. Если отправка уже была, проверьте журнал.",
+ SPOT_PILOT_CONFIRMATION_MISMATCH:"Параметры допуска изменились. Загрузите заявку заново.",
+ MAINNET_TRADE_KEY_NOT_VERIFIED:"Биржа не подтвердила действующий ключ с разрешением Spot.",
+ MAINNET_PILOT_DISABLED_OR_INVALID:"Проверьте код допуска и доступ к исполнению.",
+ SPOT_PILOT_RESERVATION_NOT_CREATED:"Новый резерв не подтверждён. Сначала проверьте журнал.",
  MAINNET_VENUE_UNSUPPORTED:"Подключение Mainnet для этой биржи пока недоступно.",
  READ_ONLY_PERMISSION_REQUIRED:"API-ключ должен быть только для чтения, с ограничением по IP. Отключите торговлю, переводы и вывод.",
  ACCOUNT_ID_MISMATCH:"UID биржи не совпадает с владельцем API-ключа.",
@@ -175,6 +182,12 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  ru?:boolean;onOpenPaper?:()=>void;onOpenHyperliquid?:()=>void;
 }){
  const [section,setSection]=useState<"connections"|"orders">("connections");
+ const [sandbox,setSandbox]=useState(false);
+ const [pilotEnabled,setPilotEnabled]=useState(false);
+ const [pilotApprovalId,setPilotApprovalId]=useState("");
+ const [pilotPreview,setPilotPreview]=useState<PilotPreview|null>(null);
+ const [liveOrders,setLiveOrders]=useState<LedgerOrder[]>([]);
+ const [pilotOrderId,setPilotOrderId]=useState("");
  const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
  const [orderHistory,setOrderHistory]=useState<LedgerOrder[]>([]);
@@ -207,6 +220,9 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  const lock=useRef(false);
  const selectedEntry=CATALOG.find(e=>e.id===selected)!;
  const isMainnet=connectionMode==="mainnet";
+ const pilotAccount=pilotEnabled
+  ?connections.find(c=>c.venue==="binance"&&c.mode==="live"&&c.status==="LIVE_APPROVED")
+  :undefined;
  const readyConnections=useMemo(()=>connections.filter(c=>c.mode==="testnet"&&c.status!=="REVOKED"),[connections]);
  const active=readyConnections.find(c=>c.id===accountId&&c.status==="TESTNET_ACTIVE")??null;
  const visible=CATALOG.filter(c=>c.id!=="hyperliquid"&&c.name.toLowerCase().includes(search.trim().toLowerCase()));
@@ -217,6 +233,9 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   if(!result.ok)throw Error(result.code??"VAULT_UNAVAILABLE");
   const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&(c.mode==="testnet"||c.mode==="live"));
   setConnections(list);
+  setSandbox(result.testnetOperatorAccess===true);
+  setPilotEnabled(result.mainnetPilotEnabled===true);
+  setLiveOrders((result.orders??[]).filter(o=>o.mode==="live"&&VENUE(o.venue)));
   setOrderHistory((result.orders??[]).filter(o=>o.mode==="testnet"&&VENUE(o.venue)));
   setPendingHistoryTruncated(result.pendingHistoryTruncated===true);
   setExecutionIncidents(result.incidents??[]);
@@ -237,7 +256,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   finally{lock.current=false;setBusy(false);}
  };
  const openVenue=(entry:CatalogEntry,mode:"testnet"|"mainnet"="testnet")=>{
-  if(!entry.ready)return;
+  if(!entry.ready||(mode==="testnet"&&!sandbox))return;
   setSelected(entry.id as Venue);setConnectionMode(mode);clearSensitive();setPanelOpen(true);setError("");setMessage("");
  };
  const connect=()=>void perform(async()=>{
@@ -340,8 +359,29 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
    t(ru,"Биржа приняла запрос. Исполнение ещё не подтверждено.",
     "Exchange acknowledged the request. Fill not confirmed."));
  });
+ const inspectPilot=()=>void perform(async()=>{
+  if(!pilotAccount)return;
+  setPilotPreview(null);
+  const result=await requestExchange({action:"preview-mainnet-pilot",accountId:pilotAccount.id,
+   approvalId:pilotApprovalId.trim()});
+  if(!result.ok||!result.pilot)throw Error(result.code??"SPOT_PILOT_APPROVAL_NOT_AVAILABLE");
+  setPilotPreview(result.pilot);
+ });
+ const sendPilot=()=>void perform(async()=>{
+  if(!pilotAccount||!pilotPreview||pilotPreview.expiresAt<=Date.now())
+   throw Error("SPOT_PILOT_APPROVAL_NOT_AVAILABLE");
+  const order=pilotPreview;
+  setPilotPreview(null);
+  setPilotOrderId(order.clientOrderId);
+  const result=await requestExchange({action:"execute-mainnet-pilot",accountId:pilotAccount.id,
+   approvalId:pilotApprovalId.trim(),confirmation:order.confirmation});
+  try{await refresh();}catch{/* The known order ID remains available for reconciliation. */}
+  if(!result.ok)throw Error(result.code??"SUBMISSION_UNKNOWN_RECONCILE_FIRST");
+  setMessage(t(ru,"Биржа приняла заявку. Проверьте исполнение в журнале.",
+   "The venue acknowledged the order. Check its fill in the ledger."));
+ });
  const reconcile=(orderId:string,sourceAccountId:string)=>void perform(async()=>{
-  if(!orderId||!readyConnections.some(c=>c.id===sourceAccountId))
+  if(!orderId||!connections.some(c=>c.id===sourceAccountId&&c.status!=="REVOKED"))
    throw Error("ORDER_ID_REQUIRED");
   // Paused accounts remain eligible for reconciliation.
   const r=await requestExchange({action:"reconcile",accountId:sourceAccountId,
@@ -370,17 +410,21 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  return <div className="vc-exchange-hub" data-veto-exchange-hub>
   <header className="vc-ex-hero">
    <div className="vc-ex-hero-top"><span className="vc-ex-eyebrow"><Waypoints size={15}/> VETO / EXCHANGE COMMAND</span>
-    <span className="vc-ex-live-off"><Lock size={12}/> LIVE EXECUTION OFF</span></div>
+    <span className="vc-ex-live-off"><Lock size={12}/> {pilotAccount?"BINANCE SPOT PILOT":"LIVE EXECUTION OFF"}</span></div>
    <div className="vc-ex-hero-main"><div>
     <h2>{t(ru,"Все биржи. Один центр управления.","Every exchange. One command center.")}</h2>
-    <p>{t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Адаптеры трёх Spot-бирж проходят QA; отправка тестовых ордеров закрыта до проверки защитных транзакций. Реальные деньги заблокированы.",
-     "Connections, access and execution control in one place. Three spot venue adapters are undergoing QA; test orders stay blocked until the transaction safety gates are verified. Real-money execution is disabled.")}</p>
+    <p>{pilotAccount?t(ru,"Проверьте условия согласованной заявки и подтвердите отправку.",
+     "Review the approved order and confirm its submission."):
+     sandbox?t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Адаптеры трёх Spot-бирж проходят QA; отправка тестовых ордеров закрыта до проверки защитных транзакций. Реальные деньги заблокированы.",
+     "Connections, access and execution control in one place. Three spot venue adapters are undergoing QA; test orders stay blocked until the transaction safety gates are verified. Real-money execution is disabled."):
+     t(ru,"Подключите биржевой счёт и проверьте доступ. Отправка реальных ордеров пока закрыта.",
+      "Connect an exchange account and verify access. Real-money orders are not yet enabled.")}</p>
    </div><div className="vc-ex-orbit" aria-hidden="true"><span/><span/><span/><Shield size={30}/></div></div>
-   <div className="vc-ex-metrics">
+   {sandbox&&<div className="vc-ex-metrics">
     <div><strong>03</strong><span>{t(ru,"Тестовых адаптера","Testnet adapters")}</span></div>
     <div><strong>{listState==="ready"?readyConnections.filter(c=>c.status==="TESTNET_ACTIVE").length:"—"}</strong><span>{t(ru,"Активных подключений","Active testnet accounts")}</span></div>
     <div><strong>OFF</strong><span>{t(ru,"Реальные средства","Real-money trading")}</span></div>
-   </div>
+   </div>}
   </header>
   {executionIncidents.length>0&&<div className="vc-ex-incident-banner" role="alert">
    <ShieldAlert size={19}/>
@@ -397,25 +441,18 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
    <nav className="vc-ex-switch" aria-label="Exchange areas">
     <button type="button" data-active={section==="connections"} aria-pressed={section==="connections"}
      onClick={()=>setSection("connections")}><Link2 size={16}/>{t(ru,"Подключения","Connections")}</button>
-    <button type="button" data-active={section==="orders"} aria-pressed={section==="orders"}
-     onClick={()=>setSection("orders")}><FlaskConical size={16}/>{t(ru,"Тест исполнения","Order sandbox")}</button>
+    {sandbox&&<button type="button" data-active={section==="orders"} aria-pressed={section==="orders"}
+     onClick={()=>setSection("orders")}><FlaskConical size={16}/>{t(ru,"Тест исполнения","Order sandbox")}</button>}
    </nav>
    <span className="vc-ex-secure"><ShieldCheck size={15}/> {t(ru,"Изолировано от VETO Intelligence","Isolated from VETO Intelligence")}</span>
   </div>
-  {section==="connections"?<>
-   <div className="vc-ex-heading">
-    <div><span className="vc-ex-eyebrow">01 / VENUE DIRECTORY</span>
-     <h3>{t(ru,"Выберите биржу","Choose your exchange")}</h3>
-     <p>{t(ru,"Интеграции с тестовой торговлей отмечены отдельно. Остальные — в планах, подключение ключей для них не предлагается.",
-      "Testnet execution adapters are marked separately. Other venues are planned, with no credential collection.")}</p>
-    </div>
-    <label className="vc-ex-search"><Search size={16}/><input type="search"
-     placeholder={t(ru,"Поиск биржи","Search exchanges")} value={search}
-     onChange={e=>setSearch(e.target.value)} aria-label={t(ru,"Поиск биржи","Search exchanges")}/></label>
-   </div>
+  {section==="connections"||!sandbox?<>
    <section className="vc-ex-connections" aria-label="Mainnet · Read only">
     <div className="vc-ex-heading"><div><h3>Mainnet · {t(ru,"Только чтение","Read only")}</h3>
      <p>{t(ru,"Подключение реального счёта для проверки доступа.","Connect a real exchange account to verify access.")}</p></div></div>
+    {listState==="unavailable"&&<p className="vc-ex-notice" role="status">
+     {t(ru,"Хранилище подключений сейчас недоступно.","The connection vault is currently unavailable.")}
+    </p>}
     <div className="vc-ex-account-list">{CATALOG.filter(entry=>entry.ready).map(entry=>{
      const connection=connections.find(c=>c.venue===entry.id&&c.mode==="live"&&c.status!=="REVOKED");
      return <article className="vc-ex-account" key={entry.id} aria-label={entry.name+" Mainnet"} data-mainnet-venue={entry.id}>
@@ -445,6 +482,44 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
      </article>}
     </div>
    </section>
+   {pilotAccount&&<section className="vc-ex-field-card" aria-label="Binance Spot Pilot">
+    <header><strong>Binance Spot Pilot · Mainnet</strong></header>
+    <label>{t(ru,"Код допуска оператора","Operator approval code")}
+     <input value={pilotApprovalId} maxLength={36} autoComplete="off" spellCheck={false}
+      onChange={e=>{setPilotApprovalId(e.target.value);setPilotPreview(null);}}/>
+    </label>
+    <button type="button" className="vc-ex-refresh" disabled={busy||pilotApprovalId.trim().length!==36}
+     onClick={inspectPilot}>{t(ru,"Проверить заявку","Review order")}</button>
+    {pilotPreview&&<div className="vc-ex-existing">
+     <span>{pilotPreview.symbol} · {pilotPreview.side} · {pilotPreview.quantity} × {pilotPreview.limitPrice} USDT · IOC</span>
+     <button type="button" className="vc-ex-primary" disabled={busy||pilotPreview.expiresAt<=Date.now()}
+      onClick={sendPilot}>{t(ru,"Подтвердить и отправить реальный ордер","Confirm and send real order")}</button>
+    </div>}
+    {pilotOrderId&&!liveOrders.some(o=>o.client_order_id===pilotOrderId)&&<button type="button"
+     className="vc-ex-refresh" disabled={busy} onClick={()=>reconcile(pilotOrderId,pilotAccount.id)}>
+     {t(ru,"Сверить последний ордер","Reconcile last order")} · {pilotOrderId}</button>}
+   </section>}
+   {liveOrders.length>0&&<section className="vc-ex-account-list" aria-label="Mainnet order ledger">
+    <h3>{t(ru,"Журнал Mainnet","Mainnet order ledger")}</h3>
+    {liveOrders.map(order=><article className="vc-ex-account" key={order.client_order_id}>
+     <div className="vc-ex-account-name"><strong>{order.symbol} · {order.side} · {order.state}</strong>
+      <small>{order.client_order_id}{order.executed_quantity!==null?" · "+order.executed_quantity:""}</small></div>
+     {connections.some(c=>c.id===order.account_id&&c.status!=="REVOKED")&&<button type="button"
+      className="vc-ex-refresh" disabled={busy} onClick={()=>reconcile(order.client_order_id,order.account_id)}>
+      {t(ru,"Сверить","Reconcile")}</button>}
+    </article>)}
+   </section>}
+   {sandbox&&<>
+   <div className="vc-ex-heading">
+    <div><span className="vc-ex-eyebrow">01 / VENUE DIRECTORY</span>
+     <h3>{t(ru,"Выберите биржу","Choose your exchange")}</h3>
+     <p>{t(ru,"Интеграции с тестовой торговлей отмечены отдельно. Остальные — в планах, подключение ключей для них не предлагается.",
+      "Testnet execution adapters are marked separately. Other venues are planned, with no credential collection.")}</p>
+    </div>
+    <label className="vc-ex-search"><Search size={16}/><input type="search"
+     placeholder={t(ru,"Поиск биржи","Search exchanges")} value={search}
+     onChange={e=>setSearch(e.target.value)} aria-label={t(ru,"Поиск биржи","Search exchanges")}/></label>
+   </div>
    <div className="vc-ex-directory">
     {visible.map(entry=>{
       const connection=readyConnections.find(c=>c.venue===entry.id);
@@ -506,6 +581,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
       </article>;
      })}</div>}
    </section>
+   </>}
    <section className="vc-ex-bot-bridge"><div className="vc-ex-bot-bridge-icon"><Waypoints size={24}/></div>
     <div><span className="vc-ex-eyebrow">03 / BOT INTEGRATION</span>
      <h3>{t(ru,"Paper Bot → Real Trading","Paper Bot → Real Trading")}</h3>
@@ -631,14 +707,14 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
     </section>
    </section>}
   <footer className="vc-ex-foot"><div><LockKeyhole size={15}/>
-   <span>{t(ru,"Ключи шифруются на сервере. Не давайте API-ключам права на вывод средств; особенно внимательно проверьте разрешения TESTNET-ключа на бирже.",
+   <span>{t(ru,"Ключи шифруются на сервере. Проверьте разрешения ключа на бирже. Вывод средств должен быть отключён.",
     "Credentials are encrypted server-side. Restrict exchange key permissions and disable withdrawals at the venue.")}</span></div>
    <span>VETO · SAFETY FIRST</span></footer>
   {message&&<div className="vc-ex-alert success" role="status"><CheckCircle2 size={17}/>{message}
     <button aria-label="Dismiss" type="button" onClick={()=>setMessage("")}><X size={15}/></button></div>}
   {error&&<div className="vc-ex-alert error" role="alert"><ShieldAlert size={17}/>{error}
     <button aria-label="Dismiss" type="button" onClick={()=>setError("")}><X size={15}/></button></div>}
-  {panelOpen&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
+  {panelOpen&&(isMainnet||sandbox)&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
    <div className="vc-ex-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-modal-title">
     <header><div className="vc-ex-modal-venue"><VenueMark entry={selectedEntry}/><div>
      <small>{isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>

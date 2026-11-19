@@ -1,10 +1,10 @@
 import "@tanstack/react-start/server-only";
-import {createCipheriv,createDecipheriv,createHash,randomBytes} from "node:crypto";
+import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,timingSafeEqual} from "node:crypto";
 import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
 import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
-import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,probeMainnetReadOnlyAccount,
+import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,probeMainnetReadOnlyAccount,submitClaimedBinanceSpotPilot,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
@@ -81,6 +81,11 @@ export async function limitChartsExchangeAction(ownerId:string,action:string):
   if(error)return "UNAVAILABLE";
   return data===true?"ALLOW":data===false?"RATE_LIMIT":"UNAVAILABLE";
  }catch{return "UNAVAILABLE";}
+}
+/** The customer rollout keeps the sandbox in an owner-allowlisted QA tool. */
+export function chartsTestnetOperatorAccess(ownerId:string):boolean{
+ return safeId(ownerId)&&liveTradingHostEnabled("testnet")&&
+  (process.env["VETO_CHARTS_TESTNET_OPERATOR_IDS"]??"").split(",").some(id=>id.trim()===ownerId);
 }
 export function chartsTradingReady(mode:LiveMode){
  return available()&&liveTradingHostEnabled(mode);
@@ -171,7 +176,7 @@ export async function listChartsExchanges(ownerId:string){
    .eq("owner_id",ownerId).order("created_at",{ascending:false}).limit(50),
   db().from("vc_live_order_intents")
    .select(orderColumns)
-   .eq("owner_id",ownerId).eq("mode","testnet")
+   .eq("owner_id",ownerId)
    .in("state",[...PENDING_EXCHANGE_STATES])
    .order("created_at",{ascending:true})
    .order("client_order_id",{ascending:true}).limit(200),
@@ -184,7 +189,7 @@ export async function listChartsExchanges(ownerId:string){
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
  const visible=mergeExchangeLedgerForDisplay(
   pendingOrders.data??[],orders.data??[],200);
- return {ok:true,accounts:accounts.data??[],
+ return {ok:true,testnetOperatorAccess:chartsTestnetOperatorAccess(ownerId),mainnetPilotEnabled:chartsTradingReady("live"),accounts:accounts.data??[],
   orders:visible.orders,
   pendingHistoryTruncated:visible.pendingHistoryTruncated,
   incidents:incidents.data??[]} as const;
@@ -389,6 +394,13 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  if(error||data!=="RESERVED")
   return {ok:false,code:error?"PENDING_ORDER_GATE_UNAVAILABLE":
    String(data??"RESERVATION_DENIED")} as const;
+ return dispatchPreparedChartsSpot(ownerId,accountId,account,intent);
+}
+
+type BinancePilot={approvalId:string;expiresAt:number};
+async function dispatchPreparedChartsSpot(
+ ownerId:string,accountId:string,account:AccountRow,intent:SpotIntent,pilot?:BinancePilot,
+){
  // Re-evaluate exchange state and price AFTER DB latency. No stale quotes
  // and no accidental submit after a pause/kill switch during reservation.
  let guardCode="PRE_SUBMIT_PRICE_OR_ACCOUNT_GUARD";
@@ -428,7 +440,10 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  // is recorded as in-flight. Neither can cancel an already-sent exchange POST.
  let claim:string;
  try{
-  const result=await db().rpc("vc_live_claim_spot_dispatch",{
+  const result=pilot?await db().rpc("vc_live_claim_binance_spot_pilot",{
+   p_owner_id:ownerId,p_account_id:accountId,p_approval_id:pilot.approvalId,
+   p_fingerprint:account.credential_fingerprint,p_intent:{...intent,expiresAt:pilot.expiresAt},
+  }):await db().rpc("vc_live_claim_spot_dispatch",{
    p_owner_id:ownerId,p_account_id:accountId,
    p_client_order_id:intent.clientOrderId,
    p_credential_fingerprint:account.credential_fingerprint,
@@ -440,7 +455,8 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    clientOrderId:intent.clientOrderId} as const;
  }
  if(claim!=="CLAIMED"){
-  if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED"].includes(claim)){
+  if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED","SPOT_PILOT_APPROVAL_INVALID",
+      "UNRESOLVED_EXCHANGE_INCIDENT","PENDING_ORDER_RECONCILIATION_REQUIRED","DAILY_LIMIT"].includes(claim)){
    const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
    if(!released)return {ok:false,code:"RESERVATION_RELEASE_UNCONFIRMED",
     clientOrderId:intent.clientOrderId} as const;
@@ -450,7 +466,8 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  // The claim itself may have been delayed by DB locks. Do not send on
  // expired preflight evidence, even though the claim is already persisted.
  const finalNow=Date.now();
- if(sourceTimes.quote>finalNow||sourceTimes.rules>finalNow||
+ if((pilot&&pilot.expiresAt<=finalNow+1000)||
+    sourceTimes.quote>finalNow||sourceTimes.rules>finalNow||
     sourceTimes.funds>finalNow||
     finalNow-sourceTimes.quote>3000||
     finalNow-sourceTimes.rules>10000||
@@ -461,7 +478,8 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    clientOrderId:intent.clientOrderId} as const;
  }
  try{
-  const ack=await submitSpotIocLimit(intent,checkedCredentials);
+  const ack=pilot?await submitClaimedBinanceSpotPilot(intent,checkedCredentials):
+   await submitSpotIocLimit(intent,checkedCredentials);
   const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
   const receipt=await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
   // Reconciliation may have persisted a terminal state while the venue ACK
@@ -509,6 +527,73 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
    clientOrderId:intent.clientOrderId} as const;
  }
 }
+async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,approvalId:string){
+ if(!safeId(ownerId)||!safeId(accountId)||!safeId(approvalId)||!chartsTradingReady("live"))
+  return {ok:false,code:"MAINNET_PILOT_DISABLED_OR_INVALID"} as const;
+ try{
+  const account=await readAccount(ownerId,accountId);
+  if(!account||account.mode!=="live"||account.venue!=="binance"||account.status!=="LIVE_APPROVED")
+   return {ok:false,code:"ACCOUNT_NOT_APPROVED"} as const;
+  const {data,error}=await db().rpc("vc_live_read_binance_spot_pilot",{
+   p_owner_id:ownerId,p_account_id:accountId,p_approval_id:approvalId,
+  });
+  if(error||!data||typeof data!=="object"||Array.isArray(data))
+   return {ok:false,code:"SPOT_PILOT_APPROVAL_NOT_AVAILABLE"} as const;
+  const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId,decisionId,expiresAt}=data;
+  const expiry=typeof expiresAt==="string"?Date.parse(expiresAt):NaN;
+  if(venue!=="binance"||mode!=="live"||typeof symbol!=="string"||
+     !["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||!Number.isFinite(expiry)||expiry<=Date.now())
+   return {ok:false,code:"SPOT_PILOT_APPROVAL_INVALID"} as const;
+  const quote=await fetchSpotQuote("binance","live",symbol);
+  const admission=admitSpotLimitOrder({
+   venue,mode,symbol,side,quantity,limitPrice,clientOrderId,decisionId,
+  },quote,Date.now());
+  if(!admission.ok)return admission;
+  const rules=await fetchSpotVenueRules("binance","live",symbol);
+  const validated=assessSpotVenueRules(admission.intent,rules,Date.now());
+  if(!validated.ok)return validated;
+  return {ok:true,account,intent:admission.intent,expiresAt:expiry,
+   quotedBid:quote.bid,quotedAsk:quote.ask,notionalUsdt:admission.notionalUsdt} as const;
+ }catch{return {ok:false,code:"MAINNET_PILOT_PREFLIGHT_UNAVAILABLE"} as const;}
+}
+function pilotConfirmationToken(account:AccountRow,approvalId:string,intent:SpotIntent,expiresAt:number){
+ const key=vaultKey();
+ if(!key)throw Error("VAULT_UNAVAILABLE");
+ const confirmationKey=createHmac("sha256",key).update("VETO_BINANCE_SPOT_PILOT_CONFIRM_KEY_V1").digest();
+ return createHmac("sha256",confirmationKey).update(JSON.stringify([
+  "VETO_BINANCE_SPOT_PILOT_CONFIRM_V1",account.owner_id,account.id,
+  account.credential_fingerprint,approvalId,intent,expiresAt,
+ ])).digest("hex");
+}
+export async function previewChartsApprovedSpotPilot(ownerId:string,accountId:string,approvalId:string){
+ const checked=await readApprovedBinanceSpotPilot(ownerId,accountId,approvalId);
+ if(!checked.ok)return checked;
+ const {symbol,side,quantity,limitPrice,clientOrderId}=checked.intent;
+ return {ok:true,pilot:{symbol,side,quantity,limitPrice,clientOrderId,expiresAt:checked.expiresAt,
+  notionalUsdt:checked.notionalUsdt,quotedBid:checked.quotedBid,quotedAsk:checked.quotedAsk,
+  confirmation:pilotConfirmationToken(checked.account,approvalId,checked.intent,checked.expiresAt)}} as const;
+}
+export async function executeChartsApprovedSpotPilot(
+ ownerId:string,accountId:string,approvalId:string,confirmation:string,
+){
+ const checked=await readApprovedBinanceSpotPilot(ownerId,accountId,approvalId);
+ if(!checked.ok)return checked;
+ const {account,intent,expiresAt}=checked;
+ try{
+  if(!/^[a-f0-9]{64}$/.test(confirmation)||!timingSafeEqual(
+   Buffer.from(confirmation,"hex"),Buffer.from(pilotConfirmationToken(account,approvalId,intent,expiresAt),"hex"),
+  ))return {ok:false,code:"SPOT_PILOT_CONFIRMATION_MISMATCH"} as const;
+  if(!await verifySpotCredentials("binance","live",decrypt(account)))
+   return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
+  const {data,error}=await db().rpc("vc_live_prepare_spot_pilot_order",{
+   p_owner_id:ownerId,p_account_id:accountId,p_approval_id:approvalId,
+  });
+  if(error||data!=="RESERVED_FOR_PILOT")
+   return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;
+ }catch{return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;}
+ return dispatchPreparedChartsSpot(ownerId,accountId,account,intent,{approvalId,expiresAt});
+}
+
 /** Persist immutable reconciliation anomaly and atomically halt all new orders
  * for this account before returning to the user or passive worker.
  * This must never send any venue trade instruction.

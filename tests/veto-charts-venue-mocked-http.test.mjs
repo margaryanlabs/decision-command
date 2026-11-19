@@ -24,7 +24,9 @@ const compiled=ts.transpileModule(source,{
 assert.deepEqual((compiled.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error),[],
  "Venue source must transpile cleanly before HTTP tests can begin");
 
+let fixturePilotEnabled=false;
 const known={
+ "../domain/veto-charts-live-policy.ts":{liveTradingHostEnabled:(mode)=>mode==="live"&&fixturePilotEnabled},
  "node:crypto":crypto,
  "node:net":net,
  "@tanstack/react-start/server-only":{},
@@ -385,4 +387,31 @@ test("Binance metadata must explicitly permit spot trading", async () => {
   fakeFetch({ symbols: [market] }, [])), /VENUE_MARKET_DISABLED/);
  await assert.rejects(venue.fetchSpotVenueRules("binance", "live", "BTCUSDT",
   fakeFetch({ symbols: [{ ...market, isSpotTradingAllowed: true }] }, [])), /VENUE_FILTERS_MISSING/);
+});
+
+test("gated Mainnet Binance pilot emits the signed Spot IOC once using only approved terms",async()=>{
+ const intent={...order,venue:"binance",mode:"live"};
+ const calls=[];
+ const transport=fakeFetch({clientOrderId:id,orderId:42},calls);
+ await assert.rejects(venue.submitClaimedBinanceSpotPilot(intent,credentials,transport),
+  /MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY/);
+ assert.equal(calls.length,0);
+ fixturePilotEnabled=true;
+ try{
+  await assert.rejects(venue.submitClaimedBinanceSpotPilot({...intent,venue:"okx"},credentials,transport),
+   /MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY/);
+  const ack=await venue.submitClaimedBinanceSpotPilot(intent,credentials,transport);
+  assert.equal(ack.state,"ACCEPTED_NOT_FILLED");
+  assert.equal(calls.length,1);
+  const record=calls[0],url=new URL(record.url);
+  assert.equal(record.init.method,"POST");
+  assert.equal(url.origin,"https://api.binance.com");
+  assert.equal(url.pathname,"/api/v3/order");
+  assert.equal(url.searchParams.get("symbol"),intent.symbol);
+  assert.equal(url.searchParams.get("quantity"),intent.quantity);
+  assert.equal(url.searchParams.get("price"),intent.limitPrice);
+  assert.equal(url.searchParams.get("newClientOrderId"),id);
+  assert.equal(url.searchParams.get("timeInForce"),"IOC");
+  assert.match(url.searchParams.get("signature"),/^[a-f0-9]{64}$/);
+ }finally{fixturePilotEnabled=false;}
 });

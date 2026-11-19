@@ -4,7 +4,8 @@ import {
  connectChartsExchange,connectChartsMainnetReadOnly,listChartsExchanges,pauseChartsExchange,
  previewChartsSpotIntent,submitChartsSpotIntent,reconcileChartsSpotIntent,
  quoteChartsSpot,chartsSpotBalance,revokeChartsExchange,
- limitChartsExchangeAction,
+ limitChartsExchangeAction,chartsTestnetOperatorAccess,
+ previewChartsApprovedSpotPilot,executeChartsApprovedSpotPilot,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
 
@@ -75,7 +76,8 @@ export const Route=createFileRoute("/api/charts-live")({
    // Persistent owner-scoped throttles are REQUIRED for every action that
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
-   const throttleAction=action==="connect-mainnet-readonly"?"connect":action;
+   const throttleAction=action==="connect-mainnet-readonly"?"connect":
+    action==="preview-mainnet-pilot"?"preview":action==="execute-mainnet-pilot"?"submit":action;
    if(typeof throttleAction==="string"&&
       ["connect","quote","balance","preview","submit","reconcile"].includes(throttleAction)){
     const allowed=await limitChartsExchangeAction(owner.id,throttleAction);
@@ -102,6 +104,9 @@ export const Route=createFileRoute("/api/charts-live")({
     return reply(result,status);
    }
    if(action==="connect"){
+    if(body["mode"]==="testnet"&&!chartsTestnetOperatorAccess(owner.id))
+     return reply({ok:false,code:"TESTNET_OPERATOR_REQUIRED"},403);
+
     const venue=body["venue"],mode=body["mode"],c=body["credentials"];
     // This execution connection accepts Testnet keys only. Mainnet
     // has a separate read-only action which never enrolls a trading key.
@@ -127,6 +132,20 @@ export const Route=createFileRoute("/api/charts-live")({
    const accountId=body["accountId"];
    if(typeof accountId!=="string")
     return reply({ok:false,code:"ACCOUNT_REQUIRED"},400);
+   if(action==="preview-mainnet-pilot"||action==="execute-mainnet-pilot"){
+    const approvalId=body["approvalId"];
+    if(typeof approvalId!=="string"||Object.keys(body).some(key=>
+     !["action","accountId","approvalId","confirmation"].includes(key)))
+     return reply({ok:false,code:"SPOT_PILOT_APPROVAL_REQUIRED"},400);
+    if(action==="preview-mainnet-pilot"){
+     const result=await previewChartsApprovedSpotPilot(owner.id,accountId,approvalId);
+     return reply(result,result.ok?200:409);
+    }
+    const confirmation=body["confirmation"];
+    if(typeof confirmation!=="string")return reply({ok:false,code:"SPOT_PILOT_CONFIRMATION_REQUIRED"},400);
+    const result=await executeChartsApprovedSpotPilot(owner.id,accountId,approvalId,confirmation);
+    return reply(result,result.ok?200:result.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?202:409);
+   }
    if(action==="pause"){
     const result=await pauseChartsExchange(owner.id,accountId);
     return reply(result,result.ok?200:403);
@@ -135,6 +154,8 @@ export const Route=createFileRoute("/api/charts-live")({
     const result=await revokeChartsExchange(owner.id,accountId);
     return reply(result,result.ok?200:409);
    }
+   if((action==="quote"||action==="balance")&&!chartsTestnetOperatorAccess(owner.id))
+    return reply({ok:false,code:"TESTNET_OPERATOR_REQUIRED"},403);
    if(action==="quote"){
     const result=await quoteChartsSpot(owner.id,accountId,body["symbol"],body["side"]);
     return reply(result,result.ok?200:503);
@@ -153,6 +174,7 @@ export const Route=createFileRoute("/api/charts-live")({
     if(!intent||typeof intent!=="object"||Array.isArray(intent)||
        (intent as Record<string,unknown>)["mode"]!=="testnet")
      return reply({ok:false,code:"LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY"},403);
+    if(!chartsTestnetOperatorAccess(owner.id))return reply({ok:false,code:"TESTNET_OPERATOR_REQUIRED"},403);
     const result=action==="preview"?
      await previewChartsSpotIntent(owner.id,accountId,body["intent"]):
      await submitChartsSpotIntent(owner.id,accountId,body["intent"]);

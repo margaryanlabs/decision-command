@@ -38,15 +38,32 @@ const fixtures = {
     { code: "0", data: [{ details: [] }] }] },
 };
 
-function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200 } = {}) {
+function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
+ testnetFlag = false, testnetOwners = "" } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
+  const vaultKey = crypto.randomBytes(32);
   let row = databaseRow;
+  if (pilot) {
+    const nonce = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", vaultKey, nonce);
+    cipher.setAAD(Buffer.from("VETO_CHARTS_SPOT_V1:" + owner + ":binance:live"));
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(credential)), cipher.final()]);
+    row = { id: accountId, owner_id: owner, mode: "live", venue: "binance", status: "LIVE_APPROVED",
+      credential_fingerprint: "fixture-fingerprint",
+      encrypted_credentials: Buffer.concat([Buffer.from([1]), nonce, cipher.getAuthTag(), encrypted]).toString("base64") };
+  }
   const db = {
     rpc(name, params) {
       calls.push(["rpc", name, params]);
-      return { data: rate, error: null };
+      const pilotResult = {
+        vc_live_read_binance_spot_pilot: pilot,
+        vc_live_prepare_spot_pilot_order: "RESERVED_FOR_PILOT",
+        vc_live_claim_binance_spot_pilot: claimResult,
+        vc_live_apply_order_observation: "UPDATED",
+      };
+      return { data: Object.hasOwn(pilotResult, name) ? pilotResult[name] : rate, error: null };
     },
     from(table) {
       assert.equal(table, "vc_live_exchange_accounts");
@@ -59,7 +76,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         update(value) { write = value; operation = "update"; return chain; },
         maybeSingle() {
           if (!write) {
-            assert.deepEqual(filters, { owner_id: owner, venue, mode: "live" });
+            assert.deepEqual(filters, pilot ? { owner_id: owner, id: accountId } : { owner_id: owner, venue, mode: "live" });
             return { data: row, error: null };
           }
           calls.push([operation, write, filters]);
@@ -73,14 +90,26 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     },
   };
   const apiSecret = "serviceRoleFixtureValue123456";
-  const vaultKey = crypto.randomBytes(32);
   const worker = load("src/lib/veto-charts-live-execution.server.ts", {
     "@tanstack/react-start/server-only": {},
     "node:crypto": crypto,
     "./veto-charts-billing.server": { chartsServiceClient: () => db, chartsServiceReady: () => true },
     "./veto-charts-auth.server": { vetoChartsOwnerStorageConfig: () => ({ secret: apiSecret }) },
-    "../domain/veto-charts-live-policy": {},
+    "../domain/veto-charts-live-policy": {
+      liveTradingHostEnabled: (mode) => mode === "live" ? !!pilot : testnetFlag,
+      admitSpotLimitOrder: (intent) => ({ ok: true, intent, notionalUsdt: 10 }),
+    },
     "./veto-charts-spot-venues.server": {
+      fetchSpotQuote: async () => ({ bid: 9999, ask: 10001, observedAt: Date.now() }),
+      fetchSpotVenueRules: async () => ({ observedAt: Date.now() }),
+      fetchSpotAvailableFunds: async () => ({ observedAt: Date.now() }),
+      verifySpotCredentials: async (_, mode, keys) => {
+        assert.equal(mode, "live"); assert.deepEqual(keys, credential); return true;
+      },
+      submitClaimedBinanceSpotPilot: async (intent) => {
+        calls.push(["POST", intent]);
+        return { state: outboundState, exchangeOrderId: outboundState === "UNKNOWN" ? null : "venue-order-1" };
+      },
       probeMainnetReadOnlyAccount: (target, submittedKeys, id) => probeMainnetReadOnlyAccount(target, submittedKeys, id, async (address, init) => {
         const request = new URL(address);
         assert.equal(target, venue);
@@ -97,10 +126,11 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         return Response.json(index === 0 && permissionFixture ? permissionFixture : scenario.reads[index]);
       }),
     },
-    "../domain/veto-charts-spot-venue-rules": {}, "../domain/veto-charts-spot-funds": {},
+    "../domain/veto-charts-spot-venue-rules": { assessSpotVenueRules:()=>({ok:true}) },
+    "../domain/veto-charts-spot-funds": { assessSpotAvailableFunds:()=>({ok:true}) },
     "../domain/veto-charts-spot-order-state": {}, "../domain/veto-charts-spot-order-suggestion": {},
     "../domain/veto-charts-ledger-observation": {}, "../domain/veto-charts-pending-ledger": {},
-  }, { VETO_CHARTS_SUPABASE_SECRET_KEY: apiSecret,
+  }, { VETO_CHARTS_SUPABASE_SECRET_KEY: apiSecret,VETO_CHARTS_TESTNET_OPERATOR_IDS:testnetOwners,
     ...(vault ? { VETO_CHARTS_EXCHANGE_VAULT_KEY_B64: vaultKey.toString("base64") } : {}) });
   const { Route } = load("src/routes/api.charts-live.ts", {
     "@tanstack/react-router": { createFileRoute: () => (route) => route },
@@ -111,9 +141,10 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
   const post = (body = {}, { token = true, origin = "https://example.com" } = {}) =>
     Route.server.handlers.POST({ request: new Request("https://example.com/api/charts-live", {
       method: "POST", headers: { "Content-Type": "application/json", origin, ...(token ? { Authorization: "Bearer fixture" } : {}) },
-      body: JSON.stringify({ action: "connect-mainnet-readonly", venue, accountUid: uid, ...keys, ...body }),
+      body: JSON.stringify(body.action?.includes("mainnet-pilot") ? body :
+        { action: "connect-mainnet-readonly", venue, accountUid: uid, ...keys, ...body }),
     }) });
-  return { post, calls, vaultKey, keys };
+  return { post, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
 }
 
 for (const venue of Object.keys(fixtures)) {
@@ -168,4 +199,65 @@ test("only a revoked Mainnet connection can be re-enrolled and a concurrent chan
   status: "REVOKED", updated_at: row.updated_at, credential_fingerprint: row.credential_fingerprint });
  const concurrent = setup({ databaseRow: row, race: true });
  assert.equal((await concurrent.post()).status, 503);
+});
+
+
+const pilotApprovalId = "33333333-3333-4333-8333-333333333333";
+const pilotRequest = { accountId, approvalId: pilotApprovalId };
+const pilotOrder = () => ({
+  venue:"binance",mode:"live",symbol:"BTCUSDT",side:"BUY",quantity:"0.001",limitPrice:"10000",
+  clientOrderId:"veto_pilotfixture",decisionId:"44444444-4444-4444-8444-444444444444",
+  expiresAt:new Date(Date.now()+60_000).toISOString(),
+});
+
+test("ordinary account has no sandbox access; both operator allowlist and server flag are required", async () => {
+  const ordinary=setup({testnetFlag:true});
+  assert.equal((await (await ordinary.post({action:"connect",mode:"testnet"})).json()).code,"TESTNET_OPERATOR_REQUIRED");
+  assert.equal((await (await ordinary.post({action:"quote",accountId})).json()).code,"TESTNET_OPERATOR_REQUIRED");
+  assert.equal(ordinary.operatorAccess(owner),false);
+  assert.equal(setup({testnetOwners:owner}).operatorAccess(owner),false);
+  assert.equal(setup({testnetFlag:true,testnetOwners:owner}).operatorAccess(owner),true);
+});
+
+test("Binance pilot requires a matching preview and a committed claim before a single provider POST", async () => {
+  const order=pilotOrder();
+  const {post,calls}=setup({pilot:order});
+  const reviewed=await post({action:"preview-mainnet-pilot",...pilotRequest});
+  assert.equal(reviewed.status,200);
+  const {pilot}=await reviewed.json();
+  assert.equal(pilot.quantity,"0.001");
+  const command={action:"execute-mainnet-pilot",...pilotRequest,confirmation:pilot.confirmation};
+  assert.equal(await (await post({...command,quantity:"1"})).json().then(x=>x.code),"SPOT_PILOT_APPROVAL_REQUIRED");
+  order.quantity="0.002";
+  assert.equal(await (await post(command)).json().then(x=>x.code),"SPOT_PILOT_CONFIRMATION_MISMATCH");
+  order.quantity="0.001";
+  assert.equal(calls.filter(c=>c[0]==="POST").length,0);
+  const response=await post(command);
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).filled,false);
+  const relevant=calls.filter(c=>c[0]==="POST"||["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","vc_live_apply_order_observation"].includes(c[1]));
+  assert.deepEqual(relevant.map(c=>c[0]==="POST"?c[0]:c[1]),
+    ["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","POST","vc_live_apply_order_observation"]);
+  assert.equal(relevant[1][2].p_intent.quantity,"0.001");
+});
+
+test("pilot execution stays closed without release and denied claims never reach a venue", async () => {
+  assert.equal(await (await setup().post({action:"execute-mainnet-pilot",...pilotRequest,confirmation:"dead"})).json().then(x=>x.code),
+    "MAINNET_PILOT_DISABLED_OR_INVALID");
+  const {post,calls}=setup({pilot:pilotOrder(),claimResult:"ORDER_ALREADY_DISPATCHED_OR_TERMINAL"});
+  const {pilot}=await (await post({action:"preview-mainnet-pilot",...pilotRequest})).json();
+  const denied=await post({action:"execute-mainnet-pilot",...pilotRequest,confirmation:pilot.confirmation});
+  assert.equal(denied.status,409);
+  assert.equal(calls.filter(c=>c[0]==="POST").length,0);
+});
+
+test("ambiguous Mainnet acknowledgement is persisted as unknown with the same order ID", async () => {
+  const {post,calls}=setup({pilot:pilotOrder(),outboundState:"UNKNOWN"});
+  const {pilot}=await (await post({action:"preview-mainnet-pilot",...pilotRequest})).json();
+  const result=await post({action:"execute-mainnet-pilot",...pilotRequest,confirmation:pilot.confirmation});
+  assert.equal(result.status,202);
+  const receipt=await result.json();
+  assert.equal(receipt.clientOrderId,pilot.clientOrderId);
+  assert.equal(calls.find(c=>c[1]==="vc_live_apply_order_observation")[2].p_state,"UNKNOWN");
+  assert.equal(calls.filter(c=>c[0]==="POST").length,1);
 });

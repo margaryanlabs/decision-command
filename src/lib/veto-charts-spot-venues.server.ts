@@ -2,6 +2,7 @@ import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
 import {isIP} from "node:net";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
+import {liveTradingHostEnabled} from "../domain/veto-charts-live-policy.ts";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
 import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state.ts";
 import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/veto-charts-spot-order-create-outcome.ts";
@@ -188,6 +189,21 @@ export async function submitSpotIocLimit(
  // This adapter belongs to the existing spot workflow. A future Mainnet
  // dispatcher must require an admitted order and a separate release authority.
  if(intent.mode!=="testnet")throw Error("MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY");
+ return submitSpotIocToVenue(intent,credentials,fetcher);
+}
+
+/** Used only by the server pilot workflow after consuming a database claim. */
+export async function submitClaimedBinanceSpotPilot(
+ intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
+):Promise<ExchangeAck>{
+ if(intent.mode!=="live"||intent.venue!=="binance"||!liveTradingHostEnabled("live"))
+  throw Error("MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY");
+ return submitSpotIocToVenue(intent,credentials,fetcher);
+}
+
+async function submitSpotIocToVenue(
+ intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher,
+):Promise<ExchangeAck>{
  const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId}=intent;
  let path:string;let payload:Record<string,string>;
  if(venue==="binance"){
@@ -344,13 +360,16 @@ export async function verifySpotCredentials(
    if(mode==="live"){
     const p=await privateRequest(venue,mode,credentials,"GET",
      "/sapi/v1/account/apiRestrictions",{},fetcher);
-    if(p["enableReading"]!==true||p["enableSpotAndMarginTrading"]!==true||
+    if(j["accountType"]!=="SPOT"||p["enableReading"]!==true||p["enableSpotAndMarginTrading"]!==true||
        p["ipRestrict"]!==true)return false;
     for(const flag of ["enableWithdrawals","enableInternalTransfer",
      "permitsUniversalTransfer","enableMargin","enableFutures",
-     "enableVanillaOptions","enablePortfolioMarginTrading"]){
+     "enableVanillaOptions","enableFixApiTrade","enablePortfolioMarginTrading"]){
       if(p[flag]!==false)return false;
     }
+    if(Object.entries(p).some(([flag,value])=>
+     /^(enable|permit)/.test(flag)&&!["enableReading","enableFixReadOnly","enableSpotAndMarginTrading"].includes(flag)&&value!==false))
+     return false;
    }
    return true;
   }

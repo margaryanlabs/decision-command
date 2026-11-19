@@ -41,7 +41,7 @@ test("V202 200-pending cap is visibly incomplete rather than a false all-clear",
 });
 
 test("V202 backend orders are explicitly owner scoped and UI can paginate",()=>{
- assert.match(server,/\.eq\("owner_id",ownerId\)\.eq\("mode","testnet"\)/);
+ assert.match(server,/\.eq\("owner_id",ownerId\)/);
  assert.match(server,/\.in\("state",\[\.\.\.PENDING_EXCHANGE_STATES\]\)/);
  assert.match(server,/\.limit\(200\)/);
  assert.match(server,/mergeExchangeLedgerForDisplay/);

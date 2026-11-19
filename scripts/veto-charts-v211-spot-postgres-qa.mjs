@@ -382,6 +382,57 @@ try {
   await restarted.query("set role service_role");
   check("approval cannot be replayed after a session restart",
     await applied(restarted, prepareQuery, [ownerA, liveA, subsequentPilotA]), "PILOT_ALREADY_RESERVED");
+  const operator = await connect();
+  const claimant = await connect();
+  await claimant.query("set role service_role");
+  await operator.query(await read("supabase/charts-migrations/20261119210000_vc_binance_spot_pilot_claim.sql"));
+  await operator.query(await read("supabase/charts-migrations/20261119210000_vc_binance_spot_pilot_claim.sql"));
+  const pilotClaim = "select public.vc_live_claim_binance_spot_pilot($1,$2,$3,$4,$5) as result";
+  const pilotRead = "select public.vc_live_read_binance_spot_pilot($1,$2,$3) as result";
+  await assert.rejects(claimant.query("select * from vc_live_internal.spot_pilot_dispatch_claims"), {code:"42501"});
+  const untrusted = await connect();
+  await untrusted.query("set role authenticated");
+  await assert.rejects(untrusted.query(pilotClaim,[ownerA,liveA,subsequentPilotA,oldFingerprint,{}]), {code:"42501"});
+  check("Mainnet claim ticket and RPC are inaccessible to authenticated role",true,true);
+  check("existing reserve cannot dispatch on mismatched confirmed terms",
+    await applied(claimant,pilotClaim,[ownerA,liveA,subsequentPilotA,oldFingerprint,{}]),"SPOT_PILOT_APPROVAL_INVALID");
+  await assert.rejects(claimant.query("update public.vc_live_order_intents set state='DISPATCHING' where spot_pilot_approval_id=$1",[subsequentPilotA]),/MAINNET_DISPATCH_DISABLED/);
+  await applied(claimant,observe,[ownerA,"veto_subseq_pilot","REJECTED",null,null]);
+
+  const executionApproval = await approvePilot(operator,"veto_binance_exec");
+  const preview = await applied(claimant,pilotRead,[ownerA,liveA,executionApproval]);
+  check("pilot preview exposes exact symbol and no encrypted credentials",preview.symbol,"BTCUSDT");
+  check("wrong owner cannot read preview",await applied(claimant,pilotRead,[ownerB,liveA,executionApproval]),null);
+  const terms={...preview,expiresAt:Date.parse(preview.expiresAt)};
+  check("matching consent creates the Mainnet reserve",await applied(claimant,prepareQuery,[ownerA,liveA,executionApproval]),"RESERVED_FOR_PILOT");
+  check("claim is bound to exact terms, including price",
+    await applied(claimant,pilotClaim,[ownerA,liveA,executionApproval,oldFingerprint,{...terms,limitPrice:"10000"}]),"SPOT_PILOT_APPROVAL_INVALID");
+  check("different key cannot claim the approved spot order",
+    await applied(claimant,pilotClaim,[ownerA,liveA,executionApproval,newFingerprint,terms]),"EXCHANGE_KEY_CHANGED");
+
+  await claimant.query("begin");
+  check("one exact Binance Mainnet order receives durable dispatch authority",
+    await applied(claimant,pilotClaim,[ownerA,liveA,executionApproval,oldFingerprint,terms]),"CLAIMED");
+  const race=applied(restarted,pilotClaim,[ownerA,liveA,executionApproval,oldFingerprint,terms]);
+  await waitUntilBlocked(operator,restarted,claimant);
+  await claimant.query("commit");
+  check("concurrent claim cannot authorize a second send",await race,"ORDER_ALREADY_DISPATCHED_OR_TERMINAL");
+  check("claim permits immutable venue ACK",
+    await applied(claimant,observe,[ownerA,"veto_binance_exec","ACKNOWLEDGED","venue-order-1",null]),"UPDATED");
+  check("claim permits actual partial fill receipt",
+    await applied(claimant,observe,[ownerA,"veto_binance_exec","PARTIALLY_FILLED_CANCELLED","venue-order-1","0.0004"]),"UPDATED");
+  check("terminal state cannot be overwritten",
+    await applied(claimant,observe,[ownerA,"veto_binance_exec","UNKNOWN",null,null]),"ALREADY_TERMINAL");
+
+  const revoked = await approvePilot(operator,"veto_revoked_claim");
+  const revTerms=await applied(claimant,pilotRead,[ownerA,liveA,revoked]);
+  await applied(claimant,prepareQuery,[ownerA,liveA,revoked]);
+  await operator.query("begin");
+  await operator.query("update vc_live_internal.spot_pilot_approvals set revoked_at=clock_timestamp() where id=$1",[revoked]);
+  const revokedClaim=applied(claimant,pilotClaim,[ownerA,liveA,revoked,oldFingerprint,{...revTerms,expiresAt:Date.parse(revTerms.expiresAt)}]);
+  await waitUntilBlocked(restarted,claimant,operator);
+  await operator.query("commit");
+  check("revocation that commits before claim blocks dispatch",await revokedClaim,"SPOT_PILOT_APPROVAL_INVALID");
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));
