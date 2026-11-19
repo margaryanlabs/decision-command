@@ -112,3 +112,10 @@ export function liveTradingHostEnabled(mode:LiveMode):boolean{
          process.env["VETO_CHARTS_REAL_TRADING_ENABLED"]==="true" &&
          process.env["VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED"]==="true";
 }
+
+// A successful manual pilot does not certify continuous automated execution.
+const VETO_CHARTS_SPOT_AUTOMATION_CERTIFIED=false;
+export function liveSpotAutomationHostEnabled():boolean{
+ return VETO_CHARTS_SPOT_AUTOMATION_CERTIFIED&&liveTradingHostEnabled("live")&&
+  process.env["VETO_CHARTS_BINANCE_SPOT_AUTOMATION_ENABLED"]==="true";
+}

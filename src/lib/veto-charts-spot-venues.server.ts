@@ -9,7 +9,7 @@ import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/v
 import type {SpotAvailableFunds} from "../domain/veto-charts-spot-funds";
 
 export type ExchangeCredentials = {
-  apiKey:string; apiSecret:string; passphrase?:string;
+  apiKey:string; apiSecret:string; passphrase?:string; expectedAccountUid?:string;
 };
 export type ExchangeAck = {
   venue:LiveVenue; clientOrderId:string; exchangeOrderId:string|null;
@@ -360,7 +360,8 @@ export async function verifySpotCredentials(
    if(mode==="live"){
     const p=await privateRequest(venue,mode,credentials,"GET",
      "/sapi/v1/account/apiRestrictions",{},fetcher);
-    if(j["accountType"]!=="SPOT"||p["enableReading"]!==true||p["enableSpotAndMarginTrading"]!==true||
+    if((credentials.expectedAccountUid!==undefined&&mainnetAccountId(j["uid"])!==credentials.expectedAccountUid)||
+       j["accountType"]!=="SPOT"||p["enableReading"]!==true||p["enableSpotAndMarginTrading"]!==true||
        p["ipRestrict"]!==true)return false;
     for(const flag of ["enableWithdrawals","enableInternalTransfer",
      "permitsUniversalTransfer","enableMargin","enableFutures",

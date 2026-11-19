@@ -26,7 +26,9 @@ type ExecutionIncident={
 };
 type PilotPreview={symbol:string;side:"BUY"|"SELL";quantity:string;limitPrice:string;
  clientOrderId:string;expiresAt:number;confirmation:string};
-type ApiResult={ok:boolean;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
+type AutomationMandate={accountId:string;product:"veto"|"helix";symbol:string;
+ maxNotional:number;dailyNotional:number;status:"CONSENT_RECORDED"|"STOPPED"};
+type ApiResult={ok:boolean;enrollmentAvailable?:boolean;mandate?:AutomationMandate|null;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
  pendingHistoryTruncated?:boolean;testnetOperatorAccess?:boolean;mainnetPilotEnabled?:boolean;pilot?:PilotPreview;
  incidents?:ExecutionIncident[];
  account?:{id:string;status:string};clientOrderId?:string;
@@ -54,6 +56,10 @@ const CATALOG:CatalogEntry[]=[
  {id:"mexc",name:"MEXC",description:"Spot API",mark:"",ready:false,accent:"#4C9CFF",short:"MX"},
 ];
 const RU_ERRORS:Record<string,string>={
+ AUTOMATION_PRODUCT_ACCESS_REQUIRED:"Для HELIX Private требуется подтверждённое членство.",
+ AUTOMATION_ENROLLMENT_UNAVAILABLE:"Сервер ещё не открыл настройку автоторговли.",
+ AUTOMATION_STOP_UNAVAILABLE:"Отзыв согласия не подтверждён. Проверьте состояние подключения.",
+ INVALID_AUTOMATION_TERMS:"Укажите пару, допустимые лимиты и подтвердите согласие.",
  SPOT_PILOT_APPROVAL_NOT_AVAILABLE:"Допуск не найден, истёк или уже использован. Если отправка уже была, проверьте журнал.",
  SPOT_PILOT_CONFIRMATION_MISMATCH:"Параметры допуска изменились. Загрузите заявку заново.",
  MAINNET_TRADE_KEY_NOT_VERIFIED:"Биржа не подтвердила действующий ключ с разрешением Spot.",
@@ -157,11 +163,11 @@ const safeError=(v:unknown,ru:boolean)=>{
   code==="SERVICE_UNAVAILABLE"?"The exchange request is unavailable.":
   MAINNET_EN_ERRORS[code]??code.replaceAll("_"," ").toLowerCase();
 };
-async function requestExchange(body?:Record<string,unknown>):Promise<ApiResult>{
+async function requestExchange(body?:Record<string,unknown>,view?:"automation"):Promise<ApiResult>{
  if(!client)throw Error("AUTH_UNAVAILABLE");
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session?.access_token)throw Error("AUTH_REQUIRED");
- const response=await fetch("/api/charts-live",{
+ const response=await fetch(view==="automation"?"/api/charts-live?view=automation":"/api/charts-live",{
   method:body?"POST":"GET",credentials:"same-origin",cache:"no-store",
   headers:{"Authorization":"Bearer "+session.access_token,
    ...(body?{"Content-Type":"application/json"}:{})},
@@ -199,6 +205,13 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  const [panelOpen,setPanelOpen]=useState(false);
  const [connectionMode,setConnectionMode]=useState<"testnet"|"mainnet">("testnet");
  const [accountUid,setAccountUid]=useState("");
+ const [automation,setAutomation]=useState<ApiResult|null>(null);
+ const [enrollAutomation,setEnrollAutomation]=useState(false);
+ const [automationConsent,setAutomationConsent]=useState(false);
+ const [automationProduct,setAutomationProduct]=useState<"veto"|"helix">("veto");
+ const [automationSymbol,setAutomationSymbol]=useState("BTCUSDT");
+ const [automationOrderLimit,setAutomationOrderLimit]=useState("15");
+ const [automationDayLimit,setAutomationDayLimit]=useState("25");
  const [key,setKey]=useState("");
  const [secret,setSecret]=useState("");
  const [passphrase,setPassphrase]=useState("");
@@ -226,10 +239,13 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  const readyConnections=useMemo(()=>connections.filter(c=>c.mode==="testnet"&&c.status!=="REVOKED"),[connections]);
  const active=readyConnections.find(c=>c.id===accountId&&c.status==="TESTNET_ACTIVE")??null;
  const visible=CATALOG.filter(c=>c.id!=="hyperliquid"&&c.name.toLowerCase().includes(search.trim().toLowerCase()));
- const clearSensitive=()=>{setKey("");setSecret("");setPassphrase("");setAccountUid("");};
+ const clearSensitive=()=>{setKey("");setSecret("");setPassphrase("");setAccountUid("");setAutomationConsent(false);};
  const clearPreview=()=>{setPreview(null);setConfirm(false);setMarketQuote(null);};
  const refresh=useCallback(async()=>{
-  const result=await requestExchange();
+  const [result,automationStatus]=await Promise.all([
+   requestExchange(),requestExchange(undefined,"automation").catch(()=>null),
+  ]);
+  setAutomation(automationStatus?.ok?automationStatus:null);
   if(!result.ok)throw Error(result.code??"VAULT_UNAVAILABLE");
   const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&(c.mode==="testnet"||c.mode==="live"));
   setConnections(list);
@@ -257,13 +273,17 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  };
  const openVenue=(entry:CatalogEntry,mode:"testnet"|"mainnet"="testnet")=>{
   if(!entry.ready||(mode==="testnet"&&!sandbox))return;
-  setSelected(entry.id as Venue);setConnectionMode(mode);clearSensitive();setPanelOpen(true);setError("");setMessage("");
+  setSelected(entry.id as Venue);setConnectionMode(mode);setEnrollAutomation(false);clearSensitive();setPanelOpen(true);setError("");setMessage("");
  };
  const connect=()=>void perform(async()=>{
   try{
    if(!key||!secret||(isMainnet&&!accountUid)||(selected==="okx"&&!passphrase))
     throw Error("CREDENTIALS_REQUIRED");
-   const result=await requestExchange(isMainnet
+   const result=await requestExchange(isMainnet&&enrollAutomation
+    ?{action:"enroll-spot-automation",venue:selected,accountUid,apiKey:key,apiSecret:secret,
+      consent:automationConsent,product:automationProduct,symbol:automationSymbol,
+      maxNotional:Number(automationOrderLimit),dailyNotional:Number(automationDayLimit)}
+    :isMainnet
     ?{action:"connect-mainnet-readonly",venue:selected,accountUid,apiKey:key,apiSecret:secret,
       ...(selected==="okx"?{passphrase}:{})}
     :{action:"connect",venue:selected,mode:"testnet",
@@ -273,10 +293,19 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
    if(!result.ok)throw Error(result.code??"CONNECT_FAILED");
    await refresh();
    setPanelOpen(false);
-   setMessage(isMainnet
+   setMessage(enrollAutomation
+    ?t(ru,"Согласие сохранено. Ожидается допуск стратегии.","Consent saved. Strategy release pending.")
+    :isMainnet
     ?t(ru,selectedEntry.name+" Mainnet подключён для чтения.",selectedEntry.name+" Mainnet connected for reading.")
     :t(ru,"Тестовое подключение успешно сохранено.","Testnet connection saved."));
   }finally{clearSensitive();}
+ });
+ const stopAutomation=(id:string)=>void perform(async()=>{
+  const result=await requestExchange({action:"stop-spot-automation",accountId:id});
+  if(!result.ok)throw Error(result.code??"AUTOMATION_STOP_UNAVAILABLE");
+  await refresh();
+  setMessage(t(ru,"Согласие отозвано. Уже отправленные заявки остаются в журнале.",
+   "Consent revoked. Existing submissions remain in the order ledger."));
  });
  const pause=(id:string)=>void perform(async()=>{
   const r=await requestExchange({action:"pause",accountId:id});
@@ -455,15 +484,20 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
     </p>}
     <div className="vc-ex-account-list">{CATALOG.filter(entry=>entry.ready).map(entry=>{
      const connection=connections.find(c=>c.venue===entry.id&&c.mode==="live"&&c.status!=="REVOKED");
+     const mandate=automation?.mandate?.accountId===connection?.id?automation?.mandate:null;
      return <article className="vc-ex-account" key={entry.id} aria-label={entry.name+" Mainnet"} data-mainnet-venue={entry.id}>
       <VenueMark entry={entry}/>
       <div className="vc-ex-account-name">
        <strong>{entry.name} Mainnet</strong>
-       <small>{connection?.status==="LIVE_PENDING"?t(ru,"Ключ проверен · только чтение","Key verified · read only"):
+       <small>{mandate?.status==="CONSENT_RECORDED"?t(ru,"Согласие сохранено · статус исполнения не подтверждён","Consent saved · execution unverified"):
+        mandate?.status==="STOPPED"?t(ru,"Автоторговля остановлена","Automation stopped"):
+        connection?.status==="LIVE_PENDING"?t(ru,"Ключ проверен · только чтение","Key verified · read only"):
         connection?t(ru,"Подключение требует сверки","Connection requires review"):
         t(ru,"Проверка реального счёта","Real account verification")}</small>
       </div>
       <div className="vc-ex-account-actions">
+       {mandate?.status==="CONSENT_RECORDED"&&<button type="button" disabled={busy}
+        onClick={()=>stopAutomation(mandate.accountId)}><PauseCircle size={15}/>{t(ru,"Отозвать согласие","Revoke consent")}</button>}
        {connection
         ?<button type="button" className="vc-ex-quiet vc-ex-delete" disabled={busy||listState!=="ready"}
          aria-label={t(ru,"Удалить ","Remove ")+entry.name+" Mainnet"}
@@ -481,6 +515,18 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
        {t(ru,"Открыть наблюдение","Open observation")}</a></div>
      </article>}
     </div>
+   </section>
+   <section className="vc-ex-field-card" aria-label={t(ru,"Автоторговля Mainnet","Mainnet automation")}>
+    <header><strong>{t(ru,"Автоторговля Mainnet","Mainnet automation")} · Binance Spot</strong></header>
+    {automation?.mandate?<p>{automation.mandate.product==="helix"?"HELIX Private":"VETO Bots"} · {automation.mandate.symbol} ·
+     {t(ru," до"," up to")} {automation.mandate.maxNotional} USDT {t(ru,"на ордер","per order")} · {automation.mandate.dailyNotional} USDT {t(ru,"в сутки","per day")}</p>:
+     <p>{t(ru,"Выберите бота и лимиты. Сервер запрашивает отдельный допуск стратегии.",
+       "Choose your bot and limits. The server requires a strategy release.")}</p>}
+    {automation?.enrollmentAvailable&&!connections.some(c=>c.venue==="binance"&&c.mode==="live"&&c.status!=="REVOKED")?
+     <button type="button" className="vc-ex-refresh" disabled={busy||listState!=="ready"}
+      onClick={()=>{openVenue(CATALOG[0]!, "mainnet");setEnrollAutomation(true);}}>
+      <KeyRound size={15}/>{t(ru,"Настроить автоторговлю","Set up automation")}</button>:
+     !automation?.mandate&&<small>{t(ru,"Настройка торгового ключа пока недоступна.","Trading key enrollment is currently unavailable.")}</small>}
    </section>
    {pilotAccount&&<section className="vc-ex-field-card" aria-label="Binance Spot Pilot">
     <header><strong>Binance Spot Pilot · Mainnet</strong></header>
@@ -717,9 +763,11 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   {panelOpen&&(isMainnet||sandbox)&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
    <div className="vc-ex-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-modal-title">
     <header><div className="vc-ex-modal-venue"><VenueMark entry={selectedEntry}/><div>
-     <small>{isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
+     <small>{enrollAutomation?"MAINNET SPOT · AUTOMATION":isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
      <button type="button" onClick={()=>{setPanelOpen(false);clearSensitive();}} aria-label="Close"><X size={18}/></button></header>
-    <p>{isMainnet?t(ru,"Укажите UID счёта и отдельный ключ Mainnet. Разрешите только чтение и ограничьте доступ исходящими IP сервиса.",
+    <p>{enrollAutomation?t(ru,"Укажите UID и выделенный ключ Binance Mainnet с разрешением Spot. Ограничьте ключ IP сервиса.",
+      "Enter your UID and a dedicated Binance Mainnet key with Spot trading permission. Restrict it to the server IPs."):
+      isMainnet?t(ru,"Укажите UID счёта и отдельный ключ Mainnet. Разрешите только чтение и ограничьте доступ исходящими IP сервиса.",
       "Use your exchange account UID and a dedicated Mainnet key. Enable reading only and restrict access to the server outbound IP addresses."):
       t(ru,"Используйте API-ключ из Testnet.","Use an API key created in Testnet.")}</p>
     {!isMainnet&&chosenConnection&&<div className="vc-ex-existing">
@@ -743,12 +791,31 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
        autoComplete="new-password" spellCheck={false} maxLength={255}
        onChange={e=>setPassphrase(e.target.value)} placeholder="API passphrase"/></label>}
     </div>
+    {enrollAutomation&&<fieldset className="vc-ex-modal-fields vc-ex-mandate">
+     <legend>{t(ru,"Торговый мандат","Trading mandate")}</legend>
+     <label>{t(ru,"Бот","Bot")}<select value={automationProduct}
+      onChange={e=>setAutomationProduct(e.target.value==="helix"?"helix":"veto")}>
+      <option value="veto">VETO Bots</option><option value="helix">HELIX Private</option></select></label>
+     <label>{t(ru,"Пара","Market")}<select value={automationSymbol} onChange={e=>setAutomationSymbol(e.target.value)}>
+      {["BTCUSDT","ETHUSDT","SOLUSDT"].map(item=><option key={item}>{item}</option>)}</select></label>
+     <label>{t(ru,"На ордер, USDT","Per order, USDT")}<input type="number" inputMode="numeric" min={5} max={25}
+      value={automationOrderLimit} onChange={e=>setAutomationOrderLimit(e.target.value)}/></label>
+     <label>{t(ru,"В сутки, USDT","Per day, USDT")}<input type="number" inputMode="numeric" min={5} max={100}
+      value={automationDayLimit} onChange={e=>setAutomationDayLimit(e.target.value)}/></label>
+     <label className="vc-ex-consent"><span><input type="checkbox" checked={automationConsent} onChange={e=>setAutomationConsent(e.target.checked)}/>{" "}
+      {t(ru,"Разрешаю выбранному боту отправлять реальные заявки в этих пределах после серверного допуска.",
+       "I authorize this bot to place real orders within these limits after server approval.")}</span></label>
+    </fieldset>}
     <div className="vc-ex-modal-rules"><ShieldCheck size={17}/><span>
       {t(ru,"Сервер проверит ключ и сохранит его в отдельном зашифрованном хранилище Charts. Не выдавайте разрешения на вывод средств.",
        "Server will verify and encrypt the key in Charts-only storage. Disable exchange withdrawal privileges.")}</span></div>
     <button type="button" className="vc-ex-primary" disabled={busy||listState!=="ready"||
+      (enrollAutomation&&(!automationConsent||!Number.isInteger(Number(automationOrderLimit))||
+       Number(automationOrderLimit)<5||Number(automationOrderLimit)>25||!Number.isInteger(Number(automationDayLimit))||
+       Number(automationDayLimit)<Number(automationOrderLimit)||Number(automationDayLimit)>100))||
       key.length<8||secret.length<8||(isMainnet&&!/^[1-9][0-9]{0,19}$/.test(accountUid))||(selected==="okx"&&passphrase.length<4)}
      onClick={connect}><KeyRound size={16}/>{busy?t(ru,"Проверяем…","Verifying…"):
+      enrollAutomation?t(ru,"Проверить ключ и сохранить согласие","Verify key and save consent"):
       t(ru,"Проверить и подключить","Verify and connect")}</button>
     {error&&<p className="vc-ex-modal-warning" role="alert">{error}</p>}
     {listState!=="ready"&&<small className="vc-ex-modal-disabled">{t(ru,"Сначала нужен настроенный серверный vault.",

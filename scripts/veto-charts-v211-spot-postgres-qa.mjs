@@ -433,6 +433,80 @@ try {
   await waitUntilBlocked(restarted,claimant,operator);
   await operator.query("commit");
   check("revocation that commits before claim blocks dispatch",await revokedClaim,"SPOT_PILOT_APPROVAL_INVALID");
+  const automationMigration = await read("supabase/charts-migrations/20261119220000_vc_binance_spot_automation.sql");
+  await operator.query(automationMigration);
+  await operator.query(automationMigration);
+  const enroll = "select public.vc_live_enroll_binance_spot_automation($1,$2,$3,$4,$5,$6,$7) as result";
+  const authorize = "select public.vc_live_authorize_binance_spot_automation($1,$2,$3,$4,$5,$6,$7,$8) as result";
+  const stop = "select public.vc_live_stop_binance_spot_automation($1,$2) as result";
+  const readMandate = "select public.vc_live_read_binance_spot_automation($1) as result";
+  const ownerC = randomUUID();
+  await operator.query("insert into auth.users(id) values ($1)",[ownerC]);
+  const enrollment = [ownerC,changedCiphertext,newFingerprint,"veto","BTCUSDT",15,15];
+  await assert.rejects(untrusted.query(enroll,enrollment), {code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.spot_automation_mandates"), {code:"42501"});
+  check("invalid owner budget is rejected", (await applied(claimant,enroll,[...enrollment.slice(0,5),20,10])).code,"INVALID_AUTOMATION_TERMS");
+  const mandate = await applied(claimant,enroll,enrollment);
+  check("owner consent records a durable mandate",mandate.code,"CONSENT_RECORDED");
+  check("enrollment cannot replace a connected account", (await applied(claimant,enroll,enrollment)).code,"MAINNET_CONNECTION_EXISTS");
+  check("another owner cannot see or stop the mandate",await applied(restarted,stop,[ownerA,mandate.accountId]),false);
+  check("another owner cannot list the mandate",await applied(restarted,readMandate,[ownerA]),null);
+  const signal = (version="quant-1", id=randomUUID(), date=new Date(),symbol="BTCUSDT",size="0.001")=>
+   [mandate.accountId,version,id,date,symbol,"BUY",size,"10000"];
+  await assert.rejects(untrusted.query(authorize,signal()), {code:"42501"});
+  check("consent alone cannot authorize a trade",await applied(claimant,authorize,signal()),null);
+  await operator.query("update public.vc_live_exchange_accounts set status='LIVE_APPROVED' where id=$1",[mandate.accountId]);
+  check("approved account without an approved strategy cannot send",await applied(claimant,authorize,signal()),null);
+  await operator.query(`insert into vc_live_internal.spot_automation_releases
+   (mandate_id,strategy_version,account_updated_at,operator_ref,expires_at)
+   select $1,'quant-1',updated_at,'qa only',clock_timestamp()+interval '10 minutes'
+    from public.vc_live_exchange_accounts where id=$2`,[mandate.mandateId,mandate.accountId]);
+  check("wrong strategy release is rejected",await applied(claimant,authorize,signal("old")),null);
+  check("stale signal is rejected",await applied(claimant,authorize,signal("quant-1",randomUUID(),new Date(Date.now()-120000))),null);
+  check("wrong market is rejected",await applied(claimant,authorize,signal("quant-1",randomUUID(),new Date(),"ETHUSDT")),null);
+  check("wrong order sizing is rejected",await applied(claimant,authorize,signal("quant-1",randomUUID(),new Date(),"BTCUSDT","0.002")),null);
+  const event=signal();
+  const automatic = await applied(claimant,authorize,event);
+  check("released strategy obtains a unique approval without manual confirmation",automatic.ownerId,ownerC);
+  check("same strategy event cannot mint a second approval",await applied(restarted,authorize,event),null);
+  const autoRead=async approval=>{
+    const {automationMandateId,...autoTerms}=await applied(claimant,pilotRead,[ownerC,mandate.accountId,approval.approvalId]);
+    assert.equal(automationMandateId,mandate.mandateId);
+    return {...autoTerms,expiresAt:Date.parse(autoTerms.expiresAt)};
+  };
+  const sellFirst = signal();
+  sellFirst[5] = "SELL";
+  const sellApproval = await applied(claimant,authorize,sellFirst);
+  const sellTerms = await autoRead(sellApproval);
+  await applied(claimant,prepareQuery,[ownerC,mandate.accountId,sellApproval.approvalId]);
+  await assert.rejects(claimant.query(pilotClaim,[ownerC,mandate.accountId,sellApproval.approvalId,newFingerprint,sellTerms]),/AUTOMATION_POSITION_LIMIT/);
+  await applied(claimant,observe,[ownerC,sellTerms.clientOrderId,"REJECTED",null,null]);
+  check("automation cannot sell pre-existing exchange inventory",true,true);
+  const autoTerms=await autoRead(automatic);
+  const claimArgs=approval=>[ownerC,mandate.accountId,approval.approvalId];
+  check("automation reservation commits before dispatch",
+    await applied(claimant,prepareQuery,claimArgs(automatic)),"RESERVED_FOR_PILOT");
+  check("automation can claim after authorization",
+    await applied(claimant,pilotClaim,[...claimArgs(automatic),newFingerprint,autoTerms]),"CLAIMED");
+  await applied(claimant,observe,[ownerC,autoTerms.clientOrderId,"REJECTED",null,null]);
+  const overBudget = await applied(claimant,authorize,signal());
+  const overBudgetTerms=await autoRead(overBudget);
+  await applied(claimant,prepareQuery,claimArgs(overBudget));
+  await assert.rejects(claimant.query(pilotClaim,[...claimArgs(overBudget),newFingerprint,overBudgetTerms]),/AUTOMATION_DAILY_LIMIT/);
+  await applied(claimant,observe,[ownerC,overBudgetTerms.clientOrderId,"REJECTED",null,null]);
+  check("daily budget blocks dispatch at the transaction boundary",true,true);
+  const afterStop=await applied(claimant,authorize,signal());
+  const afterStopTerms=await autoRead(afterStop);
+  await applied(claimant,prepareQuery,claimArgs(afterStop));
+  await restarted.query("begin");
+  check("owner stops automation without touching private strategy release",await applied(restarted,stop,[ownerC,mandate.accountId]),true);
+  const stopRace=assert.rejects(claimant.query(pilotClaim,[...claimArgs(afterStop),newFingerprint,afterStopTerms]),/AUTOMATION_NOT_AUTHORIZED/);
+  await waitUntilBlocked(operator,claimant,restarted);
+  await restarted.query("commit");
+  await stopRace;
+  check("committed stop wins against an in-flight dispatch claim",true,true);
+  check("revoked consent survives a different database session",(await applied(claimant,readMandate,[ownerC])).status,"STOPPED");
+  check("stopped mandate rejects new strategy signals",await applied(claimant,authorize,signal()),null);
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));

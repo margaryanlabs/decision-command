@@ -3,7 +3,7 @@ import * as crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { probeMainnetReadOnlyAccount } from "../src/lib/veto-charts-spot-venues.server.ts";
+import { probeMainnetReadOnlyAccount, verifySpotCredentials } from "../src/lib/veto-charts-spot-venues.server.ts";
 
 const owner = "11111111-1111-4111-8111-111111111111";
 const accountId = "22222222-2222-4222-8222-222222222222";
@@ -39,17 +39,20 @@ const fixtures = {
 };
 
 function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
- testnetFlag = false, testnetOwners = "" } = {}) {
+ testnetFlag = false, testnetOwners = "", automation = false } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
+  const tradeCredentials=automation?{...credential,expectedAccountUid:uid}:credential;
+  let firstSignal=true;
+  const workerToken="worker_token_fixture_"+"w".repeat(55);
   const vaultKey = crypto.randomBytes(32);
   let row = databaseRow;
   if (pilot) {
     const nonce = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv("aes-256-gcm", vaultKey, nonce);
     cipher.setAAD(Buffer.from("VETO_CHARTS_SPOT_V1:" + owner + ":binance:live"));
-    const encrypted = Buffer.concat([cipher.update(JSON.stringify(credential)), cipher.final()]);
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(tradeCredentials)), cipher.final()]);
     row = { id: accountId, owner_id: owner, mode: "live", venue: "binance", status: "LIVE_APPROVED",
       credential_fingerprint: "fixture-fingerprint",
       encrypted_credentials: Buffer.concat([Buffer.from([1]), nonce, cipher.getAuthTag(), encrypted]).toString("base64") };
@@ -57,7 +60,14 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
   const db = {
     rpc(name, params) {
       calls.push(["rpc", name, params]);
+      if(name==="vc_live_authorize_binance_spot_automation"){
+        const allowed=firstSignal;
+        firstSignal=false;
+        return {data:allowed?{ownerId:owner,approvalId:pilotRequest.approvalId,product:"veto"}:null,error:null};
+      }
       const pilotResult = {
+        vc_live_enroll_binance_spot_automation:{code:"CONSENT_RECORDED",accountId,mandateId:owner},
+        vc_live_stop_binance_spot_automation:true,
         vc_live_read_binance_spot_pilot: pilot,
         vc_live_prepare_spot_pilot_order: "RESERVED_FOR_PILOT",
         vc_live_claim_binance_spot_pilot: claimResult,
@@ -96,6 +106,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     "./veto-charts-billing.server": { chartsServiceClient: () => db, chartsServiceReady: () => true },
     "./veto-charts-auth.server": { vetoChartsOwnerStorageConfig: () => ({ secret: apiSecret }) },
     "../domain/veto-charts-live-policy": {
+      liveSpotAutomationHostEnabled: () => automation,
       liveTradingHostEnabled: (mode) => mode === "live" ? !!pilot : testnetFlag,
       admitSpotLimitOrder: (intent) => ({ ok: true, intent, notionalUsdt: 10 }),
     },
@@ -104,7 +115,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
       fetchSpotVenueRules: async () => ({ observedAt: Date.now() }),
       fetchSpotAvailableFunds: async () => ({ observedAt: Date.now() }),
       verifySpotCredentials: async (_, mode, keys) => {
-        assert.equal(mode, "live"); assert.deepEqual(keys, credential); return true;
+        assert.equal(mode, "live"); assert.deepEqual(keys, tradeCredentials); return true;
       },
       submitClaimedBinanceSpotPilot: async (intent) => {
         calls.push(["POST", intent]);
@@ -144,7 +155,17 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
       body: JSON.stringify(body.action?.includes("mainnet-pilot") ? body :
         { action: "connect-mainnet-readonly", venue, accountUid: uid, ...keys, ...body }),
     }) });
-  return { post, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
+  const automationRoute=load("src/routes/api.charts-spot-automation.ts",{
+    "@tanstack/react-router":{createFileRoute:()=>route=>route},
+    "node:crypto":crypto,
+    "@/lib/veto-charts-live-execution.server":worker,
+  },{VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:workerToken});
+  const notifyWorker=(signal,{token=workerToken,origin}={})=>
+    automationRoute.Route.server.handlers.POST({request:new Request("https://example.com/api/charts-spot-automation",{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(origin?{origin}:{})},
+      body:JSON.stringify(signal),
+    })});
+  return { post, notifyWorker, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
 }
 
 for (const venue of Object.keys(fixtures)) {
@@ -260,4 +281,52 @@ test("ambiguous Mainnet acknowledgement is persisted as unknown with the same or
   assert.equal(receipt.clientOrderId,pilot.clientOrderId);
   assert.equal(calls.find(c=>c[1]==="vc_live_apply_order_observation")[2].p_state,"UNKNOWN");
   assert.equal(calls.filter(c=>c[0]==="POST").length,1);
+});
+
+
+test("Binance Spot trade key proves UID, IP restrictions and disallows transfers", async () => {
+ const trading={...perms,enableSpotAndMarginTrading:true};
+ const probe=(account,restrictions)=>verifySpotCredentials("binance","live",{...credential,expectedAccountUid:uid},
+  async (url,init)=>{
+   assert.equal(init.method,"GET");
+   assert.equal(new URL(url).origin,"https://api.binance.com");
+   return Response.json(new URL(url).pathname.endsWith("/account")?account:restrictions);
+  });
+ const account={canTrade:true,accountType:"SPOT",uid:Number(uid),balances:[]};
+ assert.equal(await probe(account,trading),true);
+ assert.equal(await probe({...account,uid:12345},trading),false);
+ for (const [flag,value] of [["ipRestrict",false],["enableSpotAndMarginTrading",false],["enableWithdrawals",true],["permitsUniversalTransfer",true]])
+  assert.equal(await probe(account,{...trading,[flag]:value}),false,flag);
+});
+
+const mandateForm={action:"enroll-spot-automation",consent:true,product:"veto",symbol:"BTCUSDT",
+ maxNotional:15,dailyNotional:20};
+test("owner consent without worker/release cannot send a real order", async ()=>{
+ const disabled=setup();
+ assert.equal((await disabled.post(mandateForm)).status,503);
+ const {post,calls}=setup({automation:true});
+ assert.equal((await post({...mandateForm,consent:false})).status,422);
+ assert.equal((await post(mandateForm,{token:false})).status,401);
+ assert.equal((await post(mandateForm)).status,201);
+ const enrollment=calls.find(c=>c[1]==="vc_live_enroll_binance_spot_automation")[2];
+ assert.equal(enrollment.p_owner_id,owner);
+ assert.equal(enrollment.p_max,15);
+ assert.ok(!JSON.stringify(enrollment).includes(credential.apiSecret));
+ assert.equal(calls.filter(c=>c[0]==="POST").length,0);
+ assert.equal((await post({action:"stop-spot-automation",accountId})).status,200);
+});
+
+test("only the authorized worker can send an admitted signal, without per-order browser confirmation", async ()=>{
+ const pilot={...pilotOrder(),automationMandateId:owner};
+ const {post,notifyWorker,calls}=setup({automation:true,pilot});
+ const signal={accountId,strategyVersion:"test-v1",decisionId:pilot.decisionId,
+  observedAt:Date.now(),symbol:pilot.symbol,side:pilot.side,quantity:pilot.quantity,limitPrice:pilot.limitPrice};
+ assert.equal((await post({action:"preview-mainnet-pilot",...pilotRequest})).status,409);
+ assert.equal((await notifyWorker(signal,{token:"fixture"})).status,404);
+ assert.equal((await notifyWorker(signal,{origin:"https://example.com"})).status,404);
+ assert.equal((await notifyWorker({...signal,observedAt:Date.now()-60_000})).status,409);
+ assert.equal((await notifyWorker(signal)).status,200);
+ assert.equal((await notifyWorker(signal)).status,409);
+ assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_binance_spot_pilot")
+  .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","POST"]);
 });

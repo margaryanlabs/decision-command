@@ -1,0 +1,53 @@
+import {createFileRoute} from "@tanstack/react-router";
+import {createHash,timingSafeEqual} from "node:crypto";
+import {chartsSpotAutomationReady,executeChartsSpotAutomationSignal} from "@/lib/veto-charts-live-execution.server";
+
+const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
+
+function hasWorkerAuthority(request:Request){
+ const secret=process.env["VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN"];
+ const auth=request.headers.get("authorization");
+ if(!secret||!/^[A-Za-z0-9_-]{48,256}$/.test(secret)||!auth||
+    !/^Bearer [A-Za-z0-9_-]{48,256}$/.test(auth)||
+    request.headers.has("origin")||request.headers.has("sec-fetch-site")||
+    (process.env["NODE_ENV"]==="production"&&new URL(request.url).protocol!=="https:"))return false;
+ return timingSafeEqual(createHash("sha256").update(secret).digest(),
+  createHash("sha256").update(auth.slice(7)).digest());
+}
+async function readSignal(request:Request){
+ if(request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase()!=="application/json")
+  return null;
+ const reader=request.body?.getReader();
+ if(!reader)return null;
+ const decoder=new TextDecoder("utf-8",{fatal:true});
+ let bytes=0,body="";
+ for(;;){
+  const {done,value}=await reader.read();
+  if(done)break;
+  bytes+=value.byteLength;
+  if(bytes>2048){await reader.cancel();return null;}
+  body+=decoder.decode(value,{stream:true});
+ }
+ const result:unknown=JSON.parse(body+decoder.decode());
+ return result&&typeof result==="object"&&!Array.isArray(result)?result as Record<string,unknown>:null;
+}
+
+// Worker-only ingress. Browser tokens and owner input cannot generate a decision.
+export const Route=createFileRoute("/api/charts-spot-automation")({
+ server:{handlers:{
+  POST:async({request})=>{
+   if(!hasWorkerAuthority(request)||!chartsSpotAutomationReady())
+    return Response.json({ok:false,code:"NOT_FOUND"},{status:404,headers});
+   let signal;
+   try{signal=await readSignal(request);}catch{signal=null;}
+   if(!signal)return Response.json({ok:false,code:"INVALID_AUTOMATION_SIGNAL"},{status:400,headers});
+   try{
+    const result=await executeChartsSpotAutomationSignal(signal);
+    const status=result.ok?200:result.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?202:409;
+    return Response.json(result,{status,headers});
+   }catch{
+    return Response.json({ok:false,code:"AUTOMATION_UNAVAILABLE"},{status:503,headers});
+   }
+  },
+ }},
+});

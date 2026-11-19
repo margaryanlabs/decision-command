@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,timingSafeEqual} from "node:crypto";
 import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
-import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
+import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,liveSpotAutomationHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
 import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,probeMainnetReadOnlyAccount,submitClaimedBinanceSpotPilot,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
@@ -89,6 +89,63 @@ export function chartsTestnetOperatorAccess(ownerId:string):boolean{
 }
 export function chartsTradingReady(mode:LiveMode){
  return available()&&liveTradingHostEnabled(mode);
+}
+export function chartsSpotAutomationReady(){
+ return available()&&liveSpotAutomationHostEnabled();
+}
+async function hasSpotAutomationProductAccess(ownerId:string,product:unknown){
+ if(product==="veto")return true;
+ if(product!=="helix")return false;
+ const {checkHelixPrivateAccess}=await import("./veto-helix-paid-access.server");
+ return await checkHelixPrivateAccess(ownerId)==="GRANTED";
+}
+export async function enrollChartsSpotAutomation(
+ ownerId:string,credentials:ExchangeCredentials,body:Record<string,unknown>,
+){
+ if(!safeId(ownerId)||!chartsSpotAutomationReady())
+  return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
+ const {consent,product,symbol,maxNotional,dailyNotional}=body;
+ if(consent!==true||(product!=="veto"&&product!=="helix")||
+    typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||
+    typeof maxNotional!=="number"||!Number.isInteger(maxNotional)||maxNotional<5||maxNotional>25||
+    typeof dailyNotional!=="number"||!Number.isInteger(dailyNotional)||dailyNotional<maxNotional||dailyNotional>100||
+    !credentials.expectedAccountUid||!/^[1-9][0-9]{0,19}$/.test(credentials.expectedAccountUid))
+  return {ok:false,code:"INVALID_AUTOMATION_TERMS"} as const;
+ try{
+  if(!await hasSpotAutomationProductAccess(ownerId,product))
+   return {ok:false,code:"AUTOMATION_PRODUCT_ACCESS_REQUIRED"} as const;
+  if(!await verifySpotCredentials("binance","live",credentials))
+   return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
+  const {data,error}=await db().rpc("vc_live_enroll_binance_spot_automation",{
+   p_owner_id:ownerId,p_ciphertext:encrypt(ownerId,"binance","live",credentials),
+   p_fingerprint:createHash("sha256").update(credentials.apiKey).digest("hex"),
+   p_product:product,p_symbol:symbol,p_max:maxNotional,p_daily:dailyNotional,
+  });
+  if(error||!data)return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
+  if(data.code==="MAINNET_CONNECTION_EXISTS")return {ok:false,code:data.code as "MAINNET_CONNECTION_EXISTS"} as const;
+  if(data.code!=="CONSENT_RECORDED"||!safeId(data.accountId)||!safeId(data.mandateId))
+   return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
+  return {ok:true,authorization:"CONSENT_RECORDED",accountId:data.accountId} as const;
+ }catch{return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;}
+}
+export async function stopChartsSpotAutomation(ownerId:string,accountId:string){
+ // Stop remains available even when release flags are disabled.
+ if(!available()||!safeId(ownerId)||!safeId(accountId))
+  return {ok:false,code:"AUTOMATION_STOP_UNAVAILABLE"} as const;
+ try{
+  const {data,error}=await db().rpc("vc_live_stop_binance_spot_automation",{
+   p_owner_id:ownerId,p_account_id:accountId,
+  });
+  return !error&&data===true?{ok:true} as const:{ok:false,code:"AUTOMATION_STOP_UNAVAILABLE"} as const;
+ }catch{return {ok:false,code:"AUTOMATION_STOP_UNAVAILABLE"} as const;}
+}
+export async function readChartsSpotAutomation(ownerId:string){
+ if(!available()||!safeId(ownerId))return {ok:false,code:"AUTOMATION_STATUS_UNAVAILABLE"} as const;
+ try{
+  const {data,error}=await db().rpc("vc_live_read_binance_spot_automation",{p_owner_id:ownerId});
+  return error?{ok:false,code:"AUTOMATION_STATUS_UNAVAILABLE"} as const:
+   {ok:true,enrollmentAvailable:chartsSpotAutomationReady(),mandate:data??null} as const;
+ }catch{return {ok:false,code:"AUTOMATION_STATUS_UNAVAILABLE"} as const;}
 }
 export async function connectChartsExchange(args:{
  ownerId:string;venue:LiveVenue;mode:LiveMode;credentials:ExchangeCredentials;
@@ -448,15 +505,21 @@ async function dispatchPreparedChartsSpot(
    p_client_order_id:intent.clientOrderId,
    p_credential_fingerprint:account.credential_fingerprint,
   });
-  if(result.error)throw Error("DISPATCH_CLAIM_UNAVAILABLE");
-  claim=String(result.data??"DISPATCH_CLAIM_UNKNOWN");
+  if(result.error){
+   const code=result.error.message;
+   if(result.error.code!=="23514"||
+      !["AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT"].includes(code))
+    throw Error("DISPATCH_CLAIM_UNAVAILABLE");
+   claim=code;
+  }else claim=String(result.data??"DISPATCH_CLAIM_UNKNOWN");
  }catch{
   return {ok:false,code:"DISPATCH_CLAIM_UNKNOWN_RECONCILE",
    clientOrderId:intent.clientOrderId} as const;
  }
  if(claim!=="CLAIMED"){
   if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED","SPOT_PILOT_APPROVAL_INVALID",
-      "UNRESOLVED_EXCHANGE_INCIDENT","PENDING_ORDER_RECONCILIATION_REQUIRED","DAILY_LIMIT"].includes(claim)){
+      "UNRESOLVED_EXCHANGE_INCIDENT","PENDING_ORDER_RECONCILIATION_REQUIRED","DAILY_LIMIT",
+      "AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT"].includes(claim)){
    const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
    if(!released)return {ok:false,code:"RESERVATION_RELEASE_UNCONFIRMED",
     clientOrderId:intent.clientOrderId} as const;
@@ -527,7 +590,7 @@ async function dispatchPreparedChartsSpot(
    clientOrderId:intent.clientOrderId} as const;
  }
 }
-async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,approvalId:string){
+async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,approvalId:string,automation=false){
  if(!safeId(ownerId)||!safeId(accountId)||!safeId(approvalId)||!chartsTradingReady("live"))
   return {ok:false,code:"MAINNET_PILOT_DISABLED_OR_INVALID"} as const;
  try{
@@ -538,6 +601,8 @@ async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,appr
    p_owner_id:ownerId,p_account_id:accountId,p_approval_id:approvalId,
   });
   if(error||!data||typeof data!=="object"||Array.isArray(data))
+   return {ok:false,code:"SPOT_PILOT_APPROVAL_NOT_AVAILABLE"} as const;
+  if(safeId(data.automationMandateId)!==automation)
    return {ok:false,code:"SPOT_PILOT_APPROVAL_NOT_AVAILABLE"} as const;
   const {venue,mode,symbol,side,quantity,limitPrice,clientOrderId,decisionId,expiresAt}=data;
   const expiry=typeof expiresAt==="string"?Date.parse(expiresAt):NaN;
@@ -583,6 +648,15 @@ export async function executeChartsApprovedSpotPilot(
   if(!/^[a-f0-9]{64}$/.test(confirmation)||!timingSafeEqual(
    Buffer.from(confirmation,"hex"),Buffer.from(pilotConfirmationToken(account,approvalId,intent,expiresAt),"hex"),
   ))return {ok:false,code:"SPOT_PILOT_CONFIRMATION_MISMATCH"} as const;
+ }catch{return {ok:false,code:"SPOT_PILOT_CONFIRMATION_MISMATCH"} as const;}
+ return executeCheckedBinanceSpotOrder(checked,approvalId);
+}
+async function executeCheckedBinanceSpotOrder(
+ checked:Extract<Awaited<ReturnType<typeof readApprovedBinanceSpotPilot>>,{ok:true}>,approvalId:string,
+){
+ const {account,intent,expiresAt}=checked;
+ const {owner_id:ownerId,id:accountId}=account;
+ try{
   if(!await verifySpotCredentials("binance","live",decrypt(account)))
    return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
   const {data,error}=await db().rpc("vc_live_prepare_spot_pilot_order",{
@@ -592,6 +666,33 @@ export async function executeChartsApprovedSpotPilot(
    return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;
  }catch{return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;}
  return dispatchPreparedChartsSpot(ownerId,accountId,account,intent,{approvalId,expiresAt});
+}
+export async function executeChartsSpotAutomationSignal(signal:Record<string,unknown>){
+ if(!chartsSpotAutomationReady())return {ok:false,code:"AUTOMATION_DISABLED"} as const;
+ const {accountId,strategyVersion,decisionId,observedAt,symbol,side,quantity,limitPrice}=signal;
+ const decimal=/^(?:0|[1-9][0-9]{0,11})(?:[.][0-9]{1,8})?$/;
+ if(!safeId(accountId)||!safeId(decisionId)||typeof strategyVersion!=="string"||
+    !/^[A-Za-z0-9._-]{1,80}$/.test(strategyVersion)||
+    typeof observedAt!=="number"||!Number.isSafeInteger(observedAt)||
+    observedAt>Date.now()||Date.now()-observedAt>30_000||
+    typeof symbol!=="string"||!["BTCUSDT","ETHUSDT","SOLUSDT"].includes(symbol)||
+    (side!=="BUY"&&side!=="SELL")||typeof quantity!=="string"||!decimal.test(quantity)||
+    typeof limitPrice!=="string"||!decimal.test(limitPrice))
+  return {ok:false,code:"INVALID_AUTOMATION_SIGNAL"} as const;
+ const {data,error}=await db().rpc("vc_live_authorize_binance_spot_automation",{
+  p_account_id:accountId,p_strategy_version:strategyVersion,p_decision_id:decisionId,
+  p_observed_at:new Date(observedAt).toISOString(),p_symbol:symbol,p_side:side,
+  p_quantity:quantity,p_limit_price:limitPrice,
+ });
+ if(error||!data||!safeId(data.ownerId)||!safeId(data.approvalId))
+  return {ok:false,code:"AUTOMATION_SIGNAL_NOT_ADMITTED"} as const;
+ if(!await hasSpotAutomationProductAccess(data.ownerId,data.product))
+  return {ok:false,code:"AUTOMATION_PRODUCT_ACCESS_REQUIRED"} as const;
+ const checked=await readApprovedBinanceSpotPilot(data.ownerId,accountId,data.approvalId,true);
+ if(!checked.ok)return checked;
+ if(!decrypt(checked.account).expectedAccountUid)
+  return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
+ return executeCheckedBinanceSpotOrder(checked,data.approvalId);
 }
 
 /** Persist immutable reconciliation anomaly and atomically halt all new orders

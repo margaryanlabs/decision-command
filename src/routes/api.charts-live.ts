@@ -6,6 +6,7 @@ import {
  quoteChartsSpot,chartsSpotBalance,revokeChartsExchange,
  limitChartsExchangeAction,chartsTestnetOperatorAccess,
  previewChartsApprovedSpotPilot,executeChartsApprovedSpotPilot,
+ enrollChartsSpotAutomation,readChartsSpotAutomation,stopChartsSpotAutomation,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
 
@@ -62,6 +63,10 @@ export const Route=createFileRoute("/api/charts-live")({
    const owner=await ownerId(request);
    if(owner.unavailable)return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);
    if(!owner.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
+   if(new URL(request.url).searchParams.get("view")==="automation"){
+    const result=await readChartsSpotAutomation(owner.id);
+    return reply(result,result.ok?200:503);
+   }
    const result=await listChartsExchanges(owner.id);
    return reply(result,result.ok?200:503);
   },
@@ -76,7 +81,7 @@ export const Route=createFileRoute("/api/charts-live")({
    // Persistent owner-scoped throttles are REQUIRED for every action that
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
-   const throttleAction=action==="connect-mainnet-readonly"?"connect":
+   const throttleAction=action==="connect-mainnet-readonly"||action==="enroll-spot-automation"?"connect":
     action==="preview-mainnet-pilot"?"preview":action==="execute-mainnet-pilot"?"submit":action;
    if(typeof throttleAction==="string"&&
       ["connect","quote","balance","preview","submit","reconcile"].includes(throttleAction)){
@@ -102,6 +107,17 @@ export const Route=createFileRoute("/api/charts-live")({
     const status=result.ok?201:result.code==="MAINNET_CONNECTION_EXISTS"?409:
      ["INVALID_INPUT","READ_ONLY_PERMISSION_REQUIRED","ACCOUNT_ID_MISMATCH"].includes(result.code)?422:503;
     return reply(result,status);
+   }
+   if(action==="enroll-spot-automation"){
+    const {venue,accountUid,apiKey,apiSecret}=body;
+    if(venue!=="binance"||typeof accountUid!=="string"||typeof apiKey!=="string"||
+       typeof apiSecret!=="string"||!/^[!-~]{8,255}$/.test(apiKey)||!/^[!-~]{8,255}$/.test(apiSecret))
+     return reply({ok:false,code:"INVALID_CREDENTIALS"},400);
+    const result=await enrollChartsSpotAutomation(owner.id,{
+     apiKey,apiSecret,expectedAccountUid:accountUid,
+    },body);
+    return reply(result,result.ok?201:result.code==="MAINNET_CONNECTION_EXISTS"?409:
+     result.code==="AUTOMATION_ENROLLMENT_UNAVAILABLE"?503:422);
    }
    if(action==="connect"){
     if(body["mode"]==="testnet"&&!chartsTestnetOperatorAccess(owner.id))
@@ -145,6 +161,10 @@ export const Route=createFileRoute("/api/charts-live")({
     if(typeof confirmation!=="string")return reply({ok:false,code:"SPOT_PILOT_CONFIRMATION_REQUIRED"},400);
     const result=await executeChartsApprovedSpotPilot(owner.id,accountId,approvalId,confirmation);
     return reply(result,result.ok?200:result.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?202:409);
+   }
+   if(action==="stop-spot-automation"){
+    const result=await stopChartsSpotAutomation(owner.id,accountId);
+    return reply(result,result.ok?200:409);
    }
    if(action==="pause"){
     const result=await pauseChartsExchange(owner.id,accountId);
