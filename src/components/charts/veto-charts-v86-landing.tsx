@@ -328,7 +328,7 @@ export function VetoChartsLanding(){
                 <div><small>WAIT</small><span>{ru?"Бот пропускает вход":"Bot skips the entry"}</span></div>
               </div>
             </div>
-            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/helix-private">{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/charts-bots?engine=helix">{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>

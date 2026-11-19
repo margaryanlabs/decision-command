@@ -6,10 +6,12 @@
  * Reads only authenticated Charts RLS data; missing production schema fails
  * transparently as NOT DEPLOYED. Does not connect to institutional Supabase.
  */
-import {useCallback,useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Activity,ArrowRight,Clock3,Database,FlaskConical,LockKeyhole,
   RefreshCw,Radar,ShieldCheck,ShieldAlert,Wallet,Workflow} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
+import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 import {HELIX_VENUES} from "@/domain/veto-helix-catalog";
 import "./veto-helix-command-center.css";
 
@@ -131,7 +133,7 @@ const copy={
     eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
     title:"Командный центр HELIX",desc:"Прозрачные наблюдения, состояние риска, решения и история. Только факты из защищённого журнала.",
     refresh:"Обновить",signIn:"Войдите в Charts по email, чтобы просматривать собственные исследовательские записи HELIX.",
-    unavailable:"HELIX Ledger ещё не опубликован в основной базе Charts. Режим просмотра готов; виртуальные результаты не подменяются демонстрационными.",
+    unavailable:"Не удалось подтвердить доступ к журналу HELIX. Попробуйте обновить.",
     empty:"У вашего аккаунта пока нет подтверждённых серверных Paper-запусков HELIX.",
     loading:"Проверяем собственный журнал HELIX…",
     paper:"VIRTUAL PAPER / NOT LIVE",fundingGate:"FUNDING / НЕ СВЕРЕН",basis:"Данные журнала",last:"Последнее наблюдение",
@@ -150,7 +152,7 @@ const copy={
     eyebrow:"VETO / HELIX PRIVATE / PAPER OBSERVATORY",
     title:"HELIX Command Center",desc:"Auditable observations, risk state, decisions and history. Verified owner-scoped journal data only.",
     refresh:"Refresh",signIn:"Sign in to Charts by email to view your own HELIX research records.",
-    unavailable:"The independent HELIX ledger is not published in the main Charts database. This view does not fabricate paper performance.",
+    unavailable:"Could not verify access to the HELIX ledger. Try refreshing.",
     empty:"No confirmed server HELIX Paper runs belong to this account yet.",
     loading:"Reading your HELIX journal…",
     paper:"VIRTUAL PAPER / NOT LIVE",fundingGate:"FUNDING / UNRECONCILED",basis:"Journal evidence",last:"Last observed",
@@ -184,42 +186,75 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
   const [boundRisk,setBoundRisk]=useState<BoundRiskView|null>(null);
   const [revision,setRevision]=useState(0);
   const [lastChecked,setLastChecked]=useState<number|null>(null);
+  const verifiedOwner=useRef<string|null>(null);
   const reload=useCallback(()=>setRevision(x=>x+1),[]);
   useEffect(()=>{
     let current=true;
+    let nextRead:number|undefined;
+    const clearLedger=()=>{
+      setRuns([]);setTicks([]);setInterventions([]);setFunding([]);
+      setBoundRisk(null);setLastChecked(null);
+    };
+    clearLedger();
+    const client=vetoChartsSupabase();
+    if(!client){setPhase("LEDGER_NOT_READY");return;}
+    const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+      if(event==="INITIAL_SESSION")return;
+      const incoming=session?.user.id??null;
+      if(event!=="SIGNED_OUT"&&vetoPaperSessionAction(verifiedOwner.current,event,incoming)==="KEEP")return;
+      current=false;
+      verifiedOwner.current=null;
+      clearLedger();
+      setSelected(null);
+      setPhase(event==="SIGNED_OUT"||!incoming?"SIGN_IN_REQUIRED":"LOADING");
+      window.clearTimeout(nextRead);
+      if(event!=="SIGNED_OUT"&&incoming)nextRead=window.setTimeout(reload,0);
+    });
     const load=async()=>{
-      setPhase("LOADING");setRuns([]);setTicks([]);setInterventions([]);setFunding([]);
-      setBoundRisk(null);
-      const client=vetoChartsSupabase();
-      if(!client){if(current)setPhase("LEDGER_NOT_READY");return;}
+      setPhase("LOADING");
       try{
-        const session=await client.auth.getUser();
+        const session=await withPaperReadDeadline(()=>client.auth.getUser(),8_000);
+        if(!current)return;
         const owner=session.data.user?.id;
-        if(session.error||!owner){if(current)setPhase("SIGN_IN_REQUIRED");return;}
-        const result=await client.from("vc_helix_paper_runs")
+        if(session.error||!owner){verifiedOwner.current=null;setPhase("SIGN_IN_REQUIRED");return;}
+        verifiedOwner.current=owner;
+        const result=await withPaperReadDeadline(signal=>client.from("vc_helix_paper_runs")
           .select("id,owner_user_id,symbol,status,sequence,last_exchange_at,updated_at,state_jsonb")
-          .eq("owner_user_id",owner).order("updated_at",{ascending:false}).limit(12);
+          .eq("owner_user_id",owner).order("updated_at",{ascending:false}).limit(12).abortSignal(signal),8_000);
         if(!current)return;
         if(result.error||!Array.isArray(result.data)){setPhase("LEDGER_NOT_READY");return;}
         const verified=result.data.map(x=>parseRun(x,owner)).filter((x):x is Run=>x!==null);
         if(verified.length!==result.data.length){setPhase("LEDGER_NOT_READY");return;}
-        setRuns(verified);
+        const confirmOwner=async()=>{
+          const confirmed=await withPaperReadDeadline(()=>client.auth.getUser(),8_000);
+          if(!current)return false;
+          if(confirmed.error||confirmed.data.user?.id!==owner){
+            verifiedOwner.current=null;
+            setSelected(null);
+            setPhase("SIGN_IN_REQUIRED");
+            return false;
+          }
+          return true;
+        };
         const active=verified.find(x=>x.id===selected)??verified[0];
-        if(!active){setSelected(null);setPhase("EMPTY");setLastChecked(Date.now());return;}
-        const [recent,actions,fundingRows,mandateRow]=await Promise.all([
+        if(!active){
+          if(await confirmOwner()&&current){setPhase("EMPTY");setLastChecked(Date.now());}
+          return;
+        }
+        const [recent,actions,fundingRows,mandateRow]=await withPaperReadDeadline(signal=>Promise.all([
           client.from("vc_helix_paper_ticks")
             .select("run_id,ordinal,captured_at,exchange_at,chain_hash,event_jsonb")
-            .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100),
+            .eq("run_id",active.id).order("ordinal",{ascending:false}).limit(100).abortSignal(signal),
           client.from("vc_helix_operator_actions")
             .select("id,run_id,action,previous_status,new_status,reason,recorded_at")
-            .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15),
+            .eq("run_id",active.id).order("recorded_at",{ascending:false}).limit(15).abortSignal(signal),
           client.from("vc_helix_paper_funding_events")
             .select("run_id,ordinal,event_id,funding_time,funding_rate,mark_price,modeled_cashflow_usd,source_sha256")
-            .eq("run_id",active.id).order("funding_time",{ascending:false}).limit(20),
+            .eq("run_id",active.id).order("funding_time",{ascending:false}).limit(20).abortSignal(signal),
           client.from("vc_helix_paper_risk_snapshots")
             .select("run_id,owner_user_id,mode,risk_per_trade_pct,daily_stop_pct,gross_exposure_pct,paper_only,leverage,protocol_version")
-            .eq("run_id",active.id).maybeSingle()
-        ]);
+            .eq("run_id",active.id).abortSignal(signal).maybeSingle()
+        ]),8_000);
         if(!current)return;
         if(recent.error||!Array.isArray(recent.data)||
           actions.error||!Array.isArray(actions.data)||
@@ -237,16 +272,22 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
         const activeMandate=mandateRow.data?
           parseBoundRisk(mandateRow.data,owner,active.id):null;
         if(mandateRow.data&&!activeMandate){setPhase("LEDGER_NOT_READY");return;}
-        setTicks(validated);setInterventions(audited);setFunding(settled);
+        if(!await confirmOwner()||!current)return;
+        setRuns(verified);setTicks(validated);setInterventions(audited);setFunding(settled);
         setBoundRisk(activeMandate);
-        setSelected(active.id);setPhase("LOADED");setLastChecked(Date.now());
+        setPhase("LOADED");setLastChecked(Date.now());
       }catch{if(current)setPhase("LEDGER_NOT_READY");}
     };
     void load();
     const every=window.setInterval(()=>{if(current)reload();},60_000);
-    return()=>{current=false;window.clearInterval(every);};
+    return()=>{
+      current=false;
+      subscription.unsubscribe();
+      window.clearTimeout(nextRead);
+      window.clearInterval(every);
+    };
   },[selected,revision,reload]);
-  const run=runs.find(x=>x.id===selected)??null;
+  const run=runs.find(x=>x.id===selected)??runs[0]??null;
   const state=run?.state_jsonb??null;
   const open=asRecord(state?.["open"]);
   const last=ticks[0]??null;
@@ -277,7 +318,7 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
       <p>{label}</p></div>:null}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
       {runs.length>1?<div className="vhc-run-picker" aria-label="HELIX runs">{runs.map(r=>
-        <button key={r["id"]} type="button" aria-pressed={selected===r["id"]}
+        <button key={r["id"]} type="button" aria-pressed={run.id===r["id"]}
           onClick={()=>setSelected(r["id"])}>{r["symbol"]} · {r["status"]} · {r["id"].slice(0,8)}</button>)}</div>:null}
       {showMetrics&&<div className="vhc-stats">
         <SignalMetric label={t.last} value={dateText(run.last_exchange_at,ru)}

@@ -23,14 +23,14 @@ test("HELIX Command Center reads authenticated Charts owner rows, never fake per
   assert.doesNotMatch(source,/placeOrder|executeOrder|localStorage|service_role|secretKey/);
   assert.doesNotMatch(source,/(?:MOCK_PNL|FAKE_PNL|SAMPLE_EQUITY|DUMMY_WIN_RATE)/);
 });
-test("HELIX read-only cockpit is reachable from own private collection",()=>{
+test("HELIX read-only cockpit is reachable through VETO Bots",()=>{
   const collection=code("src/components/charts/veto-helix-collection.tsx");
   const account=code("src/components/charts/veto-charts-account.tsx");
   const workspace=code("src/routes/helix-private.tsx");
   assert.match(collection,/href="\/helix-private"/);
   assert.match(workspace,/VetoHelixCommandCenter/);
   assert.match(workspace,/<Ledger ru=\{ru\} view=\{view\}\/>/);
-  assert.match(account,/<VetoHelixCollection/);
+  assert.match(account,/charts-bots\?engine=helix/);
   assert.match(account,/<VetoAutoPaperLive/);
   assert.match(workspace,/view === "exchanges"/);
   assert.match(workspace,/vc-money-helix-title/);

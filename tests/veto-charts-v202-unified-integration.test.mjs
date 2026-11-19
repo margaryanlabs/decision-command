@@ -4,10 +4,10 @@ import {readFileSync} from "node:fs";
 const read=(file)=>readFileSync(new URL(`../${file}`,import.meta.url),"utf8");
 test("V202 combines HELIX, Exchange Command and existing Paper",()=>{
  const account=read("src/components/charts/veto-charts-account.tsx");
- assert.match(account,/VetoHelixCollection/);
+ assert.match(account,/charts-bots\?engine=helix/);
  assert.match(account,/VetoChartsLiveTradingLab/);
  assert.match(account,/vc-helix-existing-paper/);
- assert.match(account,/vc-ex-bot-integration-cta/);
+ assert.match(account,/onOpenPaper=\{\(\)=>setTab\("bots"\)\}/);
  assert.match(account,/VetoAutoPaperLive/);
  assert.match(account,/member\?<VetoChartsLiveTradingLab/);
 });
