@@ -9,6 +9,7 @@ import {Activity,AlertCircle,ArrowRight,Check,CheckCircle2,ChevronDown,
  PlugZap,RefreshCw,Search,Shield,ShieldAlert,ShieldCheck,ShieldOff,Trash2,
  Wallet,Waypoints,X,FlaskConical} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {VetoChartsPerpetualPreview} from "./veto-charts-perpetual-preview";
 import "./veto-charts-live-trading-lab.css";
 
 type Venue="binance"|"bybit"|"okx";
@@ -28,7 +29,7 @@ type PilotPreview={symbol:string;side:"BUY"|"SELL";quantity:string;limitPrice:st
  clientOrderId:string;expiresAt:number;confirmation:string};
 type AutomationMandate={accountId:string;product:"veto"|"helix";symbol:string;
  maxNotional:number;dailyNotional:number;status:"CONSENT_RECORDED"|"STOPPED"};
-type ApiResult={ok:boolean;enrollmentAvailable?:boolean;mandate?:AutomationMandate|null;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
+type ApiResult={ok:boolean;tradingAuthorized?:false;enrollmentAvailable?:boolean;mandate?:AutomationMandate|null;code?:string;accounts?:Connection[];orders?:LedgerOrder[];
  pendingHistoryTruncated?:boolean;testnetOperatorAccess?:boolean;mainnetPilotEnabled?:boolean;pilot?:PilotPreview;
  incidents?:ExecutionIncident[];
  account?:{id:string;status:string};clientOrderId?:string;
@@ -528,6 +529,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
       <KeyRound size={15}/>{t(ru,"Настроить автоторговлю","Set up automation")}</button>:
      !automation?.mandate&&<small>{t(ru,"Настройка торгового ключа пока недоступна.","Trading key enrollment is currently unavailable.")}</small>}
    </section>
+   <VetoChartsPerpetualPreview ru={ru} connections={connections} request={requestExchange}/>
    {pilotAccount&&<section className="vc-ex-field-card" aria-label="Binance Spot Pilot">
     <header><strong>Binance Spot Pilot · Mainnet</strong></header>
     <label>{t(ru,"Код допуска оператора","Operator approval code")}

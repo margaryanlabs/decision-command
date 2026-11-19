@@ -5,6 +5,8 @@ import test from "node:test";
 import ts from "typescript";
 import { probeMainnetReadOnlyAccount, verifySpotCredentials } from "../src/lib/veto-charts-spot-venues.server.ts";
 
+import * as perpetualRisk from "../src/domain/veto-charts-perpetual-risk.ts";
+
 const owner = "11111111-1111-4111-8111-111111111111";
 const accountId = "22222222-2222-4222-8222-222222222222";
 const credential = { apiKey: "FixtureKey012345", apiSecret: "FixtureSecret543210" };
@@ -39,7 +41,7 @@ const fixtures = {
 };
 
 function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
- testnetFlag = false, testnetOwners = "", automation = false } = {}) {
+ testnetFlag = false, testnetOwners = "", automation = false, perpetualMarket, perpetualDataEnabled = true } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
@@ -137,11 +139,27 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         return Response.json(index === 0 && permissionFixture ? permissionFixture : scenario.reads[index]);
       }),
     },
+    "../domain/veto-charts-perpetual-risk.ts":perpetualRisk,
+    "./veto-charts-perpetual-markets.server.ts":{
+      async fetchPerpetualMarket(venue,base){
+        calls.push(["perpetual-market",venue,base]);
+        if(!perpetualMarket)throw Error("Fixture venue unavailable");
+        return {...perpetualMarket,observedAt:Date.now(),fundingObservedAt:Date.now()};
+      },
+      async fetchPerpetualTakerFee(market,account){
+        calls.push(["perpetual-fee",market.venue,account.venue]);
+        return "5.5";
+      },
+      async fetchPerpetualAccountSettings(){
+        return {positionMode:"ONE_WAY",marginMode:"ISOLATED",leverage:"2",autoAddMargin:false};
+      },
+    },
     "../domain/veto-charts-spot-venue-rules": { assessSpotVenueRules:()=>({ok:true}) },
     "../domain/veto-charts-spot-funds": { assessSpotAvailableFunds:()=>({ok:true}) },
     "../domain/veto-charts-spot-order-state": {}, "../domain/veto-charts-spot-order-suggestion": {},
     "../domain/veto-charts-ledger-observation": {}, "../domain/veto-charts-pending-ledger": {},
   }, { VETO_CHARTS_SUPABASE_SECRET_KEY: apiSecret,VETO_CHARTS_TESTNET_OPERATOR_IDS:testnetOwners,
+    VETO_CHART_DERIVATIVES_MULTIVENUE_ENABLED:perpetualDataEnabled?"true":"false",
     ...(vault ? { VETO_CHARTS_EXCHANGE_VAULT_KEY_B64: vaultKey.toString("base64") } : {}) });
   const { Route } = load("src/routes/api.charts-live.ts", {
     "@tanstack/react-router": { createFileRoute: () => (route) => route },
@@ -329,4 +347,33 @@ test("only the authorized worker can send an admitted signal, without per-order 
  assert.equal((await notifyWorker(signal)).status,409);
  assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_binance_spot_pilot")
   .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","POST"]);
+});
+
+
+test("futures preview validates auth, market approval and an owner-scoped connected fee account",async()=>{
+ const perpetualMarket={venue:"binance",base:"BTC",instrument:"BTCUSDT",settlement:"USDT",quoteCurrency:"USDT",
+  quantityUnit:"BASE",basePerUnit:"1",quantityStep:"0.001",minimumQuantity:"0.001",maximumQuantity:"100",
+  minimumNotional:"5",priceTick:"0.1",sizeDecimals:null,maximumLeverage:null,leverageStep:null,
+  markPrice:"100",fundingRate:"0.001"};
+ const marketQuery={action:"preview-perpetual",view:"market",venue:"binance",base:"BTC"};
+ const {post,calls}=setup({pilot:pilotOrder(),perpetualMarket});
+ assert.equal((await post(marketQuery,{token:false})).status,401);
+ const throttled=setup({perpetualMarket,rate:false});
+ assert.equal((await throttled.post(marketQuery)).status,429);
+ const disabled=setup({perpetualMarket,perpetualDataEnabled:false});
+ assert.equal((await (await disabled.post(marketQuery)).json()).code,"PERPETUAL_VENUE_DISABLED");
+ const market=await (await post(marketQuery)).json();
+ assert.equal(market.market.markPrice,"100");
+ assert.equal(market.tradingAuthorized,false);
+ const order={action:"preview-perpetual",venue:"binance",base:"BTC",side:"LONG",availableMargin:"100",
+  lossBudget:"10",stopPrice:"95",leverage:"2",exitSlippageBps:"0",fundingSettlements:2,accountId};
+ const valid=await (await post({...order,feeSource:"connected"})).json();
+ assert.equal(valid.ok,true);
+ assert.equal(valid.takerFeeBps,"5.5");
+ assert.equal(valid.accountSettings.leverage,"2");
+ assert.equal(valid.tradingAuthorized,false);
+ assert.equal((await (await post({...order,venue:"bybit",feeSource:"connected"})).json()).code,"PERPETUAL_ACCOUNT_UNAVAILABLE");
+ assert.equal(calls.filter(c=>c[0]==="perpetual-fee").length,1);
+ assert.equal(calls.filter(c=>c[0]==="POST").length,0);
+ assert.ok(calls.filter(c=>c[1]==="vc_live_rate_limit").every(c=>c[2].p_action==="quote"));
 });

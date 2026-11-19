@@ -6,7 +6,7 @@ import {
  quoteChartsSpot,chartsSpotBalance,revokeChartsExchange,
  limitChartsExchangeAction,chartsTestnetOperatorAccess,
  previewChartsApprovedSpotPilot,executeChartsApprovedSpotPilot,
- enrollChartsSpotAutomation,readChartsSpotAutomation,stopChartsSpotAutomation,
+ enrollChartsSpotAutomation,readChartsSpotAutomation,stopChartsSpotAutomation,previewChartsPerpetual,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
 
@@ -82,7 +82,7 @@ export const Route=createFileRoute("/api/charts-live")({
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
    const throttleAction=action==="connect-mainnet-readonly"||action==="enroll-spot-automation"?"connect":
-    action==="preview-mainnet-pilot"?"preview":action==="execute-mainnet-pilot"?"submit":action;
+    action==="preview-perpetual"?"quote":action==="preview-mainnet-pilot"?"preview":action==="execute-mainnet-pilot"?"submit":action;
    if(typeof throttleAction==="string"&&
       ["connect","quote","balance","preview","submit","reconcile"].includes(throttleAction)){
     const allowed=await limitChartsExchangeAction(owner.id,throttleAction);
@@ -144,6 +144,10 @@ export const Route=createFileRoute("/api/charts-live")({
     const result=await connectChartsExchange({
      ownerId:owner.id,venue:venue as LiveVenue,mode:mode as LiveMode,credentials});
     return reply(result,result.ok?201:503);
+   }
+   if(action==="preview-perpetual"){
+    const result=await previewChartsPerpetual(owner.id,body);
+    return reply(result,result.ok?200:result.code==="PERPETUAL_MARKET_UNAVAILABLE"?503:422);
    }
    const accountId=body["accountId"];
    if(typeof accountId!=="string")

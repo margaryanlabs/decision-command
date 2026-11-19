@@ -290,6 +290,74 @@ async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|n
   .eq("owner_id",ownerId).eq("id",accountId).maybeSingle();
  return error?null:data as AccountRow|null;
 }
+export async function previewChartsPerpetual(
+ ownerId:string,body:Record<string,unknown>,
+){
+ const {PERPETUAL_VENUES,PERPETUAL_BASES,PERPETUAL_MARKET_MAX_AGE_MS,PERPETUAL_FUNDING_MAX_AGE_MS,parsePerpetualDecimal,previewPerpetualPlan}=
+  await import("../domain/veto-charts-perpetual-risk.ts");
+ const {fetchPerpetualMarket,fetchPerpetualTakerFee,fetchPerpetualAccountSettings}=
+  await import("./veto-charts-perpetual-markets.server.ts");
+ type Market=Awaited<ReturnType<typeof fetchPerpetualMarket>>;
+ const reject=(code:string)=>({ok:false,code,tradingAuthorized:false} as const);
+ const {venue,base,side,availableMargin,lossBudget,stopPrice,leverage,exitSlippageBps,
+  fundingSettlements,feeSource,accountId,wallet}=body;
+ const validAmount=(x:unknown):x is string=>parsePerpetualDecimal(x)!==null;
+ if(!safeId(ownerId)||!PERPETUAL_VENUES.includes(venue as Market["venue"])||
+    !PERPETUAL_BASES.includes(base as Market["base"]))return reject("INVALID_PLAN");
+ if(venue!=="hyperliquid"&&process.env["VETO_CHART_DERIVATIVES_MULTIVENUE_ENABLED"]!=="true")
+  return reject("PERPETUAL_VENUE_DISABLED");
+ const loadMarket=()=>fetchPerpetualMarket(venue as Market["venue"],base as Market["base"]);
+ if(body["view"]==="market"){
+  try{
+   const market=await loadMarket();
+   const now=Date.now();
+   if(now-market.observedAt>PERPETUAL_MARKET_MAX_AGE_MS||
+      now-market.fundingObservedAt>PERPETUAL_FUNDING_MAX_AGE_MS)return reject("STALE_MARKET");
+   return {ok:true,tradingAuthorized:false,market} as const;
+  }catch{return reject("PERPETUAL_MARKET_UNAVAILABLE");}
+ }
+ if((side!=="LONG"&&side!=="SHORT")||
+    !validAmount(availableMargin)||!validAmount(lossBudget)||!validAmount(stopPrice)||
+    !validAmount(leverage)||!validAmount(exitSlippageBps)||typeof fundingSettlements!=="number"||
+    (feeSource!=="estimate"&&feeSource!=="connected"&&feeSource!=="wallet"))
+  return reject("INVALID_PLAN");
+ let feeAccount:Parameters<typeof fetchPerpetualTakerFee>[1]|undefined;
+ let takerFeeBps=body["takerFeeBps"];
+ if(feeSource==="estimate"&&!validAmount(takerFeeBps))return reject("INVALID_PLAN");
+ if(feeSource==="wallet"){
+  if(venue!=="hyperliquid"||typeof wallet!=="string"||!/^0x[0-9a-f]{40}$/i.test(wallet))
+   return reject("INVALID_WALLET");
+  feeAccount={venue,wallet};
+ }else if(feeSource==="connected"){
+  if(!safeId(accountId)||venue==="hyperliquid")return reject("PERPETUAL_ACCOUNT_UNAVAILABLE");
+  try{
+   const account=await readAccount(ownerId,accountId);
+   if(!account||account.mode!=="live"||account.venue!==venue||
+      !["LIVE_PENDING","LIVE_APPROVED"].includes(account.status))
+    return reject("PERPETUAL_ACCOUNT_UNAVAILABLE");
+   feeAccount={venue:account.venue,credentials:decrypt(account)};
+  }catch{return reject("PERPETUAL_ACCOUNT_UNAVAILABLE");}
+ }
+ let market:Market;
+ try{market=await loadMarket();}
+ catch{return reject("PERPETUAL_MARKET_UNAVAILABLE");}
+ let accountSettings:Awaited<ReturnType<typeof fetchPerpetualAccountSettings>>|null=null;
+ if(feeAccount){
+  try{
+   [takerFeeBps,accountSettings]=await Promise.all([
+    fetchPerpetualTakerFee(market,feeAccount),
+    fetchPerpetualAccountSettings(market,feeAccount).catch(()=>null),
+   ]);
+  }
+  catch{return reject("PERPETUAL_FEE_UNAVAILABLE");}
+ }
+ if(typeof takerFeeBps!=="string")return reject("INVALID_PLAN");
+ const preview=previewPerpetualPlan({side,availableMargin,lossBudget,stopPrice,leverage,
+  exitSlippageBps,fundingSettlements,takerFeeBps},market,Date.now());
+ return {...preview,venue:market.venue,instrument:market.instrument,
+  markPrice:market.markPrice,fundingRate:market.fundingRate,observedAt:market.observedAt,
+  settlement:market.settlement,feeSource,takerFeeBps,accountSettings};
+}
 export async function pauseChartsExchange(ownerId:string,accountId:string){
  if(!available()||!safeId(ownerId)||!safeId(accountId))
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
