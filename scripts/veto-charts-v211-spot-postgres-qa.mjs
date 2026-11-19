@@ -7,6 +7,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import {runPerpetualWorkerTick} from "../src/lib/veto-charts-perpetual-worker.server.ts";
+import {binance} from "../tests/helpers/veto-perpetual-venue-fixture.mjs";
 
 const bin = process.env.VETO_QA_POSTGRES_BIN;
 assert.ok(bin, "Set VETO_QA_POSTGRES_BIN to the directory containing initdb and postgres");
@@ -507,6 +509,86 @@ try {
   check("committed stop wins against an in-flight dispatch claim",true,true);
   check("revoked consent survives a different database session",(await applied(claimant,readMandate,[ownerC])).status,"STOPPED");
   check("stopped mandate rejects new strategy signals",await applied(claimant,authorize,signal()),null);
+  const futuresMigration=await read("supabase/charts-migrations/20261119230000_vc_perpetual_worker_ledger.sql");
+  await operator.query(futuresMigration);
+  await operator.query(futuresMigration);
+  const takePerp="select public.vc_perp_take_job() as result";
+  const updatePerp="select public.vc_perp_update_job($1,$2,$3,$4) as result";
+  await assert.rejects(untrusted.query(takePerp),{code:"42501"});
+  await assert.rejects(claimant.query("select 1 from vc_live_internal.perpetual_jobs"),{code:"42501"});
+  check("perpetual jobs are private",true,true);
+  const enqueuePerp=async(approved,id=randomUUID())=>{
+   await operator.query(`insert into vc_live_internal.perpetual_jobs
+    (id,owner_id,account_id,venue,base,decision_id,credential_fingerprint,account_version,side,action,
+     quantity,limit_price,stop_price,leverage,max_notional,max_loss,expires_at,dispatch_authorized)
+    select $1,owner_id,id,venue,'BTC',$1,credential_fingerprint,updated_at,'BUY','OPEN',
+     0.003,50000,49800,5,200,2,clock_timestamp()+interval '1 minute',$2
+    from public.vc_live_exchange_accounts where id=$3`,[id,approved,liveA]);
+   return id;
+  };
+  const perpetualStep=(client,job,step,body)=>applied(client,updatePerp,[job.id,job.leaseToken,step,body]);
+  const validWindow=()=>({validUntil:Date.now()+4000});
+  const shadowId=await enqueuePerp(false);
+  const shadow=await applied(claimant,takePerp,[]);
+  check("queue binds a stable client order identity",shadow.intent.clientId,shadowId.replaceAll("-",""));
+  check("shadow job cannot dispatch",await perpetualStep(claimant,shadow,"dispatch",validWindow()),false);
+  check("shadow risk receipt persists",await perpetualStep(claimant,shadow,"prepare",{state:"CHECKED",reason:"SHADOW_PREFLIGHT_PASSED"}),true);
+  await assert.rejects(enqueuePerp(false,shadowId),{code:"23505"});
+  check("duplicate decision id cannot re-enter",true,true);
+
+  await enqueuePerp(true);
+  const [leaseA,leaseB]=await Promise.all([applied(claimant,takePerp,[]),applied(restarted,takePerp,[])]);
+  const leased=leaseA??leaseB;
+  check("two workers receive only one lease",Number(Boolean(leaseA))+Number(Boolean(leaseB)),1);
+  check("expired evidence blocks dispatch",await perpetualStep(claimant,leased,"dispatch",{validUntil:Date.now()-1}),false);
+  check("dispatch is persisted before exchange request",await perpetualStep(claimant,leased,"dispatch",validWindow()),true);
+  check("same lease cannot claim a second send",await perpetualStep(claimant,leased,"dispatch",validWindow()),false);
+  await assert.rejects(enqueuePerp(true),{code:"23505"});
+  await assert.rejects(operator.query("update public.vc_live_exchange_accounts set encrypted_credentials='fixture-changed' where id=$1",[liveA]),/PERPETUAL_RECONCILIATION_REQUIRED/);
+  check("unsettled futures order blocks a new job and preserves the reconciliation key",true,true);
+  await operator.query("update vc_live_internal.perpetual_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[leased.id]);
+  const recovery=await applied(restarted,takePerp,[]);
+  check("a restarted process claims reconciliation only",recovery.state,"DISPATCHING");
+  check("the prior worker loses its lease",await perpetualStep(claimant,leased,"defer",{}),false);
+  check("the replacement worker cannot send again",await perpetualStep(restarted,recovery,"dispatch",validWindow()),false);
+  check("partial execution is durable",await perpetualStep(restarted,recovery,"observe",
+    {state:"PARTIAL",exchangeOrderId:"123",filled:"0.002"}),true);
+  await operator.query("update vc_live_internal.perpetual_jobs set next_poll=clock_timestamp() where id=$1",[leased.id]);
+  const secondRead=await applied(claimant,takePerp,[]);
+  check("a smaller fill is rejected",await perpetualStep(claimant,secondRead,"observe",
+    {state:"PARTIAL",exchangeOrderId:"123",filled:"0.001"}),false);
+  check("an order id mismatch is rejected",await perpetualStep(claimant,secondRead,"observe",
+    {state:"FILLED",exchangeOrderId:"124",filled:"0.003"}),false);
+  check("final partial close is persisted",await perpetualStep(claimant,secondRead,"observe",
+    {state:"PARTIAL_CANCELLED",exchangeOrderId:"123",filled:"0.002"}),true);
+  check("settled job is not eligible for a new lease",await applied(restarted,takePerp,[]),null);
+  // Execute the real worker against PostgreSQL and a simulated signed venue.
+  const jobId=await enqueuePerp(true);
+  let dispatchAttempts=0;
+  const workerTick=client=>runPerpetualWorkerTick({
+   enabled:true,
+   queue:{
+    take:()=>applied(client,takePerp,[]),
+    update:(job,step,payload)=>perpetualStep(client,job,step,payload),
+   },
+   async account(job){
+    assert.equal(job.ownerId,ownerA);
+    return {venue:"binance",credentials:{apiKey:"isolated-fixture-key",apiSecret:"isolated-fixture-secret"}};
+   },
+   async fetcher(url,init){
+    if(init.method==="POST"){
+     dispatchAttempts++;
+     const state=await applied(operator,"select state as result from vc_live_internal.perpetual_jobs where id=$1",[jobId]);
+     assert.equal(state,"DISPATCHING");
+     throw Error("simulated ambiguous venue response");
+    }
+    return binance(url,jobId.replaceAll("-",""));
+   },
+  });
+  check("worker persists unknown after the venue takes a request",await workerTick(claimant),"RECONCILIATION_PENDING");
+  await operator.query("update vc_live_internal.perpetual_jobs set next_poll=clock_timestamp() where id=$1",[jobId]);
+  check("a replacement worker resolves the original order after losing the ACK",await workerTick(restarted),"FILLED");
+  check("exactly one exchange POST across both worker sessions",dispatchAttempts,1);
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));

@@ -358,6 +358,38 @@ export async function previewChartsPerpetual(
   markPrice:market.markPrice,fundingRate:market.fundingRate,observedAt:market.observedAt,
   settlement:market.settlement,feeSource,takerFeeBps,accountSettings};
 }
+/** Only the authenticated scheduler calls this entry. Mainnet writes need a
+ * separate source-controlled certification after position/exit acceptance. */
+const PERPETUAL_EXECUTION_CERTIFIED=false;
+export async function tickChartsPerpetualWorker(){
+ if(!available())throw Error("PERPETUAL_QUEUE_UNAVAILABLE");
+ const {runPerpetualWorkerTick}=await import("./veto-charts-perpetual-worker.server.ts");
+ type Job=import("./veto-charts-perpetual-worker.server.ts").PerpetualJob;
+ return runPerpetualWorkerTick({
+  enabled:PERPETUAL_EXECUTION_CERTIFIED&&liveTradingHostEnabled("live"),
+  queue:{
+   async take(){
+    const {data,error}=await db().rpc("vc_perp_take_job");
+    if(error)throw Error("PERPETUAL_QUEUE_UNAVAILABLE");
+    return (data??null) as Job|null;
+   },
+   async update(job,step,payload){
+    const {data,error}=await db().rpc("vc_perp_update_job",{
+     p_id:job.id,p_lease:job.leaseToken,p_step:step,p_observation:payload,
+    });
+    if(error)throw Error("PERPETUAL_QUEUE_UPDATE_UNKNOWN");
+    return data===true;
+   },
+  },
+  async account(job){
+   const account=await readAccount(job.ownerId,job.accountId);
+   if(!account||account.venue!==job.venue||account.mode!=="live"||account.credential_fingerprint!==job.fingerprint||
+      (job.state==="CLAIMED"?!(account.status==="LIVE_PENDING"||account.status==="LIVE_APPROVED"):account.status==="REVOKED"))
+    return null;
+   return {venue:account.venue,credentials:decrypt(account)};
+  },
+ });
+}
 export async function pauseChartsExchange(ownerId:string,accountId:string){
  if(!available()||!safeId(ownerId)||!safeId(accountId))
   return {ok:false,code:"VAULT_UNAVAILABLE"} as const;

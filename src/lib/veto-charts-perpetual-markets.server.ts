@@ -41,11 +41,12 @@ function fundingSchedule(next:unknown,interval:unknown,at:number){
   };
 }
 
-async function readMarketJson(fetcher: Fetcher, url: string, body?: unknown, headers?: HeadersInit): Promise<unknown> {
+async function readMarketJson(fetcher: Fetcher, url: string, body?: unknown, headers?: HeadersInit, method?:"POST"): Promise<unknown> {
   const response = await fetcher(url, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6_000),
     ...(headers ? {headers} : {}),
-    ...(body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {}),
+    ...(method ? {method} : {}),
+    ...(body ? {method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body)} : {}),
   });
   if (!response.ok || !response.body) throw Error("VENUE_UNAVAILABLE");
   const maxBytes = 2_000_000;
@@ -201,9 +202,9 @@ export type PerpetualFeeAccount =
   | {venue:"binance"|"bybit"|"okx";credentials:ExchangeCredentials}
   | {venue:"hyperliquid";wallet:string};
 
-type CentralizedAccount=Extract<PerpetualFeeAccount,{credentials:ExchangeCredentials}>;
-function readPerpetualAccountJson(
-  account:CentralizedAccount,path:string,params:Record<string,string>,fetcher:Fetcher,
+export type CentralizedPerpetualAccount=Extract<PerpetualFeeAccount,{credentials:ExchangeCredentials}>;
+export function readPerpetualAccountJson(
+  account:CentralizedPerpetualAccount,path:string,params:Record<string,string>,fetcher:Fetcher,
 ){
   const {apiKey,apiSecret,passphrase}=account.credentials;
   const now=String(Date.now()), window="3000";
@@ -341,4 +342,30 @@ export async function fetchPerpetualAccountSettings(
   // OKX margin is selected per order. An isolated leverage setting alone
   // does not prove how any existing position is margined.
   return {...unknownSettings,positionMode:mode==="net_mode"?"ONE_WAY":mode==="long_short_mode"?"HEDGE":"UNVERIFIED"};
+}
+
+export function writePerpetualOrderJson(
+  account:CentralizedPerpetualAccount,params:Record<string,string|number|boolean>,fetcher:Fetcher,
+){
+  const {apiKey,apiSecret,passphrase}=account.credentials;
+  const now=String(Date.now()), window="3000";
+  if(account.venue==="binance"){
+    const query=new URLSearchParams(Object.entries(params).map(([key,value])=>[key,String(value)]));
+    query.set("timestamp",now);
+    query.set("recvWindow",window);
+    const signed=query.toString();
+    return readMarketJson(fetcher,"https://fapi.binance.com/fapi/v1/order?"+signed+"&signature="+signBinance(apiSecret,signed),
+      undefined,{"X-MBX-APIKEY":apiKey},"POST");
+  }
+  const body=JSON.stringify(params);
+  if(account.venue==="bybit")return readMarketJson(fetcher,"https://api.bybit.com/v5/order/create",params,{
+    "X-BAPI-API-KEY":apiKey,"X-BAPI-SIGN":signBybit(apiSecret,now,apiKey,window,body),
+    "X-BAPI-TIMESTAMP":now,"X-BAPI-RECV-WINDOW":window,
+  });
+  if(!passphrase)throw Error("VENUE_ACCOUNT_UNVERIFIED");
+  const timestamp=new Date(Number(now)).toISOString(), path="/api/v5/trade/order";
+  return readMarketJson(fetcher,"https://openapi.okx.com"+path,params,{
+    "OK-ACCESS-KEY":apiKey,"OK-ACCESS-PASSPHRASE":passphrase,"OK-ACCESS-TIMESTAMP":timestamp,
+    "OK-ACCESS-SIGN":signOkx(apiSecret,timestamp,"POST",path,body),
+  });
 }
