@@ -97,9 +97,10 @@ def submit(client, url, token, mandate, claimed, order, connect_db=connect):
                 "strategyVersion":mandate["strategy_version"],
             })
             body = response.json()
-            # 202 is explicitly an ambiguous exchange submission in the Charts contract.
-            acknowledged = response.status_code==200 and body.get("ok") is True
-            status,code = ("known","ACKNOWLEDGED") if acknowledged else ("reconcile","DISPATCH_REQUIRES_RECONCILIATION")
+            acknowledged = response.status_code==200 and isinstance(body,dict) and body.get("ok") is True
+            # Even a successful ACK has no terminal fill authority.
+            status = "reconcile"
+            code = "ACKNOWLEDGED_RECONCILE" if acknowledged else "DISPATCH_REQUIRES_RECONCILIATION"
         except (ValueError, httpx.HTTPError):
             status,code = "reconcile","DISPATCH_REQUIRES_RECONCILIATION"
     with connect_db() as conn:
@@ -107,7 +108,36 @@ def submit(client, url, token, mandate, claimed, order, connect_db=connect):
             update helix_execution.spot_decisions set disposition=%s,result_code=%s
             where id=%s and disposition='dispatch_claimed'
         """,(status,code,claimed["id"]))
-    return status == "known" and code == "ACKNOWLEDGED"
+    return code == "ACKNOWLEDGED_RECONCILE"
+
+
+def reconcile_pending(client, origin, token, connect_db=connect):
+    with connect_db() as conn:
+        jobs=conn.execute("""
+            select id,account_id from helix_execution.spot_decisions
+            where disposition in ('dispatch_claimed','reconcile')
+              and observed_at<clock_timestamp()-interval '60 seconds'
+            order by observed_at limit 25
+        """).fetchall()
+    for job in jobs:
+        try:
+            response=client.post(origin+"/api/charts-spot-automation?reconcile=1",
+                headers={"Authorization":"Bearer "+token},
+                json={"accountId":str(job["account_id"]),"decisionId":str(job["id"])})
+            response.raise_for_status()
+            payload=response.json()
+        except (httpx.HTTPError,ValueError):
+            continue
+        if not isinstance(payload,dict) or payload.get("ok") is not True or payload.get("terminal") is not True:
+            continue
+        state=payload.get("state")
+        if state not in {"FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"}:
+            continue
+        with connect_db() as conn:
+            conn.execute("""
+                update helix_execution.spot_decisions set disposition='known',result_code=%s
+                where id=%s and disposition in ('dispatch_claimed','reconcile')
+            """,("RECONCILED_"+state,job["id"]))
 
 
 def tick(client, origin, token, dispatch_enabled):
@@ -147,7 +177,8 @@ def main():
     origin = os.getenv("VETO_HELIX_SPOT_GATEWAY_ORIGIN","").rstrip("/")
     token = os.getenv("VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN","")
     enabled = os.getenv("VETO_HELIX_LIVE_DISPATCH_ALLOWED")=="true"
-    if enabled:
+    recovery = os.getenv("VETO_HELIX_RECOVERY_ENABLED")=="true"
+    if enabled or recovery:
         parsed = urlparse(origin)
         if parsed.scheme!="https" or not parsed.hostname or parsed.path or parsed.params or parsed.query or parsed.fragment or parsed.username or parsed.password or not re.fullmatch(r"[A-Za-z0-9_-]{48,256}",token):
             raise RuntimeError("HTTPS host and restricted worker credential are required")
@@ -157,6 +188,8 @@ def main():
     with httpx.Client(timeout=8,follow_redirects=False) as client:
         while not stop.is_set():
             try:
+                if recovery:
+                    reconcile_pending(client,origin,token)
                 tick(client,origin,token,enabled)
                 LOGGER.info("helix_spot_worker_heartbeat dispatch_enabled=%s",enabled)
                 stop.wait(30)

@@ -271,3 +271,14 @@ class DatabaseIntegration(unittest.TestCase):
         with self.assertRaises(psycopg.errors.InsufficientPrivilege):
             with role() as conn:
                 conn.execute("update helix_execution.spot_mandates set state='halted' where account_id=%s",(acct,))
+        with self.connect() as conn:
+            conn.execute("update helix_execution.spot_decisions set observed_at=clock_timestamp()-interval '80 seconds' where id=%s",(claim["id"],))
+        def observed(request):
+            self.assertEqual(request.url.params.get("reconcile"),"1")
+            self.assertEqual(json.loads(request.content)["decisionId"],str(claim["id"]))
+            return httpx.Response(200,json={"ok":True,"terminal":True,"state":"PARTIALLY_FILLED_CANCELLED"})
+        with httpx.Client(transport=httpx.MockTransport(observed)) as client:
+            spot.reconcile_pending(client,"https://example.invalid","fixture",role)
+        with role() as conn:
+            result=conn.execute("select disposition,result_code from helix_execution.spot_decisions where id=%s",(claim["id"],)).fetchone()
+            self.assertEqual(tuple(result.values()),("known","RECONCILED_PARTIALLY_FILLED_CANCELLED"))

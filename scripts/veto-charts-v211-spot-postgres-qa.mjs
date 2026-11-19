@@ -529,6 +529,33 @@ try {
   check("committed stop wins against an in-flight dispatch claim",true,true);
   check("revoked consent survives a different database session",(await applied(claimant,readMandate,[ownerC])).status,"STOPPED");
   check("stopped mandate rejects new strategy signals",await applied(claimant,authorize,signal()),null);
+  await operator.query(await read("supabase/charts-migrations/20261120110000_vc_helix_spot_reconciliation_target.sql"));
+  const helixTarget = "select public.vc_helix_spot_reconciliation_target($1,$2) as result";
+  await assert.rejects(untrusted.query(helixTarget,[mandate.accountId,event[2]]),{code:"42501"});
+  check("HELIX recovery target is unavailable to authenticated clients",true,true);
+  check("HELIX recovery cannot cross into standard VETO bot orders",await applied(claimant,helixTarget,[mandate.accountId,event[2]]),null);
+  const ownerD=randomUUID();
+  await operator.query("insert into auth.users(id) values ($1)",[ownerD]);
+  const helix=await applied(claimant,enroll,[ownerD,changedCiphertext,newFingerprint,"helix","BTCUSDT",15,15]);
+  await operator.query("update public.vc_live_exchange_accounts set status='LIVE_APPROVED' where id=$1",[helix.accountId]);
+  await operator.query(`insert into vc_live_internal.spot_automation_releases
+   (mandate_id,strategy_version,account_updated_at,operator_ref,expires_at)
+   select $1,'quant-1',updated_at,'qa only',clock_timestamp()+interval '10 minutes'
+    from public.vc_live_exchange_accounts where id=$2`,[helix.mandateId,helix.accountId]);
+  const draft=signal();
+  draft[0]=helix.accountId;
+  const decisionApproval=await applied(claimant,authorize,draft);
+  check("a HELIX decision has no reconciliation target before a ledger row exists",
+    await applied(claimant,helixTarget,[helix.accountId,draft[2]]),null);
+  const helixPreview=await applied(claimant,pilotRead,[ownerD,helix.accountId,decisionApproval.approvalId]);
+  check("HELIX approval reserves through the existing live ledger",
+    await applied(claimant,prepareQuery,[ownerD,helix.accountId,decisionApproval.approvalId]),"RESERVED_FOR_PILOT");
+  const target=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
+  check("recovery resolves the exact durable client order",target.clientOrderId,helixPreview.clientOrderId);
+  check("recovery rejects a different account",await applied(claimant,helixTarget,[mandate.accountId,draft[2]]),null);
+  await applied(restarted,stop,[ownerD,helix.accountId]);
+  const revokedTarget=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
+  check("recovery still observes the original order after owner stop",revokedTarget.clientOrderId,target.clientOrderId);
   const futuresMigration=await read("supabase/charts-migrations/20261119230000_vc_perpetual_worker_ledger.sql");
   await operator.query(futuresMigration);
   await operator.query(futuresMigration);

@@ -41,7 +41,9 @@ async function gateway(request: Request, readOnly: boolean) {
       return reply("AUTHORIZED", 200);
     const origin = new URL(endpoint);
     const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
-    const privateHost = origin.hostname.endsWith(".internal") || /^srv-[a-z0-9-]+$/.test(origin.hostname);
+    const privateHost = origin.hostname.endsWith(".internal") ||
+      /^srv-[a-z0-9-]+$/.test(origin.hostname) ||
+      /^veto-intelligence-private-api(?:-[a-z0-9]+)?$/.test(origin.hostname);
     if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
         !["http:","https:"].includes(origin.protocol) || !(local || privateHost))
       return reply("INVALID_RESEARCH_ORIGIN", 503);

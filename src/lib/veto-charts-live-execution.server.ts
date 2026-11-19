@@ -835,6 +835,20 @@ async function haltOnExchangeIncident(ownerId:string,accountId:string,
   return !incident.error;
  }catch{return false;}
 }
+export async function reconcileHelixSpotDecision(accountId:unknown,decisionId:unknown) {
+ if(!available()||!safeId(accountId)||!safeId(decisionId))
+  return {ok:false,code:"INVALID_RECONCILIATION_REQUEST"} as const;
+ const target=await db().rpc("vc_helix_spot_reconciliation_target",{
+  p_account_id:accountId,p_decision_id:decisionId,
+ });
+ if(target.error||!safeId(target.data?.ownerId)||
+    typeof target.data?.clientOrderId!=="string")
+  return {ok:false,code:"HELIX_RECONCILIATION_TARGET_UNAVAILABLE"} as const;
+ const result=await reconcileChartsSpotIntent(target.data.ownerId,target.data.clientOrderId);
+ if(!result.ok)return result;
+ const terminal=["FILLED","CANCELLED","REJECTED","PARTIALLY_FILLED_CANCELLED"].includes(result.status.state);
+ return {ok:true,terminal,state:result.status.state,source:result.source} as const;
+}
 export async function reconcileChartsSpotIntent(ownerId:string,clientOrderId:string){
  if(!available()||!safeId(ownerId)||!/^[A-Za-z0-9_-]{8,40}$/.test(clientOrderId))
   return {ok:false,code:"INVALID_REQUEST"} as const;

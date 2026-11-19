@@ -95,3 +95,40 @@ test("HELIX journal projection filters foreign runs and strips financial fields"
   assert.deepEqual(await readHelixPaperEvidence(request("operator"),owner,"ETHUSDT","4h",run),
     [{...evidence,observed_at:observed,available_at:timestamp}]);
 });
+
+test("the configured Render private service accepts its dashboard hostname with suffix",async()=>{
+  const privateOrigin="http://veto-intelligence-private-api-2j3e:10000";
+  const route=gateway((url)=>{
+    assert.equal(url.origin,privateOrigin);
+    return Response.json({datasets:[],jobs:[]});
+  },{VETO_RESEARCH_PRIVATE_ORIGIN:privateOrigin});
+  assert.equal((await route.GET({request:request("operator")})).status,200);
+});
+
+test("HELIX recovery can read terminal status with new trading disabled",async()=>{
+  const token="t".repeat(56);
+  let reads=0;
+  const {Route}=load("src/routes/api.charts-spot-automation.ts",{
+    "@tanstack/react-router":{createFileRoute:()=>options=>options},
+    "node:crypto":await import("node:crypto"),
+    "@/lib/veto-charts-live-execution.server":{
+      chartsSpotAutomationReady:()=>false,
+      executeChartsSpotAutomationSignal:()=>assert.fail("dispatch is disabled"),
+      reconcileHelixSpotDecision:async(accountId,decisionId)=>{
+        reads++;
+        assert.deepEqual([accountId,decisionId],[owner,run]);
+        return {ok:true,terminal:true,state:"PARTIALLY_FILLED_CANCELLED"};
+      },
+    },
+  },{NODE_ENV:"production",VETO_HELIX_SPOT_RECONCILIATION_ENABLED:"true",
+     VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:token},()=>assert.fail("unexpected network request"));
+  const post=Route.server.handlers.POST;
+  const body={accountId:owner,decisionId:run};
+  const path="/api/charts-spot-automation?reconcile=1";
+  assert.equal((await post({request:request("unauthorized",body,path)})).status,404);
+  assert.equal((await post({request:request(token,body,"/api/charts-spot-automation")})).status,404);
+  assert.equal((await post({request:request(token,{...body,side:"SELL"},path)})).status,400);
+  const allowed=await post({request:request(token,body,path)});
+  assert.equal((await allowed.json()).terminal,true);
+  assert.equal(reads,1);
+});

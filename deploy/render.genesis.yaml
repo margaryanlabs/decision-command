@@ -62,3 +62,9 @@ services:
         sync: false
       - key: VETO_HELIX_LIVE_DISPATCH_ALLOWED
         value: "false"
+      - key: VETO_HELIX_RECOVERY_ENABLED
+        value: "false"
+      - key: VETO_HELIX_SPOT_GATEWAY_ORIGIN
+        sync: false
+      - key: VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN
+        sync: false
