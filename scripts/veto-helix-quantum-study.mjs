@@ -7,7 +7,7 @@ const LOOKBACK = 20;
 const HOLD_BARS = 3;
 const COST_STRESSES_BPS = [20, 50];
 
-const rules = {
+export const studyRules = Object.freeze({
   alwaysLong: () => true,
   closeBreakout: (close, prior) => close > Math.max(...prior),
   trendContinuation: (close, prior, mean) =>
@@ -16,20 +16,20 @@ const rules = {
     const variance = prior.reduce((sum, value) => sum + (value - mean) ** 2, 0) / prior.length;
     return prior.at(-1) < mean - 1.5 * Math.sqrt(variance) && close > prior.at(-1) && close < mean;
   },
-};
+});
 
-export function closedBars(raw, cutoff) {
+export function closedBars(raw, cutoff, symbol = "BTC") {
   if (!Array.isArray(raw) || !Number.isSafeInteger(cutoff)) throw new Error("Invalid capture");
   const bars = raw.filter((bar, index) => {
-    if (!bar || bar.s !== "BTC" || bar.i !== "4h" || !Number.isSafeInteger(bar.t) ||
+    if (!bar || bar.s !== symbol || bar.i !== "4h" || !Number.isSafeInteger(bar.t) ||
       bar.t % FOUR_HOURS !== 0 || bar.T !== bar.t + FOUR_HOURS - 1 ||
-      (index && bar.t !== raw[index - 1].t + FOUR_HOURS)) throw new Error("Invalid BTC 4h chronology");
+      (index && bar.t !== raw[index - 1].t + FOUR_HOURS)) throw new Error("Invalid 4h chronology");
     return bar.T < cutoff;
   }).map((bar) => {
     const [open, high, low, close, volume] = [bar.o, bar.h, bar.l, bar.c, bar.v].map(Number);
     if (![open, high, low, close].every((value) => Number.isFinite(value) && value > 0) ||
       !Number.isFinite(volume) || volume < 0 || high < Math.max(open, close) || low > Math.min(open, close)) {
-      throw new Error("Invalid BTC OHLCV");
+      throw new Error("Invalid OHLCV");
     }
     return { time: bar.t, open, close };
   });
@@ -46,7 +46,7 @@ export function observations(bars, start, end, signal) {
 
     const entry = bars[index + 1];
     const exit = bars[index + HOLD_BARS];
-    trades.push({ signal: bars[index].time, entry: entry.time, exit: exit.time + FOUR_HOURS - 1,
+    trades.push({ signal: bars[index].time + FOUR_HOURS - 1, entry: entry.time, exit: exit.time + FOUR_HOURS - 1, entryPrice: entry.open,
       grossBps: (exit.close / entry.open - 1) * 10_000 });
     index += HOLD_BARS;
   }
@@ -77,7 +77,7 @@ export function runStudy(raw, cutoff) {
       name,
       startUtc: new Date(bars[start].time).toISOString(),
       endExclusiveUtc: new Date(bars[end - 1].time + FOUR_HOURS).toISOString(),
-      rules: Object.fromEntries(Object.entries(rules).map(([id, signal]) =>
+      rules: Object.fromEntries(Object.entries(studyRules).map(([id, signal]) =>
         [id, summarize(observations(bars, start, end, signal))])),
     };
   });
