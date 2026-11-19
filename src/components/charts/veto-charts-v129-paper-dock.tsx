@@ -1,4 +1,4 @@
-/** Compact Paper Bot on the chart, reusing the private Charts Paper dashboard. */
+/** VETO Bots on the chart, reusing the private Charts Paper dashboard. */
 import {useEffect,useState} from "react";
 import {Activity,ArrowUpRight,Bot,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -79,21 +79,20 @@ export function VetoChartsV129PaperDock({symbol,ru,onOpenPaper}:{
  const href=run?paperDockOwnerRunLink(run.id):null;
  const change=run?run.equity-run.initial:null;
  return <section className="v129-paper-dock" data-v129-paper-dock data-v129-paper-state={state.kind}
-  aria-label={ru?"Мой Paper Bot на графике":"Owner Paper Bot on chart"}>
-  <header><div><Bot size={15}/><span>{ru?"Paper Bot":"Paper Bot"}</span></div>
+  aria-label={ru?"VETO Bots на графике":"VETO Bots on chart"}>
+  <header><div><Bot size={15}/><span>VETO Bots</span></div>
     <span className="v129-paper-flag">{ru?"Виртуальная торговля":"Paper trading"}</span></header>
   {state.kind==="loading"?<p role="status">{ru?"Проверяем серверный журнал…":"Verifying server ledger…"}</p>:
    state.kind==="error"?<p role="status"><ShieldAlert size={15}/>
      {ru?"Сервер недоступен. Состояние ботов неизвестно.":"Server unavailable. Bot status unknown."}</p>:
-   state.kind==="signed-out"?<p role="status">{ru?"Войдите для просмотра личных ботов.":"Sign in for personal bots."}</p>:
    !run?<div className="v129-paper-empty" data-v189-paper-start>
      <div>
-       <strong>{ru?"Тренируйтесь на реальном рынке":"Practice on live market data"}</strong>
+       <strong>{ru?"Автоматизация торговли и исполнение стратегий":"Automated Trading & Strategy Execution"}</strong>
        <p>{ru
-         ?"Запустите стратегию в Paper Bot. Реальные сделки не совершаются."
-         :"Run a strategy in Paper Bot. No real orders."}</p>
+         ?"Выберите стратегии VETO или HELIX Private, затем Paper или Live."
+         :"Choose VETO strategies or HELIX Private, then Paper or Live."}</p>
      </div>
-     <a href="/account/?view=bots">{ru?"Открыть Paper Bot":"Open Paper Bot"}<ArrowUpRight size={14}/></a>
+     <a href="/charts-bots">{ru?"Открыть VETO Bots":"Open VETO Bots"}<ArrowUpRight size={14}/></a>
    </div>:
    <div className="v129-paper-body">
     {sameMarket.length>1&&<div className="v131-paper-switcher" data-v131-paper-switcher>

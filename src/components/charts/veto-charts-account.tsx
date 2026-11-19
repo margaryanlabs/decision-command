@@ -24,7 +24,6 @@ import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
-import {VetoHelixCollection} from "./veto-helix-collection";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -719,15 +718,15 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       <Wallet size={22}/><span><strong>Live Trading</strong><small>{!ru?"Real exchanges · gated":"Реальные биржи · требуется допуск"}</small></span>
     </button>
   </div>
+  <a className="vi-action" href={botMode==="live"?"/charts-bots?engine=helix&mode=live":"/charts-bots?engine=helix"}>HELIX Private · {ru?"Адаптивная торговая аналитика":"Adaptive Trading Intelligence"}</a>
   {botMode==="paper"?<div className="vc210-paper-mode" data-vc210-paper>
     <p className="vc210-bot-note">{!ru?"Paper executions are virtual only.":"Paper Trading использует виртуальный капитал и отдельный журнал."}</p>
     <div id="vc-helix-existing-paper">
       {member?<Suspense fallback={<p className="vc111-empty-hint">{ru?"Загрузка Paper Trading…":"Loading Paper Trading…"}</p>}>
         <VetoAutoPaperLive key={member.user.id} ru={ru} embedded
           initialRunId={selectedBotRunId} onClose={()=>setTab("overview")} membershipPlan={member.plan}/>
-      </Suspense>:<p className="vc111-empty-hint">Для личного Paper Bot нужен подтверждённый email-аккаунт.</p>}
+      </Suspense>:<p className="vc111-empty-hint">{ru?"Для Paper Trading войдите по email.":"Sign in by email to use Paper Trading."}</p>}
     </div>
-    <VetoHelixCollection ru={ru} onPaper={()=>document.getElementById("vc-helix-existing-paper")?.scrollIntoView({block:"start"})}/>
   </div>:<div className="vc210-live-mode" data-vc210-live>
     <VetoLiveWorkspace ru={ru}/>
   </div>}
