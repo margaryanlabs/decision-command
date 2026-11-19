@@ -47,8 +47,9 @@ test("V189 benchmark displays evidence denominators before any low-sample rates"
 
 test("V189 Paper Bot empty state is actionable and retains owner-only server checks",()=>{
   const dock=source("src/components/charts/veto-charts-v129-paper-dock.tsx");
-  assert.match(dock,/data-v189-paper-start/);
-  assert.match(dock,/account\/\?view=bots/);
+  assert.match(dock,/data-v189-paper-start[\s\S]{0,650}href="\/charts-bots"/);
+  assert.match(dock,/const href=run\?paperDockOwnerRunLink\(run\.id\):null/);
+  assert.match(dock,/\{href&&<a href=\{href\}/);
   assert.match(dock,/veto_chart_paper_dashboard/);
   assert.match(dock,/verify\.data\.user\?\.id!==ownerId/);
   assert.doesNotMatch(dock,/Для этого рынка личный Paper-бот не найден/);
