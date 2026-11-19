@@ -16,6 +16,7 @@ const scratch = await mkdtemp(path.join(tmpdir(), "veto-spot-"));
 const read = source => readFile(new URL("../" + source, import.meta.url), "utf8");
 const migration = "supabase/charts-migrations/20261118164500_vc_spot_atomic_reservation_and_credential_rotation.sql";
 const pilotMigration = "supabase/charts-migrations/20261118190000_vc_spot_mainnet_pilot_preparation.sql";
+const serviceAcl = "supabase/charts-migrations/20261119140600_vc_spot_exchange_service_acl.sql";
 const baseline = [
   "V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",
   "V194_SPOT_RECONCILIATION_ATOMIC.sql",
@@ -130,6 +131,8 @@ try {
     create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key);
+    alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
+    alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;
   `);
   for (const file of baseline) {
     await admin.query(await read("docs/charts-release/sql-proposals/" + file));
@@ -156,6 +159,23 @@ try {
   await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_legacy_live'");
   await admin.query(await read(pilotMigration));
   await admin.query(await read(pilotMigration));
+  const verifyAcl = `select and_acl.result from (
+    select bool_and(
+      has_table_privilege('service_role', table_name, 'SELECT') and
+      has_table_privilege('service_role', table_name, 'INSERT') and
+      has_table_privilege('service_role', table_name, 'UPDATE') and
+      not has_table_privilege('service_role', table_name, 'DELETE,TRUNCATE,TRIGGER,REFERENCES') and
+      not has_table_privilege('anon', table_name, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES') and
+      not has_table_privilege('authenticated', table_name, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+    ) as result from unnest(array['public.vc_live_exchange_accounts','public.vc_live_order_intents',
+      'public.vc_live_exchange_incidents','public.vc_live_request_limits']) table_name
+  ) and_acl`;
+  check("Supabase-style default grants retain broad service table access on the historical baseline",
+    await applied(admin, "select has_table_privilege('service_role','public.vc_live_order_intents','DELETE') as result"), true);
+  await admin.query(await read(serviceAcl));
+  check("exchange tables grant only read, insert and update to the service role", await applied(admin, verifyAcl), true);
+  await admin.query(await read(serviceAcl));
+  check("reapplying exchange grants preserves restricted access", await applied(admin, verifyAcl), true);
   const first = await connect();
   const second = await connect();
   const independent = await connect();
