@@ -280,6 +280,8 @@ export async function beginChartsPayment(input:{
    pay_currency:input.payCurrency,status:"created",
   }).select("*").single();
  if(created.error){
+  if(created.error.code==="P0001"&&created.error.message==="HELIX_COHORT_FULL")
+   throw Error("HELIX_COHORT_FULL");
   if(created.error.code==="23505")throw Error("CHECKOUT_ALREADY_IN_PROGRESS");
   throw Error("ORDER_CREATE_FAILED");
  }
