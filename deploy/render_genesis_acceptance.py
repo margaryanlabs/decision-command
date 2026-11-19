@@ -77,10 +77,14 @@ def initialize(db, migration, grants):
     print("acceptance_database_initialized", db, flush=True)
 
 
-def run(module, directory, db, identity, dsn_key, args=()):
+def run(module, directory, db, identity, dsn_key, args=(), smoke_step=None):
     env = {key: val for key, val in os.environ.items() if not key.startswith("VETO_ACCEPT_")}
     env[dsn_key] = runtime_dsn(db, identity)
     os.chdir(ROOT / "services" / directory)
+    if smoke_step and os.getenv("VETO_ACCEPT_GENESIS_SMOKE") == "true":
+        from subprocess import run as run_child
+
+        run_child([sys.executable, "-m", "veto_research.acceptance", smoke_step], env=env, check=True)
     os.execve(sys.executable, [sys.executable, "-m", module, *args], env)
 
 
@@ -115,12 +119,14 @@ def main(action):
                    ((EXECUTION, "helix_execution.spot_mandates"),))
     elif action == "api":
         run("uvicorn", "veto_research", GENESIS, API, "VETO_RESEARCH_DATABASE_URL",
-            ("veto_research.api:app", "--host", "0.0.0.0", "--port", os.getenv("PORT", "10000")))
+            ("veto_research.api:app", "--host", "0.0.0.0", "--port", os.getenv("PORT", "10000")),
+            smoke_step="verify")
     elif action == "research":
         if os.getenv("VETO_ACCEPT_RESEARCH_PROBE_ONLY") == "true":
             research_probe()
         else:
-            run("veto_research.worker", "veto_research", GENESIS, RESEARCH, "VETO_RESEARCH_DATABASE_URL")
+            run("veto_research.worker", "veto_research", GENESIS, RESEARCH, "VETO_RESEARCH_DATABASE_URL",
+                smoke_step="seed")
     elif action == "helix":
         if any(os.getenv(key) != "false" for key in ("VETO_HELIX_LIVE_DISPATCH_ALLOWED", "VETO_HELIX_RECOVERY_ENABLED")):
             raise RuntimeError("acceptance requires live dispatch and recovery disabled")
