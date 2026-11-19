@@ -152,6 +152,22 @@ try {
       const chartBox=await chart.boundingBox();
       assert.ok(chartBox && chartBox.width>170 && chartBox.x>=-3 &&
         chartBox.x+chartBox.width<=width+3,"chart fits phone without lateral clipping");
+      const ohlc=await page.locator(".v10-ohlcv").boundingBox();
+      const lensBox=await page.locator(".v17-lens-trigger").boundingBox();
+      const hudBox=await page.locator(".v137-chart-hud > summary").boundingBox();
+      assert.ok(ohlc&&lensBox&&hudBox);
+      assert.ok(lensBox.y+lensBox.height<=ohlc.y+1 && hudBox.y+hudBox.height<=ohlc.y+1,
+        "chart controls must leave the OHLC row fully visible");
+      if(width===700||width===701){
+        const layout=page.locator(".v17-decision-layout");
+        await layout.click();
+        const canvas=await page.locator(".v17-price-canvas").boundingBox();
+        const decision=await page.locator(".v18-insight").boundingBox();
+        assert.ok(canvas&&decision&&decision.x>=canvas.x+canvas.width,
+          "decision panel sits beside the chart at unfolded width");
+        assert.ok(decision.x+decision.width<=width+1,"side panel fits without horizontal overflow");
+        await layout.click();
+      }
       const quote=page.locator('[data-v18-last-price]');
       await quote.waitFor();
       await page.locator('[data-v53-quote-kind="CLOSED"]').waitFor({timeout:12000});

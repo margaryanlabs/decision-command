@@ -1,6 +1,6 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {createHash,timingSafeEqual} from "node:crypto";
-import {chartsSpotAutomationReady,executeChartsSpotAutomationSignal} from "@/lib/veto-charts-live-execution.server";
+import {chartsSpotAutomationReady,executeChartsSpotAutomationSignal,reconcileHelixSpotDecision} from "@/lib/veto-charts-live-execution.server";
 
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 
@@ -9,7 +9,7 @@ function hasWorkerAuthority(request:Request){
  const auth=request.headers.get("authorization");
  if(!secret||!/^[A-Za-z0-9_-]{48,256}$/.test(secret)||!auth||
     !/^Bearer [A-Za-z0-9_-]{48,256}$/.test(auth)||
-    request.headers.has("origin")||request.headers.has("sec-fetch-site")||
+    request.headers.has("origin")||request.headers.has("sec-fetch-site")||request.headers.has("cookie")||
     (process.env["NODE_ENV"]==="production"&&new URL(request.url).protocol!=="https:"))return false;
  return timingSafeEqual(createHash("sha256").update(secret).digest(),
   createHash("sha256").update(auth.slice(7)).digest());
@@ -36,12 +36,21 @@ async function readSignal(request:Request){
 export const Route=createFileRoute("/api/charts-spot-automation")({
  server:{handlers:{
   POST:async({request})=>{
-   if(!hasWorkerAuthority(request)||!chartsSpotAutomationReady())
+   const reconciliation=new URL(request.url).searchParams.get("reconcile")==="1";
+   const enabled=reconciliation
+    ?process.env["VETO_HELIX_SPOT_RECONCILIATION_ENABLED"]==="true":chartsSpotAutomationReady();
+   if(!hasWorkerAuthority(request)||!enabled)
     return Response.json({ok:false,code:"NOT_FOUND"},{status:404,headers});
    let signal;
    try{signal=await readSignal(request);}catch{signal=null;}
    if(!signal)return Response.json({ok:false,code:"INVALID_AUTOMATION_SIGNAL"},{status:400,headers});
    try{
+    if(reconciliation){
+     if(Object.keys(signal).length!==2)
+      return Response.json({ok:false,code:"INVALID_RECONCILIATION_REQUEST"},{status:400,headers});
+     const result=await reconcileHelixSpotDecision(signal["accountId"],signal["decisionId"]);
+     return Response.json(result,{status:result.ok?200:409,headers});
+    }
     const result=await executeChartsSpotAutomationSignal(signal);
     const status=result.ok?200:result.code==="SUBMISSION_UNKNOWN_RECONCILE_FIRST"?202:409;
     return Response.json(result,{status,headers});

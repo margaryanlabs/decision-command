@@ -223,7 +223,7 @@ Deno.serve(async(request:Request)=>{
     }
   }));
   let recorded=0,duplicate=0,blocked=0,failed=0,haltedOnSourceLoss=0,
-    withheldForFunding=0,haltedOnRiskContract=0,haltedOnUnfillableDepth=0;
+    withheldForFunding=0,withheldForPortfolio=0,haltedOnRiskContract=0,haltedOnUnfillableDepth=0;
   for(const discovered of approved){
     let run=discovered;
     const sample=snapshot.get(run.symbol);
@@ -318,12 +318,24 @@ Deno.serve(async(request:Request)=>{
       quote:sample.quote,rateKind:sample.rateKind,feesKind:sample.feesKind,
       receipt:sample.receipt,mode:"FORWARD_PAPER_ONLY",
     };
-    const saved=await db.rpc("vc_helix_paper_commit",{
+    const commit=(next:typeof transition.next, receipt:typeof event)=>db.rpc("vc_helix_paper_commit",{
       p_run_id:run.runId,p_expected_sequence:run.sequence,
       p_capture_at:new Date(sample.quote.at).toISOString(),
       p_exchange_at:new Date(sample.quote.sourceAt).toISOString(),
-      p_next_state:transition.next,p_event:event,p_source_sha256:sourceHash,
+      p_next_state:next,p_event:receipt,p_source_sha256:sourceHash,
     });
+    let saved=await commit(transition.next,event);
+    const rejection=saved.error?.message;
+    if(transition.action==="OPEN"&&saved.error?.code==="23514"&&
+      (rejection==="HELIX_PORTFOLIO_BUDGET_NOT_ENABLED"||rejection==="HELIX_PORTFOLIO_BUDGET_EXCEEDED")){
+      // The constraint failure rolled back the OPEN. A WAIT reuses the
+      // original sequence and capture: a racing commit still wins the CAS.
+      const wait=advanceHelixPaper(run,sample.quote,null,null,bound);
+      if(wait.state!=="RECORDED"||wait.action!=="WAIT"){failed++;continue;}
+      saved=await commit(wait.next,{...event,action:"WAIT",reason:rejection,
+        modeledFill:wait.fill,estimatedEquityUsd:wait.estimatedEquityUsd});
+      if(!saved.error)withheldForPortfolio++;
+    }
     if(saved.error){failed++;continue;}
     const state=(saved.data as {state?:unknown}|null)?.state;
     if(state==="RECORDED")recorded++;
@@ -333,7 +345,7 @@ Deno.serve(async(request:Request)=>{
   return json({status:failed||sourcesFailed.length||fundingFailed?"DEGRADED":"OK",
     runs:approved.length,recorded,duplicate,blocked,failed,haltedOnSourceLoss,
     fundingRecorded,fundingFailed,
-    withheldForFunding,haltedOnRiskContract,haltedOnUnfillableDepth,sourcesFailed,
+    withheldForFunding,withheldForPortfolio,haltedOnRiskContract,haltedOnUnfillableDepth,sourcesFailed,
     sourceRestrictedSymbols,
     fundingAccessRestrictedRuns:fundingAccessRestricted.size,
     policy:"PAPER_ONLY",liveOrders:false},

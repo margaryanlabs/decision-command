@@ -92,6 +92,23 @@ test("stale recorded market source withholds VETO NOW and fresh Watch creation",
   assert.equal(now.nearest, null);
 });
 
+test("landing example reports the outcome of two actual subsequent Hyperliquid closes", () => {
+  const cutoff = Date.parse("2026-10-28T12:00:00Z");
+  const historical = observedContext(candles.filter(bar => bar.closeTime < cutoff), cutoff);
+  const now = buildVetoNow(historical.result, buildChartScenarios(historical),
+    false, chartSliceKey(historical));
+  assert.equal(now.latestClose, 81303);
+  assert.equal(now.direction, "RANGE");
+  assert.equal(now.nearest?.direction, "BELOW");
+  assert.equal(now.nearest?.trigger, 80981);
+  assert.equal(now.nearest?.scenario.confirmation, "TWO_FUTURE_CONSECUTIVE_CLOSES");
+  const following = candles.filter(bar => bar.closeTime >= cutoff && bar.closeTime < capture).slice(0, 2);
+  assert.deepEqual(following.map(bar => bar.close), [80535, 81579]);
+  const landing = readFileSync(new URL("../src/components/charts/veto-charts-v86-landing.tsx", import.meta.url), "utf8");
+  for (const value of ["2026-10-28 12:00 UTC", "81 303", "80 981", "80 535", "81 579"])
+    assert.ok(landing.includes(value), "Recorded example retains " + value);
+});
+
 test("recorded candle corrections retire previously observed scenario context", () => {
   const before = observedContext();
   const scenarios = buildChartScenarios(before);

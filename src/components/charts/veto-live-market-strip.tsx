@@ -202,17 +202,17 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
         <span data-v55-current={state.tradesCurrent?"true":"false"}>
           <i aria-hidden="true"/>{ru?"Сделки":"Trades"}
           {state.tradesCurrent && state.tradesAt!==null ?
-            " · "+Math.max(0,Math.floor((Date.now()-state.tradesAt)/1000))+"s" : " · —"}
+            " · "+Math.max(0,Math.floor((Date.now()-state.tradesAt)/1000))+(ru?" с":"s") : " · —"}
         </span>
         <span data-v55-current={state.bookCurrent?"true":"false"}>
-          <i aria-hidden="true"/>L2
+          <i aria-hidden="true"/>{ru?"Стакан L2":"L2 book"}
           {state.bookCurrent && state.bookAt!==null ?
-            " · "+Math.max(0,Math.floor((Date.now()-state.bookAt)/1000))+"s" : " · —"}
+            " · "+Math.max(0,Math.floor((Date.now()-state.bookAt)/1000))+(ru?" с":"s") : " · —"}
         </span>
         <span className="v55-source-venue">Hyperliquid</span>
       </div>
       {view==="flow" && <div className="v54-flow">
-        <div className="v54-flow-head"><span>{ru?"Исполненные сделки · 60 с":"Executed trades · 60s"}</span>
+        <div className="v54-flow-head"><span>{ru?"Исполненные сделки · окно до 60 с":"Executed trades · up to 60s"}</span>
           <b>{total>0?amount(total,quote):"—"}</b></div>
         <div className="v54-balance" data-empty={total===0?"true":"false"} role="img"
           aria-label={ru?"Доля агрессивных покупок среди наблюдаемых сделок":"Observed aggressive buy share"}>
@@ -260,9 +260,9 @@ export function VetoLiveMarketStrip({symbol,quote,market,chart,candles,interval,
           </div>
           <p>{pulseLabel(pulse.kind,ru)}</p>
           {pulse.kind!=="UNAVAILABLE" &&
-            <small>{ru?"Исполнения":"Trades"} {number(pulse.tradeShare*100,0)}% ·
-              L2 bid {number(pulse.bookShare*100,0)}% · {state.tradeCount}
-              {ru?" наблюд. сделок":" observed prints"}</small>}
+            <small>{ru?"Доля агрессивных покупок":"Aggressive buy share"} {number(pulse.tradeShare*100,0)}% ·
+              {" "}{ru?"Доля заявок на покупку в L2 (5 уровней)":"L2 bid depth share (5 levels)"} {number(pulse.bookShare*100,0)}% ·
+              {" "}{state.tradeCount}{ru?" наблюдаемых сделок":" observed trades"}</small>}
         </div>
         <p>{ru?"Только сделки, наблюдаемые во время открытой страницы. Совпадение потоков не прогноз и не торговый сигнал.":
           "Only trades observed while the page is open. Not exchange-wide CVD or a signal."}</p>

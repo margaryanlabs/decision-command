@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { AutoChartInterval, AutoChartResult } from "@/domain/auto-chart-analysis";
 import type { ChartScenario } from "@/domain/chart-scenarios";
-import { buildVetoNow } from "@/domain/veto-charts-now";
+import { buildVetoNow, type VetoNowCondition } from "@/domain/veto-charts-now";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { resolveVerifiedSelectedMarket } from "@/domain/veto-market-catalog";
 import { VetoLiveMidQuote } from "./veto-live-mid-quote";
@@ -38,7 +38,7 @@ export function VetoTerminalHeader({ actions }: { actions: ReactNode }) {
 export function VetoTerminalMarket({
   ru, symbol, interval, result, replaying, loading, failed, fetchedAt, now, onMarket, onRefresh, onFocus, focus,
   markets, catalogStatus, perpOk, spotOk, binanceSpotOk = false, binanceUsdmOk = false,
-  catalogSources, onRetryCatalog,
+  catalogSources, onRetryCatalog, condition,
 }: {
   ru: boolean; symbol: TerminalSymbol; interval: AutoChartInterval;
   result: AutoChartResult; replaying: boolean; loading: boolean; failed: boolean;
@@ -49,6 +49,7 @@ export function VetoTerminalMarket({
   perpOk: boolean; spotOk: boolean;
   binanceSpotOk?: boolean; binanceUsdmOk?: boolean;
   catalogSources?: ChartMarketCatalog["sources"];
+  condition: VetoNowCondition | null;
   onRetryCatalog: () => void;
   onRefresh: () => void; onFocus: () => void; focus: boolean;
 }) {
@@ -118,10 +119,10 @@ export function VetoTerminalMarket({
           enabled={!replaying && receipt.state === "ready" &&
             !!selectedMarket && selectedMarket.venue === "Hyperliquid"}
           ru={ru} closedPrice={result.latestPrice} closedAt={result.lastCloseTime}
-          sourceState={receipt.state}/>
+          sourceState={receipt.state} interval={interval} condition={condition}/>
         <span data-direction={change == null ? "unknown" : change >= 0 ? "up" : "down"}>
           {change == null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}
-          <small>{ru ? " · открытие → закрытие свечи" : " · bar open → close"}</small>
+          <small>{" · " + interval.toUpperCase() + (ru ? " свеча" : " bar")}</small>
         </span>
       </div>
       <div className="v18-bar-stats">
@@ -140,13 +141,13 @@ export function VetoTerminalMarket({
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
           title={receiptState}>
           <i aria-hidden="true"/>
-          <span><strong aria-live="polite">{state}</strong><small>{observed}</small></span>
+          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small>{observed}</small></span>
           <small className="v28-source-tag" aria-hidden="true">
             {receipt.state === "error" ? "ERR" :
               receipt.state === "stale" ? "OLD" :
               receipt.state === "loading" ? "SYNC" :
               receipt.state === "replay" ? "HIST" :
-              receipt.state === "insufficient" ? "N/A" : "DATA"}
+              receipt.state === "insufficient" ? (ru ? "Н/Д" : "N/A") : (ru ? "Свечи" : "Bars")}
           </small>
           <ChevronDown size={13} className="v27-source-chevron" aria-hidden="true"/>
         </summary>
@@ -375,9 +376,11 @@ export function VetoTerminalChartActions({
 
 export function VetoTerminalIntelligence({
   ru, result, observedBars, evidenceCount, scenarios, selectedScenarioId, selectedObjectLabel,
-  replaying, sliceKey, onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
+  replaying, sliceKey, venue, interval, historicalViewport,
+  onEvidence, onAnalyze, onAsk, onScenarios, onWatch, onScenario, onFollowScenario,
 }: {
   ru:boolean;result:AutoChartResult;observedBars:number;evidenceCount:number;replaying:boolean;sliceKey:string;
+  venue:string|null;interval:AutoChartInterval;historicalViewport:boolean;
   scenarios:ChartScenario[];selectedScenarioId:string|null;selectedObjectLabel:string|null;
   onEvidence:()=>void;onAnalyze:()=>void;onAsk:()=>void;onScenarios:()=>void;
   onWatch:()=>void;
@@ -424,14 +427,16 @@ export function VetoTerminalIntelligence({
         <div><strong>VETO Intelligence</strong><small>{ru ? "Исследовательский контекст рынка" : "Evidence-based market context"}</small></div>
       </div>
       <span className="v18-insight-integrity"><ShieldCheck size={15}/>
-        {ready ? (ru ? "ИСТОЧНИК ПРОВЕРЕН" : "SOURCE VERIFIED") : result.status}
+        {ready ? (ru ? "СВЕЧИ ПРОВЕРЕНЫ" : "CLOSED BARS VERIFIED") :
+          result.status === "STALE" ? (ru ? "СВЕЧИ УСТАРЕЛИ" : "STALE BARS") :
+          (ru ? "НЕДОСТАТОЧНО ДАННЫХ" : "INSUFFICIENT DATA")}
       </span>
     </header>
     <div className="v30-now" data-v30-now data-now-state={now.state}
       aria-label={ru ? "VETO NOW: проверенные рыночные условия" : "VETO NOW: observed market conditions"}>
       <div className="v30-now-head">
         <strong><Activity size={14} aria-hidden="true"/> VETO NOW</strong>
-        <span>{now.state === "LIVE" ? (ru ? "ТЕКУЩИЙ СРЕЗ" : "CURRENT SNAPSHOT")
+        <span>{now.state === "LIVE" ? (ru ? "ПО ЗАКРЫТЫМ СВЕЧАМ" : "CLOSED-BAR SNAPSHOT")
           : now.state === "HISTORICAL" ? (ru ? "ИСТОРИЧЕСКИЙ СРЕЗ" : "HISTORICAL SLICE")
           : (ru ? "АНАЛИЗ НЕДОСТУПЕН" : "ANALYSIS WITHHELD")}</span>
       </div>
@@ -443,20 +448,24 @@ export function VetoTerminalIntelligence({
             : now.direction === "RANGE" ? (ru ? "Диапазон" : "Range")
             : (ru ? "Недостаточно данных" : "Not verified")}</strong>
           <span>{now.lastCloseTime != null
-            ? new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"
+            ? [venue, interval.toUpperCase(), new Date(now.lastCloseTime).toISOString().slice(0,16).replace("T", " ") + " UTC"].filter(Boolean).join(" · ")
             : ru ? "Нет достоверного времени свечи" : "No verified candle timestamp"}</span>
         </div>
         <div className="v30-now-cell">
-          <small>{ru ? "БЛИЖАЙШЕЕ УСЛОВИЕ" : "NEAREST CONDITION"}</small>
+          <small>{ru ? "ЧЕГО ЖДЁМ" : "WHAT WE ARE WAITING FOR"}</small>
           {nearest ? <>
-            <strong>{nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
-              (ru ? "Ниже " : "Below ")}{number(nearest.trigger)}</strong>
+            <button type="button" className="v30-condition-chart" onClick={() => onScenario(nearest.scenario)}>
+              {nearest.direction === "ABOVE" ? (ru ? "Выше " : "Above ") :
+                (ru ? "Ниже " : "Below ")}{number(nearest.trigger)} <ArrowUpRight size={14} aria-hidden="true"/>
+            </button>
+            <span>{ru ? "Нужны два последовательных закрытия за уровнем" : "Two consecutive closes beyond the boundary required"}</span>
             <span>{nearest.phase === "BEYOND_BOUNDARY_UNCONFIRMED"
-              ? (ru ? "Граница уже пройдена; нужны будущие подтверждения" :
-                "Boundary already passed; future confirmation required")
-              : (ru ? "Расстояние от закрытия: " : "Distance from close: ") +
+              ? (ru ? "Последняя свеча закрылась за уровнем" : "Last candle closed beyond the boundary")
+              : (ru ? "От закрытия " : "From the close ") + interval.toUpperCase() + ": " +
                 nearest.distancePct.toFixed(2) + "%" +
                 (nearest.distanceAtr != null ? " · " + nearest.distanceAtr.toFixed(2) + " ATR" : "")}</span>
+            {nearest.scenario.invalidation != null && Number.isFinite(nearest.scenario.invalidation) &&
+              <span>{ru ? "Отмена гипотезы · " : "Invalidation · "}{number(nearest.scenario.invalidation)}</span>}
           </> : <>
             <strong>{ru ? "Нет проверенного условия" : "No verified condition"}</strong>
             <span>{ru ? "VETO не создаёт уровни без доказательств" :
@@ -465,8 +474,10 @@ export function VetoTerminalIntelligence({
         </div>
       </div>
       <div className="v30-now-bottom">
-        <small>{ru ? "Только закрытые свечи · условие не является прогнозом или сигналом" :
-          "Closed bars only · conditions are neither forecasts nor trading signals"}</small>
+        <small>{historicalViewport && now.state === "LIVE"
+          ? (ru ? "График прокручен в историю. Здесь показаны условия последней свечи."
+            : "The chart shows history. These conditions come from the latest closed bar.")
+          : (ru ? "Наблюдение работает, пока терминал открыт" : "Watch runs while the terminal is open")}</small>
         {nearest && !nearest.watchable && now.state === "LIVE" && (
           <small role="status" data-v40-watch-target>
             {followingAlternative && followable ? (

@@ -3,6 +3,8 @@ import { fetchChartMidQuote } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import {v195QuoteSourceCaption,type V195SourceState} from "@/domain/veto-charts-v195-quote-presentation";
 import {v200ClosedBarUtc} from "@/domain/veto-charts-v200-source-time";
+import type { AutoChartInterval } from "@/domain/auto-chart-analysis";
+import type { VetoNowCondition } from "@/domain/veto-charts-now";
 
 type MidObservation = {
   symbol: string; value: number; at: number;
@@ -15,10 +17,12 @@ const MAX_MID_AGE_MS = INTERVAL_MS + REQUEST_LIMIT_MS;
 
 /** Independent tiny renderer: a mid update must never cause the huge candle
  * SVG and its intelligence overlays to rerender eight times per minute. */
-export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, sourceState }: {
+export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, sourceState, interval, condition }: {
   symbol: string; enabled: boolean; ru: boolean;
   closedPrice: number | null; closedAt: number | null;
   sourceState: V195SourceState;
+  interval: AutoChartInterval;
+  condition: VetoNowCondition | null;
 }) {
   const [quote, setQuote] = useState<MidObservation | null>(null);
   const [clock, setClock] = useState(0);
@@ -100,6 +104,8 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
   });
   const hasClosedReference = mid != null &&
     typeof closedPrice === "number" && Number.isFinite(closedPrice) && closedUtc != null;
+  const passedBoundary = mid && condition && (condition.direction === "ABOVE"
+    ? mid.value > condition.trigger : mid.value < condition.trigger);
   return <>
     <strong data-v18-last-price data-v53-mid-state={mid ? "fresh" : "unavailable"}
       data-v53-movement={mid?.change ?? "flat"}
@@ -123,9 +129,14 @@ export function VetoLiveMidQuote({ symbol, enabled, ru, closedPrice, closedAt, s
     </small>
     {hasClosedReference && <small className="v195-closed-reference"
       data-v195-price-kind="closed" title={closedUtc ?? ""}>
-      <span>{ru?"СВЕЧА":"CLOSED"}</span>
+      <span>{ru?"Закрытие":"Close"} {interval.toUpperCase()}</span>
       <b>{formatVetoPrice(closedPrice)}</b>
       <time dateTime={closedUtc ?? undefined}>{closedUtc?.slice(5,16).replace("T"," ") + " UTC"}</time>
+    </small>}
+    {passedBoundary && condition && <small className="v53-boundary-context" data-veto-mid-past-condition>
+      {condition.direction === "ABOVE" ? (ru ? "MID выше " : "MID above ") : (ru ? "MID ниже " : "MID below ")}
+      {formatVetoPrice(condition.trigger)}
+      <span>{ru ? "Подтверждение по закрытиям ожидается" : "Closed-bar confirmation pending"}</span>
     </small>}
     {!mid && <small className="v25-quote-clock" title={closedUtc ?? ""}>
       {closedUtc ? closedUtc.slice(5,16).replace("T"," · ") + " UTC"

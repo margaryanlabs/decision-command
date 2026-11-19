@@ -18,6 +18,7 @@ const scratch = await mkdtemp(path.join(tmpdir(), "veto-spot-"));
 const read = source => readFile(new URL("../" + source, import.meta.url), "utf8");
 const migration = "supabase/charts-migrations/20261118164500_vc_spot_atomic_reservation_and_credential_rotation.sql";
 const pilotMigration = "supabase/charts-migrations/20261118190000_vc_spot_mainnet_pilot_preparation.sql";
+const serviceAcl = "supabase/charts-migrations/20261119140600_vc_spot_exchange_service_acl.sql";
 const baseline = [
   "V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",
   "V194_SPOT_RECONCILIATION_ATOMIC.sql",
@@ -132,6 +133,8 @@ try {
     create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key);
+    alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
+    alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;
   `);
   for (const file of baseline) {
     await admin.query(await read("docs/charts-release/sql-proposals/" + file));
@@ -158,6 +161,23 @@ try {
   await admin.query("update public.vc_live_order_intents set created_at=now()-interval '1 day' where client_order_id='veto_legacy_live'");
   await admin.query(await read(pilotMigration));
   await admin.query(await read(pilotMigration));
+  const verifyAcl = `select and_acl.result from (
+    select bool_and(
+      has_table_privilege('service_role', table_name, 'SELECT') and
+      has_table_privilege('service_role', table_name, 'INSERT') and
+      has_table_privilege('service_role', table_name, 'UPDATE') and
+      not has_table_privilege('service_role', table_name, 'DELETE,TRUNCATE,TRIGGER,REFERENCES') and
+      not has_table_privilege('anon', table_name, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES') and
+      not has_table_privilege('authenticated', table_name, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+    ) as result from unnest(array['public.vc_live_exchange_accounts','public.vc_live_order_intents',
+      'public.vc_live_exchange_incidents','public.vc_live_request_limits']) table_name
+  ) and_acl`;
+  check("Supabase-style default grants retain broad service table access on the historical baseline",
+    await applied(admin, "select has_table_privilege('service_role','public.vc_live_order_intents','DELETE') as result"), true);
+  await admin.query(await read(serviceAcl));
+  check("exchange tables grant only read, insert and update to the service role", await applied(admin, verifyAcl), true);
+  await admin.query(await read(serviceAcl));
+  check("reapplying exchange grants preserves restricted access", await applied(admin, verifyAcl), true);
   const first = await connect();
   const second = await connect();
   const independent = await connect();
@@ -509,6 +529,33 @@ try {
   check("committed stop wins against an in-flight dispatch claim",true,true);
   check("revoked consent survives a different database session",(await applied(claimant,readMandate,[ownerC])).status,"STOPPED");
   check("stopped mandate rejects new strategy signals",await applied(claimant,authorize,signal()),null);
+  await operator.query(await read("supabase/charts-migrations/20261120110000_vc_helix_spot_reconciliation_target.sql"));
+  const helixTarget = "select public.vc_helix_spot_reconciliation_target($1,$2) as result";
+  await assert.rejects(untrusted.query(helixTarget,[mandate.accountId,event[2]]),{code:"42501"});
+  check("HELIX recovery target is unavailable to authenticated clients",true,true);
+  check("HELIX recovery cannot cross into standard VETO bot orders",await applied(claimant,helixTarget,[mandate.accountId,event[2]]),null);
+  const ownerD=randomUUID();
+  await operator.query("insert into auth.users(id) values ($1)",[ownerD]);
+  const helix=await applied(claimant,enroll,[ownerD,changedCiphertext,newFingerprint,"helix","BTCUSDT",15,15]);
+  await operator.query("update public.vc_live_exchange_accounts set status='LIVE_APPROVED' where id=$1",[helix.accountId]);
+  await operator.query(`insert into vc_live_internal.spot_automation_releases
+   (mandate_id,strategy_version,account_updated_at,operator_ref,expires_at)
+   select $1,'quant-1',updated_at,'qa only',clock_timestamp()+interval '10 minutes'
+    from public.vc_live_exchange_accounts where id=$2`,[helix.mandateId,helix.accountId]);
+  const draft=signal();
+  draft[0]=helix.accountId;
+  const decisionApproval=await applied(claimant,authorize,draft);
+  check("a HELIX decision has no reconciliation target before a ledger row exists",
+    await applied(claimant,helixTarget,[helix.accountId,draft[2]]),null);
+  const helixPreview=await applied(claimant,pilotRead,[ownerD,helix.accountId,decisionApproval.approvalId]);
+  check("HELIX approval reserves through the existing live ledger",
+    await applied(claimant,prepareQuery,[ownerD,helix.accountId,decisionApproval.approvalId]),"RESERVED_FOR_PILOT");
+  const target=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
+  check("recovery resolves the exact durable client order",target.clientOrderId,helixPreview.clientOrderId);
+  check("recovery rejects a different account",await applied(claimant,helixTarget,[mandate.accountId,draft[2]]),null);
+  await applied(restarted,stop,[ownerD,helix.accountId]);
+  const revokedTarget=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
+  check("recovery still observes the original order after owner stop",revokedTarget.clientOrderId,target.clientOrderId);
   const futuresMigration=await read("supabase/charts-migrations/20261119230000_vc_perpetual_worker_ledger.sql");
   await operator.query(futuresMigration);
   await operator.query(futuresMigration);

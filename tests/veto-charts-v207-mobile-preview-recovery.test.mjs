@@ -27,7 +27,8 @@ test("Production look and HELIX server modules are not replaced by this QA repai
  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
  assert.match(landing,/Link to="\/eye-lite" className="vc86-eye-lite-link"/);
  const account=read("src/components/charts/veto-charts-account.tsx");
- assert.match(account,/VetoHelixCollection/);
+ assert.match(account,/charts-bots\?engine=helix/);
+ assert.match(account,/<VetoAutoPaperLive/);
  const payment=read("src/lib/veto-charts-billing.server.ts");
  assert.match(payment,/chartsHelixCheckoutEnabled/);
 });

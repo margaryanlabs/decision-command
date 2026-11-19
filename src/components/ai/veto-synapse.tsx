@@ -1,0 +1,227 @@
+import {useEffect, useId, useRef, useState, type FormEvent} from "react";
+import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import "./veto-synapse.css";
+
+type MarketContext = {
+  symbol:"BTCUSDT"|"ETHUSDT";
+  interval:"15m"|"1h"|"4h";
+  mode:"paper"|"live"|"research";
+  locale:"ru"|"en";
+};
+type Dataset = {id:string;symbol:string;market:string;interval:string};
+type Job = {id:string;kind:string;status:string;evidence?:{passport_hash:string;summary:unknown}};
+type Workspace = {datasets:Dataset[];jobs:Job[]};
+type Reply = {answer:string;evidence:{tool:string;payload:unknown}[]};
+
+export const synapseUiEnabled = import.meta.env["VITE_VETO_SYNAPSE_OPERATOR_UI"] === "true";
+
+export function synapseContext(ru:boolean, symbol="BTC", interval="4h", mode:MarketContext["mode"]="research"):MarketContext {
+  return {
+    locale:ru?"ru":"en", symbol:symbol==="ETH"?"ETHUSDT":"BTCUSDT",
+    interval:interval==="15m"||interval==="1h"?interval:"4h", mode,
+  };
+}
+
+function Mark() {
+  return <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M3 4l7 12 7-12" fill="none" stroke="currentColor" strokeWidth="1.8"/>
+    <circle cx="10" cy="7" r="1.65" fill="currentColor"/>
+  </svg>;
+}
+
+async function requestSynapse(token:string, payload?:object, signal?:AbortSignal, access=false) {
+  const response = await fetch(access?"/api/veto-synapse?access=1":"/api/veto-synapse",{
+    method:payload?"POST":"GET", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    ...(payload?{body:JSON.stringify(payload)}:{}), ...(signal?{signal}:{}),
+  });
+  if (!response.ok) throw new Error(response.status===401||response.status===403?"AUTH_REQUIRED":"UNAVAILABLE");
+  return response.json();
+}
+
+async function call(payload?:object, signal?:AbortSignal) {
+  const client = vetoChartsSupabase();
+  const {data} = await client?.auth.getSession() ?? {data:null};
+  if (!data?.session?.access_token) throw new Error("AUTH_REQUIRED");
+  return requestSynapse(data.session.access_token,payload,signal);
+}
+
+function useOperatorAccess() {
+  const [allowed,setAllowed] = useState(false);
+  useEffect(() => {
+    if (!synapseUiEnabled) return;
+    const client = vetoChartsSupabase();
+    if (!client) return;
+    let current: AbortController | undefined;
+    let identity:string | undefined;
+    const sub = client.auth.onAuthStateChange((_event,session)=>{
+      const id=session?.user.id;
+      if (id===identity) return;
+      identity=id;
+      current?.abort();
+      setAllowed(false);
+      if (!session?.access_token) return;
+      const controller=new AbortController();
+      current=controller;
+      void requestSynapse(session.access_token,undefined,controller.signal,true).then(()=>{
+        if (!controller.signal.aborted) setAllowed(true);
+      }).catch(()=>{});
+    });
+    return ()=>{sub.data.subscription.unsubscribe();current?.abort();};
+  },[]);
+  return allowed;
+}
+
+export function SynapsePanel({context,workspace=false,paperRunId}:{context:MarketContext;workspace?:boolean;paperRunId?:string}) {
+  const ru = context.locale === "ru";
+  const [question,setQuestion] = useState("");
+  const [answer,setAnswer] = useState<Reply|null>(null);
+  const [list,setList] = useState<Workspace|null>(null);
+  const [message,setMessage] = useState("");
+  const [busy,setBusy] = useState(false);
+  const pending = useRef<AbortController|null>(null);
+  const questionId = useId();
+  const jobKey = useRef<{body:string;key:string}|null>(null);
+  const operatorAllowed=useOperatorAccess();
+  const contextKey = [context.symbol,context.interval,context.mode,context.locale,paperRunId].join(":");
+
+  useEffect(() => {
+    const sub = vetoChartsSupabase()?.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN") {
+        pending.current?.abort();
+        setAnswer(null);
+        setList(null);
+        setBusy(false);
+      }
+    });
+    return () => {
+      sub?.data.subscription.unsubscribe();
+      pending.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    pending.current?.abort();
+    setAnswer(null);
+    setMessage("");
+    setBusy(false);
+  },[contextKey]);
+
+  function explainFailure(error: unknown) {
+    const denied = error instanceof Error && error.message === "AUTH_REQUIRED";
+    setMessage(denied?(ru?"Требуется сессия оператора.":"An operator session is required."):
+      (ru?"Исследовательский сервис или модель сейчас недоступны.":"The research service or model is unavailable."));
+  }
+
+  async function ask(event:FormEvent) {
+    event.preventDefault();
+    if (busy || question.trim().length < 3) return;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    setMessage("");
+    setAnswer(null);
+    try {
+      const result:Reply = await call({action:"ask",payload:{context,question:question.trim(),paperRunId}},controller.signal);
+      if (!controller.signal.aborted) setAnswer(result);
+    } catch (error) {
+      if (!controller.signal.aborted) explainFailure(error);
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  async function refresh(signal?:AbortSignal) {
+    setMessage("");
+    try {
+      const result:Workspace=await call(undefined,signal);
+      if (!signal?.aborted) setList(result);
+    } catch (error) { if (!signal?.aborted) explainFailure(error); }
+  }
+
+  async function queue(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const input = {dataset_id:data.get("dataset"), kind:data.get("kind"), hypothesis:data.get("hypothesis"),
+      confirmed:data.get("confirmed")==="on"};
+    if (!input.confirmed) return;
+    const serialized=JSON.stringify(input);
+    if (jobKey.current?.body!==serialized) jobKey.current={body:serialized,key:crypto.randomUUID()};
+    const requestKey=jobKey.current.key;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    try {
+      await call({action:"queue",payload:{...input,request_key:requestKey}},controller.signal);
+      jobKey.current=null;
+      if (!controller.signal.aborted) await refresh(controller.signal);
+    } catch (error) { if (!controller.signal.aborted) explainFailure(error); }
+    finally { if (!controller.signal.aborted) setBusy(false); }
+  }
+
+  if (workspace && !operatorAllowed) return <p>{ru?"Требуется сессия оператора.":"An operator session is required."}</p>;
+  return <section className="synapse-panel">
+    <p className="synapse-scope">{context.symbol} · {context.interval} · {context.mode}</p>
+    <form onSubmit={event=>void ask(event)}>
+      <label htmlFor={questionId}>{ru?"Вопрос по данным VETO":"Ask about VETO evidence"}</label>
+      <textarea id={questionId} value={question} onChange={event=>setQuestion(event.target.value)} maxLength={1600} rows={3}
+        placeholder={ru?(context.mode==="research"?"Сравни правило WAIT с контрольной стратегией":"Почему HELIX выбрал WAIT?"):
+          (context.mode==="research"?"Compare the WAIT rule with the baseline":"Why did HELIX wait?")}/>
+      <p className="synapse-scope">{ru?"Указывайте только рыночные данные и вопрос исследования.":"Enter market context and your research question only."}</p>
+      <button type="submit" disabled={busy||question.trim().length<3}>{ru?"Спросить":"Ask"}</button>
+    </form>
+    {busy && <p role="status">{ru?"Обрабатываю запрос…":"Processing…"}</p>}
+    {message && <p role="status">{message}</p>}
+    {answer && <div className="synapse-answer">
+      <p>{answer.answer}</p>
+      <details><summary>{ru?"Данные инструментов":"Tool evidence"}</summary>
+        {answer.evidence.map(item=><div key={item.tool}><h3>{item.tool}</h3><pre>{JSON.stringify(item.payload,null,2)}</pre></div>)}
+      </details>
+    </div>}
+    {workspace ? <>
+      <h2>{ru?"Исследовательские задачи":"Research jobs"}</h2>
+      <button type="button" onClick={()=>{
+        pending.current?.abort();
+        pending.current=new AbortController();
+        void refresh(pending.current.signal);
+      }}>{ru?"Загрузить задачи и датасеты":"Load jobs and datasets"}</button>
+      {list && <>
+        {list.datasets.length>0 && <form onSubmit={event=>void queue(event)}>
+          <label>{ru?"Снимок данных":"Dataset"}<select name="dataset" required>{list.datasets.map(item=>
+            <option value={item.id} key={item.id}>{item.symbol} · {item.market} · {item.interval} · {item.id.slice(0,10)}</option>)}</select></label>
+          <label>{ru?"Метод":"Method"}<select name="kind">
+            <option value="wait_study">{ru?"WAIT против контрольной стратегии":"WAIT versus baseline"}</option>
+            <option value="outcome_challenger">{ru?"Обучить офлайн-кандидата":"Train offline challenger"}</option></select></label>
+          <label>{ru?"Гипотеза":"Hypothesis"}<textarea name="hypothesis" minLength={12} maxLength={320} required rows={2}/></label>
+          <label><input name="confirmed" required type="checkbox"/> {ru?"Подтверждаю постановку задачи в очередь":"Confirm research job submission"}</label>
+          <button type="submit" disabled={busy}>{ru?"Запустить задачу":"Queue job"}</button>
+        </form>}
+        <ul className="synapse-jobs">{list.jobs.map(job=><li key={job.id}>
+          {job.kind} · {job.status}
+          {job.evidence && <details><summary>{ru?"Паспорт":"Passport"} · {job.evidence.passport_hash.slice(0,12)}</summary>
+            <pre>{JSON.stringify(job.evidence.summary,null,2)}</pre></details>}
+        </li>)}</ul>
+      </>}
+    </> : <a href={`/veto-ai?symbol=${context.symbol}&interval=${context.interval}&mode=${context.mode}`}>{ru?"Открыть Research Workspace":"Open Research Workspace"}</a>}
+  </section>;
+}
+
+export function SynapseEntry({context,label,paperRunId}:{context:MarketContext;label?:string;paperRunId?:string}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [opened,setOpened] = useState(false);
+  const allowed=useOperatorAccess();
+  if (!allowed) return null;
+  const ru = context.locale==="ru";
+  return <>
+    <button type="button" className="synapse-trigger" aria-haspopup="dialog" onClick={()=>{
+      ref.current?.showModal();
+      setOpened(true);
+    }}><Mark/>{label??"VETO AI"}</button>
+    <dialog ref={ref} className="synapse-drawer" aria-label="VETO AI" onClose={()=>setOpened(false)}>
+      <header><h2><Mark/> VETO AI</h2><button type="button" onClick={()=>ref.current?.close()}>{ru?"Закрыть":"Close"}</button></header>
+      {opened && <SynapsePanel context={context} {...(paperRunId?{paperRunId}:{})}/>}
+    </dialog>
+  </>;
+}

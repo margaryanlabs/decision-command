@@ -1,0 +1,125 @@
+"""Private operator API. The Charts server asserts the verified user identity."""
+from dataclasses import asdict
+from datetime import datetime
+from hmac import compare_digest
+import os
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import copilot, db
+from .study import Protocol
+from .worker import VERSION_BY_JOB
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def operator(authorization: Annotated[str | None, Header()] = None,
+             x_veto_actor: Annotated[str | None, Header()] = None) -> UUID:
+    token = os.getenv("VETO_RESEARCH_GATEWAY_TOKEN", "")
+    if len(token) < 48 or not authorization or not compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+        raise HTTPException(404, "NOT_FOUND")
+    try:
+        return UUID(x_veto_actor or "")
+    except ValueError:
+        raise HTTPException(404, "NOT_FOUND") from None
+
+
+Actor = Annotated[UUID, Depends(operator)]
+
+
+class Context(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    symbol: Literal["BTCUSDT","ETHUSDT"]
+    interval: Literal["15m","1h","4h"]
+    mode: Literal["paper","live","research"]
+    locale: Literal["ru","en"]
+
+
+class PaperReceipt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    verdict: Literal["WAIT","NO_TRADE"]
+    reason_code: Annotated[str,Field(pattern="^[A-Z0-9_]{2,64}$")]
+    observed_at: datetime
+    available_at: datetime
+    evidence_hash: Annotated[str,Field(pattern="^[a-f0-9]{64}$")]
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    context: Context
+    question: Annotated[str,Field(min_length=3,max_length=1600)]
+    paper_receipts: Annotated[list[PaperReceipt],Field(max_length=6)] = Field(default_factory=list)
+
+
+class JobRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dataset_id: Annotated[str,Field(pattern="^[a-f0-9]{64}$")]
+    kind: Literal["wait_study","outcome_challenger"]
+    request_key: UUID
+    hypothesis: Annotated[str,Field(min_length=12,max_length=320)]
+    confirmed: Literal[True]
+
+
+@app.get("/health")
+def health():
+    try:
+        with db.session() as conn:
+            conn.execute("select 1 from genesis.datasets limit 1")
+    except Exception:
+        raise HTTPException(503,"DATABASE_UNAVAILABLE") from None
+    return {"status":"ok","ai_enabled": bool(copilot.active_provider())}
+
+
+@app.get("/v1/workspace")
+def workspace(actor: Actor):
+    with db.session(actor) as conn:
+        manifests=conn.execute("""
+            select id,manifest->>'symbol' as symbol,manifest->>'market' as market,
+              manifest->>'interval' as interval,manifest->'start_ms' as start_ms,manifest->'end_ms' as end_ms
+            from genesis.datasets order by created_at desc limit 40
+        """).fetchall()
+        jobs=conn.execute("""
+            select id,kind,status,specification,created_at,evidence,failure_code from genesis.research_jobs
+            order by created_at desc limit 20
+        """).fetchall()
+    return {"datasets":manifests,"jobs":jobs}
+
+
+@app.post("/v1/research/jobs",status_code=202)
+def create_job(request: JobRequest, actor: Actor):
+    try:
+        with db.session(actor) as conn:
+            return db.request_job(conn,actor,request.dataset_id,request.kind,str(request.request_key),
+                                  {"hypothesis":request.hypothesis,"protocol":asdict(Protocol())},
+                                  VERSION_BY_JOB[request.kind])
+    except OverflowError:
+        raise HTTPException(429,"RESEARCH_QUOTA") from None
+    except ValueError:
+        raise HTTPException(409,"DATASET_OR_REQUEST_CONFLICT") from None
+
+
+@app.post("/v1/copilot")
+def ask(question: Question, actor: Actor):
+    key=copilot.active_provider()
+    if not key:
+        raise HTTPException(503,"AI_PROVIDER_NOT_CONFIGURED")
+    with db.session(actor) as conn:
+        if not db.quota(conn,actor,"copilot",30):
+            raise HTTPException(429,"AI_QUOTA")
+    context=question.context.model_dump()
+    def read_tool(name):
+        with db.session(actor) as conn:
+            result=copilot.tool_result(conn,name,context)
+        if name=="decision_memory" and context["mode"]=="paper" and question.paper_receipts:
+            result["charts_paper_receipts"]=[row.model_dump(mode="json") for row in question.paper_receipts]
+            result["state"]="OBSERVED"
+        return result
+    try:
+        with httpx.Client(timeout=httpx.Timeout(15),follow_redirects=False,trust_env=False) as client:
+            return copilot.answer_copilot(client,key,question.question,context,read_tool)
+    except (httpx.HTTPError,ValueError,KeyError):
+        raise HTTPException(503,"AI_OR_EVIDENCE_UNAVAILABLE") from None

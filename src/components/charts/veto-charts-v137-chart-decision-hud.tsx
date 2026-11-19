@@ -10,8 +10,9 @@ import {formatVetoPrice} from "@/domain/veto-price-format";
 import {VetoChartsV138RiskBudget} from "./veto-charts-v138-risk-budget";
 import {buildChartPaperReviewReceipt,type ChartPaperReviewReceipt} from "@/domain/veto-charts-v139-paper-review";
 
-export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange}:{
+export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onReviewPaper,paperEnabled,dismissForOtherSurface=false,onExpandedChange}:{
  context:ChartContext;ru:boolean;onScenario:(scenario:ChartScenario)=>void;
+ nearest:ChartScenario|null;
  onReviewPaper:(receipt:ChartPaperReviewReceipt)=>void;paperEnabled:boolean;
  dismissForOtherSurface?:boolean;
  onExpandedChange?:(expanded:boolean)=>void;
@@ -29,10 +30,8 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
  const valid=data.state==="READY";
  const candidates=valid?[data.above,data.below].filter((s):s is ChartScenario=>
    !!s&&s.state==="CONDITIONAL"&&s.trigger!==null&&Number.isFinite(s.trigger)):[];
- const primary=data.currentPrice!==null?
-   [...candidates].sort((a,b)=>Math.abs(a.trigger!-data.currentPrice!)-
-     Math.abs(b.trigger!-data.currentPrice!))[0]??null:candidates[0]??null;
- const secondary=candidates.find(s=>s!==primary)??null;
+ const primary=valid?nearest:null;
+ const secondary=candidates.find(s=>s.direction!==primary?.direction)??null;
  const paperReview=buildChartPaperReviewReceipt(context,primary);
  const regime=valid?(data.regime==="UP"?(ru?"Рост":"Up"):
    data.regime==="DOWN"?(ru?"Снижение":"Down"):
@@ -64,7 +63,9 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
    onKeyDown={e=>{if(e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>
    <summary><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
-     <span>{regime}</span><ChevronDown size={13}/></summary>
+     <span>{primary ? (ru?"Ждём закрытий":"Awaiting closes") : valid ?
+       (ru?"Нет условия":"No boundary") : (ru?"Срез недоступен":"Snapshot unavailable")}</span>
+     <ChevronDown size={13}/></summary>
    <div className="v137-chart-hud-panel">
      <div className="v196-hud-panel-head">
        <span>{ru?"РЕШЕНИЕ · ДОКАЗАТЕЛЬСТВА":"DECISION · EVIDENCE"}</span>
@@ -96,7 +97,7 @@ export function VetoChartsV137DecisionHud({context,ru,onScenario,onReviewPaper,p
      <small>{ru?"Условные уровни из проверенных свечей. Требуются два следующих закрытия. Это не вход, стоп или рекомендация.":
        "Conditional levels from verified closed bars. Two future closes required. Not an entry, stop or recommendation."}</small>
      <div className="v138-hud-provenance" data-v138-hud-provenance>
-       <small>{ru?"Рыночный срез":"Market snapshot"}</small>
+       <small>{ru?"Рыночный срез":"Market snapshot"} · {context.interval.toUpperCase()} · {regime}</small>
        <strong>{valid&&data.lastClose!==null?
          new Date(data.lastClose).toLocaleString(ru?"ru-RU":"en-GB",{
            timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",

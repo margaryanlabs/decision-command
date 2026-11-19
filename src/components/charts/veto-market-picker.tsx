@@ -54,7 +54,7 @@ const sourceNames = {
   binanceSpot: "Binance Spot", binanceUsdm: "Binance USD-M",
 } as const;
 
-function sourceStatusLabel(status: ChartCatalogSourceStatus, ru: boolean): string {
+export function sourceStatusLabel(status: ChartCatalogSourceStatus, ru: boolean): string {
   const labels = {
     loading: ["проверяем", "checking"],
     ready: ["доступен", "available"],

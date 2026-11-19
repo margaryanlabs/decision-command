@@ -268,24 +268,24 @@ export function VetoChartsLanding(){
       <section id="veto-decision" className="vc-final-decision" data-veto-reveal="decision" aria-labelledby="vc-final-decision-title">
         <div className="vc-final-decision-copy">
           <span className="vc-final-eyebrow">VETO / DECISION INTELLIGENCE</span>
-          <h2 id="vc-final-decision-title">{ru?"Что делать, когда рынок не даёт достаточно доказательств?":"What if the market does not offer enough evidence?"}</h2>
+          <h2 id="vc-final-decision-title">{ru?"Одна свеча за уровнем. Почему VETO ждёт?":"One close beyond the level. Why did VETO wait?"}</h2>
           <p>{ru
-            ?"VETO отделяет рыночные наблюдения от торгового решения. Сначала достоверность источника, затем гипотеза и контраргументы, после — риск. Отсутствие подтверждения означает WAIT, а не выдуманную возможность."
-            :"VETO separates observations from a trading decision. First verify the source, then test the hypothesis and counterarguments, then assess risk. No confirmation means WAIT, not a manufactured opportunity."}</p>
+            ?"На историческом срезе BTC первая свеча закрылась ниже поддержки. Следующая вернулась выше уровня. Условие двух последовательных закрытий не выполнилось."
+            :"In this historical BTC snapshot, the first candle closed below support. The next closed back above it. The two-close confirmation rule was not met."}</p>
           <div className="vc-final-actions">
-            <Link to="/veto-charts">{ru?"Открыть Decision / Evidence":"Open Decision / Evidence"}<ArrowUpRight size={17}/></Link>
+            <Link to="/veto-charts">{ru?"Открыть терминал":"Open the terminal"}<ArrowUpRight size={17}/></Link>
             <Link to="/risk-check">{ru?"Проверить риск":"Explore risk checks"}<ShieldCheck size={17}/></Link>
           </div>
         </div>
         <div className="vc-final-decision-card">
-          <header><span>VETO / DECISION CARD</span><small>{ru?"ОБРАЗЕЦ · НЕ LIVE":"ILLUSTRATION · NOT LIVE"}</small></header>
+          <header><span>BTC · 4H · HYPERLIQUID</span><small>{ru?"ИСТОРИЯ":"HISTORICAL"} · 2026-10-28 12:00 UTC</small></header>
           <div className="vc-final-wait"><Activity size={22}/><strong>WAIT / NO TRADE</strong></div>
-          <p>{ru?"Без подтверждения источника, условий гипотезы и ограничения риска VETO не допускает вход.":"If source, thesis conditions or risk authority are not verified, VETO withholds execution."}</p>
+          <p>{ru?"Условие на исторических свечах. Сделка не моделировалась.":"Condition evaluated on recorded candles. No trade was simulated."}</p>
           <dl>
-            <div><dt>{ru?"За гипотезу":"For the thesis"}</dt><dd>{ru?"Требуется проверенный рыночный контекст":"Verified market context required"}</dd></div>
-            <div><dt>{ru?"Против":"Counterargument"}</dt><dd>{ru?"Нет доказанного преимущества":"No demonstrated edge"}</dd></div>
-            <div><dt>{ru?"Условие подтверждения":"Confirmation"}</dt><dd>{ru?"Источники, закрытая свеча и Risk Firewall":"Sources, closed candle, Risk Firewall"}</dd></div>
-            <div><dt>{ru?"Отмена":"Invalidation"}</dt><dd>{ru?"При недостоверных данных — не открывать позицию":"Do not open a position on unreliable data"}</dd></div>
+            <div><dt>{ru?"Рыночный срез":"Market snapshot"}</dt><dd>{ru?"Диапазон · последнее закрытие 81 303":"Range · last close 81,303"}</dd></div>
+            <div><dt>{ru?"Гипотеза":"Hypothesis"}</dt><dd>{ru?"Для пробоя нужны два закрытия ниже 80 981":"Break requires two closes below 80,981"}</dd></div>
+            <div><dt>{ru?"Первое закрытие":"First close"}</dt><dd>{ru?"80 535 · ниже уровня":"80,535 · below the level"}</dd></div>
+            <div><dt>{ru?"Что произошло дальше":"What happened next"}</dt><dd>{ru?"81 579 · возврат выше уровня. WAIT сохранился.":"81,579 · back above the level. WAIT remained."}</dd></div>
           </dl>
 
         </div>
@@ -318,17 +318,17 @@ export function VetoChartsLanding(){
           </article>
           <article className="vc-final-private-card vc-final-private-card-helix">
             <span className="vc-final-card-label"><Bot size={17}/> HELIX PRIVATE <b>TRADING BOT</b></span>
-            <h3>{ru?"HELIX. Торговый бот нового уровня.":"HELIX. Private intelligent trading bot."}</h3>
-            <p>{ru?"HELIX проектируется как автономный торговый бот с собственным интеллектом: анализ режима рынка, проверка гипотез, Risk Mandate, расчёт позиции и контролируемое Live-исполнение через подключённые биржи. Реальный режим допускается только после проверки подключения и разрешения владельца.":"HELIX is built as an autonomous trading bot with regime intelligence, hypothesis challenge, Risk Mandate, position sizing and controlled Live execution through connected exchanges. Real-money execution requires verified connections and explicit owner authorization."}</p>
+            <h3>{ru?"HELIX Private — торговый бот с контролем риска.":"HELIX Private — a trading bot with risk controls."}</h3>
+            <p>{ru?"HELIX оценивает режим рынка, проверяет гипотезу и сверяет предполагаемую позицию с лимитами. Сейчас доступно превью. Реальное исполнение отключено.":"HELIX evaluates market regime, tests a hypothesis and checks proposed exposure against limits. Preview available. Live execution is disabled."}</p>
             <div className="vc208-helix-preview">
               <div className="vc208-helix-art"><VetoProductArt kind="helix"/></div>
-              <div className="vc208-helix-logic" aria-label={ru?"Архитектура HELIX":"HELIX architecture"}>
-                <div><small>01 / REGIME</small><span>{ru?"Контекст рынка":"Market context"}</span></div>
-                <div><small>02 / CHALLENGE</small><span>{ru?"Проверка гипотез":"Hypothesis review"}</span></div>
-                <div><small>03 / MANDATE</small><span>{ru?"Границы риска":"Risk limits"}</span></div>
+              <div className="vc208-helix-logic" aria-label={ru?"Учебный пример решения HELIX":"Illustrative HELIX decision"}>
+                <div><small>{ru?"ПРИМЕР":"EXAMPLE"}</small><span>{ru?"Цена в диапазоне, пробой проверяется":"Price in range; break under review"}</span></div>
+                <div><small>{ru?"РИСК":"RISK"}</small><span>{ru?"Размер позиции выше разрешённого лимита":"Proposed size exceeds the mandate"}</span></div>
+                <div><small>WAIT</small><span>{ru?"Бот пропускает вход":"Bot skips the entry"}</span></div>
               </div>
             </div>
-            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/helix-private">{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
+            <div className="vc-final-card-foot"><span>{ru?"ПРИВАТНЫЙ ТОРГОВЫЙ БОТ · ПРЕВЬЮ":"PRIVATE TRADING BOT · PREVIEW"}</span><a href="/charts-bots?engine=helix">{ru?"Открыть HELIX Private":"Open HELIX Private"}<ArrowRight size={16}/></a></div>
           </article>
         </div>
       </section>

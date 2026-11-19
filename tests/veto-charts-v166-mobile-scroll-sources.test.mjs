@@ -29,14 +29,15 @@ test("the dock scrolls to a real mounted research target, including tapping the 
 
 test("source panel distinguishes 5 data channels from their current catalog state and selected candle status",()=>{
  assert.match(chart,/data-v166-sources="true" data-catalog=\{catalogStatus\}/);
- for(const id of ["hl-perp","hl-spot","hip3","bn-spot","bn-usdm"])
+ for(const id of ["hlPerp","hlSpot","hip3","binanceSpot","binanceUsdm"])
    assert.match(chart,new RegExp('id:"'+id+'"'));
- for(const state of ["perpOk","spotOk","binanceSpotOk","binanceUsdmOk"])
-   assert.match(chart,new RegExp(state));
- assert.match(chart,/data-source-state=\{catalogStatus==="loading"\?"loading":feed\.ok\?"verified":"missing"\}/);
- assert.match(chart,/\{symbol\} · \{result\.status\}/);
+ assert.match(chart,/catalogSources\?\.\[feed\.id\]/);
+ assert.match(chart,/data-source-state=\{status==="ready"\?"verified":status==="loading"\?"loading":"missing"\}/);
+ assert.match(chart,/sourceStatusLabel\(status,ru\)/);
+ assert.match(chart,/\{symbol\} · \{interval\.toUpperCase\(\)\} · \{replaying[\s\S]*?current\.failed[\s\S]*?result\.status==="READY"/);
  assert.match(chart,/setCatalogReload\(v=>v\+1\)/);
- assert.match(chart,/Доступность каталога не подтверждает свежесть свечей/);
+ assert.match(chart,/КАТАЛОГ НЕПОЛНЫЙ/);
+ assert.match(chart,/Сделки и стакан проверяются отдельно/);
  assert.match(chart,/HIP-3 — контракты, не реальные акции/);
 });
 
