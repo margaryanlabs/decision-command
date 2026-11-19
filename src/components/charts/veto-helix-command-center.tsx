@@ -1,3 +1,4 @@
+import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 /**
  * HELIX Private Command Center / owner-scoped READ-ONLY prospective Paper desk.
  *
@@ -317,6 +318,9 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
       <strong>{phase==="EMPTY"?t.data:phase==="LOADING"?"HELIX RESEARCH":"RESEARCH ACCESS"}</strong>
       <p>{label}</p></div>:null}
     {phase==="LOADED"&&run&&state?<div className="vhc-main">
+      {["BTC","ETH","BTCUSDT","ETHUSDT"].includes(run.symbol) &&
+        <SynapseEntry context={synapseContext(ru,run.symbol.replace(/USDT$/,""),"4h","paper")}
+          paperRunId={run.id} label={ru?"Почему WAIT?":"Why did HELIX wait?"}/>}
       {runs.length>1?<div className="vhc-run-picker" aria-label="HELIX runs">{runs.map(r=>
         <button key={r["id"]} type="button" aria-pressed={run.id===r["id"]}
           onClick={()=>setSelected(r["id"])}>{r["symbol"]} · {r["status"]} · {r["id"].slice(0,8)}</button>)}</div>:null}

@@ -1,0 +1,64 @@
+# Candidate configuration for manual review in Render LABS. Provisioning requires approval.
+# Existing Charts service deliberately has no blueprint entry.
+services:
+  - type: pserv
+    name: veto-intelligence-private-api
+    runtime: python
+    region: frankfurt
+    plan: starter
+    rootDir: services/veto_research
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement requirements.txt
+    startCommand: uvicorn veto_research.api:app --host 0.0.0.0 --port 10000
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_RESEARCH_DATABASE_URL
+        sync: false
+      - key: VETO_RESEARCH_GATEWAY_TOKEN
+        sync: false
+      - key: VETO_SYNAPSE_EXTERNAL_AI_APPROVED
+        value: "false"
+      - key: VETO_SYNAPSE_OPENAI_API_KEY
+        sync: false
+  - type: worker
+    name: veto-intelligence-research-worker
+    runtime: python
+    region: frankfurt
+    plan: standard
+    rootDir: services/veto_research
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement requirements.txt
+    startCommand: python -m veto_research.worker
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_RESEARCH_DATABASE_URL
+        sync: false
+      - key: VETO_RESEARCH_S3_ENDPOINT
+        sync: false
+      - key: VETO_RESEARCH_S3_BUCKET
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        value: auto
+  - type: worker
+    name: veto-helix-spot-worker
+    runtime: python
+    region: frankfurt
+    plan: starter
+    rootDir: services/helix_execution
+    autoDeployTrigger: "off"
+    buildCommand: pip install --requirement requirements.txt
+    startCommand: python -m helix_execution.spot
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_HELIX_EXECUTION_DATABASE_URL
+        sync: false
+      - key: VETO_HELIX_LIVE_DISPATCH_ALLOWED
+        value: "false"

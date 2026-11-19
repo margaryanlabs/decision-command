@@ -1,0 +1,56 @@
+name: VETO Genesis and HELIX integration
+on:
+  pull_request:
+    paths:
+      - 'services/veto_research/**'
+      - 'services/helix_execution/**'
+      - 'src/components/ai/veto-synapse*'
+      - 'src/lib/veto-synapse-evidence.server.ts'
+      - 'src/routes/api.veto-synapse.ts'
+      - 'src/routes/veto-ai.tsx'
+      - 'tests/veto-synapse*.mjs'
+      - '.github/workflows/veto-genesis-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r services/veto_research/requirements.txt -r services/helix_execution/requirements.txt pgserver==0.1.4
+      - run: python -m unittest discover -s services/veto_research/tests -v
+  charts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/generate-route-tree.mjs && npm run typecheck && npm run typecheck:charts
+      - run: npm run test:charts-live-spot && npm run test:helix && node --test tests/veto-synapse-gateway.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build
+        env:
+          VITE_VETO_CHARTS_PRODUCT_SITE: 'true'
+          VITE_VETO_SYNAPSE_OPERATOR_UI: 'true'
+          VITE_VETO_CHARTS_SUPABASE_URL: https://zomtqhwbkzvgbaxfzxvs.supabase.co
+          VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_qa_fixture
+      - run: |
+          HOST=127.0.0.1 PORT=4184 node .output/server/index.mjs > local-ssr.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 20 --retry-connrefused --silent --fail http://127.0.0.1:4184/veto-ai > /dev/null
+          node tests/veto-synapse-browser.mjs

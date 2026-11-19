@@ -1,0 +1,27 @@
+# Optional recurring collection, subject to separate cost approval.
+services:
+  - type: cron
+    name: veto-intelligence-binance-archive
+    runtime: python
+    region: frankfurt
+    plan: starter
+    rootDir: services/veto_research
+    autoDeployTrigger: "off"
+    schedule: "17 2 10 * *"
+    buildCommand: pip install --requirement requirements.txt
+    startCommand: python -m veto_research.scheduler
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.14
+      - key: VETO_RESEARCH_DATABASE_URL
+        sync: false
+      - key: VETO_RESEARCH_S3_ENDPOINT
+        sync: false
+      - key: VETO_RESEARCH_S3_BUCKET
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        value: auto

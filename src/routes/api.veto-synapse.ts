@@ -1,0 +1,83 @@
+import {readHelixPaperEvidence} from "@/lib/veto-synapse-evidence.server";
+import {createFileRoute} from "@tanstack/react-router";
+import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
+
+const headers = {"Cache-Control":"private, no-store","Vary":"Authorization","X-Content-Type-Options":"nosniff"};
+const reply = (code: string, status: number) => Response.json({code}, {status, headers});
+const actions = {ask:"/v1/copilot", queue:"/v1/research/jobs"} as const;
+
+async function boundedInput(request: Request): Promise<Record<string, unknown> | null> {
+  if (request.headers.get("content-type")?.split(";")[0]?.trim() !== "application/json") return null;
+  const stream = request.body?.getReader();
+  if (!stream) return null;
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let count = 0;
+  let text = "";
+  while (true) {
+    const {done, value} = await stream.read();
+    if (done) break;
+    count += value.length;
+    if (count > 8192) {
+      await stream.cancel();
+      return null;
+    }
+    text += decoder.decode(value, {stream:true});
+  }
+  const item: unknown = JSON.parse(text + decoder.decode());
+  return item && typeof item === "object" && !Array.isArray(item) ? item as Record<string,unknown> : null;
+}
+
+async function gateway(request: Request, readOnly: boolean) {
+  const endpoint = process.env["VETO_RESEARCH_PRIVATE_ORIGIN"];
+  const token = process.env["VETO_RESEARCH_GATEWAY_TOKEN"];
+  if (process.env["VETO_SYNAPSE_OPERATOR_ENABLED"] !== "true" || !endpoint ||
+      !token || !/^[A-Za-z0-9_-]{48,256}$/.test(token)) return reply("UNAVAILABLE", 404);
+  try {
+    const user = await verifyVetoChartsUser(request);
+    if (!user) return reply("AUTH_REQUIRED", 401);
+    const operators = (process.env["VETO_SYNAPSE_OPERATOR_IDS"] ?? "").split(",").map(id => id.trim().toLowerCase());
+    if (!operators.includes(user.id.toLowerCase())) return reply("OPERATOR_REQUIRED", 403);
+    if (readOnly && new URL(request.url).searchParams.get("access") === "1")
+      return reply("AUTHORIZED", 200);
+    const origin = new URL(endpoint);
+    const local = process.env["NODE_ENV"] !== "production" && ["127.0.0.1","localhost"].includes(origin.hostname);
+    const privateHost = origin.hostname.endsWith(".internal") || /^srv-[a-z0-9-]+$/.test(origin.hostname);
+    if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
+        !["http:","https:"].includes(origin.protocol) || !(local || privateHost))
+      return reply("INVALID_RESEARCH_ORIGIN", 503);
+    let path = "/v1/workspace";
+    let body: string | undefined;
+    if (!readOnly) {
+      let input: Record<string, unknown> | null;
+      try { input = await boundedInput(request); } catch { input = null; }
+      if (!input || !Object.hasOwn(actions, String(input["action"]))) return reply("INVALID_REQUEST", 400);
+      path = actions[input["action"] as keyof typeof actions];
+      const payload = input["payload"];
+      if (!payload || typeof payload!=="object" || Array.isArray(payload)) return reply("INVALID_REQUEST",400);
+      const fields=payload as Record<string,unknown>;
+      if (input["action"]==="ask") {
+        const context=fields["context"] as Record<string,unknown>|undefined;
+        const receipts=context?.["mode"]==="paper"
+          ?await readHelixPaperEvidence(request,user.id,context["symbol"],context["interval"],fields["paperRunId"]):[];
+        body=JSON.stringify({context,question:fields["question"],paper_receipts:receipts});
+      } else body=JSON.stringify(fields);
+    }
+    const response = await fetch(new URL(path, origin), {
+      method:readOnly ? "GET" : "POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"X-Veto-Actor":user.id},
+      ...(body !== undefined ? {body} : {}),
+      redirect:"error",
+      signal:AbortSignal.timeout(readOnly ? 8000 : 65000),
+    });
+    if (!response.headers.get("content-type")?.includes("application/json")) return reply("INVALID_RESEARCH_RESPONSE",503);
+    if (response.status === 422) return reply("INVALID_REQUEST",400);
+    if (response.status >= 500) return reply("RESEARCH_UNAVAILABLE",503);
+    return new Response(response.body,{status:response.status,headers:{...headers,"Content-Type":"application/json"}});
+  } catch {
+    return reply("RESEARCH_UNAVAILABLE",503);
+  }
+}
+
+export const Route = createFileRoute("/api/veto-synapse")({
+  server:{handlers:{GET:({request})=>gateway(request,true),POST:({request})=>gateway(request,false)}},
+});

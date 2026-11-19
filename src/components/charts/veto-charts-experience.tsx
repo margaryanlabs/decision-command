@@ -1,3 +1,4 @@
+import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
@@ -1609,6 +1610,7 @@ export function VetoChartsExperience() {
       data-v97-scenario-ux="chart-bridge" data-v98-focus="one-touch-navigation"
     >
       <VetoTerminalHeader actions={<>
+        {(["BTC","ETH"].includes(symbol)&&["15m","1h","4h"].includes(interval)) && <SynapseEntry context={synapseContext(ru,symbol,interval)}/>}
         <Link to="/community" className="v151-community-entry"
           aria-label={ru?"Открыть сообщество VETO":"Open VETO Community"}>
           <MessageSquare size={16}/><span>{ru?"Сообщество":"Community"}</span>

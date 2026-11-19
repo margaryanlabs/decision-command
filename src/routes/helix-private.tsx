@@ -1,3 +1,4 @@
+import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 import { VetoProductArt } from "@/components/charts/veto-product-art";
 import { lazy, Suspense } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -69,6 +70,7 @@ function HelixPrivatePage() {
         </nav>
         <div className="vi-tabs-page">
           <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2>
+            {live && <SynapseEntry context={synapseContext(ru,"BTC","4h",mode)} label={ru?"Спросить VETO AI":"Ask VETO AI"}/>}
             <div className="vi-mode vi-mode-inline" role="group" aria-label={ru ? "Режим HELIX" : "HELIX mode"}>
               <button type="button" className="vi-action" aria-pressed={!live}
                 onClick={() => void navigate({ search: { view } })}>Paper</button>
