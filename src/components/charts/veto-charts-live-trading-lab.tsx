@@ -43,7 +43,7 @@ const CATALOG:CatalogEntry[]=[
  {id:"binance",name:"Binance",description:"Spot · IOC",mark:"binance",ready:true,accent:"#F0B90B",short:"BN"},
  {id:"bybit",name:"Bybit",description:"Spot · IOC",mark:"bybit",ready:true,accent:"#F6A500",short:"BY"},
  {id:"okx",name:"OKX",description:"Spot · IOC",mark:"okx",ready:true,accent:"#F4F4F5",short:"OK"},
- {id:"hyperliquid",name:"Hyperliquid",description:"On-chain execution",mark:"hyperliquid",ready:false,accent:"#50D2C1",short:"HL"},
+ {id:"hyperliquid",name:"Hyperliquid",description:"Public address",mark:"hyperliquid",ready:false,accent:"#50D2C1",short:"HL"},
  {id:"kraken",name:"Kraken",description:"Spot API",mark:"kraken",ready:false,accent:"#8B75FF",short:"KR"},
  {id:"coinbase",name:"Coinbase",description:"Advanced Trade",mark:"coinbase",ready:false,accent:"#4C89FF",short:"CB"},
  {id:"kucoin",name:"KuCoin",description:"Spot API",mark:"kucoin",ready:false,accent:"#24AE8F",short:"KU"},
@@ -52,6 +52,12 @@ const CATALOG:CatalogEntry[]=[
  {id:"mexc",name:"MEXC",description:"Spot API",mark:"",ready:false,accent:"#4C9CFF",short:"MX"},
 ];
 const RU_ERRORS:Record<string,string>={
+ MAINNET_VENUE_UNSUPPORTED:"Подключение Mainnet для этой биржи пока недоступно.",
+ READ_ONLY_PERMISSION_REQUIRED:"API-ключ должен быть только для чтения, с ограничением по IP. Отключите торговлю, переводы и вывод.",
+ ACCOUNT_ID_MISMATCH:"UID биржи не совпадает с владельцем API-ключа.",
+ MAINNET_CONNECTION_EXISTS:"Подключение Mainnet уже существует. Чтобы сменить ключ, сначала удалите старый.",
+ EXCHANGE_ACCOUNT_UNAVAILABLE:"Сервер не смог подтвердить доступ к Mainnet. Проверьте ключ и список разрешённых IP.",
+ BALANCE_UNVERIFIED:"Биржа не подтвердила данные счёта.",
  VAULT_UNAVAILABLE:"Безопасное хранилище пока не настроено на сервере Charts.",
  TRADING_DISABLED:"Testnet исполнение выключено сервером.",
  ACCOUNT_NOT_AVAILABLE:"Тестовый аккаунт недоступен или приостановлен.",
@@ -119,6 +125,13 @@ const RU_ERRORS:Record<string,string>={
  SERVICE_UNAVAILABLE:"Не удалось выполнить операцию. Попробуйте позже.",
  LEDGER_UNAVAILABLE:"Журнал ордеров не готов. Торговля заблокирована.",
 };
+const MAINNET_EN_ERRORS:Record<string,string>={
+ READ_ONLY_PERMISSION_REQUIRED:"Use a read-only exchange key with IP restrictions. Disable trading, transfers and withdrawals.",
+ ACCOUNT_ID_MISMATCH:"The exchange UID does not match the account behind the key.",
+ MAINNET_CONNECTION_EXISTS:"Remove the existing Mainnet connection before replacing its key.",
+ EXCHANGE_ACCOUNT_UNAVAILABLE:"Could not verify Mainnet access. Check the key and its IP allowlist.",
+ BALANCE_UNVERIFIED:"The exchange did not confirm the account data.",
+};
 const VENUE=(v:string):v is Venue=>v==="binance"||v==="bybit"||v==="okx";
 const TESTNET_HELP:Record<Venue,{url:string;label:string}>={
  binance:{url:"https://testnet.binance.vision/",label:"Binance Spot Testnet"},
@@ -135,7 +148,7 @@ const safeError=(v:unknown,ru:boolean)=>{
   candidate:"SERVICE_UNAVAILABLE";
  return ru?(RU_ERRORS[code]??"Операция недоступна. Проверьте статус подключения и повторите позже."):
   code==="SERVICE_UNAVAILABLE"?"The exchange request is unavailable.":
-  code.replaceAll("_"," ").toLowerCase();
+  MAINNET_EN_ERRORS[code]??code.replaceAll("_"," ").toLowerCase();
 };
 async function requestExchange(body?:Record<string,unknown>):Promise<ApiResult>{
  if(!client)throw Error("AUTH_UNAVAILABLE");
@@ -158,7 +171,9 @@ function VenueMark({entry}:{entry:CatalogEntry}){
    loading="lazy" decoding="async"/>:<b aria-hidden="true">{entry.short}</b>}
  </span>;
 }
-export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOpenPaper?:()=>void}){
+export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}:{
+ ru?:boolean;onOpenPaper?:()=>void;onOpenHyperliquid?:()=>void;
+}){
  const [section,setSection]=useState<"connections"|"orders">("connections");
  const [selected,setSelected]=useState<Venue>("binance");
  const [connections,setConnections]=useState<Connection[]>([]);
@@ -169,6 +184,8 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [listState,setListState]=useState<"loading"|"ready"|"unavailable">("loading");
  const [search,setSearch]=useState("");
  const [panelOpen,setPanelOpen]=useState(false);
+ const [connectionMode,setConnectionMode]=useState<"testnet"|"mainnet">("testnet");
+ const [accountUid,setAccountUid]=useState("");
  const [key,setKey]=useState("");
  const [secret,setSecret]=useState("");
  const [passphrase,setPassphrase]=useState("");
@@ -189,23 +206,24 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
  const [error,setError]=useState("");
  const lock=useRef(false);
  const selectedEntry=CATALOG.find(e=>e.id===selected)!;
+ const isMainnet=connectionMode==="mainnet";
  const readyConnections=useMemo(()=>connections.filter(c=>c.mode==="testnet"&&c.status!=="REVOKED"),[connections]);
  const active=readyConnections.find(c=>c.id===accountId&&c.status==="TESTNET_ACTIVE")??null;
- const visible=CATALOG.filter(c=>c.name.toLowerCase().includes(search.trim().toLowerCase()));
- const clearSensitive=()=>{setKey("");setSecret("");setPassphrase("");};
+ const visible=CATALOG.filter(c=>c.id!=="hyperliquid"&&c.name.toLowerCase().includes(search.trim().toLowerCase()));
+ const clearSensitive=()=>{setKey("");setSecret("");setPassphrase("");setAccountUid("");};
  const clearPreview=()=>{setPreview(null);setConfirm(false);setMarketQuote(null);};
  const refresh=useCallback(async()=>{
   const result=await requestExchange();
   if(!result.ok)throw Error(result.code??"VAULT_UNAVAILABLE");
-  const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&c.mode==="testnet");
+  const list=(result.accounts??[]).filter(c=>VENUE(c.venue)&&(c.mode==="testnet"||c.mode==="live"));
   setConnections(list);
   setOrderHistory((result.orders??[]).filter(o=>o.mode==="testnet"&&VENUE(o.venue)));
   setPendingHistoryTruncated(result.pendingHistoryTruncated===true);
   setExecutionIncidents(result.incidents??[]);
   setListState("ready");
-  setAccountId(previous=>list.some(c=>c.id===previous&&c.status!=="REVOKED")
-   ?previous:list.find(c=>c.status==="TESTNET_ACTIVE")?.id??
-    list.find(c=>c.status==="PAUSED")?.id??"");
+  setAccountId(previous=>list.some(c=>c.mode==="testnet"&&c.id===previous&&c.status!=="REVOKED")
+   ?previous:list.find(c=>c.mode==="testnet"&&c.status==="TESTNET_ACTIVE")?.id??
+    list.find(c=>c.mode==="testnet"&&c.status==="PAUSED")?.id??"");
  },[]);
  useEffect(()=>{
   let current=true;
@@ -218,22 +236,27 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   try{await cb();}catch(e){setError(safeError(e,ru));}
   finally{lock.current=false;setBusy(false);}
  };
- const openVenue=(entry:CatalogEntry)=>{
+ const openVenue=(entry:CatalogEntry,mode:"testnet"|"mainnet"="testnet")=>{
   if(!entry.ready)return;
-  setSelected(entry.id as Venue);clearSensitive();setPanelOpen(true);setError("");setMessage("");
+  setSelected(entry.id as Venue);setConnectionMode(mode);clearSensitive();setPanelOpen(true);setError("");setMessage("");
  };
  const connect=()=>void perform(async()=>{
   try{
-   if(!key||!secret||(selected==="okx"&&!passphrase))
+   if(!key||!secret||(isMainnet&&!accountUid)||(selected==="okx"&&!passphrase))
     throw Error("CREDENTIALS_REQUIRED");
-   const result=await requestExchange({action:"connect",venue:selected,mode:"testnet",
+   const result=await requestExchange(isMainnet
+    ?{action:"connect-mainnet-readonly",venue:selected,accountUid,apiKey:key,apiSecret:secret,
+      ...(selected==="okx"?{passphrase}:{})}
+    :{action:"connect",venue:selected,mode:"testnet",
     credentials:{apiKey:key,apiSecret:secret,
      ...(selected==="okx"?{passphrase}:{}),
     }});
    if(!result.ok)throw Error(result.code??"CONNECT_FAILED");
    await refresh();
    setPanelOpen(false);
-   setMessage(t(ru,"Тестовое подключение успешно сохранено.","Testnet connection saved."));
+   setMessage(isMainnet
+    ?t(ru,selectedEntry.name+" Mainnet подключён для чтения.",selectedEntry.name+" Mainnet connected for reading.")
+    :t(ru,"Тестовое подключение успешно сохранено.","Testnet connection saved."));
   }finally{clearSensitive();}
  });
  const pause=(id:string)=>void perform(async()=>{
@@ -390,6 +413,38 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
      placeholder={t(ru,"Поиск биржи","Search exchanges")} value={search}
      onChange={e=>setSearch(e.target.value)} aria-label={t(ru,"Поиск биржи","Search exchanges")}/></label>
    </div>
+   <section className="vc-ex-connections" aria-label="Mainnet · Read only">
+    <div className="vc-ex-heading"><div><h3>Mainnet · {t(ru,"Только чтение","Read only")}</h3>
+     <p>{t(ru,"Подключение реального счёта для проверки доступа.","Connect a real exchange account to verify access.")}</p></div></div>
+    <div className="vc-ex-account-list">{CATALOG.filter(entry=>entry.ready).map(entry=>{
+     const connection=connections.find(c=>c.venue===entry.id&&c.mode==="live"&&c.status!=="REVOKED");
+     return <article className="vc-ex-account" key={entry.id} aria-label={entry.name+" Mainnet"} data-mainnet-venue={entry.id}>
+      <VenueMark entry={entry}/>
+      <div className="vc-ex-account-name">
+       <strong>{entry.name} Mainnet</strong>
+       <small>{connection?.status==="LIVE_PENDING"?t(ru,"Ключ проверен · только чтение","Key verified · read only"):
+        connection?t(ru,"Подключение требует сверки","Connection requires review"):
+        t(ru,"Проверка реального счёта","Real account verification")}</small>
+      </div>
+      <div className="vc-ex-account-actions">
+       {connection
+        ?<button type="button" className="vc-ex-quiet vc-ex-delete" disabled={busy||listState!=="ready"}
+         aria-label={t(ru,"Удалить ","Remove ")+entry.name+" Mainnet"}
+         onClick={()=>setRevokeId(connection.id)}><Trash2 size={16}/></button>
+        :<button type="button" disabled={busy||listState!=="ready"} onClick={()=>openVenue(entry,"mainnet")}>
+         <Link2 size={15}/>{t(ru,"Подключить Mainnet","Connect Mainnet")}</button>}
+      </div>
+     </article>;
+    })}
+     {onOpenHyperliquid&&<article className="vc-ex-account" data-mainnet-venue="hyperliquid">
+      <VenueMark entry={CATALOG[3]!}/>
+      <div className="vc-ex-account-name"><strong>Hyperliquid Mainnet</strong>
+       <small>{t(ru,"Наблюдение по публичному адресу","Public address observation")}</small></div>
+      <div className="vc-ex-account-actions"><a href="#charts-hyperliquid-mainnet" onClick={onOpenHyperliquid}>
+       {t(ru,"Открыть наблюдение","Open observation")}</a></div>
+     </article>}
+    </div>
+   </section>
    <div className="vc-ex-directory">
     {visible.map(entry=>{
       const connection=readyConnections.find(c=>c.venue===entry.id);
@@ -586,23 +641,26 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
   {panelOpen&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
    <div className="vc-ex-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-modal-title">
     <header><div className="vc-ex-modal-venue"><VenueMark entry={selectedEntry}/><div>
-     <small>TESTNET API CONNECTION</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
+     <small>{isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
      <button type="button" onClick={()=>{setPanelOpen(false);clearSensitive();}} aria-label="Close"><X size={18}/></button></header>
-    <p>{t(ru,"Только тестовые API-ключи. Никогда не вводите секреты от основного торгового счёта.",
-     "Use testnet API keys only. Never enter keys from your main trading account.")}</p>
-    {chosenConnection&&<div className="vc-ex-existing">
+    <p>{isMainnet?t(ru,"Укажите UID счёта и отдельный ключ Mainnet. Разрешите только чтение и ограничьте доступ исходящими IP сервиса.",
+      "Use your exchange account UID and a dedicated Mainnet key. Enable reading only and restrict access to the server outbound IP addresses."):
+      t(ru,"Используйте API-ключ из Testnet.","Use an API key created in Testnet.")}</p>
+    {!isMainnet&&chosenConnection&&<div className="vc-ex-existing">
       <CheckCircle2 size={17}/>{t(ru,"Тестовый аккаунт уже есть. Повторное подключение заменит сохранённый ключ.",
        "Existing testnet account detected. Reconnecting replaces its stored key.")}</div>}
-    <a className="vc-ex-testnet-help" href={TESTNET_HELP[selected].url}
+    {!isMainnet&&<a className="vc-ex-testnet-help" href={TESTNET_HELP[selected].url}
       target="_blank" rel="noopener noreferrer">
       <KeyRound size={14}/> {t(ru,"Создать тестовый API-ключ","Create testnet API key")} ·
       {TESTNET_HELP[selected].label} <ArrowRight size={13}/>
-    </a>
+    </a>}
     <div className="vc-ex-modal-fields">
-     <label>API KEY<input value={key} type="text" name="veto-testnet-api-key"
+     {isMainnet&&<label>{selectedEntry.name} UID<input value={accountUid} type="text" name="exchange-account-uid"
+      autoComplete="off" inputMode="numeric" maxLength={20} onChange={e=>setAccountUid(e.target.value)}/></label>}
+     <label>API KEY<input value={key} type="text" name={isMainnet?"veto-mainnet-api-key":"veto-testnet-api-key"}
        autoComplete="off" spellCheck={false} maxLength={255}
-       onChange={e=>setKey(e.target.value)} placeholder="Testnet API Key"/></label>
-     <label>API SECRET<input value={secret} type="password" name="veto-testnet-api-secret"
+       onChange={e=>setKey(e.target.value)} placeholder={isMainnet?"Mainnet API Key":"Testnet API Key"}/></label>
+     <label>API SECRET<input value={secret} type="password" name={isMainnet?"veto-mainnet-api-secret":"veto-testnet-api-secret"}
        autoComplete="new-password" spellCheck={false} maxLength={255}
        onChange={e=>setSecret(e.target.value)} placeholder="••••••••••••"/></label>
      {selected==="okx"&&<label>OKX PASSPHRASE<input value={passphrase} type="password"
@@ -613,9 +671,10 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper}:{ru?:boolean;onOp
       {t(ru,"Сервер проверит ключ и сохранит его в отдельном зашифрованном хранилище Charts. Не выдавайте разрешения на вывод средств.",
        "Server will verify and encrypt the key in Charts-only storage. Disable exchange withdrawal privileges.")}</span></div>
     <button type="button" className="vc-ex-primary" disabled={busy||listState!=="ready"||
-      key.length<8||secret.length<8||(selected==="okx"&&passphrase.length<4)}
+      key.length<8||secret.length<8||(isMainnet&&!/^[1-9][0-9]{0,19}$/.test(accountUid))||(selected==="okx"&&passphrase.length<4)}
      onClick={connect}><KeyRound size={16}/>{busy?t(ru,"Проверяем…","Verifying…"):
       t(ru,"Проверить и подключить","Verify and connect")}</button>
+    {error&&<p className="vc-ex-modal-warning" role="alert">{error}</p>}
     {listState!=="ready"&&<small className="vc-ex-modal-disabled">{t(ru,"Сначала нужен настроенный серверный vault.",
      "Server vault must be configured first.")}</small>}
    </div>

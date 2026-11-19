@@ -4,7 +4,7 @@ import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.serv
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
 import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
-import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,
+import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,probeMainnetReadOnlyAccount,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
@@ -188,6 +188,38 @@ export async function listChartsExchanges(ownerId:string){
   orders:visible.orders,
   pendingHistoryTruncated:visible.pendingHistoryTruncated,
   incidents:incidents.data??[]} as const;
+}
+/** A verified Mainnet read key cannot authorize orders. The browser flow
+ * can create or re-enroll a pending exchange connection only. */
+export async function connectChartsMainnetReadOnly(
+ ownerId:string, venue:LiveVenue, accountUid:string, credentials:ExchangeCredentials,
+){
+ if(!safeId(ownerId)||!available())return {ok:false,code:"VAULT_UNAVAILABLE"} as const;
+ const storage=db().from("vc_live_exchange_accounts");
+ const existing=await storage.select("id,status,updated_at,credential_fingerprint")
+  .eq("owner_id",ownerId).eq("venue",venue).eq("mode","live").maybeSingle();
+ if(existing.error)return {ok:false,code:"VAULT_STORE_UNAVAILABLE"} as const;
+ // Rotate only by revoking the old key first. The revocation RPC checks
+ // pending orders and incidents with the same account row locked.
+ if(existing.data&&existing.data.status!=="REVOKED")
+  return {ok:false,code:"MAINNET_CONNECTION_EXISTS"} as const;
+ const verified=await probeMainnetReadOnlyAccount(venue,credentials,accountUid);
+ if(!verified.ok)return {ok:false,code:verified.code} as const;
+ const row={
+  owner_id:ownerId,venue,mode:"live",status:"LIVE_PENDING",
+  encrypted_credentials:encrypt(ownerId,venue,"live",credentials),
+  credential_fingerprint:createHash("sha256").update(credentials.apiKey).digest("hex"),
+  updated_at:new Date().toISOString(),
+ };
+ const write=existing.data
+  ?storage.update(row).eq("id",existing.data.id).eq("owner_id",ownerId)
+    .eq("venue",venue).eq("mode","live").eq("status","REVOKED")
+    .eq("updated_at",existing.data.updated_at)
+    .eq("credential_fingerprint",existing.data.credential_fingerprint)
+  :storage.insert(row);
+ const {data,error}=await write.select("id,venue,mode,status").maybeSingle();
+ if(error||!data)return {ok:false,code:"CONNECTION_CHANGED_OR_VAULT_UNAVAILABLE"} as const;
+ return {ok:true,account:data} as const;
 }
 async function readAccount(ownerId:string,accountId:string):Promise<AccountRow|null>{
  if(!available()||!safeId(ownerId)||!safeId(accountId))return null;

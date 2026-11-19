@@ -129,7 +129,7 @@ test("V193 API enforces Charts bearer, same origin, throttling, and separate eme
  const sql=readFileSync(new URL("../docs/charts-release/sql-proposals/V192_REAL_SPOT_VAULT_AND_LEDGER_REVIEW_ONLY.sql",import.meta.url),"utf8");
  assert.ok(api.indexOf('verifyVetoChartsUser(request)')<api.indexOf('const action=body["action"]'));
  assert.match(api,/sameOrigin\(request\)/);
- assert.match(api,/limitChartsExchangeAction\(owner.id,action\)/);
+ assert.match(api,/limitChartsExchangeAction\(owner.id,throttleAction\)/);
  assert.match(api,/action==="revoke"/);
  assert.match(api,/action==="pause"/);
  assert.match(bridge,/data===true\?"ALLOW":data===false\?"RATE_LIMIT":"UNAVAILABLE"/);

@@ -1,7 +1,7 @@
 import {createFileRoute} from "@tanstack/react-router";
 import {verifyVetoChartsUser} from "@/lib/veto-charts-auth.server";
 import {
- connectChartsExchange,listChartsExchanges,pauseChartsExchange,
+ connectChartsExchange,connectChartsMainnetReadOnly,listChartsExchanges,pauseChartsExchange,
  previewChartsSpotIntent,submitChartsSpotIntent,reconcileChartsSpotIntent,
  quoteChartsSpot,chartsSpotBalance,revokeChartsExchange,
  limitChartsExchangeAction,
@@ -75,17 +75,36 @@ export const Route=createFileRoute("/api/charts-live")({
    // Persistent owner-scoped throttles are REQUIRED for every action that
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
-   if(typeof action==="string"&&
-      ["connect","quote","balance","preview","submit","reconcile"].includes(action)){
-    const allowed=await limitChartsExchangeAction(owner.id,action);
+   const throttleAction=action==="connect-mainnet-readonly"?"connect":action;
+   if(typeof throttleAction==="string"&&
+      ["connect","quote","balance","preview","submit","reconcile"].includes(throttleAction)){
+    const allowed=await limitChartsExchangeAction(owner.id,throttleAction);
     if(allowed!=="ALLOW")return reply({ok:false,
      code:allowed==="RATE_LIMIT"?"RATE_LIMITED":"RATE_LIMIT_UNAVAILABLE"},
      allowed==="RATE_LIMIT"?429:503);
    }
+   if(action==="connect-mainnet-readonly"){
+    const venue=body["venue"],uid=body["accountUid"],key=body["apiKey"],
+     secret=body["apiSecret"],passphrase=body["passphrase"];
+    if(venue!=="binance"&&venue!=="bybit"&&venue!=="okx")
+     return reply({ok:false,code:"MAINNET_VENUE_UNSUPPORTED"},400);
+    if(typeof uid!=="string"||!/^[1-9][0-9]{0,19}$/.test(uid)||
+       typeof key!=="string"||typeof secret!=="string"||
+       !/^[!-~]{8,255}$/.test(key)||!/^[!-~]{8,255}$/.test(secret)||
+       (venue==="okx"&&(typeof passphrase!=="string"||!/^[ -~]{4,255}$/.test(passphrase))))
+     return reply({ok:false,code:"INVALID_CREDENTIALS"},400);
+    const result=await connectChartsMainnetReadOnly(owner.id,venue,uid,{
+     apiKey:key,apiSecret:secret,
+     ...(venue==="okx"&&typeof passphrase==="string"?{passphrase}:{}),
+    });
+    const status=result.ok?201:result.code==="MAINNET_CONNECTION_EXISTS"?409:
+     ["INVALID_INPUT","READ_ONLY_PERMISSION_REQUIRED","ACCOUNT_ID_MISMATCH"].includes(result.code)?422:503;
+    return reply(result,status);
+   }
    if(action==="connect"){
     const venue=body["venue"],mode=body["mode"],c=body["credentials"];
-    // Public browser requests may enroll TESTNET keys only.
-    // Live onboarding requires a distinct, audited server-approved workflow.
+    // This execution connection accepts Testnet keys only. Mainnet
+    // has a separate read-only action which never enrolls a trading key.
     if(mode!=="testnet")
      return reply({ok:false,code:"LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY"},403);
     if((venue!=="binance"&&venue!=="bybit"&&venue!=="okx")||

@@ -424,8 +424,8 @@ function qualifiedBalanceRows(
 }
 
 /**
- * Operator-only signed Mainnet read. No API route, writes or portfolio values
- * in the receipt. The expected UID must come from the approved account record.
+ * Signed Mainnet identity and permission check. Read operations only.
+ * The receipt contains no UID, credentials, or balance amounts.
  */
 export async function probeMainnetReadOnlyAccount(
  venue: LiveVenue, credentials: ExchangeCredentials, expectedAccountId: string, fetcher: Fetcher=fetch,

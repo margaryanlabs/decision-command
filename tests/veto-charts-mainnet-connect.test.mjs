@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import * as crypto from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+import { probeMainnetReadOnlyAccount } from "../src/lib/veto-charts-spot-venues.server.ts";
+
+const owner = "11111111-1111-4111-8111-111111111111";
+const accountId = "22222222-2222-4222-8222-222222222222";
+const credential = { apiKey: "FixtureKey012345", apiSecret: "FixtureSecret543210" };
+const uid = "98765";
+const perms = {
+  ipRestrict: true, enableReading: true, enableWithdrawals: false, enableInternalTransfer: false,
+  permitsUniversalTransfer: false, enableMargin: false, enableFutures: false, enableVanillaOptions: false,
+  enableFixApiTrade: false, enableSpotAndMarginTrading: false, enablePortfolioMarginTrading: false,
+};
+
+function load(path, imports, env = {}) {
+  const source = readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const exports = {};
+  const importer = (id) => {
+    if (!Object.hasOwn(imports, id)) throw new Error("Unexpected import " + id);
+    return imports[id];
+  };
+  new Function("exports", "require", "process", js)(exports, importer, { env });
+  return exports;
+}
+
+const fixtures = {
+ binance: { origin: "https://api.binance.com", paths: ["/sapi/v1/account/apiRestrictions", "/api/v3/account"],
+  reads: [perms, { uid: Number(uid), accountType: "SPOT", balances: [] }] },
+ bybit: { origin: "https://api.bybit.com", paths: ["/v5/user/query-api", "/v5/account/wallet-balance"],
+  reads: [{ retCode: 0, result: { readOnly: 1, userID: uid, permissions: { Wallet: [] }, ips: ["192.0.2.1"] } },
+    { retCode: 0, result: { list: [{ accountType: "UNIFIED", coin: [] }] } }] },
+ okx: { origin: "https://openapi.okx.com", paths: ["/api/v5/account/config", "/api/v5/account/balance"],
+  reads: [{ code: "0", data: [{ uid, acctLv: "2", perm: "read_only", ip: "192.0.2.1" }] },
+    { code: "0", data: [{ details: [] }] }] },
+};
+
+function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200 } = {}) {
+  const scenario = fixtures[venue];
+  const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
+  const calls = [];
+  let row = databaseRow;
+  const db = {
+    rpc(name, params) {
+      calls.push(["rpc", name, params]);
+      return { data: rate, error: null };
+    },
+    from(table) {
+      assert.equal(table, "vc_live_exchange_accounts");
+      const filters = {};
+      let resultColumns, write, operation;
+      const chain = {
+        select(columns) { resultColumns = columns; return chain; },
+        eq(key, value) { filters[key] = value; return chain; },
+        insert(value) { write = value; operation = "insert"; return chain; },
+        update(value) { write = value; operation = "update"; return chain; },
+        maybeSingle() {
+          if (!write) {
+            assert.deepEqual(filters, { owner_id: owner, venue, mode: "live" });
+            return { data: row, error: null };
+          }
+          calls.push([operation, write, filters]);
+          assert.equal(resultColumns, "id,venue,mode,status");
+          if (race) return { data: null, error: null };
+          row = { id: accountId, ...write };
+          return { data: { id: accountId, venue: row.venue, mode: row.mode, status: row.status }, error: null };
+        },
+      };
+      return chain;
+    },
+  };
+  const apiSecret = "serviceRoleFixtureValue123456";
+  const vaultKey = crypto.randomBytes(32);
+  const worker = load("src/lib/veto-charts-live-execution.server.ts", {
+    "@tanstack/react-start/server-only": {},
+    "node:crypto": crypto,
+    "./veto-charts-billing.server": { chartsServiceClient: () => db, chartsServiceReady: () => true },
+    "./veto-charts-auth.server": { vetoChartsOwnerStorageConfig: () => ({ secret: apiSecret }) },
+    "../domain/veto-charts-live-policy": {},
+    "./veto-charts-spot-venues.server": {
+      probeMainnetReadOnlyAccount: (target, submittedKeys, id) => probeMainnetReadOnlyAccount(target, submittedKeys, id, async (address, init) => {
+        const request = new URL(address);
+        assert.equal(target, venue);
+        assert.equal(request.origin, scenario.origin);
+        assert.equal(init.method, "GET");
+        calls.push(["GET", request.pathname]);
+        if (status !== 200) return Response.json({}, { status });
+        const index = scenario.paths.indexOf(request.pathname);
+        assert.ok(index >= 0);
+        if (venue === "okx") {
+          assert.equal(init.headers["x-simulated-trading"], undefined);
+          assert.equal(init.headers["OK-ACCESS-PASSPHRASE"], keys.passphrase);
+        }
+        return Response.json(index === 0 && permissionFixture ? permissionFixture : scenario.reads[index]);
+      }),
+    },
+    "../domain/veto-charts-spot-venue-rules": {}, "../domain/veto-charts-spot-funds": {},
+    "../domain/veto-charts-spot-order-state": {}, "../domain/veto-charts-spot-order-suggestion": {},
+    "../domain/veto-charts-ledger-observation": {}, "../domain/veto-charts-pending-ledger": {},
+  }, { VETO_CHARTS_SUPABASE_SECRET_KEY: apiSecret,
+    ...(vault ? { VETO_CHARTS_EXCHANGE_VAULT_KEY_B64: vaultKey.toString("base64") } : {}) });
+  const { Route } = load("src/routes/api.charts-live.ts", {
+    "@tanstack/react-router": { createFileRoute: () => (route) => route },
+    "@/lib/veto-charts-auth.server": { verifyVetoChartsUser: async (request) =>
+      request.headers.get("authorization") === "Bearer fixture" ? { id: owner } : null },
+    "@/lib/veto-charts-live-execution.server": worker,
+  });
+  const post = (body = {}, { token = true, origin = "https://example.com" } = {}) =>
+    Route.server.handlers.POST({ request: new Request("https://example.com/api/charts-live", {
+      method: "POST", headers: { "Content-Type": "application/json", origin, ...(token ? { Authorization: "Bearer fixture" } : {}) },
+      body: JSON.stringify({ action: "connect-mainnet-readonly", venue, accountUid: uid, ...keys, ...body }),
+    }) });
+  return { post, calls, vaultKey, keys };
+}
+
+for (const venue of Object.keys(fixtures)) {
+  test(venue + " Mainnet Connect proves UID, read-only permissions and seals venue-scoped credentials", async () => {
+    const { post, calls, vaultKey, keys } = setup({ venue });
+    const response = await post();
+    assert.equal(response.status, 201);
+    assert.deepEqual(await response.json(), { ok: true, account: { id: accountId, venue, mode: "live", status: "LIVE_PENDING" } });
+    assert.deepEqual(calls.slice(1, 3), fixtures[venue].paths.map((path) => ["GET", path]));
+    assert.equal(calls[0][2].p_action, "connect");
+    const [, row] = calls[3];
+    const sealed = Buffer.from(row.encrypted_credentials, "base64");
+    assert.equal(sealed[0], 1);
+    const decrypt = crypto.createDecipheriv("aes-256-gcm", vaultKey, sealed.subarray(1, 13));
+    decrypt.setAAD(Buffer.from("VETO_CHARTS_SPOT_V1:" + owner + ":" + venue + ":live"));
+    decrypt.setAuthTag(sealed.subarray(13, 29));
+    assert.deepEqual(JSON.parse(Buffer.concat([decrypt.update(sealed.subarray(29)), decrypt.final()])), keys);
+  });
+}
+
+test("failed identity, permissions, upstream, Vault, auth and throttle never store a connection", async () => {
+  for (const [config, body, options, code] of [
+    [{}, { accountUid: "123" }, {}, "ACCOUNT_ID_MISMATCH"],
+    [{ permissionFixture: { ...perms, enableSpotAndMarginTrading: true } }, {}, {}, "READ_ONLY_PERMISSION_REQUIRED"],
+    [{ venue: "bybit", permissionFixture: { retCode: 0, result: { readOnly: 0 } } }, {}, {}, "READ_ONLY_PERMISSION_REQUIRED"],
+    [{ venue: "okx", permissionFixture: { code: "0", data: [{ uid, perm: "trade", ip: "192.0.2.1" }] } }, {}, {}, "READ_ONLY_PERMISSION_REQUIRED"],
+    [{ venue: "okx" }, { passphrase: "" }, {}, "INVALID_CREDENTIALS"],
+    [{}, { venue: "kraken" }, {}, "MAINNET_VENUE_UNSUPPORTED"],
+    [{ status: 451 }, {}, {}, "EXCHANGE_ACCOUNT_UNAVAILABLE"],
+    [{ vault: false }, {}, {}, "RATE_LIMIT_UNAVAILABLE"],
+    [{ rate: false }, {}, {}, "RATE_LIMITED"],
+    [{}, {}, { token: false }, "AUTH_REQUIRED"],
+    [{}, {}, { origin: "https://other.example" }, "BAD_ORIGIN"],
+    [{}, { action: "connect", mode: "live" }, {}, "LIVE_CONNECTION_REQUIRES_SERVER_AUTHORITY"],
+    [{}, { action: "submit", accountId, intent: { mode: "live" } }, {}, "LIVE_EXECUTION_REQUIRES_SERVER_AUTHORITY"],
+  ]) {
+    const { post, calls } = setup(config);
+    const response = await post(body, options);
+    assert.equal((await response.json()).code, code);
+    assert.ok(calls.every(([kind]) => kind === "rpc" || kind === "GET"));
+  }
+});
+
+test("only a revoked Mainnet connection can be re-enrolled and a concurrent change fails closed", async () => {
+ const row = { id: accountId, status: "REVOKED", updated_at: "2026-11-19T12:00:00Z", credential_fingerprint: "old" };
+ const active = setup({ databaseRow: { ...row, status: "LIVE_APPROVED" } });
+ assert.equal((await active.post()).status, 409);
+ assert.equal(active.calls.length, 1);
+ const revoked = setup({ databaseRow: row });
+ assert.equal((await revoked.post()).status, 201);
+ assert.deepEqual(revoked.calls[3][2], { owner_id: owner, venue: "binance", mode: "live", id: row.id,
+  status: "REVOKED", updated_at: row.updated_at, credential_fingerprint: row.credential_fingerprint });
+ const concurrent = setup({ databaseRow: row, race: true });
+ assert.equal((await concurrent.post()).status, 503);
+});

@@ -747,10 +747,10 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <VetoChartsQuantLab/>
             </Suspense>:tab==="exchange"?<Suspense fallback={<p className="vc111-empty-hint">Загружаем Exchange Command…</p>}>
               {member?<VetoChartsLiveTradingLab key={member.user.id} ru={ru}
-                 onOpenPaper={()=>setTab("bots")}/>:
+                 onOpenPaper={()=>setTab("bots")} onOpenHyperliquid={()=>setLegacyExchangeOpen(true)}/>:
                 <div className="vc111-empty-hint">Для защищённого подключения API войдите через подтверждённый email в VETO Charts.</div>}
-              <details className="vc-ex-legacy-readonly" onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>
-                <summary>Legacy / Read-only portfolio view <ChevronRight size={14}/></summary>
+              <details className="vc-ex-legacy-readonly" open={legacyExchangeOpen} onToggle={e=>setLegacyExchangeOpen(e.currentTarget.open)}>
+                <summary id="charts-hyperliquid-mainnet">Hyperliquid Mainnet · {ru?"Портфель по адресу":"Address portfolio"} <ChevronRight size={14}/></summary>
                 {legacyExchangeOpen&&<VetoChartsExchangeReadOnly/>}
               </details>
             </Suspense>:tab==="cloud"?<div className="vc111-cloud-page" data-v111-cloud-settings>
