@@ -5,7 +5,7 @@ const read=(file)=>readFileSync(file,"utf8");
 test("HELIX Command Center shows server-bound active-run risk, not global fixed 0.25%",()=>{
   const ui=read("src/components/charts/veto-helix-command-center.tsx");
   assert.match(ui,/vc_helix_paper_risk_snapshots/);
-  assert.match(ui,/\.eq\("run_id",active\.id\)\.maybeSingle\(\)/);
+  assert.match(ui,/\.eq\("run_id",active\.id\)\.abortSignal\(signal\)\.maybeSingle\(\)/);
   assert.match(ui,/parseBoundRisk\(mandateRow\.data,owner,active\.id\)/);
   assert.match(ui,/r\["owner_user_id"\]!==owner/);
   assert.match(ui,/s\["status"\]!==r\["status"\]/);

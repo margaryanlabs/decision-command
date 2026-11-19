@@ -131,6 +131,38 @@
 .vi-metric span { color: var(--vi-muted); font-size: 12px; }
 .vi-metric strong { font-size: clamp(16px, 2vw, 23px); font-weight: 690; letter-spacing: -.02em; }
 .vi-mode { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+
+.vi-bot-picker {
+  display: grid;
+  gap: 16px;
+  margin-block-end: 16px;
+}
+.vi-bot-picker fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vi-bot-picker legend { margin-block-end: 8px; font-weight: 650; }
+.vi-bot-picker .vi-bot-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.vi-bot-options .vi-action {
+  display: grid;
+  min-inline-size: 0;
+  align-content: center;
+  justify-items: start;
+  gap: 5px;
+  min-block-size: 60px;
+  padding: 10px 14px;
+  white-space: normal;
+  text-align: start;
+}
+.vi-bot-options strong { display: flex; align-items: center; gap: 6px; }
+.vi-bot-options span { font-size: .82rem; line-height: 1.4; }
 .vi-mode [aria-pressed="true"] { background: var(--vi-accent); color: #fff; border-color: var(--vi-accent); }
 .vi-layout { display: grid; grid-template-columns: minmax(160px, 202px) minmax(0, 1fr); gap: clamp(10px, 2vw, 25px); }
 .vi-side { display: grid; gap: 4px; align-content: start; }
