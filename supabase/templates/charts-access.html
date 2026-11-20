@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VETO Charts secure access</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0a0a0c;color:#f5f5f6;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Open VETO Charts securely using the link or your sign-in code.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0a0a0c;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#141418;border:1px solid #303037;border-radius:16px;">
+          <tr>
+            <td style="padding:25px 25px 20px;border-bottom:1px solid #303037;">
+              <span style="font-size:20px;font-weight:800;letter-spacing:3px;color:#f5f5f6;">VETO</span>
+              <span style="margin-left:8px;font-size:13px;color:#bcbcc4;">Charts</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 25px;">
+              <h1 style="margin:0;font-size:27px;line-height:1.2;letter-spacing:-0.5px;color:#f5f5f6;">Your secure access</h1>
+              <p style="margin:12px 0 20px;font-size:15px;line-height:1.6;color:#c7c7ce;">Open VETO Charts with the button below, or enter the one-time code on the sign-in page.</p>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr><td bgcolor="#681a2b" style="background-color:#681a2b;border:1px solid #a34e61;border-radius:9px;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 20px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Open VETO Charts</a>
+                </td></tr>
+              </table>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:24px;background-color:#0a0a0c;border:1px solid #303037;border-radius:9px;">
+                <tr><td align="center" style="padding:16px 12px;">
+                  <p style="margin:0 0 8px;font-size:13px;line-height:1.4;color:#bcbcc4;">Sign-in code <span lang="ru">· Код для входа</span></p>
+                  <p style="margin:0;font-family:Consolas,Menlo,monospace;font-size:25px;line-height:1.2;font-weight:700;letter-spacing:0.15em;color:#f5f5f6;">{{ .Token }}</p>
+                </td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 25px;border-top:1px solid #303037;color:#bcbcc4;font-size:13px;line-height:1.5;">
+              If you didn’t request this email, you can ignore it.
+              <span lang="ru">Если вы не запрашивали вход, проигнорируйте письмо.</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
