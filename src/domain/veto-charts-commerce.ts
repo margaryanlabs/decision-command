@@ -7,6 +7,12 @@ import {HELIX_MEMBERSHIP_PROPOSAL} from "./veto-helix-catalog.ts";
 export type ChartsBillingCycle = "monthly" | "annual";
 export type ChartsPlanId = "FREE" | "PLUS" | "PRO" | "RESEARCH" | "HELIX";
 export type ChartsLocale = "ru" | "en";
+export const CHARTS_BILLING_POLICY_REVISION = "charts-billing-v1";
+export const CHARTS_PAYMENT_SUPPORT = "payments@vetointelligence.com";
+export type PublishedChartsSeller={
+  name:string;country:string;type:"individual"|"company";contact:string;
+  address:string|null;registration:string|null;
+};
 
 export const CHARTS_COMMERCE = {
   product: "VETO_CHARTS",

@@ -10,7 +10,7 @@ const workflow=readFileSync(new URL("../.github/workflows/veto-charts-release-qa
 test("Paper overlay derives currentness from the strict shared classification",()=>{
  assert.match(auto,/import \{assessVetoPaperValuation\} from "@\/domain\/veto-charts-paper-valuation"/);
  assert.match(auto,/const valuation=assessVetoPaperValuation\(run,valuationNow\)/);
- assert.match(auto,/const alive=valuation\.isCurrent;/);
+ assert.match(auto,/const alive=valuation\.isCurrent&&!readUnavailable;/);
  assert.doesNotMatch(auto,/const alive=Boolean\(run\?\.status/);
  assert.match(auto,/window\.setInterval\(\(\)=>setValuationNow\(Date\.now\(\)\),10_000\)/);
 });

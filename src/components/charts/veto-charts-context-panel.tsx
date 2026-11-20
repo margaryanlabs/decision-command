@@ -10,6 +10,8 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  Copy,
+  Download,
   MessageSquare,
   X,
 } from "lucide-react";
@@ -100,6 +102,8 @@ export function VetoChartsContextPanel({
   watchFollowRequest,
   onFullscreen,
   fullscreen,
+  onCopyEvidence,
+  onExportEvidence,
 }: {
   context: ChartContext;
   tradeNow: VetoNowSnapshot;
@@ -122,6 +126,8 @@ export function VetoChartsContextPanel({
   watchFollowRequest: { nonce: number; scenario: ChartScenario } | null;
   onFullscreen: () => void;
   fullscreen: boolean;
+  onCopyEvidence?: () => void;
+  onExportEvidence?: () => void;
 }) {
   const selected = context.objects.find((o) => o.id === context.selectedObjectId);
   const v95Rationale = explainV95ChartObject(selected, {
@@ -1064,6 +1070,14 @@ export function VetoChartsContextPanel({
               </p>
             )}
           </>
+        )}
+        {space === "charts" && tab === "evidence" && (onCopyEvidence || onExportEvidence) && (
+          <div className="vc-chart-evidence-actions" role="group" aria-label={ru ? "Действия с доказательствами" : "Evidence actions"}>
+            {onCopyEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onCopyEvidence}>
+              <Copy size={15} aria-hidden="true"/>{ru ? "Копировать" : "Copy"}</button>}
+            {onExportEvidence && <button className="v10-action" type="button" disabled={!ready} onClick={onExportEvidence}>
+              <Download size={15} aria-hidden="true"/>{ru ? "Скачать JSON" : "Download JSON"}</button>}
+          </div>
         )}
         {space === "charts" &&
           tab === "evidence" &&

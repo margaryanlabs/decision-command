@@ -35,7 +35,7 @@ export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
        const raw:unknown=await response.json();
        const result=parseVerifiedEyeMarketReport(raw);
        if(!result)throw Error("MARKET_SCHEMA");
-       if(active){
+       if(active&&!request.signal.aborted){
          if(result.status==="UNAVAILABLE"){recover();return;}
          setReport(result);
          setState("ready");

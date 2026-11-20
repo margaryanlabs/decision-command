@@ -36,3 +36,12 @@ export function verifiedChartsRenewalHref(
  if(!enabled.includes(tier))return null;
  return "/billing?plan="+tier+"&cycle="+cycle;
 }
+
+/** Reference for an authenticated lookup. This never proves invoice ownership. */
+export function readChartsInvoiceId(search:string):string|null{
+ const ids=new URLSearchParams(search).getAll("orderId");
+ const id=ids[0];
+ return ids.length===1&&typeof id==="string"&&
+  /^vc_(?:(?:plus|pro|research)_(?:monthly|annual)|helix_monthly)_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)
+  ?id:null;
+}

@@ -63,7 +63,7 @@ export function VetoChartsV137DecisionHud({context,ru,nearest,onScenario,onRevie
    onKeyDown={e=>{if(e.key==="Escape"&&detailsRef.current?.open){e.preventDefault();closeHud();}}}
    data-v137-source={data.state} aria-label={ru?"Решение VETO на графике":"VETO on-chart decision"}>
    <summary><Compass size={14}/><b>VETO</b><strong>WAIT</strong>
-     <span>{primary ? (ru?"Ждём закрытий":"Awaiting closes") : valid ?
+     <span>{primary ? (ru?"Ждём два закрытия":"Awaiting two closes") : valid ?
        (ru?"Нет условия":"No boundary") : (ru?"Срез недоступен":"Snapshot unavailable")}</span>
      <ChevronDown size={13}/></summary>
    <div className="v137-chart-hud-panel">

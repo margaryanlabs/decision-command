@@ -556,6 +556,40 @@ try {
   await applied(restarted,stop,[ownerD,helix.accountId]);
   const revokedTarget=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
   check("recovery still observes the original order after owner stop",revokedTarget.clientOrderId,target.clientOrderId);
+  await operator.query(await read("supabase/charts-migrations/20261120120000_vc_helix_spot_outcome_recovery.sql"));
+  const recover = "select public.vc_helix_spot_recover_decision($1,$2,$3) as result";
+  const old = new Date(Date.now()-120000);
+  await assert.rejects(untrusted.query(recover,[helix.accountId,draft[2],old]),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.helix_spot_closed_decisions"),{code:"42501"});
+  check("worker recovery cannot release a fresh decision",
+    await applied(claimant,recover,[helix.accountId,randomUUID(),new Date()]),null);
+  check("worker recovery cannot release another product's decision",
+    await applied(claimant,recover,[mandate.accountId,event[2],old]),null);
+  check("a durable HELIX order takes precedence after owner stop",
+    (await applied(claimant,recover,[helix.accountId,draft[2],old])).clientOrderId,target.clientOrderId);
+  const restoreHelixConsent="update vc_live_internal.spot_automation_mandates set revoked_at=null where id=$1";
+  await operator.query(restoreHelixConsent,[helix.mandateId]);
+  const expiredDecision=[helix.accountId,"quant-1",randomUUID(),new Date(),"BTCUSDT","BUY","0.001","10000"];
+  const outstanding=await applied(claimant,authorize,expiredDecision);
+  check("recovery cannot close an unexpired approval without a reservation",
+    await applied(claimant,recover,[helix.accountId,expiredDecision[2],old]),null);
+  await operator.query(`update vc_live_internal.spot_pilot_approvals
+    set approved_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute' where id=$1`,
+    [outstanding.approvalId]);
+  check("expired approval without a ledger row is proven unsent",
+    (await applied(claimant,recover,[helix.accountId,expiredDecision[2],old])).outcome,"NEVER_RESERVED");
+  const missing=[...expiredDecision];
+  missing[2]=randomUUID();
+  await restarted.query("begin");
+  check("a lost request with no reservation can be fenced",
+    (await applied(restarted,recover,[helix.accountId,missing[2],old])).outcome,"NEVER_RESERVED");
+  missing[3]=new Date();
+  const fencedReplay=applied(claimant,authorize,missing);
+  await waitUntilBlocked(operator,claimant,restarted);
+  await restarted.query("commit");
+  check("a concurrent late request cannot authorize a fenced decision",await fencedReplay,null);
+  check("the fence stays idempotent after the process restarts",
+    (await applied(claimant,recover,[helix.accountId,missing[2],old])).outcome,"NEVER_RESERVED");
   const futuresMigration=await read("supabase/charts-migrations/20261119230000_vc_perpetual_worker_ledger.sql");
   await operator.query(futuresMigration);
   await operator.query(futuresMigration);
@@ -636,6 +670,294 @@ try {
   await operator.query("update vc_live_internal.perpetual_jobs set next_poll=clock_timestamp() where id=$1",[jobId]);
   check("a replacement worker resolves the original order after losing the ACK",await workerTick(restarted),"FILLED");
   check("exactly one exchange POST across both worker sessions",dispatchAttempts,1);
+  {
+  await operator.query(await read("supabase/charts-migrations/20261120140000_vc_live_bot_controls.sql"));
+  await operator.query(await read("supabase/charts-migrations/20261120150000_vc_binance_futures_fill_receipts.sql"));
+  await operator.query(await read("supabase/charts-migrations/20261120160000_vc_binance_futures_protection.sql"));
+  await operator.query(await read("supabase/charts-migrations/20261120161000_vc_binance_futures_strategy_queue.sql"));
+  const control="select public.vc_live_control_bot($1,$2,$3,$4,$5,$6) as result";
+  const readRuns="select public.vc_live_read_bot_runs($1) as result";
+  const proof="select public.vc_live_issue_bot_trade_receipt($1,$2,$3,$4,$5) as result";
+  const storeFutures="select public.vc_live_store_binance_futures_key($1,$2,$3,$4) as result";
+  const managedPerp="select public.vc_perp_update_managed_job($1,$2,$3,$4) as result";
+  const managedSpot="select public.vc_live_claim_managed_spot($1,$2,$3,$4,$5) as result";
+  const trader=randomUUID(),other=randomUUID(),identity="f".repeat(64);
+  await operator.query("insert into auth.users(id) values($1),($2)",[trader,other]);
+  await assert.rejects(untrusted.query(readRuns,[trader]),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.bot_market_releases"),{code:"42501"});
+  const fut=await applied(claimant,storeFutures,[trader,changedCiphertext,newFingerprint,identity]);
+  check("futures key registration starts pending",fut.code,"BOT_TRADE_KEY_VERIFIED");
+  check("another VETO account cannot reuse the same venue identity",
+    (await applied(claimant,storeFutures,[other,changedCiphertext,oldFingerprint,identity])).code,"BOT_TRADE_IDENTITY_IN_USE");
+  check("duplicated venue identity rolls back the vault insert",await applied(operator,
+    "select count(*)::int as result from public.vc_live_exchange_accounts where owner_id=$1",[other]),0);
+  const terms={base:"BTC",strategy:"VELOCITY",capital:"100",maxNotional:"250",maxRisk:"5",
+   maxDailyLoss:"10",maxDrawdown:"20",leverage:5,stopBps:100,takeProfitBps:200};
+  const act=(c,who,account,market,op,rev,terms={})=>applied(c,control,[who,account,market,op,rev,terms]);
+  check("cross-owner bot configuration is rejected",
+   (await act(claimant,other,fut.accountId,"futures","configure",0,terms)).code,"BOT_ACCOUNT_NOT_FOUND");
+  check("misordered drawdown limits are rejected",
+   (await act(claimant,trader,fut.accountId,"futures","configure",0,{...terms,maxDrawdown:"1"})).code,"INVALID_BOT_TERMS");
+  check("HELIX configuration requires a verified entitlement",
+   (await act(claimant,trader,fut.accountId,"futures","configure",0,{...terms,strategy:"HELIX"})).code,"HELIX_ACCESS_REQUIRED");
+  const configured=await act(claimant,trader,fut.accountId,"futures","configure",0,terms);
+  check("customer can save Futures capital, strategy and risk",configured.run.state,"DRAFT");
+  check("second customer sees zero private runs",(await applied(claimant,readRuns,[other])).length,0);
+  const releaseId=randomUUID();
+  check("no platform release means no Start",(await act(claimant,trader,fut.accountId,"futures","start",1,
+   {consent:true,releaseId})).code,"BOT_PLATFORM_RELEASE_REQUIRED");
+  const releaseSQL=`insert into vc_live_internal.bot_market_releases
+    (id,venue,market,strategy,strategy_version,evidence_sha,evidence_checks,expires_at,max_notional,max_risk,max_leverage)
+    values($1,'binance',$2,'VELOCITY',$3,$4,array['mainnet_account','mainnet_lifecycle','native_protection',
+           'position_accounting','worker_recovery','tenant_isolation','render_egress'],now()+interval '1 hour',$5,$6,$7)`;
+  await operator.query(releaseSQL,[releaseId,"futures","velocity-fut-v1","a".repeat(64),250,5,5]);
+  check("platform approval cannot substitute for client consent",
+    (await act(claimant,trader,fut.accountId,"futures","start",1,{consent:false,releaseId})).code,"BOT_CONSENT_REQUIRED");
+  const started=await act(claimant,trader,fut.accountId,"futures","start",1,{consent:true,releaseId});
+  check("independent approvals arm the customer Futures run",started.run.state,"RUNNING");
+  check("started key cannot be deleted while needed for recovery",await (async()=>{
+   try{await operator.query("update public.vc_live_exchange_accounts set status='REVOKED' where id=$1",[fut.accountId]);return false;}
+   catch(error){return error.message==="BOT_SETTLEMENT_REQUIRED";}
+  })(),true);
+  const futureManagedId=randomUUID();
+  await operator.query(`insert into vc_live_internal.perpetual_jobs
+    (id,owner_id,account_id,venue,base,decision_id,credential_fingerprint,account_version,side,action,
+     quantity,limit_price,stop_price,leverage,max_notional,max_loss,expires_at,dispatch_authorized,
+     bot_run_id,bot_revision,bot_strategy_version)
+    select $1,owner_id,id,venue,'BTC',$1,credential_fingerprint,updated_at,'BUY','OPEN',
+     0.003,50000,49800,5,200,2,clock_timestamp()+interval '1 minute',true,$2,$3,'velocity-fut-v1'
+    from public.vc_live_exchange_accounts where id=$4`,[futureManagedId,started.run.id,started.run.revision,fut.accountId]);
+  const managedLease=await applied(claimant,takePerp,[]);
+  const managedArgs=[futureManagedId,managedLease.leaseToken,"dispatch",validWindow()];
+  await assert.rejects(claimant.query(managedPerp,managedArgs),/BOT_RISK_EVIDENCE_REQUIRED/);
+  check("Futures dispatch fails closed without signed risk evidence",true,true);
+  const receipt=`insert into vc_live_internal.live_bot_risk_receipts
+    values($1,$2,clock_timestamp(),(clock_timestamp() at time zone 'UTC')::date,100,100,$3,0,0)
+    on conflict(run_id) do update set observed_at=clock_timestamp(),day_loss=excluded.day_loss`;
+  await operator.query(receipt,[started.run.id,started.run.revision,10]);
+  await assert.rejects(claimant.query(managedPerp,[...managedArgs.slice(0,3),validWindow()]),/BOT_RISK_LIMIT_EXCEEDED/);
+  check("daily loss ceiling blocks Futures order in transaction",true,true);
+  await operator.query(receipt,[started.run.id,started.run.revision,0]);
+  check("fresh account risk and current revision permit durable Futures claim",
+    await applied(claimant,managedPerp,[...managedArgs.slice(0,3),validWindow()]),true);
+  await operator.query("update vc_live_internal.perpetual_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[futureManagedId]);
+  const postRestart=await applied(restarted,takePerp,[]);
+  check("managed Futures restart retains original order identity",postRestart.intent.clientId,managedLease.intent.clientId);
+  check("post-restart managed Futures can only reconcile",
+    await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"dispatch",validWindow()]),false);
+  check("replacement worker cannot mark an ambiguous Futures order unsent",
+    await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"unsent",{}]),false);
+  await perpetualStep(restarted,postRestart,"observe",{state:"PARTIAL_CANCELLED",exchangeOrderId:"99",filled:"0.002"});
+  const protectTake="select public.vc_live_take_futures_protection() as result";
+  const protectUpdate="select public.vc_live_update_futures_protection($1,$2,$3,$4) as result";
+  const protectionStep=(client,job,step,data)=>applied(client,protectUpdate,[job.id,job.lease,step,data]);
+  const nextProtection=async(client)=>{
+   await operator.query("update vc_live_internal.binance_futures_positions set next_poll=clock_timestamp() where entry_id=$1",[futureManagedId]);
+   return applied(client,protectTake,[]);
+  };
+  await assert.rejects(untrusted.query(protectTake),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.binance_futures_protection"),{code:"42501"});
+  const firstProtection=await nextProtection(claimant);
+  check("partial IOC gets protection proportional to the verified fill",firstProtection.quantity,"0.002");
+  const stopLeg=firstProtection.legs.find(x=>x.kind==="STOP");
+  const takeLeg=firstProtection.legs.find(x=>x.kind==="TAKE");
+  check("protection lease is exclusive",await applied(restarted,protectTake,[]),null);
+  check("take profit cannot be sent before the stop",await protectionStep(claimant,firstProtection,"send",
+   {...validWindow(),leg:takeLeg.id,trigger:"51000"}),false);
+  check("stop cannot expand the admitted trigger",await protectionStep(claimant,firstProtection,"send",
+   {...validWindow(),leg:stopLeg.id,trigger:"49799"}),false);
+  check("Pause blocks new entries and leaves the protection queue intact",
+   (await act(restarted,trader,fut.accountId,"futures","pause",started.run.revision)).run.state,"PAUSED");
+  check("paused account can register a protective stop",await protectionStep(claimant,firstProtection,"send",
+   {...validWindow(),leg:stopLeg.id,trigger:"49800"}),true);
+  await operator.query("update vc_live_internal.binance_futures_positions set lease_until=clock_timestamp() where entry_id=$1",[futureManagedId]);
+  const resumedProtection=await nextProtection(restarted);
+  check("restart retains the original stop order identifier",
+   resumedProtection.legs.find(x=>x.kind==="STOP").clientId,stopLeg.clientId);
+  check("replacement cannot resend an uncertain stop",await protectionStep(restarted,resumedProtection,"send",
+   {...validWindow(),leg:stopLeg.id,trigger:"49800"}),false);
+  check("replacement cannot declare an uncertain stop unsent",await protectionStep(restarted,resumedProtection,"defer",
+   {leg:stopLeg.id,unsent:"send",reason:"PROTECTION_POSITION_STALE"}),false);
+  check("replacement can reconcile the original exchange stop",await protectionStep(restarted,resumedProtection,"observe",
+   {leg:stopLeg.id,venueId:"1000",status:"NEW",childId:null}),true);
+  check("Stop preserves existing protection",
+   (await act(restarted,trader,fut.accountId,"futures","stop",started.run.revision+1)).run.state,"STOPPED");
+  check("Emergency Stop latches with an existing managed position",
+   (await act(restarted,trader,fut.accountId,"futures","emergency",0)).run.state,"EMERGENCY");
+  await assert.rejects(operator.query("update public.vc_live_exchange_accounts set status='REVOKED' where id=$1",[fut.accountId]),
+   /FUTURES_POSITION_SETTLEMENT_REQUIRED|BOT_SETTLEMENT_REQUIRED|FUTURES_FILL_RECONCILIATION_REQUIRED/);
+  check("unsettled protection retains the account's key",true,true);
+  const fillTake="select public.vc_live_take_binance_futures_fills() as result";
+  const fillSave="select public.vc_live_save_binance_futures_fills($1,$2,$3) as result";
+  const fillRead="select public.vc_live_read_managed_futures_ledger($1) as result";
+  await assert.rejects(untrusted.query(fillRead,[trader]),{code:"42501"});
+  const fillJob=await applied(claimant,fillTake,[]);
+  check("filled Futures job leases signed accounting evidence",fillJob.orderId,"99");
+  check("another instance cannot lease the same accounting job",await applied(restarted,fillTake,[]),null);
+  const rows=[
+   {id:"91",stamp:Date.now(),quantity:"0.001",price:"50000",quote:"50",pnl:"0.25",fee:"0.01",feeAsset:"USDT"},
+   {id:"92",stamp:Date.now(),quantity:"0.001",price:"50000",quote:"50",pnl:"-0.10",fee:"0.0001",feeAsset:"BNB"},
+  ];
+  check("wrong accounting lease is rejected",
+   await applied(claimant,fillSave,[fillJob.id,randomUUID(),JSON.stringify(rows)]),false);
+  check("partial evidence cannot settle the job",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows.slice(0,1))]),false);
+  check("all signed fills settle the known quantity",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows)]),true);
+  check("a verified accounting lease cannot be replayed",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows)]),false);
+  const ledger=(await applied(claimant,fillRead,[trader]))[0];
+  check("Futures ledger stores exact exchange realized PnL",ledger.realizedPnl,"0.15");
+  assert.deepEqual(ledger.fees,{USDT:"0.01",BNB:"0.0001"});
+  check("Futures fees are grouped without a cross-currency estimate",true,true);
+  check("another customer cannot see the Futures ledger",(await applied(claimant,fillRead,[other])).length,0);
+  const protectionWithEntry=await nextProtection(restarted);
+  check("TP uses the signed fill price after accounting verification",protectionWithEntry.entryPrice,"50000");
+  check("native take profit can be installed after Emergency Stop without reopening",
+   await protectionStep(restarted,protectionWithEntry,"send",{...validWindow(),leg:takeLeg.id,trigger:"51000"}),true);
+  check("take profit identity is persisted",await protectionStep(restarted,protectionWithEntry,"observe",
+   {leg:takeLeg.id,venueId:"1001",status:"NEW",childId:null}),true);
+  const triggered=await nextProtection(restarted);
+  check("terminal conditional state captures the executable child order",
+   await protectionStep(restarted,triggered,"observe",{leg:takeLeg.id,venueId:"1001",status:"FINISHED",childId:"1002"}),true);
+  const settling=await nextProtection(restarted);
+  check("cross-leg child identity cannot update accounting",await protectionStep(restarted,settling,"child",
+   {leg:stopLeg.id,childId:"1002",filled:"0.002"}),false);
+  check("partially filled native exit feeds the existing signed accounting queue",
+   await protectionStep(restarted,settling,"child",{leg:takeLeg.id,childId:"1002",filled:"0.001"}),true);
+  const cleanup=await nextProtection(restarted);
+  check("sibling stop cancel is scoped to the exact managed leg",await protectionStep(restarted,cleanup,"cancel",
+   {...validWindow(),leg:stopLeg.id,remaining:"0.001"}),true);
+  check("sibling cleanup reconciles the same exchange stop",await protectionStep(restarted,cleanup,"observe",
+   {leg:stopLeg.id,venueId:"1000",status:"CANCELED",childId:null}),true);
+  const afterCleanup=await nextProtection(restarted);
+  check("partially exited position cannot complete",
+   await protectionStep(restarted,afterCleanup,"complete",{observedAt:Date.now()}),false);
+  check("partial exit must have signed accounting before replacement",
+   await protectionStep(restarted,afterCleanup,"rearm",{observedAt:Date.now(),remaining:"0.001"}),false);
+  const exitAccounting=await applied(claimant,fillTake,[]);
+  check("signed accounting looks up the native exit order",exitAccounting.orderId,"1002");
+  check("exit accounting stores the exact fills",
+   await applied(claimant,fillSave,[exitAccounting.id,exitAccounting.lease,JSON.stringify([
+    {id:"93",stamp:Date.now(),quantity:"0.001",price:"51000",quote:"51",pnl:"2",fee:"0.02",feeAsset:"USDT"}
+   ])]),true);
+  check("replacement cannot exceed the remaining confirmed position",
+   await protectionStep(restarted,afterCleanup,"rearm",{observedAt:Date.now(),remaining:"0.002"}),false);
+  check("partial exit creates fresh protection only for the remainder",
+   await protectionStep(restarted,afterCleanup,"rearm",{observedAt:Date.now(),remaining:"0.001"}),true);
+  const residual=await nextProtection(restarted);
+  const residualStop=residual.legs.find(x=>x.kind==="STOP");
+  check("residual Stop has a fresh native exchange ID",residualStop.clientId===stopLeg.clientId,false);
+  check("residual Stop preserves the original trigger and exact remainder",residualStop.quantity,"0.001");
+  check("residual Stop can still be armed while Emergency is latched",
+   await protectionStep(restarted,residual,"send",{...validWindow(),leg:residualStop.id,trigger:"49800"}),true);
+  check("second native exit links to a distinct executable child",await protectionStep(restarted,residual,"observe",
+   {leg:residualStop.id,status:"FINISHED",venueId:"1003",childId:"1004"}),true);
+  const residualSettle=await nextProtection(restarted);
+  check("residual exit fills complete the owned quantity",await protectionStep(restarted,residualSettle,"child",
+   {leg:residualStop.id,childId:"1004",filled:"0.001"}),true);
+  const residualFlat=await nextProtection(restarted);
+  check("flat position waits for the final exit's signed fills",
+   await protectionStep(restarted,residualFlat,"complete",{observedAt:Date.now()}),false);
+  const residualFill=await applied(claimant,fillTake,[]);
+  check("subsequent exit accounting uses the new native order ID",residualFill.orderId,"1004");
+  check("signed residual exit also contributes to realized PnL",await applied(claimant,fillSave,
+   [residualFill.id,residualFill.lease,JSON.stringify([
+    {id:"94",stamp:Date.now(),quantity:"0.001",price:"49800",quote:"49.8",pnl:"-0.2",fee:"0.02",feeAsset:"USDT"}
+   ])]),true);
+  check("verified flat and fully accounted position completes",
+   await protectionStep(restarted,residualFlat,"complete",{observedAt:Date.now()}),true);
+  check("completed protection is not processed again",await applied(restarted,protectTake,[]),null);
+
+  const signalOwner=randomUUID();
+  await operator.query("insert into auth.users(id) values($1)",[signalOwner]);
+  const signalAccount=await applied(claimant,storeFutures,[signalOwner,changedCiphertext,oldFingerprint,"d".repeat(64)]);
+  const signalRelease=randomUUID();
+  await operator.query(releaseSQL,[signalRelease,"futures","VETO_CATALOG_USDM_V1","d".repeat(64),250,5,5]);
+  await act(claimant,signalOwner,signalAccount.accountId,"futures","configure",0,terms);
+  const signalRun=(await act(claimant,signalOwner,signalAccount.accountId,"futures","start",1,
+   {consent:true,releaseId:signalRelease})).run;
+  const takeSignal="select public.vc_live_take_futures_strategy() as result";
+  const saveSignal="select public.vc_live_save_futures_strategy($1,$2,$3,$4) as result";
+  const saveDecision=(c,w,d)=>applied(c,saveSignal,[w.runId,w.lease,w.revision,d]);
+  const signalAgain=()=>operator.query("update vc_live_internal.live_bot_runs set signal_after=clock_timestamp() where id=$1",[signalRun.id]);
+  await assert.rejects(untrusted.query(takeSignal),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.binance_futures_strategy_decisions"),{code:"42501"});
+  check("strategy scheduler waits for tenant risk evidence",await applied(claimant,takeSignal,[]),null);
+  await operator.query(receipt,[signalRun.id,signalRun.revision,0]);
+  let work=await applied(claimant,takeSignal,[]);
+  check("strategy scheduler binds work to the exact owner",work.ownerId,signalOwner);
+  check("only one worker evaluates the client's strategy slot",await applied(restarted,takeSignal,[]),null);
+  const barClosedAt=Math.floor(Date.now()/60000)*60000;
+  const proposal=()=>({barClosedAt,reason:"VETO CATALOG TEST SIGNAL",order:{
+   instrument:"BTCUSDT",action:"OPEN",side:"BUY",quantity:"0.003",limitPrice:"50000",stopPrice:"49800",
+   leverage:5,maxNotional:"200",maxLoss:"2",expiresAt:Date.now()+14000,
+  }});
+  check("a valid lease cannot act for another run",await saveDecision(claimant,{...work,runId:started.run.id},proposal()),"STRATEGY_LEASE_LOST");
+  check("unapproved instrument cannot enter the strategy queue",
+   await saveDecision(claimant,work,{...proposal(),order:{...proposal().order,instrument:"ETHUSDT"}}),"STRATEGY_ORDER_INVALID");
+  await signalAgain();
+  work=await applied(restarted,takeSignal,[]);
+  check("closed-bar strategy decision creates a managed order",
+   await saveDecision(restarted,work,proposal()),"STRATEGY_QUEUED");
+  const generated=await applied(claimant,takePerp,[]);
+  check("queued signal preserves the right account",generated.accountId,signalAccount.accountId);
+  check("queued signal keeps normal preflight and fails on another revision",
+   (await act(restarted,signalOwner,signalAccount.accountId,"futures","pause",signalRun.revision)).run.state,"PAUSED");
+  await assert.rejects(claimant.query(managedPerp,[generated.id,generated.leaseToken,"dispatch",validWindow()]),
+   /BOT_CLIENT_CONSENT_REQUIRED/);
+  check("in-flight strategy intent cannot send after Pause",true,true);
+  await perpetualStep(claimant,generated,"prepare",{state:"BLOCKED",reason:"BOT_CLIENT_CONSENT_REQUIRED"});
+  const signalRestart=(await act(restarted,signalOwner,signalAccount.accountId,"futures","start",signalRun.revision+1,
+   {consent:true,releaseId:signalRelease})).run;
+  await operator.query("delete from vc_live_internal.live_bot_risk_receipts where run_id=$1",[signalRun.id]);
+  await operator.query(receipt,[signalRestart.id,signalRestart.revision,0]);
+  await signalAgain();
+  work=await applied(claimant,takeSignal,[]);
+  check("deduplication survives a change of client revision and a worker restart",
+   await saveDecision(claimant,work,proposal()),"STRATEGY_BAR_ALREADY_EVALUATED");
+
+  const s=await applied(claimant,enroll,[other,changedCiphertext,oldFingerprint,"veto","BTCUSDT",15,15]);
+  const spotTerms={...terms,capital:"30",leverage:1,maxNotional:"15",maxRisk:"12",maxDailyLoss:"15",maxDrawdown:"20"};
+  const spotConfig=await act(claimant,other,s.accountId,"spot","configure",0,spotTerms);
+  check("separate client can create a Spot bot while Futures is armed",spotConfig.run.state,"DRAFT");
+  const spotReleaseId=randomUUID();
+  await operator.query(releaseSQL,[spotReleaseId,"spot","velocity-spot-v1","b".repeat(64),15,12,1]);
+  check("read-only account cannot start an approved Spot strategy",
+    (await act(claimant,other,s.accountId,"spot","start",1,{consent:true,releaseId:spotReleaseId})).code,"BOT_TRADE_PERMISSION_REQUIRED");
+  check("trade receipt is attached to exact owner and key",
+    await applied(claimant,proof,[other,s.accountId,"spot",oldFingerprint,"c".repeat(64)]),true);
+  const spotRun=(await act(claimant,other,s.accountId,"spot","start",1,{consent:true,releaseId:spotReleaseId})).run;
+  check("client arms Spot without individual operator SQL",spotRun.state,"RUNNING");
+  const signalForSpot=[s.accountId,"velocity-spot-v1",randomUUID(),new Date(),"BTCUSDT","BUY","0.001","10000"];
+  const newApproval=await applied(claimant,authorize,signalForSpot);
+  check("existing Spot authorization binds the client-managed run",newApproval.ownerId,other);
+  const {automationMandateId:ignored,...spotIntent}=await applied(claimant,pilotRead,[other,s.accountId,newApproval.approvalId]);
+  await applied(claimant,prepareQuery,[other,s.accountId,newApproval.approvalId]);
+  const spotClaim=[other,s.accountId,newApproval.approvalId,oldFingerprint,{...spotIntent,expiresAt:Date.parse(spotIntent.expiresAt)}];
+  await operator.query(receipt,[spotRun.id,spotRun.revision,0]);
+  await restarted.query("begin");
+  check("client pauses only their Spot bot",(await act(restarted,other,s.accountId,"spot","pause",2)).run.state,"PAUSED");
+  const pausedRace=assert.rejects(claimant.query(managedSpot,spotClaim),/BOT_CLIENT_CONSENT_REQUIRED/);
+  await waitUntilBlocked(operator,claimant,restarted);
+  await restarted.query("commit");
+  await pausedRace;
+  check("pause wins before Spot dispatch claim",true,true);
+  await applied(claimant,observe,[other,spotIntent.clientOrderId,"REJECTED",null,null]);
+  check("old browser revision cannot resume Spot",
+    (await act(claimant,other,s.accountId,"spot","start",2,{consent:true,releaseId:spotReleaseId})).code,"BOT_REVISION_CHANGED");
+  const spotEmergency=await act(restarted,other,s.accountId,"spot","emergency",0);
+  check("Emergency Stop is available with a stale UI revision",spotEmergency.run.state,"EMERGENCY");
+  check("emergency cannot be resumed with normal Start",
+    (await act(claimant,other,s.accountId,"spot","start",spotEmergency.run.revision,{consent:true,releaseId:spotReleaseId})).code,"BOT_CONSENT_REQUIRED");
+  check("Spot emergency leaves other customer's Futures bot alone",
+    (await applied(claimant,readRuns,[trader]))[0].state,"EMERGENCY");
+  check("emergency reset requires explicit settlement acknowledgement",
+    (await act(claimant,other,s.accountId,"spot","reset-emergency",spotEmergency.run.revision)).code,"BOT_SETTLEMENT_REQUIRED");
+  check("customer can reset a settled emergency without starting the bot",
+    (await act(claimant,other,s.accountId,"spot","reset-emergency",spotEmergency.run.revision,
+     {settlementAcknowledged:true})).run.state,"STOPPED");
+  }
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));

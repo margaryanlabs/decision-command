@@ -14,7 +14,7 @@ export const Route = createFileRoute("/charts-bots")({
     engine: search["engine"] === "helix" ? "helix" : undefined,
     mode: search["mode"] === "live" ? "live" : undefined,
   }),
-  head: () => ({ meta: [
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "VETO Bots — Paper & Live Trading | VETO Intelligence" },
     { name: "description", content: "Automated Trading & Strategy Execution for VETO strategies and HELIX Private." },
   ] }),
@@ -30,29 +30,14 @@ function VetoBotModesPage() {
 
   return <main className="vi-workspace vi-page" data-vc210-public-bots="true">
     <div className="vi-container">
-      <header className="vi-heading vi-product-masthead vi-product-masthead--bots" data-mode={mode}>
+      <header className="vi-heading vi-product-masthead vi-product-masthead--bots vi-compact-heading" data-mode={mode}>
         <div>
           <h1>VETO Bots</h1>
-          <p>{ru ? "Автоматизация торговли и исполнение стратегий" : "Automated Trading & Strategy Execution"}</p>
+          <p>{ru ? "Стратегии на виртуальном капитале и статус Live" : "Run strategies on virtual capital and check Live readiness"}</p>
         </div>
         <VetoProductArt kind="lanes"/>
       </header>
       <section className="vi-panel vi-bot-picker" aria-label={ru ? "Настройка бота" : "Bot setup"}>
-        <fieldset>
-          <legend>{ru ? "Торговая система" : "Trading engine"}</legend>
-          <div className="vi-mode vi-bot-options">
-            <button type="button" className="vi-action" aria-pressed={!helix}
-              onClick={() => void navigate({ search: { mode } })}>
-              <strong>{ru ? "Стратегии VETO" : "VETO strategies"}</strong>
-              <span>{vetoStrategies.map((bot) => bot.label).join(" · ")}</span>
-            </button>
-            <button type="button" className="vi-action" aria-pressed={helix}
-              onClick={() => void navigate({ search: { engine: "helix", mode } })}>
-              <strong>HELIX Private</strong>
-              <span>{ru ? "Адаптивная торговая аналитика" : "Adaptive Trading Intelligence"}</span>
-            </button>
-          </div>
-        </fieldset>
         <fieldset>
           <legend>{ru ? "Торговый режим" : "Trading mode"}</legend>
           <div className="vi-mode vi-bot-options">
@@ -61,33 +46,31 @@ function VetoBotModesPage() {
               <strong><FlaskConical size={16} aria-hidden="true"/> Paper Trading</strong>
               <span>{ru ? "Торговля на виртуальном капитале" : "Trade with virtual capital"}</span>
             </button>
-            <button type="button" className="vi-action" aria-pressed={mode === "live"}
+            <button type="button" className="vi-action" data-mode="preview" aria-pressed={mode === "live"}
               onClick={() => void navigate({ search: { engine, mode: "live" } })}>
-              <strong><LockKeyhole size={16} aria-hidden="true"/> Live Trading</strong>
-              <span>{ru ? "Реальная биржа с контролем риска" : "Real exchange with risk controls"}</span>
+              <strong><LockKeyhole size={16} aria-hidden="true"/> Live Preview</strong>
+              <span>{ru ? "Исполнение отключено" : "Execution disabled"}</span>
             </button>
           </div>
         </fieldset>
       </section>
       {mode === "live" && <VetoLiveWorkspace ru={ru} helix={helix}/>}
-      <section className="vi-panel">
-        <h2>{helix ? "HELIX Private" : mode === "paper" ? "Paper Trading" : "Live Trading"}</h2>
-        <p>{mode === "live"
-          ? (ru ? "Для реального исполнения требуется подтверждённое подключение, проверка рисков и допуск к торговле." :
-            "Live execution requires a verified exchange connection, risk checks and execution approval.")
-          : helix
-            ? (ru ? "В HELIX Command Center доступен просмотр журнала симуляций по вашему аккаунту." :
-              "Review your account’s simulation ledger in HELIX Command Center.")
-            : (ru ? "Выберите стратегию и виртуальный капитал. В кабинете доступны запуски, позиции, исполнения, комиссии и причины WAIT из журнала симуляции." :
-              "Choose a strategy and virtual capital. The workspace shows runs, positions, fills, costs and WAIT reasons from the simulation ledger.")}</p>
-        <div className="vi-actions">{helix
-          ? <Link className="vi-action vi-action--primary" to="/helix-private" search={mode === "live" ? { mode } : {}}>
-              {ru ? "Открыть HELIX Private" : "Open HELIX Private"} <ArrowRight size={16}/>
-            </Link>
-          : <a className="vi-action vi-action--primary" href={accountHref("bots", null, mode)}>
-              {mode === "paper" ? (ru ? "Открыть Paper Trading" : "Open Paper Trading") :
-                (ru ? "Открыть кабинет Live Trading" : "Open Live Trading workspace")} <ArrowRight size={16}/>
-            </a>}</div>
+      {mode === "paper" && !helix && <section className="vi-panel">
+        <h2>{ru ? "Стратегии VETO" : "VETO strategies"}</h2>
+        <p>{vetoStrategies.map(bot => bot.label).join(" · ")}</p>
+        <p>{ru ? "Выберите стратегию и виртуальный капитал. Запуски, комиссии, исполнения и причины WAIT доступны в журнале симуляции при наличии доступа."
+          : "Choose a strategy and virtual capital. Runs, costs, fills and WAIT reasons appear in your simulation ledger when access is available."}</p>
+        <div className="vi-actions"><a className="vi-action vi-action--primary" href={accountHref("bots", null, mode)}>
+          {ru ? "Открыть Paper Trading" : "Open Paper Trading"} <ArrowRight size={16}/>
+        </a></div>
+      </section>}
+      <section className="vi-panel vi-bots-secondary">
+        <h2>HELIX Private</h2>
+        <p>{ru ? "Отдельное рабочее пространство для журнала Paper, мандата риска и проверки готовности подключений."
+          : "A dedicated workspace for the Paper ledger, risk mandate and connection readiness."}</p>
+        <div className="vi-actions"><Link className="vi-action" to="/helix-private" search={mode === "live" ? { mode } : {}}>
+          {ru ? "Открыть HELIX Private" : "Open HELIX Private"} <ArrowRight size={16}/>
+        </Link></div>
       </section>
     </div>
   </main>;

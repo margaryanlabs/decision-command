@@ -1,5 +1,6 @@
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { HELIX_VENUES } from "@/domain/veto-helix-catalog";
+import { VetoLiveBotControls, VetoManagedFuturesLedger } from "./veto-live-bot-controls";
 import "./veto-platform.css";
 
 export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: {
@@ -7,48 +8,23 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
   helix?: boolean;
   positionsOnly?: boolean;
 }) {
-  const disabled = ru ? "Исполнение отключено" : "Execution disabled";
-  const labels = ru
-    ? ["Биржа и счёт", "Капитал", "Стратегия", "Допуск по риску", "Экстренная остановка"]
-    : ["Venue and account", "Available capital", "Strategy", "Risk authorization", "Emergency stop"];
-  const values = ru
-    ? ["Нужно подключение", "Данные недоступны", "Нужна настройка", "Ожидает проверки", "Пульт недоступен"]
-    : ["Connection required", "Data unavailable", "Configuration required", "Awaiting verification", "Control unavailable"];
-
-  return <section className="vi-workspace vi-tabs-page" aria-label="Live Trading" data-veto-live-workspace>
+  return <section className="vi-workspace vi-live-preview vi-panel" aria-label="Live Trading" data-veto-live-workspace>
     {!positionsOnly && <>
       <header className="vi-section-heading">
-        <h2>Live Trading</h2>
-        <span className="vi-state"><LockKeyhole size={13}/>{disabled}</span>
+        <h3>Live Preview</h3>
+        <span className="vi-state"><LockKeyhole size={13} aria-hidden="true"/>{ru ? "Серверный допуск" : "Server authorization"}</span>
       </header>
-      <div className="vi-grid">
-        {labels.map((label, index) => <div className="vi-panel vi-metric" key={label}>
-          <span>{label}</span><strong>{values[index]}</strong>
-        </div>)}
+      <p>{ru ? "Для запуска нужны подтверждённое подключение биржи, разрешение на торговлю и проверенные лимиты риска."
+        : "Starting Live requires a verified exchange connection, trading permission and confirmed risk limits."}</p>
+      <div className="vi-actions">
+        <a className="vi-action" href={helix ? "/helix-private?view=exchanges&mode=live" : "/account?view=exchange"}>
+          {ru ? "Посмотреть подключения" : "Review connections"} <ArrowUpRight size={15}/>
+        </a>
+        <a className="vi-action" href="/support?article=paper-live">{ru ? "О режимах Paper и Live" : "About Paper and Live"}</a>
       </div>
-      <div className="vi-panel">
-        <h3>{ru ? "Готовность подключения" : "Connection readiness"}</h3>
-        <p>{ru
-          ? "Реальный счёт, разрешения и лимиты должны быть подтверждены перед запуском."
-          : "A real account, permissions and risk limits require verification before execution can start."}</p>
-        <div className="vi-actions">
-          <a className="vi-action" href={helix ? "/helix-private?view=exchanges&mode=live" : "/account?view=exchange"}>
-            {ru ? "Посмотреть подключения" : "Review connections"} <ArrowUpRight size={15}/>
-          </a>
-        </div>
-      </div>
+      <VetoLiveBotControls ru={ru} helix={helix}/>
     </>}
-    <div className="vi-panel">
-      <h3>{ru ? "Позиции, ордера и исполнения" : "Positions, orders and executions"}</h3>
-      <p>{ru ? "Подтверждённый журнал Live недоступен." : "A verified Live ledger is unavailable."}</p>
-      <div className="vi-table" tabIndex={0} role="region" aria-label={ru ? "Таблица ордеров" : "Order table"}>
-        <table>
-          <thead><tr>{(ru ? ["Биржа", "Вход", "Стоп", "Объём", "PnL", "Комиссии", "Статус"] :
-            ["Venue", "Entry", "Stop", "Quantity", "PnL", "Fees", "Status"]).map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody><tr><td colSpan={7}>{ru ? "Ожидается подтверждённое подключение" : "Awaiting a verified connection"}</td></tr></tbody>
-        </table>
-      </div>
-    </div>
+    <VetoManagedFuturesLedger ru={ru} helix={helix}/>
   </section>;
 }
 
@@ -65,7 +41,6 @@ export function VetoHelixVenues({ ru }: { ru: boolean }) {
         <p>{venue.publicReadOnly
           ? (ru ? "Доступно наблюдение по публичному адресу." : "Public address observation is available.")
           : (ru ? "Подключение HELIX ожидает проверки." : "HELIX connection awaits verification.")}</p>
-        <p>{ru ? "Счёт, разрешения, синхронизация" : "Account, permissions, synchronization"} · —</p>
       </article>)}
     </div>
     <div className="vi-actions">

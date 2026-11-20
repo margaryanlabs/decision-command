@@ -14,7 +14,7 @@ export type PerpetualJob={
 };
 export type PerpetualQueue={
  take():Promise<PerpetualJob|null>;
- update(job:PerpetualJob,step:"dispatch"|"prepare"|"defer"|"observe",payload:object):Promise<boolean>;
+ update(job:PerpetualJob,step:"dispatch"|"prepare"|"defer"|"observe"|"unsent",payload:object):Promise<boolean>;
 };
 type WorkerDependencies={
  queue:PerpetualQueue;
@@ -55,9 +55,9 @@ export async function runPerpetualWorkerTick({queue,account,enabled,fetcher=fetc
  if(!admission.ok)return deny(admission.code);
  if(!enabled)return update("prepare",{state:"CHECKED",reason:"SHADOW_PREFLIGHT_PASSED"},"CHECKED");
  if(!await queue.update(job,"dispatch",{validUntil:admission.validUntil}))return deny("DISPATCH_NOT_AUTHORIZED");
- // A DB timeout or a process crash after the transition leaves the job in
- // DISPATCHING. Subsequent ticks can only query it, even if the POST never began.
- if(Date.now()>=admission.validUntil)return update("defer",{},"RECONCILIATION_PENDING");
+ // Only the original lease holder reaches this branch before doing a POST.
+ // A crash or timeout remains ambiguous and follows the lookup-only path.
+ if(Date.now()>=admission.validUntil)return update("unsent",{},"PREFLIGHT_EXPIRED_UNSENT");
  let ack;
  try{ack=await sendPerpetualIoc(credentials,job.intent,fetcher);}
  catch{return update("defer",{},"RECONCILIATION_PENDING");}

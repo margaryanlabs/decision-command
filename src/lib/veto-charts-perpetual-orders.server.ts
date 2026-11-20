@@ -149,7 +149,7 @@ export async function lookupPerpetualOrder(
      typeof id!=="string"||!/^[a-z0-9-]{1,64}$/i.test(id))throw Error("PERPETUAL_IDENTITY_UNVERIFIED");
   return observation(result["orderStatus"],result["cumExecQty"],id,knownId,order);
  }
- const query=knownId?{instId:order.instrument,ordId:knownId}:{instId:order.instrument,clOrdId:order.clientId};
+ const query:Record<string,string>=knownId?{instId:order.instrument,ordId:knownId}:{instId:order.instrument,clOrdId:order.clientId};
  const result=one(okxResult(await readPerpetualAccountJson(account,"/api/v5/trade/order",query,fetcher)),"clOrdId",order.clientId);
  if(result["instId"]!==order.instrument||result["side"]!==order.side.toLowerCase()||
     result["posSide"]!=="net"||result["tdMode"]!=="isolated"||
@@ -164,11 +164,11 @@ export async function fetchBinancePerpetualRisk(
  if(account.venue!=="binance"||market.venue!=="binance")throw Error("PERPETUAL_ACCOUNT_MISMATCH");
  const observedAt=Date.now(), symbol=market.instrument;
  const get=(path:string,query:Record<string,string>={})=>readPerpetualAccountJson(account,path,query,fetcher);
- const [mode,balance,positions,pending,brackets,fee,positionMode,configs]=await Promise.all([
+ const [mode,balance,positions,pending,brackets,fee,positionMode,configs,conditional]=await Promise.all([
   get("/fapi/v1/multiAssetsMargin"),get("/fapi/v3/balance"),get("/fapi/v3/positionRisk",{symbol}),
   get("/fapi/v1/openOrders"),get("/fapi/v1/leverageBracket",{symbol}),
   fetchPerpetualTakerFee(market,account,fetcher),get("/fapi/v1/positionSide/dual"),
-  get("/fapi/v1/symbolConfig",{symbol}),
+  get("/fapi/v1/symbolConfig",{symbol}),get("/fapi/v1/openAlgoOrders",{symbol}),
  ]);
  const positionRows=rows(positions);
  if(positionRows.some(x=>x["symbol"]!==symbol||x["positionSide"]!=="BOTH")||positionRows.length>1)
@@ -188,7 +188,7 @@ export async function fetchBinancePerpetualRisk(
   autoAddMargin:autoAdd,multiAsset:multi,leverage:integer(config["leverage"]),
   availableUsdt:text(one(rows(balance),"asset","USDT")["availableBalance"]),
   position:positionRows.length?text(row(positionRows[0])["positionAmt"]):"0",
-  openOrders:rows(pending).length,takerFeeBps:fee,notionalLimit:text(config["maxNotionalValue"]),
+  openOrders:rows(pending).length+rows(conditional).length,takerFeeBps:fee,notionalLimit:text(config["maxNotionalValue"]),
   tiers:rows(tier["brackets"]).map(b=>({
    floor:tierDecimal(b["notionalFloor"]),cap:tierDecimal(b["notionalCap"]),
    maintenanceRate:tierDecimal(b["maintMarginRatio"]),maxLeverage:integer(b["initialLeverage"]),

@@ -113,9 +113,14 @@ export function liveTradingHostEnabled(mode:LiveMode):boolean{
          process.env["VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED"]==="true";
 }
 
-// A successful manual pilot does not certify continuous automated execution.
-const VETO_CHARTS_SPOT_AUTOMATION_CERTIFIED=false;
+/** Runtime permission to reach the managed dispatch gate. Database
+ * certification, client consent and risk checks still decide each order. */
+export function managedLiveTradingHostEnabled(market:"spot"|"futures"):boolean{
+ return process.env["VETO_CHARTS_REAL_TRADING_ENABLED"]==="true"&&
+  process.env["VETO_CHARTS_REAL_TRADING_RELEASE_APPROVED"]==="true"&&
+  process.env[market==="spot"?"VETO_CHARTS_BINANCE_SPOT_AUTOMATION_ENABLED":
+   "VETO_CHARTS_FUTURES_AUTOMATION_ENABLED"]==="true";
+}
 export function liveSpotAutomationHostEnabled():boolean{
- return VETO_CHARTS_SPOT_AUTOMATION_CERTIFIED&&liveTradingHostEnabled("live")&&
-  process.env["VETO_CHARTS_BINANCE_SPOT_AUTOMATION_ENABLED"]==="true";
+ return managedLiveTradingHostEnabled("spot");
 }

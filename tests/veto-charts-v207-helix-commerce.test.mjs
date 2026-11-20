@@ -28,9 +28,9 @@ test("HELIX $149 is exactly a monthly SKU, not live for purchase",()=>{
 test("merchant receipt is bound to $149, exact order, payment and currency",()=>{
  const saved={orderId:"vc_helix_monthly_"+id,providerPaymentId:"123456789",
   plan:"HELIX",cycle:"monthly",priceUsdCents:14900,
-  priceCurrency:"usd",payCurrency:"usdttrc20",state:"waiting"};
+  priceCurrency:"usd",payCurrency:"usdttrc20",payAmount:"149.2",state:"waiting"};
  const receipt={order_id:saved.orderId,payment_id:123456789,
-  price_currency:"usd",price_amount:149,pay_currency:"usdttrc20",payment_status:"finished"};
+  price_currency:"usd",price_amount:149,pay_currency:"usdttrc20",pay_amount:149.2,actually_paid:149.2,payment_status:"finished"};
  const ok=verifyChartsProviderReceipt(saved,receipt);
  assert.deepEqual(ok,{ok:true,state:"finished"});
  assert.equal(maySettleChartsPayment(ok,{ipnSignatureVerified:true,receiptFetchedServerSide:true}),true);
@@ -65,15 +65,14 @@ test("HELIX cannot be charged from general Charts merchant alone",()=>{
  const route=source("../src/routes/api.vc-billing.checkout.ts");
  const availability=source("../src/routes/api.vc-billing.availability.ts");
  assert.match(bill,/chartsHelixCheckoutEnabled\(\)/);
- assert.match(bill,/HELIX_MEMBERSHIP_PROPOSAL\.checkoutEnabled/);
- assert.match(bill,/HELIX_MEMBERSHIP_PROPOSAL\.paymentProviderIntegrated/);
+ assert.doesNotMatch(bill,/HELIX_MEMBERSHIP_PROPOSAL\.(checkoutEnabled|paymentProviderIntegrated)/);
  assert.match(bill,/VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED/);
  assert.match(bill,/VETO_CHARTS_HELIX_DELIVERY_CERTIFIED/);
  assert.match(bill,/HELIX_NOT_LAUNCHED/);
  assert.match(route,/plan!=="HELIX"/);
- assert.match(bill,/await db\(\)\.rpc\("vc_billing_helix_checkout_ready"\)/);
+ assert.match(bill,/client\.rpc\("vc_billing_helix_checkout_ready"\)/);
  assert.match(bill,/await chartsHelixCheckoutEnabled\(\)/);
- assert.match(availability,/ready&&await chartsHelixCheckoutEnabled\(\)/);
+ assert.match(availability,/await chartsPublicCheckoutPlans\(\)/);
 });
 test("review-only SQL constrains HELIX to $149 monthly, preserves RLS and Pro mirror",()=>{
  const sql=source("../docs/sql/V207_HELIX_149_BILLING_REVIEW.sql");

@@ -8,7 +8,7 @@ import {PrivateReviewVaultPanel} from "@/components/academy/private-review-vault
 import {ServerProvenancePanel} from "@/components/academy/server-provenance-017";
 
 export const Route=createFileRoute("/academy/evidence")({
- head:()=>({meta:[
+ head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({meta:[
   {title:"VETO Financial Frontier — Evidence Review 014 | Reproducibility Desk"},
   {name:"description",content:"Scientific research integrity: independently recompute Discovery 011 and Replication 013 mathematical claims from two user supplied local files. No source attestation or trading rights."},
  ]}),

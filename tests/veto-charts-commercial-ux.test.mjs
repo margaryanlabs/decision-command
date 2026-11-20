@@ -83,7 +83,8 @@ test("HELIX remains independent and intentionally gated in pricing",()=>{
  assert.match(member,/id=\{helix\?"vc-money-helix-title"/);
  assert.match(member,/availablePlans\.includes\(plan\.id/);
  assert.match(member,/chartsPriceUsd\(plan\.id,helix\?"monthly":cycle\)/);
- assert.match(member,/helix\?"\/helix-private":accountPath/);
+ assert.match(member,/helix\?"\/helix-private":"\/support\?article=plan-availability"/);
+ assert.match(member,/data-vc-plan-preview/);
  assert.match(member,/cycle="\+\(helix\?"monthly":cycle\)/);
  assert.doesNotMatch(member,/id:"RESEARCH"|vc-money-helix-separate|vc-money-context-depth/);
  assert.match(brand,/\.vc-money \.vc-money-plan-helix/);

@@ -134,9 +134,13 @@ const privacy = createRoute({ getParentRoute: () => root, path: "/privacy",
   component: () => <VetoChartsLegalPage kind="privacy" /> });
 const risk = createRoute({ getParentRoute: () => root, path: "/risk-disclosure",
   component: () => <VetoChartsLegalPage kind="risk" /> });
+const billingPolicy = createRoute({ getParentRoute: () => root, path: "/billing-policy",
+  component: () => <VetoChartsLegalPage kind="billing" /> });
+const refundPolicy = createRoute({ getParentRoute: () => root, path: "/refund-policy",
+  component: () => <VetoChartsLegalPage kind="refund" /> });
 const support = createRoute({ getParentRoute: () => root, path: "/support",
   component: () => <VetoChartsLegalPage kind="support" /> });
 const router = createRouter({
-  routeTree: root.addChildren([index, charts, eye, community, moderation, pricing, billing, riskCheck, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, support]),
+  routeTree: root.addChildren([index, charts, eye, community, moderation, pricing, billing, riskCheck, academy, book, foundation, professional, quantitative, account, register, login, terms, privacy, risk, billingPolicy, refundPolicy, support]),
 });
 createRoot(document.getElementById("root")!).render(<RouterProvider router={router} />);

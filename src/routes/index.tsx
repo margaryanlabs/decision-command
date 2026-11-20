@@ -30,7 +30,7 @@ import "@/components/public/veto-home-editorial.css";
 
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
 export const Route = createFileRoute("/")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: chartsProductSite?"VETO Intelligence — Trading Intelligence & Execution Platform":"VETO — Decision Intelligence, Risk & Execution for Digital Assets" },
       {

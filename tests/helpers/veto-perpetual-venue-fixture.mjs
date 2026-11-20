@@ -13,6 +13,7 @@ export const binance=(url,clientId)=>{
   "/fapi/v3/balance":[{asset:"USDT",availableBalance:"30.5"}],
   "/fapi/v3/positionRisk":[],
   "/fapi/v1/openOrders":[],
+  "/fapi/v1/openAlgoOrders":[],
   "/fapi/v1/leverageBracket":{symbol:"BTCUSDT",brackets:[{notionalFloor:0,notionalCap:10000,maintMarginRatio:0.004,initialLeverage:20}]},
   "/fapi/v1/commissionRate":{symbol:"BTCUSDT",takerCommissionRate:"0.0005"},
   "/fapi/v1/positionSide/dual":{dualSidePosition:false},

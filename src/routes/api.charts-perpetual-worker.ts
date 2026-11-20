@@ -3,13 +3,24 @@ import {timingSafeEqual} from "node:crypto";
 import {tickChartsPerpetualWorker} from "@/lib/veto-charts-live-execution.server";
 
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
+function secureTransport(request:Request){
+ if(process.env["NODE_ENV"]!=="production")return true;
+ const url=new URL(request.url);
+ if(url.protocol==="https:")return true;
+ if(url.protocol!=="http:"||request.headers.get("x-forwarded-proto")!=="https")return false;
+ const renderHost=process.env["RENDER_EXTERNAL_HOSTNAME"];
+ const renderOrigin=process.env["RENDER"]==="true"&&Boolean(renderHost)&&url.host===renderHost;
+ const chartsCustomDomain=process.env["RENDER_SERVICE_ID"]==="srv-dbqctpl6e07s73eri20g"&&
+  ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host);
+ return renderOrigin||chartsCustomDomain;
+}
 function authorized(request:Request){
  const secret=process.env["VETO_CHARTS_PERPETUAL_WORKER_TOKEN"];
  const token=request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{48,256})$/)?.[1];
  if(process.env["VETO_CHARTS_PERPETUAL_WORKER_ENABLED"]!=="true"||!secret||
     !/^[A-Za-z0-9_-]{48,256}$/.test(secret)||!token||secret.length!==token.length||
     request.headers.has("origin")||request.headers.has("sec-fetch-site")||request.headers.has("cookie")||
-    (process.env["NODE_ENV"]==="production"&&new URL(request.url).protocol!=="https:"))return false;
+    !secureTransport(request))return false;
  return timingSafeEqual(Buffer.from(secret),Buffer.from(token));
 }
 export const Route=createFileRoute("/api/charts-perpetual-worker")({

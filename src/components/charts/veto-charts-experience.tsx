@@ -18,7 +18,6 @@ import {
   ChevronRight,
   Clock3,
   Crosshair,
-  Copy,
   Download,
   Layers3,
   MessageSquare,
@@ -569,7 +568,8 @@ export function VetoChartsExperience() {
       setFocus(true);
       setPanelOpen(false);
       setAnalysisFullscreen(false);
-      // iOS/WebView may not expose the API. In-app Focus remains usable.
+      // Touch devices keep the browser and application navigation available.
+      if (window.matchMedia("(pointer: coarse), (max-width: 900px)").matches) return;
       try {
         await workspaceRef.current?.requestFullscreen?.();
       } catch {
@@ -1278,6 +1278,15 @@ export function VetoChartsExperience() {
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+  function returnToCurrent() {
+    setReplay(null);
+    setEventStudy(null);
+    setHistoricalAskSeed(null);
+    setSelectedScenario(null);
+    setPlaying(false);
+    setTimelineOpen(window.matchMedia("(min-width:901px)").matches);
+    setView({ selectedId: null, viewport: { ...view.viewport, endTime: null } });
+  }
   function exportEventComparison() {
     if (researchOnlySelected || !comparison || !eventStudy || !replay) return;
     // Separate, explicit retrospective export. The ordinary cursor-evidence
@@ -1724,6 +1733,10 @@ export function VetoChartsExperience() {
             : "The saved market cannot be verified against the current exchange catalog. Choose a listed instrument."}</span>
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
+        </div>}
+        {replay && <div className="vc-chart-replay-banner" role="status">
+          <span><Clock3 size={15} aria-hidden="true"/><strong>{ru ? "Исторический срез" : "Historical replay"}</strong> · {date(result.lastCloseTime, ru)}</span>
+          <button type="button" onClick={returnToCurrent}>{ru ? "Вернуться к текущему графику" : "Return to current chart"}</button>
         </div>}
         <VetoTerminalTabs ru={ru} researchOnly={researchOnlySelected}
           active={timelineOpen ? "history" :
@@ -2569,22 +2582,7 @@ export function VetoChartsExperience() {
                   type="button"
                   className="v10-replay-toggle"
                   disabled={!canReplay}
-                  onClick={() =>
-                    replay
-                      ? (setReplay(null),
-                        setEventStudy(null),
-                        setHistoricalAskSeed(null),
-                        setSelectedScenario(null),
-                        setPlaying(false),
-                        // Returning to live candles dismisses the mobile
-                        // temporal sheet so chart evidence is tappable again.
-                        setTimelineOpen(window.matchMedia("(min-width:901px)").matches),
-                        setView({
-                          selectedId: null,
-                          viewport: { ...view.viewport, endTime: null },
-                        }))
-                      : startReplay()
-                  }
+                  onClick={() => replay ? returnToCurrent() : startReplay()}
                 >
                   {replay ? (ru ? "К текущему срезу" : "Return to current") : "Replay"}
                 </button>
@@ -3037,6 +3035,8 @@ export function VetoChartsExperience() {
             watchFollowRequest={watchFollowRequest}
             onFullscreen={() => setAnalysisFullscreen((value) => !value)}
             fullscreen={analysisFullscreen}
+            onCopyEvidence={copyEvidence}
+            onExportEvidence={exportEvidence}
           />}
           {!researchOnlySelected && watchNotice.length > 0 && (
             <aside className="v29-watch-notice" data-v29-watch-notice role="status" aria-live="polite">
@@ -3211,17 +3211,6 @@ export function VetoChartsExperience() {
           <button type="button" onClick={() => openTab("overview")}>
             <Activity size={17} />{ru ? "Анализ рынка" : "Market analysis"}
           </button>
-          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { void copyEvidence(); setMoreOpen(false); }}>
-            <Copy size={17} />
-            {ru ? "Копировать доказательства" : "Copy evidence"}
-          </button>
-          <button type="button" disabled={!ready || researchOnlySelected} onClick={() => { exportEvidence(); setMoreOpen(false); }}>
-            <Download size={17} />
-            {ru ? "Экспорт доказательств" : "Export evidence"}
-          </button>
-          <button type="button" onClick={() => openTab("ask")}>
-            <MessageSquare size={17}/>{ru ? "Спросить VETO" : "Ask VETO"}
-          </button>
           <button type="button" onClick={() => openTab("structure")}>
             <TrendingUp size={17} />
             {ru ? "Структура" : "Structure"}
@@ -3234,10 +3223,6 @@ export function VetoChartsExperience() {
             <Radar size={17} />
             {ru ? "Радар рынка" : "Market Radar"}
           </button>
-          <button type="button" onClick={() => chooseSpace("memory")}>
-            <Clock3 size={17} />
-            {ru ? "Память рынка" : "Market Memory"}
-          </button>
           <button type="button" onClick={() => chooseSpace("research")}>
             <BookOpen size={17} />
             {ru ? "Исследовательская лаборатория" : "Research Lab"}
@@ -3246,7 +3231,7 @@ export function VetoChartsExperience() {
             <UserRound size={17}/>{ru ? "Регистрация / мой аккаунт" : "Sign up / My account"}
           </Link>}
           <Link className="v45-more-legal" to="/support">
-            <BookOpen size={17}/>{ru ? "Правила, приватность и поддержка" : "Trust center & support"}
+            <BookOpen size={17}/>{ru ? "VETO Assist и поддержка" : "VETO Assist & support"}
           </Link>
           <button type="button" onClick={() => {setMoreOpen(false);setQuickOpen(true);}}
             data-v26-mobile-quick>

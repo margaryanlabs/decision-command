@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createHmac} from "node:crypto";
 import {permittedBillingWrite} from "../src/lib/veto-charts-billing-http.server.ts";
+import {chartsApprovedSaleCountries,readPublishedChartsSeller} from "../src/lib/veto-charts-seller.server.ts";
 import {
   chartsIpnCallbackUrl,chartsPaymentsConfigured,verifyChartsIpnSignature,
 } from "../src/lib/veto-charts-payments.server.ts";
@@ -10,6 +11,23 @@ const secret="a-long-charts-only-secret-that-is-not-the-institutional-key";
 const payload={payment_status:"finished",payment_id:123456789,order_id:"vc_pro_monthly_11111111-1111-4111-8111-111111111111"};
 const canonical=JSON.stringify({order_id:payload.order_id,payment_id:payload.payment_id,payment_status:payload.payment_status});
 const signed=createHmac("sha512",secret).update(canonical).digest("hex");
+
+test("seller publication is explicit and never falls back to private address data",()=>{
+  const pending={VETO_CHARTS_SELLER_LEGAL_NAME:"Example Owner",VETO_CHARTS_SELLER_COUNTRY:"AM",
+    VETO_CHARTS_SELLER_TYPE:"individual",VETO_CHARTS_SELLER_PRIVATE_ADDRESS:"private test value"};
+  assert.equal(readPublishedChartsSeller(pending),null);
+  const approved={...pending,VETO_CHARTS_SELLER_POLICY_APPROVED:"charts-billing-v1"};
+  assert.equal(readPublishedChartsSeller(approved),null);
+  const undisclosed={...approved,VETO_CHARTS_SELLER_ADDRESS_DISCLOSURE:"no-address-required"};
+  assert.equal(readPublishedChartsSeller(undisclosed).address,null);
+  assert.equal(readPublishedChartsSeller({...undisclosed,VETO_CHARTS_SELLER_TYPE:"company"}),null);
+  assert.equal(readPublishedChartsSeller({...approved,VETO_CHARTS_SELLER_ADDRESS_DISCLOSURE:"approved-address"}),null);
+  const disclosed={...approved,VETO_CHARTS_SELLER_ADDRESS_DISCLOSURE:"approved-address",
+    VETO_CHARTS_SELLER_APPROVED_PUBLIC_ADDRESS:"Public service address"};
+  assert.equal(readPublishedChartsSeller(disclosed).address,"Public service address");
+  assert.deepEqual(chartsApprovedSaleCountries({VETO_CHARTS_APPROVED_SALE_COUNTRIES:"AM, GB,AM"}),["AM","GB"]);
+  assert.deepEqual(chartsApprovedSaleCountries({VETO_CHARTS_APPROVED_SALE_COUNTRIES:"AM,*"}),[]);
+});
 
 test("billing writes accept Render TLS termination for the matching first-party origin",(t)=>{
   const previous=process.env.RENDER_SERVICE_ID;

@@ -120,6 +120,7 @@ async function verifyBillingDelivery(clusterAdmin) {
     "docs/sql/V207_HELIX_149_BILLING_REVIEW.sql",
     "supabase/charts-migrations/20261120113000_vc_helix_launch_capacity.sql",
     "supabase/charts-migrations/20261120114000_vc_helix_checkout_readiness.sql",
+    "supabase/charts-migrations/20261120133000_vc_billing_independent_paid_periods.sql",
   ]) {
     await admin.query(await readFile(new URL(`../${file}`, import.meta.url), "utf8"));
   }
@@ -249,6 +250,32 @@ async function verifyBillingDelivery(clusterAdmin) {
     assert.equal((await settle(standard, paymentId, "refunded", "7")).result.revoked, true);
   }
   console.log("PASS Plus and Pro monthly and annual prices, entitlement duration, partial payment and refund");
+
+  const subscriber = randomUUID();
+  await admin.query("insert into auth.users(id) values ($1)", [subscriber]);
+  const initial = await pay(subscriber, "1900991", "PLUS", 1900);
+  await settle(initial, "1900991", "finished", "8");
+  const paidUntil = await read(worker, "select paid_period_until as until from public.vc_billing_orders where order_id=$1", [initial]);
+  const renewal = await pay(subscriber, "1900992", "PLUS", 1900);
+  await settle(renewal, "1900992", "finished", "9");
+  const extended = await read(worker, `select active_until > $2 as extended,source_order_id
+    from public.vc_billing_memberships where user_id=$1`, [subscriber, paidUntil.until]);
+  assert.equal(extended.extended, true);
+  assert.equal(extended.source_order_id, renewal);
+  assert.equal((await settle(renewal, "1900992", "refunded", "a")).result.revoked, false);
+  assert.deepEqual(await read(worker, "select active_until as until,source_order_id from public.vc_billing_memberships where user_id=$1", [subscriber]),
+    { until: paidUntil.until, source_order_id: initial });
+
+  const next = await pay(subscriber, "1900993", "PLUS", 1900);
+  await settle(next, "1900993", "finished", "b");
+  assert.equal((await settle(initial, "1900991", "refunded", "c")).result.revoked, true);
+  assert.deepEqual(await read(worker, `select source_order_id,active_from > now() as starts_later
+    from public.vc_billing_memberships where user_id=$1`, [subscriber]), { source_order_id: next, starts_later: true });
+  const otherTier = await pay(subscriber, "4900991", "PRO", 4900);
+  await assert.rejects(settle(otherTier, "4900991", "finished", "d"), /ACTIVE_PLAN_MISMATCH/);
+  assert.equal((await settle(next, "1900993", "refunded", "e")).result.revoked, true);
+  assert.equal((await settle(otherTier, "4900991", "finished", "d")).result.activated, true);
+  console.log("PASS refund preserves other paid periods; an unpaid gap stays locked and plan changes respect active terms");
 }
 
 try {

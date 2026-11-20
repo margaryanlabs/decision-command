@@ -5,7 +5,7 @@ import {useI18n} from "@/lib/i18n";
 import {VetoLiveWorkspace} from "./veto-execution-workspace";
 import {readAccountTab,readAccountRun,readBotMode,accountHref,safeAuthReturn,isChartsAccountPath,type ChartsAccountTab,type ChartsBotMode} from "@/domain/veto-charts-account-route";
 import {ArrowLeft,ArrowRight,Bookmark,CheckCircle2,KeyRound,LoaderCircle,LockKeyhole,
-  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard} from "lucide-react";
+  Mail,Plus,ShieldAlert,ShieldCheck,Star,Trash2,BellRing,UserRound,Send,ChartCandlestick,Globe2,Settings2,ChevronRight,Link2,LayoutDashboard,Cloud,ExternalLink,Bot,BookOpen,FlaskConical,Wallet,Menu,X,Users,CreditCard,LifeBuoy,ChevronDown} from "lucide-react";
 import type {User} from "@supabase/supabase-js";
 import {isCurrentChartsMember} from "@/domain/veto-charts-v133-owner-guard";
 import {VetoChartsBillingDashboard} from "./veto-charts-billing-dashboard";
@@ -650,15 +650,31 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 {workspaceSections.map(({id, en, ru: label, Icon}) => <button type="button" key={id}
                   data-active={tab===id} aria-current={tab===id?"page":undefined}
                   onClick={()=>setTab(id)}><Icon size={17}/>{ru?label:en}</button>)}
+                <a className="vc-help-account-link" href="/support?view=requests"><LifeBuoy size={17}/>{ru?"Мои обращения":"My requests"}</a>
               </nav>
             </aside>
             <div className="vc111-content">
-              <label className="vi-member-select">
-                <span>{ru?"Раздел кабинета":"Workspace section"}</span>
-                <select value={tab} onChange={event=>setTab(readAccountTab("?view="+event.target.value))}>
-                  {workspaceSections.map(({id,en,ru:label})=><option key={id} value={id}>{ru?label:en}</option>)}
-                </select>
-              </label>
+              <details className="vi-member-select" onKeyDown={event=>{
+                if(event.key==="Escape"&&event.currentTarget.open){
+                  event.stopPropagation();
+                  event.currentTarget.open=false;
+                  event.currentTarget.querySelector("summary")?.focus();
+                }
+              }}>
+                <summary>
+                  <span>{workspaceSections.find(item=>item.id===tab)?.[ru?"ru":"en"]}</span>
+                  <ChevronDown size={17} aria-hidden="true"/>
+                </summary>
+                <nav aria-label={ru?"Разделы кабинета":"Workspace sections"}>
+                  {workspaceSections.map(({id,en,ru:label,Icon})=><button type="button" key={id}
+                    aria-current={id===tab?"page":undefined} onClick={event=>{
+                      const picker=event.currentTarget.closest("details");
+                      if(picker){picker.open=false;picker.querySelector("summary")?.focus();}
+                      setTab(id);
+                    }}><Icon size={16} aria-hidden="true"/>{ru?label:en}</button>)}
+                  <a href="/support?view=requests"><LifeBuoy size={16} aria-hidden="true"/>{ru?"Мои обращения":"My requests"}</a>
+                </nav>
+              </details>
             {tab==="overview"?<div className="vc110-overview" data-v110-member-dashboard>
               <VetoChartsMemberCommand
                 ru={ru}
@@ -679,7 +695,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                   onOpenBot={runId=>{setSelectedBotRunId(runId);setTab("bots");
                     if(/^[A-Za-z0-9_-]{1,128}$/.test(runId))
                      window.history.replaceState(window.history.state,"",accountHref("bots",runId));}}/>
-              </Suspense>:<p className="vc111-empty-hint">Личный серверный Paper Ledger доступен после входа по email.</p>}
+              </Suspense>:<p className="vc111-empty-hint">{ru?"Личный журнал Paper доступен после входа по email.":"Sign in by email to see your personal Paper ledger."}</p>}
             </div>:tab==="portfolio"?<div className="vi-workspace">
               <header className="vi-heading"><h2>{ru?"Портфель и результаты":"Portfolio & Performance"}</h2>
                 <p>{ru?"Оценки Paper Trading берутся из журнала симуляции.":"Paper Trading valuations come from the simulation ledger."}</p></header>

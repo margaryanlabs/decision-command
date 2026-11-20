@@ -14,7 +14,7 @@ import {
 
 const source = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("VETO Charts has separate accessible Terms, Privacy, Risk and Support pages", () => {
+test("VETO Charts has separate accessible Terms, Privacy, Risk, Billing, Refund and Support pages", () => {
   const doc = source("src/components/charts/veto-charts-legal.tsx");
   const links = source("src/components/charts/veto-charts-legal-links.tsx");
   const css = source("src/components/charts/veto-charts-legal.css");
@@ -22,6 +22,8 @@ test("VETO Charts has separate accessible Terms, Privacy, Risk and Support pages
     ["terms", "terms"],
     ["privacy", "privacy"],
     ["risk-disclosure", "risk"],
+    ["billing-policy", "billing"],
+    ["refund-policy", "refund"],
     ["support", "support"],
   ]) {
     const route = source("src/routes/" + path + ".tsx");
@@ -33,7 +35,9 @@ test("VETO Charts has separate accessible Terms, Privacy, Risk and Support pages
   assert.match(doc, /Политика конфиденциальности/);
   assert.match(doc, /Financial risk disclosure/);
   assert.match(doc, /Help and contact/);
-  assert.match(doc, /Pre-launch edition — legal review required/);
+  assert.match(doc, /Pre-launch edition/);
+  assert.match(doc, /Sales open after the seller disclosure and billing terms are approved/);
+  assert.match(doc, /CHARTS_PAYMENT_SUPPORT/);
   assert.match(doc, /margaryanlabs@gmail.com/);
   assert.match(css, /@media\(max-width:720px\)/);
   assert.match(css, /focus-visible/);
@@ -46,7 +50,7 @@ test("isolated review serves the actual legal pages instead of chart on those pa
   const review = source("review/charts/main.tsx");
   assert.match(review, /<I18nProvider><Suspense[\s\S]*<Outlet \/><\/Suspense><\/I18nProvider>/);
   assert.match(review, /component: VetoChartsExperience/);
-  for (const path of ["/terms", "/privacy", "/risk-disclosure", "/support"]) {
+  for (const path of ["/terms", "/privacy", "/risk-disclosure", "/billing-policy", "/refund-policy", "/support"]) {
     assert.ok(review.includes('path: "' + path + '"'), path);
   }
   const shared = source("src/components/charts/veto-charts-legal.tsx");

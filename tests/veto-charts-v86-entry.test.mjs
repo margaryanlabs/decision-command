@@ -53,8 +53,8 @@ test("landing provides truthful product features and working signup/chart CTAs",
   assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
   assert.match(motion,/Интерактивная визуализация/);
   assert.match(motion,/не котировки и не торговый сигнал/i);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
-  assert.match(landing,/Без обязательной регистрации/);
+  assert.match(landing,/Начните без регистрации/);
+  assert.match(landing,/после подтверждения почты/);
   assert.match(landing,/<Link to="\/privacy"/);
   assert.match(landing,/<Link to="\/risk-disclosure"/);
   assert.doesNotMatch(landing,/guaranteed profit|100% profit|100% win|guaranteed returns/i);
@@ -66,7 +66,8 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/initialMode="register"/);
   assert.match(account,/useState<Mode>\(existingUserOnly\?"login":initialMode\)/);
   assert.match(account,/v86PublicEmailReadiness\(/);
-  assert.match(account,/!emailPublicReady&&<div className="vc86-email-beta-note"/);
+  assert.match(account,/emailPublicReady\?\(ru\?"Подтверждение email по коду\."/);
+  assert.match(account,/If your code has not arrived, check your spam folder/);
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
   assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);
