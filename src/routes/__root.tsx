@@ -187,6 +187,7 @@ function RootComponent() {
   const router = useRouter();
   const publicSurface = chartsProductSite && publicPage(pathname);
   const landing = pathname === "/";
+  const telegramSurface = /^\/telegram\/?$/.test(pathname);
   function changeUrlLocale(locale: Locale) {
     if (!chartsProductSite) return;
     const current = router.history.location;
@@ -210,10 +211,10 @@ function RootComponent() {
             <PublicNav />
           </div>
         ) : null}
-        {chartsProductSite?<VetoChartsGlobalNav/>:null}
+        {chartsProductSite&&!telegramSurface?<VetoChartsGlobalNav/>:null}
         <Outlet />
         {publicSurface && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
-        {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
+        {!chartsProductSite&&!telegramSurface?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>
       </I18nProvider>

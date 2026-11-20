@@ -8,10 +8,11 @@
  * client with exact owner equality; DB/config errors FAIL CLOSED.
  */
 import "@tanstack/react-start/server-only";
+import {preferChartsStarsAccess,readChartsStarsAccess} from "./veto-charts-stars-access.server.ts";
 import {chartsServiceClient,chartsServiceReady} from
  "./veto-charts-billing.server";
 import {
- CHARTS_CAPABILITY_MIN_PLAN,decideChartsCapability,
+ CHARTS_CAPABILITY_MIN_PLAN,decideChartsCapability,resolveChartsOwnerTier,
  type ChartsServerCapability,type VetoChartsTier,
 } from "../domain/veto-charts-tier-access";
 
@@ -32,19 +33,22 @@ export async function checkChartsPaidCapability(
   return {status:"UNAVAILABLE",requiredPlan};
  try{
   const client=chartsServiceClient();
-  const [active,legacy]=await Promise.all([
+  const [active,legacy,stars]=await Promise.all([
    client.from("vc_billing_memberships")
     .select("user_id,plan_code,status,active_from,active_until")
     .eq("user_id",ownerId).maybeSingle(),
    client.from("vc_entitlements")
     .select("user_id,tier,active_until")
     .eq("user_id",ownerId).maybeSingle(),
+   readChartsStarsAccess(client,ownerId),
   ]);
   // Never downgrade a backend error into a FREE/PLAN_REQUIRED judgment.
   if(active.error||legacy.error)
    return {status:"UNAVAILABLE",requiredPlan};
+  const webTier=resolveChartsOwnerTier(ownerId,active.data,legacy.data);
+  const useStars=preferChartsStarsAccess(webTier,active.data?.active_until??legacy.data?.active_until,stars);
   const access=decideChartsCapability({ownerId,
-   membership:active.data,legacy:legacy.data,capability});
+   membership:useStars?stars:active.data,legacy:legacy.data,capability});
   return {status:access.decision==="ALLOW"?"GRANTED":access.decision,
    requiredPlan:access.requiredPlan};
  }catch{return {status:"UNAVAILABLE",requiredPlan};}

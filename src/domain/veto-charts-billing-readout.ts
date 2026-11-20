@@ -1,7 +1,7 @@
 import {readChartsInvoiceId} from "./veto-charts-billing-availability.ts";
 
 export type VerifiedChartsBillingSnapshot={
- ok:true;ready:true;paymentsReady:boolean;tier:string;active:boolean;recurring:false;
+ ok:true;ready:true;paymentsReady:boolean;tier:string;active:boolean;recurring:boolean;
  pendingPayableOrderId:string|null;
  membership:null|{tier:string;cycle:string;status:string;activeFrom:string;activeUntil:string;cancelAtPeriodEnd:boolean};
  orders:ReadonlyArray<{order_id:string;plan_code:string;billing_cycle:string;price_usd_cents:number;status:string;created_at:string;completed_at:string|null}>;
@@ -15,7 +15,7 @@ const isText=(v:unknown):v is string=>typeof v==='string'&&v.length<=512;
 /** A malformed account payload is not proof of FREE or of a paid term. */
 export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsBillingSnapshot|null{
  const payload=asObject(input);
- if(!payload||payload['ok']!==true||payload['ready']!==true||payload['recurring']!==false||
+ if(!payload||payload['ok']!==true||payload['ready']!==true||typeof payload['recurring']!=='boolean'||
   typeof payload['active']!=='boolean'||!Array.isArray(payload['orders'])||
   !Array.isArray(payload['notifications']))return null;
  const tier=payload['tier'];
@@ -26,17 +26,21 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
  if(active){
   const m=asObject(source);
   if(!m||tier==='FREE'||!(m['tier']===tier||(tier==='PRO'&&m['tier']==='HELIX'))||
-   (m['cycle']!=='monthly'&&m['cycle']!=='annual'&&m['cycle']!=='legacy')||
+   (m['cycle']!=='monthly'&&m['cycle']!=='annual'&&m['cycle']!=='legacy'&&m['cycle']!=='stars')||
    !isText(m['status'])||!isDate(m['activeFrom'])||!isDate(m['activeUntil'])||
    typeof m['cancelAtPeriodEnd']!=='boolean')return null;
   if(m['tier']==='HELIX'&&m['cycle']!=='monthly')return null;
   // Legacy grants are Pro-only, not an alternate way to buy HELIX.
   if((m['cycle']==='legacy'||m['status']==='legacy')&&
      !(tier==='PRO'&&m['cycle']==='legacy'&&m['status']==='legacy'))return null;
+  if(m['cycle']==='stars'&&((tier!=='PLUS'&&tier!=='PRO')||
+    (m['status']!=='active'&&m['status']!=='cancel_at_period_end')||
+    m['cancelAtPeriodEnd']!==(m['status']==='cancel_at_period_end')))return null;
   membership={tier:m['tier'] as string,cycle:m['cycle'],status:m['status'],
    activeFrom:m['activeFrom'],activeUntil:m['activeUntil'],
    cancelAtPeriodEnd:m['cancelAtPeriodEnd']};
  }else if(tier!=='FREE'||source!==null)return null;
+ if(payload['recurring']!==(membership?.cycle==='stars'&&membership.status==='active'))return null;
  const orders:VerifiedChartsBillingSnapshot['orders'][number][]=[];
  for(const row of payload['orders']){
   const x=asObject(row);if(!x)continue;
@@ -54,7 +58,7 @@ export function readVerifiedChartsBillingSnapshot(input:unknown):VerifiedChartsB
   if(!Number.isSafeInteger(x['id'])||!isText(x['kind'])||!isText(x['order_id'])||!isDate(x['created_at']))continue;
   notifications.push({id:x['id'] as number,kind:x['kind'],order_id:x['order_id'],created_at:x['created_at']});
  }
- return {ok:true,ready:true,recurring:false,paymentsReady:payload['paymentsReady']===true,
+ return {ok:true,ready:true,recurring:payload['recurring'],paymentsReady:payload['paymentsReady']===true,
   tier,active,membership,orders,notifications,
   pendingPayableOrderId:typeof payload['pendingPayableOrderId']==='string'
    ?readChartsInvoiceId("orderId="+encodeURIComponent(payload['pendingPayableOrderId'])):null};

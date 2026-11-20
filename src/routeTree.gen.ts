@@ -9,114 +9,165 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AcademyRouteImport } from './routes/academy'
-import { Route as AcademyBookRouteImport } from './routes/academy.book'
-import { Route as WhyVetoRouteImport } from './routes/why-veto'
-import { Route as PricingRouteImport } from './routes/pricing'
-import { Route as OnboardingRouteImport } from './routes/onboarding'
-import { Route as LiveRouteImport } from './routes/live'
-import { Route as FaqRouteImport } from './routes/faq'
-import { Route as CommandRouteImport } from './routes/command'
-import { Route as CheckoutRouteImport } from './routes/checkout'
-import { Route as BotRouteImport } from './routes/bot'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LiveProofSlugRouteImport } from './routes/live/$proofSlug'
-import { Route as ApiEntitlementsRouteImport } from './routes/api.entitlements'
-import { Route as ApiContextRouteImport } from './routes/api.context'
-import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
-import { Route as ShellRuntimeRouteImport } from './routes/_shell.runtime'
-import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
-import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
-import { Route as ShellPortfolioRouteImport } from './routes/_shell.portfolio'
-import { Route as ShellPlaybooksRouteImport } from './routes/_shell.playbooks'
-import { Route as ShellPilotReportRouteImport } from './routes/_shell.pilot-report'
-import { Route as ShellPilotCommercialRouteImport } from './routes/_shell.pilot-commercial'
-import { Route as ShellPilotRouteImport } from './routes/_shell.pilot'
-import { Route as ShellOperatorTodayRouteImport } from './routes/_shell.operator-today'
-import { Route as ShellOperatorPolicyLabRouteImport } from './routes/_shell.operator-policy-lab'
-import { Route as ShellOperatorExperimentsRouteImport } from './routes/_shell.operator-experiments'
-import { Route as ShellOperatorCasesRouteImport } from './routes/_shell.operator-cases'
-import { Route as ShellNetworkRouteImport } from './routes/_shell.network'
-import { Route as ShellModelsRouteImport } from './routes/_shell.models'
-import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
-import { Route as ShellIntelligenceRouteImport } from './routes/_shell.intelligence'
-import { Route as ShellGrowthRouteImport } from './routes/_shell.growth'
-import { Route as ShellGodsEyeRouteImport } from './routes/_shell.gods-eye'
-import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
-import { Route as ShellFioRouteImport } from './routes/_shell.fio'
-import { Route as ShellEnterpriseContractRouteImport } from './routes/_shell.enterprise-contract'
-import { Route as ShellEdgeLabRouteImport } from './routes/_shell.edge-lab'
-import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
-import { Route as ShellConnectionsRouteImport } from './routes/_shell.connections'
+import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as AcademyRouteImport } from './routes/academy'
+import { Route as AlphaFactoryRouteImport } from './routes/alpha-factory'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BillingRouteImport } from './routes/billing'
+import { Route as BillingPolicyRouteImport } from './routes/billing-policy'
+import { Route as BotRouteImport } from './routes/bot'
+import { Route as ChartsBotsRouteImport } from './routes/charts-bots'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as CommandRouteImport } from './routes/command'
+import { Route as CommunityRouteImport } from './routes/community'
+import { Route as DataRouteImport } from './routes/data'
+import { Route as ExperienceLabRouteImport } from './routes/experience-lab'
+import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as EyeRouteImport } from './routes/eye'
+import { Route as EyeLiteRouteImport } from './routes/eye-lite'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as ForwardPaperRouteImport } from './routes/forward-paper'
+import { Route as FrontierRouteImport } from './routes/frontier'
+import { Route as HelixPrivateRouteImport } from './routes/helix-private'
+import { Route as HistoryLabRouteImport } from './routes/history-lab'
+import { Route as IntelligenceWireRouteImport } from './routes/intelligence-wire'
+import { Route as LiveRouteImport } from './routes/live'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PluginRouteImport } from './routes/plugin'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProofRouteImport } from './routes/proof'
+import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResearchDiscoveryRouteImport } from './routes/research-discovery'
+import { Route as ResearchHealthRouteImport } from './routes/research-health'
+import { Route as ResearchOpsRouteImport } from './routes/research-ops'
+import { Route as ResearchProspectiveRouteImport } from './routes/research-prospective'
+import { Route as ResearchReplicationRouteImport } from './routes/research-replication'
+import { Route as ResearchReviewRouteImport } from './routes/research-review'
+import { Route as ResearchTerminalRouteImport } from './routes/research-terminal'
+import { Route as RiskCheckRouteImport } from './routes/risk-check'
+import { Route as RiskDisclosureRouteImport } from './routes/risk-disclosure'
+import { Route as SupportRouteImport } from './routes/support'
+import { Route as SystemStatusRouteImport } from './routes/system-status'
+import { Route as TelegramRouteImport } from './routes/telegram'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TonconnectManifestDotjsonRouteImport } from './routes/tonconnect-manifest[.]json'
+import { Route as VetoAiRouteImport } from './routes/veto-ai'
+import { Route as VetoChartsRouteImport } from './routes/veto-charts'
+import { Route as WhyVetoRouteImport } from './routes/why-veto'
+import { Route as ShellAccountRouteImport } from './routes/_shell.account'
+import { Route as ShellAiRouteImport } from './routes/_shell.ai'
+import { Route as ShellAlertsRouteImport } from './routes/_shell.alerts'
+import { Route as ShellAnalyticsRouteImport } from './routes/_shell.analytics'
+import { Route as ShellAppRouteImport } from './routes/_shell.app'
+import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
+import { Route as ShellBehaviorRouteImport } from './routes/_shell.behavior'
+import { Route as ShellBehaviorMemoryRouteImport } from './routes/_shell.behavior-memory'
 import { Route as ShellBotsRouteImport } from './routes/_shell.bots'
 import { Route as ShellCasebookRouteImport } from './routes/_shell.casebook'
-import { Route as ShellBehaviorMemoryRouteImport } from './routes/_shell.behavior-memory'
-import { Route as ShellBehaviorRouteImport } from './routes/_shell.behavior'
-import { Route as ShellAutomationsRouteImport } from './routes/_shell.automations'
-import { Route as ShellAppRouteImport } from './routes/_shell.app'
-import { Route as ShellAnalyticsRouteImport } from './routes/_shell.analytics'
-import { Route as ShellAlertsRouteImport } from './routes/_shell.alerts'
-import { Route as ShellAiRouteImport } from './routes/_shell.ai'
-import { Route as ShellAccountRouteImport } from './routes/_shell.account'
-import { Route as ShellTerminalIndexRouteImport } from './routes/_shell.terminal.index'
-import { Route as ShellJournalIndexRouteImport } from './routes/_shell.journal.index'
-import { Route as ShellTerminalSymbolRouteImport } from './routes/_shell.terminal.$symbol'
-import { Route as ShellOperatorAccountContractIdRouteImport } from './routes/_shell.operator-account.$contractId'
-import { Route as ShellJournalTradeRouteImport } from './routes/_shell.journal.$trade'
+import { Route as ShellChartsRouteImport } from './routes/_shell.charts'
+import { Route as ShellConnectionsRouteImport } from './routes/_shell.connections'
+import { Route as ShellDiscoverRouteImport } from './routes/_shell.discover'
+import { Route as ShellEdgeLabRouteImport } from './routes/_shell.edge-lab'
+import { Route as ShellEnterpriseContractRouteImport } from './routes/_shell.enterprise-contract'
+import { Route as ShellFioRouteImport } from './routes/_shell.fio'
+import { Route as ShellFlowRouteImport } from './routes/_shell.flow'
+import { Route as ShellGodsEyeRouteImport } from './routes/_shell.gods-eye'
+import { Route as ShellGrowthRouteImport } from './routes/_shell.growth'
+import { Route as ShellIntelligenceRouteImport } from './routes/_shell.intelligence'
+import { Route as ShellMarketsRouteImport } from './routes/_shell.markets'
+import { Route as ShellModelsRouteImport } from './routes/_shell.models'
+import { Route as ShellNetworkRouteImport } from './routes/_shell.network'
+import { Route as ShellOperatorCasesRouteImport } from './routes/_shell.operator-cases'
+import { Route as ShellOperatorExperimentsRouteImport } from './routes/_shell.operator-experiments'
+import { Route as ShellOperatorPolicyLabRouteImport } from './routes/_shell.operator-policy-lab'
+import { Route as ShellOperatorTodayRouteImport } from './routes/_shell.operator-today'
+import { Route as ShellPaperTradingRouteImport } from './routes/_shell.paper-trading'
+import { Route as ShellPilotRouteImport } from './routes/_shell.pilot'
+import { Route as ShellPilotCommercialRouteImport } from './routes/_shell.pilot-commercial'
+import { Route as ShellPilotReportRouteImport } from './routes/_shell.pilot-report'
+import { Route as ShellPlaybooksRouteImport } from './routes/_shell.playbooks'
+import { Route as ShellPortfolioRouteImport } from './routes/_shell.portfolio'
+import { Route as ShellProfileRouteImport } from './routes/_shell.profile'
+import { Route as ShellRiskRouteImport } from './routes/_shell.risk'
+import { Route as ShellRuntimeRouteImport } from './routes/_shell.runtime'
+import { Route as ShellSettingsRouteImport } from './routes/_shell.settings'
+import { Route as AcademyBookRouteImport } from './routes/academy.book'
+import { Route as AcademyDiscoveryRouteImport } from './routes/academy.discovery'
+import { Route as AcademyEvidenceRouteImport } from './routes/academy.evidence'
+import { Route as AcademyFalsificationRouteImport } from './routes/academy.falsification'
+import { Route as AcademyFoundationRouteImport } from './routes/academy.foundation'
+import { Route as AcademyProfessionalRouteImport } from './routes/academy.professional'
+import { Route as AcademyQuantitativeRouteImport } from './routes/academy.quantitative'
+import { Route as ApiChartsDecisionEvidenceRouteImport } from './routes/api.charts-decision-evidence'
+import { Route as ApiChartsDerivativesRouteImport } from './routes/api.charts-derivatives'
+import { Route as ApiChartsExchangeRecoveryRouteImport } from './routes/api.charts-exchange-recovery'
+import { Route as ApiChartsFollowupRouteImport } from './routes/api.charts-followup'
+import { Route as ApiChartsLiveRouteImport } from './routes/api.charts-live'
+import { Route as ApiChartsMemoryRouteImport } from './routes/api.charts-memory'
+import { Route as ApiChartsMemoryAssessRouteImport } from './routes/api.charts-memory-assess'
+import { Route as ApiChartsMemorySweepRouteImport } from './routes/api.charts-memory-sweep'
+import { Route as ApiChartsPerpetualWorkerRouteImport } from './routes/api.charts-perpetual-worker'
+import { Route as ApiChartsResearchRouteImport } from './routes/api.charts-research'
+import { Route as ApiChartsServerHealthRouteImport } from './routes/api.charts-server-health'
+import { Route as ApiChartsSpotAutomationRouteImport } from './routes/api.charts-spot-automation'
+import { Route as ApiContextRouteImport } from './routes/api.context'
+import { Route as ApiEntitlementsRouteImport } from './routes/api.entitlements'
+import { Route as ApiEyeLiteContextRouteImport } from './routes/api.eye-lite-context'
+import { Route as ApiEyeLiteMarketRouteImport } from './routes/api.eye-lite-market'
+import { Route as ApiFrontierProvenanceRouteImport } from './routes/api.frontier-provenance'
+import { Route as ApiVetoPublicPipelineHealthRouteImport } from './routes/api.veto-public-pipeline-health'
+import { Route as ApiVetoPublicReadoutRouteImport } from './routes/api.veto-public-readout'
+import { Route as ApiVetoSynapseRouteImport } from './routes/api.veto-synapse'
+import { Route as ApiVetoTelegramRouteImport } from './routes/api.veto-telegram'
+import { Route as ApiVetoTelegramWebhookRouteImport } from './routes/api.veto-telegram-webhook'
+import { Route as CommunityModerationRouteImport } from './routes/community.moderation'
+import { Route as FrontierE1bRouteImport } from './routes/frontier_.e1b'
+import { Route as FrontierE2cRouteImport } from './routes/frontier_.e2c'
+import { Route as FrontierE2dRouteImport } from './routes/frontier_.e2d'
+import { Route as FrontierH017RouteImport } from './routes/frontier_.h017'
+import { Route as LiveProofSlugRouteImport } from './routes/live/$proofSlug'
+import { Route as PluginPrivacyRouteImport } from './routes/plugin_.privacy'
+import { Route as PluginSupportRouteImport } from './routes/plugin_.support'
+import { Route as PluginTermsRouteImport } from './routes/plugin_.terms'
 import { Route as ShellAssetSymbolRouteImport } from './routes/_shell.asset.$symbol'
-import { Route as ApiPaymentsNowIpnRouteImport } from './routes/api.payments.now.ipn'
+import { Route as ShellJournalIndexRouteImport } from './routes/_shell.journal.index'
+import { Route as ShellJournalTradeRouteImport } from './routes/_shell.journal.$trade'
+import { Route as ShellOperatorAccountContractIdRouteImport } from './routes/_shell.operator-account.$contractId'
+import { Route as ShellTerminalIndexRouteImport } from './routes/_shell.terminal.index'
+import { Route as ShellTerminalSymbolRouteImport } from './routes/_shell.terminal.$symbol'
+import { Route as ApiVcBillingAvailabilityRouteImport } from './routes/api.vc-billing.availability'
+import { Route as ApiVcBillingCheckoutRouteImport } from './routes/api.vc-billing.checkout'
+import { Route as ApiVcBillingMembershipRouteImport } from './routes/api.vc-billing.membership'
+import { Route as ApiVcBillingReconcileRouteImport } from './routes/api.vc-billing.reconcile'
+import { Route as ApiVcBillingStatusRouteImport } from './routes/api.vc-billing.status'
+import { Route as ApiVcCommunicationsWelcomeRouteImport } from './routes/api.vc-communications.welcome'
 import { Route as ApiPaymentsNowCreateRouteImport } from './routes/api.payments.now.create'
+import { Route as ApiPaymentsNowIpnRouteImport } from './routes/api.payments.now.ipn'
+import { Route as ApiPaymentsNowStatusRouteImport } from './routes/api.payments.now.status'
+import { Route as ApiVcBillingNowpaymentsIpnRouteImport } from './routes/api.vc-billing.nowpayments.ipn'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellRoute = ShellRouteImport.update({
+  id: '/_shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AcademyRoute = AcademyRouteImport.update({
   id: '/academy',
   path: '/academy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AcademyBookRoute = AcademyBookRouteImport.update({
-  id: '/book',
-  path: '/book',
-  getParentRoute: () => AcademyRoute,
-} as any)
-const WhyVetoRoute = WhyVetoRouteImport.update({
-  id: '/why-veto',
-  path: '/why-veto',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LiveRoute = LiveRouteImport.update({
-  id: '/live',
-  path: '/live',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FaqRoute = FaqRouteImport.update({
-  id: '/faq',
-  path: '/faq',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CommandRoute = CommandRouteImport.update({
-  id: '/command',
-  path: '/command',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CheckoutRoute = CheckoutRouteImport.update({
-  id: '/checkout',
-  path: '/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BotRoute = BotRouteImport.update({
-  id: '/bot',
-  path: '/bot',
+const AlphaFactoryRoute = AlphaFactoryRouteImport.update({
+  id: '/alpha-factory',
+  path: '/alpha-factory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -124,154 +175,270 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellRoute = ShellRouteImport.update({
-  id: '/_shell',
+const BillingRoute = BillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const BillingPolicyRoute = BillingPolicyRouteImport.update({
+  id: '/billing-policy',
+  path: '/billing-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LiveProofSlugRoute = LiveProofSlugRouteImport.update({
-  id: '/$proofSlug',
-  path: '/$proofSlug',
-  getParentRoute: () => LiveRoute,
-} as any)
-const ApiEntitlementsRoute = ApiEntitlementsRouteImport.update({
-  id: '/api/entitlements',
-  path: '/api/entitlements',
+const BotRoute = BotRouteImport.update({
+  id: '/bot',
+  path: '/bot',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiContextRoute = ApiContextRouteImport.update({
-  id: '/api/context',
-  path: '/api/context',
+const ChartsBotsRoute = ChartsBotsRouteImport.update({
+  id: '/charts-bots',
+  path: '/charts-bots',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellSettingsRoute = ShellSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => ShellRoute,
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellRuntimeRoute = ShellRuntimeRouteImport.update({
-  id: '/runtime',
-  path: '/runtime',
-  getParentRoute: () => ShellRoute,
+const CommandRoute = CommandRouteImport.update({
+  id: '/command',
+  path: '/command',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellRiskRoute = ShellRiskRouteImport.update({
-  id: '/risk',
-  path: '/risk',
-  getParentRoute: () => ShellRoute,
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellProfileRoute = ShellProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => ShellRoute,
+const DataRoute = DataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellPortfolioRoute = ShellPortfolioRouteImport.update({
-  id: '/portfolio',
-  path: '/portfolio',
-  getParentRoute: () => ShellRoute,
+const ExperienceLabRoute = ExperienceLabRouteImport.update({
+  id: '/experience-lab',
+  path: '/experience-lab',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellPlaybooksRoute = ShellPlaybooksRouteImport.update({
-  id: '/playbooks',
-  path: '/playbooks',
-  getParentRoute: () => ShellRoute,
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellPilotReportRoute = ShellPilotReportRouteImport.update({
-  id: '/pilot-report',
-  path: '/pilot-report',
-  getParentRoute: () => ShellRoute,
+const EyeRoute = EyeRouteImport.update({
+  id: '/eye',
+  path: '/eye',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellPilotCommercialRoute = ShellPilotCommercialRouteImport.update({
-  id: '/pilot-commercial',
-  path: '/pilot-commercial',
-  getParentRoute: () => ShellRoute,
+const EyeLiteRoute = EyeLiteRouteImport.update({
+  id: '/eye-lite',
+  path: '/eye-lite',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellPilotRoute = ShellPilotRouteImport.update({
-  id: '/pilot',
-  path: '/pilot',
-  getParentRoute: () => ShellRoute,
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellOperatorTodayRoute = ShellOperatorTodayRouteImport.update({
-  id: '/operator-today',
-  path: '/operator-today',
-  getParentRoute: () => ShellRoute,
+const ForwardPaperRoute = ForwardPaperRouteImport.update({
+  id: '/forward-paper',
+  path: '/forward-paper',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellOperatorPolicyLabRoute = ShellOperatorPolicyLabRouteImport.update({
-  id: '/operator-policy-lab',
-  path: '/operator-policy-lab',
-  getParentRoute: () => ShellRoute,
+const FrontierRoute = FrontierRouteImport.update({
+  id: '/frontier',
+  path: '/frontier',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellOperatorExperimentsRoute =
-  ShellOperatorExperimentsRouteImport.update({
-    id: '/operator-experiments',
-    path: '/operator-experiments',
-    getParentRoute: () => ShellRoute,
+const HelixPrivateRoute = HelixPrivateRouteImport.update({
+  id: '/helix-private',
+  path: '/helix-private',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryLabRoute = HistoryLabRouteImport.update({
+  id: '/history-lab',
+  path: '/history-lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntelligenceWireRoute = IntelligenceWireRouteImport.update({
+  id: '/intelligence-wire',
+  path: '/intelligence-wire',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginRoute = PluginRouteImport.update({
+  id: '/plugin',
+  path: '/plugin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProofRoute = ProofRouteImport.update({
+  id: '/proof',
+  path: '/proof',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundPolicyRoute = RefundPolicyRouteImport.update({
+  id: '/refund-policy',
+  path: '/refund-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchDiscoveryRoute = ResearchDiscoveryRouteImport.update({
+  id: '/research-discovery',
+  path: '/research-discovery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchHealthRoute = ResearchHealthRouteImport.update({
+  id: '/research-health',
+  path: '/research-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchOpsRoute = ResearchOpsRouteImport.update({
+  id: '/research-ops',
+  path: '/research-ops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchProspectiveRoute = ResearchProspectiveRouteImport.update({
+  id: '/research-prospective',
+  path: '/research-prospective',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchReplicationRoute = ResearchReplicationRouteImport.update({
+  id: '/research-replication',
+  path: '/research-replication',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchReviewRoute = ResearchReviewRouteImport.update({
+  id: '/research-review',
+  path: '/research-review',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResearchTerminalRoute = ResearchTerminalRouteImport.update({
+  id: '/research-terminal',
+  path: '/research-terminal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskCheckRoute = RiskCheckRouteImport.update({
+  id: '/risk-check',
+  path: '/risk-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RiskDisclosureRoute = RiskDisclosureRouteImport.update({
+  id: '/risk-disclosure',
+  path: '/risk-disclosure',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SystemStatusRoute = SystemStatusRouteImport.update({
+  id: '/system-status',
+  path: '/system-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelegramRoute = TelegramRouteImport.update({
+  id: '/telegram',
+  path: '/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TonconnectManifestDotjsonRoute =
+  TonconnectManifestDotjsonRouteImport.update({
+    id: '/tonconnect-manifest.json',
+    path: '/tonconnect-manifest.json',
+    getParentRoute: () => rootRouteImport,
   } as any)
-const ShellOperatorCasesRoute = ShellOperatorCasesRouteImport.update({
-  id: '/operator-cases',
-  path: '/operator-cases',
+const VetoAiRoute = VetoAiRouteImport.update({
+  id: '/veto-ai',
+  path: '/veto-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VetoChartsRoute = VetoChartsRouteImport.update({
+  id: '/veto-charts',
+  path: '/veto-charts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhyVetoRoute = WhyVetoRouteImport.update({
+  id: '/why-veto',
+  path: '/why-veto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellAccountRoute = ShellAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellNetworkRoute = ShellNetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
+const ShellAiRoute = ShellAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellModelsRoute = ShellModelsRouteImport.update({
-  id: '/models',
-  path: '/models',
+const ShellAlertsRoute = ShellAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellMarketsRoute = ShellMarketsRouteImport.update({
-  id: '/markets',
-  path: '/markets',
+const ShellAnalyticsRoute = ShellAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellIntelligenceRoute = ShellIntelligenceRouteImport.update({
-  id: '/intelligence',
-  path: '/intelligence',
+const ShellAppRoute = ShellAppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellGrowthRoute = ShellGrowthRouteImport.update({
-  id: '/growth',
-  path: '/growth',
+const ShellAutomationsRoute = ShellAutomationsRouteImport.update({
+  id: '/automations',
+  path: '/automations',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellGodsEyeRoute = ShellGodsEyeRouteImport.update({
-  id: '/gods-eye',
-  path: '/gods-eye',
+const ShellBehaviorRoute = ShellBehaviorRouteImport.update({
+  id: '/behavior',
+  path: '/behavior',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellFlowRoute = ShellFlowRouteImport.update({
-  id: '/flow',
-  path: '/flow',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellFioRoute = ShellFioRouteImport.update({
-  id: '/fio',
-  path: '/fio',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellEnterpriseContractRoute = ShellEnterpriseContractRouteImport.update({
-  id: '/enterprise-contract',
-  path: '/enterprise-contract',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellEdgeLabRoute = ShellEdgeLabRouteImport.update({
-  id: '/edge-lab',
-  path: '/edge-lab',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellDiscoverRoute = ShellDiscoverRouteImport.update({
-  id: '/discover',
-  path: '/discover',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellConnectionsRoute = ShellConnectionsRouteImport.update({
-  id: '/connections',
-  path: '/connections',
+const ShellBehaviorMemoryRoute = ShellBehaviorMemoryRouteImport.update({
+  id: '/behavior-memory',
+  path: '/behavior-memory',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellBotsRoute = ShellBotsRouteImport.update({
@@ -284,49 +451,339 @@ const ShellCasebookRoute = ShellCasebookRouteImport.update({
   path: '/casebook',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellBehaviorMemoryRoute = ShellBehaviorMemoryRouteImport.update({
-  id: '/behavior-memory',
-  path: '/behavior-memory',
+const ShellChartsRoute = ShellChartsRouteImport.update({
+  id: '/charts',
+  path: '/charts',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellBehaviorRoute = ShellBehaviorRouteImport.update({
-  id: '/behavior',
-  path: '/behavior',
+const ShellConnectionsRoute = ShellConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAutomationsRoute = ShellAutomationsRouteImport.update({
-  id: '/automations',
-  path: '/automations',
+const ShellDiscoverRoute = ShellDiscoverRouteImport.update({
+  id: '/discover',
+  path: '/discover',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAppRoute = ShellAppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const ShellEdgeLabRoute = ShellEdgeLabRouteImport.update({
+  id: '/edge-lab',
+  path: '/edge-lab',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAnalyticsRoute = ShellAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
+const ShellEnterpriseContractRoute = ShellEnterpriseContractRouteImport.update({
+  id: '/enterprise-contract',
+  path: '/enterprise-contract',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAlertsRoute = ShellAlertsRouteImport.update({
-  id: '/alerts',
-  path: '/alerts',
+const ShellFioRoute = ShellFioRouteImport.update({
+  id: '/fio',
+  path: '/fio',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAiRoute = ShellAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
+const ShellFlowRoute = ShellFlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAccountRoute = ShellAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
+const ShellGodsEyeRoute = ShellGodsEyeRouteImport.update({
+  id: '/gods-eye',
+  path: '/gods-eye',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellTerminalIndexRoute = ShellTerminalIndexRouteImport.update({
-  id: '/terminal/',
-  path: '/terminal/',
+const ShellGrowthRoute = ShellGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellIntelligenceRoute = ShellIntelligenceRouteImport.update({
+  id: '/intelligence',
+  path: '/intelligence',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellMarketsRoute = ShellMarketsRouteImport.update({
+  id: '/markets',
+  path: '/markets',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellModelsRoute = ShellModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellNetworkRoute = ShellNetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorCasesRoute = ShellOperatorCasesRouteImport.update({
+  id: '/operator-cases',
+  path: '/operator-cases',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorExperimentsRoute =
+  ShellOperatorExperimentsRouteImport.update({
+    id: '/operator-experiments',
+    path: '/operator-experiments',
+    getParentRoute: () => ShellRoute,
+  } as any)
+const ShellOperatorPolicyLabRoute = ShellOperatorPolicyLabRouteImport.update({
+  id: '/operator-policy-lab',
+  path: '/operator-policy-lab',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellOperatorTodayRoute = ShellOperatorTodayRouteImport.update({
+  id: '/operator-today',
+  path: '/operator-today',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPaperTradingRoute = ShellPaperTradingRouteImport.update({
+  id: '/paper-trading',
+  path: '/paper-trading',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPilotRoute = ShellPilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPilotCommercialRoute = ShellPilotCommercialRouteImport.update({
+  id: '/pilot-commercial',
+  path: '/pilot-commercial',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPilotReportRoute = ShellPilotReportRouteImport.update({
+  id: '/pilot-report',
+  path: '/pilot-report',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPlaybooksRoute = ShellPlaybooksRouteImport.update({
+  id: '/playbooks',
+  path: '/playbooks',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellPortfolioRoute = ShellPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellProfileRoute = ShellProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellRiskRoute = ShellRiskRouteImport.update({
+  id: '/risk',
+  path: '/risk',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellRuntimeRoute = ShellRuntimeRouteImport.update({
+  id: '/runtime',
+  path: '/runtime',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellSettingsRoute = ShellSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ShellRoute,
+} as any)
+const AcademyBookRoute = AcademyBookRouteImport.update({
+  id: '/book',
+  path: '/book',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyDiscoveryRoute = AcademyDiscoveryRouteImport.update({
+  id: '/discovery',
+  path: '/discovery',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyEvidenceRoute = AcademyEvidenceRouteImport.update({
+  id: '/evidence',
+  path: '/evidence',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyFalsificationRoute = AcademyFalsificationRouteImport.update({
+  id: '/falsification',
+  path: '/falsification',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyFoundationRoute = AcademyFoundationRouteImport.update({
+  id: '/foundation',
+  path: '/foundation',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyProfessionalRoute = AcademyProfessionalRouteImport.update({
+  id: '/professional',
+  path: '/professional',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const AcademyQuantitativeRoute = AcademyQuantitativeRouteImport.update({
+  id: '/quantitative',
+  path: '/quantitative',
+  getParentRoute: () => AcademyRoute,
+} as any)
+const ApiChartsDecisionEvidenceRoute =
+  ApiChartsDecisionEvidenceRouteImport.update({
+    id: '/api/charts-decision-evidence',
+    path: '/api/charts-decision-evidence',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiChartsDerivativesRoute = ApiChartsDerivativesRouteImport.update({
+  id: '/api/charts-derivatives',
+  path: '/api/charts-derivatives',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsExchangeRecoveryRoute =
+  ApiChartsExchangeRecoveryRouteImport.update({
+    id: '/api/charts-exchange-recovery',
+    path: '/api/charts-exchange-recovery',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiChartsFollowupRoute = ApiChartsFollowupRouteImport.update({
+  id: '/api/charts-followup',
+  path: '/api/charts-followup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsLiveRoute = ApiChartsLiveRouteImport.update({
+  id: '/api/charts-live',
+  path: '/api/charts-live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsMemoryRoute = ApiChartsMemoryRouteImport.update({
+  id: '/api/charts-memory',
+  path: '/api/charts-memory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsMemoryAssessRoute = ApiChartsMemoryAssessRouteImport.update({
+  id: '/api/charts-memory-assess',
+  path: '/api/charts-memory-assess',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsMemorySweepRoute = ApiChartsMemorySweepRouteImport.update({
+  id: '/api/charts-memory-sweep',
+  path: '/api/charts-memory-sweep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsPerpetualWorkerRoute =
+  ApiChartsPerpetualWorkerRouteImport.update({
+    id: '/api/charts-perpetual-worker',
+    path: '/api/charts-perpetual-worker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiChartsResearchRoute = ApiChartsResearchRouteImport.update({
+  id: '/api/charts-research',
+  path: '/api/charts-research',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsServerHealthRoute = ApiChartsServerHealthRouteImport.update({
+  id: '/api/charts-server-health',
+  path: '/api/charts-server-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChartsSpotAutomationRoute = ApiChartsSpotAutomationRouteImport.update({
+  id: '/api/charts-spot-automation',
+  path: '/api/charts-spot-automation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiContextRoute = ApiContextRouteImport.update({
+  id: '/api/context',
+  path: '/api/context',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEntitlementsRoute = ApiEntitlementsRouteImport.update({
+  id: '/api/entitlements',
+  path: '/api/entitlements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEyeLiteContextRoute = ApiEyeLiteContextRouteImport.update({
+  id: '/api/eye-lite-context',
+  path: '/api/eye-lite-context',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEyeLiteMarketRoute = ApiEyeLiteMarketRouteImport.update({
+  id: '/api/eye-lite-market',
+  path: '/api/eye-lite-market',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFrontierProvenanceRoute = ApiFrontierProvenanceRouteImport.update({
+  id: '/api/frontier-provenance',
+  path: '/api/frontier-provenance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVetoPublicPipelineHealthRoute =
+  ApiVetoPublicPipelineHealthRouteImport.update({
+    id: '/api/veto-public-pipeline-health',
+    path: '/api/veto-public-pipeline-health',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiVetoPublicReadoutRoute = ApiVetoPublicReadoutRouteImport.update({
+  id: '/api/veto-public-readout',
+  path: '/api/veto-public-readout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVetoSynapseRoute = ApiVetoSynapseRouteImport.update({
+  id: '/api/veto-synapse',
+  path: '/api/veto-synapse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVetoTelegramRoute = ApiVetoTelegramRouteImport.update({
+  id: '/api/veto-telegram',
+  path: '/api/veto-telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVetoTelegramWebhookRoute = ApiVetoTelegramWebhookRouteImport.update({
+  id: '/api/veto-telegram-webhook',
+  path: '/api/veto-telegram-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityModerationRoute = CommunityModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
+  getParentRoute: () => CommunityRoute,
+} as any)
+const FrontierE1bRoute = FrontierE1bRouteImport.update({
+  id: '/frontier_/e1b',
+  path: '/frontier/e1b',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrontierE2cRoute = FrontierE2cRouteImport.update({
+  id: '/frontier_/e2c',
+  path: '/frontier/e2c',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrontierE2dRoute = FrontierE2dRouteImport.update({
+  id: '/frontier_/e2d',
+  path: '/frontier/e2d',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FrontierH017Route = FrontierH017RouteImport.update({
+  id: '/frontier_/h017',
+  path: '/frontier/h017',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveProofSlugRoute = LiveProofSlugRouteImport.update({
+  id: '/$proofSlug',
+  path: '/$proofSlug',
+  getParentRoute: () => LiveRoute,
+} as any)
+const PluginPrivacyRoute = PluginPrivacyRouteImport.update({
+  id: '/plugin_/privacy',
+  path: '/plugin/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginSupportRoute = PluginSupportRouteImport.update({
+  id: '/plugin_/support',
+  path: '/plugin/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginTermsRoute = PluginTermsRouteImport.update({
+  id: '/plugin_/terms',
+  path: '/plugin/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellAssetSymbolRoute = ShellAssetSymbolRouteImport.update({
+  id: '/asset/$symbol',
+  path: '/asset/$symbol',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellJournalIndexRoute = ShellJournalIndexRouteImport.update({
@@ -334,9 +791,9 @@ const ShellJournalIndexRoute = ShellJournalIndexRouteImport.update({
   path: '/journal/',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellTerminalSymbolRoute = ShellTerminalSymbolRouteImport.update({
-  id: '/terminal/$symbol',
-  path: '/terminal/$symbol',
+const ShellJournalTradeRoute = ShellJournalTradeRouteImport.update({
+  id: '/journal/$trade',
+  path: '/journal/$trade',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellOperatorAccountContractIdRoute =
@@ -345,39 +802,119 @@ const ShellOperatorAccountContractIdRoute =
     path: '/operator-account/$contractId',
     getParentRoute: () => ShellRoute,
   } as any)
-const ShellJournalTradeRoute = ShellJournalTradeRouteImport.update({
-  id: '/journal/$trade',
-  path: '/journal/$trade',
+const ShellTerminalIndexRoute = ShellTerminalIndexRouteImport.update({
+  id: '/terminal/',
+  path: '/terminal/',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellAssetSymbolRoute = ShellAssetSymbolRouteImport.update({
-  id: '/asset/$symbol',
-  path: '/asset/$symbol',
+const ShellTerminalSymbolRoute = ShellTerminalSymbolRouteImport.update({
+  id: '/terminal/$symbol',
+  path: '/terminal/$symbol',
   getParentRoute: () => ShellRoute,
+} as any)
+const ApiVcBillingAvailabilityRoute =
+  ApiVcBillingAvailabilityRouteImport.update({
+    id: '/api/vc-billing/availability',
+    path: '/api/vc-billing/availability',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiVcBillingCheckoutRoute = ApiVcBillingCheckoutRouteImport.update({
+  id: '/api/vc-billing/checkout',
+  path: '/api/vc-billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVcBillingMembershipRoute = ApiVcBillingMembershipRouteImport.update({
+  id: '/api/vc-billing/membership',
+  path: '/api/vc-billing/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVcBillingReconcileRoute = ApiVcBillingReconcileRouteImport.update({
+  id: '/api/vc-billing/reconcile',
+  path: '/api/vc-billing/reconcile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVcBillingStatusRoute = ApiVcBillingStatusRouteImport.update({
+  id: '/api/vc-billing/status',
+  path: '/api/vc-billing/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVcCommunicationsWelcomeRoute =
+  ApiVcCommunicationsWelcomeRouteImport.update({
+    id: '/api/vc-communications/welcome',
+    path: '/api/vc-communications/welcome',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPaymentsNowCreateRoute = ApiPaymentsNowCreateRouteImport.update({
+  id: '/api/payments/now/create',
+  path: '/api/payments/now/create',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPaymentsNowIpnRoute = ApiPaymentsNowIpnRouteImport.update({
   id: '/api/payments/now/ipn',
   path: '/api/payments/now/ipn',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPaymentsNowCreateRoute = ApiPaymentsNowCreateRouteImport.update({
-  id: '/api/payments/now/create',
-  path: '/api/payments/now/create',
+const ApiPaymentsNowStatusRoute = ApiPaymentsNowStatusRouteImport.update({
+  id: '/api/payments/now/status',
+  path: '/api/payments/now/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVcBillingNowpaymentsIpnRoute =
+  ApiVcBillingNowpaymentsIpnRouteImport.update({
+    id: '/api/vc-billing/nowpayments/ipn',
+    path: '/api/vc-billing/nowpayments/ipn',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/academy': typeof AcademyRouteWithChildren
-  '/academy/book': typeof AcademyBookRoute
   '/': typeof IndexRoute
+  '/academy': typeof AcademyRouteWithChildren
+  '/alpha-factory': typeof AlphaFactoryRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
+  '/billing-policy': typeof BillingPolicyRoute
   '/bot': typeof BotRoute
+  '/charts-bots': typeof ChartsBotsRoute
   '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/community': typeof CommunityRouteWithChildren
+  '/data': typeof DataRoute
+  '/experience-lab': typeof ExperienceLabRoute
+  '/explore': typeof ExploreRoute
+  '/eye': typeof EyeRoute
+  '/eye-lite': typeof EyeLiteRoute
   '/faq': typeof FaqRoute
+  '/forward-paper': typeof ForwardPaperRoute
+  '/frontier': typeof FrontierRoute
+  '/helix-private': typeof HelixPrivateRoute
+  '/history-lab': typeof HistoryLabRoute
+  '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin': typeof PluginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/proof': typeof ProofRoute
+  '/refund-policy': typeof RefundPolicyRoute
+  '/register': typeof RegisterRoute
+  '/research-discovery': typeof ResearchDiscoveryRoute
+  '/research-health': typeof ResearchHealthRoute
+  '/research-ops': typeof ResearchOpsRoute
+  '/research-prospective': typeof ResearchProspectiveRoute
+  '/research-replication': typeof ResearchReplicationRoute
+  '/research-review': typeof ResearchReviewRoute
+  '/research-terminal': typeof ResearchTerminalRoute
+  '/risk-check': typeof RiskCheckRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
+  '/support': typeof SupportRoute
+  '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
+  '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/veto-ai': typeof VetoAiRoute
+  '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
   '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
@@ -389,14 +926,15 @@ export interface FileRoutesByFullPath {
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/bots': typeof ShellBotsRoute
   '/casebook': typeof ShellCasebookRoute
+  '/charts': typeof ShellChartsRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
   '/enterprise-contract': typeof ShellEnterpriseContractRoute
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
-  '/growth': typeof ShellGrowthRoute
   '/gods-eye': typeof ShellGodsEyeRoute
+  '/growth': typeof ShellGrowthRoute
   '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
@@ -405,6 +943,7 @@ export interface FileRoutesByFullPath {
   '/operator-experiments': typeof ShellOperatorExperimentsRoute
   '/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
   '/operator-today': typeof ShellOperatorTodayRoute
+  '/paper-trading': typeof ShellPaperTradingRoute
   '/pilot': typeof ShellPilotRoute
   '/pilot-commercial': typeof ShellPilotCommercialRoute
   '/pilot-report': typeof ShellPilotReportRoute
@@ -414,30 +953,110 @@ export interface FileRoutesByFullPath {
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/academy/book': typeof AcademyBookRoute
+  '/academy/discovery': typeof AcademyDiscoveryRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/falsification': typeof AcademyFalsificationRoute
+  '/academy/foundation': typeof AcademyFoundationRoute
+  '/academy/professional': typeof AcademyProfessionalRoute
+  '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
+  '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
+  '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
+  '/api/charts-followup': typeof ApiChartsFollowupRoute
+  '/api/charts-live': typeof ApiChartsLiveRoute
+  '/api/charts-memory': typeof ApiChartsMemoryRoute
+  '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
+  '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
+  '/api/charts-research': typeof ApiChartsResearchRoute
+  '/api/charts-server-health': typeof ApiChartsServerHealthRoute
+  '/api/charts-spot-automation': typeof ApiChartsSpotAutomationRoute
   '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
+  '/api/eye-lite-context': typeof ApiEyeLiteContextRoute
+  '/api/eye-lite-market': typeof ApiEyeLiteMarketRoute
+  '/api/frontier-provenance': typeof ApiFrontierProvenanceRoute
+  '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
+  '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
+  '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
+  '/community/moderation': typeof CommunityModerationRoute
+  '/frontier/e1b': typeof FrontierE1bRoute
+  '/frontier/e2c': typeof FrontierE2cRoute
+  '/frontier/e2d': typeof FrontierE2dRoute
+  '/frontier/h017': typeof FrontierH017Route
   '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/plugin/privacy': typeof PluginPrivacyRoute
+  '/plugin/support': typeof PluginSupportRoute
+  '/plugin/terms': typeof PluginTermsRoute
   '/asset/$symbol': typeof ShellAssetSymbolRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
+  '/api/vc-billing/availability': typeof ApiVcBillingAvailabilityRoute
+  '/api/vc-billing/checkout': typeof ApiVcBillingCheckoutRoute
+  '/api/vc-billing/membership': typeof ApiVcBillingMembershipRoute
+  '/api/vc-billing/reconcile': typeof ApiVcBillingReconcileRoute
+  '/api/vc-billing/status': typeof ApiVcBillingStatusRoute
+  '/api/vc-communications/welcome': typeof ApiVcCommunicationsWelcomeRoute
   '/journal/': typeof ShellJournalIndexRoute
   '/terminal/': typeof ShellTerminalIndexRoute
   '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
   '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
+  '/api/payments/now/status': typeof ApiPaymentsNowStatusRoute
+  '/api/vc-billing/nowpayments/ipn': typeof ApiVcBillingNowpaymentsIpnRoute
 }
 export interface FileRoutesByTo {
-  '/academy': typeof AcademyRouteWithChildren
-  '/academy/book': typeof AcademyBookRoute
   '/': typeof IndexRoute
+  '/academy': typeof AcademyRouteWithChildren
+  '/alpha-factory': typeof AlphaFactoryRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
+  '/billing-policy': typeof BillingPolicyRoute
   '/bot': typeof BotRoute
+  '/charts-bots': typeof ChartsBotsRoute
   '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/community': typeof CommunityRouteWithChildren
+  '/data': typeof DataRoute
+  '/experience-lab': typeof ExperienceLabRoute
+  '/explore': typeof ExploreRoute
+  '/eye': typeof EyeRoute
+  '/eye-lite': typeof EyeLiteRoute
   '/faq': typeof FaqRoute
+  '/forward-paper': typeof ForwardPaperRoute
+  '/frontier': typeof FrontierRoute
+  '/helix-private': typeof HelixPrivateRoute
+  '/history-lab': typeof HistoryLabRoute
+  '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin': typeof PluginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/proof': typeof ProofRoute
+  '/refund-policy': typeof RefundPolicyRoute
+  '/register': typeof RegisterRoute
+  '/research-discovery': typeof ResearchDiscoveryRoute
+  '/research-health': typeof ResearchHealthRoute
+  '/research-ops': typeof ResearchOpsRoute
+  '/research-prospective': typeof ResearchProspectiveRoute
+  '/research-replication': typeof ResearchReplicationRoute
+  '/research-review': typeof ResearchReviewRoute
+  '/research-terminal': typeof ResearchTerminalRoute
+  '/risk-check': typeof RiskCheckRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
+  '/support': typeof SupportRoute
+  '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
+  '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/veto-ai': typeof VetoAiRoute
+  '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
   '/account': typeof ShellAccountRoute
   '/ai': typeof ShellAiRoute
@@ -449,14 +1068,15 @@ export interface FileRoutesByTo {
   '/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/bots': typeof ShellBotsRoute
   '/casebook': typeof ShellCasebookRoute
+  '/charts': typeof ShellChartsRoute
   '/connections': typeof ShellConnectionsRoute
   '/discover': typeof ShellDiscoverRoute
   '/edge-lab': typeof ShellEdgeLabRoute
   '/enterprise-contract': typeof ShellEnterpriseContractRoute
   '/fio': typeof ShellFioRoute
   '/flow': typeof ShellFlowRoute
-  '/growth': typeof ShellGrowthRoute
   '/gods-eye': typeof ShellGodsEyeRoute
+  '/growth': typeof ShellGrowthRoute
   '/intelligence': typeof ShellIntelligenceRoute
   '/markets': typeof ShellMarketsRoute
   '/models': typeof ShellModelsRoute
@@ -465,6 +1085,7 @@ export interface FileRoutesByTo {
   '/operator-experiments': typeof ShellOperatorExperimentsRoute
   '/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
   '/operator-today': typeof ShellOperatorTodayRoute
+  '/paper-trading': typeof ShellPaperTradingRoute
   '/pilot': typeof ShellPilotRoute
   '/pilot-commercial': typeof ShellPilotCommercialRoute
   '/pilot-report': typeof ShellPilotReportRoute
@@ -474,32 +1095,112 @@ export interface FileRoutesByTo {
   '/risk': typeof ShellRiskRoute
   '/runtime': typeof ShellRuntimeRoute
   '/settings': typeof ShellSettingsRoute
+  '/academy/book': typeof AcademyBookRoute
+  '/academy/discovery': typeof AcademyDiscoveryRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/falsification': typeof AcademyFalsificationRoute
+  '/academy/foundation': typeof AcademyFoundationRoute
+  '/academy/professional': typeof AcademyProfessionalRoute
+  '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
+  '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
+  '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
+  '/api/charts-followup': typeof ApiChartsFollowupRoute
+  '/api/charts-live': typeof ApiChartsLiveRoute
+  '/api/charts-memory': typeof ApiChartsMemoryRoute
+  '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
+  '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
+  '/api/charts-research': typeof ApiChartsResearchRoute
+  '/api/charts-server-health': typeof ApiChartsServerHealthRoute
+  '/api/charts-spot-automation': typeof ApiChartsSpotAutomationRoute
   '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
+  '/api/eye-lite-context': typeof ApiEyeLiteContextRoute
+  '/api/eye-lite-market': typeof ApiEyeLiteMarketRoute
+  '/api/frontier-provenance': typeof ApiFrontierProvenanceRoute
+  '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
+  '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
+  '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
+  '/community/moderation': typeof CommunityModerationRoute
+  '/frontier/e1b': typeof FrontierE1bRoute
+  '/frontier/e2c': typeof FrontierE2cRoute
+  '/frontier/e2d': typeof FrontierE2dRoute
+  '/frontier/h017': typeof FrontierH017Route
   '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/plugin/privacy': typeof PluginPrivacyRoute
+  '/plugin/support': typeof PluginSupportRoute
+  '/plugin/terms': typeof PluginTermsRoute
   '/asset/$symbol': typeof ShellAssetSymbolRoute
   '/journal/$trade': typeof ShellJournalTradeRoute
   '/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/terminal/$symbol': typeof ShellTerminalSymbolRoute
+  '/api/vc-billing/availability': typeof ApiVcBillingAvailabilityRoute
+  '/api/vc-billing/checkout': typeof ApiVcBillingCheckoutRoute
+  '/api/vc-billing/membership': typeof ApiVcBillingMembershipRoute
+  '/api/vc-billing/reconcile': typeof ApiVcBillingReconcileRoute
+  '/api/vc-billing/status': typeof ApiVcBillingStatusRoute
+  '/api/vc-communications/welcome': typeof ApiVcCommunicationsWelcomeRoute
   '/journal': typeof ShellJournalIndexRoute
   '/terminal': typeof ShellTerminalIndexRoute
   '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
   '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
+  '/api/payments/now/status': typeof ApiPaymentsNowStatusRoute
+  '/api/vc-billing/nowpayments/ipn': typeof ApiVcBillingNowpaymentsIpnRoute
 }
 export interface FileRoutesById {
-  '/academy': typeof AcademyRouteWithChildren
-  '/academy/book': typeof AcademyBookRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_shell': typeof ShellRouteWithChildren
+  '/academy': typeof AcademyRouteWithChildren
+  '/alpha-factory': typeof AlphaFactoryRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
+  '/billing-policy': typeof BillingPolicyRoute
   '/bot': typeof BotRoute
+  '/charts-bots': typeof ChartsBotsRoute
   '/checkout': typeof CheckoutRoute
   '/command': typeof CommandRoute
+  '/community': typeof CommunityRouteWithChildren
+  '/data': typeof DataRoute
+  '/experience-lab': typeof ExperienceLabRoute
+  '/explore': typeof ExploreRoute
+  '/eye': typeof EyeRoute
+  '/eye-lite': typeof EyeLiteRoute
   '/faq': typeof FaqRoute
+  '/forward-paper': typeof ForwardPaperRoute
+  '/frontier': typeof FrontierRoute
+  '/helix-private': typeof HelixPrivateRoute
+  '/history-lab': typeof HistoryLabRoute
+  '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin': typeof PluginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/proof': typeof ProofRoute
+  '/refund-policy': typeof RefundPolicyRoute
+  '/register': typeof RegisterRoute
+  '/research-discovery': typeof ResearchDiscoveryRoute
+  '/research-health': typeof ResearchHealthRoute
+  '/research-ops': typeof ResearchOpsRoute
+  '/research-prospective': typeof ResearchProspectiveRoute
+  '/research-replication': typeof ResearchReplicationRoute
+  '/research-review': typeof ResearchReviewRoute
+  '/research-terminal': typeof ResearchTerminalRoute
+  '/risk-check': typeof RiskCheckRoute
+  '/risk-disclosure': typeof RiskDisclosureRoute
+  '/support': typeof SupportRoute
+  '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
+  '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/veto-ai': typeof VetoAiRoute
+  '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
   '/_shell/account': typeof ShellAccountRoute
   '/_shell/ai': typeof ShellAiRoute
@@ -511,14 +1212,15 @@ export interface FileRoutesById {
   '/_shell/behavior-memory': typeof ShellBehaviorMemoryRoute
   '/_shell/bots': typeof ShellBotsRoute
   '/_shell/casebook': typeof ShellCasebookRoute
+  '/_shell/charts': typeof ShellChartsRoute
   '/_shell/connections': typeof ShellConnectionsRoute
   '/_shell/discover': typeof ShellDiscoverRoute
   '/_shell/edge-lab': typeof ShellEdgeLabRoute
   '/_shell/enterprise-contract': typeof ShellEnterpriseContractRoute
   '/_shell/fio': typeof ShellFioRoute
   '/_shell/flow': typeof ShellFlowRoute
-  '/_shell/growth': typeof ShellGrowthRoute
   '/_shell/gods-eye': typeof ShellGodsEyeRoute
+  '/_shell/growth': typeof ShellGrowthRoute
   '/_shell/intelligence': typeof ShellIntelligenceRoute
   '/_shell/markets': typeof ShellMarketsRoute
   '/_shell/models': typeof ShellModelsRoute
@@ -527,6 +1229,7 @@ export interface FileRoutesById {
   '/_shell/operator-experiments': typeof ShellOperatorExperimentsRoute
   '/_shell/operator-policy-lab': typeof ShellOperatorPolicyLabRoute
   '/_shell/operator-today': typeof ShellOperatorTodayRoute
+  '/_shell/paper-trading': typeof ShellPaperTradingRoute
   '/_shell/pilot': typeof ShellPilotRoute
   '/_shell/pilot-commercial': typeof ShellPilotCommercialRoute
   '/_shell/pilot-report': typeof ShellPilotReportRoute
@@ -536,32 +1239,112 @@ export interface FileRoutesById {
   '/_shell/risk': typeof ShellRiskRoute
   '/_shell/runtime': typeof ShellRuntimeRoute
   '/_shell/settings': typeof ShellSettingsRoute
+  '/academy/book': typeof AcademyBookRoute
+  '/academy/discovery': typeof AcademyDiscoveryRoute
+  '/academy/evidence': typeof AcademyEvidenceRoute
+  '/academy/falsification': typeof AcademyFalsificationRoute
+  '/academy/foundation': typeof AcademyFoundationRoute
+  '/academy/professional': typeof AcademyProfessionalRoute
+  '/academy/quantitative': typeof AcademyQuantitativeRoute
+  '/api/charts-decision-evidence': typeof ApiChartsDecisionEvidenceRoute
+  '/api/charts-derivatives': typeof ApiChartsDerivativesRoute
+  '/api/charts-exchange-recovery': typeof ApiChartsExchangeRecoveryRoute
+  '/api/charts-followup': typeof ApiChartsFollowupRoute
+  '/api/charts-live': typeof ApiChartsLiveRoute
+  '/api/charts-memory': typeof ApiChartsMemoryRoute
+  '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
+  '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
+  '/api/charts-research': typeof ApiChartsResearchRoute
+  '/api/charts-server-health': typeof ApiChartsServerHealthRoute
+  '/api/charts-spot-automation': typeof ApiChartsSpotAutomationRoute
   '/api/context': typeof ApiContextRoute
   '/api/entitlements': typeof ApiEntitlementsRoute
+  '/api/eye-lite-context': typeof ApiEyeLiteContextRoute
+  '/api/eye-lite-market': typeof ApiEyeLiteMarketRoute
+  '/api/frontier-provenance': typeof ApiFrontierProvenanceRoute
+  '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
+  '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
+  '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
+  '/community/moderation': typeof CommunityModerationRoute
+  '/frontier_/e1b': typeof FrontierE1bRoute
+  '/frontier_/e2c': typeof FrontierE2cRoute
+  '/frontier_/e2d': typeof FrontierE2dRoute
+  '/frontier_/h017': typeof FrontierH017Route
   '/live/$proofSlug': typeof LiveProofSlugRoute
+  '/plugin_/privacy': typeof PluginPrivacyRoute
+  '/plugin_/support': typeof PluginSupportRoute
+  '/plugin_/terms': typeof PluginTermsRoute
   '/_shell/asset/$symbol': typeof ShellAssetSymbolRoute
   '/_shell/journal/$trade': typeof ShellJournalTradeRoute
   '/_shell/operator-account/$contractId': typeof ShellOperatorAccountContractIdRoute
   '/_shell/terminal/$symbol': typeof ShellTerminalSymbolRoute
+  '/api/vc-billing/availability': typeof ApiVcBillingAvailabilityRoute
+  '/api/vc-billing/checkout': typeof ApiVcBillingCheckoutRoute
+  '/api/vc-billing/membership': typeof ApiVcBillingMembershipRoute
+  '/api/vc-billing/reconcile': typeof ApiVcBillingReconcileRoute
+  '/api/vc-billing/status': typeof ApiVcBillingStatusRoute
+  '/api/vc-communications/welcome': typeof ApiVcCommunicationsWelcomeRoute
   '/_shell/journal/': typeof ShellJournalIndexRoute
   '/_shell/terminal/': typeof ShellTerminalIndexRoute
   '/api/payments/now/create': typeof ApiPaymentsNowCreateRoute
   '/api/payments/now/ipn': typeof ApiPaymentsNowIpnRoute
+  '/api/payments/now/status': typeof ApiPaymentsNowStatusRoute
+  '/api/vc-billing/nowpayments/ipn': typeof ApiVcBillingNowpaymentsIpnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/academy'
-    | '/academy/book'
     | '/'
+    | '/academy'
+    | '/alpha-factory'
     | '/auth'
+    | '/billing'
+    | '/billing-policy'
     | '/bot'
+    | '/charts-bots'
     | '/checkout'
     | '/command'
+    | '/community'
+    | '/data'
+    | '/experience-lab'
+    | '/explore'
+    | '/eye'
+    | '/eye-lite'
     | '/faq'
+    | '/forward-paper'
+    | '/frontier'
+    | '/helix-private'
+    | '/history-lab'
+    | '/intelligence-wire'
     | '/live'
+    | '/login'
+    | '/mcp'
     | '/onboarding'
+    | '/plugin'
     | '/pricing'
+    | '/privacy'
+    | '/proof'
+    | '/refund-policy'
+    | '/register'
+    | '/research-discovery'
+    | '/research-health'
+    | '/research-ops'
+    | '/research-prospective'
+    | '/research-replication'
+    | '/research-review'
+    | '/research-terminal'
+    | '/risk-check'
+    | '/risk-disclosure'
+    | '/support'
+    | '/system-status'
+    | '/telegram'
+    | '/terms'
+    | '/tonconnect-manifest.json'
+    | '/veto-ai'
+    | '/veto-charts'
     | '/why-veto'
     | '/account'
     | '/ai'
@@ -573,14 +1356,15 @@ export interface FileRouteTypes {
     | '/behavior-memory'
     | '/bots'
     | '/casebook'
+    | '/charts'
     | '/connections'
     | '/discover'
     | '/edge-lab'
     | '/enterprise-contract'
     | '/fio'
     | '/flow'
-    | '/growth'
     | '/gods-eye'
+    | '/growth'
     | '/intelligence'
     | '/markets'
     | '/models'
@@ -589,6 +1373,7 @@ export interface FileRouteTypes {
     | '/operator-experiments'
     | '/operator-policy-lab'
     | '/operator-today'
+    | '/paper-trading'
     | '/pilot'
     | '/pilot-commercial'
     | '/pilot-report'
@@ -598,30 +1383,110 @@ export interface FileRouteTypes {
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/academy/book'
+    | '/academy/discovery'
+    | '/academy/evidence'
+    | '/academy/falsification'
+    | '/academy/foundation'
+    | '/academy/professional'
+    | '/academy/quantitative'
+    | '/api/charts-decision-evidence'
+    | '/api/charts-derivatives'
+    | '/api/charts-exchange-recovery'
+    | '/api/charts-followup'
+    | '/api/charts-live'
+    | '/api/charts-memory'
+    | '/api/charts-memory-assess'
+    | '/api/charts-memory-sweep'
+    | '/api/charts-perpetual-worker'
+    | '/api/charts-research'
+    | '/api/charts-server-health'
+    | '/api/charts-spot-automation'
     | '/api/context'
     | '/api/entitlements'
+    | '/api/eye-lite-context'
+    | '/api/eye-lite-market'
+    | '/api/frontier-provenance'
+    | '/api/veto-public-pipeline-health'
+    | '/api/veto-public-readout'
+    | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
+    | '/community/moderation'
+    | '/frontier/e1b'
+    | '/frontier/e2c'
+    | '/frontier/e2d'
+    | '/frontier/h017'
     | '/live/$proofSlug'
+    | '/plugin/privacy'
+    | '/plugin/support'
+    | '/plugin/terms'
     | '/asset/$symbol'
     | '/journal/$trade'
     | '/operator-account/$contractId'
     | '/terminal/$symbol'
+    | '/api/vc-billing/availability'
+    | '/api/vc-billing/checkout'
+    | '/api/vc-billing/membership'
+    | '/api/vc-billing/reconcile'
+    | '/api/vc-billing/status'
+    | '/api/vc-communications/welcome'
     | '/journal/'
     | '/terminal/'
     | '/api/payments/now/create'
     | '/api/payments/now/ipn'
+    | '/api/payments/now/status'
+    | '/api/vc-billing/nowpayments/ipn'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/academy'
-    | '/academy/book'
     | '/'
+    | '/academy'
+    | '/alpha-factory'
     | '/auth'
+    | '/billing'
+    | '/billing-policy'
     | '/bot'
+    | '/charts-bots'
     | '/checkout'
     | '/command'
+    | '/community'
+    | '/data'
+    | '/experience-lab'
+    | '/explore'
+    | '/eye'
+    | '/eye-lite'
     | '/faq'
+    | '/forward-paper'
+    | '/frontier'
+    | '/helix-private'
+    | '/history-lab'
+    | '/intelligence-wire'
     | '/live'
+    | '/login'
+    | '/mcp'
     | '/onboarding'
+    | '/plugin'
     | '/pricing'
+    | '/privacy'
+    | '/proof'
+    | '/refund-policy'
+    | '/register'
+    | '/research-discovery'
+    | '/research-health'
+    | '/research-ops'
+    | '/research-prospective'
+    | '/research-replication'
+    | '/research-review'
+    | '/research-terminal'
+    | '/risk-check'
+    | '/risk-disclosure'
+    | '/support'
+    | '/system-status'
+    | '/telegram'
+    | '/terms'
+    | '/tonconnect-manifest.json'
+    | '/veto-ai'
+    | '/veto-charts'
     | '/why-veto'
     | '/account'
     | '/ai'
@@ -633,14 +1498,15 @@ export interface FileRouteTypes {
     | '/behavior-memory'
     | '/bots'
     | '/casebook'
+    | '/charts'
     | '/connections'
     | '/discover'
     | '/edge-lab'
     | '/enterprise-contract'
     | '/fio'
     | '/flow'
-    | '/growth'
     | '/gods-eye'
+    | '/growth'
     | '/intelligence'
     | '/markets'
     | '/models'
@@ -649,6 +1515,7 @@ export interface FileRouteTypes {
     | '/operator-experiments'
     | '/operator-policy-lab'
     | '/operator-today'
+    | '/paper-trading'
     | '/pilot'
     | '/pilot-commercial'
     | '/pilot-report'
@@ -658,31 +1525,111 @@ export interface FileRouteTypes {
     | '/risk'
     | '/runtime'
     | '/settings'
+    | '/academy/book'
+    | '/academy/discovery'
+    | '/academy/evidence'
+    | '/academy/falsification'
+    | '/academy/foundation'
+    | '/academy/professional'
+    | '/academy/quantitative'
+    | '/api/charts-decision-evidence'
+    | '/api/charts-derivatives'
+    | '/api/charts-exchange-recovery'
+    | '/api/charts-followup'
+    | '/api/charts-live'
+    | '/api/charts-memory'
+    | '/api/charts-memory-assess'
+    | '/api/charts-memory-sweep'
+    | '/api/charts-perpetual-worker'
+    | '/api/charts-research'
+    | '/api/charts-server-health'
+    | '/api/charts-spot-automation'
     | '/api/context'
     | '/api/entitlements'
+    | '/api/eye-lite-context'
+    | '/api/eye-lite-market'
+    | '/api/frontier-provenance'
+    | '/api/veto-public-pipeline-health'
+    | '/api/veto-public-readout'
+    | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
+    | '/community/moderation'
+    | '/frontier/e1b'
+    | '/frontier/e2c'
+    | '/frontier/e2d'
+    | '/frontier/h017'
     | '/live/$proofSlug'
+    | '/plugin/privacy'
+    | '/plugin/support'
+    | '/plugin/terms'
     | '/asset/$symbol'
     | '/journal/$trade'
     | '/operator-account/$contractId'
     | '/terminal/$symbol'
+    | '/api/vc-billing/availability'
+    | '/api/vc-billing/checkout'
+    | '/api/vc-billing/membership'
+    | '/api/vc-billing/reconcile'
+    | '/api/vc-billing/status'
+    | '/api/vc-communications/welcome'
     | '/journal'
     | '/terminal'
     | '/api/payments/now/create'
     | '/api/payments/now/ipn'
+    | '/api/payments/now/status'
+    | '/api/vc-billing/nowpayments/ipn'
   id:
-    | '/academy'
-    | '/academy/book'
     | '__root__'
     | '/'
     | '/_shell'
+    | '/academy'
+    | '/alpha-factory'
     | '/auth'
+    | '/billing'
+    | '/billing-policy'
     | '/bot'
+    | '/charts-bots'
     | '/checkout'
     | '/command'
+    | '/community'
+    | '/data'
+    | '/experience-lab'
+    | '/explore'
+    | '/eye'
+    | '/eye-lite'
     | '/faq'
+    | '/forward-paper'
+    | '/frontier'
+    | '/helix-private'
+    | '/history-lab'
+    | '/intelligence-wire'
     | '/live'
+    | '/login'
+    | '/mcp'
     | '/onboarding'
+    | '/plugin'
     | '/pricing'
+    | '/privacy'
+    | '/proof'
+    | '/refund-policy'
+    | '/register'
+    | '/research-discovery'
+    | '/research-health'
+    | '/research-ops'
+    | '/research-prospective'
+    | '/research-replication'
+    | '/research-review'
+    | '/research-terminal'
+    | '/risk-check'
+    | '/risk-disclosure'
+    | '/support'
+    | '/system-status'
+    | '/telegram'
+    | '/terms'
+    | '/tonconnect-manifest.json'
+    | '/veto-ai'
+    | '/veto-charts'
     | '/why-veto'
     | '/_shell/account'
     | '/_shell/ai'
@@ -694,14 +1641,15 @@ export interface FileRouteTypes {
     | '/_shell/behavior-memory'
     | '/_shell/bots'
     | '/_shell/casebook'
+    | '/_shell/charts'
     | '/_shell/connections'
     | '/_shell/discover'
     | '/_shell/edge-lab'
     | '/_shell/enterprise-contract'
     | '/_shell/fio'
     | '/_shell/flow'
-    | '/_shell/growth'
     | '/_shell/gods-eye'
+    | '/_shell/growth'
     | '/_shell/intelligence'
     | '/_shell/markets'
     | '/_shell/models'
@@ -710,6 +1658,7 @@ export interface FileRouteTypes {
     | '/_shell/operator-experiments'
     | '/_shell/operator-policy-lab'
     | '/_shell/operator-today'
+    | '/_shell/paper-trading'
     | '/_shell/pilot'
     | '/_shell/pilot-commercial'
     | '/_shell/pilot-report'
@@ -719,115 +1668,161 @@ export interface FileRouteTypes {
     | '/_shell/risk'
     | '/_shell/runtime'
     | '/_shell/settings'
+    | '/academy/book'
+    | '/academy/discovery'
+    | '/academy/evidence'
+    | '/academy/falsification'
+    | '/academy/foundation'
+    | '/academy/professional'
+    | '/academy/quantitative'
+    | '/api/charts-decision-evidence'
+    | '/api/charts-derivatives'
+    | '/api/charts-exchange-recovery'
+    | '/api/charts-followup'
+    | '/api/charts-live'
+    | '/api/charts-memory'
+    | '/api/charts-memory-assess'
+    | '/api/charts-memory-sweep'
+    | '/api/charts-perpetual-worker'
+    | '/api/charts-research'
+    | '/api/charts-server-health'
+    | '/api/charts-spot-automation'
     | '/api/context'
     | '/api/entitlements'
+    | '/api/eye-lite-context'
+    | '/api/eye-lite-market'
+    | '/api/frontier-provenance'
+    | '/api/veto-public-pipeline-health'
+    | '/api/veto-public-readout'
+    | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
+    | '/community/moderation'
+    | '/frontier_/e1b'
+    | '/frontier_/e2c'
+    | '/frontier_/e2d'
+    | '/frontier_/h017'
     | '/live/$proofSlug'
+    | '/plugin_/privacy'
+    | '/plugin_/support'
+    | '/plugin_/terms'
     | '/_shell/asset/$symbol'
     | '/_shell/journal/$trade'
     | '/_shell/operator-account/$contractId'
     | '/_shell/terminal/$symbol'
+    | '/api/vc-billing/availability'
+    | '/api/vc-billing/checkout'
+    | '/api/vc-billing/membership'
+    | '/api/vc-billing/reconcile'
+    | '/api/vc-billing/status'
+    | '/api/vc-communications/welcome'
     | '/_shell/journal/'
     | '/_shell/terminal/'
     | '/api/payments/now/create'
     | '/api/payments/now/ipn'
+    | '/api/payments/now/status'
+    | '/api/vc-billing/nowpayments/ipn'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AcademyRoute: typeof AcademyRouteWithChildren
   IndexRoute: typeof IndexRoute
   ShellRoute: typeof ShellRouteWithChildren
+  AcademyRoute: typeof AcademyRouteWithChildren
+  AlphaFactoryRoute: typeof AlphaFactoryRoute
   AuthRoute: typeof AuthRoute
+  BillingRoute: typeof BillingRoute
+  BillingPolicyRoute: typeof BillingPolicyRoute
   BotRoute: typeof BotRoute
+  ChartsBotsRoute: typeof ChartsBotsRoute
   CheckoutRoute: typeof CheckoutRoute
   CommandRoute: typeof CommandRoute
+  CommunityRoute: typeof CommunityRouteWithChildren
+  DataRoute: typeof DataRoute
+  ExperienceLabRoute: typeof ExperienceLabRoute
+  ExploreRoute: typeof ExploreRoute
+  EyeRoute: typeof EyeRoute
+  EyeLiteRoute: typeof EyeLiteRoute
   FaqRoute: typeof FaqRoute
+  ForwardPaperRoute: typeof ForwardPaperRoute
+  FrontierRoute: typeof FrontierRoute
+  HelixPrivateRoute: typeof HelixPrivateRoute
+  HistoryLabRoute: typeof HistoryLabRoute
+  IntelligenceWireRoute: typeof IntelligenceWireRoute
   LiveRoute: typeof LiveRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
   OnboardingRoute: typeof OnboardingRoute
+  PluginRoute: typeof PluginRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ProofRoute: typeof ProofRoute
+  RefundPolicyRoute: typeof RefundPolicyRoute
+  RegisterRoute: typeof RegisterRoute
+  ResearchDiscoveryRoute: typeof ResearchDiscoveryRoute
+  ResearchHealthRoute: typeof ResearchHealthRoute
+  ResearchOpsRoute: typeof ResearchOpsRoute
+  ResearchProspectiveRoute: typeof ResearchProspectiveRoute
+  ResearchReplicationRoute: typeof ResearchReplicationRoute
+  ResearchReviewRoute: typeof ResearchReviewRoute
+  ResearchTerminalRoute: typeof ResearchTerminalRoute
+  RiskCheckRoute: typeof RiskCheckRoute
+  RiskDisclosureRoute: typeof RiskDisclosureRoute
+  SupportRoute: typeof SupportRoute
+  SystemStatusRoute: typeof SystemStatusRoute
+  TelegramRoute: typeof TelegramRoute
+  TermsRoute: typeof TermsRoute
+  TonconnectManifestDotjsonRoute: typeof TonconnectManifestDotjsonRoute
+  VetoAiRoute: typeof VetoAiRoute
+  VetoChartsRoute: typeof VetoChartsRoute
   WhyVetoRoute: typeof WhyVetoRoute
+  ApiChartsDecisionEvidenceRoute: typeof ApiChartsDecisionEvidenceRoute
+  ApiChartsDerivativesRoute: typeof ApiChartsDerivativesRoute
+  ApiChartsExchangeRecoveryRoute: typeof ApiChartsExchangeRecoveryRoute
+  ApiChartsFollowupRoute: typeof ApiChartsFollowupRoute
+  ApiChartsLiveRoute: typeof ApiChartsLiveRoute
+  ApiChartsMemoryRoute: typeof ApiChartsMemoryRoute
+  ApiChartsMemoryAssessRoute: typeof ApiChartsMemoryAssessRoute
+  ApiChartsMemorySweepRoute: typeof ApiChartsMemorySweepRoute
+  ApiChartsPerpetualWorkerRoute: typeof ApiChartsPerpetualWorkerRoute
+  ApiChartsResearchRoute: typeof ApiChartsResearchRoute
+  ApiChartsServerHealthRoute: typeof ApiChartsServerHealthRoute
+  ApiChartsSpotAutomationRoute: typeof ApiChartsSpotAutomationRoute
   ApiContextRoute: typeof ApiContextRoute
   ApiEntitlementsRoute: typeof ApiEntitlementsRoute
+  ApiEyeLiteContextRoute: typeof ApiEyeLiteContextRoute
+  ApiEyeLiteMarketRoute: typeof ApiEyeLiteMarketRoute
+  ApiFrontierProvenanceRoute: typeof ApiFrontierProvenanceRoute
+  ApiVetoPublicPipelineHealthRoute: typeof ApiVetoPublicPipelineHealthRoute
+  ApiVetoPublicReadoutRoute: typeof ApiVetoPublicReadoutRoute
+  ApiVetoSynapseRoute: typeof ApiVetoSynapseRoute
+  ApiVetoTelegramRoute: typeof ApiVetoTelegramRoute
+  ApiVetoTelegramWebhookRoute: typeof ApiVetoTelegramWebhookRoute
+  FrontierE1bRoute: typeof FrontierE1bRoute
+  FrontierE2cRoute: typeof FrontierE2cRoute
+  FrontierE2dRoute: typeof FrontierE2dRoute
+  FrontierH017Route: typeof FrontierH017Route
+  PluginPrivacyRoute: typeof PluginPrivacyRoute
+  PluginSupportRoute: typeof PluginSupportRoute
+  PluginTermsRoute: typeof PluginTermsRoute
+  ApiVcBillingAvailabilityRoute: typeof ApiVcBillingAvailabilityRoute
+  ApiVcBillingCheckoutRoute: typeof ApiVcBillingCheckoutRoute
+  ApiVcBillingMembershipRoute: typeof ApiVcBillingMembershipRoute
+  ApiVcBillingReconcileRoute: typeof ApiVcBillingReconcileRoute
+  ApiVcBillingStatusRoute: typeof ApiVcBillingStatusRoute
+  ApiVcCommunicationsWelcomeRoute: typeof ApiVcCommunicationsWelcomeRoute
   ApiPaymentsNowCreateRoute: typeof ApiPaymentsNowCreateRoute
   ApiPaymentsNowIpnRoute: typeof ApiPaymentsNowIpnRoute
+  ApiPaymentsNowStatusRoute: typeof ApiPaymentsNowStatusRoute
+  ApiVcBillingNowpaymentsIpnRoute: typeof ApiVcBillingNowpaymentsIpnRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/academy': {
-      id: '/academy'
-      path: '/academy'
-      fullPath: '/academy'
-      preLoaderRoute: typeof AcademyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/academy/book': {
-      id: '/academy/book'
-      path: '/book'
-      fullPath: '/academy/book'
-      preLoaderRoute: typeof AcademyBookRouteImport
-      parentRoute: typeof AcademyRoute
-    }
-    '/why-veto': {
-      id: '/why-veto'
-      path: '/why-veto'
-      fullPath: '/why-veto'
-      preLoaderRoute: typeof WhyVetoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding': {
-      id: '/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/live': {
-      id: '/live'
-      path: '/live'
-      fullPath: '/live'
-      preLoaderRoute: typeof LiveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/faq': {
-      id: '/faq'
-      path: '/faq'
-      fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/command': {
-      id: '/command'
-      path: '/command'
-      fullPath: '/command'
-      preLoaderRoute: typeof CommandRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/checkout': {
-      id: '/checkout'
-      path: '/checkout'
-      fullPath: '/checkout'
-      preLoaderRoute: typeof CheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bot': {
-      id: '/bot'
-      path: '/bot'
-      fullPath: '/bot'
-      preLoaderRoute: typeof BotRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_shell': {
@@ -837,263 +1832,347 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/academy': {
+      id: '/academy'
+      path: '/academy'
+      fullPath: '/academy'
+      preLoaderRoute: typeof AcademyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/live/$proofSlug': {
-      id: '/live/$proofSlug'
-      path: '/$proofSlug'
-      fullPath: '/live/$proofSlug'
-      preLoaderRoute: typeof LiveProofSlugRouteImport
-      parentRoute: typeof LiveRoute
-    }
-    '/api/entitlements': {
-      id: '/api/entitlements'
-      path: '/api/entitlements'
-      fullPath: '/api/entitlements'
-      preLoaderRoute: typeof ApiEntitlementsRouteImport
+    '/alpha-factory': {
+      id: '/alpha-factory'
+      path: '/alpha-factory'
+      fullPath: '/alpha-factory'
+      preLoaderRoute: typeof AlphaFactoryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/context': {
-      id: '/api/context'
-      path: '/api/context'
-      fullPath: '/api/context'
-      preLoaderRoute: typeof ApiContextRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shell/settings': {
-      id: '/_shell/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof ShellSettingsRouteImport
-      parentRoute: typeof ShellRoute
+    '/billing': {
+      id: '/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof BillingRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/runtime': {
-      id: '/_shell/runtime'
-      path: '/runtime'
-      fullPath: '/runtime'
-      preLoaderRoute: typeof ShellRuntimeRouteImport
-      parentRoute: typeof ShellRoute
+    '/billing-policy': {
+      id: '/billing-policy'
+      path: '/billing-policy'
+      fullPath: '/billing-policy'
+      preLoaderRoute: typeof BillingPolicyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/risk': {
-      id: '/_shell/risk'
-      path: '/risk'
-      fullPath: '/risk'
-      preLoaderRoute: typeof ShellRiskRouteImport
-      parentRoute: typeof ShellRoute
+    '/bot': {
+      id: '/bot'
+      path: '/bot'
+      fullPath: '/bot'
+      preLoaderRoute: typeof BotRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/profile': {
-      id: '/_shell/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ShellProfileRouteImport
-      parentRoute: typeof ShellRoute
+    '/charts-bots': {
+      id: '/charts-bots'
+      path: '/charts-bots'
+      fullPath: '/charts-bots'
+      preLoaderRoute: typeof ChartsBotsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/portfolio': {
-      id: '/_shell/portfolio'
-      path: '/portfolio'
-      fullPath: '/portfolio'
-      preLoaderRoute: typeof ShellPortfolioRouteImport
-      parentRoute: typeof ShellRoute
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/playbooks': {
-      id: '/_shell/playbooks'
-      path: '/playbooks'
-      fullPath: '/playbooks'
-      preLoaderRoute: typeof ShellPlaybooksRouteImport
-      parentRoute: typeof ShellRoute
+    '/command': {
+      id: '/command'
+      path: '/command'
+      fullPath: '/command'
+      preLoaderRoute: typeof CommandRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/pilot-report': {
-      id: '/_shell/pilot-report'
-      path: '/pilot-report'
-      fullPath: '/pilot-report'
-      preLoaderRoute: typeof ShellPilotReportRouteImport
-      parentRoute: typeof ShellRoute
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/pilot-commercial': {
-      id: '/_shell/pilot-commercial'
-      path: '/pilot-commercial'
-      fullPath: '/pilot-commercial'
-      preLoaderRoute: typeof ShellPilotCommercialRouteImport
-      parentRoute: typeof ShellRoute
+    '/data': {
+      id: '/data'
+      path: '/data'
+      fullPath: '/data'
+      preLoaderRoute: typeof DataRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/pilot': {
-      id: '/_shell/pilot'
-      path: '/pilot'
-      fullPath: '/pilot'
-      preLoaderRoute: typeof ShellPilotRouteImport
-      parentRoute: typeof ShellRoute
+    '/experience-lab': {
+      id: '/experience-lab'
+      path: '/experience-lab'
+      fullPath: '/experience-lab'
+      preLoaderRoute: typeof ExperienceLabRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/operator-today': {
-      id: '/_shell/operator-today'
-      path: '/operator-today'
-      fullPath: '/operator-today'
-      preLoaderRoute: typeof ShellOperatorTodayRouteImport
-      parentRoute: typeof ShellRoute
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/operator-policy-lab': {
-      id: '/_shell/operator-policy-lab'
-      path: '/operator-policy-lab'
-      fullPath: '/operator-policy-lab'
-      preLoaderRoute: typeof ShellOperatorPolicyLabRouteImport
-      parentRoute: typeof ShellRoute
+    '/eye': {
+      id: '/eye'
+      path: '/eye'
+      fullPath: '/eye'
+      preLoaderRoute: typeof EyeRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/operator-experiments': {
-      id: '/_shell/operator-experiments'
-      path: '/operator-experiments'
-      fullPath: '/operator-experiments'
-      preLoaderRoute: typeof ShellOperatorExperimentsRouteImport
-      parentRoute: typeof ShellRoute
+    '/eye-lite': {
+      id: '/eye-lite'
+      path: '/eye-lite'
+      fullPath: '/eye-lite'
+      preLoaderRoute: typeof EyeLiteRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/operator-cases': {
-      id: '/_shell/operator-cases'
-      path: '/operator-cases'
-      fullPath: '/operator-cases'
-      preLoaderRoute: typeof ShellOperatorCasesRouteImport
-      parentRoute: typeof ShellRoute
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/network': {
-      id: '/_shell/network'
-      path: '/network'
-      fullPath: '/network'
-      preLoaderRoute: typeof ShellNetworkRouteImport
-      parentRoute: typeof ShellRoute
+    '/forward-paper': {
+      id: '/forward-paper'
+      path: '/forward-paper'
+      fullPath: '/forward-paper'
+      preLoaderRoute: typeof ForwardPaperRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/models': {
-      id: '/_shell/models'
-      path: '/models'
-      fullPath: '/models'
-      preLoaderRoute: typeof ShellModelsRouteImport
-      parentRoute: typeof ShellRoute
+    '/frontier': {
+      id: '/frontier'
+      path: '/frontier'
+      fullPath: '/frontier'
+      preLoaderRoute: typeof FrontierRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/markets': {
-      id: '/_shell/markets'
-      path: '/markets'
-      fullPath: '/markets'
-      preLoaderRoute: typeof ShellMarketsRouteImport
-      parentRoute: typeof ShellRoute
+    '/helix-private': {
+      id: '/helix-private'
+      path: '/helix-private'
+      fullPath: '/helix-private'
+      preLoaderRoute: typeof HelixPrivateRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/intelligence': {
-      id: '/_shell/intelligence'
-      path: '/intelligence'
-      fullPath: '/intelligence'
-      preLoaderRoute: typeof ShellIntelligenceRouteImport
-      parentRoute: typeof ShellRoute
+    '/history-lab': {
+      id: '/history-lab'
+      path: '/history-lab'
+      fullPath: '/history-lab'
+      preLoaderRoute: typeof HistoryLabRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/growth': {
-      id: '/_shell/growth'
-      path: '/growth'
-      fullPath: '/growth'
-      preLoaderRoute: typeof ShellGrowthRouteImport
-      parentRoute: typeof ShellRoute
+    '/intelligence-wire': {
+      id: '/intelligence-wire'
+      path: '/intelligence-wire'
+      fullPath: '/intelligence-wire'
+      preLoaderRoute: typeof IntelligenceWireRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/gods-eye': {
-      id: '/_shell/gods-eye'
-      path: '/gods-eye'
-      fullPath: '/gods-eye'
-      preLoaderRoute: typeof ShellGodsEyeRouteImport
-      parentRoute: typeof ShellRoute
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/flow': {
-      id: '/_shell/flow'
-      path: '/flow'
-      fullPath: '/flow'
-      preLoaderRoute: typeof ShellFlowRouteImport
-      parentRoute: typeof ShellRoute
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/fio': {
-      id: '/_shell/fio'
-      path: '/fio'
-      fullPath: '/fio'
-      preLoaderRoute: typeof ShellFioRouteImport
-      parentRoute: typeof ShellRoute
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/enterprise-contract': {
-      id: '/_shell/enterprise-contract'
-      path: '/enterprise-contract'
-      fullPath: '/enterprise-contract'
-      preLoaderRoute: typeof ShellEnterpriseContractRouteImport
-      parentRoute: typeof ShellRoute
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/edge-lab': {
-      id: '/_shell/edge-lab'
-      path: '/edge-lab'
-      fullPath: '/edge-lab'
-      preLoaderRoute: typeof ShellEdgeLabRouteImport
-      parentRoute: typeof ShellRoute
+    '/plugin': {
+      id: '/plugin'
+      path: '/plugin'
+      fullPath: '/plugin'
+      preLoaderRoute: typeof PluginRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/discover': {
-      id: '/_shell/discover'
-      path: '/discover'
-      fullPath: '/discover'
-      preLoaderRoute: typeof ShellDiscoverRouteImport
-      parentRoute: typeof ShellRoute
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/casebook': {
-      id: '/_shell/casebook'
-      path: '/casebook'
-      fullPath: '/casebook'
-      preLoaderRoute: typeof ShellCasebookRouteImport
-      parentRoute: typeof ShellRoute
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/connections': {
-      id: '/_shell/connections'
-      path: '/connections'
-      fullPath: '/connections'
-      preLoaderRoute: typeof ShellConnectionsRouteImport
-      parentRoute: typeof ShellRoute
+    '/proof': {
+      id: '/proof'
+      path: '/proof'
+      fullPath: '/proof'
+      preLoaderRoute: typeof ProofRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/bots': {
-      id: '/_shell/bots'
-      path: '/bots'
-      fullPath: '/bots'
-      preLoaderRoute: typeof ShellBotsRouteImport
-      parentRoute: typeof ShellRoute
+    '/refund-policy': {
+      id: '/refund-policy'
+      path: '/refund-policy'
+      fullPath: '/refund-policy'
+      preLoaderRoute: typeof RefundPolicyRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/behavior-memory': {
-      id: '/_shell/behavior-memory'
-      path: '/behavior-memory'
-      fullPath: '/behavior-memory'
-      preLoaderRoute: typeof ShellBehaviorMemoryRouteImport
-      parentRoute: typeof ShellRoute
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/behavior': {
-      id: '/_shell/behavior'
-      path: '/behavior'
-      fullPath: '/behavior'
-      preLoaderRoute: typeof ShellBehaviorRouteImport
-      parentRoute: typeof ShellRoute
+    '/research-discovery': {
+      id: '/research-discovery'
+      path: '/research-discovery'
+      fullPath: '/research-discovery'
+      preLoaderRoute: typeof ResearchDiscoveryRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/automations': {
-      id: '/_shell/automations'
-      path: '/automations'
-      fullPath: '/automations'
-      preLoaderRoute: typeof ShellAutomationsRouteImport
-      parentRoute: typeof ShellRoute
+    '/research-health': {
+      id: '/research-health'
+      path: '/research-health'
+      fullPath: '/research-health'
+      preLoaderRoute: typeof ResearchHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/app': {
-      id: '/_shell/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof ShellAppRouteImport
-      parentRoute: typeof ShellRoute
+    '/research-ops': {
+      id: '/research-ops'
+      path: '/research-ops'
+      fullPath: '/research-ops'
+      preLoaderRoute: typeof ResearchOpsRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/analytics': {
-      id: '/_shell/analytics'
-      path: '/analytics'
-      fullPath: '/analytics'
-      preLoaderRoute: typeof ShellAnalyticsRouteImport
-      parentRoute: typeof ShellRoute
+    '/research-prospective': {
+      id: '/research-prospective'
+      path: '/research-prospective'
+      fullPath: '/research-prospective'
+      preLoaderRoute: typeof ResearchProspectiveRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/alerts': {
-      id: '/_shell/alerts'
-      path: '/alerts'
-      fullPath: '/alerts'
-      preLoaderRoute: typeof ShellAlertsRouteImport
+    '/research-replication': {
+      id: '/research-replication'
+      path: '/research-replication'
+      fullPath: '/research-replication'
+      preLoaderRoute: typeof ResearchReplicationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research-review': {
+      id: '/research-review'
+      path: '/research-review'
+      fullPath: '/research-review'
+      preLoaderRoute: typeof ResearchReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/research-terminal': {
+      id: '/research-terminal'
+      path: '/research-terminal'
+      fullPath: '/research-terminal'
+      preLoaderRoute: typeof ResearchTerminalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk-check': {
+      id: '/risk-check'
+      path: '/risk-check'
+      fullPath: '/risk-check'
+      preLoaderRoute: typeof RiskCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/risk-disclosure': {
+      id: '/risk-disclosure'
+      path: '/risk-disclosure'
+      fullPath: '/risk-disclosure'
+      preLoaderRoute: typeof RiskDisclosureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/system-status': {
+      id: '/system-status'
+      path: '/system-status'
+      fullPath: '/system-status'
+      preLoaderRoute: typeof SystemStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telegram': {
+      id: '/telegram'
+      path: '/telegram'
+      fullPath: '/telegram'
+      preLoaderRoute: typeof TelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tonconnect-manifest.json': {
+      id: '/tonconnect-manifest.json'
+      path: '/tonconnect-manifest.json'
+      fullPath: '/tonconnect-manifest.json'
+      preLoaderRoute: typeof TonconnectManifestDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/veto-ai': {
+      id: '/veto-ai'
+      path: '/veto-ai'
+      fullPath: '/veto-ai'
+      preLoaderRoute: typeof VetoAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/veto-charts': {
+      id: '/veto-charts'
+      path: '/veto-charts'
+      fullPath: '/veto-charts'
+      preLoaderRoute: typeof VetoChartsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/why-veto': {
+      id: '/why-veto'
+      path: '/why-veto'
+      fullPath: '/why-veto'
+      preLoaderRoute: typeof WhyVetoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/account': {
+      id: '/_shell/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof ShellAccountRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/ai': {
@@ -1103,18 +2182,522 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellAiRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/account': {
-      id: '/_shell/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof ShellAccountRouteImport
+    '/_shell/alerts': {
+      id: '/_shell/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof ShellAlertsRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/terminal/': {
-      id: '/_shell/terminal/'
-      path: '/terminal'
-      fullPath: '/terminal/'
-      preLoaderRoute: typeof ShellTerminalIndexRouteImport
+    '/_shell/analytics': {
+      id: '/_shell/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof ShellAnalyticsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/app': {
+      id: '/_shell/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof ShellAppRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/automations': {
+      id: '/_shell/automations'
+      path: '/automations'
+      fullPath: '/automations'
+      preLoaderRoute: typeof ShellAutomationsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/behavior': {
+      id: '/_shell/behavior'
+      path: '/behavior'
+      fullPath: '/behavior'
+      preLoaderRoute: typeof ShellBehaviorRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/behavior-memory': {
+      id: '/_shell/behavior-memory'
+      path: '/behavior-memory'
+      fullPath: '/behavior-memory'
+      preLoaderRoute: typeof ShellBehaviorMemoryRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/bots': {
+      id: '/_shell/bots'
+      path: '/bots'
+      fullPath: '/bots'
+      preLoaderRoute: typeof ShellBotsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/casebook': {
+      id: '/_shell/casebook'
+      path: '/casebook'
+      fullPath: '/casebook'
+      preLoaderRoute: typeof ShellCasebookRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/charts': {
+      id: '/_shell/charts'
+      path: '/charts'
+      fullPath: '/charts'
+      preLoaderRoute: typeof ShellChartsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/connections': {
+      id: '/_shell/connections'
+      path: '/connections'
+      fullPath: '/connections'
+      preLoaderRoute: typeof ShellConnectionsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/discover': {
+      id: '/_shell/discover'
+      path: '/discover'
+      fullPath: '/discover'
+      preLoaderRoute: typeof ShellDiscoverRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/edge-lab': {
+      id: '/_shell/edge-lab'
+      path: '/edge-lab'
+      fullPath: '/edge-lab'
+      preLoaderRoute: typeof ShellEdgeLabRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/enterprise-contract': {
+      id: '/_shell/enterprise-contract'
+      path: '/enterprise-contract'
+      fullPath: '/enterprise-contract'
+      preLoaderRoute: typeof ShellEnterpriseContractRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/fio': {
+      id: '/_shell/fio'
+      path: '/fio'
+      fullPath: '/fio'
+      preLoaderRoute: typeof ShellFioRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/flow': {
+      id: '/_shell/flow'
+      path: '/flow'
+      fullPath: '/flow'
+      preLoaderRoute: typeof ShellFlowRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/gods-eye': {
+      id: '/_shell/gods-eye'
+      path: '/gods-eye'
+      fullPath: '/gods-eye'
+      preLoaderRoute: typeof ShellGodsEyeRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/growth': {
+      id: '/_shell/growth'
+      path: '/growth'
+      fullPath: '/growth'
+      preLoaderRoute: typeof ShellGrowthRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/intelligence': {
+      id: '/_shell/intelligence'
+      path: '/intelligence'
+      fullPath: '/intelligence'
+      preLoaderRoute: typeof ShellIntelligenceRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/markets': {
+      id: '/_shell/markets'
+      path: '/markets'
+      fullPath: '/markets'
+      preLoaderRoute: typeof ShellMarketsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/models': {
+      id: '/_shell/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ShellModelsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/network': {
+      id: '/_shell/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof ShellNetworkRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-cases': {
+      id: '/_shell/operator-cases'
+      path: '/operator-cases'
+      fullPath: '/operator-cases'
+      preLoaderRoute: typeof ShellOperatorCasesRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-experiments': {
+      id: '/_shell/operator-experiments'
+      path: '/operator-experiments'
+      fullPath: '/operator-experiments'
+      preLoaderRoute: typeof ShellOperatorExperimentsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-policy-lab': {
+      id: '/_shell/operator-policy-lab'
+      path: '/operator-policy-lab'
+      fullPath: '/operator-policy-lab'
+      preLoaderRoute: typeof ShellOperatorPolicyLabRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/operator-today': {
+      id: '/_shell/operator-today'
+      path: '/operator-today'
+      fullPath: '/operator-today'
+      preLoaderRoute: typeof ShellOperatorTodayRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/paper-trading': {
+      id: '/_shell/paper-trading'
+      path: '/paper-trading'
+      fullPath: '/paper-trading'
+      preLoaderRoute: typeof ShellPaperTradingRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pilot': {
+      id: '/_shell/pilot'
+      path: '/pilot'
+      fullPath: '/pilot'
+      preLoaderRoute: typeof ShellPilotRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pilot-commercial': {
+      id: '/_shell/pilot-commercial'
+      path: '/pilot-commercial'
+      fullPath: '/pilot-commercial'
+      preLoaderRoute: typeof ShellPilotCommercialRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/pilot-report': {
+      id: '/_shell/pilot-report'
+      path: '/pilot-report'
+      fullPath: '/pilot-report'
+      preLoaderRoute: typeof ShellPilotReportRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/playbooks': {
+      id: '/_shell/playbooks'
+      path: '/playbooks'
+      fullPath: '/playbooks'
+      preLoaderRoute: typeof ShellPlaybooksRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/portfolio': {
+      id: '/_shell/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof ShellPortfolioRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/profile': {
+      id: '/_shell/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ShellProfileRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/risk': {
+      id: '/_shell/risk'
+      path: '/risk'
+      fullPath: '/risk'
+      preLoaderRoute: typeof ShellRiskRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/runtime': {
+      id: '/_shell/runtime'
+      path: '/runtime'
+      fullPath: '/runtime'
+      preLoaderRoute: typeof ShellRuntimeRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/settings': {
+      id: '/_shell/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof ShellSettingsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/academy/book': {
+      id: '/academy/book'
+      path: '/book'
+      fullPath: '/academy/book'
+      preLoaderRoute: typeof AcademyBookRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/discovery': {
+      id: '/academy/discovery'
+      path: '/discovery'
+      fullPath: '/academy/discovery'
+      preLoaderRoute: typeof AcademyDiscoveryRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/evidence': {
+      id: '/academy/evidence'
+      path: '/evidence'
+      fullPath: '/academy/evidence'
+      preLoaderRoute: typeof AcademyEvidenceRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/falsification': {
+      id: '/academy/falsification'
+      path: '/falsification'
+      fullPath: '/academy/falsification'
+      preLoaderRoute: typeof AcademyFalsificationRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/foundation': {
+      id: '/academy/foundation'
+      path: '/foundation'
+      fullPath: '/academy/foundation'
+      preLoaderRoute: typeof AcademyFoundationRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/professional': {
+      id: '/academy/professional'
+      path: '/professional'
+      fullPath: '/academy/professional'
+      preLoaderRoute: typeof AcademyProfessionalRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/academy/quantitative': {
+      id: '/academy/quantitative'
+      path: '/quantitative'
+      fullPath: '/academy/quantitative'
+      preLoaderRoute: typeof AcademyQuantitativeRouteImport
+      parentRoute: typeof AcademyRoute
+    }
+    '/api/charts-decision-evidence': {
+      id: '/api/charts-decision-evidence'
+      path: '/api/charts-decision-evidence'
+      fullPath: '/api/charts-decision-evidence'
+      preLoaderRoute: typeof ApiChartsDecisionEvidenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-derivatives': {
+      id: '/api/charts-derivatives'
+      path: '/api/charts-derivatives'
+      fullPath: '/api/charts-derivatives'
+      preLoaderRoute: typeof ApiChartsDerivativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-exchange-recovery': {
+      id: '/api/charts-exchange-recovery'
+      path: '/api/charts-exchange-recovery'
+      fullPath: '/api/charts-exchange-recovery'
+      preLoaderRoute: typeof ApiChartsExchangeRecoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-followup': {
+      id: '/api/charts-followup'
+      path: '/api/charts-followup'
+      fullPath: '/api/charts-followup'
+      preLoaderRoute: typeof ApiChartsFollowupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-live': {
+      id: '/api/charts-live'
+      path: '/api/charts-live'
+      fullPath: '/api/charts-live'
+      preLoaderRoute: typeof ApiChartsLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-memory': {
+      id: '/api/charts-memory'
+      path: '/api/charts-memory'
+      fullPath: '/api/charts-memory'
+      preLoaderRoute: typeof ApiChartsMemoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-memory-assess': {
+      id: '/api/charts-memory-assess'
+      path: '/api/charts-memory-assess'
+      fullPath: '/api/charts-memory-assess'
+      preLoaderRoute: typeof ApiChartsMemoryAssessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-memory-sweep': {
+      id: '/api/charts-memory-sweep'
+      path: '/api/charts-memory-sweep'
+      fullPath: '/api/charts-memory-sweep'
+      preLoaderRoute: typeof ApiChartsMemorySweepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-perpetual-worker': {
+      id: '/api/charts-perpetual-worker'
+      path: '/api/charts-perpetual-worker'
+      fullPath: '/api/charts-perpetual-worker'
+      preLoaderRoute: typeof ApiChartsPerpetualWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-research': {
+      id: '/api/charts-research'
+      path: '/api/charts-research'
+      fullPath: '/api/charts-research'
+      preLoaderRoute: typeof ApiChartsResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-server-health': {
+      id: '/api/charts-server-health'
+      path: '/api/charts-server-health'
+      fullPath: '/api/charts-server-health'
+      preLoaderRoute: typeof ApiChartsServerHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/charts-spot-automation': {
+      id: '/api/charts-spot-automation'
+      path: '/api/charts-spot-automation'
+      fullPath: '/api/charts-spot-automation'
+      preLoaderRoute: typeof ApiChartsSpotAutomationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/context': {
+      id: '/api/context'
+      path: '/api/context'
+      fullPath: '/api/context'
+      preLoaderRoute: typeof ApiContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/entitlements': {
+      id: '/api/entitlements'
+      path: '/api/entitlements'
+      fullPath: '/api/entitlements'
+      preLoaderRoute: typeof ApiEntitlementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/eye-lite-context': {
+      id: '/api/eye-lite-context'
+      path: '/api/eye-lite-context'
+      fullPath: '/api/eye-lite-context'
+      preLoaderRoute: typeof ApiEyeLiteContextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/eye-lite-market': {
+      id: '/api/eye-lite-market'
+      path: '/api/eye-lite-market'
+      fullPath: '/api/eye-lite-market'
+      preLoaderRoute: typeof ApiEyeLiteMarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/frontier-provenance': {
+      id: '/api/frontier-provenance'
+      path: '/api/frontier-provenance'
+      fullPath: '/api/frontier-provenance'
+      preLoaderRoute: typeof ApiFrontierProvenanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-public-pipeline-health': {
+      id: '/api/veto-public-pipeline-health'
+      path: '/api/veto-public-pipeline-health'
+      fullPath: '/api/veto-public-pipeline-health'
+      preLoaderRoute: typeof ApiVetoPublicPipelineHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-public-readout': {
+      id: '/api/veto-public-readout'
+      path: '/api/veto-public-readout'
+      fullPath: '/api/veto-public-readout'
+      preLoaderRoute: typeof ApiVetoPublicReadoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-synapse': {
+      id: '/api/veto-synapse'
+      path: '/api/veto-synapse'
+      fullPath: '/api/veto-synapse'
+      preLoaderRoute: typeof ApiVetoSynapseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-telegram': {
+      id: '/api/veto-telegram'
+      path: '/api/veto-telegram'
+      fullPath: '/api/veto-telegram'
+      preLoaderRoute: typeof ApiVetoTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-telegram-webhook': {
+      id: '/api/veto-telegram-webhook'
+      path: '/api/veto-telegram-webhook'
+      fullPath: '/api/veto-telegram-webhook'
+      preLoaderRoute: typeof ApiVetoTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community/moderation': {
+      id: '/community/moderation'
+      path: '/moderation'
+      fullPath: '/community/moderation'
+      preLoaderRoute: typeof CommunityModerationRouteImport
+      parentRoute: typeof CommunityRoute
+    }
+    '/frontier_/e1b': {
+      id: '/frontier_/e1b'
+      path: '/frontier/e1b'
+      fullPath: '/frontier/e1b'
+      preLoaderRoute: typeof FrontierE1bRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/frontier_/e2c': {
+      id: '/frontier_/e2c'
+      path: '/frontier/e2c'
+      fullPath: '/frontier/e2c'
+      preLoaderRoute: typeof FrontierE2cRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/frontier_/e2d': {
+      id: '/frontier_/e2d'
+      path: '/frontier/e2d'
+      fullPath: '/frontier/e2d'
+      preLoaderRoute: typeof FrontierE2dRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/frontier_/h017': {
+      id: '/frontier_/h017'
+      path: '/frontier/h017'
+      fullPath: '/frontier/h017'
+      preLoaderRoute: typeof FrontierH017RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live/$proofSlug': {
+      id: '/live/$proofSlug'
+      path: '/$proofSlug'
+      fullPath: '/live/$proofSlug'
+      preLoaderRoute: typeof LiveProofSlugRouteImport
+      parentRoute: typeof LiveRoute
+    }
+    '/plugin_/privacy': {
+      id: '/plugin_/privacy'
+      path: '/plugin/privacy'
+      fullPath: '/plugin/privacy'
+      preLoaderRoute: typeof PluginPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plugin_/support': {
+      id: '/plugin_/support'
+      path: '/plugin/support'
+      fullPath: '/plugin/support'
+      preLoaderRoute: typeof PluginSupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plugin_/terms': {
+      id: '/plugin_/terms'
+      path: '/plugin/terms'
+      fullPath: '/plugin/terms'
+      preLoaderRoute: typeof PluginTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/asset/$symbol': {
+      id: '/_shell/asset/$symbol'
+      path: '/asset/$symbol'
+      fullPath: '/asset/$symbol'
+      preLoaderRoute: typeof ShellAssetSymbolRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/journal/': {
@@ -1124,11 +2707,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellJournalIndexRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/terminal/$symbol': {
-      id: '/_shell/terminal/$symbol'
-      path: '/terminal/$symbol'
-      fullPath: '/terminal/$symbol'
-      preLoaderRoute: typeof ShellTerminalSymbolRouteImport
+    '/_shell/journal/$trade': {
+      id: '/_shell/journal/$trade'
+      path: '/journal/$trade'
+      fullPath: '/journal/$trade'
+      preLoaderRoute: typeof ShellJournalTradeRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/operator-account/$contractId': {
@@ -1138,19 +2721,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellOperatorAccountContractIdRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/journal/$trade': {
-      id: '/_shell/journal/$trade'
-      path: '/journal/$trade'
-      fullPath: '/journal/$trade'
-      preLoaderRoute: typeof ShellJournalTradeRouteImport
+    '/_shell/terminal/': {
+      id: '/_shell/terminal/'
+      path: '/terminal'
+      fullPath: '/terminal/'
+      preLoaderRoute: typeof ShellTerminalIndexRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/asset/$symbol': {
-      id: '/_shell/asset/$symbol'
-      path: '/asset/$symbol'
-      fullPath: '/asset/$symbol'
-      preLoaderRoute: typeof ShellAssetSymbolRouteImport
+    '/_shell/terminal/$symbol': {
+      id: '/_shell/terminal/$symbol'
+      path: '/terminal/$symbol'
+      fullPath: '/terminal/$symbol'
+      preLoaderRoute: typeof ShellTerminalSymbolRouteImport
       parentRoute: typeof ShellRoute
+    }
+    '/api/vc-billing/availability': {
+      id: '/api/vc-billing/availability'
+      path: '/api/vc-billing/availability'
+      fullPath: '/api/vc-billing/availability'
+      preLoaderRoute: typeof ApiVcBillingAvailabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-billing/checkout': {
+      id: '/api/vc-billing/checkout'
+      path: '/api/vc-billing/checkout'
+      fullPath: '/api/vc-billing/checkout'
+      preLoaderRoute: typeof ApiVcBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-billing/membership': {
+      id: '/api/vc-billing/membership'
+      path: '/api/vc-billing/membership'
+      fullPath: '/api/vc-billing/membership'
+      preLoaderRoute: typeof ApiVcBillingMembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-billing/reconcile': {
+      id: '/api/vc-billing/reconcile'
+      path: '/api/vc-billing/reconcile'
+      fullPath: '/api/vc-billing/reconcile'
+      preLoaderRoute: typeof ApiVcBillingReconcileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-billing/status': {
+      id: '/api/vc-billing/status'
+      path: '/api/vc-billing/status'
+      fullPath: '/api/vc-billing/status'
+      preLoaderRoute: typeof ApiVcBillingStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-communications/welcome': {
+      id: '/api/vc-communications/welcome'
+      path: '/api/vc-communications/welcome'
+      fullPath: '/api/vc-communications/welcome'
+      preLoaderRoute: typeof ApiVcCommunicationsWelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/now/create': {
+      id: '/api/payments/now/create'
+      path: '/api/payments/now/create'
+      fullPath: '/api/payments/now/create'
+      preLoaderRoute: typeof ApiPaymentsNowCreateRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/payments/now/ipn': {
       id: '/api/payments/now/ipn'
@@ -1159,11 +2791,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPaymentsNowIpnRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/payments/now/create': {
-      id: '/api/payments/now/create'
-      path: '/api/payments/now/create'
-      fullPath: '/api/payments/now/create'
-      preLoaderRoute: typeof ApiPaymentsNowCreateRouteImport
+    '/api/payments/now/status': {
+      id: '/api/payments/now/status'
+      path: '/api/payments/now/status'
+      fullPath: '/api/payments/now/status'
+      preLoaderRoute: typeof ApiPaymentsNowStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/vc-billing/nowpayments/ipn': {
+      id: '/api/vc-billing/nowpayments/ipn'
+      path: '/api/vc-billing/nowpayments/ipn'
+      fullPath: '/api/vc-billing/nowpayments/ipn'
+      preLoaderRoute: typeof ApiVcBillingNowpaymentsIpnRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1180,14 +2819,15 @@ interface ShellRouteChildren {
   ShellBehaviorMemoryRoute: typeof ShellBehaviorMemoryRoute
   ShellBotsRoute: typeof ShellBotsRoute
   ShellCasebookRoute: typeof ShellCasebookRoute
+  ShellChartsRoute: typeof ShellChartsRoute
   ShellConnectionsRoute: typeof ShellConnectionsRoute
   ShellDiscoverRoute: typeof ShellDiscoverRoute
   ShellEdgeLabRoute: typeof ShellEdgeLabRoute
   ShellEnterpriseContractRoute: typeof ShellEnterpriseContractRoute
   ShellFioRoute: typeof ShellFioRoute
   ShellFlowRoute: typeof ShellFlowRoute
-  ShellGrowthRoute: typeof ShellGrowthRoute
   ShellGodsEyeRoute: typeof ShellGodsEyeRoute
+  ShellGrowthRoute: typeof ShellGrowthRoute
   ShellIntelligenceRoute: typeof ShellIntelligenceRoute
   ShellMarketsRoute: typeof ShellMarketsRoute
   ShellModelsRoute: typeof ShellModelsRoute
@@ -1196,6 +2836,7 @@ interface ShellRouteChildren {
   ShellOperatorExperimentsRoute: typeof ShellOperatorExperimentsRoute
   ShellOperatorPolicyLabRoute: typeof ShellOperatorPolicyLabRoute
   ShellOperatorTodayRoute: typeof ShellOperatorTodayRoute
+  ShellPaperTradingRoute: typeof ShellPaperTradingRoute
   ShellPilotRoute: typeof ShellPilotRoute
   ShellPilotCommercialRoute: typeof ShellPilotCommercialRoute
   ShellPilotReportRoute: typeof ShellPilotReportRoute
@@ -1224,14 +2865,15 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellBehaviorMemoryRoute: ShellBehaviorMemoryRoute,
   ShellBotsRoute: ShellBotsRoute,
   ShellCasebookRoute: ShellCasebookRoute,
+  ShellChartsRoute: ShellChartsRoute,
   ShellConnectionsRoute: ShellConnectionsRoute,
   ShellDiscoverRoute: ShellDiscoverRoute,
   ShellEdgeLabRoute: ShellEdgeLabRoute,
   ShellEnterpriseContractRoute: ShellEnterpriseContractRoute,
   ShellFioRoute: ShellFioRoute,
   ShellFlowRoute: ShellFlowRoute,
-  ShellGrowthRoute: ShellGrowthRoute,
   ShellGodsEyeRoute: ShellGodsEyeRoute,
+  ShellGrowthRoute: ShellGrowthRoute,
   ShellIntelligenceRoute: ShellIntelligenceRoute,
   ShellMarketsRoute: ShellMarketsRoute,
   ShellModelsRoute: ShellModelsRoute,
@@ -1240,6 +2882,7 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellOperatorExperimentsRoute: ShellOperatorExperimentsRoute,
   ShellOperatorPolicyLabRoute: ShellOperatorPolicyLabRoute,
   ShellOperatorTodayRoute: ShellOperatorTodayRoute,
+  ShellPaperTradingRoute: ShellPaperTradingRoute,
   ShellPilotRoute: ShellPilotRoute,
   ShellPilotCommercialRoute: ShellPilotCommercialRoute,
   ShellPilotReportRoute: ShellPilotReportRoute,
@@ -1259,6 +2902,41 @@ const ShellRouteChildren: ShellRouteChildren = {
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
+interface AcademyRouteChildren {
+  AcademyBookRoute: typeof AcademyBookRoute
+  AcademyDiscoveryRoute: typeof AcademyDiscoveryRoute
+  AcademyEvidenceRoute: typeof AcademyEvidenceRoute
+  AcademyFalsificationRoute: typeof AcademyFalsificationRoute
+  AcademyFoundationRoute: typeof AcademyFoundationRoute
+  AcademyProfessionalRoute: typeof AcademyProfessionalRoute
+  AcademyQuantitativeRoute: typeof AcademyQuantitativeRoute
+}
+
+const AcademyRouteChildren: AcademyRouteChildren = {
+  AcademyBookRoute: AcademyBookRoute,
+  AcademyDiscoveryRoute: AcademyDiscoveryRoute,
+  AcademyEvidenceRoute: AcademyEvidenceRoute,
+  AcademyFalsificationRoute: AcademyFalsificationRoute,
+  AcademyFoundationRoute: AcademyFoundationRoute,
+  AcademyProfessionalRoute: AcademyProfessionalRoute,
+  AcademyQuantitativeRoute: AcademyQuantitativeRoute,
+}
+
+const AcademyRouteWithChildren =
+  AcademyRoute._addFileChildren(AcademyRouteChildren)
+
+interface CommunityRouteChildren {
+  CommunityModerationRoute: typeof CommunityModerationRoute
+}
+
+const CommunityRouteChildren: CommunityRouteChildren = {
+  CommunityModerationRoute: CommunityModerationRoute,
+}
+
+const CommunityRouteWithChildren = CommunityRoute._addFileChildren(
+  CommunityRouteChildren,
+)
+
 interface LiveRouteChildren {
   LiveProofSlugRoute: typeof LiveProofSlugRoute
 }
@@ -1269,34 +2947,107 @@ const LiveRouteChildren: LiveRouteChildren = {
 
 const LiveRouteWithChildren = LiveRoute._addFileChildren(LiveRouteChildren)
 
-interface AcademyRouteChildren {
-  AcademyBookRoute: typeof AcademyBookRoute
-}
-
-const AcademyRouteChildren: AcademyRouteChildren = {
-  AcademyBookRoute: AcademyBookRoute,
-}
-
-const AcademyRouteWithChildren = AcademyRoute._addFileChildren(AcademyRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
-  AcademyRoute: AcademyRouteWithChildren,
   IndexRoute: IndexRoute,
   ShellRoute: ShellRouteWithChildren,
+  AcademyRoute: AcademyRouteWithChildren,
+  AlphaFactoryRoute: AlphaFactoryRoute,
   AuthRoute: AuthRoute,
+  BillingRoute: BillingRoute,
+  BillingPolicyRoute: BillingPolicyRoute,
   BotRoute: BotRoute,
+  ChartsBotsRoute: ChartsBotsRoute,
   CheckoutRoute: CheckoutRoute,
   CommandRoute: CommandRoute,
+  CommunityRoute: CommunityRouteWithChildren,
+  DataRoute: DataRoute,
+  ExperienceLabRoute: ExperienceLabRoute,
+  ExploreRoute: ExploreRoute,
+  EyeRoute: EyeRoute,
+  EyeLiteRoute: EyeLiteRoute,
   FaqRoute: FaqRoute,
+  ForwardPaperRoute: ForwardPaperRoute,
+  FrontierRoute: FrontierRoute,
+  HelixPrivateRoute: HelixPrivateRoute,
+  HistoryLabRoute: HistoryLabRoute,
+  IntelligenceWireRoute: IntelligenceWireRoute,
   LiveRoute: LiveRouteWithChildren,
+  LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
   OnboardingRoute: OnboardingRoute,
+  PluginRoute: PluginRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
+  ProofRoute: ProofRoute,
+  RefundPolicyRoute: RefundPolicyRoute,
+  RegisterRoute: RegisterRoute,
+  ResearchDiscoveryRoute: ResearchDiscoveryRoute,
+  ResearchHealthRoute: ResearchHealthRoute,
+  ResearchOpsRoute: ResearchOpsRoute,
+  ResearchProspectiveRoute: ResearchProspectiveRoute,
+  ResearchReplicationRoute: ResearchReplicationRoute,
+  ResearchReviewRoute: ResearchReviewRoute,
+  ResearchTerminalRoute: ResearchTerminalRoute,
+  RiskCheckRoute: RiskCheckRoute,
+  RiskDisclosureRoute: RiskDisclosureRoute,
+  SupportRoute: SupportRoute,
+  SystemStatusRoute: SystemStatusRoute,
+  TelegramRoute: TelegramRoute,
+  TermsRoute: TermsRoute,
+  TonconnectManifestDotjsonRoute: TonconnectManifestDotjsonRoute,
+  VetoAiRoute: VetoAiRoute,
+  VetoChartsRoute: VetoChartsRoute,
   WhyVetoRoute: WhyVetoRoute,
+  ApiChartsDecisionEvidenceRoute: ApiChartsDecisionEvidenceRoute,
+  ApiChartsDerivativesRoute: ApiChartsDerivativesRoute,
+  ApiChartsExchangeRecoveryRoute: ApiChartsExchangeRecoveryRoute,
+  ApiChartsFollowupRoute: ApiChartsFollowupRoute,
+  ApiChartsLiveRoute: ApiChartsLiveRoute,
+  ApiChartsMemoryRoute: ApiChartsMemoryRoute,
+  ApiChartsMemoryAssessRoute: ApiChartsMemoryAssessRoute,
+  ApiChartsMemorySweepRoute: ApiChartsMemorySweepRoute,
+  ApiChartsPerpetualWorkerRoute: ApiChartsPerpetualWorkerRoute,
+  ApiChartsResearchRoute: ApiChartsResearchRoute,
+  ApiChartsServerHealthRoute: ApiChartsServerHealthRoute,
+  ApiChartsSpotAutomationRoute: ApiChartsSpotAutomationRoute,
   ApiContextRoute: ApiContextRoute,
   ApiEntitlementsRoute: ApiEntitlementsRoute,
+  ApiEyeLiteContextRoute: ApiEyeLiteContextRoute,
+  ApiEyeLiteMarketRoute: ApiEyeLiteMarketRoute,
+  ApiFrontierProvenanceRoute: ApiFrontierProvenanceRoute,
+  ApiVetoPublicPipelineHealthRoute: ApiVetoPublicPipelineHealthRoute,
+  ApiVetoPublicReadoutRoute: ApiVetoPublicReadoutRoute,
+  ApiVetoSynapseRoute: ApiVetoSynapseRoute,
+  ApiVetoTelegramRoute: ApiVetoTelegramRoute,
+  ApiVetoTelegramWebhookRoute: ApiVetoTelegramWebhookRoute,
+  FrontierE1bRoute: FrontierE1bRoute,
+  FrontierE2cRoute: FrontierE2cRoute,
+  FrontierE2dRoute: FrontierE2dRoute,
+  FrontierH017Route: FrontierH017Route,
+  PluginPrivacyRoute: PluginPrivacyRoute,
+  PluginSupportRoute: PluginSupportRoute,
+  PluginTermsRoute: PluginTermsRoute,
+  ApiVcBillingAvailabilityRoute: ApiVcBillingAvailabilityRoute,
+  ApiVcBillingCheckoutRoute: ApiVcBillingCheckoutRoute,
+  ApiVcBillingMembershipRoute: ApiVcBillingMembershipRoute,
+  ApiVcBillingReconcileRoute: ApiVcBillingReconcileRoute,
+  ApiVcBillingStatusRoute: ApiVcBillingStatusRoute,
+  ApiVcCommunicationsWelcomeRoute: ApiVcCommunicationsWelcomeRoute,
   ApiPaymentsNowCreateRoute: ApiPaymentsNowCreateRoute,
   ApiPaymentsNowIpnRoute: ApiPaymentsNowIpnRoute,
+  ApiPaymentsNowStatusRoute: ApiPaymentsNowStatusRoute,
+  ApiVcBillingNowpaymentsIpnRoute: ApiVcBillingNowpaymentsIpnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

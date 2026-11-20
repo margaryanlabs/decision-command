@@ -1,0 +1,69 @@
+.tg-shell {
+  --tg-bg: #0a0a0c;
+  --tg-card: #141417;
+  --tg-text: #f5f5f6;
+  --tg-sub: #aaaab2;
+  --tg-edge: #2c2c31;
+  --tg-accent: #681a2b;
+  --tg-chart: #b6b6bf;
+  min-height: 100dvh;
+  width: 100%;
+  margin-inline: auto;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+.tg-shell[data-theme="light"] {
+  --tg-bg: #f5f5f6;
+  --tg-card: #fff;
+  --tg-text: #18181c;
+  --tg-sub: #55555e;
+  --tg-edge: #d9d9de;
+  --tg-chart: #681a2b;
+}
+.tg-shell > * { max-width: 850px; margin: 0 auto 12px; }
+.tg-shell h1 { margin: 0 0 12px; font-size: clamp(25px,6vw,42px); font-weight: 670; letter-spacing: -.03em; line-height: 1.15; }
+.tg-shell h2 { margin: 0 0 8px; font-size: 19px; font-weight: 660; line-height: 1.3; }
+.tg-shell h3 { margin: 0 0 6px; font-size: 15px; font-weight: 640; }
+.tg-shell p { margin: 7px 0; color: var(--tg-sub); overflow-wrap: anywhere; }
+.tg-shell small, .tg-shell time { color: var(--tg-sub); font-size: 12px; }
+.tg-brand { display:flex; gap: 9px; align-items:center; min-height:48px; font-size: 15px; font-weight: 650; }
+.tg-header-actions { display:flex; gap:5px; margin-inline-start:auto; }
+.tg-panel { padding:clamp(15px,4vw,24px); background:var(--tg-card); border:1px solid var(--tg-edge); border-radius:15px; min-width:0; }
+.tg-hero { min-height:235px; display:grid; align-content:center; justify-items:start; gap:10px; }
+.tg-heading,.tg-row,.tg-actions { display:flex; align-items:center; flex-wrap:wrap; gap: 8px 12px; }
+.tg-heading,.tg-row { justify-content:space-between; }
+.tg-row { padding:8px 0; border-bottom:1px solid var(--tg-edge); }
+.tg-nav,.tg-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:8px; }
+.tg-grid > .tg-panel { margin:0; }
+.tg-primary,.tg-control,.tg-nav-button {
+  display:inline-flex; align-items:center; justify-content:center; gap: 6px; min-height:44px;
+  max-width:100%; padding:9px 13px; border:1px solid var(--tg-edge); border-radius:8px;
+  background:transparent; color:var(--tg-text); font-weight:600; cursor:pointer; text-decoration:none;
+}
+.tg-nav-button { justify-content:flex-start; text-align:start; min-height:58px; }
+.tg-primary { background:var(--tg-accent); border-color:var(--tg-accent); color:#f5f5f6; margin:5px 5px 5px 0; }
+.tg-primary:disabled,.tg-control:disabled { opacity:.58; cursor:wait; }
+.tg-shell a:focus-visible,.tg-shell button:focus-visible,.tg-shell input:focus-visible,.tg-shell textarea:focus-visible,.tg-shell select:focus-visible { outline:2px solid var(--tg-chart); outline-offset:2px; }
+.tg-back { display:flex; justify-content:flex-start; margin:0 auto 12px; width:min(100%,850px); border:0; padding-inline:5px; }
+.tg-form { display:grid; gap:12px; max-width:580px; }
+.tg-form label { display:grid; gap:5px; min-width:0; font-weight:550; }
+.tg-form .tg-check { display:flex; align-items:center; gap:9px; min-height:34px; }
+.tg-shell input:not([type="checkbox"]),.tg-shell textarea,.tg-shell select {
+  min-width:0; max-width:100%; min-height:44px; padding:7px 9px; border-radius:8px; border:1px solid var(--tg-edge);
+  background:var(--tg-bg); color:var(--tg-text); font-size:16px; color-scheme:dark;
+}
+.tg-shell[data-theme="light"] :is(input,textarea,select) { color-scheme: light; }
+.tg-shell input[type="checkbox"] { width:17px; height:17px; accent-color:var(--tg-accent); }
+.tg-dl { display:grid; grid-template-columns:1fr auto; gap:8px; }
+.tg-dl dt { color:var(--tg-sub); }
+.tg-dl dd { margin:0; overflow-wrap:anywhere; text-align:end; }
+.tg-preview,.tg-post { padding:12px 0; border-top:1px solid var(--tg-edge); margin:10px 0 0; }
+.tg-preview p { white-space:pre-wrap; }
+.tg-code { display:block; padding:7px 0; overflow-wrap:anywhere; }
+.tg-link-code { font-size:clamp(16px,4vw,23px); font-weight:600; }
+.tg-value { display:block; margin:7px 0; font-size:clamp(24px,7vw,38px); line-height:1.2; }
+.tg-chart { width:100%; display:block; margin:8px 0; }
+.tg-gridline { stroke:var(--tg-edge); fill:none; }
+.tg-market-line { stroke:var(--tg-chart); stroke-width:2; fill:none; vector-effect:non-scaling-stroke; }
+.tg-error { padding:12px; border:1px solid var(--tg-edge); border-radius:8px; }
