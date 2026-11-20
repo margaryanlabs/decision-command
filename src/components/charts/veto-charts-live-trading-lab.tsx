@@ -481,7 +481,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
     <div className="vc-ex-heading"><div><h3>Mainnet · {t(ru,"Только чтение","Read only")}</h3>
      <p>{t(ru,"Подключение реального счёта для проверки доступа.","Connect a real exchange account to verify access.")}</p></div></div>
     {listState==="unavailable"&&<p className="vc-ex-notice" role="status">
-     {t(ru,"Хранилище подключений сейчас недоступно.","The connection vault is currently unavailable.")}
+     {t(ru,"Подключение биржи сейчас недоступно.","Exchange connections are currently unavailable.")}
     </p>}
     <div className="vc-ex-account-list">{CATALOG.filter(entry=>entry.ready).map(entry=>{
      const connection=connections.find(c=>c.venue===entry.id&&c.mode==="live"&&c.status!=="REVOKED");
@@ -601,7 +601,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
     </div><button className="vc-ex-refresh" type="button" disabled={busy||listState==="loading"}
      onClick={()=>void perform(refresh)}><RefreshCw size={15}/> {t(ru,"Обновить","Refresh")}</button></div>
     {listState==="unavailable"?<div className="vc-ex-notice">
-      <AlertCircle size={18}/><span>{t(ru,"Хранилище подключений сейчас не настроено или недоступно. Каталог виден, но подключение заблокировано.",
+      <AlertCircle size={18}/><span>{t(ru,"Площадки можно просмотреть. Добавление подключения сейчас недоступно.",
        "Secure vault is not configured or unavailable. The directory remains visible, but connections are disabled.")}</span></div>:
      listState==="loading"?<div className="vc-ex-placeholder">{t(ru,"Проверяем защищённое хранилище…","Checking encrypted vault…")}</div>:
      readyConnections.length===0?<div className="vc-ex-empty-card"><PlugZap size={25}/>

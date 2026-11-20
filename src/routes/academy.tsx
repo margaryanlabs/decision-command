@@ -141,6 +141,7 @@ export function Academy() {
                 {language==="ru"?"История VETO":language==="hy"?"VETO-ի պատմությունը":"The VETO story"}<BookOpen className="size-4"/>
               </a>
               <a href="#curriculum" className="vi-action">{t.study}<ArrowUpRight className="size-4"/></a>
+              {standalone && <Link to="/onboarding" className="vi-action">{language==="ru"?"Первые шаги в Charts":"Getting started in Charts"}<ArrowRight className="size-4"/></Link>}
             </div>
             <div className="vi-academy-status mt-5 text-xs">{t.status}</div>
           </div>

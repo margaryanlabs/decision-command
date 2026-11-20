@@ -156,18 +156,18 @@ export function VetoChartsMembership(){
      const checkoutPath="/billing?plan="+plan.id+"&cycle="+(helix?"monthly":cycle);
       const next=canCheckout
        ?signedIn?checkoutPath:accountPath+"?returnTo="+encodeURIComponent(checkoutPath)
-       :helix?"/helix-private":accountPath;
+       :helix?"/helix-private":"/support?article=plan-availability";
      const monthlyEquivalent=!helix&&cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
      return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")+(helix?" vc-money-plan-helix":"")} data-veto-helix-tier={helix?"true":undefined}>
       <div className="vc-money-plan-top">{helix?<span><Sparkles size={13}/> VETO / PRIVATE</span>:pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
-      <header><small>{plan.id}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):plan.status}</span></header>
+      <header><small>{plan.id}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):free?plan.status:(ru?"ПРЕДПРОСМОТР":"PREVIEW")}</span></header>
       <h3 id={helix?"vc-money-helix-title":undefined}>{plan.name}</h3><p>{plan.description}</p>{helix&&<svg className="vc-helix-plan-art" viewBox="0 0 320 74" aria-hidden="true" focusable="false"><path className="vc-helix-wave vc-helix-wave-one" d="M0 37 C40 -7 80 -7 120 37 S200 81 240 37 S280 -7 320 37"/><path className="vc-helix-wave vc-helix-wave-two" d="M0 37 C40 81 80 81 120 37 S200 -7 240 37 S280 81 320 37"/><path className="vc-helix-wave-fine" d="M20 37 H300"/></svg>}
       <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{helix||cycle==="monthly"?t.perMonth:t.perYear}</span></div>
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-      <a className="vc-money-plan-button" href={free?"/veto-charts":next}>
-       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):t.paidCta}
+      <a className="vc-money-plan-button" data-vc-plan-preview={!free&&!canCheckout} href={free?"/veto-charts":next}>
+       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):(ru?"Узнать о доступности":"Check availability")}
        <ArrowRight size={16}/></a>
       <div className="vc-money-plan-note"><LockKeyhole size={13}/>
        {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):helix?(ru?"Отдельный план · помесячно":"Dedicated monthly plan"):t.paidNote}</div>

@@ -291,7 +291,7 @@ export function VetoMarketPicker({
                 <span className="v43-row-copy">
                   <strong>{market.base} {!market.dex && <em>/ {market.quote}</em>}</strong>
                   <small>{market.dex
-                    ? `${className(market, ru)} · HIP-3 ${market.dex} · PERP`
+                    ? `${className(market, ru)} · HIP-3 ${market.dex.toUpperCase()} · ${ru?"БЕССРОЧНЫЙ":"PERPETUAL"}`
                     : `${market.kind === "spot" ? "SPOT" : "PERP"} · ${market.venue}`}</small>
                 </span>
                 {market.coin === coin && <Check size={17} className="v43-selected-check" aria-label={ru ? "Выбран" : "Selected"}/>}

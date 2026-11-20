@@ -44,7 +44,7 @@ export function VetoEyeLitePage() {
       </div>
     </header>
     <main id="veto-eye-lite-main" className="vel-main">
-      <div className="vel-intro vi-product-masthead">
+      <div className="vel-intro vi-product-masthead vi-customer-compact">
         <div className="vel-copy">
           <div className="vel-kicker"><span aria-hidden="true" className="vel-kicker-dot"/> {ru?"Глобальная аналитика":"Global intelligence"}</div>
           <h1>VETO Eye Lite</h1>
@@ -61,8 +61,8 @@ export function VetoEyeLitePage() {
       <nav className="vi-eye-index" aria-label={ru?"Разделы Eye Lite":"Eye Lite sections"}>
         <a href="#eye-market">{ru?"Рынок":"Market overview"}</a>
         <a href="#eye-impact">{ru?"Влияние и риски":"Impact & risk"}</a>
-        <a href="#eye-global">{ru?"Глобальная карта":"Global map"}</a>
         <a href="#eye-lite-context">{ru?"Новости и источники":"News & sources"}</a>
+        <a href="#eye-global">{ru?"Глобальная карта":"Global map"}</a>
       </nav>
       <section id="eye-market" className="vi-eye-section">
         <VetoEyeMarketBar report={marketReport} ru={ru} selected={selectedMarket} onSelect={setSelectedMarket}
@@ -72,6 +72,8 @@ export function VetoEyeLitePage() {
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport}
           selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews}/>
       </section>
+      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
+        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <section id="eye-global" className="vi-eye-section">
         <div className="vel-world-frame">
           <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
@@ -79,8 +81,6 @@ export function VetoEyeLitePage() {
             marketReport={marketReport} selectedMarket={selectedMarket}/>
         </div>
       </section>
-      <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
-        selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
       <div className="vel-research-footer">
         <div>
           <span>{ru?"КАК ЧИТАТЬ КАРТУ":"HOW TO READ THE MAP"}</span>

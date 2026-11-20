@@ -196,8 +196,8 @@ export function VetoChartsLanding(){
           <h1 id="vc86-main-heading"><span>{t.lead}</span><span>{t.challenge}</span><em>{t.leadAccent}</em></h1>
           <p className="vc86-intro">{t.intro}</p>
           <div className="vc86-actions vc92-actions">
-            <a href="#workflow" className="vc86-cta-primary">{ru?"Изучить платформу":"Explore Platform"}<ArrowRight size={19}/></a>
-            <Link to="/veto-charts" className="vc86-cta-secondary">{ru?"Открыть графики":"Open Charts"}<ArrowUpRight size={19}/></Link>
+            <Link to="/veto-charts" className="vc86-cta-primary">{ru?"Открыть графики":"Open Charts"}<ArrowUpRight size={19}/></Link>
+            <a href="#workflow" className="vc86-cta-secondary">{ru?"Как это работает":"How it works"}<ArrowRight size={19}/></a>
           </div>
           <div className="vi-hero-field" aria-hidden="true"><VetoProductArt kind="field"/></div>
         </div>

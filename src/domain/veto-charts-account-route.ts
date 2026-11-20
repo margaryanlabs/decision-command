@@ -45,8 +45,8 @@ export function accountHref(view:ChartsAccountTab,run?:string|null,botMode:Chart
  if(view==="bots"&&botMode==="live")query.set("mode","live");
  return "/account"+(query.size?"?"+query.toString():"");
 }
-/** Only explicit account tabs and exact monthly/annual billing SKUs may be
- * navigated to following OTP. This must never become an open redirect.
+/** OTP returns only to explicit account tabs, billing SKUs and the support inbox.
+ * Restrict the destination to the same site and approved query parameters.
  * The billing route independently checks server readiness, auth and entitlements.
  */
 export function safeAuthReturn(pathname:string,search:string):string{
@@ -59,6 +59,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
      return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search));
+    if (target.pathname === "/support" && target.search === "?view=requests") return "/support?view=requests";
     if(target.pathname==="/billing"){
      const plans=target.searchParams.getAll("plan");
      const cycles=target.searchParams.getAll("cycle");

@@ -605,13 +605,16 @@ export function VetoChartsCanvas({
                   priority: item.priority.score,
                 }]
               : item.kind === "fibonacci"
-                ? result.fibonacci.map((fib, index) => ({
+                ? result.fibonacci.flatMap((fib, index) => {
+                  const selectedMiddle = selectedId === item.id && index === Math.floor(result.fibonacci.length / 2);
+                  if (mobile && !selectedMiddle) return [];
+                  return [{
                     id: item.id + ":fib:" + fib.ratio,
                     idealY: g.y(fib.price) - 4,
-                    selected: selectedId === item.id &&
-                      index === Math.floor(result.fibonacci.length / 2),
+                    selected: selectedMiddle,
                     priority: item.priority.score - 100,
-                  }))
+                  }];
+                })
                 : [],
           ),
            ],

@@ -1,3 +1,4 @@
+import { VetoSupportCenter } from "@/components/charts/support/veto-support-center";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { HelpCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
@@ -7,7 +8,7 @@ export const Route = createFileRoute("/faq")({
     { title: "FAQ — VETO" },
     { name: "description", content: "Straight answers about what VETO is, what it is not, how setup works and what buyers get." },
   ]}),
-  component: FaqPage,
+  component: import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? () => <VetoSupportCenter view="faq"/> : FaqPage,
 });
 
 const faqs = [

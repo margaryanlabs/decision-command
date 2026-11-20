@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, Menu, UserRound, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LifeBuoy, Menu, UserRound, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import "./veto-charts-global-nav.css";
@@ -20,10 +20,11 @@ export function VetoChartsGlobalNav() {
     ["/helix-private", "HELIX Private", "HELIX"],
     ["/academy", ru ? "Академия" : "Academy", ru ? "Академия" : "Academy"],
     ["/community", ru ? "Сообщество" : "Community", ru ? "Сообщество" : "Community"],
+    ["/support", ru ? "Помощь" : "Help", ru ? "Помощь" : "Help"],
     ["/pricing", ru ? "Тарифы" : "Pricing", ru ? "Тарифы" : "Pricing"],
   ] as const;
   const activeRoute = labels.find(([to]) => pathname === to || pathname.startsWith(to + "/"));
-  const activations = pathname === "/billing" || pathname.startsWith("/billing/") ? "/pricing" : activeRoute?.[0];
+  const activations = pathname === "/faq" ? "/support" : pathname === "/billing" || pathname.startsWith("/billing/") ? "/pricing" : activeRoute?.[0];
   const accountActive = ["/account", "/login", "/signup", "/register"].includes(pathname.replace(/\/$/, ""));
   const menuTitle = ru ? "Разделы платформы" : "Platform navigation";
 
@@ -76,6 +77,8 @@ export function VetoChartsGlobalNav() {
             aria-current={activations === to ? "page" : undefined}>{shortName}</a>)}
       </nav>
       <div className="vc-global-nav__actions">
+        <Link to="/support" className="vc-global-nav__help" aria-label={ru ? "Помощь VETO" : "VETO help"}
+          aria-current={activations === "/support" ? "page" : undefined}><LifeBuoy size={18}/></Link>
         <button type="button" ref={trigger} className="vi-nav-menu" aria-haspopup="dialog"
           aria-controls="veto-platform-menu" aria-expanded="false" aria-label={menuTitle} onClick={openMenu}>
           <span>{ru ? "Ещё" : "More"} <ChevronDown size={14}/></span><Menu size={20} />
