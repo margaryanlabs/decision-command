@@ -5,7 +5,8 @@ export const Route=createFileRoute("/api/vc-billing/availability")({
  server:{handlers:{
   GET:async()=>{
    const ready=chartsBillingEnabled()&&await chartsStorageReady();
-   return billingJSON({ok:true,ready,plans:ready?["PLUS","PRO",...(chartsHelixCheckoutEnabled()?["HELIX"]:[])]:[],recurring:false});
+   const helixReady=ready&&await chartsHelixCheckoutEnabled();
+   return billingJSON({ok:true,ready,plans:ready?["PLUS","PRO",...(helixReady?["HELIX"]:[])]:[],recurring:false});
   },
  }},
 });
