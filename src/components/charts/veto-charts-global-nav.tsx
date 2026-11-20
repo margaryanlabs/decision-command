@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronDown, LifeBuoy, Menu, UserRound, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoAppearanceToggle } from "@/components/system/veto-appearance-toggle";
 import "./veto-charts-global-nav.css";
 import "./veto-platform.css";
@@ -9,6 +10,7 @@ import "./veto-platform.css";
 export function VetoChartsGlobalNav() {
   const { locale, setLocale } = useI18n();
   const ru = locale === "ru";
+  const hrefFor = (href: string) => localizedPublicHref(href, ru ? "ru" : "en");
   const router = useRouter();
   const pathname = useRouterState({ select: state => state.location.pathname });
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,7 +48,7 @@ export function VetoChartsGlobalNav() {
     if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     // Replace the drawer's history entry so Back returns to the previous page.
-    if (href === pathname) closeMenu();
+    if (href === router.history.location.href) closeMenu();
     else {
       closeMenu(false);
       router.history.replace(href);
@@ -73,7 +75,7 @@ export function VetoChartsGlobalNav() {
       <span className="vi-nav-context">{activeRoute?.[1] ?? (accountActive ? (ru ? "Кабинет" : "Account") : "")}</span>
       <nav className="vc-global-nav__links" aria-label={menuTitle}>
         {labels.slice(0, 5).map(([to, name, shortName]) =>
-          <a key={to} href={to} className="vc-global-nav__link" aria-label={name}
+          <a key={to} href={hrefFor(to)} className="vc-global-nav__link" aria-label={name}
             aria-current={activations === to ? "page" : undefined}>{shortName}</a>)}
       </nav>
       <div className="vc-global-nav__actions">
@@ -98,14 +100,17 @@ export function VetoChartsGlobalNav() {
           <button type="button" className="vi-nav-menu vi-nav-menu-close" onClick={() => closeMenu()} aria-label={ru ? "Закрыть" : "Close"}><X size={20}/></button>
         </div>
         <nav aria-label={menuTitle}>
-          {labels.map(([to, name]) => <a key={to} href={to}
-            aria-current={activations === to ? "page" : undefined} onClick={event => openDestination(event, to)}>
+          {labels.map(([to, name]) => <a key={to} href={hrefFor(to)}
+            aria-current={activations === to ? "page" : undefined} onClick={event => openDestination(event, hrefFor(to))}>
             {name}<ArrowUpRight size={16} aria-hidden="true"/>
           </a>)}
         </nav>
         <div className="vi-nav-preferences">
           <button type="button" aria-label={ru ? "Switch to English" : "Переключить на русский"}
-            onClick={() => setLocale(ru ? "en" : "ru")}>{ru ? "RU · English" : "EN · Русский"}</button>
+            onClick={() => {
+              closeMenu(false);
+              setLocale(ru ? "en" : "ru");
+            }}>{ru ? "EN · English" : "RU · Русский"}</button>
           <VetoAppearanceToggle/>
         </div>
       </div>

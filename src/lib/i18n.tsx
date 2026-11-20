@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Locale =
   | "en"
@@ -152,23 +152,31 @@ function inferBrowserLocale(): Locale {
   return "en";
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+export function I18nProvider({ children, urlLocale, documentLocale, onLocaleChange }: {
+  children: ReactNode;
+  urlLocale?: Locale | undefined;
+  documentLocale?: Locale | "hy" | undefined;
+  onLocaleChange?: ((locale: Locale) => void) | undefined;
+}) {
+  const [preferredLocale, setLocaleState] = useState<Locale>("en");
+  const locale = urlLocale ?? preferredLocale;
+  const htmlLocale = documentLocale ?? locale;
   useEffect(() => {
     const stored = window.localStorage.getItem("veto-locale");
     setLocaleState(isLocale(stored) ? stored : inferBrowserLocale());
   }, []);
   useEffect(() => {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = htmlLocale;
     document.documentElement.dir = localeDirection(locale);
-  }, [locale]);
-  const setLocale = (next: Locale) => {
+  }, [htmlLocale, locale]);
+  const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem("veto-locale", next);
-  };
+    try { window.localStorage.setItem("veto-locale", next); } catch { /* Optional persistence. */ }
+    onLocaleChange?.(next);
+  }, [onLocaleChange]);
   const value = useMemo(
     () => ({ locale, setLocale, t: (key: string) => DICT[key]?.[locale] ?? DICT[key]?.en ?? key }),
-    [locale],
+    [locale, setLocale],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

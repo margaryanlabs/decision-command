@@ -13,7 +13,7 @@ export const Route = createFileRoute("/support")({
       article: typeof article === "string" && /^[a-z-]{1,40}$/.test(article) ? article : undefined,
     };
   },
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "VETO Assist — Help & Contact" },
       { name: "description", content: "Documentation, account help and customer support for VETO Charts." },

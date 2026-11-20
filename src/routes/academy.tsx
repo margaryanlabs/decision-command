@@ -20,7 +20,7 @@ import { ACADEMY_LAB_IDS, getAcademyLabMilestones, saveAcademyLabMilestones, tog
 import { ACADEMY_LANGUAGES, type AcademyLanguage, useAcademyLanguage } from "@/lib/academy-language";
 
 export const Route = createFileRoute("/academy")({
-  head: () => ({ meta: [
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "VETO Academy — Real Trading | Finance Without Illusions" },
     { name: "description", content: "A free, evidence-led introduction to crypto trading, finance and risk. No guaranteed profits, no trading hype." },
   ] }),

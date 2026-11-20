@@ -4,7 +4,7 @@ import { HelpCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 
 export const Route = createFileRoute("/faq")({
-  head: () => ({ meta: [
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "FAQ — VETO" },
     { name: "description", content: "Straight answers about what VETO is, what it is not, how setup works and what buyers get." },
   ]}),

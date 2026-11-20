@@ -7,6 +7,7 @@ import {availableChartsStorefrontPlans,parseChartsCheckoutAvailability,
  type EnabledChartsCheckoutPlan} from "@/domain/veto-charts-billing-availability";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import "./veto-charts-membership.css";
 import "./veto-charts-membership-brand.css";
 
@@ -28,8 +29,8 @@ const C:Record<"ru"|"en",Copy>={
   includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Открыть кабинет",paidNote:"Оплата недоступна",
   plans:[
    {id:"FREE",name:"Free",description:"Первое знакомство с VETO",features:["Открытые графики и рыночные данные","Публичные исследования и Academy","Базовый контекст рынка","Демо-возможности по мере готовности"],status:"ДОСТУПЕН"},
-   {id:"PLUS",name:"Plus",description:"Исследования с системой",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"PLUS"},
-   {id:"PRO",name:"Pro",description:"Полный цикл проверки решений",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","VETO Bot и торговый журнал"],status:"PRO"},
+   {id:"PLUS",name:"Plus",description:"Сохраняйте сценарии, обоснование и лимиты риска",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"PLUS"},
+   {id:"PRO",name:"Pro",description:"Проверяйте стратегии и сравнивайте результаты Paper",features:["Всё из Plus","AI Context и Challenge Engine","Strategy Lab и глубокий анализ","VETO Bot и торговый журнал"],status:"PRO"},
     {id:"HELIX",name:"HELIX Bot",description:"Интеллектуальный торговый бот VETO",features:["HELIX Command Center","Адаптивный анализ рынка","Risk Mandate и управление капиталом","Биржевые подключения и история решений"],status:"PRIVATE"},
   ],
   compareTitle:"Понятно, за что платишь.",
@@ -61,8 +62,8 @@ const C:Record<"ru"|"en",Copy>={
   includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Open account",paidNote:"Checkout unavailable",
   plans:[
    {id:"FREE",name:"Free",description:"Get to know VETO",features:["Open charts and market data","Public research and Academy","Basic market context","Demo tools as available"],status:"AVAILABLE"},
-   {id:"PLUS",name:"Plus",description:"Research with structure",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLUS"},
-   {id:"PRO",name:"Pro",description:"The full decision workflow",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","VETO Bot and trading journal"],status:"PRO"},
+   {id:"PLUS",name:"Plus",description:"Save scenarios, decision evidence and risk limits",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLUS"},
+   {id:"PRO",name:"Pro",description:"Test strategies and compare Paper results",features:["Everything in Plus","AI Context and Challenge Engine","Strategy Lab and deeper research","VETO Bot and trading journal"],status:"PRO"},
     {id:"HELIX",name:"HELIX Bot",description:"VETO intelligent trading bot",features:["HELIX Command Center","Adaptive market intelligence","Risk Mandate and capital controls","Exchange connections and decision history"],status:"PRIVATE"},
   ],
   compareTitle:"Know what you're paying for.",
@@ -159,14 +160,14 @@ export function VetoChartsMembership(){
        :helix?"/helix-private":"/support?article=plan-availability";
      const monthlyEquivalent=!helix&&cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
      return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")+(helix?" vc-money-plan-helix":"")} data-veto-helix-tier={helix?"true":undefined}>
-      <div className="vc-money-plan-top">{helix?<span><Sparkles size={13}/> VETO / PRIVATE</span>:pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
+      <div className="vc-money-plan-top">{helix?<span><Sparkles size={13}/> {ru?"ОТДЕЛЬНАЯ ПОДПИСКА":"SEPARATE MEMBERSHIP"}</span>:pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
       <header><small>{plan.id}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):free?plan.status:(ru?"ПРЕДПРОСМОТР":"PREVIEW")}</span></header>
       <h3 id={helix?"vc-money-helix-title":undefined}>{plan.name}</h3><p>{plan.description}</p>{helix&&<svg className="vc-helix-plan-art" viewBox="0 0 320 74" aria-hidden="true" focusable="false"><path className="vc-helix-wave vc-helix-wave-one" d="M0 37 C40 -7 80 -7 120 37 S200 81 240 37 S280 -7 320 37"/><path className="vc-helix-wave vc-helix-wave-two" d="M0 37 C40 81 80 81 120 37 S200 -7 240 37 S280 81 320 37"/><path className="vc-helix-wave-fine" d="M20 37 H300"/></svg>}
       <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{helix||cycle==="monthly"?t.perMonth:t.perYear}</span></div>
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
-      <a className="vc-money-plan-button" data-vc-plan-preview={!free&&!canCheckout} href={free?"/veto-charts":next}>
+      <a className="vc-money-plan-button" data-vc-plan-preview={!free&&!canCheckout} href={localizedPublicHref(free?"/veto-charts":next, locale)}>
        {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):(ru?"Узнать о доступности":"Check availability")}
        <ArrowRight size={16}/></a>
       <div className="vc-money-plan-note"><LockKeyhole size={13}/>

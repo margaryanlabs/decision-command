@@ -1,9 +1,8 @@
 import { VetoProductArt } from "@/components/charts/veto-product-art";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {useI18n} from "@/lib/i18n";
 import { ArrowLeft, ArrowUpRight, ChartCandlestick, Globe2, ShieldCheck } from "lucide-react";
-import { VetoWorldEye } from "@/components/world/veto-world-eye";
 import { useVetoEyeLiveContext, VetoEyeContextBoard } from "./veto-eye-lite-context";
 import { useEyeLiteMarketReport,VetoEyeMarketBar } from "./veto-eye-market-lens";
 import type { EyeMarketSymbol } from "@/domain/eye-lite-market";
@@ -17,11 +16,29 @@ import "./veto-eye-market-directory.css";
 import "./veto-eye-carbon.css";
 import "./veto-eye-v161-neutral.css";
 
+const VetoWorldEye = lazy(() => import("@/components/world/veto-world-eye").then(module => ({ default: module.VetoWorldEye })));
+
 /** A read-only Charts product room, not the institutional Intelligence terminal. */
 export function VetoEyeLitePage() {
   const {locale,setLocale}=useI18n();
   const ru=locale==="ru";
   const [selectedNewsId,setSelectedNewsId]=useState("");
+  const [showMap, setShowMap] = useState(false);
+  const map = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (showMap || !map.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShowMap(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setShowMap(true);
+      observer.disconnect();
+    }, { rootMargin: "240px" });
+    observer.observe(map.current);
+    return () => observer.disconnect();
+  }, [showMap]);
   const [selectedMarket,setSelectedMarket]=useState<EyeMarketSymbol>("BTC");
   const {report:marketReport,state:marketState,reload:reloadMarket}=useEyeLiteMarketReport(selectedMarket);
   const {data:liveContext,state:liveState,reload}=useVetoEyeLiveContext();
@@ -70,15 +87,22 @@ export function VetoEyeLitePage() {
       </section>
       <section id="eye-impact" className="vi-eye-section">
         <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport}
-          selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews}/>
+          selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews} snapshotState={liveState}/>
       </section>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}
         selectedNewsId={selectedNewsId} onNewsSelect={setSelectedNewsId}/>
-      <section id="eye-global" className="vi-eye-section">
+      <section id="eye-global" ref={map} className="vi-eye-section" aria-labelledby="eye-globe-title">
+        <h2 id="eye-globe-title" className="sr-only">{ru ? "Глобальная карта" : "Global map"}</h2>
         <div className="vel-world-frame">
-          <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
-            context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
-            marketReport={marketReport} selectedMarket={selectedMarket}/>
+          {showMap ? <Suspense fallback={<p className="vel-world-placeholder" role="status">{ru ? "Загрузка карты…" : "Loading map…"}</p>}>
+            <VetoWorldEye ru={ru} symbol={selectedMarket} decisionCurrent={false} decisionLabel="" publicMode liteMode
+              context={liveContext} contextReady={liveState==="ready"} onContextInspect={inspectNews}
+              marketReport={marketReport} selectedMarket={selectedMarket}/>
+          </Suspense> : <div className="vel-world-placeholder">
+            <button type="button" className="vi-action" onClick={() => setShowMap(true)}>
+              <Globe2 size={16} aria-hidden="true"/>{ru ? "Загрузить глобальную карту" : "Load global map"}
+            </button>
+          </div>}
         </div>
       </section>
       <div className="vel-research-footer">

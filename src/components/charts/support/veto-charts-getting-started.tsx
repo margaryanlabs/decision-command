@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, ChartCandlestick, FlaskConical } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import "./veto-support-center.css";
 
 const storageKey = "veto-charts-getting-started-v1";
@@ -50,9 +51,9 @@ export function VetoChartsGettingStarted() {
       </div>
       <ol className="vc-help-guide-grid">{steps.map(({ id, href, icon: Icon, [lang]: [title, body, action] }) => <li key={id} className="vc-help-contact">
         <Icon size={21} aria-hidden="true"/><h2>{title}</h2><p>{body}</p>
-        <a className="vc-help-action" onClick={() => update([...new Set([...visited, id])])} href={href}>{action}<ArrowRight size={15}/></a>
+        <a className="vc-help-action" onClick={() => update([...new Set([...visited, id])])} href={localizedPublicHref(href, lang)}>{action}<ArrowRight size={15}/></a>
       </li>)}</ol>
-      <footer className="vc-help-footer"><a href="/support">{ru ? "Открыть VETO Assist" : "Open VETO Assist"}</a></footer>
+      <footer className="vc-help-footer"><a href={localizedPublicHref("/support", lang)}>{ru ? "Открыть VETO Assist" : "Open VETO Assist"}</a></footer>
     </div>
   </main>;
 }

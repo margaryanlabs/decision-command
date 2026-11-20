@@ -409,3 +409,32 @@ html[data-veto-charts-glass="true"] .vc-money .vc-money-plan-pro{
 :root[data-veto-appearance="light"] .vc-money .vc-money-plan h3,
 :root[data-veto-appearance="light"] .vc-money .vc-money-plan strong { color: var(--vi-text); }
 :root[data-veto-appearance="light"] .vc-money .vc-money-plan-helix .vc-money-plan-button { color: #fff; }
+
+.vc-money .vc-money-plan-helix {
+  grid-column: 1 / -1;
+  border-top: 2px solid #681a2b;
+}
+@media (min-width: 820px) {
+  .vc-money .vc-money-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vc-money .vc-money-plan-helix {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(18px, 5vw, 64px);
+    align-items: start;
+  }
+  .vc-money .vc-money-plan-helix > :is(.vc-money-price, .vc-money-equivalent, .vc-money-plan-top, header, h3, p, svg) { grid-column: 1; }
+  .vc-money .vc-money-plan-helix .vc-money-includes { grid-area: 2 / 2; }
+  .vc-money .vc-money-plan-helix ul { grid-area: 3 / 2 / span 4; }
+  .vc-money .vc-money-plan-helix .vc-money-rule { display: none; }
+  .vc-money .vc-money-plan-helix .vc-money-plan-button { grid-area: 7 / 2; }
+  .vc-money .vc-money-plan-helix .vc-money-plan-note { grid-area: 8 / 2; }
+}
+@media (max-width: 600px) {
+  .vc-money .vi-pricing-intro.vi-product-masthead {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 20px;
+    margin-block-end: 8px;
+  }
+  .vc-money .vi-pricing-intro .vi-product-art { display: none; }
+  .vc-money .vc-money-pricing { padding-block-start: 12px; }
+}

@@ -141,7 +141,10 @@ export function VetoTerminalMarket({
         <summary aria-label={(ru ? "Сведения об источнике данных: " : "Data source receipt: ") + receiptState}
           title={receiptState}>
           <i aria-hidden="true"/>
-          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small>{observed}</small></span>
+          <span><strong aria-live="polite">{ru ? receiptState : state}</strong><small className="vc-terminal-observation">
+            <b>{selectedMarket?.venue ?? (symbol.startsWith("BINANCE:") ? "Binance" : "Hyperliquid")}</b>
+            <span aria-hidden="true">·</span>{observed}
+          </small></span>
           <small className="v28-source-tag" aria-hidden="true">
             {receipt.state === "error" ? "ERR" :
               receipt.state === "stale" ? "OLD" :
