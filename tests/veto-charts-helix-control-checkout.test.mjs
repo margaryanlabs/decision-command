@@ -3,7 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import {
-  beginChartsPayment, chartsBillingEnabled, chartsControlCheckoutAvailable,
+  beginChartsPayment, chartsBillingEnabled, chartsControlCheckoutAvailable, chartsOwnerOrder,
   chartsReconciliationEnabled, CHARTS_SUPABASE_URL, verifiedChartsIpn,
 } from "../src/lib/veto-charts-billing.server.ts";
 
@@ -41,6 +41,8 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     VETO_CHARTS_NOWPAYMENTS_API_KEY: "fixture-merchant-key-not-real",
     VETO_CHARTS_NOWPAYMENTS_IPN_SECRET: ipnSecret,
     VETO_CHARTS_PAYMENTS_ENABLED: "false",
+    VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED: "false",
+    VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED: "false",
     VETO_CHARTS_SELLER_POLICY_APPROVED: "",
     VETO_CHARTS_SELLER_LEGAL_NAME: "",
     VETO_CHARTS_SELLER_COUNTRY: "",
@@ -100,7 +102,8 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
       const invoice = JSON.parse(init.body);
       invoiceRequests.push(invoice);
       return Response.json({ ...receipt, order_id: invoice.order_id, payment_id: invoice.order_id === orderId ? paymentId : "14900002", payment_status: "waiting",
-        price_amount: price, pay_address: "fixture-never-a-real-wallet" });
+        price_amount: invoice.price_amount, pay_amount: String(invoice.price_amount + 0.2),
+        pay_address: "fixture-never-a-real-wallet" });
     }
     assert.equal(url.origin, CHARTS_SUPABASE_URL);
     const headers = new Headers(init.headers);
@@ -201,6 +204,11 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
   assert.equal(invoiceRequests[0].ipn_callback_url, "https://vetointelligence.com/api/vc-billing/nowpayments/ipn");
   assert.equal((await beginChartsPayment(request)).reused, true);
   assert.equal(invoiceRequests.length, 1);
+  orders.get(orderId).status = "confirming";
+  assert.equal((await chartsOwnerOrder(owner, orderId)).payAddress, null);
+  assert.equal((await chartsOwnerOrder(owner, orderId)).payAmount, null);
+  assert.equal(await chartsOwnerOrder(other, orderId), null);
+  orders.get(orderId).status = "waiting";
 
   process.env[enableControl] = "false";
   process.env[certDelivery] = "false";
@@ -258,12 +266,32 @@ for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${pri
     assert.deepEqual(publicOffer.buyerCountries, ["AM"]);
     assert.equal(publicOffer.policyRevision, "charts-billing-v1");
     assert.equal(publicOffer.seller.address, null);
+    process.env.VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED = "true";
+    process.env[certDelivery] = "false";
+    assert.deepEqual((await (await getAvailability()).json()).plans, ["PLUS", "PRO"]);
+    process.env[certDelivery] = "true";
+    paperReady = false;
+    assert.deepEqual((await (await getAvailability()).json()).plans, ["PLUS", "PRO"]);
+    paperReady = true;
+    assert.deepEqual((await (await getAvailability()).json()).plans, ["PLUS", "PRO", "HELIX"]);
+    process.env.VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED = "true";
+    const pilotOffer = await (await getAvailability(ownerAuthorization)).json();
+    assert.deepEqual(pilotOffer.plans, ["HELIX"], "retained Plus/Pro settings cannot hide the owner HELIX pilot");
+    assert.equal(pilotOffer.controlCycle, "monthly");
+    assert.equal(pilotOffer.policyRevision, undefined);
+    process.env.VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED = "false";
     await assert.rejects(beginChartsPayment({...request,userId:other}), /BILLING_POLICY_ACCEPTANCE_REQUIRED/);
     await assert.rejects(beginChartsPayment({...request,userId:other,policyRevision:"charts-billing-v1",buyerCountry:"US"}), /BUYER_COUNTRY_NOT_AVAILABLE/);
     assert.equal(invoiceRequests.length, 1);
     const paidOrder = await beginChartsPayment({...request,userId:other,policyRevision:"charts-billing-v1",buyerCountry:"AM"});
     assert.equal(orders.get(paidOrder.orderId).buyer_country, "AM");
     assert.equal(orders.get(paidOrder.orderId).billing_policy_revision, "charts-billing-v1");
+    const newHelixBuyer={userId:randomUUID(),plan:"HELIX",payCurrency:"usdttrc20",
+      policyRevision:"charts-billing-v1",buyerCountry:"AM"};
+    await assert.rejects(beginChartsPayment({...newHelixBuyer,cycle:"annual"}), /HELIX_NOT_LAUNCHED/);
+    const helixOrder=await beginChartsPayment({...newHelixBuyer,cycle:"monthly"});
+    assert.equal(helixOrder.amountUsdCents,14900);
+    assert.equal(invoiceRequests.at(-1).order_description,"HELIX Private monthly");
     process.env.VETO_CHARTS_PUBLIC_SALE_PLANS = "PLUS,RESEARCH";
     assert.deepEqual((await (await getAvailability()).json()).plans, []);
   }

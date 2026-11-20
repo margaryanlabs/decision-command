@@ -65,13 +65,12 @@ test("HELIX cannot be charged from general Charts merchant alone",()=>{
  const route=source("../src/routes/api.vc-billing.checkout.ts");
  const availability=source("../src/routes/api.vc-billing.availability.ts");
  assert.match(bill,/chartsHelixCheckoutEnabled\(\)/);
- assert.match(bill,/HELIX_MEMBERSHIP_PROPOSAL\.checkoutEnabled/);
- assert.match(bill,/HELIX_MEMBERSHIP_PROPOSAL\.paymentProviderIntegrated/);
+ assert.doesNotMatch(bill,/HELIX_MEMBERSHIP_PROPOSAL\.(checkoutEnabled|paymentProviderIntegrated)/);
  assert.match(bill,/VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED/);
  assert.match(bill,/VETO_CHARTS_HELIX_DELIVERY_CERTIFIED/);
  assert.match(bill,/HELIX_NOT_LAUNCHED/);
  assert.match(route,/plan!=="HELIX"/);
- assert.match(bill,/await db\(\)\.rpc\("vc_billing_helix_checkout_ready"\)/);
+ assert.match(bill,/client\.rpc\("vc_billing_helix_checkout_ready"\)/);
  assert.match(bill,/await chartsHelixCheckoutEnabled\(\)/);
  assert.match(availability,/await chartsPublicCheckoutPlans\(\)/);
 });

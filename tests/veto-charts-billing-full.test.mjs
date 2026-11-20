@@ -190,7 +190,8 @@ test("gateway outages never revoke paid access or fabricate a FREE downgrade",()
  assert.match(dashboard,/This does not mean your paid access was revoked/);
  assert.match(dashboard,/A verified membership remains valid through its listed date/);
  assert.match(dashboard,/cancel_at_period_end/);
- assert.match(dashboard,/cancelled.ok!==true/);
+ assert.match(dashboard,/updated.ok!==true/);
+ assert.match(dashboard,/resume_manual_renewal/);
  assert.ok(dashboard.includes('m?.tier!=="RESEARCH"'));
 });
 
@@ -204,7 +205,7 @@ test("Billing status stays owner-bound and read-only when new payment acceptance
  assert.match(status,/chartsOwnerOrder\(owner\.id,ids\[0\]!\)/);
  assert.match(status,/plus\|pro\|research\|helix/);
  assert.match(server,/\.eq\("order_id",orderId\)\.eq\("user_id",userId\)/);
- assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
  assert.match(checkout,/if\(force&&!finalStates\.has\(order\.status\)\)await api\("\/api\/vc-billing\/reconcile"/);
 });
 test("New checkout waits for verified owner pending-order recovery",()=>{
@@ -297,7 +298,7 @@ test("checkout merchant readiness expires and final orders can be retried safely
  assert.match(checkout,/\["failed","expired","refunded"\]\.includes\(order\.status\)/);
  assert.match(checkout,/setOrderRecovery\("checking"\);\s*setRestoreAttempt\(n=>n\+1\);\s*setOrder\(null\)/);
  assert.match(checkout,/disabled=\{busy\|\|orderRecovery!=="ready"\|\|!termsAccepted\}/);
- assert.match(checkout,/ready&&order\.payAddress&&!finalStates\.has\(order\.status\)/);
+ assert.match(checkout,/orderEnabled&&order\?\.status==="waiting"&&freshInvoice/);
  assert.match(checkout,/Check an existing order/);
  assert.match(checkout,/Retry invoice check/);
  assert.match(checkout,/Checking your earlier invoice even though new checkout is paused/);

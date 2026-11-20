@@ -1,15 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {stripTypeScriptTypes} from "node:module";
+import * as routes from "../src/domain/veto-charts-account-route.ts";
+import * as sale from "../src/domain/veto-charts-billing-availability.ts";
+import * as readout from "../src/domain/veto-charts-billing-readout.ts";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
-const moduleText=stripTypeScriptTypes(read("src/domain/veto-charts-account-route.ts"),{mode:"strip"});
-const routes=await import("data:text/javascript,"+encodeURIComponent(moduleText));
-const saleText=stripTypeScriptTypes(read("src/domain/veto-charts-billing-availability.ts"),{mode:"strip"});
-const sale=await import("data:text/javascript,"+encodeURIComponent(saleText));
-const readoutText=stripTypeScriptTypes(read("src/domain/veto-charts-billing-readout.ts"),{mode:"strip"});
-const readout=await import("data:text/javascript,"+encodeURIComponent(readoutText));
 
 test("VETO account ten tabs are stable links; untrusted views are rejected",()=>{
  const views=["overview","bots","watch","profile","watchlist","cloud",
@@ -41,6 +37,17 @@ test("OTP returnTo never accepts foreign, unexpected, or ambiguous destinations"
   "?returnTo="+encodeURIComponent("/billing?plan=HELIX&cycle=monthly")),
   "/billing?plan=HELIX&cycle=monthly");
  assert.equal(routes.safeAuthReturn("/account","?view=journal"),"/account?view=journal");
+});
+
+test("an exact invoice can survive login without allowing URL injection or annual HELIX",()=>{
+ const order="vc_helix_monthly_11111111-1111-4111-8111-111111111111";
+ const target="/billing?orderId="+order;
+ const returnTo=path=>"?returnTo="+encodeURIComponent(path);
+ assert.equal(routes.safeAuthReturn("/login",returnTo(target)),target);
+ assert.equal(routes.safeAuthReturn("/login",returnTo(target+"&orderId="+order)),"/account");
+ assert.equal(routes.safeAuthReturn("/login",returnTo(target.replace("monthly","annual"))),"/account");
+ assert.equal(routes.safeAuthReturn("/login",returnTo(target+"&external=https://evil.example")),target);
+ assert.equal(sale.readChartsInvoiceId("?orderId=https://evil.example"),null);
 });
 
 test("authenticated account UI handles history and preserves OTP intent",()=>{

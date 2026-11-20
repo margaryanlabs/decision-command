@@ -9,7 +9,6 @@
  * No recurring merchant charge is created: renewals are manual.
  */
 import {createHash,randomUUID} from "node:crypto";
-import {HELIX_MEMBERSHIP_PROPOSAL} from "../domain/veto-helix-catalog.ts";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {CHARTS_BILLING_POLICY_REVISION,CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
 import {chartsApprovedSaleCountries,readPublishedChartsSeller} from "./veto-charts-seller.server.ts";
@@ -66,55 +65,59 @@ function controlIdentity(ownerId:string,orderUuid:string,plan:ControlInvoice["pl
  if(ownerId.length!==36||orderUuid.length!==36||!canonicalUuid.test(ownerId)||!canonicalUuid.test(orderUuid))return null;
  return {ownerId,orderId:`vc_${plan.toLowerCase()}_${cycle}_${orderUuid}`,plan,cycle};
 }
-function chartsControlInvoice(){
- const plan=env("VETO_CHARTS_CONTROL_PLAN");
- const cycle=env("VETO_CHARTS_CONTROL_CYCLE");
- const owner=env("VETO_CHARTS_CONTROL_OWNER_ID");
- const order=env("VETO_CHARTS_CONTROL_ORDER_UUID");
- if(plan||cycle||owner||order){
-  if((plan!=="PLUS"&&plan!=="PRO")||(cycle!=="monthly"&&cycle!=="annual"))return null;
-  return controlIdentity(owner,order,plan,cycle);
+function chartsControlInvoice(plan?:ChartsBillablePlan){
+ if(plan!=="HELIX"&&env("VETO_CHARTS_CONTROL_CHECKOUT_ENABLED")==="true"){
+  const chosen=env("VETO_CHARTS_CONTROL_PLAN");
+  const cycle=env("VETO_CHARTS_CONTROL_CYCLE");
+  if((chosen==="PLUS"||chosen==="PRO")&&(plan===undefined||plan===chosen)&&
+     (cycle==="monthly"||cycle==="annual")){
+   const control=controlIdentity(env("VETO_CHARTS_CONTROL_OWNER_ID"),env("VETO_CHARTS_CONTROL_ORDER_UUID"),chosen,cycle);
+   if(control)return control;
+  }
  }
- return controlIdentity(env("VETO_CHARTS_HELIX_CONTROL_OWNER_ID"),env("VETO_CHARTS_HELIX_CONTROL_ORDER_UUID"),"HELIX","monthly");
+ if((plan===undefined||plan==="HELIX")&&env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&
+    env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true")
+  return controlIdentity(env("VETO_CHARTS_HELIX_CONTROL_OWNER_ID"),env("VETO_CHARTS_HELIX_CONTROL_ORDER_UUID"),"HELIX","monthly");
+ return null;
 }
 export function chartsControlCheckoutConfigured():boolean{
- const control=chartsControlInvoice();
- if(!chartsPaymentInfrastructureReady()||!control)return false;
- return control.plan==="HELIX"
-  ?env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true"
-  :env("VETO_CHARTS_CONTROL_CHECKOUT_ENABLED")==="true";
+ return chartsPaymentInfrastructureReady()&&chartsControlInvoice()!==null;
 }
 export function chartsReconciliationEnabled():boolean{
  return chartsPaymentInfrastructureReady();
 }
-export async function chartsControlCheckoutAvailable(ownerId:string):Promise<Pick<ControlInvoice,"plan"|"cycle">|null>{
- const control=chartsControlInvoice();
- if(!chartsControlCheckoutConfigured()||control?.ownerId!==ownerId)return null;
+export async function chartsControlCheckoutAvailable(ownerId:string,plan?:ChartsBillablePlan):Promise<Pick<ControlInvoice,"plan"|"cycle">|null>{
+ if(plan===undefined){
+  for(const candidate of ["PLUS","PRO","HELIX"] as const){
+   const ready=await chartsControlCheckoutAvailable(ownerId,candidate);
+   if(ready)return ready;
+  }
+  return null;
+ }
+ const control=chartsControlInvoice(plan);
+ if(!chartsPaymentInfrastructureReady()||!control||control.ownerId!==ownerId)return null;
  try{
   const client=db();
   const [storage,existing,delivery]=await Promise.all([
    billingStorageReady(),
    client.from("vc_billing_orders").select("user_id,status").eq("order_id",control.orderId).maybeSingle(),
-   control.plan!=="HELIX"||Promise.all([client.rpc("vc_billing_helix_checkout_ready"),
-    client.from("vc_helix_paper_runs").select("id").limit(1)]).then(([billing,paper])=>
-    !billing.error&&billing.data===true&&!paper.error),
+   control.plan!=="HELIX"||helixCheckoutStorageReady(client),
   ]);
   const reusable=!existing.data||(existing.data.user_id===ownerId&&pending.includes(existing.data.status));
   return storage&&delivery&&!existing.error&&reusable?{plan:control.plan,cycle:control.cycle}:null;
  }catch{return null;}
 }
-/** HELIX cannot accept money merely because the Charts merchant is enabled. */
+async function helixCheckoutStorageReady(client:SupabaseClient):Promise<boolean>{
+ const [billing,paper]=await Promise.all([client.rpc("vc_billing_helix_checkout_ready"),
+  client.from("vc_helix_paper_runs").select("id").limit(1)]);
+ return !billing.error&&billing.data===true&&!paper.error;
+}
+/** HELIX paid delivery and checkout are approved independently of Charts. */
 export async function chartsHelixCheckoutEnabled():Promise<boolean>{
- const approved=chartsBillingEnabled()&&CHARTS_PLANS.HELIX.available&&
-  HELIX_MEMBERSHIP_PROPOSAL.checkoutEnabled&&
-  HELIX_MEMBERSHIP_PROPOSAL.paymentProviderIntegrated&&
-  env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")==="true"&&
-  env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true";
- if(!approved)return false;
- try{
-  const {data,error}=await db().rpc("vc_billing_helix_checkout_ready");
-  return !error&&data===true;
- }catch{return false;}
+ if(!chartsBillingEnabled()||env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")!=="true"||
+    env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")!=="true")return false;
+ try{return await helixCheckoutStorageReady(db());}
+ catch{return false;}
 }
 export function chartsProviderCallback(){
  return CHARTS_SITE_ORIGIN+"/api/vc-billing/nowpayments/ipn";
@@ -297,8 +300,9 @@ export async function chartsOwnerOrder(userId:string,orderId:string){
   cycle:order.billing_cycle,status:order.status,
   amountUsdCents:order.price_usd_cents,
   payCurrency:order.pay_currency,
-  payAddress:order.pay_address,payAmount:order.pay_amount,
-  payExtraId:order.pay_extra_id,createdAt:order.created_at,
+  payAddress:order.status==="waiting"?order.pay_address:null,
+  payAmount:order.status==="waiting"?order.pay_amount:null,
+  payExtraId:order.status==="waiting"?order.pay_extra_id:null,createdAt:order.created_at,
   paidAt:order.completed_at,
  };
 }
@@ -311,10 +315,11 @@ export async function beginChartsPayment(input:{
    (input.cycle!=="monthly"&&input.cycle!=="annual")||
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
  if(input.plan==="RESEARCH")throw Error("RESEARCH_NOT_LAUNCHED");
- const publicCheckout=(await chartsPublicCheckoutPlans()).includes(input.plan);
- const control=publicCheckout?null:chartsControlInvoice();
- if(!publicCheckout&&(!control||input.plan!==control.plan||input.cycle!==control.cycle||
-   !await chartsControlCheckoutAvailable(input.userId)))throw Error("CHARTS_BILLING_DISABLED");
+ const candidate=chartsControlInvoice(input.plan);
+ const control=candidate?.cycle===input.cycle&&
+   await chartsControlCheckoutAvailable(input.userId,input.plan)?candidate:null;
+ const publicCheckout=!control&&(await chartsPublicCheckoutPlans()).includes(input.plan);
+ if(!publicCheckout&&!control)throw Error("CHARTS_BILLING_DISABLED");
  if(input.plan==="HELIX"&&input.cycle!=="monthly")
   throw Error("HELIX_NOT_LAUNCHED");
  if(publicCheckout){
@@ -352,6 +357,7 @@ export async function beginChartsPayment(input:{
  if(membership&&membership.status!=="revoked"&&
     Date.parse(membership.active_until)>Date.now()){
   if(membership.plan_code!==input.plan)throw Error("CHANGE_PLAN_AFTER_EXPIRY");
+  if(membership.status==="cancel_at_period_end")throw Error("RENEWAL_PREFERENCE_PAUSED");
   if(Date.parse(membership.active_until)-Date.now()>7*86400_000)
    throw Error("RENEWAL_NOT_DUE");
  } else if(!membership&&await legacyProActive(client,input.userId)) {
@@ -380,7 +386,7 @@ export async function beginChartsPayment(input:{
  try{
   createdProvider=await providerJSON("POST","/payment",{
    price_amount:expected/100,price_currency:"usd",pay_currency:input.payCurrency,
-   order_id:orderId,order_description:"VETO Charts "+input.plan+" "+input.cycle,
+   order_id:orderId,order_description:(input.plan==="HELIX"?"HELIX Private":"VETO Charts "+input.plan)+" "+input.cycle,
    ipn_callback_url:chartsProviderCallback(),
   });
  }catch{
@@ -469,17 +475,18 @@ export async function manuallyReconcileCharts(userId:string,orderId:string){
  if(lock.data!==true)throw Error("RECONCILIATION_TOO_SOON");
  return reconcileVerifiedReceipt(order);
 }
-export async function cancelChartsRenewal(userId:string){
+export async function setChartsRenewalPreference(userId:string,cancelAtPeriodEnd:boolean){
  const membership=await activeMembership(db(),userId);
  if(!membership)return {ok:false,reason:"NO_MEMBERSHIP"};
  const active=Date.parse(membership.active_until)>Date.now()&&membership.status!=="revoked";
  if(!active)return {ok:false,reason:"MEMBERSHIP_EXPIRED"};
- if(membership.status==="cancel_at_period_end")return {ok:true,alreadyCancelled:true};
+ const status=cancelAtPeriodEnd?"cancel_at_period_end":"active";
+ if(membership.status===status)return {ok:true};
+ const now=new Date().toISOString();
  const saved=await db().from("vc_billing_memberships").update({
-   status:"cancel_at_period_end",cancelled_at:new Date().toISOString(),
-   updated_at:new Date().toISOString(),
+   status,cancelled_at:cancelAtPeriodEnd?now:null,updated_at:now,
  }).eq("user_id",userId).eq("source_order_id",membership.source_order_id)
-  .eq("status","active").select("user_id").maybeSingle();
+  .eq("status",membership.status).select("user_id").maybeSingle();
  if(saved.error)throw Error("CANCELLATION_UNAVAILABLE");
  return {ok:!!saved.data};
 }

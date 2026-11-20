@@ -14,14 +14,12 @@ function availability(plans:string[],controlCycle?:"monthly"|"annual"){
 export const Route=createFileRoute("/api/vc-billing/availability")({
  server:{handlers:{
   GET:async({request})=>{
-   const plans=await chartsPublicCheckoutPlans();
-   if(plans.length)return availability(plans);
    if(request.headers.has("authorization")&&chartsControlCheckoutConfigured()){
     const owner=await verifyChartsOwner(request);
     const control=owner&&await chartsControlCheckoutAvailable(owner.id);
     if(control)return availability([control.plan],control.cycle);
    }
-   return availability([]);
+   return availability(await chartsPublicCheckoutPlans());
   },
  }},
 });

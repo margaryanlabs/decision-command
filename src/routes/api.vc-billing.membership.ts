@@ -1,5 +1,5 @@
 import {createFileRoute} from "@tanstack/react-router";
-import {chartsAccountSnapshot,chartsPublicCheckoutPlans,chartsServiceReady,cancelChartsRenewal,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
+import {chartsAccountSnapshot,chartsPublicCheckoutPlans,chartsServiceReady,setChartsRenewalPreference,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
 import {billingJSON,billingFailure,permittedBillingWrite,readSmallBody} from "@/lib/veto-charts-billing-http.server";
 export const Route=createFileRoute("/api/vc-billing/membership")({
  server:{handlers:{
@@ -23,10 +23,11 @@ export const Route=createFileRoute("/api/vc-billing/membership")({
    const owner=await verifyChartsOwner(request);
    if(!owner)return billingJSON({ok:false,code:"AUTH_REQUIRED"},401);
    const body=await readSmallBody(request);
-   if(!body||body["action"]!=="cancel_at_period_end")
+   const action=body?.["action"];
+   if(action!=="cancel_at_period_end"&&action!=="resume_manual_renewal")
     return billingJSON({ok:false,code:"UNKNOWN_ACTION"},400);
    try{
-    const cancelled=await cancelChartsRenewal(owner.id);
+    const cancelled=await setChartsRenewalPreference(owner.id,action==="cancel_at_period_end");
     return billingJSON({...cancelled,recurring:false});
    }catch(e){return billingFailure(e);}
   },
