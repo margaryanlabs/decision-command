@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { registerHooks } from "node:module";
+import test from "node:test";
+import {
+  beginChartsPayment, chartsBillingEnabled, chartsControlCheckoutAvailable,
+  chartsReconciliationEnabled, CHARTS_SUPABASE_URL, verifiedChartsIpn,
+} from "../src/lib/veto-charts-billing.server.ts";
+
+const owner = randomUUID();
+const other = randomUUID();
+const orderUuid = randomUUID();
+const orderId = `vc_helix_monthly_${orderUuid}`;
+const ipnSecret = "fixture-merchant-ipn-not-a-real-secret";
+const enableControl = "VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED";
+const certDelivery = "VETO_CHARTS_HELIX_DELIVERY_CERTIFIED";
+const request = { userId: owner, plan: "HELIX", cycle: "monthly", payCurrency: "usdttrc20" };
+
+const aliases = registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith("@/")) specifier = new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href;
+    return next(specifier, context);
+  },
+});
+const [{ Route: availabilityRoute }, { Route: checkoutRoute }, { Route: ipnRoute }] = await Promise.all([
+  import("../src/routes/api.vc-billing.availability.ts"), import("../src/routes/api.vc-billing.checkout.ts"),
+  import("../src/routes/api.vc-billing.nowpayments.ipn.ts"),
+]).finally(() => aliases.deregister());
+
+test("the private $149 order is owner-bound, single-use and can settle after pausing new checkout", async (t) => {
+  const env = {
+    VETO_CHARTS_SUPABASE_URL: CHARTS_SUPABASE_URL,
+    VETO_CHARTS_PRODUCT_SITE: "true",
+    VETO_CHARTS_SUPABASE_SECRET_KEY: "fixture-db-secret-do-not-use-live",
+    VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY: "fixture-db-publishable-do-not-use-live",
+    VETO_CHARTS_NOWPAYMENTS_API_KEY: "fixture-merchant-key-not-real",
+    VETO_CHARTS_NOWPAYMENTS_IPN_SECRET: ipnSecret,
+    VETO_CHARTS_PAYMENTS_ENABLED: "false",
+    VETO_CHARTS_HELIX_CONTROL_OWNER_ID: owner,
+    VETO_CHARTS_HELIX_CONTROL_ORDER_UUID: orderUuid,
+    [enableControl]: "false",
+    [certDelivery]: "false",
+  };
+  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  Object.assign(process.env, env);
+
+  const orders = new Map();
+  const settled = [];
+  const invoiceRequests = [];
+  let providerReads = 0;
+  let paperReady = true;
+  let providerAmount = 149;
+  const paymentId = "14900001";
+  const ownerAuthorization = "Bearer " + "a".repeat(48);
+  const otherAuthorization = "Bearer " + "b".repeat(48);
+  const site = "https://vetointelligence.com";
+  const receipt = {
+    order_id: orderId, payment_id: paymentId, pay_currency: "usdttrc20",
+    price_currency: "usd", payment_status: "finished",
+  };
+  t.mock.method(globalThis, "fetch", async (input, init = {}) => {
+    const url = new URL(input);
+    const method = init.method ?? "GET";
+    if (url.origin === "https://api.nowpayments.io") {
+      if (method === "GET") {
+        assert.equal(url.pathname, `/v1/payment/${paymentId}`);
+        providerReads++;
+        return Response.json({ ...receipt, price_amount: providerAmount });
+      }
+      assert.equal(method, "POST");
+      assert.equal(url.pathname, "/v1/payment");
+      const invoice = JSON.parse(init.body);
+      invoiceRequests.push(invoice);
+      return Response.json({ ...receipt, order_id: invoice.order_id, payment_status: "waiting",
+        price_amount: 149, pay_amount: "149.2", pay_address: "fixture-never-a-real-wallet" });
+    }
+    assert.equal(url.origin, CHARTS_SUPABASE_URL);
+    const headers = new Headers(init.headers);
+    const object = headers.get("Accept") === "application/vnd.pgrst.object+json";
+    if (url.pathname === "/auth/v1/user") {
+      const authorization = headers.get("Authorization");
+      assert.ok([ownerAuthorization, otherAuthorization].includes(authorization));
+      return Response.json({ id: authorization === ownerAuthorization ? owner : other, email_confirmed_at: "2026-11-20" });
+    }
+    if (url.pathname === "/rest/v1/rpc/vc_billing_helix_checkout_ready") return Response.json(true);
+    if (url.pathname === "/rest/v1/rpc/vc_billing_commit_verified_payment") {
+      const payload = JSON.parse(init.body);
+      settled.push(payload);
+      return Response.json({ status: payload.p_state, activated: true, revoked: false });
+    }
+    if (url.pathname === "/rest/v1/vc_helix_paper_runs") {
+      return paperReady ? Response.json([]) : Response.json({ code: "42P01" }, { status: 404 });
+    }
+    if (["/rest/v1/vc_billing_memberships", "/rest/v1/vc_entitlements"].includes(url.pathname)) {
+      return Response.json([]);
+    }
+    assert.equal(url.pathname, "/rest/v1/vc_billing_orders");
+    const id = url.searchParams.get("order_id")?.slice(3);
+    if (method === "POST") {
+      const row = JSON.parse(init.body);
+      if (orders.has(row.order_id)) return Response.json({ code: "23505" }, { status: 409 });
+      orders.set(row.order_id, row);
+      return Response.json(object ? row : [row]);
+    }
+    if (method === "PATCH") {
+      if (!id || !orders.has(id)) return Response.json([]);
+      const patch = JSON.parse(init.body);
+      if (patch.status !== "waiting") return Response.json([]);
+      const row = Object.assign(orders.get(id), patch);
+      return Response.json(object ? row : [row]);
+    }
+    assert.equal(method, "GET");
+    const userId = url.searchParams.get("user_id")?.slice(3);
+    const rows = [...orders.values()].filter((row) =>
+      (!id || row.order_id === id) && (!userId || row.user_id === userId));
+    return Response.json(object ? rows[0] ?? null : rows);
+  });
+
+  assert.equal(chartsBillingEnabled(), false);
+  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  process.env[enableControl] = "true";
+  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  process.env[certDelivery] = "true";
+  paperReady = false;
+  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  paperReady = true;
+  assert.equal(await chartsControlCheckoutAvailable(owner), true);
+  assert.equal(await chartsControlCheckoutAvailable(other), false);
+
+  const getAvailability = (authorization) => availabilityRoute.options.server.handlers.GET({
+    request: new Request(`${site}/api/vc-billing/availability`, { headers: authorization ? { authorization } : {} }),
+  });
+  assert.deepEqual((await (await getAvailability()).json()).plans, []);
+  assert.deepEqual((await (await getAvailability(otherAuthorization)).json()).plans, []);
+  const privateAvailability = await getAvailability(ownerAuthorization);
+  assert.equal(privateAvailability.headers.get("Vary"), "Authorization");
+  assert.match(privateAvailability.headers.get("Cache-Control"), /no-store/);
+  assert.deepEqual((await privateAvailability.json()).plans, ["HELIX"]);
+
+  await assert.rejects(beginChartsPayment({ ...request, userId: other }), /CHARTS_BILLING_DISABLED/);
+  await assert.rejects(beginChartsPayment({ ...request, plan: "PRO" }), /CHARTS_BILLING_DISABLED/);
+  await assert.rejects(beginChartsPayment({ ...request, cycle: "annual" }), /CHARTS_BILLING_DISABLED/);
+  assert.equal(invoiceRequests.length, 0);
+
+  const checkout = (authorization) => checkoutRoute.options.server.handlers.POST({
+    request: new Request(`${site}/api/vc-billing/checkout`, { method: "POST",
+      headers: { Authorization: authorization, Origin: site, "Content-Type": "application/json" },
+      body: JSON.stringify(request) }),
+  });
+  assert.equal((await checkout(otherAuthorization)).status, 503);
+  const launched = await checkout(ownerAuthorization);
+  assert.equal(launched.status, 200);
+  const { order: created } = await launched.json();
+  assert.equal(created.orderId, orderId);
+  assert.equal(created.amountUsdCents, 14900);
+  assert.equal(invoiceRequests[0].price_amount, 149);
+  assert.equal(invoiceRequests[0].ipn_callback_url, "https://vetointelligence.com/api/vc-billing/nowpayments/ipn");
+  assert.equal((await beginChartsPayment(request)).reused, true);
+  assert.equal(invoiceRequests.length, 1);
+
+  process.env[enableControl] = "false";
+  process.env[certDelivery] = "false";
+  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  assert.equal(chartsReconciliationEnabled(), true);
+  const payload = { order_id: orderId, payment_id: paymentId, payment_status: "finished" };
+  const signature = (value) => createHmac("sha512", ipnSecret).update(JSON.stringify(value)).digest("hex");
+  await assert.rejects(verifiedChartsIpn(payload, "0".repeat(128)), /INVALID_IPN_SIGNATURE/);
+  const foreignOrder = { ...payload, order_id: `vc_helix_monthly_${randomUUID()}` };
+  orders.set(foreignOrder.order_id, { ...orders.get(orderId), order_id: foreignOrder.order_id });
+  await assert.rejects(verifiedChartsIpn(foreignOrder, signature(foreignOrder)), /CHARTS_BILLING_DISABLED/);
+  assert.equal(providerReads, 0);
+  providerAmount = 129;
+  await assert.rejects(verifiedChartsIpn(payload, signature(payload)), /PROVIDER_VERIFICATION_PROVIDER_PRICE_MISMATCH/);
+  assert.equal(settled.length, 0);
+  providerAmount = 149;
+  const callback = await ipnRoute.options.server.handlers.POST({
+    request: new Request(`${site}/api/vc-billing/nowpayments/ipn`, { method: "POST",
+      headers: { "x-nowpayments-sig": signature(payload), "Content-Type": "application/json" },
+      body: JSON.stringify(payload) }),
+  });
+  assert.equal(callback.status, 200);
+  assert.equal((await callback.json()).status, "finished");
+  assert.equal(settled[0].p_order_id, orderId);
+  assert.equal(settled[0].p_payment_id, paymentId);
+
+  orders.get(orderId).status = "finished";
+  process.env[enableControl] = "true";
+  process.env[certDelivery] = "true";
+  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  await assert.rejects(beginChartsPayment(request), /CHARTS_BILLING_DISABLED/);
+  assert.equal(invoiceRequests.length, 1);
+});

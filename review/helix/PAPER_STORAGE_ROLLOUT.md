@@ -18,3 +18,9 @@ The QA command uses the `pg` driver or `VETO_QA_PG_DRIVER` to locate a separatel
 4. Verify the end-to-end owner delivery path and private checkout before requesting a control payment. Keep public checkout off until a real provider confirmation and paid access pass acceptance. The migration has no Mainnet order authority.
 
 On a deployment failure the transaction rolls back. For post-install rollback, disable the Paper pilot and leave the journal intact for recovery. The worker needs to retain access to risk-mark and protective-close work for previously opened positions even after membership expires or is refunded.
+
+## Owner control invoice
+
+After delivery acceptance and owner approval of the amount, set `VETO_CHARTS_HELIX_CONTROL_OWNER_ID` to the verified Charts Auth owner UUID and `VETO_CHARTS_HELIX_CONTROL_ORDER_UUID` to one newly generated UUID. The existing checkout page at `/billing?plan=HELIX` admits only that verified owner for that single monthly $149 order. Set `VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED=true` only for the controlled window. Delivery certification and the two installed Charts schemas are required. Keep `VETO_CHARTS_PAYMENTS_ENABLED=false` for the controlled run.
+
+To stop new payment attempts, turn the control checkout switch off. Retain both identifiers and merchant credentials while the issued invoice needs callbacks, refunds or reconciliation. Reconciliation requires the exact stored owner, order and provider binding, a signed webhook or the authenticated owner's manual reconciliation, plus a matching server-fetched receipt. If an attempt expires or fails, inspect provider and ledger status before authorizing any replacement. Record the production callback and the buyer's active entitlement before considering public sales.

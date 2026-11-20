@@ -86,6 +86,9 @@ export function VetoChartsBillingCheckout(){
       (verifiedRecoveryOwnerRef.current!==null&&verifiedRecoveryOwnerRef.current!==nextOwner)){
     verifiedRecoveryOwnerRef.current=null;
     ownerGenerationRef.current++;
+    availabilityEpochRef.current++;
+    setGatewayReady(false);
+    setAvailablePlans([]);
     setOrder(null);
     setMembershipConfirmed(false);
     setOrderRecovery("checking");
@@ -156,9 +159,7 @@ export function VetoChartsBillingCheckout(){
   const refreshAvailability=async()=>{
    const thisRequest=++availabilityEpochRef.current;
    try{
-    const response=await fetch("/api/vc-billing/availability",{cache:"no-store",signal:AbortSignal.timeout(8000)});
-    const allowed=response.ok
-      ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+    const allowed=await readAvailability(verifiedRecoveryOwnerRef.current??undefined);
     if(!alive||thisRequest!==availabilityEpochRef.current)return;
     setGatewayReady(allowed.length>0);
     setAvailablePlans([...allowed]);
@@ -189,7 +190,7 @@ export function VetoChartsBillingCheckout(){
    document.removeEventListener("visibilitychange",onVisibility);
    window.removeEventListener("focus",onFocus);
   };
- },[]);
+ },[orderRecovery]);
  // HELIX has no annual SKU. A stale annual selection is reset to monthly.
  useEffect(()=>{if(plan==="HELIX"&&cycle==="annual")setCycle("monthly");},[plan,cycle]);
  async function sessionToken(expectedOwner?:string){
@@ -199,6 +200,13 @@ export function VetoChartsBillingCheckout(){
   if(err||!data.session||
      (expectedOwner&&data.session.user.id!==expectedOwner))return null;
   return data.session.access_token;
+ }
+ async function readAvailability(expectedOwner?:string){
+  const token=expectedOwner?await sessionToken(expectedOwner):null;
+  if(expectedOwner&&!token)throw Error("AUTH_REQUIRED");
+  const response=await fetch("/api/vc-billing/availability",{cache:"no-store",
+   ...(token?{headers:{Authorization:"Bearer "+token}}:{}),signal:AbortSignal.timeout(8000)});
+  return response.ok?parseChartsCheckoutAvailability(await response.json() as unknown):[];
  }
  async function api(path:string,method:"GET"|"POST",data?:unknown,expectedOwner?:string):Promise<Api>{
   const token=await sessionToken(expectedOwner);
@@ -225,9 +233,7 @@ export function VetoChartsBillingCheckout(){
    const checkEpoch=++availabilityEpochRef.current;
    let allowed:readonly ("PLUS"|"PRO"|"HELIX")[]=[];
    try{
-    const response=await fetch("/api/vc-billing/availability",{cache:"no-store",signal:AbortSignal.timeout(8000)});
-    allowed=response.ok
-     ?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+    allowed=await readAvailability(expectedOwner);
    }catch{
     if(generation===ownerGenerationRef.current&&checkEpoch===availabilityEpochRef.current){
      setGatewayReady(false);setAvailablePlans([]);

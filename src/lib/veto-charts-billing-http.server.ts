@@ -14,6 +14,7 @@ export function billingFailure(error:unknown){
  if(bad.has(code))return billingJSON({ok:false,code},400);
  if(code==="ORDER_NOT_FOUND")return billingJSON({ok:false,code},404);
  if(conflict.has(code))return billingJSON({ok:false,code},409);
+ if(code==="CHARTS_BILLING_DISABLED")return billingJSON({ok:false,code:"PAYMENTS_NOT_OPEN"},503);
  if(code==="INVALID_IPN_SIGNATURE")return billingJSON({ok:false,code},401);
  if(code.startsWith("PROVIDER_"))return billingJSON({ok:false,code:"PAYMENT_PROVIDER_UNAVAILABLE"},502);
  return billingJSON({ok:false,code:"BILLING_TEMPORARILY_UNAVAILABLE"},503);

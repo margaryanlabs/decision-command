@@ -8,7 +8,7 @@ export const Route = createFileRoute("/veto-ai")({
     symbol:search["symbol"]==="ETHUSDT"?"ETH":undefined,
     interval:search["interval"]==="15m"||search["interval"]==="1h"?search["interval"]:undefined,
     mode:search["mode"]==="paper"||search["mode"]==="live"?search["mode"]:undefined,
-  }),
+  } as const),
   head:()=>({meta:[{title:"VETO AI · Research Workspace"},{name:"robots",content:"noindex, nofollow"}]}),
   component:ResearchWorkspace,
 });
