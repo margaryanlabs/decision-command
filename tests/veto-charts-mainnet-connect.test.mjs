@@ -41,7 +41,8 @@ const fixtures = {
 };
 
 function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
- testnetFlag = false, testnetOwners = "", automation = false, perpetualMarket, perpetualDataEnabled = true } = {}) {
+ testnetFlag = false, testnetOwners = "", automation = false, recovery = false,
+ recoveryOutcome = null, workerEnv = {}, perpetualMarket, perpetualDataEnabled = true } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
@@ -68,6 +69,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         return {data:allowed?{ownerId:owner,approvalId:pilotRequest.approvalId,product:"veto"}:null,error:null};
       }
       const pilotResult = {
+        vc_helix_spot_recover_decision: recoveryOutcome,
         vc_live_enroll_binance_spot_automation:{code:"CONSENT_RECORDED",accountId,mandateId:owner},
         vc_live_stop_binance_spot_automation:true,
         vc_live_read_binance_spot_pilot: pilot,
@@ -177,14 +179,53 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     "@tanstack/react-router":{createFileRoute:()=>route=>route},
     "node:crypto":crypto,
     "@/lib/veto-charts-live-execution.server":worker,
-  },{VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:workerToken});
-  const notifyWorker=(signal,{token=workerToken,origin}={})=>
-    automationRoute.Route.server.handlers.POST({request:new Request("https://example.com/api/charts-spot-automation",{
-      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(origin?{origin}:{})},
+  },{...workerEnv,VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN:workerToken,
+     VETO_HELIX_SPOT_RECONCILIATION_ENABLED:recovery?"true":"false"});
+  const notifyWorker=(signal,{token=workerToken,origin,reconcile=false,requestOrigin="https://example.com",forwardedProto}={})=>
+    automationRoute.Route.server.handlers.POST({request:new Request(requestOrigin+"/api/charts-spot-automation"+(reconcile?"?reconcile=1":""),{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(origin?{origin}:{}),
+        ...(forwardedProto?{"x-forwarded-proto":forwardedProto}:{})},
       body:JSON.stringify(signal),
     })});
   return { post, notifyWorker, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
 }
+
+test("only the recovery worker can close a durably proven unsent HELIX decision",async()=>{
+  const {notifyWorker,calls}=setup({recovery:true,recoveryOutcome:{outcome:"NEVER_RESERVED"}});
+  const observedAt=Date.now()-120_000;
+  const body={accountId,decisionId:owner,observedAt};
+  assert.equal((await notifyWorker(body,{reconcile:true,token:"x".repeat(50)})).status,404);
+  assert.equal((await notifyWorker(body,{reconcile:true,origin:"https://example.com"})).status,404);
+  assert.equal((await notifyWorker(body)).status,404);
+  assert.equal((await notifyWorker({...body,side:"BUY"},{reconcile:true})).status,400);
+  assert.equal((await notifyWorker({...body,observedAt:Date.now()+60_000},{reconcile:true})).status,409);
+  assert.deepEqual(calls,[]);
+  const response=await notifyWorker(body,{reconcile:true});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ok:true,terminal:true,state:"REJECTED",source:"NEVER_RESERVED_LOCALLY"});
+  assert.deepEqual(calls,[["rpc","vc_helix_spot_recover_decision",{
+    p_account_id:accountId,p_decision_id:owner,p_observed_at:new Date(observedAt).toISOString(),
+  }]]);
+  const unresolved=setup({recovery:true});
+  const missing=await unresolved.notifyWorker(body,{reconcile:true});
+  assert.equal(missing.status,409);
+  assert.equal((await missing.json()).code,"HELIX_RECONCILIATION_TARGET_UNAVAILABLE");
+});
+
+test("worker ingress accepts Render edge TLS on the pinned Charts service",async()=>{
+  const config={recovery:true,recoveryOutcome:{outcome:"NEVER_RESERVED"}};
+  const render=setup({...config,workerEnv:{NODE_ENV:"production",RENDER_SERVICE_ID:"srv-dbqctpl6e07s73eri20g"}});
+  const other=setup({...config,workerEnv:{NODE_ENV:"production",RENDER_SERVICE_ID:"different"}});
+  const body={accountId,decisionId:owner,observedAt:Date.now()-120_000};
+  const request={reconcile:true,requestOrigin:"http://vetointelligence.com"};
+  assert.equal((await render.notifyWorker(body,request)).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https,http"})).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,requestOrigin:"http://other.example",forwardedProto:"https"})).status,404);
+  assert.equal((await other.notifyWorker(body,{...request,forwardedProto:"https"})).status,404);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https",token:"x".repeat(50)})).status,404);
+  assert.deepEqual(render.calls,[]);
+  assert.equal((await render.notifyWorker(body,{...request,forwardedProto:"https"})).status,200);
+});
 
 for (const venue of Object.keys(fixtures)) {
   test(venue + " Mainnet Connect proves UID, read-only permissions and seals venue-scoped credentials", async () => {

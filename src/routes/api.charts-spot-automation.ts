@@ -4,13 +4,23 @@ import {chartsSpotAutomationReady,executeChartsSpotAutomationSignal,reconcileHel
 
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 
+function secureWorkerTransport(request:Request){
+ if(process.env["NODE_ENV"]!=="production")return true;
+ const url=new URL(request.url);
+ if(url.protocol==="https:")return true;
+ // The production Render edge terminates TLS before the app receives the request.
+ return url.protocol==="http:"&&process.env["RENDER_SERVICE_ID"]==="srv-dbqctpl6e07s73eri20g"&&
+  ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host)&&
+  request.headers.get("x-forwarded-proto")==="https";
+}
+
 function hasWorkerAuthority(request:Request){
  const secret=process.env["VETO_CHARTS_SPOT_AUTOMATION_WORKER_TOKEN"];
  const auth=request.headers.get("authorization");
  if(!secret||!/^[A-Za-z0-9_-]{48,256}$/.test(secret)||!auth||
     !/^Bearer [A-Za-z0-9_-]{48,256}$/.test(auth)||
     request.headers.has("origin")||request.headers.has("sec-fetch-site")||request.headers.has("cookie")||
-    (process.env["NODE_ENV"]==="production"&&new URL(request.url).protocol!=="https:"))return false;
+    !secureWorkerTransport(request))return false;
  return timingSafeEqual(createHash("sha256").update(secret).digest(),
   createHash("sha256").update(auth.slice(7)).digest());
 }
@@ -46,9 +56,10 @@ export const Route=createFileRoute("/api/charts-spot-automation")({
    if(!signal)return Response.json({ok:false,code:"INVALID_AUTOMATION_SIGNAL"},{status:400,headers});
    try{
     if(reconciliation){
-     if(Object.keys(signal).length!==2)
+     if(!Object.hasOwn(signal,"accountId")||!Object.hasOwn(signal,"decisionId")||
+        Object.keys(signal).some(key=>!["accountId","decisionId","observedAt"].includes(key)))
       return Response.json({ok:false,code:"INVALID_RECONCILIATION_REQUEST"},{status:400,headers});
-     const result=await reconcileHelixSpotDecision(signal["accountId"],signal["decisionId"]);
+     const result=await reconcileHelixSpotDecision(signal["accountId"],signal["decisionId"],signal["observedAt"]);
      return Response.json(result,{status:result.ok?200:409,headers});
     }
     const result=await executeChartsSpotAutomationSignal(signal);

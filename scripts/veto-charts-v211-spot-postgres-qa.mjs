@@ -556,6 +556,40 @@ try {
   await applied(restarted,stop,[ownerD,helix.accountId]);
   const revokedTarget=await applied(claimant,helixTarget,[helix.accountId,draft[2]]);
   check("recovery still observes the original order after owner stop",revokedTarget.clientOrderId,target.clientOrderId);
+  await operator.query(await read("supabase/charts-migrations/20261120120000_vc_helix_spot_outcome_recovery.sql"));
+  const recover = "select public.vc_helix_spot_recover_decision($1,$2,$3) as result";
+  const old = new Date(Date.now()-120000);
+  await assert.rejects(untrusted.query(recover,[helix.accountId,draft[2],old]),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.helix_spot_closed_decisions"),{code:"42501"});
+  check("worker recovery cannot release a fresh decision",
+    await applied(claimant,recover,[helix.accountId,randomUUID(),new Date()]),null);
+  check("worker recovery cannot release another product's decision",
+    await applied(claimant,recover,[mandate.accountId,event[2],old]),null);
+  check("a durable HELIX order takes precedence after owner stop",
+    (await applied(claimant,recover,[helix.accountId,draft[2],old])).clientOrderId,target.clientOrderId);
+  const restoreHelixConsent="update vc_live_internal.spot_automation_mandates set revoked_at=null where id=$1";
+  await operator.query(restoreHelixConsent,[helix.mandateId]);
+  const expiredDecision=[helix.accountId,"quant-1",randomUUID(),new Date(),"BTCUSDT","BUY","0.001","10000"];
+  const outstanding=await applied(claimant,authorize,expiredDecision);
+  check("recovery cannot close an unexpired approval without a reservation",
+    await applied(claimant,recover,[helix.accountId,expiredDecision[2],old]),null);
+  await operator.query(`update vc_live_internal.spot_pilot_approvals
+    set approved_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute' where id=$1`,
+    [outstanding.approvalId]);
+  check("expired approval without a ledger row is proven unsent",
+    (await applied(claimant,recover,[helix.accountId,expiredDecision[2],old])).outcome,"NEVER_RESERVED");
+  const missing=[...expiredDecision];
+  missing[2]=randomUUID();
+  await restarted.query("begin");
+  check("a lost request with no reservation can be fenced",
+    (await applied(restarted,recover,[helix.accountId,missing[2],old])).outcome,"NEVER_RESERVED");
+  missing[3]=new Date();
+  const fencedReplay=applied(claimant,authorize,missing);
+  await waitUntilBlocked(operator,claimant,restarted);
+  await restarted.query("commit");
+  check("a concurrent late request cannot authorize a fenced decision",await fencedReplay,null);
+  check("the fence stays idempotent after the process restarts",
+    (await applied(claimant,recover,[helix.accountId,missing[2],old])).outcome,"NEVER_RESERVED");
   const futuresMigration=await read("supabase/charts-migrations/20261119230000_vc_perpetual_worker_ledger.sql");
   await operator.query(futuresMigration);
   await operator.query(futuresMigration);

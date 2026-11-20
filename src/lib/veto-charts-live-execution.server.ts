@@ -835,12 +835,20 @@ async function haltOnExchangeIncident(ownerId:string,accountId:string,
   return !incident.error;
  }catch{return false;}
 }
-export async function reconcileHelixSpotDecision(accountId:unknown,decisionId:unknown) {
+export async function reconcileHelixSpotDecision(accountId:unknown,decisionId:unknown,observedAt?:unknown) {
  if(!available()||!safeId(accountId)||!safeId(decisionId))
   return {ok:false,code:"INVALID_RECONCILIATION_REQUEST"} as const;
- const target=await db().rpc("vc_helix_spot_reconciliation_target",{
-  p_account_id:accountId,p_decision_id:decisionId,
- });
+ if(observedAt!==undefined&&(typeof observedAt!=="number"||!Number.isSafeInteger(observedAt)||
+    observedAt<=0||observedAt>Date.now()))
+  return {ok:false,code:"INVALID_RECONCILIATION_REQUEST"} as const;
+ const identity={p_account_id:accountId,p_decision_id:decisionId};
+ const target=typeof observedAt==="number"
+  ?await db().rpc("vc_helix_spot_recover_decision",{
+    ...identity,p_observed_at:new Date(observedAt).toISOString(),
+   })
+  :await db().rpc("vc_helix_spot_reconciliation_target",identity);
+ if(!target.error&&target.data?.outcome==="NEVER_RESERVED")
+  return {ok:true,terminal:true,state:"REJECTED",source:"NEVER_RESERVED_LOCALLY"} as const;
  if(target.error||!safeId(target.data?.ownerId)||
     typeof target.data?.clientOrderId!=="string")
   return {ok:false,code:"HELIX_RECONCILIATION_TARGET_UNAVAILABLE"} as const;
