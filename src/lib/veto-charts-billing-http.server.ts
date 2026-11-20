@@ -9,7 +9,7 @@ export function billingFailure(error:unknown){
  const code=error instanceof Error?error.message:"BILLING_UNAVAILABLE";
  const bad=new Set(["INVALID_PLAN_SELECTION","INVALID_PLAN_PRICE","INVALID_CHARTS_ORDER_ID"]);
  const conflict=new Set(["CHECKOUT_ALREADY_IN_PROGRESS","CHANGE_PLAN_AFTER_EXPIRY",
-  "RENEWAL_NOT_DUE","EXISTING_PRO_ACCESS","RESEARCH_NOT_LAUNCHED",
+  "RENEWAL_NOT_DUE","EXISTING_PRO_ACCESS","RESEARCH_NOT_LAUNCHED","HELIX_COHORT_FULL",
   "RECONCILIATION_TOO_SOON","ORDER_NOT_BOUND"]);
  if(bad.has(code))return billingJSON({ok:false,code},400);
  if(code==="ORDER_NOT_FOUND")return billingJSON({ok:false,code},404);

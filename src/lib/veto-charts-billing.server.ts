@@ -59,12 +59,17 @@ export function chartsBillingEnabled():boolean{
    env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
 }
 /** HELIX cannot accept money merely because the Charts merchant is enabled. */
-export function chartsHelixCheckoutEnabled():boolean{
- return chartsBillingEnabled()&&CHARTS_PLANS.HELIX.available&&
+export async function chartsHelixCheckoutEnabled():Promise<boolean>{
+ const approved=chartsBillingEnabled()&&CHARTS_PLANS.HELIX.available&&
   HELIX_MEMBERSHIP_PROPOSAL.checkoutEnabled&&
   HELIX_MEMBERSHIP_PROPOSAL.paymentProviderIntegrated&&
   env("VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED")==="true"&&
   env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true";
+ if(!approved)return false;
+ try{
+  const {data,error}=await db().rpc("vc_billing_helix_checkout_ready");
+  return !error&&data===true;
+ }catch{return false;}
 }
 export function chartsProviderCallback(){
  return CHARTS_SITE_ORIGIN+"/api/vc-billing/nowpayments/ipn";
@@ -233,7 +238,7 @@ export async function beginChartsPayment(input:{
  if(input.plan==="RESEARCH"&&
     (!CHARTS_PLANS.RESEARCH.available||env("VETO_CHARTS_RESEARCH_ENABLED")!=="true"))
    throw Error("RESEARCH_NOT_LAUNCHED");
- if(input.plan==="HELIX"&&(!chartsHelixCheckoutEnabled()||input.cycle!=="monthly"))
+ if(input.plan==="HELIX"&&(input.cycle!=="monthly"||!(await chartsHelixCheckoutEnabled())))
   throw Error("HELIX_NOT_LAUNCHED");
  const client=db();
  // An interrupted provider API call can leave an unbound intent. No wallet
@@ -280,6 +285,8 @@ export async function beginChartsPayment(input:{
    pay_currency:input.payCurrency,status:"created",
   }).select("*").single();
  if(created.error){
+  if(created.error.code==="P0001"&&created.error.message==="HELIX_COHORT_FULL")
+   throw Error("HELIX_COHORT_FULL");
   if(created.error.code==="23505")throw Error("CHECKOUT_ALREADY_IN_PROGRESS");
   throw Error("ORDER_CREATE_FAILED");
  }

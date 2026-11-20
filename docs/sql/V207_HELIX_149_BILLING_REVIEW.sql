@@ -21,10 +21,10 @@ begin
  -- Digest measured from the READ-ONLY Charts LABS2 pg_get_functiondef on 2026-11-16.
  if md5(pg_get_functiondef(
    'public.vc_billing_commit_verified_payment(text,text,text,text)'::regprocedure
- ))<>'26d49d64eb5ac265328c2767273642bb' then
+ )) not in ('26d49d64eb5ac265328c2767273642bb','dd440c365e92ef71f4a41fbc7dd80804') then
    raise exception 'V207_EXISTING_SETTLEMENT_FUNCTION_DRIFT_REVIEW_REQUIRED';
  end if;
-end $;
+end $$;
 alter table public.vc_billing_orders
  drop constraint vc_billing_orders_order_id_check,
  drop constraint vc_billing_orders_plan_code_check,
@@ -59,6 +59,7 @@ declare
   o public.vc_billing_orders%rowtype;
   m public.vc_billing_memberships%rowtype;
   from_at timestamptz;
+  extension_starts_at timestamptz;
   until_at timestamptz;
   activated boolean := false;
   revoked boolean := false;
@@ -83,17 +84,24 @@ begin
     raise exception 'PAYMENT_STATE_REGRESSION';
   end if;
 
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(o.user_id::text));
   insert into public.vc_billing_events(order_id,provider_payment_id,state,payload_sha256)
     values(o.order_id,p_payment_id,p_state,p_digest) on conflict do nothing;
 
   if p_state='finished' and o.status<>'finished' then
     -- Stable Gregorian calendar month/year, as agreed by the one-off purchase.
     select * into m from public.vc_billing_memberships where user_id=o.user_id for update;
-    if found and m.active_until>now() and m.plan_code<>o.plan_code then
+    if found and m.status<>'revoked' and m.active_from<=now()
+       and m.active_until>now() and m.plan_code<>o.plan_code then
       raise exception 'ACTIVE_PLAN_MISMATCH';
     end if;
-    from_at:=greatest(now(),coalesce(m.active_until,now()));
-    until_at:=from_at + (case when o.billing_cycle='annual'
+    from_at:=now();
+    extension_starts_at:=from_at;
+    if m.status in ('active','cancel_at_period_end') and m.plan_code=o.plan_code and m.active_until>now() then
+      from_at:=least(m.active_from,now());
+      extension_starts_at:=m.active_until;
+    end if;
+    until_at:=extension_starts_at + (case when o.billing_cycle='annual'
       then interval '1 year' else interval '1 month' end);
     insert into public.vc_billing_memberships(
       user_id,plan_code,billing_cycle,status,source_order_id,active_from,active_until,cancelled_at,updated_at

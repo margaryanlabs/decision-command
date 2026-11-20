@@ -47,6 +47,7 @@ function message(code:string,ru:boolean){
   RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
   ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
   HELIX_NOT_LAUNCHED:["HELIX пока не принимает оплату. Доступ откроем после проверки сервиса.","HELIX checkout is not open until the service is certified."],
+  HELIX_COHORT_FULL:["Все 500 мест HELIX заняты или зарезервированы.","All 500 HELIX places are taken or reserved."],
  };
  return messages[code]?.[ru?0:1]??(ru?"Операция временно недоступна. Не переводите средства повторно.":"Temporarily unavailable. Do not resend funds.");
 }

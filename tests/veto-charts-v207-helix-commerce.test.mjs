@@ -71,7 +71,9 @@ test("HELIX cannot be charged from general Charts merchant alone",()=>{
  assert.match(bill,/VETO_CHARTS_HELIX_DELIVERY_CERTIFIED/);
  assert.match(bill,/HELIX_NOT_LAUNCHED/);
  assert.match(route,/plan!=="HELIX"/);
- assert.match(availability,/chartsHelixCheckoutEnabled/);
+ assert.match(bill,/await db\(\)\.rpc\("vc_billing_helix_checkout_ready"\)/);
+ assert.match(bill,/await chartsHelixCheckoutEnabled\(\)/);
+ assert.match(availability,/ready&&await chartsHelixCheckoutEnabled\(\)/);
 });
 test("review-only SQL constrains HELIX to $149 monthly, preserves RLS and Pro mirror",()=>{
  const sql=source("../docs/sql/V207_HELIX_149_BILLING_REVIEW.sql");
