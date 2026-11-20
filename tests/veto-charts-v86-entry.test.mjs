@@ -66,8 +66,8 @@ test("signup entry defaults to registration, login direct route defaults to logi
   assert.match(account,/initialMode="register"/);
   assert.match(account,/useState<Mode>\(existingUserOnly\?"login":initialMode\)/);
   assert.match(account,/v86PublicEmailReadiness\(/);
-  assert.match(account,/emailPublicReady\?\(ru\?"Подтверждение email по коду\."/);
-  assert.match(account,/If your code has not arrived, check your spam folder/);
+  assert.match(account,/emailPublicReady\?\(ru\?"Подтверждение email по одноразовой ссылке или коду\."/);
+  assert.match(account,/If the email has not arrived, check your spam folder/);
   assert.match(account,/email address not authorized/i);
   assert.match(account,/email:emailValue,options:\{/);
   assert.match(account,/shouldCreateUser:!existingUserOnly&&mode==="register"/);

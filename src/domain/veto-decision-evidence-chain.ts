@@ -48,8 +48,10 @@ export const DECISION_CHAIN_MAX_AGE_MS=15_000;
 export function parseVetoPublicChainEvidence(
   input:unknown,symbol:string,now:number
 ):VetoPublicChainEvidence|null{
+  const fallback=isObj(input)&&input["source"]==="HYPERLIQUID_MARKET_FALLBACK";
   if(!supported.has(symbol)||!isObj(input)||input["kind"]!=="VETO_PUBLIC_PIPELINE_HEALTH_V1"||
-    input["source"]!=="PUBLIC_VETO_DATA_HEALTH_LATEST"||
+    (!fallback&&input["source"]!=="PUBLIC_VETO_DATA_HEALTH_LATEST")||
+    (fallback&&input["status"]!=="PARTIAL")||
     input["authorizesTrade"]!==false||input["liveExchangeQuoteVerified"]!==false||
     !Number.isFinite(now)||typeof input["checkedAt"]!=="string")return null;
   const checkedAt=Date.parse(input["checkedAt"]);
@@ -65,17 +67,20 @@ export function parseVetoPublicChainEvidence(
     if(!isObj(cell)||typeof cell["status"]!=="string"||
       !["LIVE","PENDING","DEGRADED","UNAVAILABLE","MISSING"].includes(cell["status"]))return null;
     if(cell["status"]==="LIVE"){
+      if(fallback&&stage!=="market")return null;
       if(!finiteAge(cell["projectionAgeMs"],DECISION_CHAIN_MAX_AGE_MS)||
          !finiteAge(cell["evidenceAgeMs"],3_600_000))return null;
       observedStages++;
     }else allCurrent=false;
   }
+  if(fallback&&observedStages!==1)return null;
   const isCurrent=input["status"]==="CURRENT"&&asset["diagnosis"]==="CURRENT"&&allCurrent;
   // Source inconsistencies cannot appear as healthy; never promote PARTIAL.
   if(input["status"]==="CURRENT"&&!isCurrent)return null;
   return {
     status:isCurrent?"CURRENT":"PARTIAL",symbol,checkedAt,
-    reason:isCurrent?"ALL_STAGES_CURRENT":asset["diagnosis"].slice(0,70),
+    reason:fallback?"HYPERLIQUID_MARKET_FALLBACK":
+      isCurrent?"ALL_STAGES_CURRENT":asset["diagnosis"].slice(0,70),
     observedStages,
   };
 }

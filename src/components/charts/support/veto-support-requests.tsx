@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { ArrowLeft, ArrowRight, LockKeyhole, MessageCircle, Plus } from "lucide-react";
 import { vetoChartsSupabase } from "@/lib/veto-charts-identity";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { supportTopics, type SupportLanguage } from "./veto-support-content";
 
 const titleField = "id,category,subject,status,created_at,updated_at";
@@ -40,6 +41,7 @@ const copy = {
     rate: "You've sent several messages recently. Wait a few minutes and try again.", closedError: "This request has been closed. Refresh the conversation.",
     writeError: "We couldn't confirm the action. You can try again.", more: "Load more", support: "VETO Support", customer: "Customer",
     statuses: { open: "Awaiting support", answered: "Answered", closed: "Closed" },
+    answeredCount: "Requests with replies in this list",
   },
   ru: {
     checking: "Проверяем аккаунт…", signIn: "Войдите, чтобы отправить обращение", signInBody: "После входа здесь появятся ваши обращения и ответы команды VETO.",
@@ -55,6 +57,7 @@ const copy = {
     rate: "Вы недавно отправили несколько сообщений. Подождите несколько минут и повторите.", closedError: "Обращение закрыто. Обновите переписку.",
     writeError: "Не удалось подтвердить действие. Можно повторить попытку.", more: "Загрузить ещё", support: "Поддержка VETO", customer: "Клиент",
     statuses: { open: "Ждёт поддержки", answered: "Есть ответ", closed: "Закрыто" },
+    answeredCount: "Обращения с ответами в этом списке",
   },
 };
 
@@ -97,6 +100,7 @@ export function VetoSupportRequests({ language, operator }: { language: SupportL
 function RequestDesk({ client, actorId, language, operator }: { client: SupabaseClient; actorId: string; language: SupportLanguage; operator: boolean }) {
   const t = copy[language];
   const [allowed, setAllowed] = useState(!operator);
+  const [staff, setStaff] = useState(false);
   const [rows, setRows] = useState<Request[] | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [thread, setThread] = useState<Request | null>(null);
@@ -119,6 +123,20 @@ function RequestDesk({ client, actorId, language, operator }: { client: Supabase
   const pendingWrite = useRef(false);
   const requestId = useRef("");
   const messageId = useRef("");
+
+  useEffect(() => {
+    let active = true;
+    void client.from("vc_support_operators").select("user_id").eq("user_id", actorId).maybeSingle()
+      .then(({ data, error }) => { if (active) setStaff(!error && !!data); }, () => {});
+    const refresh = () => { if (document.visibilityState === "visible") setNonce(n => n + 1); };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [actorId, client]);
 
   useEffect(() => {
     let active = true;
@@ -237,6 +255,9 @@ function RequestDesk({ client, actorId, language, operator }: { client: Supabase
         <ArrowLeft size={16}/>{t.back}</button>
         : !operator && rows && <button className="vc-help-action vc-help-primary" type="button" onClick={() => { setWriteError(""); setCompose(true); }}><Plus size={16}/>{t.new}</button>}
     </header>
+    {staff && !operator && <a className="vc-help-action" href={localizedPublicHref("/support?view=queue", language)}>{t.queue}</a>}
+    {!operator && !selected && !compose && rows && rows.some(row => row.status === "answered") &&
+      <p role="status">{t.answeredCount} · {rows.filter(row => row.status === "answered").length}</p>}
     {notice && <p role="status">{notice}</p>}
     {writeError && <p role="alert" className="vc-help-error">{writeError}</p>}
     {compose ? <form className="vc-help-form" onSubmit={event => submit(event, "open")}>

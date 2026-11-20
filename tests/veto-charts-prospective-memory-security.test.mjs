@@ -68,8 +68,9 @@ test("server auth and storage must share the exact verified Supabase project", (
 });
 test("market memory stays read-only until the explicit server rollout gate is enabled", () => {
   assert.match(server, /VETO_CHART_MEMORY_WRITE_ENABLED/);
-  assert.match(server, /if \(!writesEnabled\(\)\) return/);
-  assert.match(captureApi, /writeEnabled:\s*process\.env(?:\["VETO_CHART_MEMORY_WRITE_ENABLED"\]|\.VETO_CHART_MEMORY_WRITE_ENABLED)/);
+  assert.match(server, /if \(!prospectiveMemoryWritesEnabled\(args\.ownerId\)\) return/);
+  assert.match(server, /VETO_CHART_MEMORY_PILOT_OWNERS/);
+  assert.match(captureApi, /writeEnabled:\s*prospectiveMemoryWritesEnabled\(user\.id\)/);
   assert.match(client, /disabled=\{!writeEnabled \|\| busy/);
 });
 test("client never receives privileged database credentials", () => {

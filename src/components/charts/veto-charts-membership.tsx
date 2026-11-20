@@ -26,7 +26,7 @@ const C:Record<"ru"|"en",Copy>={
   pricingBody:"Выбирай от графиков и аналитики до интеллектуальных ботов и HELIX Bot.",
   monthly:"Месяц",yearly:"Год",annualNote:"2 месяца бесплатно",
   perMonth:"/ мес.",perYear:"/ год",proLabel:"ОСНОВНОЙ ПЛАН",
-  includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Открыть кабинет",paidNote:"Оплата недоступна",
+  includes:"ВОЗМОЖНОСТИ",freeCta:"Открыть графики",paidCta:"Открыть Billing",paidNote:"Публичная оплата ещё не открыта",
   plans:[
    {id:"FREE",name:"Free",description:"Первое знакомство с VETO",features:["Открытые графики и рыночные данные","Публичные исследования и Academy","Базовый контекст рынка","Демо-возможности по мере готовности"],status:"ДОСТУПЕН"},
    {id:"PLUS",name:"Plus",description:"Сохраняйте сценарии, обоснование и лимиты риска",features:["Всё из Free","Decision Cards и журнал","Risk Budget и сценарии","Базовые уведомления"],status:"PLUS"},
@@ -61,7 +61,7 @@ const C:Record<"ru"|"en",Copy>={
   pricingBody:"Choose from charts and analysis to intelligent bots and HELIX Bot.",
   monthly:"Monthly",yearly:"Annual",annualNote:"Two months free",
   perMonth:"/ month",perYear:"/ year",proLabel:"CORE MEMBERSHIP",
-  includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Open account",paidNote:"Checkout unavailable",
+  includes:"WHAT'S INCLUDED",freeCta:"Explore charts",paidCta:"Open Billing",paidNote:"Public checkout is not open yet",
   plans:[
    {id:"FREE",name:"Free",description:"Get to know VETO",features:["Open charts and market data","Public research and Academy","Basic market context","Demo tools as available"],status:"AVAILABLE"},
    {id:"PLUS",name:"Plus",description:"Save scenarios, decision evidence and risk limits",features:["Everything in Free","Decision Cards and journal","Risk Budget and scenarios","Basic alerts"],status:"PLUS"},
@@ -96,30 +96,35 @@ export function VetoChartsMembership(){
  const {locale:preferred}=useI18n();
  const locale:"ru"|"en"=preferred==="ru"?"ru":"en";
  const [cycle,setCycle]=useState<ChartsBillingCycle>("monthly");
- const [signedIn,setSignedIn]=useState(false);
- const [paymentsReady,setPaymentsReady]=useState(false);
- const [availablePlans,setAvailablePlans]=useState<ReadonlyArray<EnabledChartsCheckoutPlan>>([]);
+ const [accessToken,setAccessToken]=useState<string|null>(null);
+ const signedIn=!!accessToken;
+ const [availability,setAvailability]=useState<{
+   token:string|null;plans:ReadonlyArray<EnabledChartsCheckoutPlan>;cycle:ChartsBillingCycle|null;
+ }|null>(null);
+ const currentAvailability=availability?.token===accessToken?availability:null;
+ const availablePlans=currentAvailability?.plans??[];
+ const controlCycle=currentAvailability?.cycle??null;
  useEffect(()=>{
   let active=true;
-  void fetch("/api/vc-billing/availability",{cache:"no-store"})
+  void fetch("/api/vc-billing/availability",{cache:"no-store",
+   ...(accessToken?{headers:{Authorization:"Bearer "+accessToken}}:{})})
    .then(async r=>r.ok?await r.json() as unknown:null)
     .then(r=>{if(active){
-     const allowed=parseChartsCheckoutAvailability(r);
-     setAvailablePlans(allowed);
-     setPaymentsReady(allowed.length>0);
+     const plans=parseChartsCheckoutAvailability(r);
+     const cycle=plans.length&&r&&typeof r==="object"&&"controlCycle" in r&&
+       (r.controlCycle==="monthly"||r.controlCycle==="annual")?r.controlCycle:null;
+     setAvailability({token:accessToken,plans,cycle});
     }})
-    .catch(()=>{if(active){setPaymentsReady(false);setAvailablePlans([]);}});
+    .catch(()=>{if(active)setAvailability(null);});
   return()=>{active=false;};
- },[]);
+ },[accessToken]);
  const existingOnly=import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_ONLY"]==="true"||
    import.meta.env["VITE_VETO_CHARTS_EXISTING_USER_QA"]==="true";
  useEffect(()=>{
   const client=vetoChartsSupabase();if(!client)return;
   let alive=true;
-  void client.auth.getUser().then(({data,error})=>{if(alive)setSignedIn(!!data.user&&!error);})
-   .catch(()=>{if(alive)setSignedIn(false);});
   const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
-   if(alive)setSignedIn(!!session?.user);
+   if(alive)setAccessToken(session?.access_token??null);
   });
   return()=>{alive=false;subscription.unsubscribe();};
  },[]);
@@ -127,7 +132,7 @@ export function VetoChartsMembership(){
  // HELIX can be enabled independently; do not call this Charts storefront
  // purchasable or claim PLUS/PRO checkout unless those exact SKUs are ready.
  const chartsCheckoutPlans=availableChartsStorefrontPlans(availablePlans);
- const chartsCheckoutReady=paymentsReady&&chartsCheckoutPlans.length>0;
+ const chartsCheckoutReady=chartsCheckoutPlans.length>0;
  // Copy and purchase buttons must describe the same exact server-advertised SKUs.
  // A HELIX-only launch is not a Charts Plus/Pro storefront launch.
  const pricingDescription=chartsCheckoutReady
@@ -157,22 +162,23 @@ export function VetoChartsMembership(){
     <div className="vc-money-grid">{t.plans.map(plan=>{
      const helix=plan.id==="HELIX";
      const amount=chartsPriceUsd(plan.id,helix?"monthly":cycle),free=plan.id==="FREE",pro=plan.id==="PRO";
-     const canCheckout=paymentsReady&&availablePlans.includes(plan.id as "PLUS"|"PRO"|"HELIX");
+     const canCheckout=availablePlans.includes(plan.id as "PLUS"|"PRO"|"HELIX")&&
+       (!controlCycle||controlCycle===(helix?"monthly":cycle));
      const checkoutPath="/billing?plan="+plan.id+"&cycle="+(helix?"monthly":cycle);
       const next=canCheckout
        ?signedIn?checkoutPath:accountPath+"?returnTo="+encodeURIComponent(checkoutPath)
-       :helix?"/helix-private":"/support?article=plan-availability";
+       :helix?"/helix-private":signedIn?checkoutPath:"/support?article=plan-availability";
      const monthlyEquivalent=!helix&&cycle==="annual"&&amount!==null&&amount!==0?"$"+(amount/12).toFixed(2)+" "+t.perMonth:"\u00a0";
      return <article key={plan.id} className={"vc-money-plan"+(pro?" vc-money-plan-pro":"")+(helix?" vc-money-plan-helix":"")} data-veto-helix-tier={helix?"true":undefined}>
       <div className="vc-money-plan-top">{helix?<span><Sparkles size={13}/> {ru?"ОТДЕЛЬНАЯ ПОДПИСКА":"SEPARATE MEMBERSHIP"}</span>:pro?<span><Sparkles size={13}/>{t.proLabel}</span>:<span aria-hidden="true"/>}</div>
-      <header><small>{plan.id}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):free?plan.status:(ru?"ПРЕДПРОСМОТР":"PREVIEW")}</span></header>
+      <header><small>{plan.id}</small><span>{canCheckout?(ru?"ДОСТУПЕН":"AVAILABLE"):free?plan.status:(ru?"ПРОДАЖИ ЗАКРЫТЫ":"SALES CLOSED")}</span></header>
       <h3 id={helix?"vc-money-helix-title":undefined}>{plan.name}</h3><p>{plan.description}</p>{helix&&<svg className="vc-helix-plan-art" viewBox="0 0 320 74" aria-hidden="true" focusable="false"><path className="vc-helix-wave vc-helix-wave-one" d="M0 37 C40 -7 80 -7 120 37 S200 81 240 37 S280 -7 320 37"/><path className="vc-helix-wave vc-helix-wave-two" d="M0 37 C40 81 80 81 120 37 S200 -7 240 37 S280 81 320 37"/><path className="vc-helix-wave-fine" d="M20 37 H300"/></svg>}
       <div className="vc-money-price"><strong>{"$"+amount}</strong><span>{helix||cycle==="monthly"?t.perMonth:t.perYear}</span></div>
       <div className="vc-money-equivalent">{monthlyEquivalent}</div>
       <div className="vc-money-rule"/><small className="vc-money-includes">{t.includes}</small>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/>{feature}</li>)}</ul>
       <a className="vc-money-plan-button" data-vc-plan-preview={!free&&!canCheckout} href={localizedPublicHref(free?"/veto-charts":next, locale)}>
-       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):(ru?"Узнать о доступности":"Check availability")}
+       {free?t.freeCta:canCheckout?(signedIn?(ru?"Оформить доступ":"Get membership"):(ru?"Войти для оплаты":"Sign in to pay")):helix?(ru?"Открыть HELIX Bot":"Explore HELIX Bot"):signedIn?t.paidCta:(ru?"Узнать о доступности":"Check availability")}
        <ArrowRight size={16}/></a>
       <div className="vc-money-plan-note"><LockKeyhole size={13}/>
        {free?t.heroNote:canCheckout?(ru?"Разовый платёж · без автосписания":"One-time payment · no auto-renewal"):helix?(ru?"Отдельный план · помесячно":"Dedicated monthly plan"):t.paidNote}</div>
@@ -183,6 +189,7 @@ export function VetoChartsMembership(){
    <details className="vc-money-compare vi-pricing-compare">
     <summary>Research · ${chartsPriceUsd("RESEARCH","monthly")}{t.perMonth}<ChevronRight size={16}/></summary>
     <p>{ru?"Расширенный исследовательский тариф. Оформление пока закрыто.":"Advanced market research membership. Checkout is currently closed."}</p>
+    <a href={localizedPublicHref("/academy", locale)}>{ru?"Открыть публичные исследования в Academy":"Open public research in Academy"}</a>
    </details>
 
    <details className="vc-money-compare vi-pricing-compare">

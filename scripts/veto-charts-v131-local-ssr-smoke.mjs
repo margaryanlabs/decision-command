@@ -31,6 +31,7 @@ const child=spawn(process.execPath,[".output/server/index.mjs"],{
     VETO_CHARTS_NOWPAYMENTS_API_KEY:"",
     VETO_CHARTS_NOWPAYMENTS_IPN_SECRET:"",
     VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY:"",
+    VETO_CHARTS_SUPABASE_SECRET_KEY:"",
     SUPABASE_SERVICE_ROLE_KEY:"",
   },
   stdio:["ignore","pipe","pipe"],

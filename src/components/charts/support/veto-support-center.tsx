@@ -16,7 +16,7 @@ const copy = {
     help: "Help center", faq: "FAQ", requests: "My requests", queue: "Support queue", guide: "Getting started",
     common: "Popular questions", articles: "Documentation", result: "Search results",
     none: "No matching articles", trySearch: "Try a shorter question or ask VETO support.",
-    contact: "Contact VETO Support", contactText: "Email the team for help. Check My requests for the status of the request desk.",
+    contact: "Contact VETO Support", contactText: "Open a request to follow replies in your account. You can also email the team.",
     email: "Email support",
     loading: "Loading support…", all: "All topics",
   },
@@ -26,7 +26,7 @@ const copy = {
     help: "Справка", faq: "Частые вопросы", requests: "Мои обращения", queue: "Очередь поддержки", guide: "Первые шаги",
     common: "Популярные вопросы", articles: "Документация", result: "Результаты поиска",
     none: "Статьи не найдены", trySearch: "Попробуйте короткий запрос или обратитесь в поддержку VETO.",
-    contact: "Поддержка VETO", contactText: "Напишите команде по email. Доступность обращений можно проверить в разделе «Мои обращения».",
+    contact: "Поддержка VETO", contactText: "Создайте обращение, чтобы получать ответы в кабинете. Команде также можно написать по email.",
     email: "Написать на email",
     loading: "Загружаем поддержку…", all: "Все темы",
   },
@@ -96,8 +96,8 @@ export function VetoSupportCenter({ view, articleId }: { view?: SupportView | un
         <aside className="vc-help-contact">
           <MessageCircle size={21} aria-hidden="true"/>
           <h2>{t.contact}</h2><p>{t.contactText}</p>
-          <a className="vc-help-action vc-help-primary" href={supportEmail}><Mail size={16}/>{t.email}</a>
-          {!isDesk && <a className="vc-help-action" href={href("/support?view=requests")}>{t.requests}<ArrowRight size={16}/></a>}
+          {!isDesk && <a className="vc-help-action vc-help-primary" href={href("/support?view=requests")}>{t.requests}<ArrowRight size={16}/></a>}
+          <a className="vc-help-action" href={supportEmail}><Mail size={16}/>{t.email}</a>
         </aside>
       </div>
     </div>
