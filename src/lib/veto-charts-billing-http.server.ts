@@ -25,7 +25,7 @@ export function permittedBillingWrite(request:Request):boolean{
  if(url.protocol==="https:")return true;
  // Render redirects public HTTP to HTTPS and terminates TLS at its edge.
  // On the pinned service, match the browser's HTTPS Origin to the request host.
- if(url.protocol!=="http:"||process.env.RENDER_SERVICE_ID!=="srv-dbqctpl6e07s73eri20g")return false;
+ if(url.protocol!=="http:"||process.env["RENDER_SERVICE_ID"]!=="srv-dbqctpl6e07s73eri20g")return false;
  const forwardedProto=request.headers.get("x-forwarded-proto");
  return request.headers.get("origin")===`https://${url.host}`&&
    (forwardedProto===null||forwardedProto==="https");
