@@ -3,7 +3,7 @@ import {createHmac,createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {after,test} from "node:test";
 import {PGlite} from "@electric-sql/pglite";
-import {WalletContractV4,beginCell,storeStateInit} from "@ton/ton";
+import {Address,Cell} from "@ton/core";
 import {keyPairFromSeed,sign} from "@ton/crypto";
 import {verifyTelegram} from "../supabase/functions/veto-charts-telegram/verify.ts";
 import {digest,eventMessage,notificationDecision,parseEvent} from "../src/lib/telegram/protocol.ts";
@@ -68,16 +68,16 @@ test("initData accepts Telegram HMAC and rejects tampering, duplicate keys and e
   assert.equal(await verifyTelegram(stale,bot),null);
 });
 
-test("TON proof binds the network wallet address, app domain, nonce and signing key",()=>{
+test("TON proof binds the network wallet address, app domain, nonce and signing key",async()=>{
   const keys=keyPairFromSeed(Buffer.alloc(32,7));
-  const wallet=WalletContractV4.create({workchain:0,publicKey:keys.publicKey});
   const domain="vetointelligence.com", when=Math.floor(Date.now()/1000), nonce="a".repeat(43);
-  const walletStateInit=beginCell().store(storeStateInit(wallet.init)).endCell().toBoc().toString("base64");
-  const address=wallet.address.toRawString();
+  const walletStateInit=(await readFile(new URL("./fixtures/ton-wallet-v4-state-init.txt",import.meta.url),"utf8")).trim();
+  const walletAddress=new Address(0,Cell.fromBase64(walletStateInit).hash());
+  const address=walletAddress.toRawString();
   const length=Buffer.alloc(4),time=Buffer.alloc(8);
   length.writeUInt32LE(domain.length);time.writeBigUInt64LE(BigInt(when));
   const hash=(v)=>createHash("sha256").update(v).digest();
-  const item=Buffer.concat([Buffer.from("ton-proof-item-v2/"),Buffer.alloc(4),wallet.address.hash,length,Buffer.from(domain),time,Buffer.from(nonce)]);
+  const item=Buffer.concat([Buffer.from("ton-proof-item-v2/"),Buffer.alloc(4),walletAddress.hash,length,Buffer.from(domain),time,Buffer.from(nonce)]);
   const fingerprint=hash(Buffer.concat([Buffer.from([255,255]),Buffer.from("ton-connect"),hash(item)]));
   const body={address,chain:"-239",walletStateInit,publicKey:keys.publicKey.toString("hex"),proof:{
     timestamp:when,domain:{lengthBytes:domain.length,value:domain},payload:nonce,signature:sign(fingerprint,keys.secretKey).toString("base64"),

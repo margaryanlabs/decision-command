@@ -1,16 +1,11 @@
-import {Address,TonClient} from "@ton/ton";
+import {Address} from "@ton/core";
 import {db, env, reply} from "./platform.server";
 import {digest, secret, SITE} from "./protocol";
 import {readTonProof,verifyTonSignature} from "./ton-proof";
+import {tonCenter} from "./ton-center.server";
 import type {Identity} from "./identity.server";
 
 export const tonEnabled=()=>env("VETO_TELEGRAM_TON") === "true";
-function client(network:string){
-  const test=network==="-3";
-  const host=test?"testnet.toncenter.com":"toncenter.com";
-  const apiKey=env(test?"VETO_TELEGRAM_TON_TESTNET_KEY":"VETO_TELEGRAM_TON_MAINNET_KEY");
-  return new TonClient({endpoint:`https://${host}/api/v2/jsonRPC`,timeout:4500,...(apiKey?{apiKey}:{})});
-}
 export async function tonAction(identity:Identity,session:string,action:unknown,input:unknown){
   if(!tonEnabled()||!identity.owner_id)return reply({code:"TON_UNAVAILABLE"},409);
   const tid=identity.telegram_id;
@@ -25,18 +20,14 @@ export async function tonAction(identity:Identity,session:string,action:unknown,
     const proof=readTonProof(input,new URL(SITE).hostname);
     if(!proof||proof.network==="-3"&&env("VETO_TELEGRAM_TON_TESTNET")!=="true")
       return reply({code:"TON_PROOF_INVALID"},422);
-    const chain=client(proof.network);
-    const state=await chain.getContractState(proof.address);
+    const chain=tonCenter(proof.network);
+    const account=await chain.account(proof.address);
     let key=proof.initialKey;
-    if(state.state==="active"){
-      try {
-        const result=await chain.runMethod(proof.address,"get_public_key");
-        const number=result.stack.readBigNumber();
-        if(number<0n||number>=2n**256n)return reply({code:"TON_KEY_INVALID"},422);
-        key=Buffer.from(number.toString(16).padStart(64,"0"),"hex");
-      }catch{return reply({code:"TON_KEY_UNAVAILABLE"},422);}
+    if(account.state==="active"){
+      key=await chain.publicKey(proof.address).catch(()=>null);
+      if(!key)return reply({code:"TON_KEY_UNAVAILABLE"},422);
     }
-    if(state.state==="frozen"||!key||!verifyTonSignature(proof,key))return reply({code:"TON_PROOF_INVALID"},422);
+    if(account.state==="frozen"||!key||!verifyTonSignature(proof,key))return reply({code:"TON_PROOF_INVALID"},422);
     const {data,error}=await db().rpc("vc_telegram_wallet_verify",{p_id:tid,p_session:session,p_nonce:digest(proof.nonce),
       p_address:proof.address.toRawString(),p_network:proof.network});
     if(error)throw new Error("TON_STORAGE_UNAVAILABLE");
@@ -50,14 +41,14 @@ export async function tonAction(identity:Identity,session:string,action:unknown,
   const {data,error}=await wallet.select("address,network,verified_at").eq("telegram_id",tid).maybeSingle();
   if(error)throw new Error("TON_STORAGE_UNAVAILABLE");
   if(!data)return reply({wallet:null});
-  const chain=client(data.network);
+  const chain=tonCenter(data.network);
   const address=Address.parseRaw(data.address);
   const [balance,transactions]=await Promise.allSettled([
-    chain.getBalance(address),chain.getTransactions(address,{limit:6}),
+    chain.account(address),chain.recentTransactions(address),
   ]);
   return reply({wallet:{address:address.toString({testOnly:data.network==="-3"}),network:data.network,verifiedAt:data.verified_at,
-    balance:balance.status==="fulfilled"?balance.value.toString():null,
-    history:transactions.status==="fulfilled"?transactions.value.map(tx=>({at:new Date(tx.now*1000).toISOString(),hash:tx.hash().toString("hex")})):null}});
+    balance:balance.status==="fulfilled"?balance.value.balance:null,
+    history:transactions.status==="fulfilled"?transactions.value:null}});
 }
 
 type Point=[number,number];

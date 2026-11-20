@@ -1,12 +1,14 @@
 import {createHash} from "node:crypto";
-import {Address, Cell, WalletContractV4, WalletContractV5R1, contractAddress, loadStateInit} from "@ton/ton";
+import {Address, Cell, contractAddress, loadStateInit} from "@ton/core";
 import {signVerify} from "@ton/crypto";
 import {object, text, TOKEN} from "./protocol.ts";
 
 const hash=(buf:Buffer)=>createHash("sha256").update(buf).digest();
-const zero=Buffer.alloc(32);
-const v4Code=WalletContractV4.create({workchain:0,publicKey:zero}).init.code;
-const v5Code=WalletContractV5R1.create({publicKey:zero}).init.code;
+const initialKeyOffsets=new Map([
+  ["64dd54805522c5be8a9db59cea0105ccf0d08786ca79beb8cb79e880a8d7322d",64], // V4 R1
+  ["feb5ff6820e2ff0d9483e7e0d62c817d846789fb4ae580c878866d959dabd5c0",64], // V4 R2
+  ["20834b7b72b112147e1b2fb457b84e74d1a30f04f737d4f62a668e9552d2b72f",65], // V5 R1
+]);
 export function readTonProof(raw:unknown,domain:string,now=Date.now()){
   const body=object(raw),p=object(body["proof"]),d=object(p["domain"]);
   const network=body["chain"],nonce=text(p["payload"],80);
@@ -23,16 +25,9 @@ export function readTonProof(raw:unknown,domain:string,now=Date.now()){
     const init=loadStateInit(slice);
     slice.endParse();
     if(!init.code||!init.data||!contractAddress(address.workChain,init).equals(address))return null;
-    let initialKey:Buffer|null=null;
+    const offset=initialKeyOffsets.get(init.code.hash().toString("hex"));
     const data=init.data.beginParse();
-    if(init.code.equals(v4Code)){
-      data.skip(64);
-      initialKey=data.loadBuffer(32);
-    }
-    if(init.code.equals(v5Code)){
-      data.skip(65);
-      initialKey=data.loadBuffer(32);
-    }
+    const initialKey=offset===undefined?null:data.skip(offset).loadBuffer(32);
     const wc=Buffer.alloc(4),length=Buffer.alloc(4),time=Buffer.alloc(8);
     wc.writeInt32BE(address.workChain);
     length.writeUInt32LE(Buffer.byteLength(domain));
