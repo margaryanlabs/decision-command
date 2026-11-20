@@ -16,8 +16,8 @@ const copy = {
     help: "Help center", faq: "FAQ", requests: "My requests", queue: "Support queue", guide: "Getting started",
     common: "Popular questions", articles: "Documentation", result: "Search results",
     none: "No matching articles", trySearch: "Try a shorter question or ask VETO support.",
-    contact: "Contact VETO Support", contactText: "Send a request and follow the conversation in your account. Use email if you cannot sign in.",
-    ask: "Contact a person", email: "Email support",
+    contact: "Contact VETO Support", contactText: "Email the team for help. Check My requests for the status of the request desk.",
+    email: "Email support",
     loading: "Loading support…", all: "All topics",
   },
   ru: {
@@ -26,8 +26,8 @@ const copy = {
     help: "Справка", faq: "Частые вопросы", requests: "Мои обращения", queue: "Очередь поддержки", guide: "Первые шаги",
     common: "Популярные вопросы", articles: "Документация", result: "Результаты поиска",
     none: "Статьи не найдены", trySearch: "Попробуйте короткий запрос или обратитесь в поддержку VETO.",
-    contact: "Поддержка VETO", contactText: "Создайте обращение и следите за ответами в кабинете. Если войти не получается, напишите на email.",
-    ask: "Связаться с человеком", email: "Написать на email",
+    contact: "Поддержка VETO", contactText: "Напишите команде по email. Доступность обращений можно проверить в разделе «Мои обращения».",
+    email: "Написать на email",
     loading: "Загружаем поддержку…", all: "Все темы",
   },
 };
@@ -91,13 +91,13 @@ export function VetoSupportCenter({ view, articleId }: { view?: SupportView | un
               </div>
             </article>;
           })}</div> : <div className="vc-help-empty"><h3>{t.none}</h3><p>{t.trySearch}</p>
-            <a className="vc-help-action" href={href("/support?view=requests")}>{t.ask}<ArrowRight size={16}/></a></div>}
+            <a className="vc-help-action" href={supportEmail}>{t.email}<Mail size={16}/></a></div>}
         </section>}
         <aside className="vc-help-contact">
           <MessageCircle size={21} aria-hidden="true"/>
           <h2>{t.contact}</h2><p>{t.contactText}</p>
-          {view !== "requests" && <a className="vc-help-action vc-help-primary" href={href("/support?view=requests")}>{t.ask}<ArrowRight size={16}/></a>}
-          <a className="vc-help-action" href={supportEmail}><Mail size={16}/>{t.email}</a>
+          <a className="vc-help-action vc-help-primary" href={supportEmail}><Mail size={16}/>{t.email}</a>
+          {!isDesk && <a className="vc-help-action" href={href("/support?view=requests")}>{t.requests}<ArrowRight size={16}/></a>}
         </aside>
       </div>
     </div>

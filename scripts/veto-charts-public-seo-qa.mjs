@@ -100,7 +100,15 @@ for (const { url, alternate } of entries) {
   assert.deepEqual(Object.fromEntries(head.links.filter(tag => tag.rel === "alternate")
     .map(tag => [tag.hreflang, tag.href])), alternate);
   if (pathname === "/") assert(head.jsonLd[0]?.["@graph"].some(item => item["@type"] === "WebSite"), url);
-  if (pathname === "/veto-charts") assert.equal(head.jsonLd[0]?.["@type"], "WebApplication", url);
+  if (pathname === "/veto-charts") {
+    assert.equal(head.jsonLd[0]?.["@type"], "WebApplication", url);
+    const legalNav = page.body.match(/<nav[^>]*class="v45-legal-links[^"]*"[^>]*>(.*?)<\/nav>/s)?.[1];
+    assert(legalNav, url + " chart legal links");
+    const policies = [...legalNav.matchAll(/<a\b[^>]*>/g)].map(tag => attributes(tag[0]).href);
+    for (const policy of ["/terms", "/privacy", "/risk-disclosure", "/billing-policy", "/refund-policy", "/support"]) {
+      assert(policies.includes(policy + search), url + " legal link " + policy);
+    }
+  }
   if (pathname === "/academy/book") assert.equal(head.jsonLd[0]?.["@type"], "Book", url);
 }
 

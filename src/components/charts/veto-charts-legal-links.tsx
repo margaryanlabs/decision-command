@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 export type VetoLegalKind = "terms" | "privacy" | "risk" | "support" | "billing" | "refund";
 export const VETO_LEGAL_PAGES: {kind: VetoLegalKind; href: string; en: string; ru: string}[] = [
   {kind:"terms",href:"/terms",en:"Terms",ru:"Условия"},
@@ -13,6 +14,6 @@ export function VetoLegalLinks({ ru, compact = false }: {ru:boolean;compact?:boo
     aria-label={ru ? "Юридическая информация VETO Charts" : "VETO Charts legal information"}>
     {VETO_LEGAL_PAGES.map(p => import.meta.env.VITE_CHARTS_REVIEW === "true"
       ? <Link key={p.kind} to={p.href}>{ru ? p.ru : p.en}</Link>
-      : <a key={p.kind} href={p.href}>{ru ? p.ru : p.en}</a>)}
+      : <a key={p.kind} href={localizedPublicHref(p.href, ru ? "ru" : "en")}>{ru ? p.ru : p.en}</a>)}
   </nav>;
 }
