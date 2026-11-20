@@ -10,11 +10,8 @@ import {
 const owner = randomUUID();
 const other = randomUUID();
 const orderUuid = randomUUID();
-const orderId = `vc_helix_monthly_${orderUuid}`;
 const ipnSecret = "fixture-merchant-ipn-not-a-real-secret";
-const enableControl = "VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED";
 const certDelivery = "VETO_CHARTS_HELIX_DELIVERY_CERTIFIED";
-const request = { userId: owner, plan: "HELIX", cycle: "monthly", payCurrency: "usdttrc20" };
 
 const aliases = registerHooks({
   resolve(specifier, context, next) {
@@ -27,7 +24,15 @@ const [{ Route: availabilityRoute }, { Route: checkoutRoute }, { Route: ipnRoute
   import("../src/routes/api.vc-billing.nowpayments.ipn.ts"),
 ]).finally(() => aliases.deregister());
 
-test("the private $149 order is owner-bound, single-use and can settle after pausing new checkout", async (t) => {
+const cases = [
+  ["PLUS", "monthly", 19], ["PLUS", "annual", 190],
+  ["PRO", "monthly", 49], ["PRO", "annual", 490], ["HELIX", "monthly", 149],
+];
+for (const [plan, cycle, price] of cases) test(`${plan} ${cycle}: private $${price} checkout is owner-bound and single-use`, async (t) => {
+  const helix = plan === "HELIX";
+  const orderId = `vc_${plan.toLowerCase()}_${cycle}_${orderUuid}`;
+  const request = { userId: owner, plan, cycle, payCurrency: "usdttrc20" };
+  const enableControl = helix ? "VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED" : "VETO_CHARTS_CONTROL_CHECKOUT_ENABLED";
   const env = {
     VETO_CHARTS_SUPABASE_URL: CHARTS_SUPABASE_URL,
     VETO_CHARTS_PRODUCT_SITE: "true",
@@ -38,6 +43,10 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
     VETO_CHARTS_PAYMENTS_ENABLED: "false",
     VETO_CHARTS_HELIX_CONTROL_OWNER_ID: owner,
     VETO_CHARTS_HELIX_CONTROL_ORDER_UUID: orderUuid,
+    VETO_CHARTS_CONTROL_PLAN: helix ? "" : plan,
+    VETO_CHARTS_CONTROL_CYCLE: helix ? "" : cycle,
+    VETO_CHARTS_CONTROL_OWNER_ID: helix ? "" : owner,
+    VETO_CHARTS_CONTROL_ORDER_UUID: helix ? "" : orderUuid,
     [enableControl]: "false",
     [certDelivery]: "false",
   };
@@ -55,7 +64,7 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   const invoiceRequests = [];
   let providerReads = 0;
   let paperReady = true;
-  let providerAmount = 149;
+  let providerAmount = price;
   const paymentId = "14900001";
   const ownerAuthorization = "Bearer " + "a".repeat(48);
   const otherAuthorization = "Bearer " + "b".repeat(48);
@@ -78,7 +87,7 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
       const invoice = JSON.parse(init.body);
       invoiceRequests.push(invoice);
       return Response.json({ ...receipt, order_id: invoice.order_id, payment_status: "waiting",
-        price_amount: 149, pay_amount: "149.2", pay_address: "fixture-never-a-real-wallet" });
+        price_amount: price, pay_amount: String(price + 0.2), pay_address: "fixture-never-a-real-wallet" });
     }
     assert.equal(url.origin, CHARTS_SUPABASE_URL);
     const headers = new Headers(init.headers);
@@ -123,15 +132,17 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   });
 
   assert.equal(chartsBillingEnabled(), false);
-  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  assert.equal(await chartsControlCheckoutAvailable(owner), null);
   process.env[enableControl] = "true";
-  assert.equal(await chartsControlCheckoutAvailable(owner), false);
-  process.env[certDelivery] = "true";
-  paperReady = false;
-  assert.equal(await chartsControlCheckoutAvailable(owner), false);
-  paperReady = true;
-  assert.equal(await chartsControlCheckoutAvailable(owner), true);
-  assert.equal(await chartsControlCheckoutAvailable(other), false);
+  if (helix) {
+    assert.equal(await chartsControlCheckoutAvailable(owner), null);
+    process.env[certDelivery] = "true";
+    paperReady = false;
+    assert.equal(await chartsControlCheckoutAvailable(owner), null);
+    paperReady = true;
+  }
+  assert.deepEqual(await chartsControlCheckoutAvailable(owner), { plan, cycle });
+  assert.equal(await chartsControlCheckoutAvailable(other), null);
 
   const getAvailability = (authorization) => availabilityRoute.options.server.handlers.GET({
     request: new Request(`${site}/api/vc-billing/availability`, { headers: authorization ? { authorization } : {} }),
@@ -141,11 +152,13 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   const privateAvailability = await getAvailability(ownerAuthorization);
   assert.equal(privateAvailability.headers.get("Vary"), "Authorization");
   assert.match(privateAvailability.headers.get("Cache-Control"), /no-store/);
-  assert.deepEqual((await privateAvailability.json()).plans, ["HELIX"]);
+  const offer = await privateAvailability.json();
+  assert.deepEqual(offer.plans, [plan]);
+  assert.equal(offer.controlCycle, cycle);
 
   await assert.rejects(beginChartsPayment({ ...request, userId: other }), /CHARTS_BILLING_DISABLED/);
-  await assert.rejects(beginChartsPayment({ ...request, plan: "PRO" }), /CHARTS_BILLING_DISABLED/);
-  await assert.rejects(beginChartsPayment({ ...request, cycle: "annual" }), /CHARTS_BILLING_DISABLED/);
+  await assert.rejects(beginChartsPayment({ ...request, plan: plan === "PRO" ? "PLUS" : "PRO" }), /CHARTS_BILLING_DISABLED/);
+  await assert.rejects(beginChartsPayment({ ...request, cycle: cycle === "annual" ? "monthly" : "annual" }), /CHARTS_BILLING_DISABLED/);
   assert.equal(invoiceRequests.length, 0);
 
   const checkout = (authorization) => checkoutRoute.options.server.handlers.POST({
@@ -158,15 +171,15 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   assert.equal(launched.status, 200);
   const { order: created } = await launched.json();
   assert.equal(created.orderId, orderId);
-  assert.equal(created.amountUsdCents, 14900);
-  assert.equal(invoiceRequests[0].price_amount, 149);
+  assert.equal(created.amountUsdCents, price * 100);
+  assert.equal(invoiceRequests[0].price_amount, price);
   assert.equal(invoiceRequests[0].ipn_callback_url, "https://vetointelligence.com/api/vc-billing/nowpayments/ipn");
   assert.equal((await beginChartsPayment(request)).reused, true);
   assert.equal(invoiceRequests.length, 1);
 
   process.env[enableControl] = "false";
   process.env[certDelivery] = "false";
-  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  assert.equal(await chartsControlCheckoutAvailable(owner), null);
   assert.equal(chartsReconciliationEnabled(), true);
   const payload = { order_id: orderId, payment_id: paymentId, payment_status: "finished" };
   const signature = (value) => createHmac("sha512", ipnSecret).update(JSON.stringify(value)).digest("hex");
@@ -175,10 +188,10 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   orders.set(foreignOrder.order_id, { ...orders.get(orderId), order_id: foreignOrder.order_id });
   await assert.rejects(verifiedChartsIpn(foreignOrder, signature(foreignOrder)), /CHARTS_BILLING_DISABLED/);
   assert.equal(providerReads, 0);
-  providerAmount = 129;
+  providerAmount = price - 1;
   await assert.rejects(verifiedChartsIpn(payload, signature(payload)), /PROVIDER_VERIFICATION_PROVIDER_PRICE_MISMATCH/);
   assert.equal(settled.length, 0);
-  providerAmount = 149;
+  providerAmount = price;
   const callback = await ipnRoute.options.server.handlers.POST({
     request: new Request(`${site}/api/vc-billing/nowpayments/ipn`, { method: "POST",
       headers: { "x-nowpayments-sig": signature(payload), "Content-Type": "application/json" },
@@ -192,7 +205,7 @@ test("the private $149 order is owner-bound, single-use and can settle after pau
   orders.get(orderId).status = "finished";
   process.env[enableControl] = "true";
   process.env[certDelivery] = "true";
-  assert.equal(await chartsControlCheckoutAvailable(owner), false);
+  assert.equal(await chartsControlCheckoutAvailable(owner), null);
   await assert.rejects(beginChartsPayment(request), /CHARTS_BILLING_DISABLED/);
   assert.equal(invoiceRequests.length, 1);
 });

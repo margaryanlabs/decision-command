@@ -59,33 +59,47 @@ export function chartsBillingEnabled():boolean{
  return chartsPaymentInfrastructureReady()&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true";
 }
 const canonicalUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-function chartsControlInvoice(){
- const ownerId=env("VETO_CHARTS_HELIX_CONTROL_OWNER_ID");
- const orderUuid=env("VETO_CHARTS_HELIX_CONTROL_ORDER_UUID");
+type ControlInvoice={ownerId:string;orderId:string;plan:"PLUS"|"PRO"|"HELIX";cycle:ChartsBillingCycle};
+function controlIdentity(ownerId:string,orderUuid:string,plan:ControlInvoice["plan"],cycle:ChartsBillingCycle):ControlInvoice|null{
  if(ownerId.length!==36||orderUuid.length!==36||!canonicalUuid.test(ownerId)||!canonicalUuid.test(orderUuid))return null;
- return {ownerId,orderId:"vc_helix_monthly_"+orderUuid};
+ return {ownerId,orderId:`vc_${plan.toLowerCase()}_${cycle}_${orderUuid}`,plan,cycle};
+}
+function chartsControlInvoice(){
+ const plan=env("VETO_CHARTS_CONTROL_PLAN");
+ const cycle=env("VETO_CHARTS_CONTROL_CYCLE");
+ const owner=env("VETO_CHARTS_CONTROL_OWNER_ID");
+ const order=env("VETO_CHARTS_CONTROL_ORDER_UUID");
+ if(plan||cycle||owner||order){
+  if((plan!=="PLUS"&&plan!=="PRO")||(cycle!=="monthly"&&cycle!=="annual"))return null;
+  return controlIdentity(owner,order,plan,cycle);
+ }
+ return controlIdentity(env("VETO_CHARTS_HELIX_CONTROL_OWNER_ID"),env("VETO_CHARTS_HELIX_CONTROL_ORDER_UUID"),"HELIX","monthly");
 }
 export function chartsControlCheckoutConfigured():boolean{
- return !chartsBillingEnabled()&&chartsPaymentInfrastructureReady()&&!!chartsControlInvoice()&&
-   env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&
-   env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true";
+ const control=chartsControlInvoice();
+ if(chartsBillingEnabled()||!chartsPaymentInfrastructureReady()||!control)return false;
+ return control.plan==="HELIX"
+  ?env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true"
+  :env("VETO_CHARTS_CONTROL_CHECKOUT_ENABLED")==="true";
 }
 export function chartsReconciliationEnabled():boolean{
  return chartsBillingEnabled()||(chartsPaymentInfrastructureReady()&&!!chartsControlInvoice());
 }
-export async function chartsControlCheckoutAvailable(ownerId:string):Promise<boolean>{
+export async function chartsControlCheckoutAvailable(ownerId:string):Promise<Pick<ControlInvoice,"plan"|"cycle">|null>{
  const control=chartsControlInvoice();
- if(!chartsControlCheckoutConfigured()||control?.ownerId!==ownerId)return false;
+ if(!chartsControlCheckoutConfigured()||control?.ownerId!==ownerId)return null;
  try{
   const client=db();
-  const [storage,billing,paper,existing]=await Promise.all([
-   billingStorageReady(),client.rpc("vc_billing_helix_checkout_ready"),
-   client.from("vc_helix_paper_runs").select("id").limit(1),
+  const [storage,existing,delivery]=await Promise.all([
+   billingStorageReady(),
    client.from("vc_billing_orders").select("user_id,status").eq("order_id",control.orderId).maybeSingle(),
+   control.plan!=="HELIX"||Promise.all([client.rpc("vc_billing_helix_checkout_ready"),
+    client.from("vc_helix_paper_runs").select("id").limit(1)]).then(([billing,paper])=>
+    !billing.error&&billing.data===true&&!paper.error),
   ]);
   const reusable=!existing.data||(existing.data.user_id===ownerId&&pending.includes(existing.data.status));
-  return storage&&!billing.error&&billing.data===true&&!paper.error&&!existing.error&&reusable;
- }catch{return false;}
+  return storage&&delivery&&!existing.error&&reusable?{plan:control.plan,cycle:control.cycle}:null;
+ }catch{return null;}
 }
 /** HELIX cannot accept money merely because the Charts merchant is enabled. */
 export async function chartsHelixCheckoutEnabled():Promise<boolean>{
@@ -266,7 +280,7 @@ export async function beginChartsPayment(input:{
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
  const publicCheckout=chartsBillingEnabled();
  const control=publicCheckout?null:chartsControlInvoice();
- if(!publicCheckout&&(!control||input.plan!=="HELIX"||input.cycle!=="monthly"||
+ if(!publicCheckout&&(!control||input.plan!==control.plan||input.cycle!==control.cycle||
    !await chartsControlCheckoutAvailable(input.userId)))throw Error("CHARTS_BILLING_DISABLED");
  if(publicCheckout&&!await chartsStorageReady())throw Error("CHARTS_STORAGE_NOT_READY");
  if(input.plan==="RESEARCH"&&
@@ -376,7 +390,7 @@ function requireReconciliationAuthority(order:ChartsOrder){
  if(chartsBillingEnabled())return;
  const control=chartsControlInvoice();
  if(!chartsReconciliationEnabled()||!control||order.order_id!==control.orderId||
-   order.user_id!==control.ownerId||order.plan_code!=="HELIX"||order.billing_cycle!=="monthly")
+   order.user_id!==control.ownerId||order.plan_code!==control.plan||order.billing_cycle!==control.cycle)
   throw Error("CHARTS_BILLING_DISABLED");
 }
 /** Verify a provider-fetched receipt, then run the atomic DB settlement RPC. */

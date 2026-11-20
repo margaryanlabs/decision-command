@@ -145,11 +145,11 @@ async function verifyBillingDelivery(clusterAdmin) {
   await anonymous.query("set role anon");
   await assert.rejects(anonymous.query("select * from public.vc_helix_paper_runs"), { code: "42501" });
   const access = async (client) => (await read(client, "select public.vc_helix_has_paper_access() as allowed")).allowed;
-  const pay = async (id, paymentId, plan, cents) => {
-    const order = `vc_${plan.toLowerCase()}_monthly_${randomUUID()}`;
+  const pay = async (id, paymentId, plan, cents, cycle = "monthly") => {
+    const order = `vc_${plan.toLowerCase()}_${cycle}_${randomUUID()}`;
     await worker.query(`insert into public.vc_billing_orders
       (order_id,user_id,plan_code,billing_cycle,price_usd_cents,pay_currency,provider_payment_id,status)
-      values ($1,$2,$3,'monthly',$4,'usdttrc20',$5,'waiting')`, [order, id, plan, cents, paymentId]);
+      values ($1,$2,$3,$4,$5,'usdttrc20',$6,'waiting')`, [order, id, plan, cycle, cents, paymentId]);
     return order;
   };
   const settle = (order, paymentId, state, digest) => read(worker,
@@ -228,6 +228,27 @@ async function verifyBillingDelivery(clusterAdmin) {
   await attempted;
   assert.equal(await ticks(worker, otherRun), 0);
   console.log("PASS a Paper entry racing a refund rolls back its uncommitted receipt");
+
+  for (const [index, [plan, cycle, cents]] of [
+    ["PLUS", "monthly", 1900], ["PLUS", "annual", 19000],
+    ["PRO", "monthly", 4900], ["PRO", "annual", 49000],
+  ].entries()) {
+    const id = randomUUID();
+    const paymentId = String(12345000 + index);
+    await admin.query("insert into auth.users(id) values ($1)", [id]);
+    await assert.rejects(pay(id, paymentId, plan, cents - 1, cycle), { code: "23514" });
+    const standard = await pay(id, paymentId, plan, cents, cycle);
+    assert.equal((await settle(standard, paymentId, "partially_paid", "5")).result.activated, false);
+    assert.equal(await read(worker, "select status from public.vc_billing_memberships where user_id=$1", [id]), undefined);
+    assert.equal((await settle(standard, paymentId, "finished", "6")).result.activated, true);
+    const membership = await read(worker, `select plan_code, billing_cycle, status,
+      active_until = active_from + case when billing_cycle='monthly' then interval '1 month' else interval '1 year' end as correct_term
+      from public.vc_billing_memberships where user_id=$1`, [id]);
+    assert.deepEqual(membership, { plan_code: plan, billing_cycle: cycle, status: "active", correct_term: true });
+    assert.equal((await settle(standard, paymentId, "finished", "6")).result.activated, false);
+    assert.equal((await settle(standard, paymentId, "refunded", "7")).result.revoked, true);
+  }
+  console.log("PASS Plus and Pro monthly and annual prices, entitlement duration, partial payment and refund");
 }
 
 try {

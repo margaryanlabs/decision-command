@@ -90,7 +90,7 @@ test("HELIX checkout preview cannot bypass server plan availability or annual lo
  assert.match(ui,/availablePlans\.includes\(plan\)/);
  assert.match(ui,/gatewayReady&&availablePlans\.includes\(plan\)/);
  assert.match(ui,/\["PLUS","PRO","HELIX"\] as const/);
- assert.match(ui,/disabled=\{plan==="HELIX"\}/);
+ assert.match(ui,/disabled=\{plan==="HELIX"\|\|controlCycle==="monthly"\}/);
  assert.match(ui,/plan==="HELIX"&&cycle!=="monthly"/);
  assert.match(ui,/order\.plan==="HELIX"\?result\.membership\?\.tier==="HELIX"/);
  assert.match(ui,/HELIX_NOT_LAUNCHED/);

@@ -59,7 +59,8 @@ export function VetoChartsBillingCheckout(){
  const [coin,setCoin]=useState<Coin>("usdttrc20");
  const [gatewayReady,setGatewayReady]=useState(false);
  const [availablePlans,setAvailablePlans]=useState<Plan[]>([]);
- const ready=gatewayReady&&availablePlans.includes(plan);
+ const [controlCycle,setControlCycle]=useState<ChartsBillingCycle|null>(null);
+ const ready=gatewayReady&&availablePlans.includes(plan)&&(!controlCycle||cycle===controlCycle);
  const [checking,setChecking]=useState(true);
  const [busy,setBusy]=useState(false);
  // React state updates are asynchronous: reject two taps in the same frame.
@@ -89,6 +90,7 @@ export function VetoChartsBillingCheckout(){
     availabilityEpochRef.current++;
     setGatewayReady(false);
     setAvailablePlans([]);
+    setControlCycle(null);
     setOrder(null);
     setMembershipConfirmed(false);
     setOrderRecovery("checking");
@@ -159,13 +161,14 @@ export function VetoChartsBillingCheckout(){
   const refreshAvailability=async()=>{
    const thisRequest=++availabilityEpochRef.current;
    try{
-    const allowed=await readAvailability(verifiedRecoveryOwnerRef.current??undefined);
+    const {plans:allowed,cycle:fixedCycle}=await readAvailability(verifiedRecoveryOwnerRef.current??undefined);
     if(!alive||thisRequest!==availabilityEpochRef.current)return;
     setGatewayReady(allowed.length>0);
     setAvailablePlans([...allowed]);
+    setControlCycle(fixedCycle);
    }catch{
     if(alive&&thisRequest===availabilityEpochRef.current){
-     setGatewayReady(false);setAvailablePlans([]);
+     setGatewayReady(false);setAvailablePlans([]);setControlCycle(null);
     }
    }finally{
     if(alive&&thisRequest===availabilityEpochRef.current)setChecking(false);
@@ -175,7 +178,7 @@ export function VetoChartsBillingCheckout(){
    if(document.visibilityState==="hidden"){
     // A hidden tab loses permission to present a payable wallet.
     availabilityEpochRef.current++;
-    setGatewayReady(false);setAvailablePlans([]);
+    setGatewayReady(false);setAvailablePlans([]);setControlCycle(null);
    }else void refreshAvailability();
   };
   const onFocus=()=>void refreshAvailability();
@@ -191,6 +194,7 @@ export function VetoChartsBillingCheckout(){
    window.removeEventListener("focus",onFocus);
   };
  },[orderRecovery]);
+ useEffect(()=>{if(controlCycle&&availablePlans.includes(plan))setCycle(controlCycle);},[controlCycle,availablePlans,plan]);
  // HELIX has no annual SKU. A stale annual selection is reset to monthly.
  useEffect(()=>{if(plan==="HELIX"&&cycle==="annual")setCycle("monthly");},[plan,cycle]);
  async function sessionToken(expectedOwner?:string){
@@ -201,12 +205,14 @@ export function VetoChartsBillingCheckout(){
      (expectedOwner&&data.session.user.id!==expectedOwner))return null;
   return data.session.access_token;
  }
- async function readAvailability(expectedOwner?:string){
+ async function readAvailability(expectedOwner?:string):Promise<{plans:readonly Plan[];cycle:ChartsBillingCycle|null}>{
   const token=expectedOwner?await sessionToken(expectedOwner):null;
   if(expectedOwner&&!token)throw Error("AUTH_REQUIRED");
   const response=await fetch("/api/vc-billing/availability",{cache:"no-store",
    ...(token?{headers:{Authorization:"Bearer "+token}}:{}),signal:AbortSignal.timeout(8000)});
-  return response.ok?parseChartsCheckoutAvailability(await response.json() as unknown):[];
+  const payload=response.ok?await response.json() as {controlCycle?:unknown}|null:null;
+  return {plans:parseChartsCheckoutAvailability(payload),
+   cycle:payload?.controlCycle==="monthly"||payload?.controlCycle==="annual"?payload.controlCycle:null};
  }
  async function api(path:string,method:"GET"|"POST",data?:unknown,expectedOwner?:string):Promise<Api>{
   const token=await sessionToken(expectedOwner);
@@ -232,11 +238,14 @@ export function VetoChartsBillingCheckout(){
    // not authorization, but stale or unreachable merchant state fails closed.
    const checkEpoch=++availabilityEpochRef.current;
    let allowed:readonly ("PLUS"|"PRO"|"HELIX")[]=[];
+   let fixedCycle:ChartsBillingCycle|null=null;
    try{
-    allowed=await readAvailability(expectedOwner);
+    const availability=await readAvailability(expectedOwner);
+    allowed=availability.plans;
+    fixedCycle=availability.cycle;
    }catch{
     if(generation===ownerGenerationRef.current&&checkEpoch===availabilityEpochRef.current){
-     setGatewayReady(false);setAvailablePlans([]);
+     setGatewayReady(false);setAvailablePlans([]);setControlCycle(null);
     }
     throw Error("PAYMENTS_NOT_OPEN");
    }
@@ -246,7 +255,9 @@ export function VetoChartsBillingCheckout(){
       checkEpoch!==availabilityEpochRef.current)return;
    setGatewayReady(allowed.length>0);
    setAvailablePlans([...allowed]);
+   setControlCycle(fixedCycle);
    if(!allowed.includes(plan))throw Error("PAYMENTS_NOT_OPEN");
+   if(fixedCycle&&cycle!==fixedCycle)throw Error("PAYMENTS_NOT_OPEN");
    const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin},expectedOwner);
    if(!r.order)throw Error("ORDER_MISSING");
    if(generation===ownerGenerationRef.current)setOrder(r.order);
@@ -352,8 +363,8 @@ export function VetoChartsBillingCheckout(){
         aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период для просмотра":"Preview period"}>
-       <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
-       <button type="button" disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+       <button type="button" disabled={controlCycle==="annual"} aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
+       <button type="button" disabled={plan==="HELIX"||controlCycle==="monthly"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
       </div>
       <div className="vc-billing-preview-price">
        <small>{ru?"СТОИМОСТЬ ТАРИФА":"PLAN PRICE"} / {plan}</small>
@@ -387,8 +398,8 @@ export function VetoChartsBillingCheckout(){
         aria-pressed={plan===p} onClick={()=>setPlan(p)}>{p}<small>{"$"+CHARTS_PLANS[p].monthlyUsd}</small></button>)}
       </div>
       <div className="vc-billing-segments" role="group" aria-label={ru?"Период":"Period"}>
-       <button type="button" aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
-       <button type="button" disabled={plan==="HELIX"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
+       <button type="button" disabled={controlCycle==="annual"} aria-pressed={cycle==="monthly"} onClick={()=>setCycle("monthly")}>{ru?"Месяц":"Monthly"}</button>
+       <button type="button" disabled={plan==="HELIX"||controlCycle==="monthly"} aria-pressed={cycle==="annual"} onClick={()=>setCycle("annual")}>{ru?"Год":"Annual"}</button>
       </div>
       <label htmlFor="vc-billing-currency">{ru?"Монета и сеть":"Coin and network"}</label>
       <select id="vc-billing-currency" value={coin} onChange={e=>setCoin(e.target.value as Coin)}>
@@ -416,6 +427,7 @@ export function VetoChartsBillingCheckout(){
       <button type="button" className="vc-billing-primary" disabled={busy||orderRecovery!=="ready"}
        onClick={()=>void create()}>{busy?(ru?"Создаём…":"Creating…"):(ru?"Создать защищённый платёж":"Create secure payment")}<ArrowRight size={16}/></button>
       <p className="vc-billing-muted">{ru?"Продление вручную. Смена плана после окончания периода.":"Manual renewal. Change plan after your current period."}</p>
+      <p className="vc-billing-muted"><a href="/terms">{ru?"Условия":"Terms"}</a>{" · "}<a href="/support">{ru?"Помощь с оплатой":"Payment support"}</a></p>
      </>:<>
       {!ready?<p className="vc-billing-warning" role="status">{ru
        ?"Приём новых платежей приостановлен. Старый заказ показан только для проверки статуса — не отправляйте средства."
