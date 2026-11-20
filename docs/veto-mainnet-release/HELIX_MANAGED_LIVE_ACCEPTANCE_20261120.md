@@ -48,3 +48,64 @@ API в существующем `/api/charts-live` читает `?view=bots` и 
 - Миграция `20261120150000_vc_binance_futures_fill_receipts.sql` применена в отдельной Supabase Charts QA. Все три RPC выдачи, записи и чтения доступны только сервисной роли. Активных релизов и реальных fill-записей в QA ноль.
 - В локальном прогоне прошли 189 PostgreSQL-проверок, 153 Spot/Futures-теста, 122 HELIX-теста и интерактивная React DOM-проверка кабинета. Подписанные запросы к бирже в тестах принимают фиксированные ответы, без торговых ключей.
 - Точный исходящий маршрут из Render остался открытым. Контрольная панель остановилась на входе, у коннектора есть чтение состояния и журналов, а доступа к Shell существующего worker в этой сессии нет. Для проверки нужна авторизованная сессия Render либо запуск подготовленного read-only probe оператором сервиса. Отдельные платные ресурсы не создавались.
+
+## Автономная очередь и защита Binance USDⓈ-M
+
+Локальная приёмка подтверждает один вход на клиента, версию стратегии и закрытую свечу. Velocity, Range Break, Mean Return и Guarded Fusion используют алгоритмы существующего Paper Bot. Их сигнал SELL остаётся выходом из long и не преобразуется в открытие short. HELIX использует многофреймовый исследовательский движок; он может предложить long, short или WAIT. Для постановки заявки требуются отдельный релиз стратегии, согласие клиента и свежий Risk Mandate. После генерации штатный worker повторно проверяет подписанные данные биржи и Risk Firewall.
+
+Терминальный IOC с положительным исполнением создаёт постоянную запись позиции. Worker использует нативные reduce-only STOP_MARKET и TAKE_PROFIT_MARKET Binance, отправляет стоп первым и ставит TP после подтверждения стопа и сверки цены входа. Потерянный ответ проверяется по исходному clientAlgoId. Pause, Stop и Emergency прекращают входы. Сверка и нативная защита уже исполненного входа сохраняются. Emergency не принуждает биржу закрыть всю позицию рыночным ордером. Частичный выход с подтверждённым остатком получает новое поколение защиты после сверки исполнения и очистки старой заявки. Неизвестный статус, расхождение позиции, непригодный размер остатка или пройденный триггер регистрируются как препятствие и удерживают защиту от новых входов. История отражает realized PnL и комиссии каждого подписанного child fill по валюте. Funding пока доступен в разрезе аккаунта и инструмента.
+
+Миграции `20261120160000_vc_binance_futures_protection.sql` и `20261120161000_vc_binance_futures_strategy_queue.sql` применены в отдельной Supabase QA. Четыре новых RPC закрыты от `anon` и `authenticated`; очереди, позиции, ордера и релизы пусты. Тесты эмулируют ответы биржи. Источник обновляемых risk receipts, отнесение funding к позиции, защищённый выход при уже пройденном триггере и приёмка реального поведения нативной пары остаются необходимыми до допуска USDⓈ-M. Торговая часть Binance Spot и других площадок не получила сертификацию этой итерацией.
+
+### Проверка сети на текущем Render worker
+
+Открыть [сам worker в Render LABS](https://dashboard.render.com/worker/srv-dbvngvff3r2c73cqedp0), выбрать **Shell** работающего экземпляра и выполнить команду ниже. Она работает на развернутом `cef83c0e` без обновления кода, использует только публичные запросы и печатает региональный HTTP-результат. У Hyperliquid `POST /info` является публичным чтением метаданных.
+
+```bash
+python - <<'PY'
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+import json
+import os
+
+checks = {
+    "Binance Spot": ("https://api.binance.com/api/v3/time", None),
+    "Binance USD-M": ("https://fapi.binance.com/fapi/v1/time", None),
+    "Bybit Spot": ("https://api.bybit.com/v5/market/instruments-info?category=spot&symbol=BTCUSDT", None),
+    "Bybit Linear": ("https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT", None),
+    "OKX Spot": ("https://www.okx.com/api/v5/public/instruments?instType=SPOT&instId=BTC-USDT", None),
+    "OKX SWAP": ("https://openapi.okx.com/api/v5/public/instruments?instType=SWAP&instId=BTC-USDT-SWAP", None),
+    "Hyperliquid Spot": ("https://api.hyperliquid.xyz/info", {"type": "spotMeta"}),
+    "Hyperliquid Perpetual": ("https://api.hyperliquid.xyz/info", {"type": "meta"}),
+}
+
+def probe(item):
+    label, (url, body) = item
+    data = None if body is None else json.dumps(body).encode()
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    try:
+        with urlopen(Request(url, data, headers), timeout=8) as response:
+            data = json.load(response)
+            valid = isinstance(data, dict) and (
+                type(data.get("serverTime")) is int if label.startswith("Binance") else
+                data.get("retCode") == 0 and bool(data.get("result")) if label.startswith("Bybit") else
+                data.get("code") == "0" and bool(data.get("data")) if label.startswith("OKX") else
+                isinstance(data.get("universe"), list))
+            return label, {"http": response.status, "valid": valid}
+    except HTTPError as error:
+        return label, {"http": error.code, "valid": False}
+    except (URLError, TimeoutError, ValueError):
+        return label, {"http": None, "valid": False}
+
+with ThreadPoolExecutor(4) as pool:
+    print(json.dumps({
+        "service": os.getenv("RENDER_SERVICE_ID"),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "results": dict(pool.map(probe, checks.items())),
+    }))
+PY
+```
+
+Ожидаемый артефакт — вывод команды из существующего экземпляра. Его достаточно для проверки, воспроизводятся ли 451/403 из Frankfurt. Для полной приёмки требуется отдельный сквозной прогон совместимых SHA Worker и Charts с изолированной Supabase и биржевым тестовым аккаунтом. Для этого прогона фактическая отправка Mainnet остаётся выключена. Включать Live можно только после отдельно согласованного контрольного исполнения на конкретном рынке по процедуре выше.

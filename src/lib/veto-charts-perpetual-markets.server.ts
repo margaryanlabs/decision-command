@@ -41,7 +41,7 @@ function fundingSchedule(next:unknown,interval:unknown,at:number){
   };
 }
 
-async function readMarketJson(fetcher: Fetcher, url: string, body?: unknown, headers?: HeadersInit, method?:"POST"): Promise<unknown> {
+async function readMarketJson(fetcher: Fetcher, url: string, body?: unknown, headers?: HeadersInit, method?:"POST"|"DELETE"): Promise<unknown> {
   const response = await fetcher(url, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6_000),
     ...(headers ? {headers} : {}),
@@ -198,6 +198,14 @@ export function fetchPerpetualMarket(venue: PerpetualVenue, base: PerpetualBase,
   return adapters[venue](base,Date.now(),fetcher);
 }
 
+export function readBinanceFuturesSignalJson(
+  base:PerpetualBase,resource:"klines"|"depth",fetcher:Fetcher,
+){
+  if(!["BTC","ETH","SOL"].includes(base))throw Error("VENUE_INSTRUMENT_UNVERIFIED");
+  const options=resource==="klines"?"&interval=1m&limit=25":"&limit=20";
+  return readMarketJson(fetcher,"https://fapi.binance.com/fapi/v1/"+resource+"?symbol="+base+"USDT"+options);
+}
+
 export type PerpetualFeeAccount =
   | {venue:"binance"|"bybit"|"okx";credentials:ExchangeCredentials}
   | {venue:"hyperliquid";wallet:string};
@@ -227,6 +235,19 @@ export function readPerpetualAccountJson(
     "OK-ACCESS-KEY":apiKey,"OK-ACCESS-PASSPHRASE":passphrase,"OK-ACCESS-TIMESTAMP":timestamp,
     "OK-ACCESS-SIGN":signOkx(apiSecret,timestamp,"GET",requestPath,""),
   });
+}
+/** Signed mutations are fixed to the USD-M conditional order endpoint. */
+export function writeBinanceFuturesAlgo(
+  account:CentralizedPerpetualAccount,method:"POST"|"DELETE",
+  params:Record<string,string>,fetcher:Fetcher,
+){
+  if(account.venue!=="binance")throw Error("VENUE_ACCOUNT_UNVERIFIED");
+  const {apiKey,apiSecret}=account.credentials;
+  const query=new URLSearchParams({...params,timestamp:String(Date.now()),recvWindow:"3000"});
+  const signing=query.toString();
+  return readMarketJson(fetcher,
+    "https://fapi.binance.com/fapi/v1/algoOrder?"+signing+"&signature="+signBinance(apiSecret,signing),
+    undefined,{"X-MBX-APIKEY":apiKey},method);
 }
 function readHyperliquidWallet(wallet:string,type:"userFees"|"clearinghouseState",fetcher:Fetcher){
   if (!/^0x[0-9a-f]{40}$/i.test(wallet)) throw Error("WALLET_INVALID");

@@ -160,6 +160,8 @@ export async function controlChartsBot(ownerId:string,operation:string,body:Reco
   p_owner:ownerId,p_account:accountId,p_market:market,p_operation:operation,p_revision:revision,
   p_terms:{...terms,helixAccess},
  });
+ if(error?.code==="23514"&&error.message==="FUTURES_POSITION_SETTLEMENT_REQUIRED")
+  return {ok:false,code:"BOT_SETTLEMENT_REQUIRED"} as const;
  if(error||typeof data?.code!=="string")return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
  return data.code==="BOT_SAVED"?{ok:true,run:data.run} as const:{ok:false,code:data.code as string} as const;
 }
@@ -471,8 +473,57 @@ export async function previewChartsPerpetual(
   settlement:market.settlement,feeSource,takerFeeBps,accountSettings};
 }
 /** Only the authenticated scheduler calls this entry. */
+async function tickChartsFuturesStrategies(){
+ if(!managedLiveTradingHostEnabled("futures"))return "IDLE";
+ const next=await db().rpc("vc_live_take_futures_strategy");
+ if(next.error)throw Error("FUTURES_STRATEGY_QUEUE_UNAVAILABLE");
+ if(!next.data)return "IDLE";
+ const {generateBinanceFuturesDecision}=await import("./veto-binance-futures-strategy.server.ts");
+ const work=next.data as import("./veto-binance-futures-strategy.server.ts").StrategyWork;
+ let decision:Awaited<ReturnType<typeof generateBinanceFuturesDecision>>={
+  barClosedAt:null,reason:"STRATEGY_SOURCE_UNAVAILABLE",
+ };
+ try{
+  const account=await readAccount(work.ownerId,work.accountId);
+  if(account?.venue==="binance"&&account.mode==="live"&&account.status==="LIVE_APPROVED"&&
+     account.credential_fingerprint===work.fingerprint)
+   decision=await generateBinanceFuturesDecision(work,{venue:account.venue,credentials:decrypt(account)});
+ }catch{ /* No proposal when signed account or public market evidence fails. */ }
+ const saved=await db().rpc("vc_live_save_futures_strategy",{
+  p_run:work.runId,p_lease:work.lease,p_revision:work.revision,p_decision:decision,
+ });
+ if(saved.error)throw Error("FUTURES_STRATEGY_RECEIPT_UNAVAILABLE");
+ return saved.data;
+}
+
 export async function tickChartsPerpetualWorker(){
  if(!available())throw Error("PERPETUAL_QUEUE_UNAVAILABLE");
+ const {runBinanceFuturesProtectionTick}=await import("./veto-binance-futures-protection.server.ts");
+ const protection=await runBinanceFuturesProtectionTick({
+  enabled:managedLiveTradingHostEnabled("futures"),
+  queue:{
+   async take(){
+    const {data,error}=await db().rpc("vc_live_take_futures_protection");
+    if(error)throw Error("FUTURES_PROTECTION_QUEUE_UNAVAILABLE");
+    return data;
+   },
+   async update(work,step,payload){
+    const {data,error}=await db().rpc("vc_live_update_futures_protection",{
+     p_entry:work.id,p_lease:work.lease,p_step:step,p_data:payload,
+    });
+    if(error)throw Error("FUTURES_PROTECTION_UPDATE_UNKNOWN");
+    return data===true;
+   },
+  },
+  async account(work){
+   const account=await readAccount(work.ownerId,work.accountId);
+   if(!account||account.venue!=="binance"||account.mode!=="live"||account.status==="REVOKED"||
+      account.credential_fingerprint!==work.fingerprint)return null;
+   return {venue:account.venue,credentials:decrypt(account)};
+  },
+ });
+ if(["PROTECTION_ACKNOWLEDGED","PROTECTION_RECONCILED","PROTECTION_CANCEL_SUBMITTED",
+     "PROTECTION_CHILD_RECONCILED","PROTECTION_COMPLETE"].includes(protection))return protection;
  const {runPerpetualWorkerTick}=await import("./veto-charts-perpetual-worker.server.ts");
  type Job=import("./veto-charts-perpetual-worker.server.ts").PerpetualJob;
  const state=await runPerpetualWorkerTick({
@@ -487,6 +538,7 @@ export async function tickChartsPerpetualWorker(){
     const {data,error}=await db().rpc(step==="dispatch"||step==="unsent"?"vc_perp_update_managed_job":"vc_perp_update_job",{
      p_id:job.id,p_lease:job.leaseToken,p_step:step,p_observation:payload,
     });
+    if(step==="dispatch"&&error?.code==="23514")return false;
     if(error)throw Error("PERPETUAL_QUEUE_UPDATE_UNKNOWN");
     return data===true;
    },
@@ -502,7 +554,10 @@ export async function tickChartsPerpetualWorker(){
  if(state!=="IDLE")return state;
  const result=await db().rpc("vc_live_take_binance_futures_fills");
  if(result.error)throw Error("FUTURES_FILL_QUEUE_UNAVAILABLE");
- if(!result.data)return state;
+ if(!result.data){
+  const strategy=await tickChartsFuturesStrategies();
+  return strategy==="IDLE"?protection:strategy;
+ }
  const {readBinanceFuturesFills}=await import("./veto-binance-futures-fills.server.ts");
  const work=result.data as import("./veto-binance-futures-fills.server.ts").FuturesFillWork;
  const account=await readAccount(work.ownerId,work.accountId);

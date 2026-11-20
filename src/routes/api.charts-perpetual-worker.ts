@@ -6,10 +6,13 @@ const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nos
 function secureTransport(request:Request){
  if(process.env["NODE_ENV"]!=="production")return true;
  const url=new URL(request.url);
- return url.protocol==="https:"||(url.protocol==="http:"&&
-  process.env["RENDER_SERVICE_ID"]==="srv-dbqctpl6e07s73eri20g"&&
-  ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host)&&
-  request.headers.get("x-forwarded-proto")==="https");
+ if(url.protocol==="https:")return true;
+ if(url.protocol!=="http:"||request.headers.get("x-forwarded-proto")!=="https")return false;
+ const renderHost=process.env["RENDER_EXTERNAL_HOSTNAME"];
+ const renderOrigin=process.env["RENDER"]==="true"&&Boolean(renderHost)&&url.host===renderHost;
+ const chartsCustomDomain=process.env["RENDER_SERVICE_ID"]==="srv-dbqctpl6e07s73eri20g"&&
+  ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host);
+ return renderOrigin||chartsCustomDomain;
 }
 function authorized(request:Request){
  const secret=process.env["VETO_CHARTS_PERPETUAL_WORKER_TOKEN"];

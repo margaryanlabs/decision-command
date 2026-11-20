@@ -9,6 +9,8 @@ import {admitBinancePerpetualOrder} from "../src/domain/veto-charts-perpetual-ex
 import {sendPerpetualIoc,lookupPerpetualOrder} from "../src/lib/veto-charts-perpetual-orders.server.ts";
 import {runPerpetualWorkerTick} from "../src/lib/veto-charts-perpetual-worker.server.ts";
 import {readBinanceFuturesFills,readBinanceFuturesPositionSnapshot} from "../src/lib/veto-binance-futures-fills.server.ts";
+import {runBinanceFuturesProtectionTick} from "../src/lib/veto-binance-futures-protection.server.ts";
+import {generateBinanceFuturesDecision,FUTURES_CATALOG_VERSION} from "../src/lib/veto-binance-futures-strategy.server.ts";
 
 const clientId="f".repeat(32);
 const credentials={apiKey:"example-futures-read-key",apiSecret:"example-futures-secret",passphrase:"example-futures-passphrase"};
@@ -232,6 +234,117 @@ test("private worker route denies browser, absent token, disabled workers and un
  assert.equal(ticks,0);
  assert.equal((await post(undefined,auth)).status,200);
  assert.equal(ticks,1);
+ env.RENDER="true";
+ env.RENDER_EXTERNAL_HOSTNAME="charts-qa.onrender.com";
+ assert.equal((await post("http://foreign.onrender.com/",{...auth,"x-forwarded-proto":"https"})).status,404);
+ assert.equal((await post("http://charts-qa.onrender.com/",auth)).status,404);
+ assert.equal((await post("http://charts-qa.onrender.com/",{...auth,"x-forwarded-proto":"https"})).status,200);
  env.VETO_CHARTS_PERPETUAL_WORKER_ENABLED="false";
  assert.equal((await post(undefined,auth)).status,404);
+});
+
+test("Binance conditional stop uses exact leased exposure and recovers a lost ack by the original ID",async()=>{
+ const account={venue:"binance",credentials};
+ const stop={id:"stop",clientId:"a".repeat(32),kind:"STOP",quantity:"0.002",state:"PLANNED",trigger:null,venueId:null,childId:null,settled:false};
+ const take={...stop,id:"take",clientId:"b".repeat(32),kind:"TAKE"};
+ const work={id:"entry",lease:"lease",base:"BTC",entrySide:"BUY",quantity:"0.002",stopPrice:"49800",
+  entryPrice:"50000",takeBps:200,closedQuantity:"0",generation:1,legs:[stop,take]};
+ const calls=[];
+ const queue={take:async()=>work,update:async(_work,step,body)=>{
+  calls.push(step);
+  if(step==="send"){stop.state="SENDING";stop.trigger=body.trigger;}
+  if(step==="observe"){stop.state="OPEN";stop.venueId=body.venueId;}
+  return true;
+ }};
+ const ack={algoId:"123",actualOrderId:"",clientAlgoId:stop.clientId,symbol:"BTCUSDT",side:"SELL",positionSide:"BOTH",
+  orderType:"STOP_MARKET",algoType:"CONDITIONAL",algoStatus:"NEW",quantity:"0.002",
+  triggerPrice:"49800.0",reduceOnly:true,closePosition:false,workingType:"MARK_PRICE"};
+ let actualQuantity="0.002";
+ const fetcher=async(address,init)=>{
+  const u=new URL(address);
+  const method=init.method??"GET";
+  if(u.pathname==="/fapi/v3/positionRisk")return Response.json([{symbol:"BTCUSDT",positionSide:"BOTH",positionAmt:actualQuantity}]);
+  if(u.pathname==="/fapi/v1/openAlgoOrders"||u.pathname==="/fapi/v1/openOrders")return Response.json([]);
+  if(u.pathname==="/fapi/v1/algoOrder"){
+   calls.push(method);
+   assert.equal(u.searchParams.get("clientAlgoId"),stop.clientId);
+   const signature=u.searchParams.get("signature");
+   u.searchParams.delete("signature");
+   assert.equal(signature,createHmac("sha256",credentials.apiSecret).update(u.searchParams.toString()).digest("hex"));
+   if(method==="POST"){
+    assert.equal(u.searchParams.get("reduceOnly"),"true");
+    assert.equal(u.searchParams.get("side"),"SELL");
+    assert.equal(u.searchParams.get("type"),"STOP_MARKET");
+    assert.equal(u.searchParams.get("quantity"),"0.002");
+    throw Error("lost response after exchange accepted");
+   }
+   return Response.json(ack);
+  }
+  return binance(address);
+ };
+ const tick=(enabled)=>runBinanceFuturesProtectionTick({queue,account:async()=>account,enabled,fetcher});
+ assert.equal(await tick(false),"PROTECTION_WRITE_DISABLED");
+ assert.deepEqual(calls,["defer"]);
+ actualQuantity="0.003";
+ assert.equal(await tick(true),"PROTECTION_POSITION_MISMATCH");
+ actualQuantity="0.002";
+ assert.equal(await tick(true),"PROTECTION_RECONCILIATION_PENDING");
+ assert.deepEqual(calls,["defer","defer","send","POST","defer"]);
+ assert.equal(await tick(false),"PROTECTION_RECONCILED");
+ assert.deepEqual(calls.slice(-2),["GET","observe"]);
+ assert.equal(stop.venueId,"123");
+});
+
+test("conditional child fills cannot reverse exposure or escape the position scope",async()=>{
+ const work={base:"BTC",entrySide:"SELL",quantity:"0.001",stopPrice:"50200",entryPrice:"50000",takeBps:200,closedQuantity:"0",generation:1,
+  legs:[{id:"stop",clientId:"a".repeat(32),kind:"STOP",quantity:"0.001",state:"ENDED",settled:false,childId:"321"},
+   {id:"take",clientId:"b".repeat(32),kind:"TAKE",quantity:"0.001",state:"PLANNED",settled:false,childId:null}]};
+ const child={symbol:"BTCUSDT",orderId:321,side:"BUY",positionSide:"BOTH",reduceOnly:true,
+  origType:"STOP_MARKET",origQty:"0.001",executedQty:"0.0005",status:"EXPIRED"};
+ const commands=[];
+ const queue={take:async()=>work,update:async(_work,step,body)=>{commands.push({step,body});return true;}};
+ const tick=patch=>runBinanceFuturesProtectionTick({
+  queue,account:async()=>({venue:"binance",credentials}),enabled:false,
+  fetcher:async(address,init)=>{
+   const u=new URL(address);
+   assert.equal(u.pathname,"/fapi/v1/order");
+   assert.equal(u.searchParams.get("orderId"),"321");
+   assert.equal(init.method??"GET","GET");
+   return Response.json({...child,...patch});
+  },
+ });
+ assert.equal(await tick({reduceOnly:false}),"PROTECTION_RECONCILIATION_PENDING");
+ assert.equal(await tick({symbol:"ETHUSDT"}),"PROTECTION_RECONCILIATION_PENDING");
+ assert.equal(await tick({status:"PARTIALLY_FILLED"}),"PROTECTION_CHILD_PENDING");
+ assert.equal(await tick({}),"PROTECTION_CHILD_RECONCILED");
+ assert.deepEqual(commands.at(-1),{step:"child",body:{leg:"stop",childId:"321",filled:"0.0005"}});
+});
+
+test("Velocity gives the managed engine a bounded order from recent signed risk and completed public candles",async()=>{
+ const account={venue:"binance",credentials};
+ const work={runId:"11111111-1111-4111-8111-111111111111",base:"BTC",strategy:"VELOCITY",
+  version:FUTURES_CATALOG_VERSION,equity:"100",capital:"100",maxRisk:"5",maxNotional:"150",stopBps:40,leverage:5};
+ const close=Math.floor((Date.now()-1500)/60000)*60000;
+ const candles=Array.from({length:24},(_,i)=>{
+  const open=close-(24-i)*60000, price=49800+i*8;
+  return [open,String(price-1),String(price+5),String(price-5),String(price),"100",open+59999];
+ });
+ const fetcher=async(address,init)=>{
+  const url=new URL(address);
+  assert.equal(init.method??"GET","GET");
+  switch(url.pathname){
+   case "/fapi/v1/klines":return Response.json(candles);
+   case "/fapi/v1/depth":return Response.json({T:Date.now()-1,bids:[["49999","5"]],asks:[["50001","5"]]});
+   default:return binance(address);
+  }
+ };
+ const result=await generateBinanceFuturesDecision(work,account,fetcher);
+ assert.equal(result.barClosedAt,close);
+ assert.equal(result.order?.side,"BUY",result.reason);
+ assert.equal(result.order?.quantity,"0.002");
+ assert.ok(Number(result.order.limitPrice)*Number(result.order.quantity)<=150);
+ assert.deepEqual(await generateBinanceFuturesDecision({...work,version:"other"},account,fetcher),
+  {barClosedAt:null,reason:"STRATEGY_VERSION_UNAVAILABLE"});
+ const another=await generateBinanceFuturesDecision({...work,runId:"22222222-2222-4222-8222-222222222222"},account,fetcher);
+ assert.notEqual(result.order.clientId,another.order?.clientId);
 });

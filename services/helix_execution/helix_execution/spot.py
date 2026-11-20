@@ -245,10 +245,12 @@ def run_futures_poller(origin, token, stop):
             try:
                 reply = client.post(url, headers={"Authorization": "Bearer " + token})
                 reply.raise_for_status()
-                if reply.json().get("ok") is not True:
+                result = reply.json()
+                state = result.get("state")
+                if result.get("ok") is not True or not isinstance(state, str) or not re.fullmatch(r"[A-Z_]{2,64}", state):
                     raise ValueError("invalid worker response")
                 failures = 0
-                LOGGER.info("helix_futures_worker_tick")
+                LOGGER.info("helix_futures_worker_tick state=%s", state)
             except (httpx.HTTPError, ValueError, AttributeError):
                 failures += 1
                 if failures == 1 or failures % 10 == 0:
