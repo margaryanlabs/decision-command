@@ -20,8 +20,15 @@ export function billingFailure(error:unknown){
  return billingJSON({ok:false,code:"BILLING_TEMPORARILY_UNAVAILABLE"},503);
 }
 export function permittedBillingWrite(request:Request):boolean{
- return safeChartsOrigin(request)&&
-   !["http:","file:"].includes(new URL(request.url).protocol);
+ if(!safeChartsOrigin(request))return false;
+ const url=new URL(request.url);
+ if(url.protocol==="https:")return true;
+ // Render redirects public HTTP to HTTPS and terminates TLS at its edge.
+ // On the pinned service, match the browser's HTTPS Origin to the request host.
+ if(url.protocol!=="http:"||process.env.RENDER_SERVICE_ID!=="srv-dbqctpl6e07s73eri20g")return false;
+ const forwardedProto=request.headers.get("x-forwarded-proto");
+ return request.headers.get("origin")===`https://${url.host}`&&
+   (forwardedProto===null||forwardedProto==="https");
 }
 // Share the strict byte-bounded body reader across checkout and webhook routes.
 export {readSmallBody} from "./veto-charts-request-body.ts";

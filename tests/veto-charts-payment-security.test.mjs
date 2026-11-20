@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createHmac} from "node:crypto";
+import {permittedBillingWrite} from "../src/lib/veto-charts-billing-http.server.ts";
 import {
   chartsIpnCallbackUrl,chartsPaymentsConfigured,verifyChartsIpnSignature,
 } from "../src/lib/veto-charts-payments.server.ts";
@@ -9,6 +10,28 @@ const secret="a-long-charts-only-secret-that-is-not-the-institutional-key";
 const payload={payment_status:"finished",payment_id:123456789,order_id:"vc_pro_monthly_11111111-1111-4111-8111-111111111111"};
 const canonical=JSON.stringify({order_id:payload.order_id,payment_id:payload.payment_id,payment_status:payload.payment_status});
 const signed=createHmac("sha512",secret).update(canonical).digest("hex");
+
+test("billing writes accept Render TLS termination for the matching first-party origin",(t)=>{
+  const previous=process.env.RENDER_SERVICE_ID;
+  t.after(()=>{
+    if(previous===undefined)delete process.env.RENDER_SERVICE_ID;
+    else process.env.RENDER_SERVICE_ID=previous;
+  });
+  const origin="https://vetointelligence.com";
+  const request=(url,headers={origin})=>new Request(url+"/api/vc-billing/checkout",{method:"POST",headers});
+  const proxied="http://vetointelligence.com";
+  process.env.RENDER_SERVICE_ID="different-service";
+  assert.equal(permittedBillingWrite(request(proxied,{origin,"x-forwarded-proto":"https"})),false);
+  assert.equal(permittedBillingWrite(request(origin)),true);
+  process.env.RENDER_SERVICE_ID="srv-dbqctpl6e07s73eri20g";
+  assert.equal(permittedBillingWrite(request(proxied,{origin,"x-forwarded-proto":"https"})),true);
+  assert.equal(permittedBillingWrite(request(proxied)),true);
+  assert.equal(permittedBillingWrite(request(proxied,{origin,"x-forwarded-proto":"http"})),false);
+  assert.equal(permittedBillingWrite(request(proxied,{})),false);
+  assert.equal(permittedBillingWrite(request(proxied,{origin:"https://www.vetointelligence.com"})),false);
+  assert.equal(permittedBillingWrite(request(proxied,{origin:"https://different.example"})),false);
+  assert.equal(permittedBillingWrite(request("http://veto-charts-live.onrender.com")),false);
+});
 
 test("valid NOWPayments IPN signature uses Charts-only HMAC-SHA512",()=>{
   assert.equal(verifyChartsIpnSignature(payload,signed,secret),true);
