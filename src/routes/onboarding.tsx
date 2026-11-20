@@ -9,7 +9,7 @@ import { trackProductEvent } from "@/lib/product-analytics";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/onboarding")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "Set up VETO — Decision Command" },
       {

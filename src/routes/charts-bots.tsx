@@ -14,7 +14,7 @@ export const Route = createFileRoute("/charts-bots")({
     engine: search["engine"] === "helix" ? "helix" : undefined,
     mode: search["mode"] === "live" ? "live" : undefined,
   }),
-  head: () => ({ meta: [
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({ meta: [
     { title: "VETO Bots — Paper & Live Trading | VETO Intelligence" },
     { name: "description", content: "Automated Trading & Strategy Execution for VETO strategies and HELIX Private." },
   ] }),

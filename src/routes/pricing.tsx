@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { PlanAccessBadge } from "@/components/system/plan-access-badge";
 
 export const Route = createFileRoute("/pricing")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true"
       ? [
         { title: "VETO Charts — Membership · Free, Plus, Pro" },

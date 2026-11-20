@@ -135,3 +135,31 @@
   .vhc-desk{padding:13px}
 }
 @media(prefers-reduced-motion:reduce){.vhc-desk *{transition:none!important}}
+
+:root[data-veto-appearance="light"] .vhc-desk {
+  color: var(--vi-text, #161619);
+  background: var(--vi-surface, #fff);
+  border-color: var(--vi-line, #c8c6c8);
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-stat,.vhc-panel,.vhc-state,.vhc-refresh,.vhc-operator-log,.vhc-run-picker button) {
+  background: var(--vi-raised, #f1f0f1);
+  border-color: var(--vi-line, #c8c6c8);
+  color: var(--vi-text, #161619);
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-workmode,.vhc-funding-gate,.vhc-run-picker button[aria-pressed="true"],.vhc-refresh:hover) {
+  background: #f2e5e9;
+  color: #681a2b;
+  border-color: #a87b86;
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-statusline,.vhc-panel-title,.vhc-event,.vhc-position>div,.vhc-venues>div,.vhc-operator-row,.vhc-foot) {
+  border-color: var(--vi-line, #c8c6c8);
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-head p,.vhc-source,.vhc-last,.vhc-state p,.vhc-stat>span,.vhc-stat>small,.vhc-panel-title>small,.vhc-empty,.vhc-event p,.vhc-event time,.vhc-position dt,.vhc-no-position,.vhc-venues small,.vhc-provenance,.vhc-foot span,.vhc-operator-row p,.vhc-proof,.vhc-operator-row time) {
+  color: #56545a;
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-state>strong,.vhc-stat>strong,.vhc-panel-title>span,.vhc-event>div>strong,.vhc-position dd,.vhc-venues span,.vhc-operator-row strong) {
+  color: var(--vi-text, #161619);
+}
+:root[data-veto-appearance="light"] .vhc-desk :is(.vhc-overline,.vhc-event-index,.vhc-net,.vhc-state>svg,.vhc-panel-title svg,.vhc-provenance svg,.vhc-no-position svg,.vhc-foot svg) {
+  color: #681a2b;
+}

@@ -17,8 +17,14 @@ const deployEnv =
 const release = process.env["VITE_VETO_RELEASE"] ?? "";
 const buildAt = process.env["VITE_BUILD_AT"] ?? new Date().toISOString();
 
+const chartsProductSite = process.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true";
+const crawlerRouteRules = chartsProductSite ? {
+  "/research/**": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
+  "/intelligence/**": { headers: { "X-Robots-Tag": "noindex, nofollow" } },
+} : {};
+
 export default defineConfig({
-  plugins: [tanstackStart(), nitro(), viteReact(), tailwindcss(), tsConfigPaths()],
+  plugins: [tanstackStart(), nitro({ routeRules: crawlerRouteRules }), viteReact(), tailwindcss(), tsConfigPaths()],
   define: {
     "import.meta.env.VITE_VETO_RELEASE": JSON.stringify(release),
     "import.meta.env.VITE_GIT_SHA": JSON.stringify(gitSha),

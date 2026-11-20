@@ -11,7 +11,7 @@ import {createFrontierEvidencePacket,inspectFrontierEvidencePacket} from "@/doma
 import {formatQuantResearchMemo,runQuantVolatilityProtocol,type QuantLookback,type QuantResult} from "@/domain/education/quant-volatility-protocol";
 
 export const Route=createFileRoute("/academy/quantitative")({
-  head:()=>({meta:[
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({meta:[
     {title:"VETO Academy Quantitative — The Regime Evidence Lab"},
     {name:"description",content:"An educational, past-only volatility regime protocol with a locked chronological holdout, regular-cadence validation, and transparent block-bootstrap limits."},
   ]}),

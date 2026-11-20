@@ -7,7 +7,7 @@ import { FOUNDATION_LESSONS, type FoundationLessonId } from "@/lib/academy-found
 import { getFoundationMilestones, gradeFoundationAnswer, recordFoundationMilestone } from "@/lib/academy-foundation-progress";
 
 export const Route = createFileRoute("/academy/foundation")({
-  head: () => ({
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({
     meta: [
       { title: "VETO Academy Foundation — Evidence Before Trading" },
       { name: "description", content: "Nine free source-linked study units and formative checks on money, crypto, trading risk and research. No trading promises or accreditation." },

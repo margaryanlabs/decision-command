@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 import { VetoLegalLinks, type VetoLegalKind } from "./veto-charts-legal-links";
 import { collectChartBrowserData, removeChartBrowserData } from "@/domain/veto-charts-local-data";
 import {
@@ -283,13 +284,13 @@ export function VetoChartsLegalPage({kind}:{kind:VetoLegalKind}) {
             <span className="v45-legal-mark" aria-hidden="true">V</span>
             <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
           </Link>
-        : <a className="v45-legal-brand" href="/veto-charts" aria-label="VETO Charts">
+        : <a className="v45-legal-brand" href={localizedPublicHref("/veto-charts", ru ? "ru" : "en")} aria-label="VETO Charts">
             <span className="v45-legal-mark" aria-hidden="true">V</span>
             <span><b>VETO</b><small>CHARTS / TRUST CENTER</small></span>
           </a>}
       {import.meta.env.VITE_CHARTS_REVIEW === "true"
         ? <Link className="v45-legal-back" to="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</Link>
-        : <a className="v45-legal-back" href="/veto-charts">{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
+        : <a className="v45-legal-back" href={localizedPublicHref("/veto-charts", ru ? "ru" : "en")}>{ru ? "Вернуться к графикам" : "Back to charts"}</a>}
     </header>
     <main className="v45-legal-layout" id="veto-legal-document">
       <aside className="v45-legal-side">

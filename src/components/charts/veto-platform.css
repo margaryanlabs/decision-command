@@ -372,3 +372,33 @@ html[data-veto-charts-glass="true"] .vc-money .vc-money-plan .vc-money-plan-butt
 .vc-chart-replay-banner button { min-height: 44px; color: var(--vi-accent-ink); text-decoration: underline; }
 .vc-chart-evidence-actions { margin-block: 0 12px; }
 .vc-chart-evidence-actions button { min-height: 44px; }
+
+.vi-workspace .vi-helix-hero.vi-compact-heading {
+  padding-block: clamp(16px, 3vw, 32px);
+  margin-block-end: 12px;
+  background-image: none;
+}
+.vi-helix-hero.vi-compact-heading .vi-product-art { max-height: 120px; }
+.vi-helix-operational {
+  display: flex;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px 12px;
+  margin-block-end: 16px;
+  border: 1px solid var(--vi-border, #343438);
+  border-radius: 12px;
+}
+.vi-workspace .vi-helix-operational .vi-helix-mode { margin: 0; }
+.vi-helix-mode-status { display: grid; gap: 3px; font-size: 12px; color: var(--vi-muted); }
+.vi-helix-mode-status strong { color: var(--vi-text); font-size: 13px; }
+.vc-terminal-observation { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; }
+.vc-terminal-observation b { font-weight: 650; }
+.vel-world-placeholder {
+  min-block-size: clamp(340px, 60vw, 590px);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--vi-muted, #a7a7ad);
+}

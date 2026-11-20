@@ -9,7 +9,7 @@ import {
 } from "@/lib/academy-professional-model";
 
 export const Route=createFileRoute("/academy/professional")({
-  head:()=>({meta:[
+  head: () => import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"] === "true" ? {} : ({meta:[
     {title:"VETO Academy — Professional Casebook | Real Trading"},
     {name:"description",content:"Three rigorous read-only educational cases on execution, perpetuals, and trading research. Synthetic arithmetic, explicit model boundaries."},
   ]}),
