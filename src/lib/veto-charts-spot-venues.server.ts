@@ -171,7 +171,7 @@ async function privateRequest(
  const query=method==="GET"?"?"+new URLSearchParams(body).toString():"";
  const signature=signOkx(credentials.apiSecret,ts,method,path+query,payload);
  // OKX expTime prevents a delayed POST from matching after its deadline.
- const expiry=method==="POST"&&path==="/api/v5/trade/order"?
+ const expiry:Record<string,string>=method==="POST"&&path==="/api/v5/trade/order"?
   {"expTime":String(now+2000)}:{};
  return requestJson(fetcher,base+path+query,{
   method,headers:{"OK-ACCESS-KEY":credentials.apiKey,"OK-ACCESS-SIGN":signature,
@@ -277,7 +277,7 @@ export async function querySpotOrder(
  let row:Record<string,unknown>|null=null;
  let rawStatus:unknown,filled:unknown;
  if(venue==="binance"){
-  const q=knownExchangeId?
+  const q:Record<string,string>=knownExchangeId?
    {symbol,orderId:knownExchangeId,origClientOrderId:clientOrderId}:
    {symbol,origClientOrderId:clientOrderId};
   const data=await privateRequest(venue,mode,credentials,"GET","/api/v3/order",
@@ -285,7 +285,7 @@ export async function querySpotOrder(
   if(data["clientOrderId"]!==clientOrderId)throw Error("ORDER_ID_MISMATCH");
   row=data;rawStatus=row["status"];filled=row["executedQty"];
  }else if(venue==="bybit"){
-  const q=knownExchangeId?
+  const q:Record<string,string>=knownExchangeId?
    {category:"spot",symbol,orderId:knownExchangeId,orderLinkId:clientOrderId}:
    {category:"spot",symbol,orderLinkId:clientOrderId};
   const current=await privateRequest(venue,mode,credentials,
@@ -317,7 +317,7 @@ export async function querySpotOrder(
  }else{
   // OKX can recycle clOrdId once an order has closed. When the exchange
   // order ID is known, request by immutable ordId instead of clOrdId.
-  const lookup=knownExchangeId?
+  const lookup:Record<string,string>=knownExchangeId?
    {instId:okxInstrument(symbol),ordId:knownExchangeId}:
    {instId:okxInstrument(symbol),clOrdId:clientOrderId};
   const data=await privateRequest(venue,mode,credentials,"GET","/api/v5/trade/order",

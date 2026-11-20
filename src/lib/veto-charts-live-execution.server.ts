@@ -112,6 +112,24 @@ export async function readChartsBotRuns(ownerId:string){
   spot:managedLiveTradingHostEnabled("spot"), futures:managedLiveTradingHostEnabled("futures"),
  }} as const;
 }
+export async function readChartsFuturesLedger(ownerId:string){
+ if(!safeId(ownerId)||!available())return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ const {data,error}=await db().rpc("vc_live_read_managed_futures_ledger",{p_owner:ownerId});
+ return error||!Array.isArray(data)?{ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const:
+  {ok:true,executions:data} as const;
+}
+export async function readChartsFuturesPositionSnapshot(ownerId:string,accountId:unknown,base:unknown){
+ if(!safeId(ownerId)||!safeId(accountId)||typeof base!=="string"||!["BTC","ETH","SOL"].includes(base))
+  return {ok:false,code:"FUTURES_POSITION_REQUEST_INVALID"} as const;
+ try{
+  const account=await readAccount(ownerId,accountId);
+  if(!account||account.mode!=="live"||account.venue!=="binance"||account.status==="REVOKED")
+   return {ok:false,code:"FUTURES_ACCOUNT_UNVERIFIED"} as const;
+  const {readBinanceFuturesPositionSnapshot}=await import("./veto-binance-futures-fills.server.ts");
+  const snapshot=await readBinanceFuturesPositionSnapshot({venue:account.venue,credentials:decrypt(account)},base+"USDT");
+  return {ok:true,snapshot} as const;
+ }catch{return {ok:false,code:"FUTURES_POSITION_UNAVAILABLE"} as const;}
+}
 export async function readChartsBotReleases(ownerId:string,accountId:unknown,market:unknown){
  if(!safeId(ownerId)||!safeId(accountId)||!isBotMarket(market)||!available())
   return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
@@ -457,7 +475,7 @@ export async function tickChartsPerpetualWorker(){
  if(!available())throw Error("PERPETUAL_QUEUE_UNAVAILABLE");
  const {runPerpetualWorkerTick}=await import("./veto-charts-perpetual-worker.server.ts");
  type Job=import("./veto-charts-perpetual-worker.server.ts").PerpetualJob;
- return runPerpetualWorkerTick({
+ const state=await runPerpetualWorkerTick({
   enabled:managedLiveTradingHostEnabled("futures"),
   queue:{
    async take(){
@@ -481,6 +499,23 @@ export async function tickChartsPerpetualWorker(){
    return {venue:account.venue,credentials:decrypt(account)};
   },
  });
+ if(state!=="IDLE")return state;
+ const result=await db().rpc("vc_live_take_binance_futures_fills");
+ if(result.error)throw Error("FUTURES_FILL_QUEUE_UNAVAILABLE");
+ if(!result.data)return state;
+ const {readBinanceFuturesFills}=await import("./veto-binance-futures-fills.server.ts");
+ const work=result.data as import("./veto-binance-futures-fills.server.ts").FuturesFillWork;
+ const account=await readAccount(work.ownerId,work.accountId);
+ if(!account||account.venue!=="binance"||account.mode!=="live"||account.status==="REVOKED"||
+   account.credential_fingerprint!==work.fingerprint)return "FILL_EVIDENCE_PENDING";
+ let fills;
+ try{fills=await readBinanceFuturesFills({venue:account.venue,credentials:decrypt(account)},work);}
+ catch{return "FILL_EVIDENCE_PENDING";}
+ const saved=await db().rpc("vc_live_save_binance_futures_fills",{
+  p_job:work.id,p_lease:work.lease,p_fills:fills,
+ });
+ if(saved.error)throw Error("FUTURES_FILL_RECEIPT_UNAVAILABLE");
+ return saved.data===true?"FILL_EVIDENCE_VERIFIED":"FILL_EVIDENCE_PENDING";
 }
 export async function pauseChartsExchange(ownerId:string,accountId:string){
  if(!available()||!safeId(ownerId)||!safeId(accountId))

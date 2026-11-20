@@ -63,7 +63,9 @@ const RU_ERRORS:Record<string,string>={
  INVALID_AUTOMATION_TERMS:"Укажите пару, допустимые лимиты и подтвердите согласие.",
  SPOT_PILOT_APPROVAL_NOT_AVAILABLE:"Допуск не найден, истёк или уже использован. Если отправка уже была, проверьте журнал.",
  SPOT_PILOT_CONFIRMATION_MISMATCH:"Параметры допуска изменились. Загрузите заявку заново.",
- MAINNET_TRADE_KEY_NOT_VERIFIED:"Биржа не подтвердила действующий ключ с разрешением Spot.",
+ MAINNET_TRADE_KEY_NOT_VERIFIED:"Биржа не подтвердила торговое разрешение ключа для выбранного рынка.",
+ FUTURES_ACCOUNT_UNVERIFIED:"Binance не подтвердил баланс USDⓈ-M Futures.",
+ BOT_TRADE_IDENTITY_IN_USE:"Этот биржевой аккаунт уже привязан к другому подключению.",
  MAINNET_PILOT_DISABLED_OR_INVALID:"Проверьте код допуска и доступ к исполнению.",
  SPOT_PILOT_RESERVATION_NOT_CREATED:"Новый резерв не подтверждён. Сначала проверьте журнал.",
  MAINNET_VENUE_UNSUPPORTED:"Подключение Mainnet для этой биржи пока недоступно.",
@@ -208,6 +210,7 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  const [accountUid,setAccountUid]=useState("");
  const [automation,setAutomation]=useState<ApiResult|null>(null);
  const [enrollAutomation,setEnrollAutomation]=useState(false);
+ const [enrollFutures,setEnrollFutures]=useState(false);
  const [automationConsent,setAutomationConsent]=useState(false);
  const [automationProduct,setAutomationProduct]=useState<"veto"|"helix">("veto");
  const [automationSymbol,setAutomationSymbol]=useState("BTCUSDT");
@@ -274,13 +277,16 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
  };
  const openVenue=(entry:CatalogEntry,mode:"testnet"|"mainnet"="testnet")=>{
   if(!entry.ready||(mode==="testnet"&&!sandbox))return;
-  setSelected(entry.id as Venue);setConnectionMode(mode);setEnrollAutomation(false);clearSensitive();setPanelOpen(true);setError("");setMessage("");
+  setSelected(entry.id as Venue);setConnectionMode(mode);setEnrollAutomation(false);setEnrollFutures(false);
+  clearSensitive();setPanelOpen(true);setError("");setMessage("");
  };
  const connect=()=>void perform(async()=>{
   try{
    if(!key||!secret||(isMainnet&&!accountUid)||(selected==="okx"&&!passphrase))
     throw Error("CREDENTIALS_REQUIRED");
-   const result=await requestExchange(isMainnet&&enrollAutomation
+   const result=await requestExchange(isMainnet&&enrollFutures
+    ?{action:"connect-binance-futures-trade",venue:selected,accountUid,apiKey:key,apiSecret:secret}
+    :isMainnet&&enrollAutomation
     ?{action:"enroll-spot-automation",venue:selected,accountUid,apiKey:key,apiSecret:secret,
       consent:automationConsent,product:automationProduct,symbol:automationSymbol,
       maxNotional:Number(automationOrderLimit),dailyNotional:Number(automationDayLimit)}
@@ -294,7 +300,9 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
    if(!result.ok)throw Error(result.code??"CONNECT_FAILED");
    await refresh();
    setPanelOpen(false);
-   setMessage(enrollAutomation
+   setMessage(enrollFutures
+    ?t(ru,"Торговые права USDⓈ-M подтверждены. Настрой мандат в VETO Bots.","USDⓈ-M trading permissions verified. Configure your mandate in VETO Bots.")
+    :enrollAutomation
     ?t(ru,"Согласие сохранено. Ожидается допуск стратегии.","Consent saved. Strategy release pending.")
     :isMainnet
     ?t(ru,selectedEntry.name+" Mainnet подключён для чтения.",selectedEntry.name+" Mainnet connected for reading.")
@@ -524,9 +532,14 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
      <p>{t(ru,"Выберите бота и лимиты. Сервер запрашивает отдельный допуск стратегии.",
        "Choose your bot and limits. The server requires a strategy release.")}</p>}
     {automation?.enrollmentAvailable&&!connections.some(c=>c.venue==="binance"&&c.mode==="live"&&c.status!=="REVOKED")?
-     <button type="button" className="vc-ex-refresh" disabled={busy||listState!=="ready"}
-      onClick={()=>{openVenue(CATALOG[0]!, "mainnet");setEnrollAutomation(true);}}>
-      <KeyRound size={15}/>{t(ru,"Настроить автоторговлю","Set up automation")}</button>:
+     <div className="vc-ex-modal-actions">
+      <button type="button" className="vc-ex-refresh" disabled={busy||listState!=="ready"}
+       onClick={()=>{openVenue(CATALOG[0]!, "mainnet");setEnrollAutomation(true);}}>
+       <KeyRound size={15}/>{t(ru,"Подключить торговый Spot","Connect Spot trading")}</button>
+      <button type="button" className="vc-ex-refresh" disabled={busy||listState!=="ready"}
+       onClick={()=>{openVenue(CATALOG[0]!, "mainnet");setEnrollFutures(true);}}>
+       <KeyRound size={15}/>{t(ru,"Подключить USDⓈ-M Futures","Connect USDⓈ-M Futures")}</button>
+     </div>:
      !automation?.mandate&&<small>{t(ru,"Настройка торгового ключа пока недоступна.","Trading key enrollment is currently unavailable.")}</small>}
    </section>
    <VetoChartsPerpetualPreview ru={ru} connections={connections} request={requestExchange}/>
@@ -765,9 +778,11 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   {panelOpen&&(isMainnet||sandbox)&&<div className="vc-ex-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget){setPanelOpen(false);clearSensitive();}}}>
    <div className="vc-ex-modal" role="dialog" aria-modal="true" aria-labelledby="vc-ex-modal-title">
     <header><div className="vc-ex-modal-venue"><VenueMark entry={selectedEntry}/><div>
-     <small>{enrollAutomation?"MAINNET SPOT · AUTOMATION":isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
+     <small>{enrollFutures?"MAINNET USDⓈ-M FUTURES":enrollAutomation?"MAINNET SPOT · AUTOMATION":isMainnet?"MAINNET API · READ ONLY":"TESTNET API CONNECTION"}</small><h3 id="vc-ex-modal-title">{selectedEntry.name}</h3></div></div>
      <button type="button" onClick={()=>{setPanelOpen(false);clearSensitive();}} aria-label="Close"><X size={18}/></button></header>
-    <p>{enrollAutomation?t(ru,"Укажите UID и выделенный ключ Binance Mainnet с разрешением Spot. Ограничьте ключ IP сервиса.",
+    <p>{enrollFutures?t(ru,"Укажите UID и выделенный ключ Binance Mainnet с разрешением USDⓈ-M Futures. Ограничьте ключ IP сервиса.",
+      "Enter your UID and a dedicated Binance Mainnet key with USDⓈ-M Futures permission. Restrict it to the server IPs."):
+      enrollAutomation?t(ru,"Укажите UID и выделенный ключ Binance Mainnet с разрешением Spot. Ограничьте ключ IP сервиса.",
       "Enter your UID and a dedicated Binance Mainnet key with Spot trading permission. Restrict it to the server IPs."):
       isMainnet?t(ru,"Укажите UID счёта и отдельный ключ Mainnet. Разрешите только чтение и ограничьте доступ исходящими IP сервиса.",
       "Use your exchange account UID and a dedicated Mainnet key. Enable reading only and restrict access to the server outbound IP addresses."):

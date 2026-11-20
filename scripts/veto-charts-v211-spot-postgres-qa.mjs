@@ -672,6 +672,7 @@ try {
   check("exactly one exchange POST across both worker sessions",dispatchAttempts,1);
   {
   await operator.query(await read("supabase/charts-migrations/20261120140000_vc_live_bot_controls.sql"));
+  await operator.query(await read("supabase/charts-migrations/20261120150000_vc_binance_futures_fill_receipts.sql"));
   const control="select public.vc_live_control_bot($1,$2,$3,$4,$5,$6) as result";
   const readRuns="select public.vc_live_read_bot_runs($1) as result";
   const proof="select public.vc_live_issue_bot_trade_receipt($1,$2,$3,$4,$5) as result";
@@ -744,7 +745,31 @@ try {
     await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"dispatch",validWindow()]),false);
   check("replacement worker cannot mark an ambiguous Futures order unsent",
     await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"unsent",{}]),false);
-  await perpetualStep(restarted,postRestart,"observe",{state:"CANCELLED",exchangeOrderId:"99",filled:"0"});
+  await perpetualStep(restarted,postRestart,"observe",{state:"FILLED",exchangeOrderId:"99",filled:"0.003"});
+  const fillTake="select public.vc_live_take_binance_futures_fills() as result";
+  const fillSave="select public.vc_live_save_binance_futures_fills($1,$2,$3) as result";
+  const fillRead="select public.vc_live_read_managed_futures_ledger($1) as result";
+  await assert.rejects(untrusted.query(fillRead,[trader]),{code:"42501"});
+  const fillJob=await applied(claimant,fillTake,[]);
+  check("filled Futures job leases signed accounting evidence",fillJob.orderId,"99");
+  check("another instance cannot lease the same accounting job",await applied(restarted,fillTake,[]),null);
+  const rows=[
+   {id:"91",stamp:Date.now(),quantity:"0.001",price:"50000",quote:"50",pnl:"0.25",fee:"0.01",feeAsset:"USDT"},
+   {id:"92",stamp:Date.now(),quantity:"0.002",price:"50000",quote:"100",pnl:"-0.10",fee:"0.0001",feeAsset:"BNB"},
+  ];
+  check("wrong accounting lease is rejected",
+   await applied(claimant,fillSave,[fillJob.id,randomUUID(),JSON.stringify(rows)]),false);
+  check("partial evidence cannot settle the job",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows.slice(0,1))]),false);
+  check("all signed fills settle the known quantity",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows)]),true);
+  check("a verified accounting lease cannot be replayed",
+   await applied(claimant,fillSave,[fillJob.id,fillJob.lease,JSON.stringify(rows)]),false);
+  const ledger=(await applied(claimant,fillRead,[trader]))[0];
+  check("Futures ledger stores exact exchange realized PnL",ledger.realizedPnl,"0.15");
+  assert.deepEqual(ledger.fees,{USDT:"0.01",BNB:"0.0001"});
+  check("Futures fees are grouped without a cross-currency estimate",true,true);
+  check("another customer cannot see the Futures ledger",(await applied(claimant,fillRead,[other])).length,0);
 
   const s=await applied(claimant,enroll,[other,changedCiphertext,oldFingerprint,"veto","BTCUSDT",15,15]);
   const spotTerms={...terms,capital:"30",leverage:1,maxNotional:"15",maxRisk:"12",maxDailyLoss:"15",maxDrawdown:"20"};

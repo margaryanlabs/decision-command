@@ -7,7 +7,7 @@ import {
  limitChartsExchangeAction,chartsTestnetOperatorAccess,
  previewChartsApprovedSpotPilot,executeChartsApprovedSpotPilot,
  enrollChartsSpotAutomation,readChartsSpotAutomation,stopChartsSpotAutomation,previewChartsPerpetual,
- controlChartsBot,readChartsBotRuns,readChartsBotReleases,
+ controlChartsBot,readChartsBotRuns,readChartsBotReleases,readChartsFuturesLedger,readChartsFuturesPositionSnapshot,
  connectChartsBinanceFutures,verifyChartsBotTradePermission,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
@@ -68,6 +68,17 @@ export const Route=createFileRoute("/api/charts-live")({
    if(owner.unavailable)return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);
    if(!owner.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
    const search=new URL(request.url).searchParams;
+   if(search.get("view")==="futures-ledger"){
+    const result=await readChartsFuturesLedger(owner.id);
+    return reply(result,result.ok?200:503);
+   }
+   if(search.get("view")==="futures-position"){
+    const allowed=await limitChartsExchangeAction(owner.id,"balance");
+    if(allowed!=="ALLOW")return reply({ok:false,code:allowed==="RATE_LIMIT"?"RATE_LIMITED":"RATE_LIMIT_UNAVAILABLE"},
+     allowed==="RATE_LIMIT"?429:503);
+    const result=await readChartsFuturesPositionSnapshot(owner.id,search.get("accountId"),search.get("base"));
+    return reply(result,result.ok?200:422);
+   }
    if(search.get("view")==="bots"){
     const result=await readChartsBotRuns(owner.id);
     return reply(result,result.ok?200:503);

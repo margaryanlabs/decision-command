@@ -5,6 +5,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, BarChart3, BrainCircuit, LayoutDashboard, Settings2, Shield, Wallet } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { VetoHelixVenues, VetoLiveWorkspace } from "@/components/charts/veto-execution-workspace";
+import { VetoLiveBotControls } from "@/components/charts/veto-live-bot-controls";
 import { HELIX_MEMBERSHIP_PROPOSAL } from "@/domain/veto-helix-catalog";
 
 const Ledger = lazy(() => import("@/components/charts/veto-helix-command-center").then(m => ({ default: m.VetoHelixCommandCenter })));
@@ -82,11 +83,7 @@ function HelixPrivatePage() {
             {ledgerView && (live ? <VetoLiveWorkspace ru={ru} helix positionsOnly={view === "positions"}/>
               : <Ledger ru={ru} view={view}/>)}
             {view === "exchanges" && <VetoHelixVenues ru={ru}/>}
-            {view === "risk" && (live ? <section className="vi-panel">
-              <h3>{ru ? "Подтверждение мандата Live" : "Live mandate verification"}</h3>
-              <p>{ru ? "Лимиты реального счёта и аварийная остановка ожидают подтверждения сервера." :
-                "Real-account limits and emergency stop are awaiting server verification."}</p>
-            </section> : <RiskMandate ru={ru}/>)}
+            {view === "risk" && (live ? <VetoLiveBotControls ru={ru} helix/> : <RiskMandate ru={ru}/>)}
             {view === "settings" && <section className="vi-panel">
               <h3>{ru ? "Доступ и параметры" : "Access and preferences"}</h3>
               <p>{ru ? "Управляйте сессией и языком в кабинете. История событий Paper доступна в HELIX Intelligence." :
