@@ -1,5 +1,5 @@
 import {createFileRoute} from "@tanstack/react-router";
-import {chartsAccountSnapshot,chartsBillingEnabled,chartsServiceReady,cancelChartsRenewal,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
+import {chartsAccountSnapshot,chartsPublicCheckoutPlans,chartsServiceReady,cancelChartsRenewal,verifyChartsOwner} from "@/lib/veto-charts-billing.server";
 import {billingJSON,billingFailure,permittedBillingWrite,readSmallBody} from "@/lib/veto-charts-billing-http.server";
 export const Route=createFileRoute("/api/vc-billing/membership")({
  server:{handlers:{
@@ -9,7 +9,10 @@ export const Route=createFileRoute("/api/vc-billing/membership")({
    if(!chartsServiceReady())return billingJSON({ok:true,ready:false,code:"MEMBERSHIP_NOT_CONFIGURED"});
    const owner=await verifyChartsOwner(request);
    if(!owner)return billingJSON({ok:false,code:"AUTH_REQUIRED"},401);
-   try{return billingJSON({ok:true,ready:true,paymentsReady:chartsBillingEnabled(),...await chartsAccountSnapshot(owner.id)});}
+   try{
+    const [snapshot,plans]=await Promise.all([chartsAccountSnapshot(owner.id),chartsPublicCheckoutPlans()]);
+    return billingJSON({ok:true,ready:true,paymentsReady:plans.length>0,...snapshot});
+   }
    catch(e){return billingFailure(e);}
   },
   POST:async({request})=>{

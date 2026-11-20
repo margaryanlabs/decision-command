@@ -11,9 +11,10 @@
 import {createHash,randomUUID} from "node:crypto";
 import {HELIX_MEMBERSHIP_PROPOSAL} from "../domain/veto-helix-catalog.ts";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
-import {CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {CHARTS_BILLING_POLICY_REVISION,CHARTS_COMMERCE,CHARTS_PLANS,type ChartsBillingCycle} from "../domain/veto-charts-commerce.ts";
+import {chartsApprovedSaleCountries,readPublishedChartsSeller} from "./veto-charts-seller.server.ts";
 import {
- chartsFixedPriceCents,verifyChartsProviderReceipt,
+ chartsCryptoAmount,chartsFixedPriceCents,chartsProviderPaymentId,verifyChartsProviderReceipt,
  type PaidChartsPlan,type StoredChartsOrderIdentity,
 } from "../domain/veto-charts-payment-protocol.ts";
 import {resolveChartsOwnerTier} from "../domain/veto-charts-tier-access.ts";
@@ -56,7 +57,8 @@ function chartsPaymentInfrastructureReady():boolean{
    env("VETO_CHARTS_NOWPAYMENTS_IPN_SECRET").length>=16;
 }
 export function chartsBillingEnabled():boolean{
- return chartsPaymentInfrastructureReady()&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true";
+ return chartsPaymentInfrastructureReady()&&env("VETO_CHARTS_PAYMENTS_ENABLED")==="true"&&
+   readPublishedChartsSeller(process.env)!==null&&chartsApprovedSaleCountries(process.env).length>0;
 }
 const canonicalUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 type ControlInvoice={ownerId:string;orderId:string;plan:"PLUS"|"PRO"|"HELIX";cycle:ChartsBillingCycle};
@@ -77,13 +79,13 @@ function chartsControlInvoice(){
 }
 export function chartsControlCheckoutConfigured():boolean{
  const control=chartsControlInvoice();
- if(chartsBillingEnabled()||!chartsPaymentInfrastructureReady()||!control)return false;
+ if(!chartsPaymentInfrastructureReady()||!control)return false;
  return control.plan==="HELIX"
   ?env("VETO_CHARTS_HELIX_CONTROL_CHECKOUT_ENABLED")==="true"&&env("VETO_CHARTS_HELIX_DELIVERY_CERTIFIED")==="true"
   :env("VETO_CHARTS_CONTROL_CHECKOUT_ENABLED")==="true";
 }
 export function chartsReconciliationEnabled():boolean{
- return chartsBillingEnabled()||(chartsPaymentInfrastructureReady()&&!!chartsControlInvoice());
+ return chartsPaymentInfrastructureReady();
 }
 export async function chartsControlCheckoutAvailable(ownerId:string):Promise<Pick<ControlInvoice,"plan"|"cycle">|null>{
  const control=chartsControlInvoice();
@@ -177,9 +179,6 @@ export async function verifyChartsOwner(request:Request):Promise<VerifiedOwner|n
    createdAt:typeof user["created_at"]==="string"?user["created_at"]:null};
  }catch{return null;}
 }
-export async function chartsStorageReady():Promise<boolean>{
- return chartsBillingEnabled()&&await billingStorageReady();
-}
 async function billingStorageReady():Promise<boolean>{
  try{
   const client=db();
@@ -189,6 +188,38 @@ async function billingStorageReady():Promise<boolean>{
   ]);
   return !orders.error&&!members.error;
  }catch{return false;}
+}
+type PublicChartsPlan=Exclude<ChartsBillablePlan,"RESEARCH">;
+export async function chartsPublicCheckoutPlans():Promise<PublicChartsPlan[]>{
+ if(!chartsBillingEnabled())return [];
+ const requested=env("VETO_CHARTS_PUBLIC_SALE_PLANS").split(",");
+ if(requested.some(plan=>plan!=="PLUS"&&plan!=="PRO"&&plan!=="HELIX"))return [];
+ const orderId=env("VETO_CHARTS_VERIFIED_CONTROL_ORDER_ID");
+ const match=/^vc_(plus|pro)_(monthly|annual)_(.+)$/.exec(orderId);
+ if(!match||!canonicalUuid.test(match[3]!))return [];
+ const proofPlan=match[1]==="plus"?"PLUS":"PRO";
+ const proofCycle=match[2]==="monthly"?"monthly":"annual";
+ try{
+  const client=db();
+  const proof=await client.from("vc_billing_orders")
+   .select("provider_payment_id,pay_amount,completed_at,paid_period_from,paid_period_until")
+   .eq("order_id",orderId).eq("status","finished").eq("plan_code",proofPlan)
+   .eq("billing_cycle",proofCycle).eq("price_usd_cents",chartsFixedPriceCents(proofPlan,proofCycle)).maybeSingle();
+  const paymentId=chartsProviderPaymentId(proof.data?.provider_payment_id);
+  if(proof.error||!paymentId||!proof.data?.completed_at||!proof.data.paid_period_from||!proof.data.paid_period_until||
+   chartsCryptoAmount(proof.data.pay_amount)===null)return [];
+  const [storage,events]=await Promise.all([
+   billingStorageReady(),client.from("vc_billing_events").select("state").eq("order_id",orderId)
+    .eq("provider_payment_id",paymentId).eq("state","finished").limit(1),
+  ]);
+  if(!storage||events.error||!events.data?.length)return [];
+  const plans:PublicChartsPlan[]=[];
+  for(const plan of ["PLUS","PRO"] as const){
+   if(requested.includes(plan)&&CHARTS_PLANS[plan].available)plans.push(plan);
+  }
+  if(requested.includes("HELIX")&&await chartsHelixCheckoutEnabled())plans.push("HELIX");
+  return plans;
+ }catch{return [];}
 }
 function centsFor(plan:ChartsBillablePlan,cycle:ChartsBillingCycle){
  return chartsFixedPriceCents(plan as PaidChartsPlan,cycle);
@@ -274,20 +305,23 @@ export async function chartsOwnerOrder(userId:string,orderId:string){
 export async function beginChartsPayment(input:{
  userId:string;plan:ChartsBillablePlan;cycle:ChartsBillingCycle;
  payCurrency:ChartsPayCurrency;
+ policyRevision?:unknown;buyerCountry?:unknown;
 }){
  if(!["PLUS","PRO","RESEARCH","HELIX"].includes(input.plan)||
    (input.cycle!=="monthly"&&input.cycle!=="annual")||
    !knownPayCurrency(input.payCurrency))throw Error("INVALID_PLAN_SELECTION");
- const publicCheckout=chartsBillingEnabled();
+ if(input.plan==="RESEARCH")throw Error("RESEARCH_NOT_LAUNCHED");
+ const publicCheckout=(await chartsPublicCheckoutPlans()).includes(input.plan);
  const control=publicCheckout?null:chartsControlInvoice();
  if(!publicCheckout&&(!control||input.plan!==control.plan||input.cycle!==control.cycle||
    !await chartsControlCheckoutAvailable(input.userId)))throw Error("CHARTS_BILLING_DISABLED");
- if(publicCheckout&&!await chartsStorageReady())throw Error("CHARTS_STORAGE_NOT_READY");
- if(input.plan==="RESEARCH"&&
-    (!CHARTS_PLANS.RESEARCH.available||env("VETO_CHARTS_RESEARCH_ENABLED")!=="true"))
-   throw Error("RESEARCH_NOT_LAUNCHED");
- if(input.plan==="HELIX"&&(input.cycle!=="monthly"||(publicCheckout&&!(await chartsHelixCheckoutEnabled()))))
+ if(input.plan==="HELIX"&&input.cycle!=="monthly")
   throw Error("HELIX_NOT_LAUNCHED");
+ if(publicCheckout){
+  if(input.policyRevision!==CHARTS_BILLING_POLICY_REVISION)throw Error("BILLING_POLICY_ACCEPTANCE_REQUIRED");
+  if(typeof input.buyerCountry!=="string"||!chartsApprovedSaleCountries(process.env).includes(input.buyerCountry))
+   throw Error("BUYER_COUNTRY_NOT_AVAILABLE");
+ }
  const client=db();
  // An interrupted provider API call can leave an unbound intent. No wallet
  // was ever released. Unlock only those aged >=15 minutes, never a real
@@ -332,6 +366,7 @@ export async function beginChartsPayment(input:{
    order_id:orderId,user_id:input.userId,plan_code:input.plan,
    billing_cycle:input.cycle,price_usd_cents:expected,
    pay_currency:input.payCurrency,status:"created",
+   ...(publicCheckout?{billing_policy_revision:CHARTS_BILLING_POLICY_REVISION,buyer_country:input.buyerCountry}:{}),
   }).select("*").single();
  if(created.error){
   if(created.error.code==="P0001"&&created.error.message==="HELIX_COHORT_FULL")
@@ -355,16 +390,15 @@ export async function beginChartsPayment(input:{
     .eq("order_id",orderId).eq("status","created").is("provider_payment_id",null);
   throw Error("PROVIDER_CREATE_UNAVAILABLE");
  }
- const paymentId=String(createdProvider["payment_id"]??"");
+ const paymentId=chartsProviderPaymentId(createdProvider["payment_id"]);
  const payAddress=createdProvider["pay_address"];
  const payAmount=createdProvider["pay_amount"];
  const currency=createdProvider["pay_currency"];
  const paymentStatus=createdProvider["payment_status"];
  const priceUsd=createdProvider["price_amount"];
- if(!/^[0-9]{1,32}$/.test(paymentId)||
+ if(!paymentId||
    typeof payAddress!=="string"||payAddress.length<5||payAddress.length>256||
-   (typeof payAmount!=="number"&&typeof payAmount!=="string")||
-   String(payAmount).length>64||currency!==input.payCurrency||
+   chartsCryptoAmount(payAmount)===null||currency!==input.payCurrency||
    !["waiting","confirming","confirmed"].includes(String(paymentStatus??"waiting"))||
    (priceUsd!==undefined&&Number(priceUsd)!==expected/100)||
    (createdProvider["order_id"]!==undefined&&createdProvider["order_id"]!==orderId)){
@@ -383,26 +417,19 @@ export async function beginChartsPayment(input:{
  return {reused:false,...(await chartsOwnerOrder(input.userId,orderId))};
 }
 async function providerReceipt(paymentId:string){
- if(!/^[0-9]{1,32}$/.test(paymentId))throw Error("INVALID_PAYMENT_ID");
+ if(!chartsProviderPaymentId(paymentId))throw Error("INVALID_PAYMENT_ID");
  return providerJSON("GET","/payment/"+paymentId);
-}
-function requireReconciliationAuthority(order:ChartsOrder){
- if(chartsBillingEnabled())return;
- const control=chartsControlInvoice();
- if(!chartsReconciliationEnabled()||!control||order.order_id!==control.orderId||
-   order.user_id!==control.ownerId||order.plan_code!==control.plan||order.billing_cycle!==control.cycle)
-  throw Error("CHARTS_BILLING_DISABLED");
 }
 /** Verify a provider-fetched receipt, then run the atomic DB settlement RPC. */
 async function reconcileVerifiedReceipt(order:ChartsOrder){
- requireReconciliationAuthority(order);
+ if(!chartsReconciliationEnabled())throw Error("CHARTS_BILLING_DISABLED");
  if(!order.provider_payment_id)throw Error("ORDER_NOT_BOUND");
  const receipt=await providerReceipt(order.provider_payment_id);
  const stored:StoredChartsOrderIdentity={
   orderId:order.order_id,providerPaymentId:order.provider_payment_id,
   plan:order.plan_code,cycle:order.billing_cycle,
   priceUsdCents:order.price_usd_cents,priceCurrency:"usd",
-  payCurrency:order.pay_currency,state:order.status as StoredChartsOrderIdentity["state"],
+  payCurrency:order.pay_currency,payAmount:order.pay_amount,state:order.status as StoredChartsOrderIdentity["state"],
  };
  const verification=verifyChartsProviderReceipt(stored,receipt);
  if(!verification.ok)throw Error("PROVIDER_VERIFICATION_"+verification.reason);
@@ -421,10 +448,10 @@ export async function verifiedChartsIpn(payload:unknown,signature:string|null){
  if(!payload||typeof payload!=="object"||Array.isArray(payload))
   throw Error("INVALID_IPN_BODY");
  const p=payload as Record<string,unknown>;
- const orderId=p["order_id"],paymentId=String(p["payment_id"]??"");
+ const orderId=p["order_id"],paymentId=chartsProviderPaymentId(p["payment_id"]);
  if(typeof orderId!=="string"||
     !/^vc_(plus|pro|research|helix)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId)||
-    !/^[0-9]{1,32}$/.test(paymentId))throw Error("INVALID_IPN_IDENTITY");
+    !paymentId)throw Error("INVALID_IPN_IDENTITY");
  const lookup=await db().from("vc_billing_orders").select("*").eq("order_id",orderId).maybeSingle();
  if(lookup.error||!lookup.data)throw Error("ORDER_NOT_FOUND");
  const order=lookup.data as ChartsOrder;
@@ -434,7 +461,7 @@ export async function verifiedChartsIpn(payload:unknown,signature:string|null){
 export async function manuallyReconcileCharts(userId:string,orderId:string){
  const order=await getOwnOrder(userId,orderId);
  if(!order)throw Error("ORDER_NOT_FOUND");
- requireReconciliationAuthority(order);
+ if(!chartsReconciliationEnabled())throw Error("CHARTS_BILLING_DISABLED");
  if(!order.provider_payment_id)throw Error("ORDER_NOT_BOUND");
  if(!pending.includes(order.status))return {status:order.status,activated:false,revoked:false};
  const lock=await db().rpc("vc_billing_claim_reconcile",{p_order_id:orderId});

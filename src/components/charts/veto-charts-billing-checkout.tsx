@@ -17,6 +17,7 @@ type Order={
 };
 type Api={ok?:boolean;ready?:boolean;plans?:Plan[];order?:Order;active?:boolean;tier?:string;
  membership?:{tier?:string|null}|null;code?:string};
+type PublicTerms={revision:string;countries:string[]};
 const COINS:ReadonlyArray<{id:Coin;name:string}>=[
  {id:"usdttrc20",name:"USDT · TRON (TRC20)"},
  {id:"usdterc20",name:"USDT · Ethereum (ERC20)"},
@@ -46,6 +47,9 @@ function message(code:string,ru:boolean){
   PAYMENTS_NOT_OPEN:["Приём платежей сейчас выключен. Не переводите средства.","Checkout is currently paused. Do not send any funds."],
   RECONCILIATION_TOO_SOON:["Подождите 45 секунд перед повторной проверкой.","Wait 45 seconds between checks."],
   ORDER_NOT_BOUND:["Платёж готовится. Не переводите деньги.","Payment is preparing. Do not send funds."],
+  BILLING_POLICY_ACCEPTANCE_REQUIRED:["Проверьте и примите условия оплаты.","Review and accept the billing terms."],
+  BUYER_COUNTRY_NOT_AVAILABLE:["Выберите поддерживаемую страну проживания.","Choose a supported country of residence."],
+  PAYMENT_REVIEW_REQUIRED:["Платёж требует проверки. Обратитесь в поддержку с номером заказа.","This payment needs review. Contact support with the order ID."],
   HELIX_NOT_LAUNCHED:["HELIX пока не принимает оплату. Доступ откроем после проверки сервиса.","HELIX checkout is not open until the service is certified."],
   HELIX_COHORT_FULL:["Все 500 мест HELIX заняты или зарезервированы.","All 500 HELIX places are taken or reserved."],
  };
@@ -60,6 +64,10 @@ export function VetoChartsBillingCheckout(){
  const [gatewayReady,setGatewayReady]=useState(false);
  const [availablePlans,setAvailablePlans]=useState<Plan[]>([]);
  const [controlCycle,setControlCycle]=useState<ChartsBillingCycle|null>(null);
+ const [publicTerms,setPublicTerms]=useState<PublicTerms|null>(null);
+ const [acceptedRevision,setAcceptedRevision]=useState("");
+ const [buyerCountry,setBuyerCountry]=useState("");
+ const termsAccepted=!publicTerms||(acceptedRevision===publicTerms.revision&&publicTerms.countries.includes(buyerCountry));
  const ready=gatewayReady&&availablePlans.includes(plan)&&(!controlCycle||cycle===controlCycle);
  const [checking,setChecking]=useState(true);
  const [busy,setBusy]=useState(false);
@@ -91,6 +99,9 @@ export function VetoChartsBillingCheckout(){
     setGatewayReady(false);
     setAvailablePlans([]);
     setControlCycle(null);
+    setPublicTerms(null);
+    setAcceptedRevision("");
+    setBuyerCountry("");
     setOrder(null);
     setMembershipConfirmed(false);
     setOrderRecovery("checking");
@@ -161,11 +172,12 @@ export function VetoChartsBillingCheckout(){
   const refreshAvailability=async()=>{
    const thisRequest=++availabilityEpochRef.current;
    try{
-    const {plans:allowed,cycle:fixedCycle}=await readAvailability(verifiedRecoveryOwnerRef.current??undefined);
+    const {plans:allowed,cycle:fixedCycle,terms}=await readAvailability(verifiedRecoveryOwnerRef.current??undefined);
     if(!alive||thisRequest!==availabilityEpochRef.current)return;
     setGatewayReady(allowed.length>0);
     setAvailablePlans([...allowed]);
     setControlCycle(fixedCycle);
+    setPublicTerms(terms);
    }catch{
     if(alive&&thisRequest===availabilityEpochRef.current){
      setGatewayReady(false);setAvailablePlans([]);setControlCycle(null);
@@ -205,14 +217,17 @@ export function VetoChartsBillingCheckout(){
      (expectedOwner&&data.session.user.id!==expectedOwner))return null;
   return data.session.access_token;
  }
- async function readAvailability(expectedOwner?:string):Promise<{plans:readonly Plan[];cycle:ChartsBillingCycle|null}>{
+ async function readAvailability(expectedOwner?:string):Promise<{plans:readonly Plan[];cycle:ChartsBillingCycle|null;terms:PublicTerms|null}>{
   const token=expectedOwner?await sessionToken(expectedOwner):null;
   if(expectedOwner&&!token)throw Error("AUTH_REQUIRED");
   const response=await fetch("/api/vc-billing/availability",{cache:"no-store",
    ...(token?{headers:{Authorization:"Bearer "+token}}:{}),signal:AbortSignal.timeout(8000)});
-  const payload=response.ok?await response.json() as {controlCycle?:unknown}|null:null;
+  const payload=response.ok?await response.json() as {controlCycle?:unknown;policyRevision?:unknown;buyerCountries?:unknown}|null:null;
+  const countries=Array.isArray(payload?.buyerCountries)?payload.buyerCountries.filter(
+   (country:unknown):country is string=>typeof country==="string"&&/^[A-Z]{2}$/.test(country)):[];
   return {plans:parseChartsCheckoutAvailability(payload),
-   cycle:payload?.controlCycle==="monthly"||payload?.controlCycle==="annual"?payload.controlCycle:null};
+   cycle:payload?.controlCycle==="monthly"||payload?.controlCycle==="annual"?payload.controlCycle:null,
+   terms:typeof payload?.policyRevision==="string"&&countries.length?{revision:payload.policyRevision,countries}:null};
  }
  async function api(path:string,method:"GET"|"POST",data?:unknown,expectedOwner?:string):Promise<Api>{
   const token=await sessionToken(expectedOwner);
@@ -239,10 +254,12 @@ export function VetoChartsBillingCheckout(){
    const checkEpoch=++availabilityEpochRef.current;
    let allowed:readonly ("PLUS"|"PRO"|"HELIX")[]=[];
    let fixedCycle:ChartsBillingCycle|null=null;
+   let terms:PublicTerms|null=null;
    try{
     const availability=await readAvailability(expectedOwner);
     allowed=availability.plans;
     fixedCycle=availability.cycle;
+    terms=availability.terms;
    }catch{
     if(generation===ownerGenerationRef.current&&checkEpoch===availabilityEpochRef.current){
      setGatewayReady(false);setAvailablePlans([]);setControlCycle(null);
@@ -256,9 +273,13 @@ export function VetoChartsBillingCheckout(){
    setGatewayReady(allowed.length>0);
    setAvailablePlans([...allowed]);
    setControlCycle(fixedCycle);
+   setPublicTerms(terms);
    if(!allowed.includes(plan))throw Error("PAYMENTS_NOT_OPEN");
    if(fixedCycle&&cycle!==fixedCycle)throw Error("PAYMENTS_NOT_OPEN");
-   const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin},expectedOwner);
+   if(terms&&acceptedRevision!==terms.revision)throw Error("BILLING_POLICY_ACCEPTANCE_REQUIRED");
+   if(terms&&!terms.countries.includes(buyerCountry))throw Error("BUYER_COUNTRY_NOT_AVAILABLE");
+   const r=await api("/api/vc-billing/checkout","POST",{plan,cycle,payCurrency:coin,
+    ...(terms?{policyRevision:acceptedRevision,buyerCountry}:{})},expectedOwner);
    if(!r.order)throw Error("ORDER_MISSING");
    if(generation===ownerGenerationRef.current)setOrder(r.order);
   }catch(e){if(generation===ownerGenerationRef.current)
@@ -270,7 +291,7 @@ export function VetoChartsBillingCheckout(){
   const generation=ownerGenerationRef.current;
   if(force)setBusy(true);
   try{
-   if(force&&ready)await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
+   if(force&&!finalStates.has(order.status))await api("/api/vc-billing/reconcile","POST",{orderId:order.orderId});
    const state=await api("/api/vc-billing/status?orderId="+encodeURIComponent(order.orderId),"GET");
    if(!state.order||state.order.orderId!==order.orderId)throw Error("ORDER_MISMATCH");
    if(generation!==ownerGenerationRef.current)return;
@@ -424,10 +445,22 @@ export function VetoChartsBillingCheckout(){
             {ru?"Повторить проверку":"Retry order check"}
            </button></>}
       </div>:null}
-      <button type="button" className="vc-billing-primary" disabled={busy||orderRecovery!=="ready"}
+      {publicTerms&&<>
+       <label htmlFor="vc-billing-country">{ru?"Страна проживания":"Country of residence"}</label>
+       <select id="vc-billing-country" value={buyerCountry} onChange={event=>setBuyerCountry(event.target.value)}>
+        <option value="">{ru?"Выбрать страну":"Select country"}</option>
+        {publicTerms.countries.map(country=><option key={country} value={country}>{new Intl.DisplayNames([locale],{type:"region"}).of(country)}</option>)}
+       </select>
+       <label className="vc-billing-muted">
+        <input type="checkbox" checked={acceptedRevision===publicTerms.revision}
+         onChange={event=>setAcceptedRevision(event.target.checked?publicTerms.revision:"")}/>{" "}
+        {ru?"Принимаю условия продажи, оплаты и возврата":"I accept the terms of sale, billing and refunds"}
+       </label>
+      </>}
+      <button type="button" className="vc-billing-primary" disabled={busy||orderRecovery!=="ready"||!termsAccepted}
        onClick={()=>void create()}>{busy?(ru?"Создаём…":"Creating…"):(ru?"Создать защищённый платёж":"Create secure payment")}<ArrowRight size={16}/></button>
       <p className="vc-billing-muted">{ru?"Продление вручную. Смена плана после окончания периода.":"Manual renewal. Change plan after your current period."}</p>
-      <p className="vc-billing-muted"><a href="/terms">{ru?"Условия":"Terms"}</a>{" · "}<a href="/support">{ru?"Помощь с оплатой":"Payment support"}</a></p>
+      <p className="vc-billing-muted"><a href="/terms">{ru?"Условия":"Terms"}</a>{" · "}<a href="/billing-policy">{ru?"Оплата":"Billing"}</a>{" · "}<a href="/refund-policy">{ru?"Возвраты":"Refunds"}</a></p>
      </>:<>
       {!ready?<p className="vc-billing-warning" role="status">{ru
        ?"Приём новых платежей приостановлен. Старый заказ показан только для проверки статуса — не отправляйте средства."
@@ -446,7 +479,7 @@ export function VetoChartsBillingCheckout(){
        <p>{ru?"Ваша подписка записана в серверной базе Charts. Добро пожаловать!":"Your paid access is recorded in the Charts server. Welcome!"}</p>
        <a href="/account">{ru?"Перейти в кабинет":"Open account"}<ArrowRight size={16}/></a>
       </div>:
-      ready&&order.payAddress&&!finalStates.has(order.status)?<>
+      ready&&order.payAddress&&!finalStates.has(order.status)&&order.status!=="partially_paid"?<>
        <div className="vc-billing-detail"><small>{ru?"Сеть":"Network"}</small><strong>{order.payCurrency.toUpperCase()}</strong></div>
        <div className="vc-billing-detail"><small>{ru?"Точная сумма":"Exact amount"}</small><strong>{order.payAmount??"—"}</strong></div>
        <div className="vc-billing-address"><small>{ru?"Адрес NOWPayments":"NOWPayments address"}</small>
@@ -456,11 +489,12 @@ export function VetoChartsBillingCheckout(){
        <p className="vc-billing-warning"><AlertCircle size={16}/>{ru
         ?"Не отправляйте средства в другой сети или повторно. Это может привести к безвозвратной потере."
         :"Do not use a different network or pay twice. This may permanently lose your funds."}</p>
-       <button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
-        <RefreshCw size={16}/>{ru?"Проверить оплату":"Verify payment"}</button>
       </>:<div className="vc-billing-muted" role="status">
-       {ru?"Не переводите средства повторно, пока статус не подтверждён.":"Do not resend funds until the status is verified."}
+       {order.status==="partially_paid"?(ru?"Получена часть суммы. Обратитесь в поддержку с номером заказа.":"A partial payment was received. Contact support with this order ID."):
+        (ru?"Не переводите средства повторно, пока статус не подтверждён.":"Do not resend funds until the status is verified.")}
       </div>}
+      {!finalStates.has(order.status)&&<button type="button" className="vc-billing-check" disabled={busy} onClick={()=>void refresh(true)}>
+        <RefreshCw size={16}/>{ru?"Проверить оплату":"Verify payment"}</button>}
       {(["failed","expired","refunded"].includes(order.status))?<button
        type="button" className="vc-billing-check" disabled={busy}
        onClick={()=>{

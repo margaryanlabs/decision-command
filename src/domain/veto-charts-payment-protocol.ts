@@ -62,6 +62,23 @@ export function chartsFixedPriceCents(
   return amount===null?null:parseUsdCents(amount);
 }
 
+export function chartsProviderPaymentId(value:unknown):string|null{
+ if(typeof value==="number"&&(!Number.isSafeInteger(value)||value<=0))return null;
+ if(typeof value!=="string"&&typeof value!=="number")return null;
+ const id=String(value);
+ return /^[1-9][0-9]{0,31}$/.test(id)&&id.trim()===id?id:null;
+}
+
+export function chartsCryptoAmount(value:unknown):bigint|null{
+ if(typeof value!=="string"&&typeof value!=="number")return null;
+ const raw=String(value);
+ if(raw.trim()!==raw)return null;
+ const decimal=/^(0|[1-9][0-9]{0,31})(?:\.([0-9]{1,18}))?$/.exec(raw);
+ if(!decimal)return null;
+ const units=BigInt(decimal[1]!+(decimal[2]??"").padEnd(18,"0"));
+ return units>0n?units:null;
+}
+
 export type StoredChartsOrderIdentity={
   orderId:string;
   providerPaymentId:string;
@@ -70,6 +87,7 @@ export type StoredChartsOrderIdentity={
   priceUsdCents:number;
   priceCurrency:"usd";
   payCurrency:string;
+  payAmount:unknown;
   state:ChartsPaymentState;
 };
 
@@ -83,16 +101,19 @@ export function verifyChartsProviderReceipt(
   const body=receipt as Record<string,unknown>;
   if(!/^vc_(plus|pro|research|helix)_(monthly|annual)_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.orderId))
     return {ok:false,reason:"INVALID_STORED_CHARTS_ORDER"};
-  if(!/^[0-9]{1,32}$/.test(stored.providerPaymentId))
+  if(!stored.orderId.startsWith(`vc_${stored.plan.toLowerCase()}_${stored.cycle}_`))
+    return {ok:false,reason:"INVALID_STORED_CHARTS_ORDER"};
+  if(!chartsProviderPaymentId(stored.providerPaymentId))
     return {ok:false,reason:"INVALID_STORED_PROVIDER_ID"};
   if(!["usdttrc20","usdterc20","btc","eth"].includes(stored.payCurrency))
     return {ok:false,reason:"INVALID_STORED_PAY_CURRENCY"};
   if(typeof body["order_id"]!=="string"||body["order_id"]!==stored.orderId)
     return {ok:false,reason:"ORDER_ID_MISMATCH"};
-  if(String(body["payment_id"]??"")!==stored.providerPaymentId)
+  if(chartsProviderPaymentId(body["payment_id"])!==stored.providerPaymentId)
     return {ok:false,reason:"PROVIDER_PAYMENT_ID_MISMATCH"};
   if(body["price_currency"]!=="usd"||stored.priceCurrency!=="usd")
     return {ok:false,reason:"PRICE_CURRENCY_MISMATCH"};
+  if(body["payment_status"]==="wrong_asset_confirmed")return {ok:false,reason:"WRONG_ASSET_REVIEW"};
   if(body["pay_currency"]!==stored.payCurrency)
     return {ok:false,reason:"PAY_CURRENCY_MISMATCH"};
   if(!Number.isSafeInteger(stored.priceUsdCents)||stored.priceUsdCents<=0 ||
@@ -105,6 +126,13 @@ export function verifyChartsProviderReceipt(
     return {ok:false,reason:"INVALID_PROVIDER_STATE"};
   if(!validChartsPaymentTransition(stored.state,body["payment_status"]))
     return {ok:false,reason:"UNSAFE_STATE_TRANSITION"};
+  if(body["payment_status"]==="finished"){
+    const expected=chartsCryptoAmount(stored.payAmount);
+    const quoted=chartsCryptoAmount(body["pay_amount"]);
+    const paid=chartsCryptoAmount(body["actually_paid"]);
+    if(expected===null||quoted!==expected)return {ok:false,reason:"PROVIDER_QUOTE_MISMATCH"};
+    if(paid===null||paid<expected)return {ok:false,reason:"PROVIDER_AMOUNT_NOT_PAID"};
+  }
   return {ok:true,state:body["payment_status"]};
 }
 

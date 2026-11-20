@@ -49,6 +49,8 @@ const C:Record<"ru"|"en",Copy>={
    {q:"Можно ли пользоваться графиками бесплатно?",a:"Да. Публичные графики и доступные открытые материалы остаются бесплатными. Личные возможности могут требовать подтверждённый аккаунт."},
    {q:"Когда откроется оплата?",a:"После проверки отдельного Charts Supabase, платежей, безопасности, почты и правил возврата. Здесь нет действующего платного checkout."},
    {q:"HELIX Bot гарантирует доход?",a:"Нет. Ни одна торговая стратегия не гарантирует прибыль. Риск потери капитала сохраняется."},
+   {q:"Будут ли списывать деньги автоматически?",a:"Нет. Счёт оплачивается один раз за выбранный период. Продление можно оформить вручную из кабинета."},
+   {q:"Где проверить платёж или запросить возврат?",a:"Статус и номер заказа указаны в кабинете. Правила оплаты и возврата доступны ниже."},
   ],
   disclaimerTitle:"Риски остаются реальными.",
   disclaimer:"VETO Charts — исследовательский инструмент, не инвестиционная рекомендация и не обещание прибыли. Цены и платные возможности являются предварительными и могут измениться до запуска.",
@@ -82,6 +84,8 @@ const C:Record<"ru"|"en",Copy>={
    {q:"Can I use charts for free?",a:"Yes. Open charts and available public materials stay free. Personal tools can require a verified account."},
    {q:"When can I pay?",a:"Only after independent Charts Supabase, payment, security, email and refund checks. There is no active paid checkout on this page."},
    {q:"Does HELIX Bot guarantee returns?",a:"No trading system guarantees profit. Trading carries risk of capital loss."},
+   {q:"Will I be charged automatically?",a:"No. Each invoice covers one selected term. You can renew manually in your account."},
+   {q:"Where can I check a payment or request a refund?",a:"Your account shows the order ID and status. See the billing and refund policies below."},
   ],
   disclaimerTitle:"Market risk is real.",
   disclaimer:"VETO Charts is a research tool, not personal investment advice or a profit guarantee. Paid capabilities and prices are provisional and may change before release.",
@@ -174,6 +178,11 @@ export function VetoChartsMembership(){
      </article>;
     })}</div>
    </section>
+
+   <details className="vc-money-compare vi-pricing-compare">
+    <summary>Research · ${chartsPriceUsd("RESEARCH","monthly")}{t.perMonth}<ChevronRight size={16}/></summary>
+    <p>{ru?"Расширенный исследовательский тариф. Оформление пока закрыто.":"Advanced market research membership. Checkout is currently closed."}</p>
+   </details>
 
    <details className="vc-money-compare vi-pricing-compare">
     <summary>{t.compareTitle}<ChevronRight size={16}/></summary>

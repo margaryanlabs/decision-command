@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
-export type VetoLegalKind = "terms" | "privacy" | "risk" | "support";
+export type VetoLegalKind = "terms" | "privacy" | "risk" | "support" | "billing" | "refund";
 export const VETO_LEGAL_PAGES: {kind: VetoLegalKind; href: string; en: string; ru: string}[] = [
   {kind:"terms",href:"/terms",en:"Terms",ru:"Условия"},
   {kind:"privacy",href:"/privacy",en:"Privacy",ru:"Приватность"},
   {kind:"risk",href:"/risk-disclosure",en:"Risk",ru:"Риски"},
+  {kind:"billing",href:"/billing-policy",en:"Billing",ru:"Оплата"},
+  {kind:"refund",href:"/refund-policy",en:"Refunds",ru:"Возвраты"},
   {kind:"support",href:"/support",en:"Support",ru:"Поддержка"},
 ];
 export function VetoLegalLinks({ ru, compact = false }: {ru:boolean;compact?:boolean}) {

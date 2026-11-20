@@ -24,7 +24,7 @@ export const Route=createFileRoute("/api/vc-billing/checkout")({
    try{
     const order=await beginChartsPayment({userId:owner.id,
       plan:plan as ChartsBillablePlan,cycle:cycle as ChartsBillingCycle,
-      payCurrency:currency as ChartsPayCurrency});
+      payCurrency:currency as ChartsPayCurrency,policyRevision:body["policyRevision"],buyerCountry:body["buyerCountry"]});
     return billingJSON({ok:true,order},200);
    }catch(error){return billingFailure(error);}
   },
