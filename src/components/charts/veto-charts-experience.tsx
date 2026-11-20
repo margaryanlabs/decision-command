@@ -130,6 +130,8 @@ import type { ScenarioWatch } from "@/domain/veto-charts-scenario-watch";
 import { useI18n } from "@/lib/i18n";
 import { VetoLegalLinks } from "./veto-charts-legal-links";
 import { VetoChartsCanvas } from "./veto-charts-canvas";
+import { useChartMidQuote } from "./veto-live-mid-quote";
+import { useChartOpenCandle } from "./use-chart-open-candle";
 import {captureVisibleVetoChart,rememberChartDraft,clearChartDraft} from "@/lib/veto-community-chart-snapshot";
 import { VetoChartsV97ScenarioFocus } from "./veto-charts-v97-scenario-focus";
 import { VetoChartsV125DecisionSurface } from "./veto-charts-v125-decision-surface";
@@ -221,11 +223,12 @@ const INTERVALS: AutoChartInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 type Snapshot = {
   key: string;
   rows: Candle[];
+  openSnapshot: Candle | null;
   fetchedAt: number;
   pending: boolean;
   failed: boolean;
 };
-const EMPTY: Snapshot = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false };
+const EMPTY: Snapshot = { key: "", rows: [], openSnapshot: null, fetchedAt: 0, pending: true, failed: false };
 type View = {
   viewport: ChartViewport;
   layers: ChartLayer[];
@@ -810,6 +813,9 @@ export function VetoChartsExperience() {
         // exclude a partial bar that happened to close while in flight.
         const observedClosedRows = closedAutoChartCandles(rows, interval, requestStartedAt - 1);
         lastCloseTime = observedClosedRows.at(-1)?.closeTime ?? null;
+        const latest = rows.at(-1);
+        const openSnapshot = latest && latest.openTime <= requestStartedAt &&
+          latest.closeTime >= requestStartedAt ? latest : null;
         if (!cancelled) {
           const now = Date.now();
           setSource(old => {
@@ -818,7 +824,10 @@ export function VetoChartsExperience() {
             // closed bar or renew the last successful receipt.
             if (previousClose != null && (lastCloseTime == null || lastCloseTime < previousClose))
               return { ...old, pending: false, failed: true };
-            return { key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false };
+            return {
+              key, rows: observedClosedRows, openSnapshot,
+              fetchedAt: now, pending: false, failed: false,
+            };
           });
           setClock(now);
         }
@@ -828,6 +837,7 @@ export function VetoChartsExperience() {
           setSource((old) => ({
             key,
             rows: old.key === key ? old.rows : [],
+            openSnapshot: old.key === key ? old.openSnapshot : null,
             fetchedAt: old.key === key ? old.fetchedAt : 0,
             pending: false,
             failed: true,
@@ -864,6 +874,9 @@ export function VetoChartsExperience() {
     };
   }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);
   const current = source.key === key ? source : EMPTY;
+  const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
+  const openCandle = useChartOpenCandle(symbol, interval, !replay && selectedIdentityReady,
+    current.openSnapshot, current.fetchedAt, clock);
   const closed = useMemo(
     () => closedAutoChartCandles(current.rows, interval, current.fetchedAt),
     [current.rows, current.fetchedAt, interval],
@@ -1715,6 +1728,7 @@ export function VetoChartsExperience() {
       <main className="v10-main">
         <VetoTerminalMarket
           ru={ru} symbol={symbol} interval={interval} result={result}
+          liveMid={liveMid}
           replaying={!!replay} loading={current.pending} failed={current.failed}
           fetchedAt={replay?.fetchedAt ?? current.fetchedAt} now={clock}
           condition={view.mode!=="clean" && v104PlotVisibility!=="HISTORICAL" &&
@@ -2375,6 +2389,8 @@ export function VetoChartsExperience() {
                   rendererMode={perfProbe?rendererMode:"batch"}
                 key={key}
                 result={result}
+                openCandle={openCandle}
+                liveMidPrice={liveMid?.value ?? null}
                 interval={interval}
                 objects={visible}
                 selectedId={selected?.id ?? null}

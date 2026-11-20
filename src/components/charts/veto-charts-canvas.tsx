@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Minus, Plus, RotateCcw, MousePointer2, TrendingUp, Undo2, List } from "lucide-react";
+import type { useChartOpenCandle } from "./use-chart-open-candle";
 import type { AutoChartResult, AutoChartInterval } from "@/domain/auto-chart-analysis";
 import { readV61CandleContext } from "@/domain/veto-charts-v61-candle-context";
 import { readV62EffortResult } from "@/domain/veto-charts-v62-effort-result";
@@ -97,6 +98,8 @@ const time = (n: number, ru: boolean) =>
   });
 export function VetoChartsCanvas({
   result,
+  openCandle,
+  liveMidPrice,
   interval,
   objects,
   selectedId,
@@ -132,6 +135,8 @@ export function VetoChartsCanvas({
   rendererMode="batch",
 }: {
   result: AutoChartResult;
+  openCandle: ReturnType<typeof useChartOpenCandle>;
+  liveMidPrice: number | null;
   interval: AutoChartInterval;
   objects: ChartIntelligenceObject[];
   selectedId: string | null;
@@ -350,12 +355,26 @@ export function VetoChartsCanvas({
       if(candle.high>hi)hi=candle.high;
       if(candle.volume>maxVolume)maxVolume=candle.volume;
     }
+    const followsMarket = !replaying && viewport.endTime == null;
+    const forming = followsMarket && openCandle && openCandle.row.openTime > window.rows.at(-1)!.closeTime
+      ? openCandle : null;
+    const mid = followsMarket ? liveMidPrice : null;
+    if (forming) {
+      lo = Math.min(lo, forming.row.low);
+      hi = Math.max(hi, forming.row.high);
+      maxVolume = Math.max(maxVolume, forming.row.volume);
+    }
+    if (mid != null) {
+      lo = Math.min(lo, mid);
+      hi = Math.max(hi, mid);
+    }
     const spread = Math.max((hi - lo) * 1.2, hi * 0.003);
     const low = (lo + hi - spread) / 2,
       high = low + spread;
     const futureBars = window.end === result.rows.length - 1
       ? chartFutureBars(viewport, result.rows) : 0;
-    const span = window.rows.length + futureBars;
+    const liveEnd = window.end + (forming ? 1 : 0);
+    const span = window.rows.length + (forming ? 1 : 0) + futureBars;
     const x = (index: number) =>
       left + ((index - window.start + 0.5) * (right - left)) / span;
     const y = (price: number) => top + ((high - price) / spread) * (bottom - top);
@@ -378,6 +397,10 @@ export function VetoChartsCanvas({
       low,
       high,
       futureBars,
+      forming,
+      followsMarket,
+      mid,
+      liveEnd,
       span,
       x,
       y,
@@ -387,7 +410,7 @@ export function VetoChartsCanvas({
       bar: Math.max(1.2, Math.min(12, ((right - left) / span) * 0.62)),
       maxVolume,
     };
-  }, [result.rows, viewport, width, height, mobile, candleIndex]);
+  }, [result.rows, viewport, width, height, mobile, candleIndex, openCandle, liveMidPrice, replaying]);
   const observedPlotBounds=g?{
     left:g.left,right:g.right,top:g.top,bottom:g.bottom,
     lastObservedX:g.x(g.end),barWidth:g.bar,
@@ -700,7 +723,7 @@ export function VetoChartsCanvas({
   const scenarioBadgePositions = useMemo(() => {
     if (!g || !scenarioRail.length || !g.futureBars) return new Map<string, number>();
     const step = (g.right - g.left) / g.span;
-    const railStart = g.x(g.end) + step / 2 + 2;
+    const railStart = g.x(g.liveEnd) + step / 2 + 2;
     return layoutChartScenarioOverlayLabels(
       scenarioRail,
       [
@@ -1446,7 +1469,8 @@ export function VetoChartsCanvas({
     <div className="v10-canvas" ref={host} data-v21-focus={pinnedVisible ? "candle" : selectedId ? "evidence" : "market"}
       data-v22-scenario-focus={visibleScenario ? "active" : "none"}>
       <div className="v10-ohlcv" aria-live="off">
-        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" : "OHLCV"}</span>
+        <span>{hover && hovered ? time(hovered.closeTime, ru) + " UTC" :
+          (ru ? "Последнее закрытие · OHLCV" : "Last closed bar · OHLCV")}</span>
         {hovered && (
           <>
             <span>
@@ -1475,6 +1499,17 @@ export function VetoChartsCanvas({
           </>
         )}
       </div>
+      {g?.forming && <div className="v10-ohlcv v10-forming-ohlcv"
+        data-forming-ohlcv={g.forming.source}>
+        <span>{g.forming.source === "stream"
+          ? (ru ? "Текущая свеча · WS" : "Forming bar · WS")
+          : (ru ? "Текущая свеча · REST" : "Forming bar · REST")}</span>
+        <span>O <b>{f(g.forming.row.open)}</b></span>
+        <span>H <b>{f(g.forming.row.high)}</b></span>
+        <span>L <b>{f(g.forming.row.low)}</b></span>
+        <span>C <b>{f(g.forming.row.close)}</b></span>
+        <span>V <b>{f(g.forming.row.volume)}</b></span>
+      </div>}
       {!g ? (
         <div className="v10-feed-empty" role="status">
           <Crosshair size={28} />
@@ -1623,16 +1658,16 @@ export function VetoChartsCanvas({
               pointerEvents="none"
             >
               <rect
-                x={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
                 y={g.top}
-                width={Math.max(0, g.right - g.x(g.end) - (g.right - g.left) / g.span / 2)}
+                width={Math.max(0, g.right - g.x(g.liveEnd) - (g.right - g.left) / g.span / 2)}
                 height={g.bottom - g.top}
                 fill="var(--v19-future, #B8C6D8)"
                 fillOpacity=".065"
               />
               <line
-                x1={g.x(g.end) + (g.right - g.left) / g.span / 2}
-                x2={g.x(g.end) + (g.right - g.left) / g.span / 2}
+                x1={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
+                x2={g.x(g.liveEnd) + (g.right - g.left) / g.span / 2}
                 y1={g.top}
                 y2={g.bottom}
                 stroke="var(--v19-future, #B8C6D8)"
@@ -1641,7 +1676,7 @@ export function VetoChartsCanvas({
                 opacity=".58"
               />
               {g.futureBars >= 5 &&
-                g.right - g.x(g.end) - (g.right - g.left) / g.span / 2 > 134 && (
+                g.right - g.x(g.liveEnd) - (g.right - g.left) / g.span / 2 > 134 && (
                 <text
                   x={g.right - 7}
                   y={g.top + 17}
@@ -1663,6 +1698,44 @@ export function VetoChartsCanvas({
               </text>
             </g>
           )}
+          {g.forming && (() => {
+            const bar = g.forming.row;
+            const x = g.x(g.liveEnd);
+            const ink = bar.close >= bar.open ? CHART_INK.bull : CHART_INK.bear;
+            const volume = bar.volume / g.maxVolume * 40;
+            return <g data-open-candle={g.forming.source} data-open-time={bar.openTime}
+              data-open={bar.open} data-high={bar.high} data-low={bar.low}
+              data-close={bar.close} data-volume={bar.volume} pointerEvents="none">
+              <line x1={x} x2={x} y1={g.y(bar.high)} y2={g.y(bar.low)} stroke={ink}/>
+              <rect x={x-g.bar/2} y={g.y(Math.max(bar.open,bar.close))}
+                width={g.bar} height={Math.max(1,Math.abs(g.y(bar.open)-g.y(bar.close)))}
+                fill={ink} fillOpacity=".55" stroke={ink} strokeDasharray="2 1"/>
+              <rect x={x-g.bar/2} y={height-30-volume} width={g.bar} height={volume}
+                fill={ink} fillOpacity=".45"/>
+            </g>;
+          })()}
+          {g.followsMarket && (() => {
+            const close = g.rows.at(-1)!.close;
+            const midY = g.mid == null ? null : g.y(g.mid);
+            const closeY = g.y(close);
+            const closeLabelY = midY == null || Math.abs(closeY-midY) >= 14 ? closeY
+              : midY > g.bottom-20 ? midY-16 : midY+16;
+            const label = (y: number, labelY: number, price: number, title: string, kind: string) =>
+              <g data-price-line={kind} data-price={price} pointerEvents="none">
+                <line x1={g.left} x2={g.right} y1={y} y2={y}
+                  stroke={kind === "mid" ? CHART_INK.textBright : CHART_INK.futureMuted}
+                  strokeDasharray={kind === "mid" ? "5 3" : "2 4"} opacity=".8"/>
+                <text x={g.right+4} y={labelY-1} fontSize="9" fill={CHART_INK.textBright}
+                  stroke="var(--v19-plot-bg, #0a0a0c)" strokeWidth="3" paintOrder="stroke">
+                  <title>{title + " " + f(price)}</title>
+                  {title}<tspan x={g.right+4} dy="10">{f(price)}</tspan>
+                </text>
+              </g>;
+            return <>
+              {label(closeY, closeLabelY, close, ru ? "Закрытие" : "Last close", "closed")}
+              {midY != null && g.mid != null && label(midY, midY, g.mid, "Live MID", "mid")}
+            </>;
+          })()}
           {scenarioRail.length > 0 && g.futureBars > 0 && (
             <g
               data-v13-scenario-rail="true"
@@ -1673,7 +1746,7 @@ export function VetoChartsCanvas({
             >
               {scenarioRail.map((label) => {
                 const step = (g.right - g.left) / g.span;
-                const startX = g.x(g.end) + step / 2 + 2;
+                const startX = g.x(g.liveEnd) + step / 2 + 2;
                 const railWidth = g.right - startX;
                 const lineY = g.y(label.trigger);
                 const color = label.selected ? CHART_INK.conditionalSelected : CHART_INK.conditional; // conditional, not buy/sell
@@ -1976,7 +2049,7 @@ export function VetoChartsCanvas({
                 data-v104-current-slice-only="true"
               >
                 <line
-                  x1={g.futureBars > 0 ? g.x(g.end) + (g.right - g.left) / g.span / 2 : g.left}
+                  x1={g.futureBars > 0 ? g.x(g.liveEnd) + (g.right - g.left) / g.span / 2 : g.left}
                   x2={g.right}
                   y1={g.y(visibleScenario.trigger)}
                   y2={g.y(visibleScenario.trigger)}

@@ -1,4 +1,5 @@
 """Initialize and check dedicated Render acceptance resources."""
+import json
 import os
 from pathlib import Path
 import signal
@@ -110,6 +111,53 @@ def research_probe():
             stop.wait(5)
 
 
+def helix_preflight():
+    # Acceptance never uses a production trading credential. Even the database
+    # observation below is executed through the restricted worker login.
+    verify_role(HELIX, EXECUTION, "helix_execution.spot_mandates")
+    with psycopg.connect(runtime_dsn(HELIX, EXECUTION)) as conn:
+        conn.execute("set transaction read only")
+        row = conn.execute(
+            """select
+                 (select count(*) from helix_execution.spot_mandates),
+                 (select count(*) from helix_execution.spot_decisions
+                  where disposition in ('dispatch_claimed', 'reconcile')),
+                 coalesce(has_function_privilege(current_user,
+                    to_regprocedure('helix_execution.claim_spot_reconciliation()'), 'EXECUTE'), false)
+            """
+        ).fetchone()
+    web = {"healthHttp": None, "chartsOnly": False, "rejectsUnauthenticatedWorker": False}
+    with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
+        try:
+            health = client.get("https://vetointelligence.com/api/charts-server-health")
+            web["healthHttp"] = health.status_code
+            if health.status_code == 200:
+                body = health.json()
+                web["chartsOnly"] = body.get("chartsIdentity") == "CHARTS_ONLY"
+                web["backendSha"] = body.get("deployment")
+            # Deliberately no worker credential. The route denies this before
+            # touching stored orders or evaluating a strategy.
+            denied = client.post("https://vetointelligence.com/api/charts-perpetual-worker")
+            web["rejectsUnauthenticatedWorker"] = denied.status_code == 404
+        except (httpx.HTTPError, ValueError, AttributeError):
+            pass
+    print("helix_acceptance_preflight", json.dumps({
+        "commit": os.getenv("RENDER_GIT_COMMIT"),
+        "database": HELIX, "restrictedRole": True, "mandates": row[0],
+        "pendingReconciliation": row[1], "recoverySchemaReady": row[2],
+        "liveDispatch": False, "backend": web,
+    }), flush=True)
+    from subprocess import CalledProcessError, TimeoutExpired, run as run_child
+
+    try:
+        result = run_child([sys.executable, "-m", "helix_execution.spot", "--probe-egress"],
+                           cwd=ROOT / "services" / "helix_execution", capture_output=True,
+                           text=True, timeout=30, check=True)
+        print("helix_acceptance_public_venues", json.dumps(json.loads(result.stdout)), flush=True)
+    except (CalledProcessError, TimeoutExpired, ValueError):
+        print("helix_acceptance_public_venues_failed", flush=True)
+
+
 def main(action):
     if action == "bootstrap-genesis":
         initialize(GENESIS, ROOT / "services/veto_research/migrations/001_genesis.sql",
@@ -130,6 +178,10 @@ def main(action):
     elif action == "helix":
         if any(os.getenv(key) != "false" for key in ("VETO_HELIX_LIVE_DISPATCH_ALLOWED", "VETO_HELIX_RECOVERY_ENABLED")):
             raise RuntimeError("acceptance requires live dispatch and recovery disabled")
+        if any(os.getenv(key) for key in ("VETO_CHARTS_PERPETUAL_WORKER_ORIGIN",
+                                         "VETO_CHARTS_PERPETUAL_WORKER_TOKEN")):
+            raise RuntimeError("acceptance cannot poll signed Futures execution")
+        helix_preflight()
         run("helix_execution.spot", "helix_execution", HELIX, EXECUTION, "VETO_HELIX_EXECUTION_DATABASE_URL")
     else:
         raise ValueError("unknown acceptance command")

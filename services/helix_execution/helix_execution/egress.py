@@ -39,8 +39,12 @@ def check(client, probe):
         return result | {"status": "TRANSPORT_OR_PAYLOAD_ERROR"}
 
 
+def report():
+    with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client, ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(lambda probe: check(client, probe), PROBES))
+    return {"checkedAt": datetime.now(UTC).isoformat(),
+            "renderService": os.getenv("RENDER_SERVICE_ID"), "results": results}
+
+
 def main():
-    with httpx.Client(timeout=8, follow_redirects=False) as client, ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(lambda p: check(client, p), PROBES))
-    print(json.dumps({"checkedAt": datetime.now(UTC).isoformat(),
-                      "renderService": os.getenv("RENDER_SERVICE_ID"), "results": results}))
+    print(json.dumps(report()), flush=True)
