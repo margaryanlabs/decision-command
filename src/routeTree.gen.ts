@@ -34,6 +34,7 @@ import { Route as HistoryLabRouteImport } from './routes/history-lab'
 import { Route as IntelligenceWireRouteImport } from './routes/intelligence-wire'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MarketResearchRouteImport } from './routes/market-research'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PluginRouteImport } from './routes/plugin'
@@ -111,6 +112,7 @@ import { Route as ApiChartsLiveRouteImport } from './routes/api.charts-live'
 import { Route as ApiChartsMemoryRouteImport } from './routes/api.charts-memory'
 import { Route as ApiChartsMemoryAssessRouteImport } from './routes/api.charts-memory-assess'
 import { Route as ApiChartsMemorySweepRouteImport } from './routes/api.charts-memory-sweep'
+import { Route as ApiChartsPaperResearchRouteImport } from './routes/api.charts-paper-research'
 import { Route as ApiChartsPerpetualWorkerRouteImport } from './routes/api.charts-perpetual-worker'
 import { Route as ApiChartsResearchRouteImport } from './routes/api.charts-research'
 import { Route as ApiChartsServerHealthRouteImport } from './routes/api.charts-server-health'
@@ -273,6 +275,11 @@ const LiveRoute = LiveRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketResearchRoute = MarketResearchRouteImport.update({
+  id: '/market-research',
+  path: '/market-research',
   getParentRoute: () => rootRouteImport,
 } as any)
 const McpRoute = McpRouteImport.update({
@@ -664,6 +671,11 @@ const ApiChartsMemorySweepRoute = ApiChartsMemorySweepRouteImport.update({
   path: '/api/charts-memory-sweep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChartsPaperResearchRoute = ApiChartsPaperResearchRouteImport.update({
+  id: '/api/charts-paper-research',
+  path: '/api/charts-paper-research',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChartsPerpetualWorkerRoute =
   ApiChartsPerpetualWorkerRouteImport.update({
     id: '/api/charts-perpetual-worker',
@@ -891,6 +903,7 @@ export interface FileRoutesByFullPath {
   '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
   '/login': typeof LoginRoute
+  '/market-research': typeof MarketResearchRoute
   '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin': typeof PluginRoute
@@ -968,6 +981,7 @@ export interface FileRoutesByFullPath {
   '/api/charts-memory': typeof ApiChartsMemoryRoute
   '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
   '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-paper-research': typeof ApiChartsPaperResearchRoute
   '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
   '/api/charts-research': typeof ApiChartsResearchRoute
   '/api/charts-server-health': typeof ApiChartsServerHealthRoute
@@ -1033,6 +1047,7 @@ export interface FileRoutesByTo {
   '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
   '/login': typeof LoginRoute
+  '/market-research': typeof MarketResearchRoute
   '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin': typeof PluginRoute
@@ -1110,6 +1125,7 @@ export interface FileRoutesByTo {
   '/api/charts-memory': typeof ApiChartsMemoryRoute
   '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
   '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-paper-research': typeof ApiChartsPaperResearchRoute
   '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
   '/api/charts-research': typeof ApiChartsResearchRoute
   '/api/charts-server-health': typeof ApiChartsServerHealthRoute
@@ -1177,6 +1193,7 @@ export interface FileRoutesById {
   '/intelligence-wire': typeof IntelligenceWireRoute
   '/live': typeof LiveRouteWithChildren
   '/login': typeof LoginRoute
+  '/market-research': typeof MarketResearchRoute
   '/mcp': typeof McpRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin': typeof PluginRoute
@@ -1254,6 +1271,7 @@ export interface FileRoutesById {
   '/api/charts-memory': typeof ApiChartsMemoryRoute
   '/api/charts-memory-assess': typeof ApiChartsMemoryAssessRoute
   '/api/charts-memory-sweep': typeof ApiChartsMemorySweepRoute
+  '/api/charts-paper-research': typeof ApiChartsPaperResearchRoute
   '/api/charts-perpetual-worker': typeof ApiChartsPerpetualWorkerRoute
   '/api/charts-research': typeof ApiChartsResearchRoute
   '/api/charts-server-health': typeof ApiChartsServerHealthRoute
@@ -1321,6 +1339,7 @@ export interface FileRouteTypes {
     | '/intelligence-wire'
     | '/live'
     | '/login'
+    | '/market-research'
     | '/mcp'
     | '/onboarding'
     | '/plugin'
@@ -1398,6 +1417,7 @@ export interface FileRouteTypes {
     | '/api/charts-memory'
     | '/api/charts-memory-assess'
     | '/api/charts-memory-sweep'
+    | '/api/charts-paper-research'
     | '/api/charts-perpetual-worker'
     | '/api/charts-research'
     | '/api/charts-server-health'
@@ -1463,6 +1483,7 @@ export interface FileRouteTypes {
     | '/intelligence-wire'
     | '/live'
     | '/login'
+    | '/market-research'
     | '/mcp'
     | '/onboarding'
     | '/plugin'
@@ -1540,6 +1561,7 @@ export interface FileRouteTypes {
     | '/api/charts-memory'
     | '/api/charts-memory-assess'
     | '/api/charts-memory-sweep'
+    | '/api/charts-paper-research'
     | '/api/charts-perpetual-worker'
     | '/api/charts-research'
     | '/api/charts-server-health'
@@ -1606,6 +1628,7 @@ export interface FileRouteTypes {
     | '/intelligence-wire'
     | '/live'
     | '/login'
+    | '/market-research'
     | '/mcp'
     | '/onboarding'
     | '/plugin'
@@ -1683,6 +1706,7 @@ export interface FileRouteTypes {
     | '/api/charts-memory'
     | '/api/charts-memory-assess'
     | '/api/charts-memory-sweep'
+    | '/api/charts-paper-research'
     | '/api/charts-perpetual-worker'
     | '/api/charts-research'
     | '/api/charts-server-health'
@@ -1750,6 +1774,7 @@ export interface RootRouteChildren {
   IntelligenceWireRoute: typeof IntelligenceWireRoute
   LiveRoute: typeof LiveRouteWithChildren
   LoginRoute: typeof LoginRoute
+  MarketResearchRoute: typeof MarketResearchRoute
   McpRoute: typeof McpRoute
   OnboardingRoute: typeof OnboardingRoute
   PluginRoute: typeof PluginRoute
@@ -1783,6 +1808,7 @@ export interface RootRouteChildren {
   ApiChartsMemoryRoute: typeof ApiChartsMemoryRoute
   ApiChartsMemoryAssessRoute: typeof ApiChartsMemoryAssessRoute
   ApiChartsMemorySweepRoute: typeof ApiChartsMemorySweepRoute
+  ApiChartsPaperResearchRoute: typeof ApiChartsPaperResearchRoute
   ApiChartsPerpetualWorkerRoute: typeof ApiChartsPerpetualWorkerRoute
   ApiChartsResearchRoute: typeof ApiChartsResearchRoute
   ApiChartsServerHealthRoute: typeof ApiChartsServerHealthRoute
@@ -1991,6 +2017,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/market-research': {
+      id: '/market-research'
+      path: '/market-research'
+      fullPath: '/market-research'
+      preLoaderRoute: typeof MarketResearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -2532,6 +2565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChartsMemorySweepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/charts-paper-research': {
+      id: '/api/charts-paper-research'
+      path: '/api/charts-paper-research'
+      fullPath: '/api/charts-paper-research'
+      preLoaderRoute: typeof ApiChartsPaperResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/charts-perpetual-worker': {
       id: '/api/charts-perpetual-worker'
       path: '/api/charts-perpetual-worker'
@@ -2973,6 +3013,7 @@ const rootRouteChildren: RootRouteChildren = {
   IntelligenceWireRoute: IntelligenceWireRoute,
   LiveRoute: LiveRouteWithChildren,
   LoginRoute: LoginRoute,
+  MarketResearchRoute: MarketResearchRoute,
   McpRoute: McpRoute,
   OnboardingRoute: OnboardingRoute,
   PluginRoute: PluginRoute,
@@ -3006,6 +3047,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChartsMemoryRoute: ApiChartsMemoryRoute,
   ApiChartsMemoryAssessRoute: ApiChartsMemoryAssessRoute,
   ApiChartsMemorySweepRoute: ApiChartsMemorySweepRoute,
+  ApiChartsPaperResearchRoute: ApiChartsPaperResearchRoute,
   ApiChartsPerpetualWorkerRoute: ApiChartsPerpetualWorkerRoute,
   ApiChartsResearchRoute: ApiChartsResearchRoute,
   ApiChartsServerHealthRoute: ApiChartsServerHealthRoute,

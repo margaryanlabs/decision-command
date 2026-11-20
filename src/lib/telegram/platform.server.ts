@@ -1,5 +1,5 @@
 import {chartsServiceClient, chartsServiceReady} from "../veto-charts-billing.server";
-import {APP, BOT, SITE, digest, equal, object, text} from "./protocol";
+import {BOT, SITE, digest, equal, object, text} from "./protocol";
 
 export const env=(name:string)=>process.env[name]?.trim()??"";
 export const ready=()=>env("VETO_TELEGRAM_ENABLED")==="true" && chartsServiceReady() &&
@@ -46,9 +46,14 @@ export async function telegram(method:string,args:Record<string,unknown>={},time
   }
   return result["result"];
 }
-export const appMarkup=(ru:boolean,view?:string)=>({inline_keyboard:[[
-  {text:ru?"Открыть VETO":"Open VETO",url:view?`${APP}=${view}`:APP,style:"primary"}
-]]});
+type BotButton =
+  | {text:string;web_app:{url:string}}
+  | {text:string;callback_data:string};
+export function appMarkup(ru:boolean,view?:string):{inline_keyboard:BotButton[][]}{
+  const url=new URL("/telegram",SITE);
+  if(view)url.searchParams.set("view",view);
+  return {inline_keyboard:[[{text:ru?"Открыть VETO":"Open VETO",web_app:{url:url.href}}]]};
+}
 export async function botStatus(){
   const [self,hook]=await Promise.all([telegram("getMe"),telegram("getWebhookInfo")]);
   const bot=object(self), data=object(hook);

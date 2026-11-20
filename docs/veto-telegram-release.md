@@ -39,6 +39,7 @@ Use the existing `veto-charts-live` service on Render LABS. The application uses
 | `VETO_TELEGRAM_WEBHOOK_SECRET` | Separate randomly generated 32+ character secret |
 | `VETO_TELEGRAM_ENABLED` | Enables Telegram API routes after the Charts-only migration |
 | `VETO_TELEGRAM_QUEUE` | Runs the Telegram queue on the existing web service |
+| `VETO_TELEGRAM_AUTO_CONFIGURE` | On the exact production Render service, verifies the live route and Charts queue before configuring the official bot |
 | `VETO_TELEGRAM_EDITOR_IDS` | Comma-separated verified Charts owner UUIDs with editorial authority |
 | `VETO_TELEGRAM_TON` | Opens read-only TON Connect when wallet test acceptance is complete |
 | `VETO_TELEGRAM_TON_TESTNET` | Permits Toncenter testnet with a separate test fixture |
@@ -50,9 +51,13 @@ Use the existing `veto-charts-live` service on Render LABS. The application uses
 | `VETO_TELEGRAM_CHANNEL_ID` | Numeric ID from the confirmed existing channel |
 | `VETO_TELEGRAM_CHANNEL_PUBLISH` | Publication release switch. Keep false until the owner confirms the channel and approves the post |
 
-`node scripts/veto-telegram-configure.mjs status` checks the bot, webhook and configured channel. After deployment and readiness checks, `node scripts/veto-telegram-configure.mjs activate` sets the bilingual menu and verifies the webhook. It refuses to replace an existing webhook at a different endpoint and preserves pending updates. Use protected Render execution for these commands. BotFather manages Main Mini App and profile media separately. Open the existing bot under **My Bots**, configure **Main Mini App**, and set its URL to `https://vetointelligence.com/telegram`. Test the profile launch and the direct launch link after configuration.
+With automatic configuration enabled, the web service sets the bilingual commands and chat menu after the live Mini App and signed webhook probe pass. Look for `BOT_WEBHOOK_VERIFIED` in Render logs. The setup verifies @vetointelligence_bot via `getMe`, refuses to replace a webhook at a different endpoint and preserves pending updates.
+
+`node scripts/veto-telegram-configure.mjs status` checks the bot, webhook and configured channel from a protected execution environment. `node scripts/veto-telegram-configure.mjs activate` performs manual configuration. For a test bot, provide a separate HTTPS `VETO_TELEGRAM_TEST_ORIGIN` and use Charts QA storage. BotFather manages Main Mini App and profile media separately. The chat menu and the button under `/start` open the app directly. To enable the profile launch and `?startapp` links, configure **Main Mini App** under the existing bot in **My Bots** and set its URL to `https://vetointelligence.com/telegram`.
 
 Rollback begins by pausing channel delivery and new checkout. Disable the Telegram queue and endpoints if a fault persists. Restore the prior Render deployment only while there are no purchased Stars rights to preserve, or retain a Charts entitlement reader with Stars support. Backward-compatible Telegram tables and receipts stay available for reconciliation. Do not clear the production webhook's pending updates.
+
+If a trigger causes a production regression, remove its attachment in Charts using `DROP TRIGGER IF EXISTS vc_telegram_checkout_guard ON public.vc_billing_orders`, `DROP TRIGGER IF EXISTS vc_telegram_paper_status ON public.vc_helix_paper_runs` or `DROP TRIGGER IF EXISTS vc_telegram_paper_tick ON public.vc_helix_paper_ticks`. This preserves the existing tables and Telegram receipts. Reinstall the Paper hooks with `select public.vc_telegram_install_paper_hooks()` after verifying compatibility.
 
 ## Stars economics
 

@@ -9,11 +9,12 @@ export type Native={initData:string;colorScheme?:string;version:string;
   setHeaderColor?(value:string):void;setBackgroundColor?(value:string):void;
   onEvent?(event:string,callback:()=>void):void;offEvent?(event:string,callback:()=>void):void;
   openInvoice?(url:string,callback:(status:string)=>void):void;
+  openLink?(url:string):void;
   MainButton?:{setText(t:string):void;onClick(f:()=>void):void;offClick(f:()=>void):void;show():void;hide():void};
   BackButton?:{onClick(f:()=>void):void;offClick(f:()=>void):void;show():void;hide():void};
 };
 export const getNative=()=> (window as Window & {Telegram?:{WebApp?:Native}}).Telegram?.WebApp;
-export const launch="https://t.me/vetointelligence_bot?startapp";
+export const launch="https://t.me/vetointelligence_bot?start=miniapp";
 export const api=async <T,>(action:string,data:object={},web=false):Promise<T>=>{
   const jwt=web?(await vetoChartsSupabase()?.auth.getSession())?.data.session?.access_token:null;
   if(web&&!jwt)throw new Error("VETO_LOGIN_REQUIRED");

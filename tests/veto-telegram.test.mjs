@@ -8,6 +8,7 @@ import {keyPairFromSeed,sign} from "@ton/crypto";
 import {verifyTelegram} from "../supabase/functions/veto-charts-telegram/verify.ts";
 import {digest,eventMessage,notificationDecision,parseEvent} from "../src/lib/telegram/protocol.ts";
 import {readTonProof,verifyTonSignature} from "../src/lib/telegram/ton-proof.ts";
+import {installTelegramBot,webhookPath} from "../src/lib/telegram/setup.ts";
 
 const ownerA="aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
 const ownerB="bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb";
@@ -34,6 +35,21 @@ await sql.exec(`
  insert into auth.users values ('${ownerA}'),('${ownerB}');
 `);
 await sql.exec(migration);
+
+test("bot setup registers all bilingual commands and keeps pending webhook updates",async()=>{
+  const calls=[];
+  const origin="https://vetointelligence.com";
+  await installTelegramBot(async(method,args)=>calls.push([method,args]),origin,"fixture-secret");
+  assert.deepEqual(calls.map(([method])=>method),
+    ["setMyCommands","setMyCommands","setMyCommands","setChatMenuButton","setWebhook"]);
+  const commandNames=calls[0][1].commands.map(item=>item.command);
+  assert.deepEqual(commandNames,["start","app","status","portfolio","positions","decisions","risk","alerts","report","account","help","paysupport"]);
+  assert.equal(calls[2][1].language_code,"ru");
+  assert.deepEqual(calls[2][1].commands.map(item=>item.command),commandNames);
+  assert.equal(calls[3][1].menu_button.web_app.url,origin+"/telegram");
+  assert.equal(calls[4][1].url,origin+webhookPath);
+  assert.equal(calls[4][1].drop_pending_updates,false);
+});
 
 test("initData accepts Telegram HMAC and rejects tampering, duplicate keys and expiry",async()=>{
   const bot="12345678:TEST_TOKEN_123456789_123456789";

@@ -331,10 +331,10 @@ export async function fetchCandles(
   return parsed;
 }
 
-export async function fetchOrderBook(symbol: string): Promise<OrderBookSnapshot> {
+export async function fetchOrderBook(symbol: string, signal?: AbortSignal): Promise<OrderBookSnapshot> {
   // The existing Hyperliquid book adapter cannot be used as Binance evidence.
   if (symbol.startsWith("BINANCE:")) throw new Error("BINANCE_BOOK_NOT_CONNECTED");
-  const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol });
+  const book = await postInfo<RawBook>({ type: "l2Book", coin: symbol }, signal);
   const parse = (levels: RawBook["levels"][number]) =>
     levels.map((level) => ({
       price: Number(level.px),

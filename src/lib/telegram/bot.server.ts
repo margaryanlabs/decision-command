@@ -39,7 +39,7 @@ export async function botUpdate(update:Record<string,unknown>){
   const owner=identity?.owner_id;
   if(command==="start"||command==="app"){
     response=ru?"<b>VETO Intelligence</b>\nРешения HELIX Paper, риск и персональные уведомления. Откройте VETO, чтобы привязать свой аккаунт.":"<b>VETO Intelligence</b>\nHELIX Paper decisions, risk and personal alerts. Open VETO to connect your account.";
-    markup.inline_keyboard.push([{text:ru?"Помощь":"Help",callback_data:"veto:help",style:"primary"}] as never);
+    markup.inline_keyboard.push([{text:ru?"Помощь":"Help",callback_data:"veto:help"}]);
   } else if(command==="paysupport"){
     response=`<b>Telegram Stars</b>\n${ru?"Вопросы по подписке или возврату":"Subscription and refund support"} · ${html(paymentsSupport())}`;
   } else if(command==="help"){
@@ -76,7 +76,8 @@ export async function botUpdate(update:Record<string,unknown>){
     reply_markup:markup,link_preview_options:{is_disabled:true}};
   if(cb["id"]&&id(message["message_id"])){
     await telegram("editMessageText",{...payload,message_id:message["message_id"]});
-    return;
+  }else{
+    await telegram("sendMessage",payload);
   }
-  await telegram("sendMessage",payload);
+  if(command)console.info("[veto-telegram] COMMAND_DELIVERED",command,lang);
 }

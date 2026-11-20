@@ -26,6 +26,8 @@ try{
   assert.equal(manifest.status,200);
   assert.equal((await manifest.json()).url,"https://vetointelligence.com/telegram");
   assert.equal((await fetch(origin+"/api/veto-telegram-webhook",{method:"POST",body:"{}"})).status,403);
+  assert.equal((await fetch(origin+"/api/veto-telegram-webhook",{method:"POST",body:"{}",
+    headers:{"X-Telegram-Bot-Api-Secret-Token":"local-telegram-smoke-only-1234567890123456"}})).status,400);
   assert.equal((await fetch(origin+"/api/veto-telegram",{method:"POST",headers:{Origin:"https://foreign.invalid","content-type":"application/json"},body:"{}"})).status,403);
   assert.equal((await fetch(origin+"/api/veto-telegram",{method:"POST",headers:{Origin:"https://vetointelligence.com","content-type":"application/json"},body:'{"action":"state"}'})).status,401);
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",headless:true,args:["--no-sandbox"]});
@@ -35,7 +37,7 @@ try{
   await page.getByRole("heading",{name:"VETO in Telegram"}).waitFor();
   await page.getByRole("button",{name:"Language"}).click();
   await page.getByRole("heading",{name:"VETO в Telegram"}).waitFor();
-  assert.equal(await page.getByRole("link",{name:"Открыть в Telegram"}).getAttribute("href"),"https://t.me/vetointelligence_bot?startapp");
+  assert.equal(await page.getByRole("link",{name:"Открыть в Telegram"}).getAttribute("href"),"https://t.me/vetointelligence_bot?start=miniapp");
   await page.getByRole("link",{name:"Управлять привязкой"}).click();
   await page.getByRole("link",{name:/Sign in to VETO|Войти в VETO/}).waitFor();
 
@@ -57,7 +59,9 @@ try{
       return r.fulfill({json:a==="state"?profile:a==="paper"?{available:true,runs:[],decisions:[],period:null}:
         a==="market"?{market:{symbol:"TON/USD",source:"CoinGecko",stale:false,points:[[Date.now()-1000,2],[Date.now(),2.1]]}}:{ok:true}});
     });
-    await app.goto(origin+"/telegram");
+    await app.goto(origin+"/telegram?view=markets");
+    await app.getByRole("img",{name:"TON price over 24 hours"}).waitFor();
+    await app.getByRole("button",{name:"Overview"}).click();
     await app.getByRole("heading",{name:"Intelligence desk"}).waitFor();
     assert.equal(await app.locator(".tg-shell").getAttribute("data-theme"),theme);
     await app.getByRole("button",{name:"Markets"}).click();

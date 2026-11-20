@@ -211,6 +211,12 @@ function Connection({lang,state,native,refresh}:{lang:Lang;state:Profile;native:
         setBusy(true);setError("");void api<{code:string}>("link").then(a=>setCode(a.code)).then(refresh)
           .catch(e=>setError(errorCopy(lang,e))).finally(()=>setBusy(false));
       }}>{code?words(lang,"Get new code","Обновить код"):words(lang,"Get link code","Получить код")}</button>}
+      {code&&!state.approved&&<a className="tg-control" href={`/telegram?view=link&lang=${lang}`} target="_blank"
+        rel="noopener noreferrer" onClick={event=>{
+          if(!native.openLink)return;
+          event.preventDefault();
+          native.openLink(event.currentTarget.href);
+        }}>{words(lang,"Approve on VETO","Подтвердить на сайте VETO")}</a>}
       {(state.pending||code)&&<button className="tg-control" disabled={busy} onClick={confirm}>{words(lang,"Confirm here","Подтвердить здесь")}</button>}
     </div>{error&&<p role="alert">{error}</p>}
   </section>;
@@ -241,7 +247,7 @@ export function TelegramApp(){
       };
       sync();bridge.onEvent?.("themeChanged",sync);bridge.onEvent?.("safeAreaChanged",sync);bridge.onEvent?.("contentSafeAreaChanged",sync);
       bridge.ready();bridge.expand();setNative(bridge);setMode("native");
-      const start=bridge.initDataUnsafe?.start_param;
+      const start=bridge.initDataUnsafe?.start_param ?? webMode;
       if(tabs.some(x=>x[0]===start))setTab(start as Tab);
       void api("signin",{initData:bridge.initData,locale:bridge.initDataUnsafe?.user?.language_code??preferred})
         .then(()=>api<Profile>("state")).then(p=>{if(live){setProfile(p);setLang(p.locale);}})
