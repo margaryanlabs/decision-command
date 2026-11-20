@@ -2,7 +2,7 @@ import "@tanstack/react-start/server-only";
 import {createHmac} from "node:crypto";
 import {isIP} from "node:net";
 import type {LiveVenue,LiveMode,SpotIntent,SpotQuote} from "../domain/veto-charts-live-policy";
-import {liveTradingHostEnabled} from "../domain/veto-charts-live-policy.ts";
+import {liveSpotAutomationHostEnabled,liveTradingHostEnabled} from "../domain/veto-charts-live-policy.ts";
 import type {VenueSpotRules} from "../domain/veto-charts-spot-venue-rules";
 import {normalizeSpotOrderProgress} from "../domain/veto-charts-spot-order-state.ts";
 import {classifyBybitSpotCreateCode,classifyOkxSpotCreateCode} from "../domain/veto-charts-spot-order-create-outcome.ts";
@@ -195,8 +195,10 @@ export async function submitSpotIocLimit(
 /** Used only by the server pilot workflow after consuming a database claim. */
 export async function submitClaimedBinanceSpotPilot(
  intent:SpotIntent,credentials:ExchangeCredentials,fetcher:Fetcher=fetch,
+ authority:"pilot"|"automation"="pilot",
 ):Promise<ExchangeAck>{
- if(intent.mode!=="live"||intent.venue!=="binance"||!liveTradingHostEnabled("live"))
+ if(intent.mode!=="live"||intent.venue!=="binance"||
+    !(authority==="automation"?liveSpotAutomationHostEnabled():liveTradingHostEnabled("live")))
   throw Error("MAINNET_DISPATCH_REQUIRES_EXECUTION_AUTHORITY");
  return submitSpotIocToVenue(intent,credentials,fetcher);
 }
@@ -403,6 +405,27 @@ export async function verifySpotCredentials(
   if(mode==="live"&&(typeof details["ip"]!=="string"||!details["ip"].trim()))return false;
   const j=await privateRequest(venue,mode,credentials,"GET","/api/v5/account/balance",{},fetcher);
   return j["code"]==="0"&&Array.isArray(j["data"]);
+ }catch{return false;}
+}
+
+/** Read-only permission and UID proof for a dedicated Binance USD-M key. */
+export async function verifyBinanceFuturesCredentials(
+ credentials:ExchangeCredentials, fetcher:Fetcher=fetch,
+):Promise<boolean>{
+ try{
+  if(!credentials.expectedAccountUid)return false;
+  const [account,permission]=await Promise.all([
+   privateRequest("binance","live",credentials,"GET","/api/v3/account",{omitZeroBalances:"true"},fetcher),
+   privateRequest("binance","live",credentials,"GET","/sapi/v1/account/apiRestrictions",{},fetcher),
+  ]);
+  if(mainnetAccountId(account["uid"])!==credentials.expectedAccountUid||account["accountType"]!=="SPOT"||
+     permission["enableReading"]!==true||permission["enableFutures"]!==true||permission["ipRestrict"]!==true)
+   return false;
+  const allowed=["enableReading","enableFixReadOnly","enableFutures"];
+  return ["enableWithdrawals","enableInternalTransfer","permitsUniversalTransfer","enableMargin",
+    "enableSpotAndMarginTrading","enableVanillaOptions","enableFixApiTrade","enablePortfolioMarginTrading"]
+   .every(flag=>permission[flag]===false)&&Object.entries(permission).every(([flag,value])=>
+    !/^(enable|permit)/.test(flag)||allowed.includes(flag)||value===false);
  }catch{return false;}
 }
 

@@ -6,8 +6,9 @@ import logging
 import os
 import re
 import signal
+import sys
 from statistics import pstdev
-from threading import Event
+from threading import Event, Thread
 from time import monotonic
 from urllib.parse import urlparse
 
@@ -226,6 +227,35 @@ def tick_symbol(client, origin, token, dispatch_enabled, symbol, stop):
             submit(client,origin+"/api/charts-spot-automation",token,mandate,claimed,order,stop=stop)
 
 
+def worker_gateway(origin, token):
+    parsed = urlparse(origin)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.path or parsed.params
+            or parsed.query or parsed.fragment or parsed.username or parsed.password
+            or not re.fullmatch(r"[A-Za-z0-9_-]{48,256}", token)):
+        raise RuntimeError("HTTPS host and restricted worker credential are required")
+    return origin
+
+
+def run_futures_poller(origin, token, stop):
+    """Use the same Render service with an independent Futures credential."""
+    url = origin + "/api/charts-perpetual-worker"
+    failures = 0
+    with httpx.Client(timeout=20, follow_redirects=False) as client:
+        while not stop.is_set():
+            try:
+                reply = client.post(url, headers={"Authorization": "Bearer " + token})
+                reply.raise_for_status()
+                if reply.json().get("ok") is not True:
+                    raise ValueError("invalid worker response")
+                failures = 0
+                LOGGER.info("helix_futures_worker_tick")
+            except (httpx.HTTPError, ValueError, AttributeError):
+                failures += 1
+                if failures == 1 or failures % 10 == 0:
+                    LOGGER.warning("helix_futures_worker_unavailable")
+            stop.wait(min(60, 5 * (1 + failures)))
+
+
 def main():
     logging.basicConfig(level=logging.INFO)
     origin = os.getenv("VETO_HELIX_SPOT_GATEWAY_ORIGIN","").rstrip("/")
@@ -235,12 +265,17 @@ def main():
     if enabled and not recovery:
         raise RuntimeError("HELIX Spot dispatch requires reconciliation")
     if enabled or recovery:
-        parsed = urlparse(origin)
-        if parsed.scheme!="https" or not parsed.hostname or parsed.path or parsed.params or parsed.query or parsed.fragment or parsed.username or parsed.password or not re.fullmatch(r"[A-Za-z0-9_-]{48,256}",token):
-            raise RuntimeError("HTTPS host and restricted worker credential are required")
+        worker_gateway(origin, token)
     stop=Event()
     for sig in (signal.SIGINT,signal.SIGTERM):
         signal.signal(sig,lambda *_:stop.set())
+    futures_origin = os.getenv("VETO_CHARTS_PERPETUAL_WORKER_ORIGIN", "").rstrip("/")
+    futures_token = os.getenv("VETO_CHARTS_PERPETUAL_WORKER_TOKEN", "")
+    if futures_origin or futures_token:
+        worker_gateway(futures_origin, futures_token)
+        if futures_token == token:
+            raise RuntimeError("Spot and Futures worker identities must be distinct")
+        Thread(target=run_futures_poller, args=(futures_origin, futures_token, stop), daemon=True).start()
     with httpx.Client(timeout=8,follow_redirects=False) as client:
         while not stop.is_set():
             try:
@@ -257,4 +292,8 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    if sys.argv[1:] == ["--probe-egress"]:
+        from helix_execution.egress import main as probe
+        probe()
+    else:
+        main()

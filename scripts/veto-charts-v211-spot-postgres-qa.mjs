@@ -670,6 +670,123 @@ try {
   await operator.query("update vc_live_internal.perpetual_jobs set next_poll=clock_timestamp() where id=$1",[jobId]);
   check("a replacement worker resolves the original order after losing the ACK",await workerTick(restarted),"FILLED");
   check("exactly one exchange POST across both worker sessions",dispatchAttempts,1);
+  {
+  await operator.query(await read("supabase/charts-migrations/20261120140000_vc_live_bot_controls.sql"));
+  const control="select public.vc_live_control_bot($1,$2,$3,$4,$5,$6) as result";
+  const readRuns="select public.vc_live_read_bot_runs($1) as result";
+  const proof="select public.vc_live_issue_bot_trade_receipt($1,$2,$3,$4,$5) as result";
+  const storeFutures="select public.vc_live_store_binance_futures_key($1,$2,$3,$4) as result";
+  const managedPerp="select public.vc_perp_update_managed_job($1,$2,$3,$4) as result";
+  const managedSpot="select public.vc_live_claim_managed_spot($1,$2,$3,$4,$5) as result";
+  const trader=randomUUID(),other=randomUUID(),identity="f".repeat(64);
+  await operator.query("insert into auth.users(id) values($1),($2)",[trader,other]);
+  await assert.rejects(untrusted.query(readRuns,[trader]),{code:"42501"});
+  await assert.rejects(claimant.query("select * from vc_live_internal.bot_market_releases"),{code:"42501"});
+  const fut=await applied(claimant,storeFutures,[trader,changedCiphertext,newFingerprint,identity]);
+  check("futures key registration starts pending",fut.code,"BOT_TRADE_KEY_VERIFIED");
+  check("another VETO account cannot reuse the same venue identity",
+    (await applied(claimant,storeFutures,[other,changedCiphertext,oldFingerprint,identity])).code,"BOT_TRADE_IDENTITY_IN_USE");
+  check("duplicated venue identity rolls back the vault insert",await applied(operator,
+    "select count(*)::int as result from public.vc_live_exchange_accounts where owner_id=$1",[other]),0);
+  const terms={base:"BTC",strategy:"VELOCITY",capital:"100",maxNotional:"250",maxRisk:"5",
+   maxDailyLoss:"10",maxDrawdown:"20",leverage:5,stopBps:100,takeProfitBps:200};
+  const act=(c,who,account,market,op,rev,terms={})=>applied(c,control,[who,account,market,op,rev,terms]);
+  check("cross-owner bot configuration is rejected",
+   (await act(claimant,other,fut.accountId,"futures","configure",0,terms)).code,"BOT_ACCOUNT_NOT_FOUND");
+  check("misordered drawdown limits are rejected",
+   (await act(claimant,trader,fut.accountId,"futures","configure",0,{...terms,maxDrawdown:"1"})).code,"INVALID_BOT_TERMS");
+  check("HELIX configuration requires a verified entitlement",
+   (await act(claimant,trader,fut.accountId,"futures","configure",0,{...terms,strategy:"HELIX"})).code,"HELIX_ACCESS_REQUIRED");
+  const configured=await act(claimant,trader,fut.accountId,"futures","configure",0,terms);
+  check("customer can save Futures capital, strategy and risk",configured.run.state,"DRAFT");
+  check("second customer sees zero private runs",(await applied(claimant,readRuns,[other])).length,0);
+  const releaseId=randomUUID();
+  check("no platform release means no Start",(await act(claimant,trader,fut.accountId,"futures","start",1,
+   {consent:true,releaseId})).code,"BOT_PLATFORM_RELEASE_REQUIRED");
+  const releaseSQL=`insert into vc_live_internal.bot_market_releases
+    (id,venue,market,strategy,strategy_version,evidence_sha,evidence_checks,expires_at,max_notional,max_risk,max_leverage)
+    values($1,'binance',$2,'VELOCITY',$3,$4,array['mainnet_account','mainnet_lifecycle','native_protection',
+           'position_accounting','worker_recovery','tenant_isolation','render_egress'],now()+interval '1 hour',$5,$6,$7)`;
+  await operator.query(releaseSQL,[releaseId,"futures","velocity-fut-v1","a".repeat(64),250,5,5]);
+  check("platform approval cannot substitute for client consent",
+    (await act(claimant,trader,fut.accountId,"futures","start",1,{consent:false,releaseId})).code,"BOT_CONSENT_REQUIRED");
+  const started=await act(claimant,trader,fut.accountId,"futures","start",1,{consent:true,releaseId});
+  check("independent approvals arm the customer Futures run",started.run.state,"RUNNING");
+  check("started key cannot be deleted while needed for recovery",await (async()=>{
+   try{await operator.query("update public.vc_live_exchange_accounts set status='REVOKED' where id=$1",[fut.accountId]);return false;}
+   catch(error){return error.message==="BOT_SETTLEMENT_REQUIRED";}
+  })(),true);
+  const futureManagedId=randomUUID();
+  await operator.query(`insert into vc_live_internal.perpetual_jobs
+    (id,owner_id,account_id,venue,base,decision_id,credential_fingerprint,account_version,side,action,
+     quantity,limit_price,stop_price,leverage,max_notional,max_loss,expires_at,dispatch_authorized,
+     bot_run_id,bot_revision,bot_strategy_version)
+    select $1,owner_id,id,venue,'BTC',$1,credential_fingerprint,updated_at,'BUY','OPEN',
+     0.003,50000,49800,5,200,2,clock_timestamp()+interval '1 minute',true,$2,$3,'velocity-fut-v1'
+    from public.vc_live_exchange_accounts where id=$4`,[futureManagedId,started.run.id,started.run.revision,fut.accountId]);
+  const managedLease=await applied(claimant,takePerp,[]);
+  const managedArgs=[futureManagedId,managedLease.leaseToken,"dispatch",validWindow()];
+  await assert.rejects(claimant.query(managedPerp,managedArgs),/BOT_RISK_EVIDENCE_REQUIRED/);
+  check("Futures dispatch fails closed without signed risk evidence",true,true);
+  const receipt=`insert into vc_live_internal.live_bot_risk_receipts
+    values($1,$2,clock_timestamp(),(clock_timestamp() at time zone 'UTC')::date,100,100,$3,0,0)
+    on conflict(run_id) do update set observed_at=clock_timestamp(),day_loss=excluded.day_loss`;
+  await operator.query(receipt,[started.run.id,started.run.revision,10]);
+  await assert.rejects(claimant.query(managedPerp,[...managedArgs.slice(0,3),validWindow()]),/BOT_RISK_LIMIT_EXCEEDED/);
+  check("daily loss ceiling blocks Futures order in transaction",true,true);
+  await operator.query(receipt,[started.run.id,started.run.revision,0]);
+  check("fresh account risk and current revision permit durable Futures claim",
+    await applied(claimant,managedPerp,[...managedArgs.slice(0,3),validWindow()]),true);
+  await operator.query("update vc_live_internal.perpetual_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[futureManagedId]);
+  const postRestart=await applied(restarted,takePerp,[]);
+  check("managed Futures restart retains original order identity",postRestart.intent.clientId,managedLease.intent.clientId);
+  check("post-restart managed Futures can only reconcile",
+    await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"dispatch",validWindow()]),false);
+  check("replacement worker cannot mark an ambiguous Futures order unsent",
+    await applied(restarted,managedPerp,[futureManagedId,postRestart.leaseToken,"unsent",{}]),false);
+  await perpetualStep(restarted,postRestart,"observe",{state:"CANCELLED",exchangeOrderId:"99",filled:"0"});
+
+  const s=await applied(claimant,enroll,[other,changedCiphertext,oldFingerprint,"veto","BTCUSDT",15,15]);
+  const spotTerms={...terms,capital:"30",leverage:1,maxNotional:"15",maxRisk:"12",maxDailyLoss:"15",maxDrawdown:"20"};
+  const spotConfig=await act(claimant,other,s.accountId,"spot","configure",0,spotTerms);
+  check("separate client can create a Spot bot while Futures is armed",spotConfig.run.state,"DRAFT");
+  const spotReleaseId=randomUUID();
+  await operator.query(releaseSQL,[spotReleaseId,"spot","velocity-spot-v1","b".repeat(64),15,12,1]);
+  check("read-only account cannot start an approved Spot strategy",
+    (await act(claimant,other,s.accountId,"spot","start",1,{consent:true,releaseId:spotReleaseId})).code,"BOT_TRADE_PERMISSION_REQUIRED");
+  check("trade receipt is attached to exact owner and key",
+    await applied(claimant,proof,[other,s.accountId,"spot",oldFingerprint,"c".repeat(64)]),true);
+  const spotRun=(await act(claimant,other,s.accountId,"spot","start",1,{consent:true,releaseId:spotReleaseId})).run;
+  check("client arms Spot without individual operator SQL",spotRun.state,"RUNNING");
+  const signalForSpot=[s.accountId,"velocity-spot-v1",randomUUID(),new Date(),"BTCUSDT","BUY","0.001","10000"];
+  const newApproval=await applied(claimant,authorize,signalForSpot);
+  check("existing Spot authorization binds the client-managed run",newApproval.ownerId,other);
+  const {automationMandateId:ignored,...spotIntent}=await applied(claimant,pilotRead,[other,s.accountId,newApproval.approvalId]);
+  await applied(claimant,prepareQuery,[other,s.accountId,newApproval.approvalId]);
+  const spotClaim=[other,s.accountId,newApproval.approvalId,oldFingerprint,{...spotIntent,expiresAt:Date.parse(spotIntent.expiresAt)}];
+  await operator.query(receipt,[spotRun.id,spotRun.revision,0]);
+  await restarted.query("begin");
+  check("client pauses only their Spot bot",(await act(restarted,other,s.accountId,"spot","pause",2)).run.state,"PAUSED");
+  const pausedRace=assert.rejects(claimant.query(managedSpot,spotClaim),/BOT_CLIENT_CONSENT_REQUIRED/);
+  await waitUntilBlocked(operator,claimant,restarted);
+  await restarted.query("commit");
+  await pausedRace;
+  check("pause wins before Spot dispatch claim",true,true);
+  await applied(claimant,observe,[other,spotIntent.clientOrderId,"REJECTED",null,null]);
+  check("old browser revision cannot resume Spot",
+    (await act(claimant,other,s.accountId,"spot","start",2,{consent:true,releaseId:spotReleaseId})).code,"BOT_REVISION_CHANGED");
+  const spotEmergency=await act(restarted,other,s.accountId,"spot","emergency",0);
+  check("Emergency Stop is available with a stale UI revision",spotEmergency.run.state,"EMERGENCY");
+  check("emergency cannot be resumed with normal Start",
+    (await act(claimant,other,s.accountId,"spot","start",spotEmergency.run.revision,{consent:true,releaseId:spotReleaseId})).code,"BOT_CONSENT_REQUIRED");
+  check("Spot emergency leaves other customer's Futures bot alone",
+    (await applied(claimant,readRuns,[trader]))[0].state,"RUNNING");
+  check("emergency reset requires explicit settlement acknowledgement",
+    (await act(claimant,other,s.accountId,"spot","reset-emergency",spotEmergency.run.revision)).code,"BOT_SETTLEMENT_REQUIRED");
+  check("customer can reset a settled emergency without starting the bot",
+    (await act(claimant,other,s.accountId,"spot","reset-emergency",spotEmergency.run.revision,
+     {settlementAcknowledged:true})).run.state,"STOPPED");
+  }
   console.log("PostgreSQL acceptance:", checks, "checks passed");
 } finally {
   await Promise.allSettled(clients.map(client => client.end()));

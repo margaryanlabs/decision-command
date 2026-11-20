@@ -2,9 +2,9 @@ import "@tanstack/react-start/server-only";
 import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,timingSafeEqual} from "node:crypto";
 import {chartsServiceClient,chartsServiceReady} from "./veto-charts-billing.server";
 import {vetoChartsOwnerStorageConfig} from "./veto-charts-auth.server";
-import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,liveSpotAutomationHostEnabled,
+import {admitSpotLimitOrder,DEFAULT_LIVE_RISK_CAPS,liveTradingHostEnabled,liveSpotAutomationHostEnabled,managedLiveTradingHostEnabled,
  type SpotIntent,type LiveVenue,type LiveMode} from "../domain/veto-charts-live-policy";
-import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,probeMainnetReadOnlyAccount,submitClaimedBinanceSpotPilot,
+import {fetchSpotQuote,fetchSpotVenueRules,fetchSpotAvailableFunds,submitSpotIocLimit,querySpotOrder,verifySpotCredentials,verifyBinanceFuturesCredentials,probeMainnetReadOnlyAccount,submitClaimedBinanceSpotPilot,
  type ExchangeCredentials} from "./veto-charts-spot-venues.server";
 import {assessSpotVenueRules} from "../domain/veto-charts-spot-venue-rules";
 import {assessSpotAvailableFunds} from "../domain/veto-charts-spot-funds";
@@ -93,6 +93,100 @@ export function chartsTradingReady(mode:LiveMode){
 export function chartsSpotAutomationReady(){
  return available()&&liveSpotAutomationHostEnabled();
 }
+function chartsTradeEnrollmentReady(){
+ return available()&&(chartsSpotAutomationReady()||process.env["VETO_CHARTS_TRADE_ENROLLMENT_ENABLED"]==="true");
+}
+type BotMarket="spot"|"futures";
+const isBotMarket=(x:unknown):x is BotMarket=>x==="spot"||x==="futures";
+function venueIdentity(venue:LiveVenue,uid:string){
+ const encoded=process.env["VETO_CHARTS_EXCHANGE_IDENTITY_KEY_B64"]??"";
+ if(!/^[A-Za-z0-9+/]{43}=$/.test(encoded))throw Error("BOT_IDENTITY_KEY_UNAVAILABLE");
+ return createHmac("sha256",Buffer.from(encoded,"base64")).update(venue+":"+uid).digest("hex");
+}
+
+export async function readChartsBotRuns(ownerId:string){
+ if(!safeId(ownerId)||!available())return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ const {data,error}=await db().rpc("vc_live_read_bot_runs",{p_owner:ownerId});
+ if(error||!Array.isArray(data))return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ return {ok:true,runs:data,hostDispatch:{
+  spot:managedLiveTradingHostEnabled("spot"), futures:managedLiveTradingHostEnabled("futures"),
+ }} as const;
+}
+export async function readChartsBotReleases(ownerId:string,accountId:unknown,market:unknown){
+ if(!safeId(ownerId)||!safeId(accountId)||!isBotMarket(market)||!available())
+  return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ const {data,error}=await db().rpc("vc_live_read_bot_releases",{
+  p_owner:ownerId,p_account:accountId,p_market:market,
+ });
+ return error||!Array.isArray(data)?{ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const:
+  {ok:true,releases:data} as const;
+}
+export async function controlChartsBot(ownerId:string,operation:string,body:Record<string,unknown>){
+ const {accountId,market,revision=operation==="emergency"?0:undefined}=body;
+ if(!available())return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ if(!safeId(ownerId)||!safeId(accountId)||!isBotMarket(market)||typeof revision!=="number"||
+    !Number.isInteger(revision)||revision<0||revision>=2147483647)
+  return {ok:false,code:"INVALID_BOT_REQUEST"} as const;
+ if(operation==="start"&&(!managedLiveTradingHostEnabled(market)||body["consent"]!==true||!safeId(body["releaseId"])))
+  return {ok:false,code:"BOT_START_NOT_AUTHORIZED"} as const;
+ let helixAccess=false;
+ if(operation==="start"||body["strategy"]==="HELIX"){
+  try {helixAccess=await hasSpotAutomationProductAccess(ownerId,"helix");}
+  catch { /* A failed entitlement check cannot grant HELIX access. */ }
+ }
+ const fields=operation==="configure"?["base","strategy","capital","maxNotional","maxRisk","maxDailyLoss",
+  "maxDrawdown","leverage","stopBps","takeProfitBps"]:operation==="start"?["consent","releaseId"]:
+  operation==="reset-emergency"?["settlementAcknowledged"]:[];
+ const terms=Object.fromEntries(fields.map(field=>[field,body[field]]));
+ const {data,error}=await db().rpc("vc_live_control_bot",{
+  p_owner:ownerId,p_account:accountId,p_market:market,p_operation:operation,p_revision:revision,
+  p_terms:{...terms,helixAccess},
+ });
+ if(error||typeof data?.code!=="string")return {ok:false,code:"BOT_STORAGE_UNAVAILABLE"} as const;
+ return data.code==="BOT_SAVED"?{ok:true,run:data.run} as const:{ok:false,code:data.code as string} as const;
+}
+
+export async function connectChartsBinanceFutures(ownerId:string,credentials:ExchangeCredentials){
+ if(!safeId(ownerId)||!chartsTradeEnrollmentReady())
+  return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
+ try{
+  const uid=credentials.expectedAccountUid;
+  if(!uid||!/^[1-9][0-9]{0,19}$/.test(uid)||!await verifyBinanceFuturesCredentials(credentials))
+   return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
+  const {readPerpetualAccountJson}=await import("./veto-charts-perpetual-markets.server.ts");
+  const balance=await readPerpetualAccountJson({venue:"binance",credentials},"/fapi/v3/balance",{},fetch);
+  if(!Array.isArray(balance)||balance.filter(row=>row?.asset==="USDT"&&
+    typeof row.availableBalance==="string"&&/^-?\d+(?:\.\d+)?$/.test(row.availableBalance)).length!==1)
+   return {ok:false,code:"FUTURES_ACCOUNT_UNVERIFIED"} as const;
+  const {data,error}=await db().rpc("vc_live_store_binance_futures_key",{
+   p_owner:ownerId,p_ciphertext:encrypt(ownerId,"binance","live",credentials),
+   p_fingerprint:createHash("sha256").update(credentials.apiKey).digest("hex"),
+   p_identity:venueIdentity("binance",uid),
+  });
+  if(error||typeof data?.code!=="string")return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
+  if(data.code!=="BOT_TRADE_KEY_VERIFIED"||!safeId(data.accountId))return {ok:false,code:data.code as string} as const;
+  return {ok:true,accountId:data.accountId,market:"futures"} as const;
+ }catch{return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;}
+}
+export async function verifyChartsBotTradePermission(ownerId:string,accountId:unknown,market:unknown){
+ if(!safeId(ownerId)||!safeId(accountId)||!isBotMarket(market)||!chartsTradeEnrollmentReady())
+  return {ok:false,code:"BOT_TRADE_PERMISSION_REQUIRED"} as const;
+ try{
+  const account=await readAccount(ownerId,accountId);
+  if(!account||account.venue!=="binance"||account.mode!=="live"||
+     !["LIVE_PENDING","LIVE_APPROVED"].includes(account.status))
+   return {ok:false,code:"BOT_TRADE_PERMISSION_REQUIRED"} as const;
+  const creds=decrypt(account),uid=creds.expectedAccountUid;
+  if(!uid||!(market==="spot"?await verifySpotCredentials("binance","live",creds):
+      await verifyBinanceFuturesCredentials(creds)))
+   return {ok:false,code:"MAINNET_TRADE_KEY_NOT_VERIFIED"} as const;
+  const {data,error}=await db().rpc("vc_live_issue_bot_trade_receipt",{
+   p_owner:ownerId,p_account:accountId,p_market:market,
+   p_expected_fingerprint:account.credential_fingerprint,p_identity:venueIdentity(account.venue,uid),
+  });
+  return !error&&data===true?{ok:true,market} as const:{ok:false,code:"BOT_TRADE_PERMISSION_REQUIRED"} as const;
+ }catch{return {ok:false,code:"BOT_TRADE_PERMISSION_REQUIRED"} as const;}
+}
 async function hasSpotAutomationProductAccess(ownerId:string,product:unknown){
  if(product==="veto")return true;
  if(product!=="helix")return false;
@@ -102,7 +196,7 @@ async function hasSpotAutomationProductAccess(ownerId:string,product:unknown){
 export async function enrollChartsSpotAutomation(
  ownerId:string,credentials:ExchangeCredentials,body:Record<string,unknown>,
 ){
- if(!safeId(ownerId)||!chartsSpotAutomationReady())
+ if(!safeId(ownerId)||!chartsTradeEnrollmentReady())
   return {ok:false,code:"AUTOMATION_ENROLLMENT_UNAVAILABLE"} as const;
  const {consent,product,symbol,maxNotional,dailyNotional}=body;
  if(consent!==true||(product!=="veto"&&product!=="helix")||
@@ -144,7 +238,7 @@ export async function readChartsSpotAutomation(ownerId:string){
  try{
   const {data,error}=await db().rpc("vc_live_read_binance_spot_automation",{p_owner_id:ownerId});
   return error?{ok:false,code:"AUTOMATION_STATUS_UNAVAILABLE"} as const:
-   {ok:true,enrollmentAvailable:chartsSpotAutomationReady(),mandate:data??null} as const;
+   {ok:true,enrollmentAvailable:chartsTradeEnrollmentReady(),mandate:data??null} as const;
  }catch{return {ok:false,code:"AUTOMATION_STATUS_UNAVAILABLE"} as const;}
 }
 export async function connectChartsExchange(args:{
@@ -358,15 +452,13 @@ export async function previewChartsPerpetual(
   markPrice:market.markPrice,fundingRate:market.fundingRate,observedAt:market.observedAt,
   settlement:market.settlement,feeSource,takerFeeBps,accountSettings};
 }
-/** Only the authenticated scheduler calls this entry. Mainnet writes need a
- * separate source-controlled certification after position/exit acceptance. */
-const PERPETUAL_EXECUTION_CERTIFIED=false;
+/** Only the authenticated scheduler calls this entry. */
 export async function tickChartsPerpetualWorker(){
  if(!available())throw Error("PERPETUAL_QUEUE_UNAVAILABLE");
  const {runPerpetualWorkerTick}=await import("./veto-charts-perpetual-worker.server.ts");
  type Job=import("./veto-charts-perpetual-worker.server.ts").PerpetualJob;
  return runPerpetualWorkerTick({
-  enabled:PERPETUAL_EXECUTION_CERTIFIED&&liveTradingHostEnabled("live"),
+  enabled:managedLiveTradingHostEnabled("futures"),
   queue:{
    async take(){
     const {data,error}=await db().rpc("vc_perp_take_job");
@@ -374,7 +466,7 @@ export async function tickChartsPerpetualWorker(){
     return (data??null) as Job|null;
    },
    async update(job,step,payload){
-    const {data,error}=await db().rpc("vc_perp_update_job",{
+    const {data,error}=await db().rpc(step==="dispatch"||step==="unsent"?"vc_perp_update_managed_job":"vc_perp_update_job",{
      p_id:job.id,p_lease:job.leaseToken,p_step:step,p_observation:payload,
     });
     if(error)throw Error("PERPETUAL_QUEUE_UPDATE_UNKNOWN");
@@ -554,7 +646,11 @@ export async function submitChartsSpotIntent(ownerId:string,accountId:string,raw
  return dispatchPreparedChartsSpot(ownerId,accountId,account,intent);
 }
 
-type BinancePilot={approvalId:string;expiresAt:number};
+type BinancePilot={approvalId:string;expiresAt:number;automation:boolean};
+const managedRejections=[
+ "BOT_CLIENT_CONSENT_REQUIRED","BOT_PLATFORM_RELEASE_REQUIRED","BOT_TRADE_PERMISSION_REQUIRED",
+ "BOT_RISK_EVIDENCE_REQUIRED","BOT_EXIT_EXCEEDS_OWNED_POSITION","BOT_RISK_LIMIT_EXCEEDED",
+];
 async function dispatchPreparedChartsSpot(
  ownerId:string,accountId:string,account:AccountRow,intent:SpotIntent,pilot?:BinancePilot,
 ){
@@ -567,7 +663,7 @@ async function dispatchPreparedChartsSpot(
   const current=await readAccount(ownerId,accountId);
   if(current&&current.status===account.status&&
      current.credential_fingerprint===account.credential_fingerprint&&
-     chartsTradingReady(account.mode)){
+     (pilot?.automation?chartsSpotAutomationReady():chartsTradingReady(account.mode))){
    const credentials=decrypt(current);
    const [fresh,rules,funds]=await Promise.all([
     fetchSpotQuote(account.venue,account.mode,intent.symbol),
@@ -597,7 +693,7 @@ async function dispatchPreparedChartsSpot(
  // is recorded as in-flight. Neither can cancel an already-sent exchange POST.
  let claim:string;
  try{
-  const result=pilot?await db().rpc("vc_live_claim_binance_spot_pilot",{
+  const result=pilot?await db().rpc(pilot.automation?"vc_live_claim_managed_spot":"vc_live_claim_binance_spot_pilot",{
    p_owner_id:ownerId,p_account_id:accountId,p_approval_id:pilot.approvalId,
    p_fingerprint:account.credential_fingerprint,p_intent:{...intent,expiresAt:pilot.expiresAt},
   }):await db().rpc("vc_live_claim_spot_dispatch",{
@@ -608,7 +704,7 @@ async function dispatchPreparedChartsSpot(
   if(result.error){
    const code=result.error.message;
    if(result.error.code!=="23514"||
-      !["AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT"].includes(code))
+      !["AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT",...managedRejections].includes(code))
     throw Error("DISPATCH_CLAIM_UNAVAILABLE");
    claim=code;
   }else claim=String(result.data??"DISPATCH_CLAIM_UNKNOWN");
@@ -619,7 +715,7 @@ async function dispatchPreparedChartsSpot(
  if(claim!=="CLAIMED"){
   if(["ACCOUNT_PAUSED_OR_NOT_APPROVED","EXCHANGE_KEY_CHANGED","SPOT_PILOT_APPROVAL_INVALID",
       "UNRESOLVED_EXCHANGE_INCIDENT","PENDING_ORDER_RECONCILIATION_REQUIRED","DAILY_LIMIT",
-      "AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT"].includes(claim)){
+      "AUTOMATION_NOT_AUTHORIZED","AUTOMATION_DAILY_LIMIT","AUTOMATION_POSITION_LIMIT",...managedRejections].includes(claim)){
    const released=await closeUnsentSpotReservation(ownerId,intent.clientOrderId);
    if(!released)return {ok:false,code:"RESERVATION_RELEASE_UNCONFIRMED",
     clientOrderId:intent.clientOrderId} as const;
@@ -641,7 +737,8 @@ async function dispatchPreparedChartsSpot(
    clientOrderId:intent.clientOrderId} as const;
  }
  try{
-  const ack=pilot?await submitClaimedBinanceSpotPilot(intent,checkedCredentials):
+  const ack=pilot?await submitClaimedBinanceSpotPilot(intent,checkedCredentials,undefined,
+   pilot.automation?"automation":"pilot"):
    await submitSpotIocLimit(intent,checkedCredentials);
   const state=ack.state==="ACCEPTED_NOT_FILLED"?"ACKNOWLEDGED":ack.state;
   const receipt=await recordState(ownerId,intent.clientOrderId,state,ack.exchangeOrderId);
@@ -691,7 +788,8 @@ async function dispatchPreparedChartsSpot(
  }
 }
 async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,approvalId:string,automation=false){
- if(!safeId(ownerId)||!safeId(accountId)||!safeId(approvalId)||!chartsTradingReady("live"))
+ if(!safeId(ownerId)||!safeId(accountId)||!safeId(approvalId)||
+    !(automation?chartsSpotAutomationReady():chartsTradingReady("live")))
   return {ok:false,code:"MAINNET_PILOT_DISABLED_OR_INVALID"} as const;
  try{
   const account=await readAccount(ownerId,accountId);
@@ -718,7 +816,7 @@ async function readApprovedBinanceSpotPilot(ownerId:string,accountId:string,appr
   const validated=assessSpotVenueRules(admission.intent,rules,Date.now());
   if(!validated.ok)return validated;
   return {ok:true,account,intent:admission.intent,expiresAt:expiry,
-   quotedBid:quote.bid,quotedAsk:quote.ask,notionalUsdt:admission.notionalUsdt} as const;
+   quotedBid:quote.bid,quotedAsk:quote.ask,notionalUsdt:admission.notionalUsdt,automation} as const;
  }catch{return {ok:false,code:"MAINNET_PILOT_PREFLIGHT_UNAVAILABLE"} as const;}
 }
 function pilotConfirmationToken(account:AccountRow,approvalId:string,intent:SpotIntent,expiresAt:number){
@@ -765,7 +863,7 @@ async function executeCheckedBinanceSpotOrder(
   if(error||data!=="RESERVED_FOR_PILOT")
    return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;
  }catch{return {ok:false,code:"SPOT_PILOT_RESERVATION_NOT_CREATED",clientOrderId:intent.clientOrderId} as const;}
- return dispatchPreparedChartsSpot(ownerId,accountId,account,intent,{approvalId,expiresAt});
+ return dispatchPreparedChartsSpot(ownerId,accountId,account,intent,{approvalId,expiresAt,automation:checked.automation});
 }
 export async function executeChartsSpotAutomationSignal(signal:Record<string,unknown>){
  if(!chartsSpotAutomationReady())return {ok:false,code:"AUTOMATION_DISABLED"} as const;

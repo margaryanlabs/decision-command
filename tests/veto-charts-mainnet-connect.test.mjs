@@ -42,7 +42,8 @@ const fixtures = {
 
 function setup({ venue = "binance", databaseRow, permissionFixture, rate = true, vault = true, race = false, status = 200, pilot, claimResult = "CLAIMED", outboundState = "ACCEPTED_NOT_FILLED",
  testnetFlag = false, testnetOwners = "", automation = false, recovery = false,
- recoveryOutcome = null, workerEnv = {}, perpetualMarket, perpetualDataEnabled = true } = {}) {
+ recoveryOutcome = null, workerEnv = {}, perpetualMarket, perpetualDataEnabled = true,
+ managed = false } = {}) {
   const scenario = fixtures[venue];
   const keys = venue === "okx" ? { ...credential, passphrase: "FixturePassphrase" } : credential;
   const calls = [];
@@ -75,6 +76,8 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
         vc_live_read_binance_spot_pilot: pilot,
         vc_live_prepare_spot_pilot_order: "RESERVED_FOR_PILOT",
         vc_live_claim_binance_spot_pilot: claimResult,
+        vc_live_claim_managed_spot: claimResult,
+        vc_live_control_bot:{code:"BOT_SAVED",run:{id:accountId,state:"DRAFT",revision:1}},
         vc_live_apply_order_observation: "UPDATED",
       };
       return { data: Object.hasOwn(pilotResult, name) ? pilotResult[name] : rate, error: null };
@@ -111,6 +114,7 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     "./veto-charts-auth.server": { vetoChartsOwnerStorageConfig: () => ({ secret: apiSecret }) },
     "../domain/veto-charts-live-policy": {
       liveSpotAutomationHostEnabled: () => automation,
+      managedLiveTradingHostEnabled: () => managed,
       liveTradingHostEnabled: (mode) => mode === "live" ? !!pilot : testnetFlag,
       admitSpotLimitOrder: (intent) => ({ ok: true, intent, notionalUsdt: 10 }),
     },
@@ -189,6 +193,25 @@ function setup({ venue = "binance", databaseRow, permissionFixture, rate = true,
     })});
   return { post, notifyWorker, calls, vaultKey, keys, operatorAccess:worker.chartsTestnetOperatorAccess };
 }
+
+test("managed config binds identity to verified login and Start requires runtime release",async()=>{
+ const draft={action:"bot-configure",accountId,market:"futures",revision:0,
+  ownerId:"99999999-9999-4999-8999-999999999999",base:"BTC",strategy:"VELOCITY",
+  capital:"100",maxNotional:"100",maxRisk:"2",maxDailyLoss:"5",maxDrawdown:"10",
+  leverage:2,stopBps:100,takeProfitBps:200,helixAccess:true};
+ const {post,calls}=setup();
+ assert.equal((await post(draft,{token:false})).status,401);
+ assert.equal((await post(draft,{origin:"https://attacker.example"})).status,403);
+ assert.equal((await post(draft)).status,200);
+ const config=calls.find(call=>call[1]==="vc_live_control_bot")[2];
+ assert.equal(config.p_owner,owner);
+ assert.equal(config.p_terms.helixAccess,false);
+ assert.ok(!Object.hasOwn(config.p_terms,"ownerId"));
+ assert.equal((await post({action:"bot-start",accountId,market:"futures",revision:1,consent:true,releaseId:owner})).status,409);
+ assert.equal((await post({action:"bot-emergency",accountId,market:"futures"})).status,200);
+ assert.equal(calls.at(-1)[2].p_operation,"emergency");
+ assert.equal(calls.filter(call=>call[0]==="POST").length,0);
+});
 
 test("only the recovery worker can close a durably proven unsent HELIX decision",async()=>{
   const {notifyWorker,calls}=setup({recovery:true,recoveryOutcome:{outcome:"NEVER_RESERVED"}});
@@ -386,8 +409,8 @@ test("only the authorized worker can send an admitted signal, without per-order 
  assert.equal((await notifyWorker({...signal,observedAt:Date.now()-60_000})).status,409);
  assert.equal((await notifyWorker(signal)).status,200);
  assert.equal((await notifyWorker(signal)).status,409);
- assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_binance_spot_pilot")
-  .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_binance_spot_pilot","POST"]);
+ assert.deepEqual(calls.filter(c=>c[0]==="POST" || c[1]==="vc_live_prepare_spot_pilot_order" || c[1]==="vc_live_claim_managed_spot")
+  .map(c=>c[0]==="POST"?"POST":c[1]),["vc_live_prepare_spot_pilot_order","vc_live_claim_managed_spot","POST"]);
 });
 
 

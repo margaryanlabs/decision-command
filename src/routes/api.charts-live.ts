@@ -7,6 +7,8 @@ import {
  limitChartsExchangeAction,chartsTestnetOperatorAccess,
  previewChartsApprovedSpotPilot,executeChartsApprovedSpotPilot,
  enrollChartsSpotAutomation,readChartsSpotAutomation,stopChartsSpotAutomation,previewChartsPerpetual,
+ controlChartsBot,readChartsBotRuns,readChartsBotReleases,
+ connectChartsBinanceFutures,verifyChartsBotTradePermission,
 } from "@/lib/veto-charts-live-execution.server";
 import type {LiveVenue,LiveMode} from "@/domain/veto-charts-live-policy";
 
@@ -25,11 +27,13 @@ const HEADERS={
 const reply=(data:object,status:number)=>Response.json(data,{status,headers:HEADERS});
 function sameOrigin(request:Request):boolean{
  const origin=request.headers.get("origin");
- if(origin&&origin!==new URL(request.url).origin)return false;
  if(request.headers.get("sec-fetch-site")==="cross-site")return false;
- return new URL(request.url).protocol==="https:"||
-  (process.env["NODE_ENV"]!=="production" &&
-   new URL(request.url).hostname==="localhost");
+ const url=new URL(request.url);
+ if(url.protocol==="https:"||process.env["NODE_ENV"]!=="production"&&url.hostname==="localhost")
+  return !origin||origin===url.origin;
+ return url.protocol==="http:"&&process.env["RENDER_SERVICE_ID"]==="srv-dbqctpl6e07s73eri20g"&&
+  ["vetointelligence.com","veto-charts-live.onrender.com"].includes(url.host)&&
+  origin==="https://"+url.host&&request.headers.get("x-forwarded-proto")==="https";
 }
 async function readSmallBody(request:Request){
  if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
@@ -63,7 +67,16 @@ export const Route=createFileRoute("/api/charts-live")({
    const owner=await ownerId(request);
    if(owner.unavailable)return reply({ok:false,code:"AUTH_UNAVAILABLE"},503);
    if(!owner.id)return reply({ok:false,code:"AUTH_REQUIRED"},401);
-   if(new URL(request.url).searchParams.get("view")==="automation"){
+   const search=new URL(request.url).searchParams;
+   if(search.get("view")==="bots"){
+    const result=await readChartsBotRuns(owner.id);
+    return reply(result,result.ok?200:503);
+   }
+   if(search.get("view")==="bot-releases"){
+    const result=await readChartsBotReleases(owner.id,search.get("accountId"),search.get("market"));
+    return reply(result,result.ok?200:503);
+   }
+   if(search.get("view")==="automation"){
     const result=await readChartsSpotAutomation(owner.id);
     return reply(result,result.ok?200:503);
    }
@@ -81,7 +94,8 @@ export const Route=createFileRoute("/api/charts-live")({
    // Persistent owner-scoped throttles are REQUIRED for every action that
    // validates a key, fetches quotes or interacts with exchange orders.
    // Pause and revoke remain available even if limits are exhausted.
-   const throttleAction=action==="connect-mainnet-readonly"||action==="enroll-spot-automation"?"connect":
+   const throttleAction=typeof action==="string"&&
+    ["connect-mainnet-readonly","enroll-spot-automation","connect-binance-futures-trade","verify-bot-trade-permission"].includes(action)?"connect":
     action==="preview-perpetual"?"quote":action==="preview-mainnet-pilot"?"preview":action==="execute-mainnet-pilot"?"submit":action;
    if(typeof throttleAction==="string"&&
       ["connect","quote","balance","preview","submit","reconcile"].includes(throttleAction)){
@@ -89,6 +103,14 @@ export const Route=createFileRoute("/api/charts-live")({
     if(allowed!=="ALLOW")return reply({ok:false,
      code:allowed==="RATE_LIMIT"?"RATE_LIMITED":"RATE_LIMIT_UNAVAILABLE"},
      allowed==="RATE_LIMIT"?429:503);
+   }
+   if(typeof action==="string"&&["bot-configure","bot-start","bot-pause","bot-stop","bot-emergency","bot-reset-emergency"].includes(action)){
+    const result=await controlChartsBot(owner.id,action.slice(4),body);
+    return reply(result,result.ok?200:result.code==="BOT_STORAGE_UNAVAILABLE"?503:409);
+   }
+   if(action==="verify-bot-trade-permission"){
+    const result=await verifyChartsBotTradePermission(owner.id,body["accountId"],body["market"]);
+    return reply(result,result.ok?200:422);
    }
    if(action==="connect-mainnet-readonly"){
     const venue=body["venue"],uid=body["accountUid"],key=body["apiKey"],
@@ -108,14 +130,17 @@ export const Route=createFileRoute("/api/charts-live")({
      ["INVALID_INPUT","READ_ONLY_PERMISSION_REQUIRED","ACCOUNT_ID_MISMATCH"].includes(result.code)?422:503;
     return reply(result,status);
    }
-   if(action==="enroll-spot-automation"){
+   if(action==="enroll-spot-automation"||action==="connect-binance-futures-trade"){
     const {venue,accountUid,apiKey,apiSecret}=body;
     if(venue!=="binance"||typeof accountUid!=="string"||typeof apiKey!=="string"||
        typeof apiSecret!=="string"||!/^[!-~]{8,255}$/.test(apiKey)||!/^[!-~]{8,255}$/.test(apiSecret))
      return reply({ok:false,code:"INVALID_CREDENTIALS"},400);
-    const result=await enrollChartsSpotAutomation(owner.id,{
+    const credentials={
      apiKey,apiSecret,expectedAccountUid:accountUid,
-    },body);
+    };
+    const result=action==="enroll-spot-automation"
+     ?await enrollChartsSpotAutomation(owner.id,credentials,body)
+     :await connectChartsBinanceFutures(owner.id,credentials);
     return reply(result,result.ok?201:result.code==="MAINNET_CONNECTION_EXISTS"?409:
      result.code==="AUTOMATION_ENROLLMENT_UNAVAILABLE"?503:422);
    }
