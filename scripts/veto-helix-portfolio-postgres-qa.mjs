@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { packageHelixPaperStorage, paperBaseline } from "./package-veto-helix-paper-storage.mjs";
 
 const bin = process.env.VETO_QA_POSTGRES_BIN;
 assert.ok(bin, "Set VETO_QA_POSTGRES_BIN to the directory containing initdb and postgres");
@@ -21,8 +22,8 @@ let processExit;
 let server;
 let log = "";
 
-const connect = async () => {
-  const client = new Client({ host: "127.0.0.1", port, database: "postgres", user: "veto_qa", password,
+const connect = async (databaseName = "postgres") => {
+  const client = new Client({ host: "127.0.0.1", port, database: databaseName, user: "veto_qa", password,
     statement_timeout: 10_000, connectionTimeoutMillis: 2000 });
   await client.connect();
   clients.push(client);
@@ -96,6 +97,139 @@ const runState = async (db, run) =>
 const commit = async (db, args) => (await read(db, "select public.vc_helix_paper_commit($1,$2,$3,$4,$5,$6,$7) as outcome", args)).outcome.state;
 const ticks = async (db, run) => (await read(db, "select count(*)::int as count from public.vc_helix_paper_ticks where run_id=$1", [run])).count;
 
+const supabaseFixture = `create schema auth;
+  create table auth.users(id uuid primary key, email text, aud text, role text, email_confirmed_at timestamptz,
+    is_anonymous boolean not null default false);
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+  grant usage on schema auth to authenticated, service_role;
+  grant select on auth.users to service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`;
+
+async function verifyBillingDelivery(clusterAdmin) {
+  await clusterAdmin.query("create database helix_delivery");
+  const admin = await connect("helix_delivery");
+  await admin.query(supabaseFixture);
+  await admin.query(`create table public.vc_entitlements(user_id uuid primary key references auth.users(id),
+    tier text not null, active_until timestamptz, updated_at timestamptz not null default now());`);
+  for (const file of [
+    "supabase/charts-migrations/20261112172617_vc_charts_one_time_billing_atomic_foundation.sql",
+    "supabase/charts-migrations/20261112173647_vc_billing_refund_revoke_without_date_constraint_violation.sql",
+    "docs/sql/V207_HELIX_149_BILLING_REVIEW.sql",
+    "supabase/charts-migrations/20261120113000_vc_helix_launch_capacity.sql",
+    "supabase/charts-migrations/20261120114000_vc_helix_checkout_readiness.sql",
+  ]) {
+    await admin.query(await readFile(new URL(`../${file}`, import.meta.url), "utf8"));
+  }
+  const rollout = await packageHelixPaperStorage();
+  await admin.query(rollout);
+  await assert.rejects(admin.query(rollout), /HELIX_PAPER_SCHEMA_ALREADY_PRESENT/);
+  await admin.query("rollback");
+  assert.deepEqual(await read(admin, "select enabled from public.vc_helix_qa_pilot_gate"), { enabled: false });
+  const worker = await connect("helix_delivery");
+  await worker.query("set role service_role");
+  assert.deepEqual(await read(worker, "select public.vc_helix_paper_worker_list() as runs"), { runs: [] });
+  console.log("PASS exact storage rollout installs atomically with an empty, disabled pilot");
+
+  const owner = randomUUID(), other = randomUUID();
+  await admin.query("insert into auth.users(id) values ($1),($2)", [owner, other]);
+  const buyer = await connect("helix_delivery");
+  await buyer.query("set role authenticated");
+  await buyer.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
+  const intruder = await connect("helix_delivery");
+  await intruder.query("set role authenticated");
+  await intruder.query("select set_config('request.jwt.claim.sub',$1,false)", [other]);
+  const anonymous = await connect("helix_delivery");
+  await anonymous.query("set role anon");
+  await assert.rejects(anonymous.query("select * from public.vc_helix_paper_runs"), { code: "42501" });
+  const access = async (client) => (await read(client, "select public.vc_helix_has_paper_access() as allowed")).allowed;
+  const pay = async (id, paymentId, plan, cents) => {
+    const order = `vc_${plan.toLowerCase()}_monthly_${randomUUID()}`;
+    await worker.query(`insert into public.vc_billing_orders
+      (order_id,user_id,plan_code,billing_cycle,price_usd_cents,pay_currency,provider_payment_id,status)
+      values ($1,$2,$3,'monthly',$4,'usdttrc20',$5,'waiting')`, [order, id, plan, cents, paymentId]);
+    return order;
+  };
+  const settle = (order, paymentId, state, digest) => read(worker,
+    "select public.vc_billing_commit_verified_payment($1,$2,$3,$4) as result", [order, paymentId, state, digest.repeat(64)]);
+  assert.equal(await access(buyer), false);
+  await assertDenied(seedRun(worker, owner, "BTC"), "23514", "HELIX_PAPER_MEMBERSHIP_REQUIRED");
+  await assert.rejects(buyer.query("insert into public.vc_helix_paper_risk_drafts(owner_user_id) values ($1)", [owner]),
+    { code: "42501" });
+  const order = await pay(owner, "1490001", "HELIX", 14900);
+  await settle(order, "1490001", "partially_paid", "a");
+  assert.equal(await access(buyer), false);
+  assert.equal((await settle(order, "1490001", "finished", "b")).result.activated, true);
+  assert.equal((await settle(order, "1490001", "finished", "b")).result.activated, false);
+  assert.equal(await access(buyer), true);
+  const wrongPlan = await pay(other, "490001", "PRO", 4900);
+  assert.equal((await settle(wrongPlan, "490001", "finished", "c")).result.activated, true);
+  assert.equal(await access(intruder), false);
+
+  await buyer.query("insert into public.vc_helix_paper_risk_drafts(owner_user_id) values ($1)", [owner]);
+  const run = await seedRun(worker, owner, "BTC");
+  await admin.query("update public.vc_helix_qa_pilot_gate set enabled=true");
+  await admin.query(`insert into public.vc_helix_qa_pilot_invites
+    (owner_user_id, operator_label, expires_at, status, consumed_at, run_id)
+    values ($1,'isolated test',now()+interval '1 hour','CONSUMED',now(),$2)`, [owner, run]);
+  await admin.query(`insert into vc_helix_private.paper_portfolio_budgets
+    (owner_user_id,entries_enabled,max_open_positions,max_allocated_usd,max_modeled_stop_risk_usd)
+    values ($1,true,1,300,4)`, [owner]);
+  await admin.query("update public.vc_billing_memberships set status='cancel_at_period_end' where user_id=$1", [owner]);
+  assert.equal(await access(buyer), true);
+  assert.equal(await commit(worker, receipt(run, "OPEN", await runState(worker, run))), "RECORDED");
+  await assertDenied(worker.query("update public.vc_helix_paper_risk_snapshots set run_id=run_id where run_id=$1", [run]),
+    "23514", "HELIX_RISK_SNAPSHOT_IMMUTABLE");
+  await assert.rejects(worker.query("delete from public.vc_helix_paper_risk_snapshots where run_id=$1", [run]),
+    { code: "42501" });
+  for (const relation of ["vc_helix_paper_runs", "vc_helix_paper_ticks", "vc_helix_paper_risk_drafts", "vc_helix_paper_risk_snapshots"]) {
+    assert.equal((await buyer.query(`select 1 from public.${relation}`)).rowCount, 1, relation);
+    assert.equal((await intruder.query(`select 1 from public.${relation}`)).rowCount, 0, relation);
+  }
+  const secondOrder = await pay(other, "1490002", "HELIX", 14900);
+  await admin.query(`update public.vc_billing_memberships
+      set active_from=now()-interval '2 days', active_until=now()-interval '1 day' where user_id=$1`, [other]);
+  await settle(secondOrder, "1490002", "finished", "d");
+  assert.equal(await access(intruder), true);
+  assert.equal((await intruder.query("select id from public.vc_helix_paper_runs where id=$1", [run])).rowCount, 0);
+  await assert.rejects(intruder.query("insert into public.vc_helix_paper_risk_drafts(owner_user_id) values ($1)", [owner]),
+    { code: "42501" });
+  console.log("PASS settlement unlocks Paper history and risk settings for the exact paid owner only");
+
+  assert.equal((await settle(order, "1490001", "refunded", "e")).result.revoked, true);
+  assert.equal(await access(buyer), false);
+  assert.equal((await buyer.query("select run_id from public.vc_helix_paper_ticks")).rowCount, 0);
+  assert.equal((await buyer.query("update public.vc_helix_paper_risk_drafts set mode='DYNAMIC'")).rowCount, 0);
+  await assertDenied(seedRun(worker, owner, "ETH"), "23514", "HELIX_PAPER_MEMBERSHIP_REQUIRED");
+  assert.equal(await commit(worker, receipt(run, "CLOSE", await runState(worker, run))), "RECORDED");
+  await assertDenied(commit(worker, receipt(run, "OPEN", await runState(worker, run))),
+    "23514", "HELIX_PAPER_MEMBERSHIP_REQUIRED");
+  assert.equal(await ticks(worker, run), 2);
+  console.log("PASS a refund immediately revokes buyer access and new entries while permitting protective closure");
+
+  const otherRun = await seedRun(worker, other, "ETH");
+  const refund = await connect("helix_delivery");
+  await refund.query("set role service_role");
+  await admin.query(`insert into public.vc_helix_qa_pilot_invites
+    (owner_user_id, operator_label, expires_at, status, consumed_at, run_id)
+    values ($1,'isolated test',now()+interval '1 hour','CONSUMED',now(),$2)`, [other, otherRun]);
+  await admin.query(`insert into vc_helix_private.paper_portfolio_budgets
+    (owner_user_id,entries_enabled,max_open_positions,max_allocated_usd,max_modeled_stop_risk_usd)
+    values ($1,true,1,300,4)`, [other]);
+  const concurrentOpen = receipt(otherRun, "OPEN", await runState(worker, otherRun));
+  await refund.query("begin");
+  await refund.query("select public.vc_billing_commit_verified_payment($1,$2,'refunded',$3)",
+    [secondOrder, "1490002", "f".repeat(64)]);
+  const attempted = assertDenied(commit(worker, concurrentOpen), "23514", "HELIX_PAPER_MEMBERSHIP_REQUIRED");
+  await lockReached(admin, worker, refund);
+  await refund.query("commit");
+  await attempted;
+  assert.equal(await ticks(worker, otherRun), 0);
+  console.log("PASS a Paper entry racing a refund rolls back its uncommitted receipt");
+}
+
 try {
   const pwfile = path.join(root, "password");
   await writeFile(pwfile, password + "\n", { mode: 0o600 });
@@ -112,24 +246,8 @@ try {
   await admin.query(`create role anon nologin;
     create role authenticated nologin;
     create role service_role nologin bypassrls;
-    create schema auth;
-    create table auth.users(id uuid primary key, email text, aud text, role text, email_confirmed_at timestamptz,
-      is_anonymous boolean not null default false);
-    create function auth.uid() returns uuid language sql stable as $$
-      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
-    grant usage on schema auth to authenticated, service_role;
-    grant select on auth.users to service_role;
-    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
-  for (const file of [
-    "qa-migration-20261115115126.sql",
-    "qa-financial-invariants-v2-20261115124105.sql",
-    "qa-operator-pilot-v3.sql", "qa-worker-admission-v4.sql", "qa-funding-ledger-v5.sql",
-    "qa-funding-idempotence-v6.sql", "qa-chain-integrity-v7.sql", "qa-chain-run-head-v8.sql",
-    "qa-risk-drafts-v9.sql", "qa-bound-risk-mandate-v10.sql", "qa-risk-draft-stamp-v11.sql",
-    "qa-risk-accounting-head-v12.sql", "qa-null-safe-protocol-v12.sql", "qa-risk-accounting-open-equity-v13.sql",
-    "qa-independent-tick-protocol-trigger-v14.sql", "qa-exact-paper-idempotence-v14.sql",
-  ]) {
+    ${supabaseFixture}`);
+  for (const file of paperBaseline) {
     try {
       await admin.query(await sql(file));
     } catch (error) {
@@ -259,6 +377,7 @@ try {
   await second.query("rollback");
   await assertDenied(commit(second, staleEntry), "23514", "HELIX_PORTFOLIO_BUDGET_EXCEEDED");
   console.log("PASS repeatable-read snapshot aborts instead of admitting stale exposure");
+  await verifyBillingDelivery(admin);
 } finally {
   await Promise.allSettled(clients.map((client) => client.end()));
   if (server) {
