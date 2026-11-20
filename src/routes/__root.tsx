@@ -199,6 +199,7 @@ function RootComponent() {
     if (nextHref !== current.href) router.history.replace(nextHref, { ...current.state, vetoPlatformMenu: false });
   }
   useEffect(() => installLightContrastGuard("data-veto-appearance"), []);
+  if (telegramSurface) return <Outlet />;
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider urlLocale={urlLocale === "hy" ? "en" : urlLocale} documentLocale={urlLocale}
@@ -211,10 +212,10 @@ function RootComponent() {
             <PublicNav />
           </div>
         ) : null}
-        {chartsProductSite&&!telegramSurface?<VetoChartsGlobalNav/>:null}
+        {chartsProductSite?<VetoChartsGlobalNav/>:null}
         <Outlet />
         {publicSurface && pathname !== "/veto-charts" ? <VetoChartsPublicFooter/> : null}
-        {!chartsProductSite&&!telegramSurface?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
+        {!chartsProductSite?<div className="veto-appearance-fallback"><VetoAppearanceToggle /></div>:null}
         <Toaster position="bottom-right" />
         </ActiveAssetProvider>
       </I18nProvider>
