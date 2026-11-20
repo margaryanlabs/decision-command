@@ -140,7 +140,7 @@ test("V193 account has a real exchange entry in both desktop and mobile and link
  const account=readFileSync(new URL("../src/components/charts/veto-charts-account.tsx",import.meta.url),"utf8");
  assert.match(account,/\{id:"exchange", en:"Exchanges"/);
  assert.match(account,/workspaceSections\.map\(\(\{id, en, ru: label, Icon\}\).*<button/);
- assert.match(account,/vi-member-select[\s\S]*?workspaceSections\.map\([\s\S]*?<option/);
+ assert.match(account,/<details className="vi-member-select"[\s\S]*?workspaceSections\.map\([\s\S]*?<button/);
  assert.match(account,/tab==="exchange"/);
  assert.match(account,/VetoChartsLiveTradingLab key={member.user.id}/);
  assert.match(account,/onOpenPaper={\(\)=>setTab\("bots"\)}/);
