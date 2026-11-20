@@ -170,6 +170,10 @@ export function VetoDecisionEvidenceChain({symbol,market,chart,pulse,cvd,ru,enab
     </Suspense>}
     <div className="v56-chain-footer">
       <span>{chain.sourceCount}/3 {ru?"независимых наблюдения":"independent receipts"}</span>
+      {eligible && ["BTC", "ETH", "SOL"].includes(symbol) &&
+        <a href={ru ? "/market-research?lang=ru" : "/market-research?lang=en"}>
+          {ru ? "Журнал Paper" : "Paper journal"}
+        </a>}
       <button type="button" onClick={refresh} disabled={!eligible||loading}
         aria-label={ru?"Обновить проверку конвейера VETO":"Refresh VETO pipeline verification"}>
         {ru?"Перепроверить":"Recheck"}
