@@ -54,7 +54,9 @@ import { Route as RiskCheckRouteImport } from './routes/risk-check'
 import { Route as RiskDisclosureRouteImport } from './routes/risk-disclosure'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SystemStatusRouteImport } from './routes/system-status'
+import { Route as TelegramRouteImport } from './routes/telegram'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TonconnectManifestDotjsonRouteImport } from './routes/tonconnect-manifest[.]json'
 import { Route as VetoAiRouteImport } from './routes/veto-ai'
 import { Route as VetoChartsRouteImport } from './routes/veto-charts'
 import { Route as WhyVetoRouteImport } from './routes/why-veto'
@@ -123,6 +125,8 @@ import { Route as ApiFrontierProvenanceRouteImport } from './routes/api.frontier
 import { Route as ApiVetoPublicPipelineHealthRouteImport } from './routes/api.veto-public-pipeline-health'
 import { Route as ApiVetoPublicReadoutRouteImport } from './routes/api.veto-public-readout'
 import { Route as ApiVetoSynapseRouteImport } from './routes/api.veto-synapse'
+import { Route as ApiVetoTelegramRouteImport } from './routes/api.veto-telegram'
+import { Route as ApiVetoTelegramWebhookRouteImport } from './routes/api.veto-telegram-webhook'
 import { Route as CommunityModerationRouteImport } from './routes/community.moderation'
 import { Route as FrontierE1bRouteImport } from './routes/frontier_.e1b'
 import { Route as FrontierE2cRouteImport } from './routes/frontier_.e2c'
@@ -373,11 +377,22 @@ const SystemStatusRoute = SystemStatusRouteImport.update({
   path: '/system-status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TelegramRoute = TelegramRouteImport.update({
+  id: '/telegram',
+  path: '/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TonconnectManifestDotjsonRoute =
+  TonconnectManifestDotjsonRouteImport.update({
+    id: '/tonconnect-manifest.json',
+    path: '/tonconnect-manifest.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const VetoAiRoute = VetoAiRouteImport.update({
   id: '/veto-ai',
   path: '/veto-ai',
@@ -723,6 +738,16 @@ const ApiVetoSynapseRoute = ApiVetoSynapseRouteImport.update({
   path: '/api/veto-synapse',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVetoTelegramRoute = ApiVetoTelegramRouteImport.update({
+  id: '/api/veto-telegram',
+  path: '/api/veto-telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVetoTelegramWebhookRoute = ApiVetoTelegramWebhookRouteImport.update({
+  id: '/api/veto-telegram-webhook',
+  path: '/api/veto-telegram-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunityModerationRoute = CommunityModerationRouteImport.update({
   id: '/moderation',
   path: '/moderation',
@@ -898,7 +923,9 @@ export interface FileRoutesByFullPath {
   '/risk-disclosure': typeof RiskDisclosureRoute
   '/support': typeof SupportRoute
   '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
   '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/veto-ai': typeof VetoAiRoute
   '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
@@ -967,6 +994,8 @@ export interface FileRoutesByFullPath {
   '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
   '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
   '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
   '/community/moderation': typeof CommunityModerationRoute
   '/frontier/e1b': typeof FrontierE1bRoute
   '/frontier/e2c': typeof FrontierE2cRoute
@@ -1038,7 +1067,9 @@ export interface FileRoutesByTo {
   '/risk-disclosure': typeof RiskDisclosureRoute
   '/support': typeof SupportRoute
   '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
   '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/veto-ai': typeof VetoAiRoute
   '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
@@ -1107,6 +1138,8 @@ export interface FileRoutesByTo {
   '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
   '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
   '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
   '/community/moderation': typeof CommunityModerationRoute
   '/frontier/e1b': typeof FrontierE1bRoute
   '/frontier/e2c': typeof FrontierE2cRoute
@@ -1180,7 +1213,9 @@ export interface FileRoutesById {
   '/risk-disclosure': typeof RiskDisclosureRoute
   '/support': typeof SupportRoute
   '/system-status': typeof SystemStatusRoute
+  '/telegram': typeof TelegramRoute
   '/terms': typeof TermsRoute
+  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/veto-ai': typeof VetoAiRoute
   '/veto-charts': typeof VetoChartsRoute
   '/why-veto': typeof WhyVetoRoute
@@ -1249,6 +1284,8 @@ export interface FileRoutesById {
   '/api/veto-public-pipeline-health': typeof ApiVetoPublicPipelineHealthRoute
   '/api/veto-public-readout': typeof ApiVetoPublicReadoutRoute
   '/api/veto-synapse': typeof ApiVetoSynapseRoute
+  '/api/veto-telegram': typeof ApiVetoTelegramRoute
+  '/api/veto-telegram-webhook': typeof ApiVetoTelegramWebhookRoute
   '/community/moderation': typeof CommunityModerationRoute
   '/frontier_/e1b': typeof FrontierE1bRoute
   '/frontier_/e2c': typeof FrontierE2cRoute
@@ -1322,7 +1359,9 @@ export interface FileRouteTypes {
     | '/risk-disclosure'
     | '/support'
     | '/system-status'
+    | '/telegram'
     | '/terms'
+    | '/tonconnect-manifest.json'
     | '/veto-ai'
     | '/veto-charts'
     | '/why-veto'
@@ -1391,6 +1430,8 @@ export interface FileRouteTypes {
     | '/api/veto-public-pipeline-health'
     | '/api/veto-public-readout'
     | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
     | '/community/moderation'
     | '/frontier/e1b'
     | '/frontier/e2c'
@@ -1462,7 +1503,9 @@ export interface FileRouteTypes {
     | '/risk-disclosure'
     | '/support'
     | '/system-status'
+    | '/telegram'
     | '/terms'
+    | '/tonconnect-manifest.json'
     | '/veto-ai'
     | '/veto-charts'
     | '/why-veto'
@@ -1531,6 +1574,8 @@ export interface FileRouteTypes {
     | '/api/veto-public-pipeline-health'
     | '/api/veto-public-readout'
     | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
     | '/community/moderation'
     | '/frontier/e1b'
     | '/frontier/e2c'
@@ -1603,7 +1648,9 @@ export interface FileRouteTypes {
     | '/risk-disclosure'
     | '/support'
     | '/system-status'
+    | '/telegram'
     | '/terms'
+    | '/tonconnect-manifest.json'
     | '/veto-ai'
     | '/veto-charts'
     | '/why-veto'
@@ -1672,6 +1719,8 @@ export interface FileRouteTypes {
     | '/api/veto-public-pipeline-health'
     | '/api/veto-public-readout'
     | '/api/veto-synapse'
+    | '/api/veto-telegram'
+    | '/api/veto-telegram-webhook'
     | '/community/moderation'
     | '/frontier_/e1b'
     | '/frontier_/e2c'
@@ -1745,7 +1794,9 @@ export interface RootRouteChildren {
   RiskDisclosureRoute: typeof RiskDisclosureRoute
   SupportRoute: typeof SupportRoute
   SystemStatusRoute: typeof SystemStatusRoute
+  TelegramRoute: typeof TelegramRoute
   TermsRoute: typeof TermsRoute
+  TonconnectManifestDotjsonRoute: typeof TonconnectManifestDotjsonRoute
   VetoAiRoute: typeof VetoAiRoute
   VetoChartsRoute: typeof VetoChartsRoute
   WhyVetoRoute: typeof WhyVetoRoute
@@ -1770,6 +1821,8 @@ export interface RootRouteChildren {
   ApiVetoPublicPipelineHealthRoute: typeof ApiVetoPublicPipelineHealthRoute
   ApiVetoPublicReadoutRoute: typeof ApiVetoPublicReadoutRoute
   ApiVetoSynapseRoute: typeof ApiVetoSynapseRoute
+  ApiVetoTelegramRoute: typeof ApiVetoTelegramRoute
+  ApiVetoTelegramWebhookRoute: typeof ApiVetoTelegramWebhookRoute
   FrontierE1bRoute: typeof FrontierE1bRoute
   FrontierE2cRoute: typeof FrontierE2cRoute
   FrontierE2dRoute: typeof FrontierE2dRoute
@@ -2106,11 +2159,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SystemStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/telegram': {
+      id: '/telegram'
+      path: '/telegram'
+      fullPath: '/telegram'
+      preLoaderRoute: typeof TelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tonconnect-manifest.json': {
+      id: '/tonconnect-manifest.json'
+      path: '/tonconnect-manifest.json'
+      fullPath: '/tonconnect-manifest.json'
+      preLoaderRoute: typeof TonconnectManifestDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/veto-ai': {
@@ -2589,6 +2656,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVetoSynapseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/veto-telegram': {
+      id: '/api/veto-telegram'
+      path: '/api/veto-telegram'
+      fullPath: '/api/veto-telegram'
+      preLoaderRoute: typeof ApiVetoTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/veto-telegram-webhook': {
+      id: '/api/veto-telegram-webhook'
+      path: '/api/veto-telegram-webhook'
+      fullPath: '/api/veto-telegram-webhook'
+      preLoaderRoute: typeof ApiVetoTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/community/moderation': {
       id: '/community/moderation'
       path: '/moderation'
@@ -2952,7 +3033,9 @@ const rootRouteChildren: RootRouteChildren = {
   RiskDisclosureRoute: RiskDisclosureRoute,
   SupportRoute: SupportRoute,
   SystemStatusRoute: SystemStatusRoute,
+  TelegramRoute: TelegramRoute,
   TermsRoute: TermsRoute,
+  TonconnectManifestDotjsonRoute: TonconnectManifestDotjsonRoute,
   VetoAiRoute: VetoAiRoute,
   VetoChartsRoute: VetoChartsRoute,
   WhyVetoRoute: WhyVetoRoute,
@@ -2977,6 +3060,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVetoPublicPipelineHealthRoute: ApiVetoPublicPipelineHealthRoute,
   ApiVetoPublicReadoutRoute: ApiVetoPublicReadoutRoute,
   ApiVetoSynapseRoute: ApiVetoSynapseRoute,
+  ApiVetoTelegramRoute: ApiVetoTelegramRoute,
+  ApiVetoTelegramWebhookRoute: ApiVetoTelegramWebhookRoute,
   FrontierE1bRoute: FrontierE1bRoute,
   FrontierE2cRoute: FrontierE2cRoute,
   FrontierE2dRoute: FrontierE2dRoute,

@@ -1,3 +1,4 @@
+import {readVerifiedChartsBillingSnapshot} from "@/domain/veto-charts-billing-readout";
 import { resolveChartsOwnerTier } from "@/domain/veto-charts-tier-access";
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {Link} from "@tanstack/react-router";
@@ -202,7 +203,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
     if(upsertError)throw upsertError;
-    const [profile,watchlist,entitlement,billing]=await Promise.all([
+    const serverMembership=(async()=>{
+      try {
+        const session=(await client.auth.getSession()).data.session;
+        if(session?.user.id!==user.id)return null;
+        const result=await fetch("/api/vc-billing/membership",{cache:"no-store",signal:AbortSignal.timeout(5000),
+          headers:{Authorization:"Bearer "+session.access_token}});
+        return result.ok?readVerifiedChartsBillingSnapshot(await result.json()):null;
+      } catch {return null;}
+    })();
+    const [profile,watchlist,entitlement,billing,server]=await Promise.all([
       client.from("vc_profiles").select("display_name,locale").eq("user_id",user.id).single(),
       client.from("vc_watchlist").select("symbol").eq("user_id",user.id).order("created_at",{ascending:false}),
       client.from("vc_entitlements").select("user_id,tier,active_until").eq("user_id",user.id).maybeSingle(),
@@ -211,6 +221,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       client.from("vc_billing_memberships")
         .select("user_id,plan_code,status,active_from,active_until")
         .eq("user_id",user.id).maybeSingle(),
+      serverMembership,
     ]);
     if(profile.error)throw profile.error;
     if(watchlist.error)throw watchlist.error;
@@ -222,14 +233,16 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         user.id,verified.error?null:verified.data.user?.id??null))return;
     const preferences=profile.data;
     const displayName=preferences?.display_name??"";
+    const stars=server?.membership?.cycle==="stars"?server.membership:null;
     const plan=billing.error?"FREE":resolveChartsOwnerTier(user.id,billing.data,entitlement.data);
+    const effectivePlan=stars?.tier==="PLUS"||stars?.tier==="PRO"?stars.tier:plan;
     const activeMembership=plan!=="FREE"&&billing.data?.user_id===user.id?billing.data:null;
-    const activeUntil=plan==="FREE"?null:activeMembership?.active_until??entitlement.data?.active_until??null;
+    const activeUntil=effectivePlan==="FREE"?null:stars?.activeUntil??activeMembership?.active_until??entitlement.data?.active_until??null;
     setMember({
       user,displayName,locale:preferences?.locale==="en"?"en":"ru",
       favorites:(watchlist.data??[]).map(entry=>entry.symbol),
       // Informational badge, using the same policy as server feature gates.
-      plan,
+      plan:effectivePlan,
       activeUntil:activeUntil&&Number.isFinite(Date.parse(activeUntil))?activeUntil:null,
       helix:activeMembership?.plan_code==="HELIX",
     });

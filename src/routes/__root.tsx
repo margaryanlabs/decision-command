@@ -187,6 +187,7 @@ function RootComponent() {
   const router = useRouter();
   const publicSurface = chartsProductSite && publicPage(pathname);
   const landing = pathname === "/";
+  const telegramSurface = /^\/telegram\/?$/.test(pathname);
   function changeUrlLocale(locale: Locale) {
     if (!chartsProductSite) return;
     const current = router.history.location;
@@ -198,6 +199,7 @@ function RootComponent() {
     if (nextHref !== current.href) router.history.replace(nextHref, { ...current.state, vetoPlatformMenu: false });
   }
   useEffect(() => installLightContrastGuard("data-veto-appearance"), []);
+  if (telegramSurface) return <Outlet />;
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider urlLocale={urlLocale === "hy" ? "en" : urlLocale} documentLocale={urlLocale}

@@ -1,3 +1,4 @@
+import {preferChartsStarsAccess,readChartsStarsAccess} from "./veto-charts-stars-access.server.ts";
 /**
  * VETO Charts billing backend. Completely isolated from institutional VETO.
  *
@@ -265,11 +266,17 @@ export async function chartsAccountSnapshot(userId:string){
  const legacy=await client.from("vc_entitlements")
    .select("user_id,tier,active_until,updated_at").eq("user_id",userId).maybeSingle();
  if(legacy.error)throw Error("LEGACY_MEMBERSHIP_UNAVAILABLE");
- const tier=resolveChartsOwnerTier(userId,membership,legacy.data);
+ const stars=await readChartsStarsAccess(client,userId);
+ const webTier=resolveChartsOwnerTier(userId,membership,legacy.data);
+ const starsChosen=preferChartsStarsAccess(webTier,membership?.active_until??legacy.data?.active_until,stars);
+ const tier=starsChosen&&stars?stars.plan_code:webTier;
  const active=membership!==null&&tier!=="FREE";
  const legacyActive=membership===null&&tier==="PRO";
  return {tier, active:tier!=="FREE",
-   membership:active&&membership?{
+   membership:starsChosen&&stars?{
+    tier:stars.plan_code,cycle:"stars",status:stars.status,activeFrom:stars.active_from,activeUntil:stars.active_until,
+    cancelAtPeriodEnd:stars.status==="cancel_at_period_end",
+   }:active&&membership?{
     tier:membership.plan_code,cycle:membership.billing_cycle,
     status:membership.status,
     activeFrom:membership.active_from,activeUntil:membership.active_until,
@@ -282,7 +289,7 @@ export async function chartsAccountSnapshot(userId:string){
    }:null,
    orders:orders.data??[],notifications:notices.data??[],
    pendingPayableOrderId:payable.data?.[0]?.order_id??null,
-   recurring:false};
+   recurring:starsChosen&&stars?.status==="active"};
 }
 async function getOwnOrder(userId:string,orderId:string){
  if(!/^vc_(plus|pro|research|helix)_(monthly|annual)_[0-9a-f-]{36}$/i.test(orderId))
@@ -375,6 +382,7 @@ export async function beginChartsPayment(input:{
    ...(publicCheckout?{billing_policy_revision:CHARTS_BILLING_POLICY_REVISION,buyer_country:input.buyerCountry}:{}),
   }).select("*").single();
  if(created.error){
+  if(created.error.message==="STARS_MEMBERSHIP_ACTIVE")throw Error("STARS_MEMBERSHIP_ACTIVE");
   if(created.error.code==="P0001"&&created.error.message==="HELIX_COHORT_FULL")
    throw Error("HELIX_COHORT_FULL");
   if(created.error.code==="23505")throw Error("CHECKOUT_ALREADY_IN_PROGRESS");

@@ -61,6 +61,7 @@ export function safeAuthReturn(pathname:string,search:string):string{
    if(target.origin==="https://veto.local"){
     if(isChartsAccountPath(target.pathname))
      return accountHref(readAccountTab(target.search),readAccountRun(target.search),readBotMode(target.search));
+    if (target.pathname === "/telegram" && target.search === "?view=link") return "/telegram?view=link";
     if (target.pathname === "/support" && target.search === "?view=requests") return "/support?view=requests";
     if(target.pathname==="/billing"){
      const invoice=readChartsInvoiceId(target.search);

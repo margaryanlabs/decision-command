@@ -11,7 +11,7 @@ export function billingFailure(error:unknown){
   "BILLING_POLICY_ACCEPTANCE_REQUIRED","BUYER_COUNTRY_NOT_AVAILABLE"]);
  const conflict=new Set(["CHECKOUT_ALREADY_IN_PROGRESS","CHANGE_PLAN_AFTER_EXPIRY",
   "RENEWAL_NOT_DUE","RENEWAL_PREFERENCE_PAUSED","EXISTING_PRO_ACCESS","RESEARCH_NOT_LAUNCHED","HELIX_COHORT_FULL",
-  "RECONCILIATION_TOO_SOON","ORDER_NOT_BOUND"]);
+  "RECONCILIATION_TOO_SOON","ORDER_NOT_BOUND","STARS_MEMBERSHIP_ACTIVE"]);
  if(bad.has(code))return billingJSON({ok:false,code},400);
  if(code==="ORDER_NOT_FOUND")return billingJSON({ok:false,code},404);
  if(conflict.has(code))return billingJSON({ok:false,code},409);

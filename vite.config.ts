@@ -24,7 +24,14 @@ const crawlerRouteRules = chartsProductSite ? {
 } : {};
 
 export default defineConfig({
-  plugins: [tanstackStart(), nitro({ routeRules: crawlerRouteRules, plugins: ["./plugins/charts-paper-research.ts"] }), viteReact(), tailwindcss(), tsConfigPaths()],
+  plugins: [
+    tanstackStart(),
+    nitro({ routeRules: crawlerRouteRules, plugins: [
+      "./plugins/charts-paper-research.ts",
+      "./src/lib/telegram/plugin.ts",
+    ] }),
+    viteReact(), tailwindcss(), tsConfigPaths(),
+  ],
   define: {
     "import.meta.env.VITE_VETO_RELEASE": JSON.stringify(release),
     "import.meta.env.VITE_GIT_SHA": JSON.stringify(gitSha),

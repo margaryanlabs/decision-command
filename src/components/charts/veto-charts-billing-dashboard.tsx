@@ -91,9 +91,10 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
  </section>;
  const m=snapshot.membership;
  const active=snapshot.active&&m;
+ const telegram=m?.cycle==="stars";
  const days=m?Math.ceil((Date.parse(m.activeUntil)-Date.now())/86400_000):0;
  const renewalHref=verifiedChartsRenewalHref(m?.tier,m?.cycle,availablePlans);
- const renewalAvailable=!!active&&m?.status!=="legacy"&&
+ const renewalAvailable=!!active&&!telegram&&m?.status!=="legacy"&&
   !!snapshot.paymentsReady&&renewalHref!==null&&days<=7&&!m?.cancelAtPeriodEnd;
  // Do not downgrade a Research or legacy member through a generic pricing CTA.
  const chooseAvailable=!!snapshot.paymentsReady&&(!active||renewalAvailable)&&
@@ -102,7 +103,7 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
    .sort((a,b)=>Date.parse(b.completed_at??"")-Date.parse(a.completed_at??""))[0];
  const welcome=!!latest&&Date.now()-Date.parse(latest.completed_at!)<7*86400_000;
  async function changeRenewal(cancelAtPeriodEnd:boolean){
-  if(busy||!m)return;
+  if(busy||!m||telegram)return;
   setBusy(true);setError(false);
   try{
    const client=vetoChartsSupabase();
@@ -135,11 +136,14 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
   {active?<div className="vc-paid-period">
    <div><small>{ru?"ТАРИФ":"MEMBERSHIP"}</small><strong>{m!.tier}</strong></div>
    <div><small>{ru?"ОПЛАЧЕНО ДО":"PAID THROUGH"}</small><strong>{formatDate(m!.activeUntil,locale)}</strong></div>
-   <div><small>{ru?"ОПЛАТА":"CHARGING"}</small><strong>{m?.status==="legacy"?(ru?"Особый доступ":"Existing grant"):(ru?"Вручную":"Manual")}</strong></div>
+   <div><small>{ru?"ОПЛАТА":"CHARGING"}</small><strong>{telegram?"Telegram Stars":m?.status==="legacy"?(ru?"Особый доступ":"Existing grant"):(ru?"Вручную":"Manual")}</strong></div>
   </div>:<div className="vc-paid-inactive">
    <LockKeyhole size={18}/>{ru?"Нет активной оплаченной подписки.":"No active paid membership."}
   </div>}
-  <p className="vc-paid-message">{ru
+  <p className="vc-paid-message">{telegram
+    ?(snapshot.recurring?(ru?"Продление каждые 30 дней через Telegram Stars.":"Renews every 30 days through Telegram Stars."):
+      (ru?"Автопродление через Stars отключено.":"Telegram Stars renewal is off."))
+    :ru
     ?"Разовая оплата за выбранный период. Автоматических списаний нет."
     :"One-time payment per period. No automatic charges."}</p>
   {m?.cancelAtPeriodEnd?<p className="vc-paid-message">
@@ -153,7 +157,10 @@ export function VetoChartsBillingDashboard({userId,locale}:OwnerProps){
     {!active&&chooseAvailable?<a href="/pricing">
      <CalendarClock size={15}/>{ru?"Выбрать доступный тариф":"Choose an available plan"}<ArrowRight size={15}/>
     </a>:null}
-   {active&&m!.status!=="legacy"?<button type="button" onClick={()=>void changeRenewal(!m!.cancelAtPeriodEnd)} disabled={busy}>
+   {telegram&&<a href="https://t.me/vetointelligence_bot?startapp=membership">
+     {ru?"Управлять подпиской в Telegram":"Manage in Telegram"}<ArrowRight size={15}/>
+   </a>}
+   {active&&!telegram&&m!.status!=="legacy"?<button type="button" onClick={()=>void changeRenewal(!m!.cancelAtPeriodEnd)} disabled={busy}>
     {m!.cancelAtPeriodEnd?(ru?"Разрешить ручное продление":"Resume manual renewal"):
      (ru?"Завершить в конце периода":"End at the paid-through date")}</button>:null}
    <a href={"mailto:"+CHARTS_PAYMENT_SUPPORT}>{ru?"Поддержка по оплате":"Billing support"}</a>
