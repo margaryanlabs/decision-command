@@ -29,3 +29,31 @@ export function currentHyperliquidCandle(
   }
   return null;
 }
+
+/** Binance emits exchange event time and an explicit kline completion flag. */
+export function currentBinanceCandle(
+  frame: unknown, symbol: string, interval: AutoChartInterval, now: number,
+): { row: Candle; eventTime: number } | null {
+  if (!frame || typeof frame !== "object" || !("e" in frame) ||
+      frame.e !== "kline" || !("s" in frame) || frame.s !== symbol ||
+      !("E" in frame) || typeof frame.E !== "number" || !Number.isSafeInteger(frame.E) ||
+      frame.E < now - 45_000 || frame.E > now + 5_000 ||
+      !("k" in frame) || !frame.k || typeof frame.k !== "object") return null;
+  const kline = frame.k as Record<string, unknown>;
+  if (kline["x"] !== false) return null;
+  const row = currentHyperliquidCandle({ channel: "candle", data: {
+    s: kline["s"], i: kline["i"], t: kline["t"], T: kline["T"],
+    o: kline["o"], h: kline["h"], l: kline["l"], c: kline["c"],
+    v: kline["v"], n: kline["n"],
+  } }, symbol, interval, now);
+  return row && frame.E >= row.openTime ? { row, eventTime: frame.E } : null;
+}
+
+/** A forming observation is cumulative within its venue candle. */
+export function formingCandleCanFollow(previous: Candle, next: Candle): boolean {
+  if (previous.openTime !== next.openTime) return next.openTime > previous.openTime;
+  return next.trades >= previous.trades && next.volume >= previous.volume &&
+    next.open === previous.open && next.high >= previous.high && next.low <= previous.low &&
+    (next.trades !== previous.trades || next.volume !== previous.volume ||
+      (next.close === previous.close && next.high === previous.high && next.low === previous.low));
+}

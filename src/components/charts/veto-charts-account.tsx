@@ -25,6 +25,7 @@ import "./veto-charts-profile-locale.css";
 import "./veto-charts-v172-account-workspace.css";
 import "./veto-charts-v210-bot-modes.css";
 import {VetoChartsMemberCommand} from "./veto-charts-member-command";
+import { VetoChartDrawingBackup } from "./veto-chart-drawing-backup";
 import {VetoChartsCloudPresetPanel} from "./veto-charts-v76-cloud-preset";
 import {captureLocalChartPreset,VETO_CLOUD_WORKSPACE_KEY,VETO_CLOUD_THEME_KEY,
   type VetoCloudChartPreset} from "@/domain/veto-charts-v76-cloud-preset";
@@ -836,7 +837,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
               <div className="vc111-panel-heading"><span><Cloud size={22}/></span>
                 <div><small>НАСТРОЙКИ / РЕЗЕРВНАЯ КОПИЯ</small><h3>Синхронизация графика</h3>
                   <p>Сохраняйте раскладку графика для переноса на другое устройство. Это не синхронизация сделок, рисунков или торговых ботов.</p></div></div>
-              {member?<VetoChartsCloudPresetPanel userId={member.user.id}/>:<p className="vc111-empty-hint">Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.</p>}
+              {member?<><VetoChartsCloudPresetPanel userId={member.user.id}/><VetoChartDrawingBackup key={member.user.id} userId={member.user.id} ru={ru}/></>:<p className="vc111-empty-hint">Для облачной копии войдите по email. Telegram-подключение здесь пока не поддерживает этот тип сохранения.</p>}
             </div>:tab==="profile"?<div className="vc73-profile">
               <div className="vc73-member-hero"><ShieldCheck size={20}/>
                 <span>{member?(ru?"Подтверждённый email":"Verified email"):(ru?"Подтверждённый Telegram":"Verified Telegram")}</span>

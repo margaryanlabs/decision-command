@@ -24,13 +24,11 @@ test("V91: VETO Intelligence is the sole public brand-red source of truth",()=>{
 });
 
 test("V91: last-loaded scoped override wins old CSS without touching institutional app",()=>{
-  for(const path of [landing,account,terminal]){
+  for(const path of [account,terminal]){
     assert.match(path,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   }
-  assert.ok(
-    landing.indexOf('veto-charts-v88-brand.css') <
-    landing.indexOf('veto-charts-v91-intelligence-brand.css'),
-  );
+  assert.match(landing,/import "\.\/veto-landing-flagship\.css";/);
+  assert.doesNotMatch(landing,/import "\.\/veto-charts-v91-intelligence-brand\.css";/);
   assert.ok(
     account.indexOf('veto-charts-v86-entry.css') <
     account.indexOf('veto-charts-v91-intelligence-brand.css'),
@@ -50,9 +48,8 @@ test("V91: standalone route wiring for landing, terminal, signup and legal",()=>
   }
   assert.match(root,/component:VetoChartsHome/);
   assert.match(root,/component:\s*VetoChartsExperience/);
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "landing registration remains gated in existing-user-only QA mode");
-  assert.match(landing,/<Link to="\/veto-charts"/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
 });
 
 test("V91: email signup retains verification + protective input gates",()=>{

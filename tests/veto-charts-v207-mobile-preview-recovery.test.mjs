@@ -23,9 +23,11 @@ test("V207 broken static Eye Lite routes to actual SSR QA only, never prod",()=>
  assert.match(entry,/path:"\/eye-lite",component:VetoEyeLitePage/);
  assert.doesNotMatch(entry,/veto-charts-live\.onrender\.com/);
 });
-test("Production look and HELIX server modules are not replaced by this QA repair",()=>{
+test("Landing links to the real Eye Lite feature and HELIX keeps its server boundaries",()=>{
  const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
- assert.match(landing,/Link to="\/eye-lite" className="vc86-eye-lite-link"/);
+ assert.match(landing,/href=\{local\("\/eye-lite"\)\}/);
+ const scenes=read("src/components/charts/veto-landing-product-scenes.tsx");
+ assert.match(scenes,/<TextLink ru=\{ru\} href="\/eye-lite"/);
  const account=read("src/components/charts/veto-charts-account.tsx");
  assert.match(account,/charts-bots\?engine=helix/);
  assert.match(account,/<VetoAutoPaperLive/);
@@ -52,8 +54,8 @@ test("Render review bootstrap defers Community JavaScript while keeping route CS
 test("Render Charts review opens the real Risk Check CTA rather than an absent route",()=>{
  const entry=read("review/charts/main.tsx");
  const source=read("src/routes/risk-check.tsx");
- const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
- assert.match(landing,/href:"\/risk-check"/);
+ const scenes=read("src/components/charts/veto-landing-product-scenes.tsx");
+ assert.match(scenes,/<TextLink ru=\{ru\} href="\/risk-check"/);
  assert.match(source,/export function RiskCheck\(\)/);
  assert.match(entry,/const RiskCheckPage = lazy\(\(\) => import\("@\/routes\/risk-check"\)/);
  assert.match(entry,/path:"\/risk-check",component:RiskCheckPage/);

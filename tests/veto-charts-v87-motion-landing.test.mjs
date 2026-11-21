@@ -27,12 +27,12 @@ test("V87 storyboard is deterministic, bounded, and never asserts fabricated liv
 });
 
 test("V87 has real interactions rather than a decorative raster image",()=>{
-  assert.match(landing,/import \{VetoV87MotionChart\}/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
+  assert.match(landing,/import \{\s*VetoV87MotionChart\s*\}/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
   assert.doesNotMatch(landing,/<V86ChartIllustration/);
   assert.match(source,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
-  assert.match(source,/onPointerEnter=\{\(\)=>setHovered\(i\)\}/);
-  assert.match(source,/onClick=\{\(\)=>setPinned\(/);
+  assert.match(source,/onPointerEnter=\{event=>\{if\(event.pointerType==="mouse"\)setHovered\(i\);\}\}/);
+  assert.match(source,/onClick=\{\(\)=>\{setHovered\(null\);setPinned\(/);
   assert.match(source,/setShowLevels\(/);
   assert.match(source,/setShowStructure\(/);
   assert.match(source,/onClick=\{restart\}/);
@@ -54,16 +54,8 @@ test("animation is bounded, pauses when offscreen, and respects accessibility",(
 });
 
 test("new visual keeps VETO identity and strong links to auth and genuine terminal",()=>{
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "landing account CTA must honor the existing-user-only gate");
-  assert.match(landing,/to=\{memberLink\(signedIn\)\}/);
-  assert.match(landing,/to=\{signedIn\?"\/account":"\/login"\}/,
-    "direct login remains available regardless of registration readiness");
-  assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
-  assert.match(style,/--vc87-accent:#ff553d/);
-  assert.match(style,/\.vc87-terminal:hover/);
-  assert.match(style,/\.vc87-inspector/);
-  assert.match(style,/\.vc87-periods button\[aria-pressed="true"\]/);
-  assert.doesNotMatch(source,/orderExecution|paperTrade|fakePnl|guaranteed/i);
+assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
+  
 });

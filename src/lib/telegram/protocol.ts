@@ -10,8 +10,8 @@ export const levels = ["critical","important","informational"] as const;
 export const commands = ["start","app","status","portfolio","positions","decisions","risk","alerts","report","account","help","paysupport"] as const;
 export type Language = "en" | "ru";
 export type Importance = typeof levels[number];
-export type Event = {category:string; importance:Importance; instrument:string; source:string; strategy:string; mode:"Paper"|"Live"; reason:string; status:string; when:string};
-const codes = /^[A-Za-z0-9:_./ -]{1,96}$/;
+export type Event = {category:string; importance:Importance; instrument:string; source:string; strategy:string; mode:"Paper"|"Live"|"Observation"; reason:string; status:string; when:string};
+const codes = /^[A-Za-z0-9@:_./ -]{1,96}$/;
 export const language = (v: unknown):Language => String(v).toLowerCase().startsWith("ru") ? "ru" : "en";
 export function object(v: unknown):Record<string,unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string,unknown> : {};
@@ -34,7 +34,7 @@ export function html(v:unknown){
 export function parseEvent(raw:unknown):Event|null {
   const p=object(raw);
   if (![p["category"],p["instrument"],p["source"],p["strategy"],p["reason"],p["status"]].every(x=>typeof x==="string"&&codes.test(x)) ||
-      !levels.includes(p["importance"] as Importance) || !["Paper","Live"].includes(String(p["mode"])) ||
+      !levels.includes(p["importance"] as Importance) || !["Paper","Live","Observation"].includes(String(p["mode"])) ||
       typeof p["when"]!=="string" || !Number.isFinite(Date.parse(p["when"])) ||
       Date.parse(p["when"])>Date.now()+30_000) return null;
   return p as Event;

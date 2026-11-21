@@ -91,10 +91,10 @@ test("V109 chart renders source-bound focus cues, manual chapters and an inspect
 
 test("V109 reduces first-screen clutter and mobile duplicate scroll while preserving accessible details",()=>{
   assert.match(landing,/import "\.\/veto-charts-v109-cinematic-research.css"/);
-  assert.match(landing,/Trading Intelligence & Execution Platform/);
-  assert.match(landing,/<section id="workflow" className="vc106-process"/);
+  assert.match(landing,/Understand the market/);
+  assert.match(landing,/<VetoLandingWorkflow ru=\{ru\}\/>/);
   assert.doesNotMatch(landing,/className="vc86-workflow"/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
   assert.match(css,/\.vc109-chapter-narration/);
   assert.match(css,/\.vc109-deep-dive>summary/);
   assert.match(css,/\.vc109-proof-pulse/);

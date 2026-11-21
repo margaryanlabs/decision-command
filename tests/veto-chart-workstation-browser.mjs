@@ -1,0 +1,490 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const output = new URL("../dist/chart-workstation-evidence/", import.meta.url)
+  .pathname;
+await mkdir(output, { recursive: true });
+const executablePath = process.env.VETO_BROWSER_EXECUTABLE;
+const browsers = [];
+const base = "http://127.0.0.1:4310";
+const dist = new URL("../dist/charts-review/", import.meta.url).pathname;
+// Build with npm run build:charts-review before running this standalone browser test.
+// VETO_REAL_MARKET_QA=1 additionally relays read-only public Hyperliquid REST.
+const fixtureReceipt = [];
+const span = {
+  "5m": 300_000,
+  "15m": 900_000,
+  "1h": 3_600_000,
+  "4h": 14_400_000,
+  "1d": 86_400_000,
+};
+const headers = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "*",
+};
+
+function fixtureCandles(coin, interval) {
+  const step = span[interval],
+    boundary = Math.floor(Date.now() / step) * step;
+  const center = coin === "HYPE" ? 38 : 60_000,
+    drift = center * 0.03;
+  return Array.from({ length: 211 }, (_, index) => {
+    const t = boundary - (210 - index) * step;
+    const o = center + Math.cos(index / 8) * drift + (drift * index) / 310;
+    const c =
+      center + Math.cos((index + 1) / 8) * drift + (drift * (index + 1)) / 310;
+    return {
+      t,
+      T: t + step - 1,
+      s: coin,
+      i: interval,
+      o: String(o),
+      c: String(c),
+      h: String(Math.max(o, c) + drift * 0.04),
+      l: String(Math.min(o, c) - drift * 0.04),
+      v: String(100 + index / 2),
+      n: 300 + index,
+    };
+  });
+}
+
+const canvas = (page) => page.locator("svg[data-bars][data-end]");
+async function open(width, height, isMobile, fixture = true) {
+  const browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : {}),
+    args:
+      process.env.VETO_BROWSER_SINGLE_PROCESS === "1"
+        ? ["--single-process", "--no-zygote"]
+        : [],
+  });
+  browsers.push(browser);
+  const context = await browser.newContext({
+    viewport: { width, height },
+    isMobile,
+    hasTouch: isMobile,
+    deviceScaleFactor: 1,
+    locale: "en-US",
+  });
+  await context.addInitScript((fixture) => {
+    if (location.hostname !== "127.0.0.1") return;
+    localStorage.setItem("veto-locale", "en");
+    if (fixture && !localStorage.getItem("veto-charts-workspace-v10"))
+      localStorage.setItem(
+        "veto-charts-workspace-v10",
+        JSON.stringify({ symbol: "HYPE", interval: "4h" }),
+      );
+  }, fixture);
+  await context.route("**/*", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (url.origin === base) {
+      if (url.pathname === "/veto-charts")
+        return route.fulfill({ path: dist + "index.html" });
+      return route
+        .fulfill({ path: dist + url.pathname })
+        .catch(() => route.fulfill({ status: 404, body: "" }));
+    }
+    if (!fixture) {
+      if (
+        url.origin !== "https://api.hyperliquid.xyz" ||
+        url.pathname !== "/info"
+      )
+        return route.abort();
+      if (req.method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers });
+      try {
+        const response = await fetch(req.url(), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: req.postData(),
+          signal: AbortSignal.timeout(12000),
+        });
+        return route.fulfill({
+          status: response.status,
+          headers: { ...headers, "content-type": "application/json" },
+          body: await response.text(),
+        });
+      } catch (error) {
+        if (req.postDataJSON()?.type === "candleSnapshot")
+          console.error("Hyperliquid candle relay:", error.message);
+        return route.abort();
+      }
+    }
+    if (url.hostname !== "api.hyperliquid.xyz") return route.abort();
+    if (req.method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const body = req.postDataJSON();
+    const type = body?.type;
+    let value = null;
+    if (type === "meta")
+      value = {
+        universe: [
+          { name: "BTC" },
+          { name: "ETH" },
+          { name: "SOL" },
+          { name: "HYPE" },
+        ],
+      };
+    if (type === "spotMeta") value = { universe: [], tokens: [] };
+    if (type === "perpDexs") value = [];
+    if (type === "candleSnapshot" && span[body.req.interval]) {
+      const { coin, interval, startTime, endTime } = body.req;
+      const step = span[interval];
+      const start = Math.floor(startTime / step) * step;
+      value = fixtureCandles(coin, interval).filter(({ t }) => t >= start && t <= endTime);
+    }
+    if (type === "allMids") value = { BTC: "60001", HYPE: "38" };
+    if (type === "l2Book")
+      value = {
+        coin: body.coin,
+        time: Date.now(),
+        levels: [
+          [{ px: "37.9", sz: "4", n: 1 }],
+          [{ px: "38.1", sz: "4", n: 1 }],
+        ],
+      };
+    if (type === "recentTrades") value = [];
+    return route.fulfill({
+      status: value === null ? 503 : 200,
+      headers,
+      json: value,
+    });
+  });
+  await context.routeWebSocket(/.*/, (ws) => ws.close());
+  const page = await context.newPage();
+  const errors = [];
+  page.setDefaultTimeout(10000);
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(base + "/veto-charts", { waitUntil: "load", timeout: 20000 });
+  await canvas(page).waitFor({ timeout: 13000 });
+  return { page, context, errors };
+}
+async function toggleTools(page) {
+  const tools = page
+    .getByRole("button", {
+      name: /Tools and indicators|Инструменты и индикаторы/,
+    })
+    .first();
+  if ((await tools.count()) && (await tools.isVisible())) await tools.click();
+  else {
+    const advanced = page
+      .getByRole("button", {
+        name: /Show chart tools|Показать инструменты графика/,
+      })
+      .first();
+    await advanced.click();
+  }
+}
+async function boxOf(page) {
+  await canvas(page).scrollIntoViewIfNeeded();
+  return canvas(page).boundingBox();
+}
+async function waitAttribute(locator, attribute, previous) {
+  for (let tries = 0; tries < 20; tries++) {
+    const current = await locator.getAttribute(attribute);
+    if (current !== previous) return current;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw Error("Unchanged chart attribute " + attribute);
+}
+
+try {
+  for (const [width, height] of process.env.QA_INTERACTIONS_ONLY
+    ? []
+    : [
+        [320, 720],
+        [360, 780],
+        [375, 812],
+        [390, 844],
+        [430, 932],
+        [600, 780],
+        [700, 780],
+        [820, 1000],
+        [1024, 768],
+        [1440, 960],
+        [884, 344],
+        [748, 720],
+      ]) {
+    let context;
+    try {
+      const opened = await open(width, height, width < 900);
+      context = opened.context;
+      const { page, errors } = opened;
+      await toggleTools(page);
+      await page.locator(".veto-chart-studies > summary").first().click();
+      assert.equal(
+        await page.locator("[data-v60-mode-menu]").isVisible(),
+        false,
+      );
+      const size = await page.evaluate(() => ({
+        width: innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        controls: document.querySelector("#v16-advanced-controls")?.scrollWidth,
+        chart: document.querySelector("svg[data-bars]")?.getBoundingClientRect()
+          .width,
+      }));
+      assert.ok(size.scrollWidth <= size.width + 1, JSON.stringify(size));
+      assert.ok(size.controls <= size.chart + 2, JSON.stringify(size));
+      assert.ok(size.chart >= Math.min(260, width * 0.8), JSON.stringify(size));
+      assert.deepEqual(errors, []);
+      const result = {
+        width,
+        height,
+        source: "Hyperliquid-shaped OHLCV fixture",
+        ...size,
+        status: "PASS",
+      };
+      fixtureReceipt.push(result);
+      console.log(JSON.stringify(result));
+    } catch (e) {
+      fixtureReceipt.push({ width, height, status: "FAIL", error: e.message });
+      console.log(width, height, e.message);
+    } finally {
+      await context?.close();
+    }
+  }
+  const { page, context, errors } = await open(1440, 960, false);
+  await toggleTools(page);
+  assert.equal(await page.locator("[data-v60-mode-menu]").isVisible(), false);
+  await page.locator(".veto-chart-studies > summary").first().click();
+  const ind = page.locator(".veto-chart-studies").first();
+  await ind.getByRole("spinbutton").fill("9");
+  await ind.getByRole("button", { name: /Add|Добавить/ }).click();
+  await page
+    .locator('[data-chart-study="ema"][data-study-period="9"] path[d^="M"]')
+    .waitFor();
+  await page
+    .getByLabel(/More drawing tools|Другие инструменты рисования/)
+    .selectOption("rectangle");
+  let box = await boxOf(page);
+  await page.mouse.click(box.x + box.width * 0.28, box.y + box.height * 0.38);
+  await page.mouse.click(box.x + box.width * 0.56, box.y + box.height * 0.56);
+  const drawn = page.locator('[data-manual-line="rectangle"]');
+  await drawn.waitFor();
+  assert.equal(await drawn.locator("[data-manual-visible-line]").count(), 4);
+  const undo = page.getByRole("button", { name: "Undo", exact: true }).first();
+  const redo = page.getByRole("button", { name: "Redo", exact: true }).first();
+  await undo.click();
+  await drawn.waitFor({ state: "detached" });
+  await redo.click();
+  await drawn.waitFor();
+  await page.waitForFunction(() =>
+    JSON.parse(
+      localStorage.getItem("veto-charts-user-drawings-v10") ?? "[]",
+    ).some((x) => x.symbol === "HYPE" && x.kind === "rectangle"),
+  );
+  await page.reload({ waitUntil: "load" });
+  await drawn.waitFor();
+  await page
+    .locator('[data-chart-study="ema"][data-study-period="9"]')
+    .waitFor();
+  await toggleTools(page);
+  const layout = page.locator("[data-chart-workspace-layout]");
+  await layout.selectOption("4");
+  const panes = page.locator("[data-chart-comparison-pane]");
+  await panes.nth(2).locator("svg[data-comparison-close]").waitFor();
+  assert.equal(await panes.count(), 3);
+  await panes.first().getByLabel("Market", {exact: true}).selectOption("ETH");
+  await panes.first().getByText(/ETH · Closed candles/).waitFor();
+  await panes.first().getByLabel("Comparison interval").selectOption("1h");
+  await panes.first().locator("svg[data-comparison-close]").waitFor();
+  await panes.first().getByRole("button", {name:"Go to candle"}).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("veto-charts-comparison-workspace-v1")).layouts[4][0].market === "ETH");
+  await page.screenshot({ path: output + "workstation-comparison.png", timeout: 10000 });
+  await layout.selectOption("1");
+  await canvas(page).press("Home");
+  const svgDownload = page.waitForEvent("download");
+  await page.locator("[data-chart-export]").getByRole("button", {name:"SVG"}).click();
+  assert.match((await svgDownload).suggestedFilename(), /veto-HYPE-4h\.svg$/);
+  const pngDownload = page.waitForEvent("download");
+  await page.locator("[data-chart-export]").getByRole("button", {name:"PNG"}).click();
+  assert.match((await pngDownload).suggestedFilename(), /veto-HYPE-4h\.png$/);
+  await page.locator(".veto-chart-studies > summary").first().click();
+  await page.locator(".veto-chart-studies").first().locator("select").first().selectOption("rsi");
+  await page.locator(".veto-chart-studies").first().getByRole("button", { name: /Add|Добавить/ }).click();
+  await page.locator('[data-chart-study-pane="rsi"] path[d^="M"]').waitFor();
+  await page.locator("[data-chart-price-alerts] summary").click();
+  await page.locator("[data-chart-price-alerts]").getByRole("link", {name:"Sign in to create an alert"}).waitFor();
+  await page.locator("[data-chart-price-alerts] summary").click();
+  const planner = page.locator(".veto-chart-position-plan");
+  await planner.locator("summary").click();
+  await planner
+    .getByRole("button", { name: /Example from last close|Пример от закрытия/ })
+    .click();
+  await planner.getByLabel(/Equity|Капитал/).fill("10000");
+  await page.locator("[data-position-risk-preview]").waitFor();
+  assert.doesNotMatch(
+    await page.locator("[data-position-risk-preview]").innerText(),
+    /risk limit exceeded/,
+  );
+  const stop = page.locator(
+    '[data-chart-plan-level="stop"] line[stroke="transparent"]',
+  );
+  await stop.waitFor({ state: "attached" });
+  await canvas(page).scrollIntoViewIfNeeded();
+  const stopPoint = await stop.evaluate((line) => {
+    const point = line.ownerSVGElement.createSVGPoint();
+    point.x =
+      (Number(line.getAttribute("x1")) + Number(line.getAttribute("x2"))) / 2;
+    point.y = Number(line.getAttribute("y1"));
+    const screen = point.matrixTransform(line.getScreenCTM());
+    return { x: screen.x, y: screen.y };
+  });
+  const stopField = planner.getByLabel(/Stop ·|Стоп ·/);
+  const stopBefore = await stopField.inputValue();
+  await page.mouse.move(stopPoint.x, stopPoint.y);
+  await page.mouse.down();
+  await page.mouse.move(stopPoint.x, stopPoint.y + 22, { steps: 8 });
+  await page.mouse.up();
+  assert.notEqual(await stopField.inputValue(), stopBefore);
+  box = await boxOf(page);
+  let first = await canvas(page).getAttribute("data-bars");
+  await page.mouse.move(box.x + box.width - 34, box.y + box.height * 0.45);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 34, box.y + box.height * 0.3, {
+    steps: 10,
+  });
+  await page.mouse.up();
+  await canvas(page).press("Home");
+  await page.mouse.move(box.x + box.width * 0.55, box.y + box.height - 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.32, box.y + box.height - 10, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await waitAttribute(canvas(page), "data-bars", first);
+  await canvas(page).press("Home");
+  await planner.evaluate((element) =>
+    element.scrollIntoView({ block: "start" }),
+  );
+  await page.screenshot({
+    path: output + "workstation-desktop.png",
+    timeout: 10000,
+  });
+  await page.locator(".v10-replay-toggle").click();
+  const paper = page.locator("[data-chart-replay-paper]");
+  await paper.locator("summary").click();
+  await paper.getByLabel("Stop", { exact: true }).fill("20");
+  await paper.getByLabel("Target", { exact: true }).fill("90");
+  await paper.getByRole("button", {name:"Arm simulation"}).click();
+  assert.equal(await paper.locator("[data-replay-trade-state]").getAttribute("data-replay-trade-state"), "WAITING");
+  await page.getByRole("button", {name:"Step forward", exact:true}).click();
+  await page.waitForFunction(() => document.querySelector("[data-replay-trade-state]")?.getAttribute("data-replay-trade-state") === "OPEN");
+  await page.locator(".v10-replay-toggle").click();
+  await paper.waitFor({state:"detached"});
+  assert.deepEqual(errors, []);
+  fixtureReceipt.push({
+    name: "desktop interactions",
+    status: "PASS",
+    scenarios: [
+      "EMA 9",
+      "rectangle creation",
+      "undo/redo",
+      "HYPE reload persistence",
+      "chart-level stop drag",
+      "axis zoom",
+      "four-chart layout and separate venue/interval",
+      "PNG/SVG export",
+      "RSI pane",
+      "guest alert access boundary",
+      "Replay Paper next-open simulation",
+      "Home",
+    ],
+  });
+  console.log("Desktop interactions passed");
+  await context.close();
+
+  const mobile = await open(390, 844, true);
+  const touch = await mobile.context.newCDPSession(mobile.page);
+  const mobileBox = await boxOf(mobile.page);
+  const touchPoint = (x, y, id = 0) => ({
+    x: Math.round(x),
+    y: Math.round(y),
+    id,
+  });
+  const x = mobileBox.x + mobileBox.width * 0.4,
+    y = mobileBox.y + mobileBox.height * 0.43;
+  const dispatch = (type, touchPoints) =>
+    touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await dispatch("touchStart", [touchPoint(x, y)]);
+  await new Promise((resolve) => setTimeout(resolve, 530));
+  await dispatch("touchMove", [touchPoint(x + 15, y - 10)]);
+  await dispatch("touchEnd", []);
+  assert.ok(await mobile.page.locator("[data-v20-selected-candle]").count());
+  const initialBars = await canvas(mobile.page).getAttribute("data-bars");
+  await dispatch("touchStart", [
+    touchPoint(x - 20, y),
+    touchPoint(x + 20, y, 1),
+  ]);
+  await dispatch("touchMove", [
+    touchPoint(x - 52, y),
+    touchPoint(x + 52, y, 1),
+  ]);
+  await dispatch("touchEnd", []);
+  await waitAttribute(canvas(mobile.page), "data-bars", initialBars);
+  await mobile.page.evaluate(() => scrollTo(0, 0));
+  await mobile.page.screenshot({
+    path: output + "workstation-mobile.png",
+    timeout: 10000,
+  });
+  await mobile.page.setViewportSize({ width: 884, height: 344 });
+  await canvas(mobile.page).waitFor();
+  assert.deepEqual(mobile.errors, []);
+  fixtureReceipt.push({
+    name: "mobile interactions",
+    status: "PASS",
+    scenarios: [
+      "long-press crosshair",
+      "touch inspection",
+      "pinch zoom",
+      "resize to landscape",
+    ],
+  });
+  console.log("Mobile gestures passed");
+  await mobile.context.close();
+  if (process.env.VETO_REAL_MARKET_QA === "1") {
+    const market = await open(1440, 960, false, false);
+    await market.page
+      .locator('[data-v137-source="READY"]')
+      .waitFor({ state: "attached", timeout: 12000 });
+    const observation = await market.page.evaluate(() => ({
+      closedAt: Number(
+        document.querySelector("svg[data-bars]")?.getAttribute("data-end"),
+      ),
+      openAt: Number(
+        document
+          .querySelector("[data-open-candle]")
+          ?.getAttribute("data-open-time"),
+      ),
+      price: Number(
+        document
+          .querySelector("[data-open-candle]")
+          ?.getAttribute("data-close"),
+      ),
+      source: document
+        .querySelector("[data-open-candle]")
+        ?.getAttribute("data-open-candle"),
+    }));
+    assert.ok(observation.closedAt > 0);
+    assert.equal(observation.openAt, observation.closedAt + 1);
+    assert.equal(observation.source, "snapshot");
+    fixtureReceipt.push({
+      name: "real Hyperliquid REST data in review app",
+      status: "PASS",
+      ...observation,
+    });
+    console.log(JSON.stringify(observation));
+    await market.page.screenshot({
+      path: output + "workstation-hyperliquid-rest.png",
+    });
+    await market.context.close();
+  }
+} finally {
+  await writeFile(
+    output + "workstation-browser.json",
+    JSON.stringify(fixtureReceipt, null, 2),
+  );
+  await Promise.allSettled(browsers.map((browser) => browser.close()));
+}
+if (fixtureReceipt.some((item) => item.status === "FAIL")) process.exitCode = 1;

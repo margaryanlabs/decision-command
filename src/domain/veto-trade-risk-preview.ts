@@ -123,7 +123,8 @@ export function tradeRiskBudgetPreview(value:unknown) {
     estimatedRoundTripCostPct:estimatedRoundTripCostPct??null,
     costsIncluded:typeof estimatedRoundTripCostPct==="number",
     requestedRiskBudgetUsd:round(riskUsd,2),
-    hypotheticalNotionalCeilingUsd:round(capped,2),
+    // A rounded-up notional can exceed the stated risk cap.
+    hypotheticalNotionalCeilingUsd:Math.floor(capped * 100) / 100,
     uncappedNotionalCeilingUsd:round(uncapped,2),
     maxNotionalApplied:typeof maxNotionalUsd==="number",
     warnings:["NOT_A_POSITION_RECOMMENDATION","USER_ASSUMED_COSTS_OR_MISSING_COST_ESTIMATE","GAPS_FUNDING_LIQUIDATION_NOT_CALCULATED","NOT_A_PERSONAL_ACCOUNT_RISK_GATE"],

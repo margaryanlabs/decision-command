@@ -58,11 +58,10 @@ test("V90 demo chart keeps market candle semantics and brand-safe research accen
 test("V90 mobile presentation remains functional, honest and reduced-motion-safe",()=>{
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
   const css=read("src/components/charts/veto-charts-v88-brand.css");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "landing registration remains gated in existing-user-only QA mode");
-  assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/Вход по email с одноразовым кодом/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
   assert.match(css,/@media\(max-width:550px\)/);
   assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css,/\.vc86-landing \.vc86-hero/);

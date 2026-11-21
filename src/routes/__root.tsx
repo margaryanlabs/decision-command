@@ -101,6 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const current = matches.at(-1);
     const isPage = current && current.routeId !== "__root__" && current.status !== "notFound" && current.status !== "error";
     const seo = chartsProductSite ? chartsSeoHead(isPage ? current.pathname : "", current?.search ?? {}) : undefined;
+    const chartsLanding = chartsProductSite && isPage && current.pathname === "/";
     return {
       scripts: seo?.scripts ?? [],
       meta: [
@@ -126,16 +127,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
       links: [
         { rel: "stylesheet", href: appCss },
-        { rel: "stylesheet", href: clientExperienceCss },
-        { rel: "stylesheet", href: workspaceModesCss },
-        { rel: "stylesheet", href: opsWorkspacesCss },
-        { rel: "stylesheet", href: finalClientPolishCss },
-        { rel: "stylesheet", href: decisionExperienceCss },
+        ...(chartsLanding ? [] : [
+          { rel: "stylesheet", href: clientExperienceCss },
+          { rel: "stylesheet", href: workspaceModesCss },
+          { rel: "stylesheet", href: opsWorkspacesCss },
+          { rel: "stylesheet", href: finalClientPolishCss },
+          { rel: "stylesheet", href: decisionExperienceCss },
+        ]),
         { rel: "stylesheet", href: vetoRedThemeCss },
-        { rel: "stylesheet", href: institutionalWorkstationCss },
-        { rel: "stylesheet", href: vetoCommandPolishCss },
-        { rel: "stylesheet", href: researchVisualSystemCss },
-        { rel: "stylesheet", href: researchPremiumCss },
+        // The Charts homepage uses its own scenes and chart presentation.
+        // Terminal, private workspaces and Intelligence keep their CSS order.
+        ...(chartsLanding ? [] : [
+          { rel: "stylesheet", href: institutionalWorkstationCss },
+          { rel: "stylesheet", href: vetoCommandPolishCss },
+          { rel: "stylesheet", href: researchVisualSystemCss },
+          { rel: "stylesheet", href: researchPremiumCss },
+        ]),
         // High-specificity appearance tokens load after legacy skins, while
         // design-system + responsive CSS keep their established final positions.
         { rel: "stylesheet", href: vetoLightAppearanceCss },

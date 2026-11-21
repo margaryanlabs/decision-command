@@ -41,22 +41,18 @@ test("previous public chart deep-links do not get mistaken for the landing",()=>
 });
 
 test("landing provides truthful product features and working signup/chart CTAs",()=>{
+
   const landing=read("src/components/charts/veto-charts-v86-landing.tsx");
-  assert.match(landing,/data-v86-landing="true"/);
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "account CTA must not advertise registration in existing-user-only QA mode");
-  assert.match(landing,/to=\{memberLink\(signedIn\)\}/);
-  assert.match(landing,/signedIn\?"\/account":"\/login"/);
-  assert.match(landing,/Кабинет/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
   const motion=read("src/components/charts/veto-charts-v87-motion-chart.tsx");
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(motion,/Интерактивная визуализация/);
-  assert.match(motion,/не котировки и не торговый сигнал/i);
-  assert.match(landing,/Начните без регистрации/);
-  assert.match(landing,/после подтверждения почты/);
-  assert.match(landing,/<Link to="\/privacy"/);
-  assert.match(landing,/<Link to="\/risk-disclosure"/);
+  const footer=read("src/components/charts/veto-charts-public-footer.tsx");
+  assert.match(landing,/data-v86-landing="true"/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/href=\{account\}/);
+  assert.match(motion,/NORMALIZED DATA/);
+  assert.match(footer,/"\/privacy"/);
+  assert.match(footer,/"\/risk-disclosure"/);
   assert.doesNotMatch(landing,/guaranteed profit|100% profit|100% win|guaranteed returns/i);
 });
 

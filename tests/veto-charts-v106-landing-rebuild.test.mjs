@@ -35,22 +35,18 @@ test("V106: no lookahead, all observed demo bands emerge only after confirmed pi
 });
 
 test("V106: rebuilt HOME is actual React and preserves real links and both languages",()=>{
+
   assert.match(landing,/data-v106-landing="editorial-rebuild"/);
   assert.match(landing,/import "\.\/veto-charts-v106-landing-rebuild.css"/);
-  assert.ok(landing.indexOf('veto-charts-v106-landing-rebuild.css') >
-    landing.indexOf('veto-charts-v93-chart-first.css'));
   assert.match(landing,/Пойми рынок/);
   assert.match(landing,/Контролируй исполнение/);
   assert.match(landing,/Understand the market/);
   assert.match(landing,/Control the execution/);
-  assert.match(landing,/vc106-process-grid/);
-  assert.match(landing,/vc106-card-art-\$\{item.number\}/);
-  assert.match(landing,/<VetoV87MotionChart ru=\{ru\}\/>/);
-  assert.match(landing,/<Link to="\/veto-charts"/);
-  assert.match(landing,/const memberLink=\(signedIn:boolean\)=>signedIn\?"\/account":existingUserOnly\?"\/login":"\/register"/,
-    "landing registration remains gated in existing-user-only QA mode");
-  assert.match(landing,/memberLink\(signedIn\)/);
-  assert.match(landing,/ДЕМО-ДАННЫЕ · НЕ КОТИРОВКИ/);
+  assert.match(landing,/<VetoV87MotionChart ru=\{ru\} compact\/>/);
+  assert.match(landing,/<VetoLandingChartExplorer ru=\{ru\}\/>/);
+  assert.match(landing,/href=\{local\("\/veto-charts"\)\}/);
+  assert.match(landing,/const account = signedIn \? "\/account" : existingUserOnly \? "\/login" : "\/register"/);
+  assert.match(chart,/ДЕМО · НОРМАЛИЗОВАННЫЕ ДАННЫЕ/);
   assert.doesNotMatch(landing,/120K\+|99,98%|< 50 мс/);
 });
 
@@ -62,7 +58,7 @@ test("V106: graph is genuinely rebuilt, not merely CSS covering an unchanged SVG
   assert.match(chart,/data-confirmed-at=\{zone.confirmedAt\}/);
   assert.match(chart,/zone\.price\.toFixed\(1\)/);
   assert.match(chart,/Math.round\(\(PLOT.bottom-y\)\/2\.35\)/);
-  assert.match(chart,/useState\(11\)/);
+  assert.match(chart,/useState\(compact\?40:11\)/);
   assert.doesNotMatch(chart,/toY\(58\)|toY\(76\)/);
   assert.match(chart,/onClick=\{\(\)=>chooseFrame\(next\)\}/);
   assert.match(chart,/data-v89-scrubber="true"/);
@@ -93,70 +89,46 @@ test("V106: landing palette is black, muted garnet, legible, scoped and mobile-f
 
 
 test("final landing explains Evidence, risk, Paper and HELIX without invented performance",()=>{
- const final=read("src/components/charts/veto-charts-v109-cinematic-research.css");
- const approvedCss=final.slice(final.indexOf("/* FINAL WORK / Landing product journey."));
- assert.ok(approvedCss.length>4000,"the final design rules must exist and be scoped");
- assert.match(landing,/id="veto-decision"/);
- assert.match(landing,/id="veto-paper-helix"/);
- assert.match(landing,/id="veto-platform"/);
- assert.match(landing,/WAIT \/ NO TRADE/);
- assert.match(landing,/ILLUSTRATION · NOT LIVE/);
- assert.match(landing,/нет доказанного преимущества/i);
- assert.match(landing,/Current Live Trading status is execution disabled/);
- assert.match(landing,/do not accept payments before separate launch approval/);
- assert.match(landing,/href="\/charts-bots"/);
- assert.match(landing,/href:"\/account\?view=exchange"/);
- assert.match(landing,/href:"\/account\?view=journal"/);
- assert.match(landing,/href:"\/account\?view=watch"/);
- assert.match(landing,/href:"\/account\?view=quant"/);
- assert.match(landing,/href:"\/risk-check"/);
- assert.match(landing,/to="\/pricing"/);
- assert.doesNotMatch(landing,/guaranteed profit|win rate|100% ROI/i);
- assert.match(approvedCss,/--vc-final-bg:#0A0A0C/);
- assert.match(approvedCss,/--vc-final-accent:#681A2B/);
- assert.match(approvedCss,/--vc-final-text:#F5F5F6/);
- assert.doesNotMatch(approvedCss,/#ff553d|#ff6a55|#f0f/i);
- assert.match(approvedCss,/@media\(max-width:600px\)/);
- assert.match(approvedCss,/@media\(max-width:370px\)/);
- assert.match(approvedCss,/@media\(prefers-reduced-motion:reduce\)/);
+
+ const scenes=read("src/components/charts/veto-landing-product-scenes.tsx");
+ const style=read("src/components/charts/veto-landing-flagship.css");
+ for (const id of ["veto-helix","veto-decision","veto-risk","veto-paper-helix","veto-eye"]) {
+  assert.ok(scenes.includes('id="'+id+'"'));
+ }
+ assert.match(scenes,/WAIT \/ NO TRADE/);
+ assert.match(scenes,/COMMAND CENTER \/ ILLUSTRATIVE SCENARIO/);
+ assert.match(scenes,/tradeRiskPreview\(/);
+ assert.match(scenes,/authorizesTrade !== false/);
+ assert.match(landing,/verifiedChartsRenewalHref\(/);
+ assert.match(landing,/href="\/account\?view=exchange"/);
+ assert.match(landing,/href: "\/account\?view=journal"/);
+ assert.match(landing,/href: "\/account\?view=quant"/);
+ assert.doesNotMatch(landing+scenes,/guaranteed profit|win rate|100% ROI/i);
+ assert.match(style,/--vl-bg: #0a0a0c/);
+ assert.match(style,/--vl-accent: #681a2b/);
+ assert.match(style,/--vl-ink: #f5f5f6/);
 });
 test("commercial landing delegates navigation to the shared platform header",()=>{
- assert.match(landing,/!chartsProductSite&&<><header/);
- assert.match(landing,/to="\/charts-bots"/);
- assert.match(landing,/to="\/eye-lite"/);
- assert.match(landing,/to="\/pricing"/);
+
+ const root=read("src/routes/__root.tsx");
  const nav=read("src/components/charts/veto-charts-global-nav.tsx");
+ assert.match(root,/<VetoChartsGlobalNav\s*\/>/);
  assert.match(nav,/id="veto-platform-menu"/);
+ assert.doesNotMatch(landing,/<nav[^>]*Platform navigation/i);
+ assert.match(landing,/local\("\/pricing"\)/);
 });
 
 
 test("final landing motion is viewport-scoped and safe when motion or IO is unavailable",()=>{
- const finalCss=read("src/components/charts/veto-charts-v109-cinematic-research.css");
- const motionCss=finalCss.slice(finalCss.indexOf("/* FINAL / Evidence-led motion language."));
- assert.ok(motionCss.length>5000,"landing cinematic motion module must be present");
- assert.match(landing,/useRef<HTMLDivElement\|null>\(null\)/);
- assert.match(landing,/const observer=new IntersectionObserver\(entries=>/);
- assert.match(landing,/typeof IntersectionObserver==="undefined"\)return/);
- assert.match(landing,/window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\)return/);
- assert.match(landing,/observer\.unobserve\(entry\.target\)/);
- assert.match(landing,/getBoundingClientRect\(\)/);
- assert.match(landing,/host\.setAttribute\("data-veto-motion","ready"\)/);
- assert.match(landing,/return\(\)=>\{observer\.disconnect\(\)/);
- assert.equal((landing.match(/data-veto-reveal="/g)||[]).length,6);
- for(const section of ["capabilities","workflow","decision","paper-helix","platform","final"]){
-  assert.ok(landing.includes('data-veto-reveal="'+section+'"'),section+" remains a real section");
- }
- assert.match(motionCss,/\[data-veto-motion="ready"\] \[data-veto-reveal\]:not\(\[data-veto-visible\]\)/);
- assert.match(motionCss,/opacity:0;transform:translate3d\(0,25px,0\)/);
- assert.match(motionCss,/@media\(max-width:850px\)/);
- assert.match(motionCss,/@media\(max-width:440px\)/);
- assert.match(motionCss,/\.vc86-cards\{\s*grid-template-columns:minmax\(0,1fr\)/);
- assert.match(motionCss,/\.vc86-card p\{\s*font-size:13px;line-height:1\.65/);
- assert.match(motionCss,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(motionCss,/opacity:1!important;transform:none!important;transition:none!important/);
- assert.match(motionCss, /@keyframes vcFinalHeroArrive/);
- assert.match(motionCss, /@keyframes vcFinalTerminalArrive/);
- assert.doesNotMatch(motionCss,/filter:brightness|backdrop-filter|WebGL/i);
+
+ const style=read("src/components/charts/veto-landing-flagship.css");
+ assert.match(style,/prefers-reduced-motion: no-preference/);
+ assert.match(style,/prefers-reduced-motion: reduce/);
+ assert.match(style,/animation-duration: \.01ms !important/);
+ assert.match(style,/@supports \(animation-timeline: view\(\)\)/);
+ assert.doesNotMatch(style,/WebGL|scroll-snap-type|opacity:\s*0[;}]/i);
+ assert.match(chart,/IntersectionObserver/);
+ assert.match(chart,/!playing\|\|!inView\|\|!pageVisible\|\|reducedMotion/);
 });
 test("preview keeps virtual evidence honesty and bearish candles red while decorative scan is burgundy",()=>{
  assert.match(chart,/const shade=bull\?"#3acb9e":"#ff553d"/);

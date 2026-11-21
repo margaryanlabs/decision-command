@@ -1,3 +1,4 @@
+import { readChartHelixMarker, type ChartHelixMarker } from "@/domain/chart-helix-marker";
 import {SynapseEntry,synapseContext} from "@/components/ai/veto-synapse";
 /**
  * HELIX Private Command Center / owner-scoped READ-ONLY prospective Paper desk.
@@ -181,7 +182,10 @@ const copy={
 function SignalMetric({label,value,note}:{label:string;value:string;note:string}){
   return <div className="vhc-stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></div>;
 }
-export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"overview"|"intelligence"|"positions"|"performance"}){
+export function VetoHelixCommandCenter({ru,view="overview",chartMarket,onChartMarker}:{
+ ru:boolean;view?:"overview"|"intelligence"|"positions"|"performance";
+ chartMarket?:string; onChartMarker?:(marker:ChartHelixMarker|null)=>void;
+}){
   const showMetrics=view==="overview"||view==="performance";
   const showTimeline=view==="overview"||view==="intelligence";
   const showPositions=view==="overview"||view==="positions";
@@ -204,6 +208,7 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
     const clearLedger=()=>{
       setRuns([]);setTicks([]);setInterventions([]);setFunding([]);
       setBoundRisk(null);setLastChecked(null);
+      onChartMarker?.(null);
     };
     clearLedger();
     const client=vetoChartsSupabase();
@@ -228,9 +233,14 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
         const owner=session.data.user?.id;
         if(session.error||!owner){verifiedOwner.current=null;setPhase("SIGN_IN_REQUIRED");return;}
         verifiedOwner.current=owner;
-        const result=await withPaperReadDeadline(signal=>client.from("vc_helix_paper_runs")
-          .select("id,owner_user_id,symbol,status,sequence,last_exchange_at,updated_at,state_jsonb")
-          .eq("owner_user_id",owner).order("updated_at",{ascending:false}).limit(12).abortSignal(signal),8_000);
+        const result=await withPaperReadDeadline(signal=>{
+          const query=client.from("vc_helix_paper_runs")
+            .select("id,owner_user_id,symbol,status,sequence,last_exchange_at,updated_at,state_jsonb")
+            .eq("owner_user_id",owner);
+          const chartSymbol = chartMarket?.match(/^BINANCE:USDM:(BTC|ETH|SOL)USDT$/)?.[1];
+          if(chartSymbol) query.eq("symbol",chartSymbol);
+          return query.order("updated_at",{ascending:false}).limit(12).abortSignal(signal);
+        },8_000);
         if(!current)return;
         if(result.error||!Array.isArray(result.data)){setPhase("LEDGER_NOT_READY");return;}
         const verified=result.data.map(x=>parseRun(x,owner)).filter((x):x is Run=>x!==null);
@@ -296,7 +306,7 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
       window.clearTimeout(nextRead);
       window.clearInterval(every);
     };
-  },[selected,revision,reload]);
+  },[selected,revision,reload,chartMarket,onChartMarker]);
   const run=runs.find(x=>x.id===selected)??runs[0]??null;
   const state=run?.state_jsonb??null;
   const open=asRecord(state?.["open"]);
@@ -377,6 +387,10 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
                 const decisionReason=decision?.["reason"];
                 const reason=(typeof rawReason==="string"&&rawReason.trim())||
                   (typeof decisionReason==="string"&&decisionReason.trim())||t.noReason;
+                const marker = chartMarket && onChartMarker ? readChartHelixMarker({
+                  id: e.run_id + ":" + e.ordinal, symbol: run.symbol, market: chartMarket,
+                  exchangeAt: e.exchange_at, capturedAt: e.captured_at, event: e.event_jsonb,
+                }) : null;
                 return <div className="vhc-event" key={e.ordinal}>
                   <span className="vhc-event-index">{String(e.ordinal).padStart(4,"0")}</span>
                   <div><strong>{String(e.event_jsonb["action"]??"UNKNOWN")}</strong>
@@ -385,6 +399,9 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
                     </details>:<p>{reason}</p>}
                     {fill?.["netPnlUsd"]!==undefined&&fill["netPnlUsd"]!==null?
                       <span className="vhc-net">{usd(number(fill["netPnlUsd"]))} PAPER NET</span>:null}
+                    {marker && <button type="button" className="vi-action" onClick={() => onChartMarker?.(marker)}>
+                      {ru ? "Показать на графике" : "Show on chart"}
+                    </button>}
                     {e.event_jsonb["action"]==="MODELED_FUNDING"&&
                      e.event_jsonb["actualAccountCashflow"]===false?
                       <span className="vhc-net">

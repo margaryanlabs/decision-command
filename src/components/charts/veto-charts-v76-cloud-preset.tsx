@@ -145,6 +145,6 @@ export function VetoChartsCloudPresetPanel({userId}:{userId:string}){
     {error&&<p className="vc76-sync-error" role="alert">{error}</p>}
     {notice&&<p className="vc76-sync-success" role="status"><ShieldCheck size={15}/>{notice}</p>}
     <p className="vc76-sync-safety"><ShieldCheck size={14}/>
-      Сохраняются только рынок, период, тема и выбранные слои. Линии, сделки Paper Bot и история исследований не синхронизируются. Изменения на втором устройстве применяются только по нажатию кнопки.</p>
+      Сохраняются только рынок, период, тема и выбранные слои. Для рисунков используйте отдельную резервную копию ниже. Изменения на втором устройстве применяются только по нажатию кнопки.</p>
   </section>;
 }
