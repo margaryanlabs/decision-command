@@ -218,6 +218,7 @@ test("HELIX uses the same owner-scoped Exchange Hub as Account",()=>{
  assert.match(helix,/data-veto-shared-exchange-hub="helix"/);
  assert.match(account,/VetoChartsLiveTradingLab key=\{member\.user\.id\}/);
  assert.match(route,/view === "exchanges" && <VetoHelixVenues ru=\{ru\}\/>/);
+ assert.match(route,/activeOptions=\{\{ exact: true \}\} aria-current=\{id === activeSection \? "page" : undefined\}/);
  assert.match(shared,/\/api\/charts-live/);
  assert.match(shared,/VETO \/ EXCHANGE HUB/);
  assert.match(shared,/Supported exchanges\. One command center\./);

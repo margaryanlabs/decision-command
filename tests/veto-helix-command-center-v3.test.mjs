@@ -33,7 +33,7 @@ test("HELIX read-only cockpit is reachable through VETO Bots",()=>{
   assert.match(account,/charts-bots\?engine=helix/);
   assert.match(account,/<VetoAutoPaperLive/);
   assert.match(workspace,/view === "exchanges"/);
-  assert.match(workspace,/vc-money-helix-title/);
+  assert.match(workspace,/href="\/billing\?plan=HELIX"/);
 });
 test("HELIX new UI is isolated, responsive and uses no purple, neon or gold",()=>{
   for(const file of ["src/components/charts/veto-helix-command-center.css",

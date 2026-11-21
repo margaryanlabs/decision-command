@@ -83,7 +83,9 @@ function HelixPrivatePage() {
         <nav className="vi-side" aria-label={ru ? "Разделы HELIX" : "HELIX sections"}>
           {visibleSections.map(({ id, icon: Icon, en, ru: label }) =>
             <Link to="/helix-private" search={{ view: id === "overview" ? undefined : id, mode: live ? "live" : undefined }}
-              key={id} aria-current={id === activeSection ? "page" : undefined}><Icon size={16}/>{live && id === "overview" ? (ru ? "Готовность" : "Readiness") : ru ? label : en}</Link>)}
+              key={id} activeOptions={{ exact: true }} aria-current={id === activeSection ? "page" : undefined}>
+              <Icon size={16}/>{live && id === "overview" ? (ru ? "Готовность" : "Readiness") : ru ? label : en}
+            </Link>)}
         </nav>
         <div className="vi-tabs-page">
           {!(live && ledgerView) && <div className="vi-section-heading"><h2>{ru ? section?.ru : section?.en}</h2></div>}
