@@ -219,6 +219,8 @@ test("HELIX uses the same owner-scoped Exchange Hub as Account",()=>{
  assert.match(account,/VetoChartsLiveTradingLab key=\{member\.user\.id\}/);
  assert.match(route,/view === "exchanges" && <VetoHelixVenues ru=\{ru\}\/>/);
  assert.match(shared,/\/api\/charts-live/);
+ assert.match(shared,/VETO \/ EXCHANGE HUB/);
+ assert.match(shared,/Supported exchanges\. One command center\./);
  assert.doesNotMatch(helix,/HELIX connection awaits verification|No Live connection|Подключение HELIX ожидает проверки/);
 });
 
