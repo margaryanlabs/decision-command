@@ -59,7 +59,7 @@ function HelixPrivatePage() {
           <h1>HELIX Private</h1>
           <p>{ru ? "Журнал Paper, мандат риска и готовность к исполнению." : "Paper ledger, risk mandate and execution readiness."}</p>
           <div className="vi-actions">
-            <a className="vi-action" href={localizedPublicHref("/pricing#vc-money-helix-title", ru ? "ru" : "en")}>{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
+            <a className="vi-action" href="/billing?plan=HELIX">{ru ? "Членство HELIX" : "HELIX membership"} <ArrowUpRight size={15}/></a>
             <span className="vi-state">${HELIX_MEMBERSHIP_PROPOSAL.monthlyUsd} / {ru ? "мес." : "month"}</span>
           </div>
         </div>

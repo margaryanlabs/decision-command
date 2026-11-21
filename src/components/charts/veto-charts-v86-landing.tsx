@@ -359,7 +359,7 @@ export function VetoChartsLanding(){
         </div>
         <div className="vc-final-pricing-strip">
           <div><span className="vc-final-eyebrow">ACCESS / PRICING</span><h3>{ru?"Free, Plus, Pro и отдельное членство HELIX":"Free, Plus, Pro and separate HELIX membership"}</h3>
-            <p>{ru?"Проверяй доступность каждого тарифа перед оплатой. Research и HELIX Private не принимают реальные платежи до отдельного запуска.":"Check each plan's availability before checkout. Research and HELIX Private do not accept payments before separate launch approval."}</p></div>
+            <p>{ru?"Выберите тариф, чтобы проверить условия и доступность оплаты. HELIX Private оформляется отдельно.":"Choose a plan to check its terms and checkout availability. HELIX Private is a separate membership."}</p></div>
           <Link to="/pricing">{ru?"Сравнить тарифы":"Compare plans"}<ArrowRight size={18}/></Link>
         </div>
       </section>

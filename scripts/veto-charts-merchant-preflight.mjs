@@ -1,3 +1,52 @@
+import { chartsProviderPaymentId, isChartsPaymentState, verifyChartsProviderReceipt }
+  from "../src/domain/veto-charts-payment-protocol.ts";
+import { chartsApprovedSaleCountries, readPublishedChartsSeller } from "../src/lib/veto-charts-seller.server.ts";
+
+// Check only the explicitly configured owner-control order. No invoice,
+// wallet, customer identifier or provider payload is written or logged.
+async function readControlReceipt(env, apiKey, secret) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const owner = env.VETO_CHARTS_CONTROL_OWNER_ID ?? "";
+  const orderUuid = env.VETO_CHARTS_CONTROL_ORDER_UUID ?? "";
+  const plan = env.VETO_CHARTS_CONTROL_PLAN;
+  const cycle = env.VETO_CHARTS_CONTROL_CYCLE;
+  if (!uuid.test(owner) || !uuid.test(orderUuid) ||
+      (plan !== "PLUS" && plan !== "PRO") || (cycle !== "monthly" && cycle !== "annual")) {
+    return "CONTROL_ORDER_NOT_CONFIGURED";
+  }
+  const orderId = "vc_" + plan.toLowerCase() + "_" + cycle + "_" + orderUuid;
+  const query = new URLSearchParams({
+    select: "provider_payment_id,price_usd_cents,price_currency,pay_currency,pay_amount,status",
+    order_id: "eq." + orderId, user_id: "eq." + owner, plan_code: "eq." + plan,
+    billing_cycle: "eq." + cycle, limit: "1",
+  });
+  const settings = { method: "GET", redirect: "error", signal: AbortSignal.timeout(10000) };
+  const orderResponse = await fetch(env.VETO_CHARTS_SUPABASE_URL + "/rest/v1/vc_billing_orders?" + query, {
+    ...settings, headers: { apikey: secret, ...(secret.startsWith("eyJ") ? { Authorization: "Bearer " + secret } : {}) },
+  });
+  if (!orderResponse.ok) {
+    await orderResponse.body?.cancel();
+    return "CONTROL_ORDER_READ_UNAVAILABLE";
+  }
+  const [order] = await orderResponse.json();
+  if (!order) return "CONTROL_ORDER_NOT_FOUND";
+  const paymentId = chartsProviderPaymentId(order.provider_payment_id);
+  if (!paymentId || !isChartsPaymentState(order.status)) return "CONTROL_ORDER_NOT_BOUND";
+  const paymentResponse = await fetch("https://api.nowpayments.io/v1/payment/" + paymentId, {
+    ...settings, headers: { "x-api-key": apiKey, Accept: "application/json" },
+  });
+  if (!paymentResponse.ok) {
+    await paymentResponse.body?.cancel();
+    return "PROVIDER_HTTP_" + paymentResponse.status;
+  }
+  const result = verifyChartsProviderReceipt({
+    orderId, providerPaymentId: paymentId, plan, cycle,
+    priceUsdCents: order.price_usd_cents, priceCurrency: order.price_currency,
+    payCurrency: order.pay_currency, payAmount: order.pay_amount, state: order.status,
+  }, await paymentResponse.json());
+  return result.ok ? "PROVIDER_" + result.state.toUpperCase() : "PROVIDER_RECEIPT_REJECTED";
+}
+
 // Print only readiness indicators in the production Render build log.
 // The provider request is read-only and never creates an invoice.
 if (process.env.RENDER_SERVICE_ID === "srv-dbqctpl6e07s73eri20g") {
@@ -11,6 +60,8 @@ if (process.env.RENDER_SERVICE_ID === "srv-dbqctpl6e07s73eri20g") {
     chartsPaymentsEnabled: env.VETO_CHARTS_PAYMENTS_ENABLED === "true",
     helixPaymentApproved: env.VETO_CHARTS_HELIX_PAYMENT_RELEASE_APPROVED === "true",
     helixDeliveryCertified: env.VETO_CHARTS_HELIX_DELIVERY_CERTIFIED === "true",
+    sellerDisclosureReady: readPublishedChartsSeller(env) !== null,
+    approvedBuyerMarkets: chartsApprovedSaleCountries(env).length,
     merchantRead: "SKIPPED",
   };
 
@@ -30,6 +81,11 @@ if (process.env.RENDER_SERVICE_ID === "srv-dbqctpl6e07s73eri20g") {
   }
 
   console.log("VETO_CHARTS_MERCHANT_PREFLIGHT " + JSON.stringify(report));
+  if (report.correctChartsProject && report.chartsServiceCredentialPresent && report.merchantRead === "OK") {
+    const secret = env.VETO_CHARTS_SUPABASE_SECRET_KEY || env.VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY;
+    const outcome = await readControlReceipt(env, apiKey, secret).catch(() => "CONTROL_RECEIPT_UNAVAILABLE");
+    console.log("VETO_CHARTS_CONTROL_RECEIPT_PREFLIGHT " + outcome);
+  }
 
   if (report.correctChartsProject && report.chartsServiceCredentialPresent) {
     const secret = env.VETO_CHARTS_SUPABASE_SECRET_KEY || env.VETO_CHARTS_SUPABASE_SERVICE_ROLE_KEY;
