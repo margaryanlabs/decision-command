@@ -1,7 +1,12 @@
+import { lazy, Suspense } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
-import { HELIX_VENUES } from "@/domain/veto-helix-catalog";
 import { VetoLiveBotControls, VetoManagedFuturesLedger } from "./veto-live-bot-controls";
 import "./veto-platform.css";
+
+// HELIX and Account share the same authenticated exchange-manager API and state.
+// This is a presentation entry only: no new authority or trading grant is added.
+const SharedExchangeHub = lazy(() => import("./veto-charts-live-trading-lab")
+  .then(module => ({ default: module.VetoChartsLiveTradingLab })));
 
 export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: {
   ru: boolean;
@@ -28,25 +33,12 @@ export function VetoLiveWorkspace({ ru, helix = false, positionsOnly = false }: 
   </section>;
 }
 
+/** A single Exchange Hub, also used by Account, instead of HELIX-only mock statuses. */
 export function VetoHelixVenues({ ru }: { ru: boolean }) {
-  return <section className="vi-workspace">
-    <div className="vi-section-heading"><h2>{ru ? "Биржи HELIX" : "HELIX exchanges"}</h2></div>
-    <div className="vi-grid">
-      {HELIX_VENUES.map(venue => <article className="vi-panel" key={venue.id}>
-        <div className="vi-venue">
-          <img src={"/assets/exchanges/" + venue.name.toLowerCase() + ".svg"} alt="" width={33} height={33}/>
-          <div><h3>{venue.name}</h3><p>{venue.market}</p></div>
-          <span className="vi-state">{ru ? "Нет Live-подключения" : "No Live connection"}</span>
-        </div>
-        <p>{venue.publicReadOnly
-          ? (ru ? "Доступно наблюдение по публичному адресу." : "Public address observation is available.")
-          : (ru ? "Подключение HELIX ожидает проверки." : "HELIX connection awaits verification.")}</p>
-      </article>)}
-    </div>
-    <div className="vi-actions">
-      <a className="vi-action" href="/account?view=exchange">
-        Exchange Command <ArrowUpRight size={15}/>
-      </a>
-    </div>
+  return <section className="vi-workspace" data-veto-shared-exchange-hub="helix">
+    <Suspense fallback={<p role="status">{ru ? "Загружаем биржевые подключения…" : "Loading exchange connections…"}</p>}>
+      <SharedExchangeHub ru={ru}
+        onOpenHyperliquid={() => { window.location.assign("/account?view=exchange#charts-hyperliquid-mainnet"); }}/>
+    </Suspense>
   </section>;
 }
