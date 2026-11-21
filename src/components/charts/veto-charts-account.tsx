@@ -199,6 +199,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
   const loadMember=useCallback(async(user:User)=>{
     if(!client)return;
     const generation=authGenerationRef.current;
+    try {
     // No trusted tier or telegram id is taken from editable user_metadata.
     const {error:upsertError}=await client.from("vc_profiles")
       .upsert({user_id:user.id},{onConflict:"user_id",ignoreDuplicates:true});
@@ -247,6 +248,20 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       helix:activeMembership?.plan_code==="HELIX",
     });
     setName(displayName);
+    } catch {
+      // A valid Supabase login MUST NOT be trapped on the OTP screen when
+      // optional profile/watchlist/billing reads are missing or unavailable.
+      // Verify again with the dedicated Charts Auth server; fail closed for
+      // identity and for paid privileges, which remain server-authorized.
+      const verified=await client.auth.getUser().catch(()=>null);
+      const owner=verified?.error?null:verified?.data.user??null;
+      if(!isCurrentChartsMember(generation,authGenerationRef.current,
+          user.id,owner?.id??null)||!owner)return;
+      setMember({user:owner,displayName:"",locale:"ru",favorites:[],
+        plan:"FREE",activeUntil:null,helix:false});
+      setName("");
+      setNotice("Вход подтверждён. Дополнительные данные кабинета временно недоступны.");
+    }
   },[]);
 
   useEffect(()=>{
@@ -383,8 +398,8 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
       setEmail(emailValue);setCode("");setCodeSent(true);
       setOtpRetryAt(Date.now()+VETO_EMAIL_OTP_RETRY_MS);
       setOtpClock(Date.now());
-      setNotice(ru ? "Письмо отправлено. Откройте одноразовую ссылку или введите код, если он указан в письме."
-        : "Email sent. Open the one-time link or enter the code if the email includes one.");
+      setNotice(ru ? "Запрос принят. Откройте письмо и нажмите ссылку подтверждения. Если в письме есть код, его можно ввести ниже."
+        : "Request accepted. Open the email and follow its confirmation link. If it includes a code, you can enter it below.");
     }catch(e){setError(deliveryError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -411,6 +426,22 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
         setTabState(readAccountTab(window.location.search));
         setSelectedBotRunId(readAccountRun(window.location.search));
        }
+    }catch(e){setError(otpVerificationError(e));}
+    finally{otpInFlight.current=false;setBusy(false);}
+  };
+  const checkConfirmedEmail=async()=>{
+    if(!client||busy||otpInFlight.current)return;
+    otpInFlight.current=true;setBusy(true);setError("");setNotice("");
+    try{
+      const {data,error:authError}=await client.auth.getUser();
+      if(authError||!data.user){
+        setNotice(ru
+          ?"В этом браузере пока нет подтверждённой сессии. Откройте ссылку из письма в этом же браузере или введите код из письма."
+          :"No confirmed session in this browser yet. Open the email link in this browser or enter the code from the email.");
+        return;
+      }
+      await loadMember(data.user);
+      setCodeSent(false);setCode("");
     }catch(e){setError(otpVerificationError(e));}
     finally{otpInFlight.current=false;setBusy(false);}
   };
@@ -638,9 +669,13 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 value={code} placeholder={ru?"6 или 8 цифр":"6 or 8 digits"} aria-describedby="vc110-code-help"
                 onChange={e=>setCode(normalizeVetoEmailOtp(e.target.value))}
                 onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(!busy&&isValidVetoEmailOtp(code.trim()))void verifyOtp();}}}/></div>
-            <p className="vc110-code-help" id="vc110-code-help">{ru?"Если письмо содержит только ссылку, просто откройте её.": "If the email only contains a link, open it to continue."}</p>
+            <p className="vc110-code-help" id="vc110-code-help" role="status">{ru
+              ?"Главный способ: откройте письмо и нажмите кнопку подтверждения. Код нужен только если он есть в письме."
+              :"Primary method: open the email and click its confirmation button. The code is optional if the email includes one."}</p>
             <button type="button" className="vc73-primary" disabled={busy||!client||!isValidVetoEmailOtp(code)}
-              onClick={()=>void verifyOtp()}><span>{ru?"Подтвердить email":"Verify email"}</span><ArrowRight size={17}/></button>
+              onClick={()=>void verifyOtp()}><span>{ru?"Подтвердить введённый код":"Verify entered code"}</span><ArrowRight size={17}/></button>
+            <button type="button" className="vc73-link" disabled={busy||!client}
+              onClick={()=>void checkConfirmedEmail()}>{ru?"Я открыл ссылку — проверить вход":"I opened the link — check sign-in"}</button>
             <div className="vc75-otp-actions">
               <button type="button" className="vc73-link" disabled={busy||otpSeconds>0}
                 onClick={()=>void sendOtp()}>
