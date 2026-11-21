@@ -1,0 +1,52 @@
+import { ArrowUpRight } from "lucide-react";
+import { accountHref } from "@/domain/veto-charts-account-route";
+import { eyeMarketObservationLabel, eyeMarketObservationState, eyePrice } from "@/domain/eye-lite-market";
+import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
+import { useEyeLiteMarketReport } from "./veto-eye-market-lens";
+
+export function VetoAccountMarketBrief({ symbols, ru }: { symbols: readonly string[]; ru: boolean }) {
+  // Only the existing public market snapshot is requested. Saved symbols are
+  // matched in this component and are never sent to the market endpoint.
+  const { report, state, reload } = useEyeLiteMarketReport();
+  const observation = eyeMarketObservationState(report, state, Date.now());
+  const marketsBySymbol = new Map(report.markets.map(market => [market.symbol, market]));
+  const selected = [...new Set(symbols)].flatMap(symbol => {
+    const market = marketsBySymbol.get(symbol);
+    const href = market && chartLinkForMarketContext(symbol, "1h", "changes");
+    return market && href ? [{ market, href }] : [];
+  }).slice(0, 5);
+  const time = report.observedAt > 0 ? new Date(report.observedAt) : null;
+  const timeFormat = new Intl.DateTimeFormat(ru ? "ru-RU" : "en-GB", {
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
+  });
+
+  return <div className="ve-market-brief-body">
+    <p role="status">
+      {eyeMarketObservationLabel(observation, ru)}
+      {time && <> · <time dateTime={time.toISOString()}>{timeFormat.format(time)} UTC</time></>}
+    </p>
+    {selected.length > 0
+      ? <ul className="ve-changes-list" aria-label={ru ? "Сохранённые рынки Hyperliquid" : "Saved Hyperliquid markets"}>
+          {selected.map(({ market, href }) => <li key={market.symbol}>
+            <a href={href}>
+              <span>
+                <strong>{market.symbol}</strong>
+                <span>{ru ? "Сравнить закрытия 1 ч" : "Compare 1h closes"}</span>
+              </span>
+              <span className="ve-market-brief-price">
+                <strong>{eyePrice(market.markPx, ru)} USD</strong>
+                <span>{market.change24hPct > 0 ? "+" : ""}{market.change24hPct.toFixed(2)}% · 24 {ru ? "ч" : "h"}</span>
+              </span>
+              <ArrowUpRight size={15} aria-hidden="true"/>
+            </a>
+          </li>)}
+        </ul>
+      : state === "ready" && <p>{ru
+        ? "В этом снимке нет данных по сохранённым рынкам."
+        : "This snapshot has no observations for your saved markets."}</p>}
+    {observation === "offline" || observation === "cached" || observation === "stale"
+      ? <button className="vi-action" type="button" onClick={reload}>{ru ? "Обновить снимок" : "Refresh snapshot"}</button>
+      : null}
+    <a className="vi-action" href={accountHref("watchlist")}>{ru ? "Все сохранённые рынки" : "All saved markets"}</a>
+  </div>;
+}

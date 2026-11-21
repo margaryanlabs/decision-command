@@ -1,9 +1,12 @@
-import { ArrowUpRight, Bookmark, ChartCandlestick, CreditCard, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowUpRight, Bookmark, ChartCandlestick, ChevronDown, CreditCard, ShieldCheck } from "lucide-react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
 import "./veto-platform.css";
 import "./veto-member-experience.css";
+
+const VetoAccountMarketBrief = lazy(() => import("./veto-account-market-brief")
+  .then(module => ({ default: module.VetoAccountMarketBrief })));
 
 type Props = {
   ru: boolean;
@@ -13,14 +16,16 @@ type Props = {
   helix: boolean;
   lastSymbol: string | null;
   lastInterval: string | null;
-  favoriteCount: number;
+  favoriteSymbols: readonly string[];
   onSection: (section: ChartsAccountTab) => void;
   children: ReactNode;
 };
 
 export function VetoChartsMemberCommand({
-  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteCount, onSection, children,
+  ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteSymbols, onSection, children,
 }: Props) {
+  const [marketBriefOpen, setMarketBriefOpen] = useState(false);
+  const favoriteCount = favoriteSymbols.length;
   const marketHref = lastSymbol ? chartLinkForMarketContext(lastSymbol, null) : null;
   const exactHref = lastSymbol && lastInterval ? chartLinkForMarketContext(lastSymbol, lastInterval) : null;
   const resume = marketHref && lastSymbol ? (exactHref && lastInterval ? lastSymbol + " · " + lastInterval.toUpperCase() : lastSymbol) : null;
@@ -78,5 +83,14 @@ export function VetoChartsMemberCommand({
         <ArrowUpRight size={15} aria-hidden="true"/>
       </button>
     </div>
+    {favoriteCount > 0 && <details className="ve-market-brief" onToggle={event => setMarketBriefOpen(event.currentTarget.open)}>
+      <summary>
+        <span><ChartCandlestick size={17} aria-hidden="true"/>{ru ? "Что изменилось на моих рынках?" : "What changed in my markets?"}</span>
+        <span>Hyperliquid · 24 {ru ? "ч" : "h"} <ChevronDown size={15} aria-hidden="true"/></span>
+      </summary>
+      {marketBriefOpen && <Suspense fallback={<p className="ve-market-brief-loading" role="status">{ru ? "Загрузка снимка…" : "Loading market snapshot…"}</p>}>
+        <VetoAccountMarketBrief symbols={favoriteSymbols} ru={ru}/>
+      </Suspense>}
+    </details>}
   </section>;
 }

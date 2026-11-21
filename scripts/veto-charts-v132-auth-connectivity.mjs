@@ -6,8 +6,11 @@
  */
 import assert from "node:assert/strict";
 const origin="https://zomtqhwbkzvgbaxfzxvs.supabase.co";
-const configured=process.env["VETO_CHARTS_SUPABASE_URL"];
-const key=process.env["VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
+const configured=process.env["VETO_CHARTS_SUPABASE_URL"]||
+  process.env["VITE_VETO_CHARTS_SUPABASE_URL"];
+const key=process.env["VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"]||
+  process.env["VITE_VETO_CHARTS_SUPABASE_PUBLISHABLE_KEY"];
+assert.ok(configured,"V132 Charts Auth URL missing from the build environment");
 assert.equal(configured,origin,"V132 must never connect institutional Auth");
 assert.ok(/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(key??""),
  "V132 must use the real public Charts publishable key");

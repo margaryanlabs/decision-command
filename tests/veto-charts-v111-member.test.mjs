@@ -8,7 +8,9 @@ test("V111 member shell provides real navigation and conditional user data",()=>
   assert.match(page,/Разделы кабинета/);
   assert.match(page,/id:"cloud"/);
   assert.match(page,/data-v111-cloud-settings/);
-  assert.match(page,/favoriteCount=\{favoriteItems\.length\}/);
+  assert.match(page,/favoriteSymbols=\{favoriteItems\}/);
+  const overview=read("src/components/charts/veto-charts-member-command.tsx");
+  assert.match(overview,/const favoriteCount = favoriteSymbols\.length/);
   assert.match(page,/lastSymbol=\{recentChart\?\.symbol/);
   assert.match(page,/chartLinkForSavedMarket/);
   assert.match(page,/member\?\.plan/);

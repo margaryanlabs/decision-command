@@ -222,6 +222,7 @@ try {
   await page.goto(base + "/veto-charts?market=%40107&interval=1h");
   await page.locator("[data-v43-market-picker] summary").filter({hasText: "HYPE"}).waitFor();
   await market(page, "HYPE", "1h");
+  await page.locator('[data-v27-source-state="ready"]').waitFor();
   assert.ok(discovery.requests.some(([coin]) => coin === "@107"));
 
   await page.goto(base + "/veto-charts?market=UNKNOWN&interval=4h&view=changes");
