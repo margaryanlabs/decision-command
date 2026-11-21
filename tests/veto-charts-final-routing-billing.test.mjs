@@ -224,7 +224,7 @@ test("HELIX uses the same owner-scoped Exchange Hub as Account",()=>{
 
 test("Risk Lab hero does not render literal JSX escape sequences",()=>{
  const risk=read("src/routes/risk-check.tsx");
- assert.equal(risk.includes(String.raw`</p>\\n        <a`),false);
- assert.equal(risk.includes(String.raw`VETO\\'s existing`),false);
+ assert.equal(risk.includes(String.raw`</p>\n        <a`),false);
+ assert.equal(risk.includes(String.raw`VETO\'s existing`),false);
  assert.match(risk,/href="#decision-desk"/);
 });
