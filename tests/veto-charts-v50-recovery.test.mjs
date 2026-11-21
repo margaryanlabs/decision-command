@@ -32,7 +32,7 @@ test("Android resume and reconnection wake stale source and catalog without even
     assert.ok(src.includes('addEventListener("'+name+'", onResume)'));
     assert.ok(src.includes('removeEventListener("'+name+'", onResume)'));
   }
-  assert.match(src,/useEffect\(\(\) => \{\s*let cancelled = false,\s*busy = false/);
+  assert.match(src,/if \(requestedSavedMarket\) return;\s*let cancelled = false,\s*busy = false/);
   assert.match(src,/requestController\.abort\(\)/);
   assert.match(src,/old\.key === key \? old\.rows : \[\]/);
   assert.match(src,/current\.failed \|\| current\.pending \|\| !isChartSourceFetchRecent/);
@@ -58,7 +58,7 @@ test("existing source and replay integrity guarantees are not weakened by resumi
   const src=read("src/components/charts/veto-charts-experience.tsx");
   assert.match(src,/const requestStartedAt = Date\.now\(\)/);
   assert.match(src,/closedAutoChartCandles\(rows, interval, requestStartedAt - 1\)/);
-  assert.match(src,/return \{ key, rows: observedClosedRows, fetchedAt: now, pending: false, failed: false \}/);
+  assert.match(src,/return \{\s*key, rows: observedClosedRows, openSnapshot,\s*fetchedAt: now, pending: false, failed: false,\s*\}/);
   assert.match(src,/let timeout: number \| undefined;/);
   assert.match(src,/15_000/);
   assert.match(src,/setReplay\(null\)/);

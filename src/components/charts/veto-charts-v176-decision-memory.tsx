@@ -9,6 +9,8 @@
 import {useEffect,useRef,useState} from "react";
 import {BookOpen,ChevronDown,RefreshCw,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
+import {formatVetoPrice} from "@/domain/veto-price-format";
+import {validDecisionReplay} from "@/domain/veto-charts-v176-memory-replay";
 import "./veto-charts-v176-memory.css";
 
 type V176Decision={
@@ -33,11 +35,14 @@ type V176Memory={
  marks:V176Mark[];
 };
 type State={
- status:"IDLE"|"LOADING"|"READY"|"DISABLED"|"PLAN_REQUIRED"|"ERROR";
+ status:"IDLE"|"LOADING"|"READY"|"AUTH_REQUIRED"|"DISABLED"|"PLAN_REQUIRED"|"ERROR";
  evidence:V176Memory|null;
 };
 const EMPTY:State={status:"IDLE",evidence:null};
-const date=(ms:number)=>new Date(ms).toISOString().slice(0,16).replace("T"," ")+" UTC";
+function UtcTime({value}:{value:number}){
+ const iso=new Date(value).toISOString();
+ return <time dateTime={iso}>{iso.slice(0,19).replace("T"," ")+" UTC"}</time>;
+}
 const pct=(n:number)=>(n>0?"+":"")+n.toFixed(3)+"%";
 const status=(code:V176Decision["adaptive_trend_status"],ru:boolean)=>
  code==="NO_TRADE"?(ru?"НЕТ СДЕЛКИ":"NO TRADE"):
@@ -67,9 +72,7 @@ const validView=(v:V176Memory)=>!!v&&
  Array.isArray(v.decisions)&&v.decisions.length<=20&&
  Array.isArray(v.marks)&&v.marks.length<=60&&
  v.decisions.every(validDecision)&&v.marks.every(validMark)&&
- v.marks.every(m=>v.decisions.some(d=>d.anchor_id===m.anchor_id &&
-    m.source_closed_at_ms===d.reference_closed_at_ms+
-      m.subsequent_closed_bars*14_400_000));
+ validDecisionReplay(v.decisions,v.marks);
 
 export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
  instrumentId:string;ru:boolean;
@@ -100,15 +103,19 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
   const abort=new AbortController();
   ctrl.current=abort;
   setState({status:"LOADING",evidence:null});
-  const timer=window.setTimeout(()=>abort.abort(),14_000);
+  const timer=window.setTimeout(()=>{
+   abort.abort();
+   if(generation===request.current)setState({status:"ERROR",evidence:null});
+  },14_000);
   try{
    const client=vetoChartsSupabase();
-   if(!client)throw Error("AUTH_REQUIRED");
+   if(!client)throw Error("SERVER_UNAVAILABLE");
    const before=await client.auth.getUser();
    if(before.error||!before.data.user)throw Error("AUTH_REQUIRED");
    const session=await client.auth.getSession();
    if(session.error||!session.data.session?.access_token)
     throw Error("AUTH_REQUIRED");
+   if(abort.signal.aborted)return;
    const response=await fetch("/api/charts-memory",{
     method:"GET",cache:"no-store",credentials:"same-origin",
     signal:abort.signal,headers:{
@@ -137,9 +144,10 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    const evidence=data["v176Research"] as V176Memory|null;
    if(!evidence||!validView(evidence))throw Error("SERVER_UNAVAILABLE");
    setState({status:"READY",evidence});
-  }catch{
+  }catch(error){
    if(generation===request.current)
-    setState({status:"ERROR",evidence:null});
+    setState({status:error instanceof Error&&error.message==="AUTH_REQUIRED"
+      ?"AUTH_REQUIRED":"ERROR",evidence:null});
   }finally{
    window.clearTimeout(timer);
    if(ctrl.current===abort)ctrl.current=null;
@@ -153,8 +161,8 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
    </summary>
    <div className="v176-memory-body">
     <p>{ru?
-      "Серверная история отдельно от Paper Bot. Здесь только зарегистрированные решения и закрытые рыночные отметки, если запись разрешена на этом стенде.":
-      "Server-owned research history, separate from Paper Bot. Only recorded decisions and closed market observations appear when this host has enabled storage."}</p>
+      "История зарегистрированных решений и последующих закрытий Hyperliquid 4H.":
+      "The recorded decision and later Hyperliquid 4H closes."}</p>
     <button type="button" disabled={state.status==="LOADING"} onClick={()=>void load()}>
       <RefreshCw size={14} aria-hidden="true"/>
       {state.status==="LOADING"?(ru?"Загружаем…":"Loading…"):
@@ -167,6 +175,10 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
       {ru?"Углублённая Decision Memory требует Pro. Базовые решения не скрываются этим тарифом.":
         "Advanced Decision Memory requires Pro. Basic decision history remains available."}
     </p>}
+    {state.status==="AUTH_REQUIRED"&&<p role="status">
+      {ru?"Войдите в Charts, чтобы открыть свою историю.":"Sign in to Charts to open your history."}
+      {" "}<a href="/account">{ru?"Вход в аккаунт":"Account sign-in"}</a>
+    </p>}
     {state.status==="ERROR"&&<p role="alert" className="v176-memory-error">
       <ShieldAlert size={14} aria-hidden="true"/>
       {ru?"История не подтверждена. Данные скрыты.":
@@ -177,9 +189,14 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
       "No server-recorded research decisions for this market yet."}</p>}
     {state.status==="READY"&&matches.map(d=><article key={d.anchor_id}>
       <div className="v176-memory-row">
-       <strong>{date(d.issuer_at_ms)}</strong>
-       <small>SERVER-REGISTERED · NO TRADE AUTHORITY</small>
+       <strong>{ru?"На момент решения":"At the decision"}</strong>
+       <small>{d.instrument_id.split(":").at(-1)} · 4H · HYPERLIQUID</small>
       </div>
+      <dl className="v176-replay-facts">
+       <div><dt>{ru?"Время решения":"Decision time"}</dt><dd><UtcTime value={d.issuer_at_ms}/></dd></div>
+       <div><dt>{ru?"Опорное закрытие (USD)":"Reference close (USD)"}</dt>
+         <dd>{formatVetoPrice(d.reference_close)} <UtcTime value={d.reference_closed_at_ms}/></dd></div>
+      </dl>
       <code>{d.anchor_id}</code>
       <div className="v176-memory-strategies">
         <div><span>Adaptive Trend</span>
@@ -189,23 +206,28 @@ export function VetoChartsV176DecisionMemory({instrumentId,ru}:{
           <b>{status(d.confirmed_breakout_status,ru)}</b>
           <small>{d.confirmed_breakout_reason}</small></div>
       </div>
-      <div className="v176-memory-marks">
+      <details className="v176-replay-later">
+       <summary>{ru?"Что произошло после решения":"What happened after the decision"}</summary>
+       <div className="v176-memory-marks">
        {([1,6,24] as const).map(n=>{
          const mark=state.evidence?.marks.find(m=>m.anchor_id===d.anchor_id &&
            m.subsequent_closed_bars===n);
          return <span key={n}>
            <small>{n} × 4H</small>
-           <strong className={mark?.price_move_pct&&mark.price_move_pct>0?
-             "v176-move-up":mark?.price_move_pct&&mark.price_move_pct<0?
-             "v176-move-down":"v176-move-neutral"}>
-             {mark?pct(mark.price_move_pct):"—"}</strong>
+           {mark?<><strong className={mark.price_move_pct>0?
+             "v176-move-up":mark.price_move_pct<0?"v176-move-down":"v176-move-neutral"}>
+             {pct(mark.price_move_pct)}</strong>
+             <small>{formatVetoPrice(mark.source_close)} USD</small>
+             <small><UtcTime value={mark.source_closed_at_ms}/></small></>:
+             <small>{ru?"Закрытие ещё не записано":"Close not recorded yet"}</small>}
          </span>;
        })}
-      </div>
+       </div>
+      </details>
     </article>)}
     <p className="v176-memory-disclaimer">{ru?
-      "Только наблюдения по свечам Hyperliquid. Не подпись биржи, не доказанный бэктест, не Paper PnL. История не связана с исполняемыми ордерами.":
-      "Hyperliquid candle observations only. Not exchange-signed, not a proven backtest or Paper PnL. No execution linkage."}</p>
+      "Изменение рыночной цены от опорного закрытия. Источник — серверная выборка свечей Hyperliquid. Исполнения и Paper PnL доступны в журнале Paper.":
+      "Market price change from the reference close. Source: Hyperliquid candles fetched by the Charts server. Simulated fills and Paper PnL belong to the Paper journal."}</p>
    </div>
  </details>;
 }

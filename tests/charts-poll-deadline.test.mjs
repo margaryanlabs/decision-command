@@ -9,8 +9,8 @@ const source = fs.readFileSync(
   new URL("../src/components/charts/veto-charts-experience.tsx", import.meta.url),
   "utf8",
 );
-const start = source.indexOf("  useEffect(() => {\n    let cancelled = false,");
-const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);";
+const start = source.lastIndexOf("  useEffect(() => {", source.indexOf("    let cancelled = false,"));
+const endMarker = "  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);";
 const end = source.indexOf(endMarker, start);
 assert.ok(start >= 0 && end > start, "real market polling effect must be located");
 const pollingEffect = source.slice(start, end + endMarker.length)
@@ -21,7 +21,7 @@ const pollingEffect = source.slice(start, end + endMarker.length)
   .replace("let lastCloseTime: number | null = null;", "let lastCloseTime = null;")
   .replace("new Promise<never>", "new Promise");
 
-function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }) {
+function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, requestedMarket = null) {
   const timers = new Map();
   let nextId = 0;
   let cleanup;
@@ -56,14 +56,14 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
     "setSource", "setClock", "Date", "key", "symbol", "interval",
     "reload", "EMPTY", "closedAutoChartCandles", "document", "navigator",
     "nextChartCandlePollDelay", "binanceSelected", "selectedIdentityReady",
-    "selectedBinanceCatalogStatus", pollingEffect,
+    "selectedBinanceCatalogStatus", "requestedSavedMarket", pollingEffect,
   )(
     (effect) => { cleanup = effect(); },
     FakeAbortController, fakeWindow, fakeFetch, setSource, () => {}, clock,
     "BTC:4h", "BTC", "4h", 0,
     { key: "", rows: [], fetchedAt: 0, pending: true, failed: false }, closedAt,
     { visibilityState: "visible" }, { onLine: true }, () => 60_000,
-    false, true, "ready",
+    false, true, "ready", requestedMarket,
   );
   return {
     get state() { return state; },
@@ -85,6 +85,12 @@ function mountPolling(fetchImpl, clock = Date, initialState = { key: "", rows: [
   };
 }
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test("the restored chart stays idle while a linked market is being verified", () => {
+  const poll = mountPolling(() => Promise.resolve([]), Date, undefined, "ETH");
+  assert.equal(poll.requests, 0);
+  assert.equal(poll.activeTimers, 0);
+});
 
 test("a never-settling transport cannot keep the chart loading or poll busy forever", async () => {
   const poll = mountPolling(() => new Promise(() => {}));

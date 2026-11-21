@@ -11,6 +11,7 @@ const sql=readFileSync(
  "docs/charts-release/sql-proposals/V176_OWNER_DECISION_MEMORY_REVIEW_ONLY.sql","utf8");
 const ui=readFileSync("src/components/charts/veto-charts-v176-decision-memory.tsx","utf8");
 const parent=readFileSync("src/components/charts/veto-charts-v172-server-crosscheck.tsx","utf8");
+const desk=readFileSync("src/components/charts/veto-charts-v169-research-desk.tsx","utf8");
 const research=readFileSync("src/lib/veto-charts-v172-research.server.ts","utf8");
 const followup=readFileSync("src/lib/veto-charts-v175-followup.server.ts","utf8");
 
@@ -85,9 +86,10 @@ test("Owner-only V176 history shares existing memory API and never alters Paper 
  assert.match(ui,/client\.auth\.getUser\(\)/);
  assert.match(ui,/after\.data\.user\?\.id!==before\.data\.user\.id/);
  assert.match(ui,/item\.instrument_id===instrumentId/);
- assert.match(parent,/VetoV176DecisionMemory=lazy/);
+ assert.match(desk,/VetoV176DecisionMemory=lazy/);
  assert.match(parent,/state\.memory&&<small className="v176-memory-registered"/);
- assert.match(ui,/not a proven backtest or Paper PnL/);
+ assert.match(ui,/Market price change from the reference close/);
+ assert.match(ui,/paperLinkEstablished===false&&v.tradePnlAvailable===false/);
  assert.doesNotMatch(ui,/client\.from\(|client\.rpc\(|localStorage|sendOrder|placeOrder/);
 });
 

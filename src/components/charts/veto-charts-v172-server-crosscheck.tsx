@@ -15,8 +15,6 @@ import type {V176MemoryAck} from "@/domain/veto-charts-v176-memory-contract";
 import "./veto-charts-v172-server-crosscheck.css";
 const VetoV175ServerFollowup=lazy(()=>
  import("./veto-charts-v175-server-followup").then(m=>({default:m.VetoChartsV175ServerFollowup})));
-const VetoV176DecisionMemory=lazy(()=>
- import("./veto-charts-v176-decision-memory").then(m=>({default:m.VetoChartsV176DecisionMemory})));
 
 
 type UiServerStamp={
@@ -271,9 +269,6 @@ export function VetoChartsV172ServerCrosscheck({instrumentId,ru}:{
   </div>}
   <Suspense fallback={null}>
     <VetoV175ServerFollowup instrumentId={instrumentId} ru={ru}/>
-  </Suspense>
-  <Suspense fallback={null}>
-    <VetoV176DecisionMemory instrumentId={instrumentId} ru={ru}/>
   </Suspense>
   {(state.status==="ERROR"||state.status==="WITHHELD")&&<p className="v172-source-unavailable" role="status">
    <ShieldAlert size={14} aria-hidden="true"/>{labels[state.code]?.[ru?"ru":"en"]??"—"}

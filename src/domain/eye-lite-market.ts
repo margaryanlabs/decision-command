@@ -15,6 +15,26 @@ export type EyeMarketReport={
  markets:EyeMarketSnapshot[];
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive";
 };
+export type EyeMarketLoadState = "loading" | "ready" | "error";
+export function eyeMarketObservationState(report: EyeMarketReport, state: EyeMarketLoadState, now: number) {
+ if(state==="error")return "offline";
+ if(state==="loading")return "loading";
+ if(report.upstreamStatus==="LAST_GOOD_UPSTREAM_UNAVAILABLE")return "cached";
+ const age=report.observedAt>0?now-report.observedAt:Infinity;
+ if(age < -60_000 || age > 180_000)return "stale";
+ return report.status==="PARTIAL"?"partial":"recent";
+}
+
+export function eyeMarketObservationLabel(status: ReturnType<typeof eyeMarketObservationState>, ru: boolean) {
+ switch(status){
+  case "loading": return ru?"Загрузка":"Loading";
+  case "offline": return ru?"Источник недоступен":"Source unavailable";
+  case "cached": return ru?"Сохранённый снимок · источник недоступен":"Cached observation · source unavailable";
+  case "stale": return ru?"Данные устарели":"Stale observation";
+  case "partial": return ru?"Частичные данные":"Partial data";
+  case "recent": return ru?"Недавний снимок":"Recent snapshot";
+ }
+}
 const rawObj=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const toNumber=(v:unknown):number=>typeof v==="string"||typeof v==="number"?Number(v):NaN;
 export function eyeMarketNameSafe(symbol:string):boolean{
