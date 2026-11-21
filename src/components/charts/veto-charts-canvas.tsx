@@ -131,6 +131,7 @@ export function VetoChartsCanvas({
   onCandleReplay,
   replayAvailable,
   focused,
+  layout,
   theme,
   rendererMode="batch",
 }: {
@@ -171,6 +172,7 @@ export function VetoChartsCanvas({
   onCandleReplay: (closeTime: number) => void;
   replayAvailable: boolean;
   focused: boolean;
+  layout?: "mini-app";
   theme: "dark" | "light";
   /** Legacy geometry is available only for explicit performance A/B testing. */
   rendererMode?:V81RendererMode;
@@ -290,11 +292,14 @@ export function VetoChartsCanvas({
   // Portrait chart now respects the actual screen; the prior hard 490px
   // minimum pushed research controls behind the fixed mobile dock.
   // Focus remains a true expanded chart and never reduces observed bars.
-  const height = mobile
+  const terminalHeight = mobile
     ? focused
       ? Math.min(740, Math.max(520, Math.round(focusViewportHeight * 0.75)))
       : Math.min(540, Math.max(405, Math.round(focusViewportHeight * 0.51)))
     : Math.min(650, Math.max(480, width * 0.52));
+  const height = layout === "mini-app" && mobile
+    ? Math.max(220, Math.min(terminalHeight, focusViewportHeight - (focused ? 350 : 450)))
+    : terminalHeight;
   useEffect(() => {
     if (!host.current) return;
     const observer = new ResizeObserver((entries) => {

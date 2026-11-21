@@ -88,7 +88,7 @@ export function SuperMarkets({lang,theme,quotes,full,onFull}:{lang:Lang;theme:"d
           selectedDrawingId={null} onSelectDrawing={noop} ru={lang==="ru"} waiting={!chart&&!feed.failed}
           sourceFailed={feed.failed} replaying={false} scenario={null} scenarios={[]} scenarioEvidenceObject={null}
           onScenarioSelect={noop} onScenarioEvidence={noop} onScenarioDismiss={noop}
-          onCandleReplay={noop} replayAvailable={false} focused={full} theme={theme}/>
+          onCandleReplay={noop} replayAvailable={false} focused={full} layout="mini-app" theme={theme}/>
       </div>
       <div className="tg-chart-source"><span className="tg-status">{old||lastGap?words(lang,"Delayed","Задержка"):chart?words(lang,"REST snapshot","Снимок REST"):words(lang,"Data unavailable","Нет данных")}</span>
         <small>GeckoTerminal · {market.venue}</small>

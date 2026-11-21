@@ -24,7 +24,7 @@ type Prefs={enabled:boolean;critical:boolean;important:boolean;informational:boo
   quiet:{start:string;end:string}|null;instruments:string[];venues:string[];strategies:string[];events:string[]};
 type Profile={linked:boolean;pending:boolean;approved:boolean;locale:Lang;botAvailable:boolean;preferences:Prefs;ton:boolean};
 type Paper={available:boolean;runs:{id:string;instrument:string;status:string;updatedAt:string;balance:number|null;lastCaptureAt:string|null;source:string|null;
-  position:{side:string;entry:number|null}|null}[];decisions:{instrument:string;action:string;reason:string;when:string;hash:string}[];
+  position:{side:string;entry:number|null}|null}[];decisions:{instrument:string;action:string;reason:string;when:string;hash:string;net?:number|null;fee?:number|null}[];
   period:{days:number;complete:boolean;closed:number|null;realized:number|null;fees:number|null;riskEvents:number|null;waitReasons:[string,number][]}|null};
 
 type Membership={tier:string;membership:{activeUntil:string}|null;products:{plan:string;amount:number}[];
@@ -282,7 +282,12 @@ function Decisions({lang,hash,go}:{lang:Lang;hash?:string|undefined;go:(d:Destin
       {hash&&paper.value&&!rows.some(d=>d.hash===hash)&&<p>{words(lang,"That receipt is outside the available recent history.","Квитанция выходит за доступное окно истории.")}</p>}
       {ordered.map(d=><details className="tg-post" key={d.hash} open={hash===d.hash||undefined}>
         <summary><b>{d.instrument} · {d.action}</b><time>{stamp(lang,d.when)}</time></summary>
-        <p>{d.reason}</p><small>Evidence SHA-256</small><code className="tg-code">{d.hash}</code>
+        <p>{d.reason}</p>
+        {(d.net!=null||d.fee!=null)&&<dl className="tg-dl">
+          {d.net!=null&&<><dt>Realized Paper PnL</dt><dd>{usd(lang,d.net)}</dd></>}
+          {d.fee!=null&&<><dt>{words(lang,"Modelled fee","Комиссия Paper")}</dt><dd>{usd(lang,d.fee)}</dd></>}
+        </dl>}
+        <small>Evidence SHA-256</small><code className="tg-code">{d.hash}</code>
         <button className="tg-control" onClick={()=>go({tab:"assist",hash:d.hash,question:words(lang,"Explain this HELIX Paper decision","Объясни это решение HELIX Paper")})}>Ask VETO</button>
       </details>)}
     </section>:<section className="tg-panel"><h2>Decision Memory</h2>
@@ -414,6 +419,8 @@ export function TelegramApp(){
   const view=stack.at(-1)??{tab:"overview" as const};
   const refresh=useCallback(async()=>{const result=await api<Profile>("state");setProfile(result);setLang(result.locale);},[]);
   const back=useCallback(()=>{
+    const sheet=document.querySelector<HTMLDialogElement>(".tg-app .tg-sheet[open]");
+    if(sheet){sheet.close();return;}
     if(full){setFull(false);return;}
     pendingScroll.current=true;
     setStack(old=>old.length>1?old.slice(0,-1):old[0]?.tab!=="overview"?[{tab:"overview"}]:old);

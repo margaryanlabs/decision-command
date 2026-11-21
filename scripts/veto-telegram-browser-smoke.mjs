@@ -75,6 +75,8 @@ try{
   await guest.getByRole("button",{name:"Open Charts"}).click();
   const chart=guest.getByRole("group",{name:/Candlestick chart/});
   await chart.waitFor({timeout:20_000});
+  const axisColor=await chart.locator(".v10-axis").first().evaluate(element=>getComputedStyle(element).fill);
+  assert.notEqual(axisColor,"rgb(0, 0, 0)","Chart axes must be legible in dark mode");
   await guest.getByRole("button",{name:"EMA 20 / 50"}).click();
   assert.equal(await guest.getByRole("button",{name:"EMA 20 / 50"}).getAttribute("aria-pressed"),"true");
   await screen(guest,"02-markets");

@@ -197,6 +197,7 @@
   --v19-ink-crosshair:var(--tg-sub); --v19-ink-dark-text:var(--tg-bg);
   --v19-ink-bull:var(--tg-up); --v19-ink-bear:var(--tg-down);
 }
+.tg-veto-chart .v10-axis {fill:var(--tg-sub);font:10px ui-monospace,monospace;}
 .tg-veto-chart .v10-chart {display:block;width:100%;height:auto;touch-action:pan-y;outline-offset:-2px;}
 .tg-veto-chart .v10-ohlcv {display:flex;flex-wrap:wrap;gap:4px 8px;font-size:10px;padding:4px 7px;color:var(--tg-sub);font-variant-numeric:tabular-nums;}
 .tg-veto-chart .v10-ohlcv b {color:var(--tg-text);}
