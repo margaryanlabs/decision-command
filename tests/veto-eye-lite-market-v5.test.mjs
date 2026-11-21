@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe,parseVerifiedEyeMarketReport} from "../src/domain/eye-lite-market.ts";
+import {realizedHourlyVol24h,EYE_MARKETS,EYE_UNIVERSE_LIMIT,selectEyeMarketUniverse,eyePrice,eyeMarketNameSafe,parseVerifiedEyeMarketReport,eyeMarketObservationLabel,eyeMarketObservationState} from "../src/domain/eye-lite-market.ts";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const HOUR=3_600_000;
 test("realized volatility uses only 25 closed contiguous hourly bars with no look-ahead",()=>{
@@ -125,9 +125,23 @@ test("Eye last-good snapshot is bounded and never presented as newly sourced",()
  assert.match(adapter,/\.\.\.previous\.value,status:"PARTIAL"/);
  assert.match(adapter,/if\(!base\.markets\.length\|\|base\.upstreamStatus===/);
  assert.match(adapter,/const until=report\.upstreamStatus/);
- assert.match(hook,/const lastGood=report\.upstreamStatus/);
- assert.match(hook,/Cached observation · source unavailable/);
+ assert.match(hook,/eyeMarketObservationState\(report,marketState,Date\.now\(\)\)/);
+ assert.match(hook,/eyeMarketObservationLabel\(observationState,ru\)/);
  assert.doesNotMatch(adapter,/Math\.random\(\)|mockPrice|fakeQuote/);
+});
+test("market tape and selected asset use the same quote freshness and outage labels",()=>{
+ const now=Date.parse("2026-11-20T08:00:00Z");
+ const report={observedAt:now,status:"READY",upstreamStatus:"CURRENT"};
+ assert.equal(eyeMarketObservationState(report,"loading",now),"loading");
+ assert.equal(eyeMarketObservationState(report,"error",now),"offline");
+ assert.equal(eyeMarketObservationState(report,"ready",now),"recent");
+ assert.equal(eyeMarketObservationState({...report,status:"PARTIAL"},"ready",now),"partial");
+ assert.equal(eyeMarketObservationState(report,"ready",now+180_001),"stale");
+ assert.equal(eyeMarketObservationState(report,"ready",now-60_001),"stale");
+ const cached=eyeMarketObservationState({...report,upstreamStatus:"LAST_GOOD_UPSTREAM_UNAVAILABLE"},"ready",now);
+ assert.equal(cached,"cached");
+ assert.equal(eyeMarketObservationLabel(cached,false),"Cached observation · source unavailable");
+ assert.equal(eyeMarketObservationLabel(cached,true),"Сохранённый снимок · источник недоступен");
 });
 
 test("Eye Lite accepts only coherent, source-identified, finite exchange snapshots",()=>{

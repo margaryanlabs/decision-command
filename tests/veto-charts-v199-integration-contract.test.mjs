@@ -30,7 +30,8 @@ test("V199 keeps V195 source-state gating alongside V198 chart commands",()=>{
  assert.match(terminal,/sourceState=\{receipt\.state\}/);
  assert.match(terminal,/v198ChartMoreActions\(researchOnly\)/);
  assert.match(quote,/data-v195-price-kind="closed"/);
- assert.match(quote,/ageMs <= MAX_MID_AGE_MS/);
+ assert.match(quote,/const MAX_MID_AGE_MS = INTERVAL_MS \+ REQUEST_LIMIT_MS/);
+ assert.match(quote,/expiry = window\.setTimeout\(\(\) => setQuote\(null\), MAX_MID_AGE_MS\)/);
  assert.match(quote,/const INTERVAL_MS = 8_000/);
 });
 

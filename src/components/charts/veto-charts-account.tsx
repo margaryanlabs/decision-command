@@ -699,7 +699,7 @@ export function VetoChartsAccountPage({initialMode="register"}:{initialMode?:Mod
                 helix={member?.helix??false}
                 lastSymbol={recentChart?.symbol??null}
                 lastInterval={recentChart?.interval??null}
-                favoriteCount={favoriteItems.length}
+                favoriteSymbols={favoriteItems}
                 onSection={setTab}
               >
                 {member?<Suspense fallback={<section className="vc125-pulse ve-paper" role="status">

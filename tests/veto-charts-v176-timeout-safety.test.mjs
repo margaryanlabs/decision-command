@@ -15,13 +15,13 @@ test("all four asynchronous Charts research panels have bounded request deadline
  assert.match(v172,/window\.setTimeout\(\(\)=>controller\.abort\(\),14_000\)/);
  assert.match(v174,/window\.setTimeout\(\(\)=>abort\.abort\(\),12_000\)/);
  assert.match(v175,/window\.setTimeout\(\(\)=>abort\.abort\(\),15_000\)/);
- assert.match(v176,/window\.setTimeout\(\(\)=>abort\.abort\(\),14_000\)/);
+ assert.match(v176,/window\.setTimeout\(\(\)=>\{\s*abort\.abort\(\);[\s\S]*?\},14_000\)/);
 });
 test("timeout is a recoverable ERROR, not an indefinitely spinning CHECKING state",()=>{
  assert.match(v172,/catch\(error\)\{\s*if\(sequence!==request\.current\)return;/);
  assert.match(v174,/catch\(e\)\{\s*if\(id!==sequence\.current\)return;/);
  assert.match(v175,/catch\(error\)\{\s*if\(request!==generation\.current\)return;/);
- assert.match(v176,/catch\{\s*if\(generation===request\.current\)\s*setState\(\{status:"ERROR"/);
+ assert.match(v176,/abort\.abort\(\);\s*if\(generation===request\.current\)setState\(\{status:"ERROR",evidence:null\}\)/);
  assert.doesNotMatch(v172,/catch\(error\)\{\s*if\([^)]*\.signal\.aborted\)return;/);
  assert.doesNotMatch(v175,/catch\(error\)\{\s*if\([^)]*\.signal\.aborted\)return;/);
 });

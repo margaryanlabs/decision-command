@@ -17,18 +17,19 @@ const authToken = "eyJhbGciOiJIUzI1NiJ9." +
   Buffer.from(JSON.stringify({ sub: member.id, exp: expiresAt })).toString("base64url") + ".fixture";
 const reason = "Integration test ledger reason.";
 const helixReason = "QA rationale to verify that the complete stored reason can be read from the timeline. ".repeat(4).trim();
-const observed = "2026-11-19T14:00:00Z";
-const recorded = "2026-11-19T14:01:00Z";
+const fixtureDay = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+const observed = fixtureDay + "T14:00:00Z";
+const recorded = fixtureDay + "T14:01:00Z";
 // These isolated fixtures exercise parsing and interaction. Screenshots use only the empty ledger.
 const ledger = {
   mode: "FORWARD_PAPER", runs: [{
     id: "qa-run", public_observer: false, symbol: "BTC", strategy: "MOMENTUM",
-    risk_mode: "guarded", status: "RUNNING", last_decision: "WAIT", last_reason: reason,
+    risk_mode: "conservative", status: "RISK_HALTED", last_decision: "HALT", last_reason: reason,
     created_at: observed, initial: "1000", cash: "985", qty: "0", equity: "985",
     realized: "-15", fees: "1", high_water: "1000", last_price: "60000",
     last_observed_at: observed, fills: [], ticks: [
-      { slot: "latest", observed_at: observed, recorded_at: recorded, decision: "WAIT", reason, market_price: "60000", equity_usd: "985" },
-      { slot: "earlier", observed_at: "2026-11-19T13:00:00Z", recorded_at: "2026-11-19T13:01:00Z", decision: "WAIT", reason, market_price: "60100", equity_usd: "998" },
+      { slot: "latest", observed_at: observed, recorded_at: recorded, decision: "HALT", reason, market_price: "60000", equity_usd: "985" },
+      { slot: "earlier", observed_at: fixtureDay + "T13:00:00Z", recorded_at: fixtureDay + "T13:01:00Z", decision: "WAIT", reason, market_price: "60100", equity_usd: "998" },
     ],
   }],
 };
@@ -56,7 +57,7 @@ const headers = {
   "access-control-allow-methods": "GET,POST,OPTIONS",
 };
 
-async function visit(origin, width, height, { locale, theme, motion, withData = false, withMarket = true, isBaseline = false }) {
+async function visit(origin, width, height, { locale, theme, motion, withData = false, withMarket = true, isBaseline = false, savedSymbols = [] }) {
   const context = await browser.newContext({
     locale: locale === "ru" ? "ru-RU" : "en-US", viewport: { width, height },
     hasTouch: width < 900, reducedMotion: motion,
@@ -66,6 +67,8 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
   let unavailablePaper = false;
   let unexpectedOwner = false;
   let unauthorizedWrites = 0;
+  let marketReads = 0;
+  let snapshotUnavailable = true;
   await context.addInitScript(({ member, authToken, expiresAt, storageKey, locale, theme, withMarket }) => {
     localStorage.setItem(storageKey, JSON.stringify({
       access_token: authToken, refresh_token: "qa", token_type: "bearer", expires_at: expiresAt, user: member,
@@ -88,6 +91,18 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
     const url = new URL(request.url());
     if (url.origin === origin) {
       if (url.pathname === "/api/vc-billing/membership") return route.fulfill({ status: 503 });
+      if (url.pathname === "/api/eye-lite-market") {
+        assert.equal(url.search, "", "saved markets stay in the browser");
+        assert.equal(request.method(), "GET");
+        marketReads++;
+        if (snapshotUnavailable) return route.fulfill({ status: 503 });
+        const observedAt = Date.now();
+        return route.fulfill({ json: { source: "Hyperliquid", status: "READY", upstreamStatus: "CURRENT", observedAt,
+          disclosure: "mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive",
+          markets: ["BTC", "ETH"].map(symbol => ({symbol, markPx: 2000, change24hPct: 1.25,
+            volume24hUsd: 1000, openInterestUsd: 300, fundingRate: 0,
+            priceObservedAt: observedAt, realizedVol24hPct: null, volObservedAt: null})) } });
+      }
       if (request.method() !== "GET" && request.method() !== "HEAD") {
         unauthorizedWrites++;
         return route.abort();
@@ -102,7 +117,7 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
       return json(unexpectedOwner ? { ...member, id: "00000000-0000-4000-8000-000000000002" } : member);
     }
     if (path.endsWith("/vc_profiles")) return json(request.method() === "POST" ? null : { display_name: "QA", locale });
-    if (path.endsWith("/vc_watchlist")) return json([]);
+    if (path.endsWith("/vc_watchlist")) return json(savedSymbols.map(symbol => ({symbol})));
     if (path.endsWith("/vc_entitlements")) return json({ user_id: member.id, tier: "FREE", active_until: null });
     if (path.endsWith("/vc_billing_memberships")) return json(null);
     if (path.endsWith("/veto_chart_paper_dashboard")) {
@@ -150,6 +165,7 @@ async function visit(origin, width, height, { locale, theme, motion, withData = 
   return {
     context, page, pulse, overview, errors,
     privateReads: () => privateReads, writes: () => unauthorizedWrites,
+    marketReads: () => marketReads, restoreMarketSnapshot: () => { snapshotUnavailable = false; },
     setForeign: () => { foreignPaper = true; }, setUnavailable: () => { unavailablePaper = true; },
     setUnexpectedOwner: () => { unexpectedOwner = true; },
   };
@@ -227,9 +243,38 @@ try {
   }
   const fallback = await visit(base, 390, 844, { locale: "en", theme: "dark", motion: "reduce", withMarket: false });
   await fallback.context.close();
+  const saved = await visit(base, 344, 842, { locale: "en", theme: "light", motion: "reduce", savedSymbols: ["ETH", "UNLISTED"] });
+  const brief = saved.page.locator(".ve-market-brief");
+  assert.equal(saved.marketReads(), 0);
+  await brief.locator("summary").press("Enter");
+  await brief.getByText("Source unavailable", {exact: true}).waitFor();
+  saved.restoreMarketSnapshot();
+  await brief.getByRole("button", {name: "Refresh snapshot"}).click();
+  const quote = brief.getByRole("list", {name: "Saved Hyperliquid markets"});
+  await quote.waitFor();
+  assert.equal(await quote.getByRole("link").count(), 1);
+  assert.equal(await quote.getByRole("link").getAttribute("href"), "/veto-charts?market=ETH&interval=1h&view=changes");
+  await quote.getByText("+1.25% · 24 h", {exact: true}).waitFor();
+  assert.equal(await brief.locator("time").count(), 1);
+  assert.equal(await saved.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  assert.equal(saved.marketReads(), 2);
+  assert.equal(saved.writes(), 0);
+  await saved.context.close();
 
   const scenario = await visit(base, 360, 820, { locale: "en", theme: "light", motion: "reduce", withData: true });
   const { page, pulse, context } = scenario;
+  const changes = page.getByRole("region", { name: "What changed in Paper?" });
+  await changes.getByText("The available records show no decision changes or simulated fills in this window.").waitFor();
+  await changes.getByRole("button", { name: "7 days" }).press("Enter");
+  const eventLink = changes.getByRole("link", { name: /WAIT → HALT/ });
+  assert.match(await eventLink.getAttribute("href"), /view=bots&run=qa-run$/);
+  assert.equal(await eventLink.locator("time").getAttribute("datetime"), new Date(recorded).toISOString());
+  assert.equal(await changes.locator("li").count(), 1);
+  if (screens) await changes.screenshot({ path: screens + "/paper-window-fixture.png", animations: "disabled" });
+  await eventLink.click();
+  await page.locator('[data-vc210-bot-mode="paper"]').waitFor();
+  assert.match(page.url(), /view=bots&run=qa-run$/);
+  await page.goto(base + "/account");
   const disclosure = pulse.locator("summary", { hasText: "Why this decision?" });
   await disclosure.press("Enter");
   assert.equal(await pulse.getByText(reason, { exact: true }).isVisible(), true);
@@ -241,7 +286,7 @@ try {
   assert.match(await slider.getAttribute("aria-valuetext"), /2:00 PM UTC · \$985\.00/);
   await slider.press("ArrowLeft");
   assert.match(await slider.getAttribute("aria-valuetext"), /1:00 PM UTC · \$998\.00/);
-  assert.equal(await page.locator(".ve-equity-reading time").getAttribute("datetime"), "2026-11-19T13:00:00Z");
+  assert.equal(await page.locator(".ve-equity-reading time").getAttribute("datetime"), fixtureDay + "T13:00:00Z");
   assert.equal(await pulse.getByText("1.50%", { exact: true }).isVisible(), true);
   if (axe) {
     await page.addScriptTag({ path: axe });
@@ -260,7 +305,37 @@ try {
   });
   await helixDisclosure.press("Enter");
   assert.equal(await page.getByText(helixReason, { exact: true }).isVisible(), true);
-  assert.equal(await page.locator(".vhc-event time").getAttribute("datetime"), recorded);
+  assert.deepEqual(await page.locator(".vhc-event time").evaluateAll(times =>
+    times.map(time => time.getAttribute("datetime"))), [recorded, observed]);
+  const timelineFilter = page.getByRole("group", {name: "HELIX decision filter"});
+  await timelineFilter.getByRole("button", {name: "Risk halts"}).click();
+  await page.getByText("The loaded records contain no events of this type.").waitFor();
+  assert.equal(await helixDisclosure.count(), 0);
+  await timelineFilter.getByRole("button", {name: "WAIT", exact: true}).click();
+  await helixDisclosure.waitFor();
+  if (screens) {
+    await page.locator(".vhc-panels").screenshot({path: screens + "/after-helix-fixture.png", animations: "disabled"});
+  }
+  if (axe) {
+    await page.addScriptTag({path: axe});
+    const violations = await page.evaluate(async () =>
+      (await window.axe.run(".vhc-timeline-filter", {
+        runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]},
+      })).violations.map(({id}) => id),
+    );
+    assert.deepEqual(violations, []);
+  }
+  if (screens && baseline) {
+    const beforeHelix = await visit(baseline, 360, 820, {
+      locale: "en", theme: "light", motion: "reduce", isBaseline: true, withData: true,
+    });
+    await beforeHelix.page.goto(baseline + "/helix-private?view=intelligence");
+    await beforeHelix.page.locator(".vhc-event").waitFor();
+    await beforeHelix.page.locator(".vhc-panels").screenshot({
+      path: screens + "/before-helix-fixture.png", animations: "disabled",
+    });
+    await beforeHelix.context.close();
+  }
 
   scenario.setForeign();
   await page.goto(base + "/account");
@@ -286,7 +361,8 @@ try {
   await context.close();
   console.log(JSON.stringify({ combinations, axe: Boolean(axe), scenarios: [
     "empty account", "generic chart link", "exact chart resume", "keyboard disclosure", "back navigation",
-    "recorded equity and timestamp", "HELIX rationale", "public observer rejection", "generic error and retry", "owner mismatch",
+    "Paper windows and run link", "recorded equity and timestamp", "HELIX filters and timestamps",
+    "public observer rejection", "generic error and retry", "owner mismatch",
   ], receipts }, null, 2));
 } finally {
   await browser.close();

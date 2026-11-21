@@ -86,7 +86,7 @@ export function VetoEyeLitePage() {
           marketState={marketState} onRetry={reloadMarket}/>
       </section>
       <section id="eye-impact" className="vi-eye-section">
-        <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport}
+        <VetoEyeTraderBrief ru={ru} data={liveContext} market={marketReport} marketState={marketState}
           selectedMarket={selectedMarket} onSelectMarket={setSelectedMarket} onInspect={inspectNews} snapshotState={liveState}/>
       </section>
       <VetoEyeContextBoard data={liveContext} state={liveState} reload={reload} ru={ru}

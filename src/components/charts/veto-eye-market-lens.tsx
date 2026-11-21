@@ -1,12 +1,13 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Activity,Globe2,ShieldCheck,Search,Star,ChevronDown,ChevronUp,ChevronLeft,ChevronRight} from "lucide-react";
-import {EYE_MARKETS,eyePrice,eyeUsdCompact,parseVerifiedEyeMarketReport,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
+import {EYE_MARKETS,eyePrice,eyeUsdCompact,parseVerifiedEyeMarketReport,eyeMarketObservationState,
+ eyeMarketObservationLabel,type EyeMarketLoadState,type EyeMarketReport,type EyeMarketSymbol} from "@/domain/eye-lite-market";
 
 const empty:EyeMarketReport={source:"Hyperliquid",observedAt:0,status:"UNAVAILABLE",markets:[],
  disclosure:"mark/24h prevDayPx and 24h realized volatility from closed 1h candles; not predictive"};
 export function useEyeLiteMarketReport(selected?:EyeMarketSymbol){
  const [report,setReport]=useState<EyeMarketReport>(empty);
- const [state,setState]=useState<"loading"|"ready"|"error">("loading");
+ const [state,setState]=useState<EyeMarketLoadState>("loading");
  const [revision,setRevision]=useState(0);
  // Preserve a real observed snapshot only, and for a strict 3-minute bound.
  const lastVerified=useRef<EyeMarketReport|null>(null);
@@ -66,7 +67,7 @@ const percent=(v:number|null,digits=2)=>{
 const freshness=(t:number)=>Number.isFinite(t)&&t>0&&Date.now()-t<3*60_000;
 export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetry}:{
  report:EyeMarketReport;selected:EyeMarketSymbol;onSelect:(symbol:EyeMarketSymbol)=>void;ru:boolean;
- marketState:"loading"|"ready"|"error";onRetry:()=>void;
+ marketState:EyeMarketLoadState;onRetry:()=>void;
 }){
  const [expanded,setExpanded]=useState(false);
  const [query,setQuery]=useState("");
@@ -115,11 +116,8 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
    node.scrollBy({left:direction*Math.max(node.clientWidth*.72,150),
      behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
  };
- const observationAge=report.observedAt>0?Date.now()-report.observedAt:Infinity;
- const recent=marketState==="ready"&&observationAge>=-300_000&&observationAge<=180_000;
- const lastGood=report.upstreamStatus==="LAST_GOOD_UPSTREAM_UNAVAILABLE";
- const marketStatus=marketState==="error"?"offline":marketState==="loading"?"loading":
-   lastGood?"stale":recent?(report.status==="PARTIAL"?"partial":"recent"):"stale";
+ const observationState=eyeMarketObservationState(report,marketState,Date.now());
+ const marketStatus=observationState==="cached"?"stale":observationState;
  const observedClock=report.observedAt>0?new Date(report.observedAt).toLocaleTimeString(ru?"ru-RU":"en-GB",
    {timeZone:"UTC",hour:"2-digit",minute:"2-digit"})+" UTC":"";
  const markets=useMemo(()=>{
@@ -136,13 +134,7 @@ export function VetoEyeMarketBar({report,selected,onSelect,ru,marketState,onRetr
      <div className="vel-tape-actions">
        <span className="vel-tape-state" role="status" aria-live="polite" data-state={marketStatus}>
          <i aria-hidden="true"/>
-         {marketStatus==="loading"?(ru?"Загрузка":"Loading"):
-           marketStatus==="offline"?(ru?"Нет соединения":"Unavailable"):
-           marketStatus==="stale"?(lastGood?
-             (ru?"Сохранённый снимок · источник недоступен":"Cached observation · source unavailable"):
-             (ru?"Данные устарели":"Stale observation")):
-           marketStatus==="partial"?(ru?"Частичные данные":"Partial data"):
-           (ru?"Недавний снимок":"Recent snapshot")}
+         {eyeMarketObservationLabel(observationState,ru)}
          {observedClock?<time> · {observedClock}</time>:null}
        </span>
        {(marketState==="error"||marketStatus==="stale")?<button type="button" className="vel-tape-retry"

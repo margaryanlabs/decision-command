@@ -44,7 +44,8 @@ test("Market truth states, retry and one-request abort handling",()=>{
   assert.match(bar,/!request\.signal\.aborted/);
   assert.match(bar,/data-state=\{marketStatus\}/);
   assert.match(bar,/marketStatus==="stale"/);
-  assert.match(bar,/marketStatus==="partial"/);
+  assert.match(bar,/eyeMarketObservationLabel\(observationState,ru\)/);
+  assert.match(brief,/eyeMarketObservationLabel\(observationState,ru\)/);
   assert.match(bar,/onClick=\{onRetry\}/);
   assert.doesNotMatch(bar,/Math\.random|samplePrice|fakePrice/);
 });

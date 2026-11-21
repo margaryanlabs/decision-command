@@ -35,8 +35,8 @@ test("account shows verified status and preserves exact chart routing",()=>{
  assert.match(command,/Welcome back/);
  assert.match(command,/src="\/veto-mark\.svg"/);
  assert.doesNotMatch(command,/Math\.random|fetch\(|\.rpc\(|mockPnl/i);
- assert.match(command,/chartLinkForSavedMarket\(lastSymbol\)/);
- assert.match(command,/chartLinkForSavedWatch\(lastSymbol, lastInterval\)/);
+ assert.match(command,/chartLinkForMarketContext\(lastSymbol, null\)/);
+ assert.match(command,/chartLinkForMarketContext\(lastSymbol, lastInterval\)/);
  assert.match(command,/exactHref \?\? marketHref \?\? "\/veto-charts"/);
 });
 

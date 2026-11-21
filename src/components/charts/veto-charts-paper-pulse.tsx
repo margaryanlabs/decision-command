@@ -1,13 +1,14 @@
 /** Owner-scoped Paper status: no fabricated balances or client-side P&L. */
 import {useEffect,useRef,useState} from "react";
 import {VetoPaperEquityPlot} from "./veto-paper-equity-plot";
+import {VetoPaperChanges} from "./veto-paper-changes";
 import {ArrowUpRight,Bot,ChevronDown,Clock3,ShieldAlert} from "lucide-react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {parseVerifiedPrivatePaperPulse,type PaperDockRun} from "@/domain/veto-charts-v129-paper-dock";
 import {vetoPaperSessionAction} from "@/domain/veto-charts-paper-auth-continuity";
 import {withPaperReadDeadline} from "@/domain/veto-charts-paper-read-deadline";
 type Run=PaperDockRun;
-type State={kind:"loading"|"ready"|"empty"|"error";runs:Run[];reason?:string};
+type State={kind:"loading"|"ready"|"empty"|"error";runs:Run[];reason?:string;readAt?:number};
 const client=vetoChartsSupabase();
 const fresh=(s:string|null,now:number)=>!!s&&Number.isFinite(Date.parse(s))&&
  now>=Date.parse(s)&&now-Date.parse(s)<160000;
@@ -66,12 +67,12 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
     );
     if(!active||request!==version)return;
     if(second.error||second.data.user?.id!==userId)throw Error("PAPER_OWNER_CHANGED");
-    const runs=parseVerifiedPrivatePaperPulse(data,portfolio);
+    const runs=parseVerifiedPrivatePaperPulse(data,portfolio,!portfolio);
     if(!active||request!==version)return;
     // Only the verified RPC+current getUser pair can retain a private ledger
     // across benign token refresh / INITIAL_SESSION / USER_UPDATED.
     verifiedOwnerRef.current=userId;
-    setState({kind:runs.length?"ready":"empty",runs});
+    setState({kind:runs.length?"ready":"empty",runs,readAt:Date.now()});
    }catch(e){
     if(active&&request===version){
      const ownerChanged=e instanceof Error&&e.message==="PAPER_OWNER_CHANGED";
@@ -144,13 +145,21 @@ export function VetoChartsPaperPulse({userId,onOpenBots,onOpenBot,ru=true,portfo
    </button>
   </div>
   :state.kind==="loading"?<p role="status" className="vc125-pulse-msg">{ru?"Загрузка журнала…":"Loading ledger…"}</p>
-  :state.kind==="empty"?<p className="vc125-pulse-msg"><Bot size={19}/> {ru?"Запустите виртуальную стратегию, чтобы увидеть результаты.":"Start a virtual strategy to see results."}</p>
+  :state.kind==="empty"?<div className="ve-paper-empty">
+    <p className="vc125-pulse-msg"><Bot size={19} aria-hidden="true"/> {ru
+      ?"Ожидаем первое наблюдение Paper."
+      :"Waiting for the first Paper observation."}</p>
+    <a className="vi-action" href="/market-research">
+      {ru?"Публичное исследование Paper":"Public Paper Research"}<ArrowUpRight size={15} aria-hidden="true"/>
+    </a>
+   </div>
   :<><div className="vc125-pulse-stats">
    <div><small>{ru?"ЗАПУСКИ":"RUNS"}</small><strong>{state.runs.length}</strong></div>
    <div><small>{ru?"ОБНОВЛЯЮТСЯ":"REPORTING"}</small><strong>{active}</strong></div>
    <div><small>{ru?"ОЖИДАЮТ ОБНОВЛЕНИЯ":"AWAITING UPDATE"}</small><strong>{stale}</strong></div>
    <div><small>{ru?"ПОСЛЕДНЯЯ ОЦЕНКА КАПИТАЛА":"LATEST PAPER EQUITY"}</small><strong>{recent?currency(recent.equity):"—"}</strong></div>
   </div>
+  {!portfolio&&state.readAt!==undefined&&<VetoPaperChanges runs={state.runs} readAt={state.readAt} ru={ru}/>}
   {details&&recent&&<div className="vi-workspace vi-portfolio-readout">
    <div className="vi-panel">
     <h3>{recent.symbol} · {ru?"Последний Paper-запуск":"Latest Paper run"}</h3>

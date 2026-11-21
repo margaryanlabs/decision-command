@@ -1,4 +1,5 @@
 import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
+import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import {useEffect,useRef,useState} from "react";
 import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 import {useI18n} from "@/lib/i18n";
@@ -23,6 +24,7 @@ import {VetoProductArt} from "./veto-product-art";
 import "./veto-landing-editorial.css";
 
 const chartsProductSite=import.meta.env["VITE_VETO_CHARTS_PRODUCT_SITE"]==="true";
+const btcDecisionComparison=chartLinkForMarketContext("BTC","4h","changes")??"/veto-charts";
 
 const content={
   ru:{
@@ -274,7 +276,9 @@ export function VetoChartsLanding(){
             ?"На историческом срезе BTC первая свеча закрылась ниже поддержки. Следующая вернулась выше уровня. Условие двух последовательных закрытий не выполнилось."
             :"In this historical BTC snapshot, the first candle closed below support. The next closed back above it. The two-close confirmation rule was not met."}</p>
           <div className="vc-final-actions">
-            <Link to="/veto-charts">{ru?"Открыть терминал":"Open the terminal"}<ArrowUpRight size={17}/></Link>
+            <a href={localizedPublicHref(btcDecisionComparison,ru?"ru":"en")}>
+              {ru?"Сравнить последние закрытия BTC 4H":"Compare recent BTC 4H closes"}<ArrowUpRight size={17}/>
+            </a>
             <Link to="/risk-check">{ru?"Проверить риск":"Explore risk checks"}<ShieldCheck size={17}/></Link>
           </div>
         </div>

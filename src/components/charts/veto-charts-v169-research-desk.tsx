@@ -24,6 +24,8 @@ const initial:LoadState={status:"IDLE",receipt:null,error:null,fetchedAt:null,re
 // Only loaded when the user opens a research panel for native BTC/ETH.
 const VetoV172ServerCrosscheck=lazy(()=>
   import("./veto-charts-v172-server-crosscheck").then(m=>({default:m.VetoChartsV172ServerCrosscheck})));
+const VetoV176DecisionMemory=lazy(()=>
+  import("./veto-charts-v176-decision-memory").then(m=>({default:m.VetoChartsV176DecisionMemory})));
 
 // V174 stays behind the existing collapsed research disclosure.
 const VetoV174OutcomeDesk=lazy(()=>
@@ -58,6 +60,8 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
   const [clock,setClock]=useState(0);
   const [state,setState]=useState<LoadState>(initial);
   const eligible=!replaying&&!historicalViewport&&!!researchV169Identity(symbol,market);
+  const memoryInstrument=market?.venue==="Hyperliquid"&&market.kind==="perp"&&
+    (symbol==="BTC"||symbol==="ETH") ? "HYPERLIQUID:PERP:"+symbol : null;
   useEffect(()=>{
     if(!expanded)return;
     const tick=()=>setClock(Date.now());
@@ -159,12 +163,13 @@ export function VetoChartsV169ResearchDesk({symbol,market,ru,replaying,historica
               "Data and decision history"}
             <ChevronDown size={16} aria-hidden="true"/></summary>
           <div className="v188-research-advanced-body">
-        {state.receipt?.status==="READY"&&!stale&&
-          market?.venue==="Hyperliquid"&&(symbol==="BTC"||symbol==="ETH")&&
+        {state.receipt?.status==="READY"&&!stale&&memoryInstrument&&
           <Suspense fallback={null}>
-            <VetoV172ServerCrosscheck key={symbol}
-              instrumentId={"HYPERLIQUID:PERP:"+symbol} ru={ru}/>
+            <VetoV172ServerCrosscheck key={symbol} instrumentId={"HYPERLIQUID:PERP:"+symbol} ru={ru}/>
           </Suspense>}
+        {memoryInstrument&&<Suspense fallback={null}>
+          <VetoV176DecisionMemory key={memoryInstrument} instrumentId={memoryInstrument} ru={ru}/>
+        </Suspense>}
         {state.receipt?.status==="READY"&&!stale&&<p className="v169-source-footnote">
           {ru?"Структурно проверенный срез; не независимая биржевая аттестация. Закрытых свечей":
             "Structurally validated; not independent exchange attestation. Closed bars"}:

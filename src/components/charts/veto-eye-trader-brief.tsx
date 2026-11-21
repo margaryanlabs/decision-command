@@ -1,9 +1,11 @@
 import {useMemo,useState} from "react";
 import {Activity,ArrowUpRight,CalendarClock,ExternalLink,Filter,Landmark,ShieldCheck} from "lucide-react";
 import type {EyeLiveContext} from "@/domain/eye-lite-context";
-import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
-import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
+import type {EyeMarketLoadState,EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
+import {eyeMarketObservationLabel,eyeMarketObservationState,eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
+import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
+import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 
 type FilterValue="PRIORITY"|"ALL"|EyePriority;
 const initialStoryCount = 3;
@@ -11,8 +13,9 @@ const clock=(date:number,ru:boolean)=>new Date(date).toLocaleString(ru?"ru-RU":"
  {timeZone:"UTC",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})+" UTC";
 const pct=(v:number)=>Number.isFinite(v)?(v>=0?"+":"")+(v*100).toFixed(4)+"%":"—";
 
-export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket,onInspect,snapshotState}:{
+export function VetoEyeTraderBrief({ru,data,market,marketState,selectedMarket,onSelectMarket,onInspect,snapshotState}:{
  ru:boolean;data:EyeLiveContext;market:EyeMarketReport;
+ marketState:EyeMarketLoadState;
  snapshotState?: "loading"|"ready"|"stale"|"error";
  selectedMarket:EyeMarketSymbol;onSelectMarket:(symbol:EyeMarketSymbol)=>void;
  onInspect:(id:string)=>void;
@@ -24,6 +27,8 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
  const filtered=articles.filter(x=>filter==="PRIORITY"
    ? (x.level==="FOCUS"||x.level==="WATCH") : filter==="ALL"||x.level===filter);
  const current=market.markets.find(x=>x.symbol===selectedMarket);
+ const observationState=eyeMarketObservationState(market,marketState,Date.now());
+ const comparisonHref=current&&chartLinkForMarketContext(current.symbol,"1h","changes");
  const availableSymbols=market.markets.length?Array.from(new Set([...(current?[selectedMarket]:[]),...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8):[];
  const highlighted=articles.filter(x=>x.level==="FOCUS").length;
  const topicCounts=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES"].map(topic=>({
@@ -104,14 +109,18 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        </div>
        <div className="vel-trader-symbols" role="group" aria-label={ru?"Выбранный актив":"Selected asset"}>
          {!availableSymbols.length?<div className="vel-trader-unavailable" role="status">
-           {ru?"Реальные котировки временно недоступны.":"Observed market quotes are unavailable."}
+           {eyeMarketObservationLabel(observationState,ru)}
          </div>:null}
          {availableSymbols.map(symbol=><button key={symbol}
             type="button" aria-pressed={symbol===selectedMarket} onClick={()=>onSelectMarket(symbol)}>{symbol}</button>)}
        </div>
        <div className="vel-trader-quote">
-         <span>{selectedMarket} · {ru?"Наблюдаемые показатели":"Observed metrics"}</span>
+         <span>{selectedMarket} · {ru?"Маркировочная цена":"Mark price"}</span>
          <strong>{current?"$"+eyePrice(current.markPx,ru):"—"}</strong>
+         {current&&<small role="status">
+           {eyeMarketObservationLabel(observationState,ru)}{" · "}
+           <time dateTime={new Date(current.priceObservedAt).toISOString()}>{clock(current.priceObservedAt,ru)}</time>
+         </small>}
          <small>{ru?"Изменение за 24 ч":"24h change"}:
            <b data-trend={current?(current.change24hPct>=0?"up":"down"):"none"}>{current?(current.change24hPct>=0?"+":"")+current.change24hPct.toFixed(2)+"%":"—"}</b>
          </small>
@@ -119,14 +128,23 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
        <div className="vel-trader-metric-grid">
          <div><span>{ru?"Реализ. волатильность · 24 ч":"Realized volatility · 24h"}</span>
            <strong>{current?.realizedVol24hPct!=null?current.realizedVol24hPct.toFixed(2)+"%":"—"}</strong>
-           <small>{ru?"Закрытые свечи 1 ч":"Closed 1h candles"}</small></div>
+           <small>{current?.volObservedAt!=null?
+             <time dateTime={new Date(current.volObservedAt).toISOString()}>{clock(current.volObservedAt,ru)}</time>:
+             (ru?"Нужна полная серия свечей 1 ч":"Requires a full series of 1h closes")}</small></div>
          <div><span>{ru?"Объём · 24 ч":"Volume · 24h"}</span>
            <strong>{current?eyeUsdCompact(current.volume24hUsd,ru):"—"}</strong><small>Hyperliquid</small></div>
          <div><span>{ru?"Открытый интерес":"Open interest"}</span>
            <strong>{current?eyeUsdCompact(current.openInterestUsd,ru):"—"}</strong><small>Hyperliquid</small></div>
          <div><span>Funding</span><strong>{current?pct(current.fundingRate):"—"}</strong>
-           <small>{ru?"Текущее значение источника":"Current source value"}</small></div>
+           <small>{ru?"Значение из снимка":"Rate in this snapshot"}</small></div>
        </div>
+       {comparisonHref&&<div className="vel-trader-compare">
+         <a className="vi-action" href={localizedPublicHref(comparisonHref,ru?"ru":"en")}>
+           {ru?"Сравнить в Charts":"Compare in Charts"}
+           <ArrowUpRight size={15} aria-hidden="true"/>
+         </a>
+         <span>{current.symbol} · Hyperliquid {ru?"перпетуал":"perpetual"} · 1H</span>
+       </div>}
        <div className="vel-trader-what">
          <strong><Filter size={13}/>{ru?"Как использовать эти данные":"How to read this"}</strong>
          <p>{ru?"Сопоставьте время новости с фактической ценой. Волатильность, объём и funding описывают рынок, но не доказывают причину движения.":

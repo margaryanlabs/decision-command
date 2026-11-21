@@ -59,7 +59,7 @@ test("newer V175/V176 UI is wired into existing on-demand research chain, not gl
  assert.match(research,/veto-charts-v172-server-crosscheck/);
  assert.match(research,/veto-charts-v174-outcome-desk/);
  assert.match(cross,/veto-charts-v175-server-followup/);
- assert.match(cross,/veto-charts-v176-decision-memory/);
+ assert.match(research,/veto-charts-v176-decision-memory/);
 });
 
 test("V175/V176 server research and memory remain guarded until configuration approval",()=>{

@@ -128,7 +128,7 @@ test("V133 owner Paper Pulse re-verifies authenticated identity after RPC",()=>{
  const first=src.indexOf("const first=await withPaperReadDeadline(");
  const dashboard=src.indexOf('client.rpc("veto_chart_paper_dashboard")');
  const second=src.indexOf("const second=await withPaperReadDeadline(");
- const parse=src.indexOf("parseVerifiedPrivatePaperPulse(data,portfolio)");
+ const parse=src.indexOf("parseVerifiedPrivatePaperPulse(data,portfolio,!portfolio)");
  assert.ok(first>=0&&dashboard>first&&second>dashboard&&parse>second);
  assert.match(src.slice(first,dashboard),/client\.auth\.getUser\(\)[\s\S]*?if\(first\.error\|\|first\.data\.user\?\.id!==userId\)throw/);
  assert.match(src.slice(second,parse),/client\.auth\.getUser\(\)[\s\S]*?if\(!active\|\|request!==version\)return;\s*if\(second\.error\|\|second\.data\.user\?\.id!==userId\)throw/);
