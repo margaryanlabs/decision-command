@@ -207,3 +207,17 @@ test("Pricing cards stay compact and sale copy matches enabled SKUs",()=>{
  assert.match(css,/--vcm-accent:#681A2B/);
  assert.doesNotMatch(css,/\.vc-money \.vc-money-plan\s*\{[^}]*display:none/);
 });
+
+test("HELIX uses the same owner-scoped Exchange Hub as Account",()=>{
+ const helix=read("src/components/charts/veto-execution-workspace.tsx");
+ const account=read("src/components/charts/veto-charts-account.tsx");
+ const route=read("src/routes/helix-private.tsx");
+ const shared=read("src/components/charts/veto-charts-live-trading-lab.tsx");
+ assert.match(helix,/import\("\.\/veto-charts-live-trading-lab"\)/);
+ assert.match(helix,/<SharedExchangeHub ru=\{ru\}/);
+ assert.match(helix,/data-veto-shared-exchange-hub="helix"/);
+ assert.match(account,/VetoChartsLiveTradingLab key=\{member\.user\.id\}/);
+ assert.match(route,/view === "exchanges" && <VetoHelixVenues ru=\{ru\}\/>/);
+ assert.match(shared,/\/api\/charts-live/);
+ assert.doesNotMatch(helix,/HELIX connection awaits verification|No Live connection|Подключение HELIX ожидает проверки/);
+});
