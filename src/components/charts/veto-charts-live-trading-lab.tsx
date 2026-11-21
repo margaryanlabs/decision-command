@@ -447,10 +447,10 @@ export function VetoChartsLiveTradingLab({ru=true,onOpenPaper,onOpenHyperliquid}
   side==="BUY"?marketQuote.ask:marketQuote.bid):null;
  return <div className="vc-exchange-hub" data-veto-exchange-hub>
   <header className="vc-ex-hero">
-   <div className="vc-ex-hero-top"><span className="vc-ex-eyebrow"><Waypoints size={15}/> VETO / EXCHANGE COMMAND</span>
+   <div className="vc-ex-hero-top"><span className="vc-ex-eyebrow"><Waypoints size={15}/> VETO / EXCHANGE HUB</span>
     <span className="vc-ex-live-off"><Lock size={12}/> {pilotAccount?"BINANCE SPOT PILOT":"LIVE EXECUTION OFF"}</span></div>
    <div className="vc-ex-hero-main"><div>
-    <h2>{t(ru,"Все биржи. Один центр управления.","Every exchange. One command center.")}</h2>
+    <h2>{t(ru,"Подключения бирж. Единый центр управления.","Supported exchanges. One command center.")}</h2>
     <p>{pilotAccount?t(ru,"Проверьте условия согласованной заявки и подтвердите отправку.",
      "Review the approved order and confirm its submission."):
      sandbox?t(ru,"Подключения, доступ и контроль исполнения — в одном месте. Адаптеры трёх Spot-бирж проходят QA; отправка тестовых ордеров закрыта до проверки защитных транзакций. Реальные деньги заблокированы.",
