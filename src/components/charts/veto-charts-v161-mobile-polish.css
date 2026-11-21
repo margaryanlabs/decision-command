@@ -16,7 +16,7 @@ html[data-veto-charts-glass="true"] .v10-workspace .v18-chart-buttons>button:hov
 html[data-veto-charts-glass="true"] .v10-workspace .v60-mode-anchor>button:hover{
  background:#262627!important;color:#f5f5f6!important;border-color:rgba(255,255,255,.25)!important;
 }
-html[data-veto-charts-glass="true"] .v10-workspace .v60-mode-menu[hidden]{
+html[data-veto-charts-glass="true"] .v10-workspace .v18-chart-buttons .v60-mode-menu[hidden]{
  display:none!important;
 }
 /* Explicit override of the legacy .v18-chart-buttons button width:32px;height:32px.

@@ -1,0 +1,192 @@
+import type { Candle } from "../data/market/market-intelligence.ts";
+
+export const CHART_STUDIES = [
+  { id: "sma", name: "SMA", period: 20, color: "#8CB8D4" },
+  { id: "ema", name: "EMA", period: 21, color: "#A8C2D6" },
+  { id: "wma", name: "WMA", period: 20, color: "#9AADA7" },
+  { id: "vwma", name: "VWMA", period: 20, color: "#A5B7C6" },
+  { id: "bollinger", name: "Bollinger Bands", period: 20, color: "#949FAE" },
+  { id: "donchian", name: "Donchian Channels", period: 20, color: "#9AAEBC" },
+  { id: "vwap", name: "VWAP (HLC3 · UTC)", period: 1, color: "#9BBDCB" },
+  {
+    id: "anchored-vwap",
+    name: "Anchored VWAP (HLC3)",
+    period: 1,
+    color: "#C0C9CF",
+  },
+] as const;
+
+type StudyId = (typeof CHART_STUDIES)[number]["id"];
+export type ChartStudy = {
+  id: StudyId;
+  period: number;
+  color: string;
+  dashed: boolean;
+};
+export type StudyValues = Array<number | null>;
+const MAX_STUDIES = 8;
+
+export function readChartStudies(value: unknown): ChartStudy[] {
+  if (!Array.isArray(value)) return [];
+  const result: ChartStudy[] = [];
+  for (const item of value.slice(0, MAX_STUDIES)) {
+    if (!item || typeof item !== "object") continue;
+    const spec = CHART_STUDIES.find(({ id }) => id === item.id);
+    if (
+      !spec ||
+      !Number.isInteger(item.period) ||
+      item.period < 1 ||
+      item.period > 240 ||
+      typeof item.color !== "string" ||
+      !/^#[0-9a-f]{6}$/i.test(item.color) ||
+      typeof item.dashed !== "boolean"
+    )
+      continue;
+    if (
+      result.some(
+        (study) => study.id === spec.id && study.period === item.period,
+      )
+    )
+      continue;
+    result.push({
+      id: spec.id,
+      period: item.period,
+      color: item.color,
+      dashed: item.dashed,
+    });
+  }
+  return result;
+}
+
+/**
+ * Values align one-to-one with finalized source candles, including warm-up nulls.
+ * EMA uses an SMA seed, Bollinger uses population variance and two deviations.
+ * Volume-weighted averages require base volume. HLC3 VWAP is a bar approximation.
+ */
+export function calculateChartStudy(
+  rows: readonly Candle[],
+  step: number,
+  study: Pick<ChartStudy, "id" | "period">,
+  anchorCloseTime: number | null = null,
+): StudyValues[] {
+  const { id, period } = study;
+  const bands = id === "bollinger" || id === "donchian";
+  const anchored = id === "anchored-vwap";
+  const volumeAverage = id === "vwap" || anchored;
+  const middle: StudyValues = [];
+  const upper: StudyValues = [];
+  const lower: StudyValues = [];
+  if (
+    !Number.isSafeInteger(period) ||
+    period < 1 ||
+    period > 240 ||
+    !Number.isFinite(step) ||
+    step <= 0
+  )
+    return bands ? [middle, upper, lower] : [middle];
+
+  let start = 0;
+  let weighted = 0;
+  let weight = 0;
+  let ema: number | null = null;
+  let anchorIntact = false;
+  let sessionIntact = false;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    const previous = rows[i - 1];
+    const gap = !previous || row.openTime - previous.openTime !== step;
+    const day = Math.floor(row.openTime / 86_400_000);
+    if (gap) {
+      start = i;
+      ema = null;
+      anchorIntact = false;
+      sessionIntact = false;
+    }
+    let mid: number | null = null;
+    let hi: number | null = null;
+    let lo: number | null = null;
+    if (volumeAverage) {
+      if (anchored && row.closeTime === anchorCloseTime) {
+        anchorIntact = true;
+        weighted = 0;
+        weight = 0;
+      } else if (!anchored && row.openTime === day * 86_400_000) {
+        sessionIntact = true;
+        weighted = 0;
+        weight = 0;
+      }
+      if (anchored ? anchorIntact : sessionIntact) {
+        weight += row.volume;
+        weighted += ((row.high + row.low + row.close) / 3) * row.volume;
+        if (weight > 0) mid = weighted / weight;
+      }
+    } else if (i - start + 1 >= period) {
+      if (id === "ema" && ema !== null) {
+        mid = ema + (2 / (period + 1)) * (row.close - ema);
+      } else {
+        const window = rows.slice(i - period + 1, i + 1);
+        const sum = window.reduce((total, bar) => total + bar.close, 0);
+        mid = sum / period;
+        if (id === "wma")
+          mid =
+            window.reduce(
+              (total, bar, index) => total + bar.close * (index + 1),
+              0,
+            ) /
+            ((period * (period + 1)) / 2);
+        if (id === "vwma") {
+          const volume = window.reduce((total, bar) => total + bar.volume, 0);
+          mid =
+            volume > 0
+              ? window.reduce(
+                  (total, bar) => total + bar.close * bar.volume,
+                  0,
+                ) / volume
+              : null;
+        }
+        if (id === "bollinger") {
+          const mean = mid!;
+          const deviation = Math.sqrt(
+            window.reduce((total, bar) => total + (bar.close - mean) ** 2, 0) /
+              period,
+          );
+          hi = mean + 2 * deviation;
+          lo = mean - 2 * deviation;
+        }
+        if (id === "donchian") {
+          hi = Math.max(...window.map((bar) => bar.high));
+          lo = Math.min(...window.map((bar) => bar.low));
+          mid = (hi + lo) / 2;
+        }
+      }
+      if (id === "ema") ema = mid;
+    }
+    middle.push(mid);
+    if (bands) {
+      upper.push(hi);
+      lower.push(lo);
+    }
+  }
+  return bands ? [middle, upper, lower] : [middle];
+}
+
+/** Build visible paths while preserving the alignment of the full calculation. */
+export function studyPath(
+  values: readonly (number | null)[],
+  start: number,
+  end: number,
+  x: (index: number) => number,
+  y: (price: number) => number,
+): string {
+  let path = "";
+  for (let index = start; index <= end; index++) {
+    const value = values[index];
+    if (value == null) continue;
+    path +=
+      (index === start || values[index - 1] == null ? "M" : "L") +
+      x(index).toFixed(2) +
+      "," +
+      y(value).toFixed(2);
+  }
+  return path;
+}
