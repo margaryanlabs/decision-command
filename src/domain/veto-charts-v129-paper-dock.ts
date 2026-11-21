@@ -6,6 +6,10 @@ export type PaperDockRun={
   last_decision:string|null;last_reason:string|null;
   portfolio?:{cash:number;qty:number;realized:number;fees:number;highWater:number;
     ticks:{slot:string;observed_at:string;equity_usd:number}[]};
+  activity?:{
+    ticks:{slot:string;observed_at:string;recorded_at:string;decision:string}[];
+    fills:{id:string;observed_at:string;recorded_at:string;action:"BUY"|"CLOSE"}[];
+  };
 };
 type RawPaperRun={[K in keyof PaperDockRun]?:unknown};
 const record=(value:unknown):value is Record<string,unknown>=>
@@ -68,7 +72,7 @@ export function paperDockOwnerRunLink(id:string):string|null{
  * personal journal (or silently drop public records as if they were private).
  * Server RLS and a current owner identity re-check are still mandatory.
  */
-export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=false):PaperDockRun[]{
+export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=false, includeActivity=false):PaperDockRun[]{
  if(!isPaperRunsEnvelope(data,"private"))throw Error("PAPER_UNVERIFIED_DASHBOARD");
  // Nested fills/ticks, amounts and timestamps have already been checked
  // by the full Paper transport guard. Public observer rows never belong
@@ -94,6 +98,12 @@ export function parseVerifiedPrivatePaperPulse(data:unknown, includePortfolio=fa
    last_observed_at:r["last_observed_at"] as string|null,
    last_decision:typeof r["last_decision"]==="string"?r["last_decision"]:null,
    last_reason:typeof r["last_reason"]==="string"?r["last_reason"]:null,
+   ...(includeActivity?{activity:{
+    ticks:(r["ticks"] as NonNullable<PaperDockRun["activity"]>["ticks"]).map(
+      ({slot,observed_at,recorded_at,decision})=>({slot,observed_at,recorded_at,decision})),
+    fills:(r["fills"] as NonNullable<PaperDockRun["activity"]>["fills"]).map(
+      ({id,observed_at,recorded_at,action})=>({id,observed_at,recorded_at,action})),
+   }}:{}),
    ...(includePortfolio?{portfolio:{
     cash:Number(r["cash"]),qty:Number(r["qty"]),realized:Number(r["realized"]),
     fees:Number(r["fees"]),highWater:Number(r["high_water"]),

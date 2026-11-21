@@ -25,6 +25,22 @@ export function chartLinkForSavedWatch(symbol:string,interval:string):string|nul
   const base=chartLinkForSavedMarket(symbol);
   return base&&validInterval(interval)?base+"&interval="+encodeURIComponent(interval):null;
 }
+/** Links from a chart preset or a market source retain the exact catalog identity. */
+export function chartLinkForMarketContext(
+  market:string,interval:string|null,view?:"changes",
+):string|null{
+  if(!isChartMarketCoin(market)||(interval!==null&&!validInterval(interval)))return null;
+  const params=new URLSearchParams({market});
+  if(interval)params.set("interval",interval);
+  if(view)params.set("view",view);
+  return "/veto-charts?"+params.toString();
+}
+
+export function requestsChartComparison(search:string):boolean{
+  if(search.length>256)return false;
+  const views=new URLSearchParams(search).getAll("view");
+  return views.length===1&&views[0]==="changes";
+}
 /** Only an explicit, singular supported timeframe may override local preferences. */
 export function readRequestedChartInterval(search:string):AutoChartInterval|null{
   if(typeof search!=="string"||search.length>256)return null;
@@ -41,13 +57,13 @@ export function readRequestedChartMarket(search:string):string|null{
   const values=params.getAll("market");
   if(values.length!==1)return null;
   const symbol=values[0]??"";
-  return SAVED_MARKET_PATTERN.test(symbol)&&isChartMarketCoin(symbol)?symbol:null;
+  return isChartMarketCoin(symbol)?symbol:null;
 }
 
 /** Market metadata and the correct exchange feed must both be verified. */
 export function verifyRequestedChartMarket(
   symbol:string,markets:readonly VetoMarket[],perpOk:boolean,spotOk:boolean,
+  binanceSpotOk=false,binanceUsdmOk=false,
 ):string|null{
-  if(!SAVED_MARKET_PATTERN.test(symbol))return null;
-  return resolveVerifiedSelectedMarket(symbol,markets,perpOk,spotOk)?.coin??null;
+  return resolveVerifiedSelectedMarket(symbol,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk)?.coin??null;
 }

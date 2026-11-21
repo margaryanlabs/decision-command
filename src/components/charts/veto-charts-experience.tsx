@@ -46,7 +46,7 @@ import {
   fetchCandles, fetchChartMarkets, type Candle, type ChartMarketCatalog,
 } from "@/data/market/market-intelligence";
 import { formatVetoPrice } from "@/domain/veto-price-format";
-import {readRequestedChartMarket,readRequestedChartInterval,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
+import {readRequestedChartMarket,readRequestedChartInterval,requestsChartComparison,verifyRequestedChartMarket} from "@/domain/veto-charts-v74-market-links";
 import { buildVetoNow } from "@/domain/veto-charts-now";
 import { buildV58ChartClarity } from "@/domain/veto-charts-v58-clarity";
 import { buildV59MarketMap } from "@/domain/veto-charts-v59-market-map";
@@ -306,12 +306,14 @@ export function VetoChartsExperience() {
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
   },[perfProbe]);
   const [requestedSavedMarket,setRequestedSavedMarket]=useState<string|null>(()=>
-    standaloneReview && typeof window!=="undefined"
+    typeof window!=="undefined"
       ? readRequestedChartMarket(window.location.search) : null);
   // Timeframe only accompanies a separately verified market identity.
   const [requestedSavedInterval]=useState<AutoChartInterval|null>(()=>
-    standaloneReview&&typeof window!=="undefined"
+    typeof window!=="undefined"
       ?readRequestedChartInterval(window.location.search):null);
+  const [requestedComparison]=useState(()=>
+    typeof window!=="undefined"&&requestsChartComparison(window.location.search));
   const [savedMarketLinkError,setSavedMarketLinkError]=useState(false);
   const [symbol, setSymbol] = useState<SymbolName>("BTC");
   const [markets, setMarkets] = useState<VetoMarket[]>(FALLBACK_MARKETS);
@@ -329,7 +331,7 @@ export function VetoChartsExperience() {
   const [spotOk, setSpotOk] = useState(false);
   const [binanceSpotOk, setBinanceSpotOk] = useState(false);
   const [binanceUsdmOk, setBinanceUsdmOk] = useState(false);
-  const selectedVerifiedMarket = resolveVerifiedSelectedMarket(
+  const selectedVerifiedMarket = requestedSavedMarket ? null : resolveVerifiedSelectedMarket(
     symbol, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
   );
   const binanceSelected = symbol.startsWith("BINANCE:");
@@ -756,18 +758,28 @@ export function VetoChartsExperience() {
     // A watchlist link is only a request. Never display an unverified ticker
     // as a live instrument, including when the exchange catalog is offline.
     if (!storageReady || !requestedSavedMarket) return;
-    const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk);
+    const verified=verifyRequestedChartMarket(requestedSavedMarket,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk);
     if(!verified && catalogStatus==="loading") return;
     if(verified){
       setSymbol(verified);
       if(requestedSavedInterval)setIntervalValue(requestedSavedInterval);
+      // The comparison is implemented in the native Hyperliquid inspector.
+      // Venue-specific research has its own layout and keeps the chart open.
+      if(requestedComparison&&!verified.includes(":")){
+        setSpace("research");
+        setPanelOpen(true);
+        setInspectorCollapsed(false);
+      }
       setSavedMarketLinkError(false);
     }else{
       setSavedMarketLinkError(true);
     }
     setRequestedSavedMarket(null);
-  },[storageReady,requestedSavedMarket,requestedSavedInterval,catalogStatus,markets,perpOk,spotOk]);
+  },[storageReady,requestedSavedMarket,requestedSavedInterval,requestedComparison,
+    catalogStatus,markets,perpOk,spotOk,binanceSpotOk,binanceUsdmOk]);
   useEffect(() => {
+    // Wait for the catalog decision before polling the restored/default chart.
+    if (requestedSavedMarket) return;
     let cancelled = false,
       busy = false;
     let controller: AbortController | null = null;
@@ -872,7 +884,7 @@ export function VetoChartsExperience() {
       controller?.abort();
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus]);
+  }, [key, symbol, interval, reload, binanceSelected, selectedIdentityReady, selectedBinanceCatalogStatus, requestedSavedMarket]);
   const current = source.key === key ? source : EMPTY;
   const liveMid = useChartMidQuote(symbol, !replay && selectedIdentityReady && !binanceSelected);
   const openCandle = useChartOpenCandle(symbol, interval, !replay && selectedIdentityReady,
@@ -1132,6 +1144,8 @@ export function VetoChartsExperience() {
         !resolveVerifiedSelectedMarket(
           s, markets, perpOk, spotOk, binanceSpotOk, binanceUsdmOk,
         ) || !INTERVALS.includes(tf)) return;
+    setRequestedSavedMarket(null);
+    setSavedMarketLinkError(false);
     if (s === symbol && tf === interval) return;
     setSymbol(s);
     setIntervalValue(tf);
@@ -1566,7 +1580,7 @@ export function VetoChartsExperience() {
       keywords:"память наблюдения memory",active:panelOpen && space==="memory",
       execute:()=>chooseSpace("memory")},
     {id:"research-lab",group:"research",labelRu:"Research Lab",labelEn:"Research Lab",
-      keywords:"лаборатория исследование lab",active:panelOpen && space==="research",
+      keywords:"лаборатория исследование lab what changed что изменилось сравнение decision delta",active:panelOpen && space==="research",
       execute:()=>chooseSpace("research")},
     {id:"appearance-black",group:"appearance",labelRu:"Чёрная тема",
       labelEn:"True Black theme",keywords:"dark noir black цвет фон тёмная",
@@ -1741,10 +1755,14 @@ export function VetoChartsExperience() {
           onRefresh={() => setReload((n) => n + 1)}
           onFocus={() => void toggleFocus()} focus={focus}
         />
+        {storageReady&&requestedSavedMarket&&<div className="v74-market-link-note" role="status">
+          {ru?"Проверяем рынок по ссылке":"Verifying linked market"} · {requestedSavedMarket}
+          {requestedSavedInterval&&" · "+requestedSavedInterval.toUpperCase()}
+        </div>}
         {savedMarketLinkError && <div className="v74-market-link-note" role="status">
           <span>{ru
-            ? "Сохранённый рынок по ссылке не подтверждён текущими данными биржи. Выберите доступный инструмент в каталоге."
-            : "The saved market cannot be verified against the current exchange catalog. Choose a listed instrument."}</span>
+            ? "Биржевой каталог не подтвердил рынок по ссылке. Выберите доступный инструмент."
+            : "The exchange catalog could not verify the linked market. Choose a listed instrument."}</span>
           <button type="button" aria-label={ru?"Закрыть сообщение":"Dismiss message"}
             onClick={()=>setSavedMarketLinkError(false)}><X size={15}/></button>
         </div>}

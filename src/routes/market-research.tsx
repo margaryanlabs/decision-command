@@ -4,6 +4,8 @@ import { PublicNav } from "@/components/public/public-nav";
 import { formatVetoPrice } from "@/domain/veto-price-format";
 import { useI18n } from "@/lib/i18n";
 import type { ResearchResult, ResearchSymbol } from "@/domain/charts-paper-research";
+import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
+import { localizedPublicHref } from "@/lib/veto-charts-public-seo";
 
 type Journal = {
   observedAt: number;
@@ -97,6 +99,7 @@ function MarketResearch() {
       <div className="mt-8 grid min-w-0 gap-4 lg:grid-cols-3">
         {journal?.markets.map(market => {
           const latest = market.rows[0];
+          const chartHref = chartLinkForMarketContext(market.symbol, "5m", "changes");
           const finished = market.rows.filter(row => row.baseline_bps !== null && row.filtered_bps !== null);
           const average = (key: "baseline_bps" | "filtered_bps") => finished.length
             ? finished.reduce((sum, row) => sum + (row[key] ?? 0), 0) / finished.length : null;
@@ -131,6 +134,11 @@ function MarketResearch() {
                   : percent(row.filtered_bps) + " / " + percent(row.baseline_bps)}</span>
               </li>)}
             </ol>
+            {chartHref && <a href={localizedPublicHref(chartHref, ru ? "ru" : "en")}
+              className="mt-3 inline-flex min-h-11 items-center rounded-md border border-white/20 px-3 text-xs font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+              aria-label={(ru ? "Сравнить текущие закрытые свечи 5M · " : "Compare current settled 5M bars · ") + market.symbol}>
+              {ru ? "Сравнить свечи 5M в Charts" : "Compare 5M bars in Charts"} ↗
+            </a>}
           </section>;
         })}
       </div>

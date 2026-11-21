@@ -541,7 +541,7 @@ test("Paper account overview accepts only a verified private FORWARD_PAPER envel
 
 test("overview Paper pulse keeps same-owner token refresh and redacts backend details",()=>{
  const pulse=source("src/components/charts/veto-charts-paper-pulse.tsx");
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio,!portfolio\)/);
  assert.match(pulse,/r\.last_decision\?\.trim\(\)&&<span className="vc128-bot-decision"/);
  assert.match(pulse,/r\.last_decision\?\.trim\(\)&&r\.last_reason\?\.trim\(\)&&<details/);
  assert.match(pulse,/const verifiedOwnerRef=useRef<string\|null>\(null\)/);
@@ -774,7 +774,7 @@ test("release-browser Paper fixtures obey the same strict RPC contracts as produ
  assert.match(browser,/Повторить проверку/);
  assert.match(browser,/\[data-v125-pulse="ready"\]/);
  assert.match(paper,/hasUniquePaperRunIds\(values\)/);
- assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio\)/);
+ assert.match(pulse,/parseVerifiedPrivatePaperPulse\(data,portfolio,!portfolio\)/);
  // Historical V109 fixture had an invalid private envelope and omitted the
  // modeled fill's market price, so it could not validate the current app.
  assert.doesNotMatch(browser,/body:JSON\.stringify\(\{runs:\[qaRun,qaPublic\]\}\)/);

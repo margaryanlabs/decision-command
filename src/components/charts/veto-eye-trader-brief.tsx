@@ -4,6 +4,8 @@ import type {EyeLiveContext} from "@/domain/eye-lite-context";
 import type {EyeMarketReport,EyeMarketSymbol} from "@/domain/eye-lite-market";
 import {eyePrice,eyeUsdCompact} from "@/domain/eye-lite-market";
 import {classifyEyePriority,priorityName,priorityTagName,eyePriorityReason,type EyePriority} from "@/domain/eye-lite-priority";
+import {chartLinkForMarketContext} from "@/domain/veto-charts-v74-market-links";
+import {localizedPublicHref} from "@/lib/veto-charts-public-seo";
 
 type FilterValue="PRIORITY"|"ALL"|EyePriority;
 const initialStoryCount = 3;
@@ -24,6 +26,7 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
  const filtered=articles.filter(x=>filter==="PRIORITY"
    ? (x.level==="FOCUS"||x.level==="WATCH") : filter==="ALL"||x.level===filter);
  const current=market.markets.find(x=>x.symbol===selectedMarket);
+ const comparisonHref=current&&chartLinkForMarketContext(current.symbol,"1h","changes");
  const availableSymbols=market.markets.length?Array.from(new Set([...(current?[selectedMarket]:[]),...market.markets.slice(0,8).map(x=>x.symbol)])).slice(0,8):[];
  const highlighted=articles.filter(x=>x.level==="FOCUS").length;
  const topicCounts=["MACRO","CRYPTO","GEOPOLITICS","ENERGY","EQUITIES"].map(topic=>({
@@ -127,6 +130,13 @@ export function VetoEyeTraderBrief({ru,data,market,selectedMarket,onSelectMarket
          <div><span>Funding</span><strong>{current?pct(current.fundingRate):"—"}</strong>
            <small>{ru?"Текущее значение источника":"Current source value"}</small></div>
        </div>
+       {comparisonHref&&<div className="vel-trader-compare">
+         <a className="vi-action" href={localizedPublicHref(comparisonHref,ru?"ru":"en")}>
+           {ru?"Сравнить в Charts":"Compare in Charts"}
+           <ArrowUpRight size={15} aria-hidden="true"/>
+         </a>
+         <span>{current.symbol} · Hyperliquid {ru?"перпетуал":"perpetual"} · 1H</span>
+       </div>}
        <div className="vel-trader-what">
          <strong><Filter size={13}/>{ru?"Как использовать эти данные":"How to read this"}</strong>
          <p>{ru?"Сопоставьте время новости с фактической ценой. Волатильность, объём и funding описывают рынок, но не доказывают причину движения.":

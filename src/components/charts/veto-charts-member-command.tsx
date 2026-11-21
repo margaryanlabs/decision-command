@@ -1,6 +1,6 @@
 import { ArrowUpRight, Bookmark, ChartCandlestick, CreditCard, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { chartLinkForSavedMarket, chartLinkForSavedWatch } from "@/domain/veto-charts-v74-market-links";
+import { chartLinkForMarketContext } from "@/domain/veto-charts-v74-market-links";
 import type { ChartsAccountTab } from "@/domain/veto-charts-account-route";
 import "./veto-platform.css";
 import "./veto-member-experience.css";
@@ -21,8 +21,8 @@ type Props = {
 export function VetoChartsMemberCommand({
   ru, displayName, plan, activeUntil, helix, lastSymbol, lastInterval, favoriteCount, onSection, children,
 }: Props) {
-  const marketHref = lastSymbol ? chartLinkForSavedMarket(lastSymbol) : null;
-  const exactHref = lastSymbol && lastInterval ? chartLinkForSavedWatch(lastSymbol, lastInterval) : null;
+  const marketHref = lastSymbol ? chartLinkForMarketContext(lastSymbol, null) : null;
+  const exactHref = lastSymbol && lastInterval ? chartLinkForMarketContext(lastSymbol, lastInterval) : null;
   const resume = marketHref && lastSymbol ? (exactHref && lastInterval ? lastSymbol + " · " + lastInterval.toUpperCase() : lastSymbol) : null;
   const expiryDate = activeUntil ? new Date(activeUntil) : null;
   const expiry = expiryDate && Number.isFinite(expiryDate.getTime())

@@ -816,11 +816,6 @@ export function VetoChartsContextPanel({
         )}
         {space === "research" && (
           <>
-            <p className="v10-note">
-              {ru
-                ? "Сравнение исторических реконструкций. Сохранённые прогнозы и проверенная доходность здесь не заявляются."
-                : "Compare historical reconstructions. These are not stored forecasts or verified returns."}
-            </p>
             <Suspense fallback={<p className="v10-note" role="status">
               {ru ? "Открываем исследование…" : "Loading research…"}
             </p>}>

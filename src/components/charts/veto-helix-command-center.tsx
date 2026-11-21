@@ -143,6 +143,9 @@ const copy={
     risk:"Лимит риска / решение",riskNote:"Исследовательская политика, не гарантированный максимум потерь",
     latest:"Последние решения",position:"Виртуальная позиция",
     showReason:"Показать обоснование",noReason:"Обоснование отсутствует в записи журнала.",
+    allEvents:"Все",timelineFilter:"Фильтр решений HELIX",riskHalts:"Остановки по риску",
+    fills:"Виртуальные исполнения",noMatches:"В загруженных записях нет событий этого типа.",
+    lastStatus:"Последний статус",captured:"Записано",exchange:"Рыночные данные",
     interventions:"Журнал защиты капитала",fundingTitle:"Funding / расчётный журнал",
     fundingSource:"Модель по опубликованным ставкам; НЕ зачисление биржи",
     noPosition:"Нет открытой позиции",noEvents:"Событий ещё нет",
@@ -163,6 +166,9 @@ const copy={
     risk:"Risk budget / decision",riskNote:"Research policy, not a guarantee against gaps or losses",
     latest:"Decision chronology",position:"Virtual position",
     showReason:"Show rationale",noReason:"This journal entry has no recorded rationale.",
+    allEvents:"All",timelineFilter:"HELIX decision filter",riskHalts:"Risk halts",
+    fills:"Simulated fills",noMatches:"The loaded records contain no events of this type.",
+    lastStatus:"Last recorded status",captured:"Captured",exchange:"Market data",
     interventions:"Risk intervention history",fundingTitle:"Funding / settlement ledger",
     fundingSource:"Modeled from public rates; NOT an exchange account payment",
     noPosition:"No open position",
@@ -183,6 +189,7 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
   const [phase,setPhase]=useState<Readiness>("LOADING");
   const [runs,setRuns]=useState<Run[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
+  const [filter,setFilter]=useState<"all"|"wait"|"risk"|"fills">("all");
   const [ticks,setTicks]=useState<Tick[]>([]);
   const [interventions,setInterventions]=useState<OperatorAction[]>([]);
   const [funding,setFunding]=useState<FundingEntry[]>([]);
@@ -296,6 +303,15 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
   const last=ticks[0]??null;
   const closes=useMemo(()=>ticks.filter(x=>
     asRecord(x.event_jsonb["modeledFill"])?.["kind"]==="CLOSE"),[ticks]);
+  const timeline=ticks.filter(tick=>{
+    const event=tick.event_jsonb;
+    if(filter==="all")return true;
+    if(filter==="wait")return event["action"]==="WAIT";
+    if(filter==="risk")return event["action"]==="RISK_HALT";
+    const fill=asRecord(event["modeledFill"]);
+    return fill?.["kind"]==="OPEN"||fill?.["kind"]==="CLOSE";
+  });
+  const filters=[["all",t.allEvents],["wait","WAIT"],["fills",t.fills],["risk",t.riskHalts]] as const;
   const change=run&&state?(
     number(state["balanceUsd"])!==null&&number(state["initialUsd"])!==null?
       number(state["balanceUsd"])!-number(state["initialUsd"])!:null):null;
@@ -313,7 +329,9 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
     <div className="vhc-statusline">
       <span className="vhc-workmode"><LockKeyhole size={13}/>{t.paper}</span>
       <span className="vhc-funding-gate"><ShieldAlert size={13}/>{t.fundingGate}</span>
-      <span className="vhc-source"><Activity size={13}/>{phase==="LOADED"&&run?run.symbol+" / "+run.status:phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>
+      <span className="vhc-source"><Activity size={13}/>{phase==="LOADED"&&run
+        ?t.lastStatus+" · "+run.symbol+" / "+run.status
+        :phase==="EMPTY"?(ru?"НЕТ ЗАПУСКОВ PAPER":"NO PAPER RUNS"):(ru?"СТАТУС НЕ ПОДТВЕРЖДЁН":"STATUS UNVERIFIED")}</span>
       {lastChecked!==null?<span className="vhc-last">CHECKED {new Date(lastChecked).toLocaleTimeString(ru?"ru-RU":"en-US",{timeZone:"UTC",hour:"2-digit",minute:"2-digit"})} UTC</span>:null}
     </div>
     {label?<div className="vhc-state" role="status"><FlaskConical size={30}/>
@@ -342,10 +360,17 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
       {(showTimeline||showPositions)&&<div className="vhc-panels" data-layout={view}>
         {showTimeline&&
         <section className="vhc-panel"><div className="vhc-panel-title">
-          <span><Workflow size={17}/>{t.latest}</span><small>READ ONLY</small></div>
+          <span><Workflow size={17}/>{t.latest}</span><small>
+            {ru?"Показано":"Showing"} {Math.min(14,timeline.length)} / {timeline.length}
+          </small></div>
+          {ticks.length>0&&<div className="vhc-timeline-filter vi-mode vi-mode-inline" role="group" aria-label={t.timelineFilter}>
+            {filters.map(([id,label])=><button className="vi-action" type="button" key={id}
+              aria-pressed={filter===id} onClick={()=>setFilter(id)}>{label}</button>)}
+          </div>}
           {ticks.length===0?<p className="vhc-empty">{t.noEvents}</p>:
+            timeline.length===0?<p className="vhc-empty" role="status">{t.noMatches}</p>:
             <div className="vhc-timeline">
-              {ticks.slice(0,14).map(e=>{
+              {timeline.slice(0,14).map(e=>{
                 const fill=asRecord(e.event_jsonb["modeledFill"]);
                 const decision=asRecord(e.event_jsonb["decision"]);
                 const rawReason=e.event_jsonb["reason"];
@@ -365,7 +390,12 @@ export function VetoHelixCommandCenter({ru,view="overview"}:{ru:boolean;view?:"o
                       <span className="vhc-net">
                         {usd(number(e.event_jsonb["modeledCashflowUsd"]))} PAPER FUNDING
                       </span>:null}
-                  </div><time dateTime={e.captured_at}>{dateText(e.captured_at,ru)}</time>
+                  </div><div className="vhc-event-times">
+                    <time dateTime={e.captured_at}>{t.captured} · {dateText(e.captured_at,ru)}</time>
+                    {e.exchange_at!==e.captured_at&&<time dateTime={e.exchange_at}>
+                      {t.exchange} · {dateText(e.exchange_at,ru)}
+                    </time>}
+                  </div>
                 </div>;
               })}
             </div>}
