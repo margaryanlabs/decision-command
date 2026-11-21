@@ -8,6 +8,7 @@ import {keyPairFromSeed,sign} from "@ton/crypto";
 import {verifyTelegram} from "../supabase/functions/veto-charts-telegram/verify.ts";
 import {digest,eventMessage,notificationDecision,parseEvent} from "../src/lib/telegram/protocol.ts";
 import {readTonProof,verifyTonSignature} from "../src/lib/telegram/ton-proof.ts";
+import {parseTelegramCandles} from "../src/domain/veto-telegram-markets.ts";
 import {installTelegramBot,webhookPath} from "../src/lib/telegram/setup.ts";
 
 const ownerA="aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
@@ -35,6 +36,30 @@ await sql.exec(`
  insert into auth.users values ('${ownerA}'),('${ownerB}');
 `);
 await sql.exec(migration);
+
+test("Telegram pool observations split elapsed and forming candles without changing provenance",()=>{
+  const hour=3_600_000;
+  const boundary=1_795_219_200_000;
+  const row=(openTime,close)=>[openTime/1000,1,2,.5,close,181.2];
+  const current=row(boundary,1.3);
+  const last=row(boundary-hour,1.1);
+  const observedAt=boundary+30_000;
+  const snapshot=parseTelegramCandles([current,last],"1h",observedAt);
+  assert.equal(snapshot.forming.openTime,boundary);
+  assert.equal(snapshot.rows[0].closeTime,boundary-1);
+  assert.equal(snapshot.rows[0].volume,181.2);
+  assert.throws(()=>parseTelegramCandles([last,last],"1h",observedAt));
+  assert.throws(()=>parseTelegramCandles([row(boundary+hour,1)],"1h",observedAt));
+  assert.throws(()=>parseTelegramCandles([row(boundary,17)],"1h",observedAt));
+});
+
+test("inbox watermark migration preserves identities and service-only access",async()=>{
+  const sqlPatch=await readFile(new URL("../supabase/charts-migrations/20261121062000_vc_telegram_inbox_read.sql",import.meta.url),"utf8");
+  await sql.exec(sqlPatch);
+  assert.equal(await scalar("select exists(select 1 from information_schema.columns where table_schema='public' and table_name='vc_telegram_identities' and column_name='paper_inbox_read_at')"),true);
+  assert.equal(await scalar("select has_column_privilege('authenticated','public.vc_telegram_identities','paper_inbox_read_at','UPDATE')"),false);
+  assert.equal(await scalar("select has_column_privilege('service_role','public.vc_telegram_identities','paper_inbox_read_at','UPDATE')"),true);
+});
 
 test("bot setup registers all bilingual commands and keeps pending webhook updates",async()=>{
   const calls=[];

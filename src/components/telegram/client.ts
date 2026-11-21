@@ -2,7 +2,8 @@ import {vetoChartsSupabase} from "@/lib/veto-charts-identity";
 
 export type Lang="en"|"ru";
 export type Native={initData:string;colorScheme?:string;version:string;
-  initDataUnsafe?:{start_param?:string;user?:{language_code?:string}};
+  initDataUnsafe?:{start_param?:string;user?:{language_code?:string;first_name?:string}};
+  HapticFeedback?:{selectionChanged():void};
   safeAreaInset?:{top:number;right:number;bottom:number;left:number};
   contentSafeAreaInset?:{top:number;right:number;bottom:number;left:number};
   ready():void;expand():void;close():void;requestFullscreen?():void;isVersionAtLeast(v:string):boolean;

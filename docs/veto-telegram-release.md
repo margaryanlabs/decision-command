@@ -89,3 +89,13 @@ The owner can set the existing VETO logo and description, pin the welcome post a
 - **Product Update** uses a release date, user-visible change, availability and relevant help reference. Tag `#product`.
 
 Drafts and preview are available before enabling the publisher. Only owner-approved posts can enter the queue. Unknown delivery is held for operator review to prevent duplicate posts.
+
+## Super App 2.0
+
+The mobile dock opens Home, Markets, HELIX, Wallet and Account. Decision Memory, Evidence Passport, Ask VETO, Membership and Notifications open from the workspace. A guest can view public TON markets. Charts account linking retains the existing one-time approval flow. The bot preserves direct Mini App destinations such as `?view=decisions` and accepts a decision receipt as `decision_<sha256>` in a Telegram start parameter.
+
+The Markets surface uses the same VETO Charts candlestick renderer and closed-bar analysis as the terminal. GeckoTerminal provides USD candles and turnover for the selected TON pool. The instrument selector identifies the underlying pool pair. The USD pool price and OHLCV are separate dated observations from that pool. AMM pool prices do not provide a centralized order-book midpoint. The frontend marks delayed observations, hides expired forming bars and retains the last valid history through a temporary outage. The Telegram surface uses TON-network pools and keeps the HELIX ledger read-only. It offers no exchange-account links, payment redirects or order entry.
+
+Before deploying this UI, apply `20261121062000_vc_telegram_inbox_read.sql` to the existing Charts project. It adds a nullable last-read watermark to existing Telegram identities. The existing deployment can be restored without reverting the additive column. The inbox shows recent HELIX Paper ledger events. It does not certify whether a private Telegram message was read. It uses the existing notification preferences and delivery queue.
+
+Use `VETO_TELEGRAM_SCREENSHOTS=/absolute/path node scripts/veto-telegram-browser-smoke.mjs` from a built candidate to verify the main screens and capture screenshots. The browser suite uses real market endpoints and an empty layout session for private screens. Native acceptance still requires a signed-in Telegram client, the official bot and a linked Charts account. Wallet linking and public Stars checkout use their separate release switches. Confirm wallet pairing and the Telegram Stars test transaction in their authorized environments before enabling the production switches.
